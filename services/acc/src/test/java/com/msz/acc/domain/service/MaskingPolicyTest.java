@@ -63,4 +63,22 @@ class MaskingPolicyTest {
         assertThat(policy.maskMobile("")).isEmpty();
         assertThat(policy.maskName("")).isEmpty();
     }
+
+    @Test
+    @DisplayName("UT-F02: 短证件号（<8 位）走中段脱敏兜底")
+    void ut_f02_shortIdNoFallsBackToMiddleMask() {
+        assertThat(policy.maskIdNo("1234567")).isEqualTo("1*****7");
+    }
+
+    @Test
+    @DisplayName("UT-F02: 短卡号（<7 位）走中段脱敏兜底")
+    void ut_f02_shortBankCardFallsBackToMiddleMask() {
+        assertThat(policy.maskBankCard("123456")).isEqualTo("1****6");
+    }
+
+    @Test
+    @DisplayName("UT-F02: 短手机号（<7 位）走中段脱敏兜底")
+    void ut_f02_shortMobileFallsBackToMiddleMask() {
+        assertThat(policy.maskMobile("123")).isEqualTo("1*3");
+    }
 }

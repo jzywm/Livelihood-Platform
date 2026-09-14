@@ -165,6 +165,32 @@ class RealnameCallbackFlowTest {
         verify(realnameRecordMapper, never()).selectByBizId(any());
     }
 
+    @Test
+    @DisplayName("回调 nonce 过短（<8）→ 1003")
+    void ut_nonceTooShortRejected() {
+        RealnameCallbackRequest req = new RealnameCallbackRequest(
+                "rz_1", "openid-1", "张三", "110101199001011234", true, "sig",
+                NOW.getEpochSecond(), "1234567");
+
+        assertThatThrownBy(() -> flow.handle(req))
+                .isInstanceOfSatisfying(AccBusinessException.class,
+                        e -> assertThat(e.code()).isEqualTo(1003));
+        verify(realnameRecordMapper, never()).selectByBizId(any());
+    }
+
+    @Test
+    @DisplayName("回调 nonce 过长（>64）→ 1003")
+    void ut_nonceTooLongRejected() {
+        RealnameCallbackRequest req = new RealnameCallbackRequest(
+                "rz_1", "openid-1", "张三", "110101199001011234", true, "sig",
+                NOW.getEpochSecond(), "n".repeat(65));
+
+        assertThatThrownBy(() -> flow.handle(req))
+                .isInstanceOfSatisfying(AccBusinessException.class,
+                        e -> assertThat(e.code()).isEqualTo(1003));
+        verify(realnameRecordMapper, never()).selectByBizId(any());
+    }
+
     private RealnameCallbackRequest validRequest() {
         return new RealnameCallbackRequest(
                 "rz_1", "openid-1", "张三", "110101199001011234", true, "sig",
