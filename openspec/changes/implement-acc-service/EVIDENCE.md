@@ -23,12 +23,14 @@
 
 ## 全量验证证据
 
-- 测试：`cd services/acc && mvn test` → **253 例，0 fail / 0 error / 0 skipped，EXIT=0**（控制器 2026-09-14 独立复核）。
-- 覆盖率门禁：`mvn verify` JaCoCo 检查（BUNDLE 行 ≥80%/分支 ≥75%；com.msz.acc.domain.* 行/分支 ≥90%）——见任务 6.1 执行结果。
-- 评审链：S1~S5 五节全部 Spec ✅/Approved（评审报告见 `.superpowers/sdd/tasks/*-review-*.md`，deferred Minor 清单见 ledger）。
-- 提交：`git log 9942ac0..HEAD`（S1 077c766 → S5 fix bd0ba39，全部 `[AI] feat/fix(acc|common)` Conventional Commits）。
+- 测试：`cd services/acc && mvn verify` → **288 例，0 fail / 0 error / 0 skipped，EXIT=0，BUILD SUCCESS**（控制器独立复核；acc 模块 surefire 口径，`services/_common` 另有独立 20 例）。
+- 覆盖率门禁：JaCoCo check「All coverage checks have been met」——BUNDLE 行 ≥80%（实测 88%+）、分支 ≥75%、com.msz.acc.domain.* 行/分支 ≥90%（任务 6.1）。
+- 评审链：S1~S5 任务级评审全 Approve + **最终整体评审（ec612ddc）With fixes → 修复波 5 项（I-4/I-5/I-6/I-7/S2-⑤）已修复并复评审**（deferred 29 项 triage 见 ledger）。
+- 提交：`git log 9942ac0..HEAD`（S1 077c766 → 修复波 3c5608d，全部 `[AI] feat/fix/build/test/docs/chore` Conventional Commits）。
 
 ## 留待伞变更收口的已知项
 
+- **计划方裁决项（I-2/I-3，同一 schema 决策）**：注册 role 建户恒 CONSUMER、mobile_hash 判重死路径——er.md 冻结于本变更，建议伞变更升 er.md v1.2 + V3 迁移（realname_record 增 role/mobile/mobile_hash 列并回填），本分支豁免。
+- **伞变更装配/发布验收项**：I-1 事务边界（Spring TX 装配）、I-8 装配三件套（WorkerIdRegistry 租约/MyBatis-Spring/Lettuce）、I-9 月表滚动预建+授权流程（2026-08 前上线即可）、I-4 的 Redis 吊销替代 Noop、E06 限流 429。
 - 未覆盖/部分覆盖清单见 `services/acc/docs/test-plan.md` §11.2（UT-A08 JOB、E06 限流、IT-07/08、§3/§6/§7 阶段项）。
-- deferred Minor 全集见 SDD ledger（S1×4、S2×6、S3×6、S4×5、S5×8，均不阻塞 M1 功能正确性，交整体评审 triage）。
+- deferred Minor 全集（29 项，最终评审 triage：merge 前必修 3 项已随修复波 3c5608d 解决，余 26 项可延后）见 SDD ledger `.superpowers/sdd/tasks/progress.md`。

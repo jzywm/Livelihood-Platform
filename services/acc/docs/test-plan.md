@@ -466,6 +466,16 @@ REST Assured/MockMvc 逐接口契约测试；spectral 校验 openapi 静态规�
 - **§3 PERF-01~12、§6 安全扫描、§7 RES/DATA 演练**：提测/上线阶段执行（伞变更 11.x），不属本变更。
 - **D06/2002 审计角色**：`AuthMatrixTest` 已覆盖 REGULATOR/非 REGULATOR 403；二次鉴权 MFA（2003）仅有 fail-closed 检查点，MFA 产品能力待伞变更 1.6。
 
+### 11.3 最终评审修复登记（2026-09-14，commit 3c5608d）
+
+| 项 | 修复 | 测试落点 |
+|---|---|---|
+| I-4 注销拒访 | ControllerSupport.requireActiveAccount：closedAt 非空 → 401/2001；me/wallet/bind 7 入口复用 | ContractTest 新增「注销后 /acc/me → 401+2001」 |
+| I-5 通道 SUSPENDED | RegisterFlow 捕获 4001 → 对刚建 record 调 suspendOnChannelUnavailable → 上抛 4001 | RegisterFlowTest（SUSPENDED 落库 + 4001 上抛） |
+| I-6 对账槽位 | ReconcileFlow：compare 移出 IdempotencyGuard，4002 不占槽位、任务不卡 RUNNING | ReconcileFlowTest（同 key 重试成功） |
+| I-7 captcha 原子 | StringRedisOps.getDel（Lettuce GETDEL / InMemory synchronized）；verify/consumeToken「取出即失效」 | CaptchaServiceTest 并发 20 线程恰 1 成功（栅栏式确定性复现） |
+| S2-⑤ 卡号边界 | LogMasker 证件号正则 `(?<!\d)\d{18}(?!\d)`（双边界，19 位串偏移 1 不误伤） | LogMaskerTest（19 位卡号整体前4后3、无裸露尾数） |
+
 *§11 结束 · 随 implement-acc-service 实现进度持续更新。*
 
 ---
