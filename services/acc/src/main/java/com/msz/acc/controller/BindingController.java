@@ -52,18 +52,21 @@ public class BindingController {
                                       HttpServletRequest request) {
         AuthContext ctx = ControllerSupport.requireAuth(request);
         long accountId = ControllerSupport.accountIdOf(ctx);
+        Account account = ControllerSupport.requireActiveAccount(accountMapper, accountId);
         validateBindBody(body);
         requireIdempotencyKey(idempotencyKey);
 
         String bindingId = bindFlow.bind(accountId, body.channel(), body.payeeAccount(),
-                payeeNameOf(accountId), idempotencyKey);
+                payeeNameOf(account), idempotencyKey);
         return Envelope.ok(bindingViewOf(bindingId), TraceIds.of(request));
     }
 
     @GetMapping("/acc/wallet/bindings")
     public Envelope<List<BindingView>> bindings(HttpServletRequest request) {
         AuthContext ctx = ControllerSupport.requireAuth(request);
-        List<BindingView> views = walletBindingMapper.listByAccount(ControllerSupport.accountIdOf(ctx)).stream()
+        long accountId = ControllerSupport.accountIdOf(ctx);
+        ControllerSupport.requireActiveAccount(accountMapper, accountId);
+        List<BindingView> views = walletBindingMapper.listByAccount(accountId).stream()
                 .map(binding -> BindingView.of(binding, maskingPolicy))
                 .toList();
         return Envelope.ok(views, TraceIds.of(request));
@@ -77,18 +80,21 @@ public class BindingController {
                                          HttpServletRequest request) {
         AuthContext ctx = ControllerSupport.requireAuth(request);
         long accountId = ControllerSupport.accountIdOf(ctx);
+        Account account = ControllerSupport.requireActiveAccount(accountMapper, accountId);
         validateBindBody(body);
         requireIdempotencyKey(idempotencyKey);
 
         String newBindingId = bindFlow.replace(accountId, bindingId, body.channel(), body.payeeAccount(),
-                payeeNameOf(accountId), idempotencyKey);
+                payeeNameOf(account), idempotencyKey);
         return Envelope.ok(bindingViewOf(newBindingId), TraceIds.of(request));
     }
 
     @DeleteMapping("/acc/wallet/bindings/{bindingId}")
     public Envelope<UnbindView> unbind(@PathVariable String bindingId, HttpServletRequest request) {
         AuthContext ctx = ControllerSupport.requireAuth(request);
-        bindFlow.unbind(ControllerSupport.accountIdOf(ctx), bindingId);
+        long accountId = ControllerSupport.accountIdOf(ctx);
+        ControllerSupport.requireActiveAccount(accountMapper, accountId);
+        bindFlow.unbind(accountId, bindingId);
         return Envelope.ok(new UnbindView(bindingId, "UNBOUND"), TraceIds.of(request));
     }
 
@@ -111,8 +117,7 @@ public class BindingController {
     }
 
     /** BindRequest 无 payeeName：户名取平台实名，一致性由通道校验（3002）。 */
-    private String payeeNameOf(long accountId) {
-        Account account = accountMapper.selectById(accountId);
+    private String payeeNameOf(Account account) {
         return account == null ? null : account.getRealName();
     }
 

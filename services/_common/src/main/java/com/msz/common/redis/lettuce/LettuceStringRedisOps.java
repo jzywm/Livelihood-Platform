@@ -42,6 +42,11 @@ public final class LettuceStringRedisOps implements StringRedisOps, AutoCloseabl
     }
 
     @Override
+    public String getDel(String key) {
+        return sync.getdel(key);
+    }
+
+    @Override
     public Boolean setNx(String key, String value, long ttlSeconds) {
         SetArgs args = SetArgs.Builder.nx().ex(ttlSeconds);
         String result = sync.set(key, value, args);

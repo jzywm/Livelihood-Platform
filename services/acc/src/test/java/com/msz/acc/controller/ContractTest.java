@@ -331,6 +331,18 @@ class ContractTest {
                 .andExpect(jsonPath("$.data.createdAt").isString());
     }
 
+    @Test
+    @DisplayName("GET /acc/me：已注销账户（closedAt 非空）→ 401 + code 2001（注销后不再通过认证）")
+    void meClosedAccountDenied() throws Exception {
+        Account closed = account(1001L, "REALNAMED");
+        closed.setClosedAt(NOW);
+        when(accountMapper.selectById(1001L)).thenReturn(closed);
+
+        mockMvc.perform(get("/acc/me").header("Authorization", TOKEN))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(2001));
+    }
+
     // ---------- wallet flows / summary / export ----------
 
     @Test

@@ -49,4 +49,18 @@ class LogMaskerTest {
     void ut_mobileMaskedFormat() {
         assertThat(masker.mask("13812348000")).isEqualTo("138****8000");
     }
+
+    @Test
+    @DisplayName("SEC-08 19 位卡号整体按卡号格式脱敏（前4后3），无裸露尾数")
+    void ut_19digitBankCardMaskedAsCardNoExposedTail() {
+        String card = "6222021234567890123";
+
+        String masked = masker.mask(card);
+
+        assertThat(masked).doesNotContain(card);
+        // 整体按卡号规则脱敏：前 4 后 3，中段 12 星
+        assertThat(masked).isEqualTo("6222************123");
+        // 无裸露尾数：原尾数段（末 5 位 90123）不得以任何形式残留
+        assertThat(masked).doesNotContain("90123", "9012", "0123");
+    }
 }

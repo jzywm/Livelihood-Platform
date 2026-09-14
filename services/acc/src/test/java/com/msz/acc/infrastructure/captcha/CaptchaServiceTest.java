@@ -1,13 +1,25 @@
 package com.msz.acc.infrastructure.captcha;
 
+import com.msz.acc.application.port.CaptchaVerifyResult;
 import com.msz.acc.domain.support.AccBusinessException;
 import com.msz.common.idgen.IdGenerator;
+import com.msz.common.redis.StringRedisOps;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -117,6 +129,105 @@ class CaptchaServiceTest {
         assertThatThrownBy(() -> service.consumeToken("ct_unknown"))
                 .isInstanceOfSatisfying(AccBusinessException.class,
                         e -> assertThat(e.code()).isEqualTo(1003));
+    }
+
+    @Test
+    @DisplayName("20 线程同正确答案并发 verify → 恰 1 个 success=true 获得 verifyToken，其余 false")
+    void ut_concurrentVerifyExactlyOneWinner() throws Exception {
+        GateStringRedisOps ops = new GateStringRedisOps(20);
+        CaptchaService service = new CaptchaService(ops, idGenerator, clock);
+        AtomicLong seq = new AtomicLong();
+        when(idGenerator.nextId()).thenAnswer(invocation -> seq.incrementAndGet());
+        String captchaId = service.createChallenge("SLIDER");
+        int answer = service.expectedOffset(captchaId);
+
+        ExecutorService pool = Executors.newFixedThreadPool(20);
+        try {
+            // 栅栏保证全部 20 线程都已完成 load（读到正确答案）后才允许任何消费发生，
+            // 让「get 校验 + 消费」两步非原子的缺陷可确定性复现。
+            ops.arm();
+            List<Future<CaptchaVerifyResult>> futures = new ArrayList<>();
+            for (int i = 0; i < 20; i++) {
+                futures.add(pool.submit(() -> service.verify(captchaId, answer, null)));
+            }
+
+            List<CaptchaVerifyResult> results = new ArrayList<>();
+            for (Future<CaptchaVerifyResult> future : futures) {
+                results.add(future.get(10, TimeUnit.SECONDS));
+            }
+
+            List<CaptchaVerifyResult> winners = results.stream().filter(CaptchaVerifyResult::success).toList();
+            assertThat(winners).hasSize(1);
+            assertThat(winners.get(0).verifyToken()).isNotNull();
+            assertThat(results.stream().filter(r -> !r.success()).count()).isEqualTo(19);
+
+            // 挑战已被原子消费：并发后再验失败
+            assertThat(service.verify(captchaId, answer, null).success()).isFalse();
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    /**
+     * 栅栏式内存 Redis fake：armed 后首次 get 阻塞至全部 parties 到场（把并发 load 对齐到同一时点），
+     * getDel 以 synchronized 模拟 Redis GETDEL 原子语义。用于确定性复现「校验+消费」竞态。
+     */
+    private static final class GateStringRedisOps implements StringRedisOps {
+        private final Map<String, String> store = new ConcurrentHashMap<>();
+        private final CountDownLatch gate;
+        private volatile boolean armed;
+
+        private GateStringRedisOps(int parties) {
+            this.gate = new CountDownLatch(parties);
+        }
+
+        void arm() {
+            armed = true;
+        }
+
+        @Override
+        public Long incr(String key) {
+            return 1L;
+        }
+
+        @Override
+        public Boolean expire(String key, long seconds) {
+            return true;
+        }
+
+        @Override
+        public String get(String key) {
+            if (armed && gate.getCount() > 0) {
+                gate.countDown();
+                try {
+                    if (!gate.await(10, TimeUnit.SECONDS)) {
+                        throw new IllegalStateException("并发栅栏超时");
+                    }
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException(e);
+                }
+            }
+            return store.get(key);
+        }
+
+        @Override
+        public Boolean setNx(String key, String value, long ttlSeconds) {
+            store.putIfAbsent(key, value);
+            return true;
+        }
+
+        @Override
+        public synchronized String getDel(String key) {
+            String value = store.get(key);
+            store.remove(key);
+            return value;
+        }
+
+        @Override
+        public Object eval(String script, List<String> keys, List<String> args) {
+            throw new UnsupportedOperationException();
+        }
     }
 
     /** 可控时钟（TTL/过期测试）。 */

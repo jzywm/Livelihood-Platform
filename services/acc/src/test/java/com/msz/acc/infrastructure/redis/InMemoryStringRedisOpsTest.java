@@ -28,6 +28,21 @@ class InMemoryStringRedisOpsTest {
     }
 
     @Test
+    @DisplayName("getDel（GETDEL 原子语义）：取出即删除——存在返回值且删、再取 null、不存在 null、TTL 0 视为不存在")
+    void ut_getDelRemovesAtomically() {
+        assertThat(ops.getDel("gd")).isNull();
+
+        assertThat(ops.setNx("gd", "v1", 300)).isTrue();
+        assertThat(ops.getDel("gd")).isEqualTo("v1");
+        assertThat(ops.get("gd")).isNull();
+        assertThat(ops.getDel("gd")).isNull();
+
+        // TTL 0：写入即过期，GETDEL 应视为不存在并清理
+        assertThat(ops.setNx("gd2", "v2", 0)).isTrue();
+        assertThat(ops.getDel("gd2")).isNull();
+    }
+
+    @Test
     @DisplayName("incr：不存在从 0 起、存在则自增")
     void ut_incr() {
         assertThat(ops.incr("c")).isEqualTo(1L);

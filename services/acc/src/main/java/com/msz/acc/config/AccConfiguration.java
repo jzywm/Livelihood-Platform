@@ -281,10 +281,11 @@ public class AccConfiguration {
 
     @Bean
     public RegisterFlow registerFlow(CaptchaPort captchaPort, RealnameChannelPort realnameChannelPort,
+                                     RealnameCallbackFlow realnameCallbackFlow,
                                      AccountMapper accountMapper, RealnameRecordMapper realnameRecordMapper,
                                      IdGenerator idGenerator, HmacFingerprint hmacFingerprint, Clock clock) {
-        return new RegisterFlow(captchaPort, realnameChannelPort, accountMapper, realnameRecordMapper,
-                idGenerator, hmacFingerprint, clock);
+        return new RegisterFlow(captchaPort, realnameChannelPort, realnameCallbackFlow, accountMapper,
+                realnameRecordMapper, idGenerator, hmacFingerprint, clock);
     }
 
     @Bean

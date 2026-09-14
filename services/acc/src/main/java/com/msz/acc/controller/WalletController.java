@@ -8,6 +8,7 @@ import com.msz.acc.domain.model.WalletFlow;
 import com.msz.acc.domain.support.AccBusinessException;
 import com.msz.acc.infrastructure.auth.AuthContext;
 import com.msz.acc.infrastructure.web.TraceIds;
+import com.msz.acc.repository.AccountMapper;
 import com.msz.common.api.Envelope;
 import com.msz.common.api.PageResult;
 import jakarta.servlet.http.HttpServletRequest;
@@ -41,9 +42,11 @@ public class WalletController {
     private static final int EXPORT_MAX_ROWS = 10000;
 
     private final WalletFlowQueryService queryService;
+    private final AccountMapper accountMapper;
 
-    public WalletController(WalletFlowQueryService queryService) {
+    public WalletController(WalletFlowQueryService queryService, AccountMapper accountMapper) {
         this.queryService = queryService;
+        this.accountMapper = accountMapper;
     }
 
     @GetMapping("/acc/wallet/flows")
@@ -56,6 +59,7 @@ public class WalletController {
             HttpServletRequest request) {
         AuthContext ctx = ControllerSupport.requireAuth(request);
         long accountId = ControllerSupport.accountIdOf(ctx);
+        ControllerSupport.requireActiveAccount(accountMapper, accountId);
         LocalDate fromDate = ControllerSupport.parseDate(from);
         LocalDate toDate = ControllerSupport.parseDate(to);
         PageResult<WalletFlow> result = queryService.query(accountId, type, fromDate, toDate, page, pageSize);
@@ -67,7 +71,9 @@ public class WalletController {
     @GetMapping("/acc/wallet/summary")
     public Envelope<WalletSummary> summary(HttpServletRequest request) {
         AuthContext ctx = ControllerSupport.requireAuth(request);
-        WalletSummary summary = queryService.summary(ControllerSupport.accountIdOf(ctx));
+        long accountId = ControllerSupport.accountIdOf(ctx);
+        ControllerSupport.requireActiveAccount(accountMapper, accountId);
+        WalletSummary summary = queryService.summary(accountId);
         return Envelope.ok(summary, TraceIds.of(request));
     }
 
@@ -77,10 +83,11 @@ public class WalletController {
                                          @RequestParam(required = false) String to,
                                          HttpServletRequest request) {
         AuthContext ctx = ControllerSupport.requireAuth(request);
+        long accountId = ControllerSupport.accountIdOf(ctx);
+        ControllerSupport.requireActiveAccount(accountMapper, accountId);
         if (!ctx.mfa()) {
             throw new AccBusinessException(2003, "MFA 未通过");
         }
-        long accountId = ControllerSupport.accountIdOf(ctx);
         LocalDate fromDate = ControllerSupport.parseDate(from);
         LocalDate toDate = ControllerSupport.parseDate(to);
 

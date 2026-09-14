@@ -15,7 +15,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 
 /**
- * 对账触发流程（4.6）：Idempotency-Key、建任务 RUNNING、执行核对、finish DONE/DIFF + 3009。
+ * 对账触发流程（4.6）：核对（guard 外，4002 可重试）→ Idempotency-Key 建任务 RUNNING → finish DONE/DIFF + 3009。
  */
 public final class ReconcileFlow {
 
@@ -45,7 +45,10 @@ public final class ReconcileFlow {
         if (fromDate.isAfter(toDate)) {
             throw new AccBusinessException(1003, "对账起止日期非法");
         }
+        // 通道核对移出 guard：4002 不占幂等槽位，失败后同 Idempotency-Key 可重试、不落 RUNNING 任务
+        long diff = executor.compare(fromDate, toDate);
         String payload = idempotencyGuard.execute(SCENE, idempotencyKey, () -> {
+            // 幂等提交段：建任务 + finish（查重/复用由 guard 的 insertIgnore/selectByKey 承担）
             ReconcileTask task = new ReconcileTask();
             task.setReconcileId("rec_" + idGenerator.nextId());
             task.setFromDate(fromDate);
@@ -55,7 +58,6 @@ public final class ReconcileFlow {
             task.setCreatedAt(clock.instant());
             taskMapper.insert(task);
 
-            long diff = executor.compare(fromDate, toDate);
             ReconcileStatus status = decision.finish(ReconcileStatus.RUNNING, diff);
             taskMapper.finish(task.getReconcileId(), status.name(), diff, clock.instant());
 

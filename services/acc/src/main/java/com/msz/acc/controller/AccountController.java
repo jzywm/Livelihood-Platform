@@ -37,7 +37,7 @@ public class AccountController {
     @GetMapping("/acc/me")
     public Envelope<AccountView> me(HttpServletRequest request) {
         AuthContext ctx = ControllerSupport.requireAuth(request);
-        Account account = accountMapper.selectById(ControllerSupport.accountIdOf(ctx));
+        Account account = ControllerSupport.requireActiveAccount(accountMapper, ControllerSupport.accountIdOf(ctx));
         if (account == null) {
             throw new AccBusinessException(3006, "账户不存在");
         }

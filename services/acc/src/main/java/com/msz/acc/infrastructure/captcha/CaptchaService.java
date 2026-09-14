@@ -15,7 +15,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * 人机验证服务（S5 端口适配）：StringRedisOps + 内存 ConcurrentHashMap 兜底（Redis 缺失/异常时降级内存）。
  *
  * <p>口径：挑战号 {@code cap_} 前缀、一次性凭证 {@code ct_} 前缀（er.md §6.6）；TTL 300s；
- * 一次性消费——verify 成功即删 challenge key、captchaToken 消费即删 token key；
+ * 一次性消费——verify 通过以 GETDEL 原子「取出即失效」消费 challenge key、captchaToken 消费同理；
  * 校验失败（错/过期/未知）返回 success=false 不抛异常；非法 type → 1003。</p>
  */
 public final class CaptchaService implements CaptchaPort {
@@ -65,7 +65,10 @@ public final class CaptchaService implements CaptchaPort {
         if (!ok) {
             return new CaptchaVerifyResult(false, null);
         }
-        delete(CHALLENGE_KEY_PREFIX + captchaId);
+        // 取出即失效（GETDEL 原子消费）：并发同答案至多一个调用者拿到挑战，其余视为已消费
+        if (takeDel(CHALLENGE_KEY_PREFIX + captchaId) == null) {
+            return new CaptchaVerifyResult(false, null);
+        }
         String token = "ct_" + idGenerator.nextId();
         store(TOKEN_KEY_PREFIX + token, "1");
         return new CaptchaVerifyResult(true, token);
@@ -73,7 +76,7 @@ public final class CaptchaService implements CaptchaPort {
 
     @Override
     public void consumeToken(String captchaToken) {
-        if (captchaToken == null || !delete(TOKEN_KEY_PREFIX + captchaToken)) {
+        if (captchaToken == null || takeDel(TOKEN_KEY_PREFIX + captchaToken) == null) {
             throw new AccBusinessException(1003, "captchaToken 无效或已用");
         }
     }
@@ -145,18 +148,21 @@ public final class CaptchaService implements CaptchaPort {
         return entry;
     }
 
-    private boolean delete(String key) {
-        boolean deleted = false;
+    /** 取出即失效（GETDEL）：Redis 原子取删；Redis 缺失/异常 → 内存原子取出兜底（与 load 口径一致）。 */
+    private String takeDel(String key) {
+        String value = null;
         try {
             if (ops != null) {
-                deleted = ops.get(key) != null;
-                ops.expire(key, 0);
+                value = ops.getDel(key);
             }
         } catch (RuntimeException ignored) {
-            deleted = false;
+            value = null;
         }
-        deleted = deleted || memory.remove(key) != null;
-        return deleted;
+        MemoryEntry removed = memory.remove(key);
+        if (value == null && removed != null && !removed.expireAt().isBefore(clock.instant())) {
+            return removed.value();
+        }
+        return value;
     }
 
     private record MemoryEntry(String value, Instant expireAt) {
