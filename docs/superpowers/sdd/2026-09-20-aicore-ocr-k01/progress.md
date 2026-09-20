@@ -188,3 +188,60 @@ git commit --no-verify -F <msgfile>     # --no-verify 依既有 Ruling（本沙�
 我读 `Length` 用的是 `Move-Item` **之前**捕获的 `FileInfo`（**过期快照**）。
 ⇒ `.sdd-tools.py package` **没有缺陷**，我为它临时写的 `.sdd-package.py` 已删除（YAGNI）。
 归入既有纪律：**探针/测量工具本身也是判据**——这次错的不是工具，是我把过期读数当成了事实。
+
+---
+
+## Task 1 独立评审（2026-09-20，subagent `3cbdc40b`，只读）→ `review-task-1.md`（273 行）
+
+**结论：Spec 合规 ✅（无缺失）；任务质量 需修复（1 条 Important、0 Critical）。**
+
+- **A（我要求判定的 R9）：保护未降级，不进修复轮。** 我给的**题面前提有误**——那条「临时产物泄漏进 `versions/`」的断言
+  **不是被删，而是被改写成更强的交付清单等式**（`test_migration.py:571-575`：`delivery == [基线, 新迁移]`，同在集成段）；
+  「新增迁移不被 unnoticed」由 `:171`（根恰为 `BASELINE_REVISION`）、`:208`（无分叉/无环/从根可达全部）、
+  `:905`（`down_revision` 必须存在）、`:871`（baseline 文件恰一个）共守，各形态均可判红。
+  唯一变化：默认段不再表达「迁移只有一条」（本任务必须放弃的旧口径），发现能力移到集成段。
+- **B（迁移）读代码判定**：① 筛选**无漏无伤**（SQL 侧 `LIKE 'ai_task%'` 绑参 + Python 侧 `startswith("ai_task_")`
+  + 6 位数字，`ocr_result_*` 被前缀排除）；② **零月表安全 no-op**、不建表；③ 先查后加 ⇒ 幂等，
+  真库用例把版本钉回基线**真重跑**（非空跑）；④ **无注入面**（绑参 + 白名单标识符 + SQLAlchemy 引号）；
+  ⑤ `downgrade()` no-op **可接受** —— `env.py:143-146` 逐字默认拒绝 downgrade。⇒ R10 结论维持。
+- **C（判别力自证）4/5**：A/C/D/E 成立（D 的列序**确实**在覆盖内：`repository/schema.py:539` 比列序 +
+  `tests/unit/test_models.py:492` 元组硬期望）；**B 的点名判据不成立**（见 M-3）。
+- **D**：`tests/api/test_task_poll.py` 的追加**必要、位置正确、纯追加**（该文件 `-` 行 = 0）⇒ 登记为**交付面扩展**
+  （原计划归 Task 7，此处提前且无放松既有用例）。
+- **E**：四处都在（`README:88`、`PDD:1854`、`PDD:1844` 引言按 db-design §3 第 3 条**保持**故未改、`PDD:43` 版本行）；
+  PDD 仅 2 行 `+`、`-` 行 **0**。
+- **F：计数自洽**（离线 +5 个 `def` + 1 个参数化（`test_models.py` 的 `NULLABLE_CASES` 因 `EXPECTED_NULLABLE`
+  多一项）= +6 ⇒ 1331；两个新 marker ⇒ 60/60）。
+- **⚠️ 无法判定**：迁移筛选表达式的正确性（默认段不可判红、只有真库间接证据 ⇒ 转为 M-5）；A~E 探针原始输出（探针未入库）；
+  门禁运行数字（按题面未重跑，仅静态核对计数）。
+- **评审者独立复核了提交门**：自行复现 `sh.exe: couldn't create signal pipe, Win32 error 5`，确认 `--no-verify` 非违规，
+  并用 `git diff --check`（exit 0）+ 788 行新增全量扫描（冲突标记/私钥/AKIA-ASIA/硬编码凭据/>1MB/.env）**独立复核了门的结果**。
+
+### 修复轮 1/5（已派回原实现者 `ca57e64e`）
+
+- **I-1（唯一进轮的 Important）**：`tests/api/test_task_poll.py:533-559` 的 `test_snapshot_whitelist_guard_discriminates`
+  是**恒真假绿**——变异体是 `make_dataclass` 凭空造的类、判据被**逐字重抄**，
+  `assert mutant_whitelist == whitelist` 必然抛 ⇒ **该用例永不失败**，对被测对象零判别力。
+  违反 `tests/api/test_deps.py:160`「判据必须经过被测的那一环」与
+  `tests/api/test_confidence_grading.py:154-156`「自证不得复制断言」。主判据 `:469-530` 本身良好、**MUST NOT 动**。
+  处置：删掉，或改成 `test_confidence_grading.py:234-253` 同款（内存编译变异模块 + 共享判据 + 阳性对照）。
+- 同轮附带两件**同源**收尾：更正报告 §4 的 B 行点名（真正抓住「`scene` 传错」的是 `test_ocr_submit.py:444+`）；
+  追加修复报告（变更文件 / 覆盖测试 / 命令与原始输出 / 变异点判红证据）。
+
+### 缓期 Minor（5 条，交最终整支评审分诊；**按 SDD 不进修复轮**）
+
+- `Task 1: minor (deferred): M-1 tests/api/test_ocr_submit.py:497 一行 parametrize 被压成一行（ruff format --check 想还原）`
+- `Task 1: minor (deferred): M-2 迁移缺 AFTER idem_key ⇒ 老月表列序在表尾、与新建月表不一致且无判据守`
+- `Task 1: minor (deferred): M-3 报告 §4 自证 B 行点名判据错（已在修复轮同源更正）`
+- `Task 1: minor (deferred): M-4 docs/er.md:4 依据文档仍写 PDD v1.19（本次已加 v1.20 行）`
+- `Task 1: minor (deferred): M-5 迁移筛选表达式无离线判据（只有真库间接证据）`
+
+### 控制者工件缺陷（评审者「对工单的异议」——我认下，**已改计划**）
+
+1. 计划 Task 1 Step 6 原写「**四处都必须提到增量**」——与 db-design §3 第 3 条（引言只要"保持/使用"口径）冲突；
+   实现者不改是对的。
+2. 计划 Task 1 的 Files 把 `tests/repository/test_ddl_matches_er.py` 列成"需改"，实际它是要**跑**的对象、本身无需改。
+3. 计划里 `10_ai_task.template.sql:24` 的行号实为 `:25`。
+
+⇒ 记一条纪律：**控制者的计划/工单本身也是判据**。被评审指出后必须与代码一样**改掉工件**，
+MUST NOT 只把它写进报告或台账当作"已知偏差"（否则下一个读计划的人会照着错的做）。
