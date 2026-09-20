@@ -133,3 +133,25 @@ ruff format --check                        : 35 files would be reformatted —�
 - 计划落盘：`docs/superpowers/plans/2026-09-20-aicore-ocr-k01.md`（Task 1~9，含 Global Constraints 与 Self-Review）
 - 开工前门禁基线见上（`1325 passed, 13 skipped, 58 deselected`）
 - **P 阶段已派发：Task 1（`ai_task.input_json`）**
+
+### R8 · 提交门必须机械（控制者自报的一次事故）
+
+**事故**：控制者在提交 `d31dbe6` 时，把 `git diff --cached --check` 的 **exit=2**
+（`recon-1-contract-mapping.md` 一处行尾空白 + `task-1-brief.md` 文件末多一个空行）
+**只打印、没当门**，紧接着照旧 `git commit` —— 这是本会话**第三次**同型事故（前两次在第 4 组）。
+
+**处置**：清掉两处白字符后 `git commit --amend`（该提交未推送，故可改）；工作树与 `HEAD` 的 `--check` 现均为 exit 0。
+
+**固化规则（R8）**：此后每次提交的**命令形态**必须是
+
+```powershell
+git diff --cached --check
+if ($LASTEXITCODE -ne 0) { throw "提交被阻断：--check 未通过（exit=$LASTEXITCODE）" }
+git commit --no-verify -F <msgfile>     # --no-verify 依既有 Ruling（本沙箱 sh.exe 无法创建信号管道）
+```
+
+**附带发现（运营性）**：`.sdd-tools.py brief` 的提取会把下一个 `### Task` 标题前的空行一并带进工单
+⇒ **每个 brief 都会带"文件末空行"这一项**，派发前必须跑一次修白，或由上面这道门挡下。
+代价：提交多一步、失败时要先修白；换来的是"打印了检查"不再等于"检查过了"。
+
+**当前 BASE = `2002f5f`**（计划 + 三份取证 + 台账 + Task 1 工单，2827 行插入，工作树干净）。
