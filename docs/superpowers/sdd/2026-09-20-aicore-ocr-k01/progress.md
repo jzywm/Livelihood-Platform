@@ -589,3 +589,44 @@ git diff --name-only 3012262 8ae557d                 → 仅 task-2-report.md
 | 有字段但**全无置信度** | 该次结果不合契约 ⇒ `FAILED` + `4003` | 裁定 R3（契约 `confidence` 必填且不可空、不得编造） |
 
 **代价**：若评审认定"空抽取也算通道失败"，只需改处理器里的一处分支 + 两条用例。
+
+---
+
+## Task 4（有效期与经营类目比对，`tasks.md` 5.4）· 实现 `45c835e`（2026-09-20）
+
+- **状态**：实现者报 `DONE_WITH_CONCERNS`（5 条担忧）。**5 files, +769 / −1**。
+- **门禁**：定向 171 passed；默认段 **1414 passed / 13 skipped / 60 deselected**（基线 1374 ⇒ **净增 40**）；
+  集成段 **60 passed**；ruff `All checks passed!`；mypy `62 source files` 无问题；lint-imports **4 kept, 0 broken**。
+- **交付物**：`ocr_match.py`（1 行空壳 → 211 行纯函数：`VALID_UNTIL_FIELD_NAME`/`MatchOutcome`/`evaluate_match`，
+  只吃契约形状映射、不 import `provider.*`/`repository.*`、不读时钟）；`test_ocr_match.py`（**39 条**：规则表 5 行逐条 +
+  R4 行为判据 + Q2-A 反造假 + 纯度 **AST** 守卫 + **现读 Mock 通道输出**比对）；
+  `config.py` 的 `cert_expiring_days`；同步 `.env.example` 与 `test_config.py`（既有字段集合/模板用例强制）。
+- **工作树**：探针已删、源码 sha256 未变、`git hash-object` 逐文件比对 SAME；报告 `task-4-report.md` 未入库（由控制者随台账提交）。
+
+### 卡住那条命令的真相（实现者自述 + 控制者补记）
+
+它交代：卡住的**不是** `pytest.main()` 循环，而是 **`run_in_background` 的整段默认段 `pytest -m "not integration"`**，
+且它用 `Select-Object -Last 12` 把管道做成了**黑盒** ⇒ **看不到输出**；改重定向后**同一条命令 64.6s / exit 0**。
+⇒ 产品与用例无罪。846 秒 CPU 的**确切根因它未确证、也未猜**（可疑放大因素：当时**并发**跑了第二条 pytest，
+且后台作业无超时）。**控制者补记**：`run_in_background` 的命令**不受命令超时保护** ⇒ "卡住"只能靠主动诊断
+（CPU 曲线 + 无文件变动 + 无报告）；**并发跑两条 pytest** 会让 CPU/资源归属不可判定 ⇒ 此后派发提示固定要求"门禁各一次、不并发"。
+
+### R23 · Task 4 实现者对**控制者工件**的两处指正（一处缺陷 + 一处含糊）
+
+1. **缺陷（已改计划）**：计划 Task 3 流程第 7 步的调用片段
+   `evaluate_match(fields, doc_type=docType, expiring_days=settings.cert_expiring_days)` **漏了必填的 `today`**
+   （`evaluate_match` 是纯函数、MUST NOT 读时钟）⇒ Task 3 照抄会 `TypeError`。**已补** `today=clock().date()`。
+2. **口径含糊（已改计划 + 在此裁定）**：Q2-A 的类目降级提示是**恒追加**的 ⇒ `VALID` 行的最终 `suggestions` 是
+   **1 条**（`"缺少申报类目，类目比对已转人工"`），**不是**规则表初稿写的空元组。
+   **裁定：接受实现者的合成口径**——恒追加更诚实（人工核验必须知道"类目根本没比"）；已把该句补进计划规则表下方。
+3. **它第三条担忧被采纳为"对我的判据的改进"**：工单给的 `assert "date.today" not in source` 子串判据
+   **双向不可靠**——别名写法 `_d.today()` 会**漏判**、注释里出现该串会**假红**；它改成了 **AST 判据**。
+   这与本台账 README 第 3 条（判据要键**出处**、不键表面特征）完全一致 ⇒ **接受**，
+   并记：**控制者写的子串判据又一次是弱形态**（这是本轮第 N 次同类）。
+4. `cert_expiring_days` 取 `ge=0`（0 = 关闭临期预警带；到期日当天算 `VALID`）：**接受**——
+   这是**刻意的运营开关**而非错误配置，实现者已在字段注释写明语义。
+5. 比工单多改 `.env.example` + `test_config.py`：**接受**（既有"字段集合/模板"用例强制要求）。
+
+**代价与固定动作**：R23-1/R23-2 是本轮第 5、6 处控制者工件缺陷，密度已是"每派发一个任务被指出 1~2 处"。
+⇒ 除 **R16 符号核对**外，再加一条固定动作：**凡计划里出现函数调用片段，必须逐参数对照真实签名核一遍**
+（不只看名字存不存在）。

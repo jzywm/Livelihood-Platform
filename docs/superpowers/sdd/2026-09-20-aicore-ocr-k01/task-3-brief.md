@@ -24,7 +24,8 @@
    ← provider 抛 ProviderError 子类时**不 catch**：让它冒泡到执行器（core.errors 基类自带 4003/5002 映射），
      service MUST NOT import aicore.provider.errors（契约 2）
 6. fields = _to_contract_fields(result)   ← R3：无置信度的字段剔除；若结果为空集 ⇒ ChannelFailureError
-7. match = evaluate_match(fields, doc_type=docType, expiring_days=settings.cert_expiring_days)   # Task 4
+7. match = evaluate_match(fields, doc_type=docType, expiring_days=settings.cert_expiring_days,
+                          today=clock().date())   # Task 4；`today` 是**必填**参数（纯函数 MUST NOT 读时钟）
 8. needs_manual_review = _needs_manual_review(fields, match)   ← 复用 service/task/confidence.py 的分级（None/LOW ⇒ True）
 9. with factory.write_session(): OcrRepo.insert(session, OcrResult(task_id=..., fields_json=..., validity=...,
    category_match=..., summary=..., suggestions_json=..., needs_manual_review=...), shard=shard)
