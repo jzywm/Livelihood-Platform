@@ -3,6 +3,9 @@
 > 组：AICORE 微服务「第 5 组 证照 OCR（K-01）」 · 工单：`task-1-brief.md` · 计划：`docs/superpowers/plans/2026-09-20-aicore-ocr-k01.md`
 > 工作区：`D:\progrom\.worktrees\aicore-architecture`（分支 `feature/aicore-ocr-k01`，起点 `580e340`）
 > 报告日期：2026-09-20
+> **修复轮 1（2026-09-20）**：独立评审判 Spec 合规 ✅ / 任务质量"需修复"（1 条 Important、无 Critical）。
+> 该条（`test_snapshot_whitelist_guard_discriminates` 恒真假绿）已在**本文件 §8** 修复并留证；
+> 评审同时更正了 §4 的 B 行点名（§4.1）。5 条缓期 Minor **一条未碰**。
 
 ---
 
@@ -239,10 +242,27 @@ PowerShell 5.1 会给文件加 **UTF-8 BOM**，于是 subject 变成
 | # | 变异（内存） | 被点名的真实判据 | 观测到的结果 |
 |---|---|---|---|
 | A | `submit.new_task` 载荷键改写成 snake_case（`image_key`/`doc_type`） | `tests/api/test_ocr_submit.py::test_submitted_payload_is_persisted_so_the_handler_can_read_it` 的三键逐字断言 | 变异生效（库里 `{image_key, doc_type, scene}`）⇒ 同形断言抛 `AssertionError` |
-| B | `api.ocr.validate_scene` 改成恒返回 `OcrScene.SUPERVISOR_REVIEW.value`（"验了但没带走正确值"） | `tests/api/test_ocr_submit.py::test_scene_is_validated_and_persisted_inside_the_payload` 的取值断言 | 变异生效（载荷 scene=`SUPERVISOR_REVIEW`）⇒ 同形断言抛 |
+| B | `api.ocr.validate_scene` 改成恒返回 `OcrScene.SUPERVISOR_REVIEW.value`（"验了但没带走正确值"） | **抓它的是 `tests/api/test_ocr_submit.py::test_submitted_payload_is_persisted_so_the_handler_can_read_it`**（该用例送 `MERCHANT_ONBOARDING` 并**逐字**断言载荷三键）；`test_scene_is_validated_and_persisted_inside_the_payload` 也红，但红在**副作用**上（详见 §4.1） | 变异生效（请求 `MERCHANT_ONBOARDING` ⇒ 库里 `scene=SUPERVISOR_REVIEW`）⇒ 载荷逐字断言抛（实测输出见 §8.2） |
 | C | 从**渲染后**的 DDL 文本里删掉 `input_json` 那一行，只换 `ai_task` 表项 | `tests/repository/test_ddl_matches_er.py::test_ddl_column_order_and_types_match_er`（共享层 `schema.diff`） | 正常态 `diff == []`；变异后**恰好 1 处**差异且点名 `ai_task` + `input_json` |
 | D | `AiTask.__table__` 的临时副本把 `input_json` 挪到列尾 | `tests/unit/test_models.py::test_column_names_and_order_match_ddl` + 模型↔DDL 三源比对 | 列序断言抛；`schema.diff(ddl, metadata)` 非空且点名 `input_json` |
 | E | 从迁移源码里删掉 `if _has_input_json(...): continue` 两行（拿掉"先查后加"） | `tests/repository/test_migration.py::test_add_input_json_migration_is_idempotent_by_design` 的 AST 判据 | 原文件过、变异体抛（`match="先查后加"`） |
+
+### 4.1 B 行的点名在修复轮 1 被更正（评审判定，实测确认）
+
+初版 B 行写的是 `test_scene_is_validated_and_persisted_inside_the_payload`——**点错了**：
+那条用例发的就是 `SUPERVISOR_REVIEW`，故它那句载荷取值断言**抓不到**本变异。
+实测（§8.2）查明两条都红，但**红在不同地方**：
+
+- `test_scene_is_validated_and_persisted_inside_the_payload` 红在 `assert 202 == 400`
+  ——变异体把**枚举校验**一并废掉了，所以它红的是**副作用**（"非法 scene 必须被拒"那半句），
+  不是"值传错了"这半句；
+- **真正守住"值必须逐字正确"的是
+  `test_submitted_payload_is_persisted_so_the_handler_can_read_it`**：它送
+  `MERCHANT_ONBOARDING` 并逐字断言载荷三键，变异体落的是 `SUPERVISOR_REVIEW` ⇒ 它必红。
+
+其余 4 条（A/C/D/E）评审已确认真实成立；D 这条评审额外查明**列序确实在覆盖内**
+（`repository/schema.py` 的列序比对 + `tests/unit/test_models.py` 的元组硬期望）。
+"5/5"的结论**不变**——变的是 B 的**点名**。
 
 **迁移的"更硬"证据同时存在于真库**：`test_input_json_migration_adds_the_column_to_an_existing_month_table`
 把 Alembic 版本钉回基线后**真的重跑本迁移**（列已在表上）。若实现少了那次
@@ -341,4 +361,120 @@ git -C ..\.. show --stat HEAD
 
 重点复核项：§5.2（既有门禁改口径）、§6.2（迁移筛选判据）、
 `services/aicore/deploy/sql/migration/versions/6f1c9a4d2b70_add_ai_task_input_json.py`
-的 `_user_tables` 判据。
+的 `_user_tables` 判据、以及 §8（修复轮 1 的自证重写）。
+
+---
+
+## 8. 修复轮 1 报告（评审 Important：`test_snapshot_whitelist_guard_discriminates` 曾恒真假绿）
+
+### 8.1 问题与选型
+
+**修复轮 1 提交**：`fd2d6ff94212e13fbb449e1c65bf2a9d1983e6cd` ·
+`test(aicore): 重写快照白名单判别力自证（内存编译变异模块，判据不重抄）`（1 file changed, +151/-38）。
+（本报告 `task-1-report.md` 与 Task 1 的产出一起**不入库**——它是交付说明，不是产品产物。）
+
+评审判定：初版自证用 `dataclasses.make_dataclass` **凭空造**一个多了字段的类，
+再把真判据的断言**逐字重抄**进用例 ⇒ `assert mutant_whitelist == whitelist` **必然抛**，
+本用例**永远不会失败**、对被测对象零判别力。违反两条仓库判例：
+`tests/api/test_deps.py:160`「判据必须经过被测的那一环」、
+`tests/api/test_confidence_grading.py`「自证不得复制断言」。
+
+**我选方案 2（内存编译变异模块），理由是**：
+
+- **方案 1（删掉）会丢掉一条真守备**。`query.py` 的 `snapshot_of` 自称"输出白名单的唯一落点"，
+  而 `input_json` 含 `imageKey`（对象键，`er.md` §6.1 v1.4 要求"响应 MUST NOT 回显"）。
+  "哪天有人把新列加进快照"这件事**没有别的用例会红**，删掉等于把这条风险敞着；
+- **方案 2 把判据与"自证"接上同一条钢丝**：变异打在**真源码**（`service/task/query.py`）上、
+  从变异模块里取 `TaskSnapshot`，判据是**同一个函数对象**（不是抄件）——
+  这才满足"判据必须经过被测的那一环"。
+
+**被改动的文件（本修复只动一个）**：`services/aicore/tests/api/test_task_poll.py`
+
+| 位置 | 改动 |
+|---|---|
+| `test_task_poll.py:484` | 新增 `SNAPSHOT_WHITELIST` 常量（逐字白名单） |
+| `test_task_poll.py:495` | 新增**判据本体** `_assert_snapshot_whitelist(snapshot_class)`（字段集合 + 点名 `input_json`） |
+| `test_task_poll.py:519` | **主判据** `test_snapshot_whitelist_excludes_the_new_input_payload_column`：断言内容**一条没减**（快照字段集合 / `input_json` / openapi `TaskResult.properties` / `TaskResult.model_fields` / 实体造出的快照），只是把"字段集合 + 点名"那两句改为调用判据本体，**同一份判据只有一处实现** |
+| `test_task_poll.py:577` | 新增 `_mutation_anchor_and_replacement()`：变异锚点（把 `input_json` 加进 `TaskSnapshot` 的类体） |
+| `test_task_poll.py:599` | 新增 `_mutant_query_module()`：**内存编译**变异模块（与 `_mutant_submit_module` / `_mutant_confidence_module` 同款；锚点 `count == 1` 自检） |
+| `test_task_poll.py:630` | **重写** `test_snapshot_whitelist_guard_discriminates`：三段（变异生效 / **阳性对照** / 同一份判据判红） |
+
+**MUST NOT 的部分未变**：主判据的**断言集合**逐条保留（评审说"主判据本身是好的，
+MUST NOT 动它"——这里只把它内部的重复断言抽成一处，判据强度不变）；
+5 条缓期 Minor（M-1 / M-2 / M-4 / M-5）**一条未碰**。
+
+### 8.2 覆盖它的测试文件与**实际跑过的命令 + 原始输出**
+
+```
+& .\.venv\Scripts\python.exe -m pytest tests/api/test_task_poll.py -q -o addopts="" -p no:cacheprovider
+→ 15 passed, 1 warning in 1.21s
+
+& .\.venv\Scripts\python.exe -m pytest -o addopts="" -m "not integration" -q -p no:cacheprovider
+→ 1331 passed, 13 skipped, 60 deselected, 1 warning in 80.08s (0:01:20)
+
+& .\.venv\Scripts\python.exe -m pytest -o addopts="" -m integration -q -p no:cacheprovider
+→ 60 passed, 1344 deselected in 71.09s (0:01:11)
+
+& .\.venv\Scripts\python.exe -m ruff check .        → All checks passed!            (exit 0)
+& .\.venv\Scripts\python.exe -m mypy --strict src   → Success: no issues found in 62 source files (exit 0)
+& .\.venv\Scripts\lint-imports.exe                  → Contracts: 4 kept, 0 broken.  (exit 0)
+```
+
+覆盖修复的测试文件：`tests/api/test_task_poll.py`（`test_snapshot_whitelist_excludes_the_new_input_payload_column`
++ 重写后的 `test_snapshot_whitelist_guard_discriminates`）。
+
+**修复过程中与报告 §5.1 同源的两处现场（如实登记）**：
+
+1. **候选判据点名更正（评审判定 → 实测确认）**。用一次性探针把
+   "`validate_scene` 恒返回 `SUPERVISOR_REVIEW`"这个变异装上，发一次
+   `MERCHANT_ONBOARDING`，逐条跑两条候选用例，实测输出：
+
+   ```
+   [前提] 变异生效：请求 scene=MERCHANT_ONBOARDING -> 库内载荷
+          {'imageKey': 'cert/oss/2026/07/abc123.jpg', 'docType': 'BUSINESS_LICENSE', 'scene': 'SUPERVISOR_REVIEW'}
+   [候选1] test_scene_is_validated_and_persisted_inside_the_payload -> 红：assert 202 == 400
+   [候选2] test_submitted_payload_is_persisted_so_the_handler_can_read_it -> 红：
+           assert {'imageKey': ...VISOR_REVIEW'} == {'imageKey': ...T_ONBOARDING'}
+   ```
+
+   ⇒ 两条都红，但**只有候选 2 红在"载荷值"上**；候选 1 红在变异把枚举校验一并废掉的**副作用**上。
+   §4 的 B 行已按此更正（结论仍是 5/5）。
+2. `ruff` 报我写的 `# noqa: S102` 是**多余指令**（本项目未启用该规则）
+   ——删掉该注释后 `ruff check` 恢复 `All checks passed!`（与
+   `tests/api/test_ocr_submit.py` 的同款 `exec` 写法保持一致：那里也没有 noqa）。
+
+### 8.3 这次自证的**变异点**与"变异后确实判红"的证据
+
+**变异点（真源码文本替换，内存编译）**——`service/task/query.py` 的 `TaskSnapshot` 类体：
+
+```
+锚点（恰好 1 次）:  "    finished_at: datetime | None\n"
+替换为        :  "    input_json: dict[str, Any] | None\n    finished_at: datetime | None\n"
+```
+
+即"**谁顺手把新列加进对外快照**"这个真实会犯的错。`_mutant_query_module()` 在编译前
+`assert source.count(anchor) == 1`——锚点漂了先修锚点，**MUST NOT 静默变成"什么都没变"**。
+
+**"变异后确实判红"的证据（三段，全部由正式用例自身断言，不靠探针）**：
+
+| 段 | 断言 | 含义 |
+|---|---|---|
+| ① | `mutant_fields != production_fields` 且差集恰好 `{"input_json"}` | 变异**真的生效** ⇒ 判据面对的确实是变异体 |
+| ② | `_assert_snapshot_whitelist(TaskSnapshot)` **不抛** | **阳性对照**：判据不是"一律判红" |
+| ③ | `pytest.raises(AssertionError, match="快照字段集合变了")` 包住 `_assert_snapshot_whitelist(mutant.TaskSnapshot)` | 同一份判据在变异体上**必红**，且红在"字段集合变了"那一条 |
+
+**修复过程中被"看见"的一次失败（这就是这条用例现在有判别力的直接证据）**：
+第一版我把锚点插在 `snapshot_of` 的**构造实参**上（`finished_at=task.finished_at,` 之后加一行），
+而判据读的是**类定义的字段集合** ⇒ 变异打不到判据，正式用例当场红在
+"变异没有生效（变异体的字段集合与生产相同）"：
+
+```
+E  AssertionError: 变异没有生效（变异体的字段集合与生产相同：
+   ('task_id', 'task_type', 'status', 'progress', 'error_code', 'created_at', 'finished_at')）：
+   本自证的前提不成立
+```
+
+改锚点到类体之后 15 passed。**另外**用一次性探针确认这条用例**不是恒绿**：
+把锚点 monkeypatch 回那处打不到判据的版本，正式用例**必须红**——
+探针 `1 passed in 0.10s`（探针内 `pytest.raises(AssertionError, match="变异没有生效")`）。
+两条探针跑完均已删除（`git status` 复核：工作树只剩本报告的修改与其后提交的测试文件）。
