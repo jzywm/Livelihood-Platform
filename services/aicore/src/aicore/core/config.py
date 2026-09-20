@@ -439,6 +439,22 @@ class Settings(BaseSettings):
     （控制者裁定，见 `service/task/confidence.py` 的模块 docstring §二）。
     """
 
+    # ---- 证照有效期预警阈值（计划 5.4 / Task 4；裁定 R4）----
+    cert_expiring_days: int = Field(default=30, ge=0)
+    """证照「即将到期」（`EXPIRING`）的预警窗口（天），`service/ocr_match.py` 的唯一阈值来源。
+
+    判定口径（`service/ocr_match.py` 的规则表）：`today + 本值 <= 到期日` ⇒ `VALID`；
+    `today <= 到期日 < today + 本值` ⇒ `EXPIRING`；`到期日 < today` ⇒ `EXPIRED`。
+
+    **为什么有默认值**：30 天是裁定 R4 的定档初值，与 `circuit_error_ratio` 那一档同性质
+    （平台已定初值 + 可配/可标定）。契约 `example` 与 `er.md` 注释里的「90 天」是
+    **示例文本、非规范**，MUST NOT 作为阈值来源。
+
+    **为什么是 `ge=0` 而不是 `ge=1`**：0 是合法配置——预警带为空，证照只判
+    `VALID` / `EXPIRED` 两档（等价于关掉提前预警，而到期日当天仍算有效）。
+    负值无意义（预警带为负），故在字段级拒绝，绝不带着它去比对。
+    """
+
     # ---- MySQL 派生属性（读写分离的地址口径；本组成组放置，见各属性 docstring）----
     @property
     def mysql_dsn(self) -> str:

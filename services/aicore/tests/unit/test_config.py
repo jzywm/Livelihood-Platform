@@ -75,6 +75,8 @@ EXPECTED_FIELDS = frozenset(
         # Task 2（计划 5.1）的脱敏等待上界：文档未规定数字，故与 4.3 的四项护栏同档
         # （有默认值、可覆盖、可标定）。
         "desensitize_timeout_s",
+        # 计划 5.4（Task 4）的证照有效期预警阈值：裁定 R4 定档初值 30 天，可配。
+        "cert_expiring_days",
     }
 )
 
@@ -251,6 +253,32 @@ def test_defaults_are_applied_when_only_required_values_given(
     # Task 4.10：置信度分级阈值走 `er.md:301` 的已定档值（0.9 / 0.7）。
     assert settings.confidence_high == 0.9
     assert settings.confidence_medium == 0.7
+    # 计划 5.4（Task 4）：证照有效期预警窗口的定档初值 30 天（裁定 R4）。
+    assert settings.cert_expiring_days == 30
+
+
+def test_cert_expiring_days_is_configurable_and_rejects_negative_values(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """计划 5.4 的预警阈值：可从环境覆盖、`0` 合法（关掉提前预警）、负值字段级拒绝。
+
+    为什么要专门守负值：`ocr_match.evaluate_match` 是纯函数、不读配置，
+    配置层是**唯一**能拦住「预警带为负」的地方。漏拦的后果不是报错而是
+    一段没有意义的窗口（负带为空），而运营以为自己配了「提前 N 天预警」。
+    """
+    overridden = build_settings(
+        monkeypatch, env_extra={"AICORE_CERT_EXPIRING_DAYS": "60"}
+    )
+    assert overridden.cert_expiring_days == 60
+
+    # 0 = 关掉提前预警（证照只判有效 / 过期）——合法配置，MUST NOT 被当成配错。
+    assert build_settings(monkeypatch, cert_expiring_days=0).cert_expiring_days == 0
+
+    with pytest.raises(ValidationError) as excinfo:
+        build_settings(monkeypatch, cert_expiring_days=-1)
+    assert [err["loc"] for err in excinfo.value.errors()] == [("cert_expiring_days",)], (
+        "负阈值必须是**字段级**错误并点名该字段，而不是让服务带着它起来"
+    )
 
 
 def test_confidence_thresholds_reject_a_reversed_pair(
