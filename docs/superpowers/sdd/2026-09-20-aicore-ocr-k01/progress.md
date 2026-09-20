@@ -155,3 +155,36 @@ git commit --no-verify -F <msgfile>     # --no-verify 依既有 Ruling（本沙�
 代价：提交多一步、失败时要先修白；换来的是"打印了检查"不再等于"检查过了"。
 
 **当前 BASE = `2002f5f`**（计划 + 三份取证 + 台账 + Task 1 工单，2827 行插入，工作树干净）。
+
+---
+
+## Task 1（`ai_task.input_json`）· 实现 `f732fea`（2026-09-20）
+
+- **状态**：实现者报 `DONE_WITH_CONCERNS`（5 条担忧，见下）。13 files, **+788 / −47**。
+- **门禁**：默认段 **1331 passed / 13 skipped / 60 deselected**（基线 1325/13/58 ⇒ 净增 6 条离线用例）；
+  集成段 **60 passed**（基线 58）；`ruff check` / `mypy --strict src` / `lint-imports`（4 kept, 0 broken）全绿；
+  判别力自证 **5/5**（载荷键 snake_case、`scene` 值传错、DDL 单边删列、模型列序漂移、迁移删掉"先查后加"）。
+- **报告**：`task-1-report.md`（23.6 KB，含逐 Step 原始输出）。**评审包**：`review-580e340..f732fea.md`（110 KB / 1726 行）。
+- **独立评审已派发**（subagent `3cbdc40b`，只读，产出 `review-task-1.md`）。
+
+### 实现者的 5 条担忧 → 控制者处置（R9~R11）
+
+- **R9（担忧 1，生效以评审判定为条件）**：它把**既有**守备 `test_versions_dir_has_exactly_one_baseline_revision`
+  （原断言 `len(files) == 1`）换成「链完整性 / 恰好一个根 / 每个 `down_revision` 存在 / 从根可达全部版本」，
+  并去掉了原来那条「临时产物泄漏进 `versions/`」的断言。**裁定：允许改口径**（新增迁移后旧断言必假），
+  但**替代保护必须至少一样强**——「新增迁移不会被 unnoticed」与「`versions/` 无临时产物」这两件事现在由谁守、
+  能不能判红，**由独立评审在 A 项给出判定**；评审若认定降级 ⇒ 进修复轮。
+- **R10（担忧 3、4）：接受并登记**。`downgrade()` 显式 no-op（撤列会丢载荷；`env.py` 默认拒 downgrade）；
+  **部署顺序**「**已有** `ai_task_YYYYMM` 必须先 `alembic upgrade head` 再发版，否则写入报 MySQL 1054」
+  登记为本组边界（新月份表由模板现建、天然带列）。落点：`14.4` 文档口径同步时并入部署说明。
+- **R11（担忧 5）：接受**。工单片段与现场不符处（夹具名、`physical_table` 的位置、直接 `select(AiTask)` 会
+  `no such table`）按实测改写**是允许的**（片段给的是断言形状）；其中"改了既有用例"的部分并入 R9 的评审项。
+- 另记：实现者主动补了 2 条工单未列的真库用例与 1 条"`input_json` 不进对外快照"的守备——**多做**但不越界，
+  由评审判定是否恰当。
+
+### 控制者自报的测量错误（本会话第二次，形态与上次不同）
+
+我曾报「评审包 **0 KB**、疑似被沙箱管道化吞掉，故改写替代脚本」——**错**。包是 **110 KB**；
+我读 `Length` 用的是 `Move-Item` **之前**捕获的 `FileInfo`（**过期快照**）。
+⇒ `.sdd-tools.py package` **没有缺陷**，我为它临时写的 `.sdd-package.py` 已删除（YAGNI）。
+归入既有纪律：**探针/测量工具本身也是判据**——这次错的不是工具，是我把过期读数当成了事实。
