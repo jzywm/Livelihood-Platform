@@ -300,12 +300,15 @@ def desensitize(
     """对一张证照图像做不可逆脱敏，返回脱敏后对象的键。
 
     **纯同步函数**（唯一 IO 是 `sink.store`）：调用方（Task 3 的处理器）用
-    `run_cpu_bound(desensitize, raw, task_id=…, detector=…, sink=…, executor=…)` 把它放上
-    CPU 池；超时由**调用方**按 `Settings.desensitize_timeout_s` 控制，本函数不判超时
+    `run_cpu_bound(functools.partial(desensitize, raw_image, task_id=…, detector=…, sink=…),
+    executor=pool)` 把它放上 CPU 池——`run_cpu_bound[U](fn: Callable[[], U], *, executor)`
+    **只收零参可调用**（`core/task_runner.py:1360`），故参数必须由调用方用 `functools.partial`
+    绑定（写成 `run_cpu_bound(desensitize, raw_image, task_id=…)` 会直接 `TypeError`）。
+    超时由**调用方**按 `Settings.desensitize_timeout_s` 控制，本函数不判超时
     （本地 CPU 活，判超时需要一个可信的时钟与强杀机制，那是执行器的职责）。
 
     失败一律抛 `ChannelFailureError`（`4003`，裁定 R2），且 MUST NOT 有降级分支：
-    解不开的图、没有声明的图、荒谬的声明、落点写不进去——任何一种都意味着
+    解不开的图、没有声明的图、荒谬的声明、重绘失败——任何一种都意味着
     "这张图没有完成脱敏"，此时放行等于把原图当脱敏结果外发。
     """
     # 解码：`load()` 会真正读完像素（`Image.open` 本身是惰性的，只读头部）。
