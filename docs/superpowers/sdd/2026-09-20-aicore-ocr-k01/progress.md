@@ -1,0 +1,135 @@
+# SDD ledger — plan: docs/superpowers/plans/2026-09-20-aicore-ocr-k01.md
+
+工作区：`D:\progrom\.worktrees\aicore-architecture`（分支 `feature/aicore-ocr-k01`，基线 `2a9d6dd`）
+Spec（权威链）：`openspec/changes/implement-aicore-service/specs/ai-core-service/spec.md`（权威源）·
+`openspec/changes/implement-aicore-service/design.md`（决策）·
+`services/aicore/docs/openapi.yaml`（接口唯一可手改源）·
+`services/aicore/docs/er.md`（库表唯一可手改源）·
+`services/aicore/docs/README.md`（微服务介绍 / 功能与质量基线）·
+`openspec/changes/implement-aicore-service/tasks.md`（任务与验收条款）
+执行方式：Subagent-Driven · 工作区隔离：复用既有 worktree（用户裁定）
+
+## 用户裁定（2026-09-20，本轮开工前）
+
+**方案 A**：worktree 新分支 + 脱敏走「检测器 Protocol + 确定性实现，fail-closed」+ 分两批交付
+（**P** = 5.1/5.3/5.4 纯计算、离线可测 → **用户确认检查点** → **G** = 5.2/5.5/5.6/5.7/5.8 端到端、真库）。
+
+**同一轮已落盘的两件事**（提交 `2a9d6dd`，主树 `feature/accountsfunds开发`）：
+`tasks.md` 勾上第 1~4 组 29 项（`openspec list` 由 0/86 → 29/86）+ 4 条缩进登记行
+（`1.1` 的 `deploy/Dockerfile` 缺口、`5.1` 的 `MANUAL_REVIEW` 口径更正、`6.1`/`8.1` 缺 M1 写入口）。
+
+**待裁定（不阻塞第 5 组，进第 6 组前必须定）**：`6.1`/`8.1` 的「人工核验结论在 M1 无契约写入口」
+——契约里唯一写复核结论的是 M2 的 `POST /aicore/vision/reviews/{reviewId}/verdict`。
+
+## 阶段划分（方案 A）
+
+| 阶段 | 任务 | 为什么这样切 |
+|---|---|---|
+| **P** | 5.1 脱敏前置 · 5.3 字段提取 · 5.4 有效期/类目比对 | 纯计算 + Mock 通道，**离线可测**（无 MySQL/Redis 也能验），且三者的接口边界一次定死 |
+| **G** | 5.2 提交契约收口 · 5.5 失败转人工 · 5.6 结果回执 · 5.7 血缘留痕 · 5.8 AC-M1.11 验收 | 端到端：落 `ocr_result`、真库真分表、执行器接线、`TaskResult.result` 渲染 |
+
+## 开工前的只读取证（3 路并行，2026-09-20）
+
+结论一律带**出处**（`文件:行号`）；文档未规定的一律写「未规定」，MUST NOT 猜测。
+每条结论须注明**对第 5 组实现的影响**（照第 4 组「六条改变实现方式的侦察结论」的形态）。
+
+| # | 主题 | 产出文件 | 状态 |
+|---|---|---|---|
+| R1 | 契约 ↔ 表列映射（`OcrField`/`MatchResult`/`OcrResult` ↔ `ocr_result` 三源；`validity`/临期阈值/类目比对规则出处；`TaskResult.result` 多态口径） | `recon-1-contract-mapping.md` | 已派发 |
+| R2 | 图像来源与脱敏口径（脱敏实现方式是否有权威规定；`imageKey`→字节在 M1 的路径；`OcrProvider` 逐字签名；`run_cpu_bound` 用法；结构守卫的边界） | `recon-2-image-desensitize.md` | 已派发 |
+| R3 | 血缘/写回/处理器接线（`TaskHandler` 逐字形状与 `ClaimedTask` 字段；`imageKey` 存哪；`model_meta` 合并写回能力；`main.py` 装配点；`4003`/`5002`↔脱敏失败的码；超时字段） | `recon-3-lineage-handler-wiring.md` | 已派发 |
+
+## 开工前只读取证（2026-09-20，3 路并行；全部只读、未改任何代码）
+
+产出：`recon-1-contract-mapping.md`（344 行）、`recon-2-image-desensitize.md`（706 行）、
+`recon-3-lineage-handler-wiring.md`（436 行）。三路**独立**得到同一条最关键结论（F1）。
+
+### 关键事实（改变实现方式的，逐条带出处）
+
+| # | 事实 | 出处 | 对实现的影响 |
+|---|---|---|---|
+| F1 | **`ai_task` 不存任何 OCR 入参**：11 列无 `image_key`/`doc_type`/`scene`/入参 JSON；`scene` 被显式丢弃；`image_key` 仅用于派生 `idem_key` | `er.md:323-333`、`10_ai_task.template.sql:21-32`、`models.py:104-151`、`api/ocr.py:36-41`、`submit.py:151` | 处理器**无从知道要 OCR 哪张图** ⇒ 5.3 无法开工，必须先定「入参怎么落库」（Q1） |
+| F2 | `ClaimedTask` 只有 `task_id/task_type/account_id/created_at`；`handle` 是 `async def handle(self, task) -> None`；`timeout_s` 是**方法**不是属性 | `task_runner.py:331-334`、`:466`、`:456` | 处理器要的入参只能来自 DB 或由 `created_at` 派生 |
+| F3 | `OcrProvider.recognize(*, image_key: str, doc_type: str, timeout_s: float) -> ProviderResult`；基类逐字「MUST 只接收**已完成脱敏**的对象……本层不校验」 | `provider/base.py:116-122`、`:98-99` | 取字节 + 脱敏只能落在 service；Provider 只吃**键**（脱敏后对象的键） |
+| F4 | **无 OSS 依赖、无 OSS 配置**：相关依赖只有 `pillow>=12.3`；`Settings` 无任何图像/OSS 字段且 `extra="forbid"` | `pyproject.toml:28`、`config.py:265` | M1 没有「从 imageKey 取真实字节」的路径 ⇒ 必须 Protocol + 可注入实现，真实源登记为缺口 |
+| F5 | Mock OCR **不需要真实图像**：只对 `image_key`+`doc_type` 取 sha256 派生 | `mock.py:516`、`:323-336` | P 阶段（5.1/5.3/5.4）**完全离线可取证** |
+| F6 | 执行侧五个写回方法**都写不了 `model_meta`**（列集合仅 `status/progress/finished_at(+error_code)`），写回语句**必带 `progress`**；`mark_failed` 读回旧值写回且非原子，其注释逐字写「应与 5.x 一起设计」 | `task_repo.py:69-76`、`task_lease_store.py:292-303`、`submit.py:204`；要求见 `er.md:470` | 5.7 血缘落库需要**最小的写回通道扩展** |
+| F7 | `main.py:146 handlers={}` 是唯一装配点；`api_client` 夹具只替换 `app.state.engine_factory`；`env=test` 不装配执行器 | `main.py:133/:146`、`conftest.py:381-394` | 组 5 的接口用例要注真处理器**没有现成口子** |
+| F8 | 两条**会自己过期**的判据会因组 5 变红：`test_confidence_grading.py:330`（要求补 ① `ocr_result.needs_manual_review` ② 分级随输出返回）、`test_main_assembly.py:462`（`registered_handlers == ()`） | 同名文件 | 它们是组 5 的「到点自己响」提示器，MUST 按提示补齐 |
+| F9 | `run_cpu_bound` **必须显式传 `executor`**（keyword-only、无默认池、无超时、无 kwargs）；池由 `TaskRunner` 自建、在 `stop()` 释放 | `task_runner.py:1360/:1366-1371`、`:1002-1017`；零调用点见 `tasks.md:48` | 5.1 的 CPU 活靠这条接线（**顺带关闭 4.8 的「零调用点」**） |
+| F10 | 结构守卫只扫 2 个文件；except 块自身语句流无 `raise` 即违规；豁免必须写在**该 except 那一行**且理由必填 | `test_source_guards.py:41/:43-47/:128` | `service/desensitize.py` 的写法被机械约束 |
+| F11 | `OcrField.confidence` 契约 **required 且不可空**（number, 0~1）；而代码侧可为 `None` | `openapi.yaml:716/:726-732`、`results.py:72`、`cloud_ocr.py:271-272` | 无置信度的字段**不能**进响应（见裁定 R3） |
+| F12 | **`OcrRequest` 没有「申报类目」入参**，却要求输出 `categoryMatch`；判定规则与 `summary`/`suggestions` 生成主体全未规定 | `openapi.yaml:702-713`、`:742-754` | 5.4 的「类目比对」在 M1 **缺输入**（见 Q2） |
+| F13 | `EXPIRING` 阈值三处冲突：契约 example「不足 90 天」vs 待评审「提前 30 天★」vs PDD「≤30 天」 | `openapi.yaml:752`、`er.md:344`、`docs/…/待评审`、PDD | 临期判定必须有唯一数字（见裁定 R4） |
+| F14 | `task_id` 是否内嵌月份**文档与注释互相冲突**：`er.md` §5.4 与 `query.py:128` 从 `task_id` 解析 ↔ `api/tasks.py:34-40`、`sharding.py:30-33`、`ocr_repo.py:6-10` 写「MUST NOT 从 `task_id` 解析」 | 见左列 | **既有文档债**，不是组 5 缺陷；组 5 一律用 `created_at` 定分片月（见裁定 R5） |
+| F15 | 脱敏超时**无配置字段、无文档数字**；`ai_call_timeout_s` 的 docstring 自限为「单次模型调用超时」 | `config.py:362-370` | 需要新配置字段（见裁定 R2/R4） |
+
+### 控制者裁定（开工前，逐条记「代价」）
+
+- **R1 入参落库形态**：**待用户裁定（Q1）** —— 它是 5.3 的前置，**未定不派发 5.3**。
+- **R2 脱敏超时终码 = `4003`**（与脱敏失败同码）。依据 `tasks.md:61` 逐字「脱敏失败**或超时**即拒绝外发……
+  `4003`」。与 4.3 的「超时/熔断终码 = `5002`」**不冲突**：那条管的是**通道调用**超时（有依赖、没等到响应），
+  而脱敏是**本地前置阶段**——超时的瞬间根本没有依赖调用发生，「本次外发被拒」才是准确语义。
+  *代价*：若评审认定应归 `5002`，改一处常量 + 两条用例。
+- **R3 无置信度的字段不进响应**（契约 `required` + 不得编造置信度）：单字段无置信度 ⇒ 该字段不进 `fields[]`、
+  整条结果置 `needsManualReview=true` 并加一条 `suggestions`；**全部**字段都无置信度 ⇒ 视为通道结果不合契约 ⇒ `4003`。
+  *代价*：会丢弃部分可用字段（**如实登记，不静默**）。
+- **R4 `EXPIRING` 阈值 = 可配，默认 30 天**。依据：「提前 30 天★」（待评审）+ PDD「≤30 天」；
+  契约 `example` 与 `er.md` 注释里的「90 天」是**示例文本、非规范字段**，MUST NOT 作为阈值来源 ⇒ 新增 `Settings` 字段。
+  *代价*：若运营口径定为 90 天，改一个默认值 + 边界用例。
+- **R5 分片月一律取 `ClaimedTask.created_at`**，MUST NOT 从 `task_id` 解析（`ocr_repo.insert` 已要求显式 `shard`）。
+  同时把 F14 登记为**既有文档债**（不属于组 5，不在本组修）。
+
+### 开工前门禁基线（`feature/aicore-ocr-k01` @ `2a9d6dd`，控制者复跑）
+
+```
+pytest -o addopts="" -m "not integration" : 1325 passed, 13 skipped, 58 deselected, 1 warning in 51.88s
+pytest（默认，ini 里的 -q -m "not integration"）: exit 0（无 failed / error）
+ruff check                                 : All checks passed!
+mypy --strict src                          : Success: no issues found in 62 source files
+lint-imports                               : Contracts: 4 kept, 0 broken.
+ruff format --check                        : 35 files would be reformatted —— **不在门禁内**：无 [tool.ruff.format] 配置、
+                                             DEVELOPMENT_CONSTRAINTS 未要求，且 services/aicore 与受门禁的 5144484 逐字节一致 ⇒ 既有状态
+```
+
+### 待用户裁定（2 项，阻塞 P 阶段派发）
+
+- **Q1 入参落库形态**：A `ai_task` 加一列 `input_json JSON` / B 加 `image_key`+`doc_type` 两列 / C 受理路径即脱敏 + 只加必要列。
+- **Q2 `categoryMatch` 在 M1 怎么办**：A 不改契约、诚实降级为「无申报类目 ⇒ `false` + 转人工」并缓期登记 /
+  B 按「接口唯一可手改源」给 `OcrRequest` 加可选 `declaredCategory`（需同步 apifox 产物与 PDD/README 口径）。
+
+### 用户裁定（2026-09-20，本轮）
+
+- **Q1 = A**：`ai_task` 加**一列** `input_json JSON`（载荷 `{imageKey, docType, scene}`）；`er.md` 升 v1.4，并按 db-design §3 同步 README/PDD 共 4 处。
+- **Q2 = A**：**不改契约**；M1 的 `categoryMatch` 诚实降级（恒 `false` + `needsManualReview=true` + 固定 `suggestions` 文案），真类目比对**缓期登记**到 M2。
+- **Q3（进 Task 8 之前裁定）**：`spec.md:128` 要求「血缘 MUST 可随任务查询返回」，而契约 `TaskResult`（`openapi.yaml:798-839`）**无任何血缘字段**。
+  两条分支已在计划里写明：A 不改契约（血缘只从库查回，「随任务返回」记部分满足并登记）/ B 给 `OcrResult` 加可选 `modelMeta`（先改契约再改代码）。
+
+### 开工前冲突扫描（SDD 技能要求；计划文档 `docs/superpowers/plans/2026-09-20-aicore-ocr-k01.md`）
+
+| 配对 | 一方产出 | 另一方消费 | 结论 |
+|---|---|---|---|
+| T1 → T5 | `input_json` 与 `scene` 落库 | 「`scene` 被接受且落库」判据 | 顺序依赖，无冲突（T5 在 T1 之后） |
+| T1 → T9 | 新列 + Alembic 修订 | 真库端到端用例 | 顺序依赖，无冲突 |
+| T2 → T3 | `desensitize` / `Desensitized.image_key` | 处理器第 4 步 | 顺序依赖，无冲突 |
+| **T4 → T3** | `evaluate_match` | 处理器第 7 步 | **前向依赖（计划缺陷）**：编号顺序会让 T3 依赖未产出的函数 |
+| T3 ↔ T6 ↔ T8 | 同改 `service/ocr_service.py` | —— | 均为**追加式**、无覆盖；评审包按 `BASE..HEAD` 切分 |
+| T5 ↔ T1 | 同看 `submit.py` / `api/ocr.py` | —— | 只读与追加，无冲突 |
+| T7 ↔ T8 | 同改 `service/task/query.py` | —— | 追加式，无冲突 |
+
+**任务内自洽**：T2 的接口块原先只写了 sink 与 detector，而它的用例用了 `InMemoryImageSource`（名字未定义）
+⇒ 已补进接口块；T2 用例原先调 `InProcessImageSink.last_bytes(...)`（只服务测试的生产类入口）
+⇒ 已改为 `sink.fetch(key)`（与真实读接口同名同义）。
+
+**两处裁定（开工前，已同步改计划）**：
+
+- **R6 执行顺序 = T1 → T2 → T4 → T3 →（P 检查点）→ T5 → T6 → T7 → T8 → T9**。依据：先纯函数、后消费者；
+  按编号顺序执行会让 T3 依赖尚不存在的 `evaluate_match`。代价：编号与执行顺序不一致，计划里已显式写明。
+- **R7 本 harness 的 `subagent` 工具不支持指定模型** ⇒ SDD 技能的 Model Selection 一节**无法逐任务执行**，
+  改为在派发提示里写清任务的复杂度与判断要求。代价：便宜/昂贵模型的取舍由 harness 决定，不由控制者决定。
+
+## 进度
+
+- 计划落盘：`docs/superpowers/plans/2026-09-20-aicore-ocr-k01.md`（Task 1~9，含 Global Constraints 与 Self-Review）
+- 开工前门禁基线见上（`1325 passed, 13 skipped, 58 deselected`）
+- **P 阶段已派发：Task 1（`ai_task.input_json`）**
