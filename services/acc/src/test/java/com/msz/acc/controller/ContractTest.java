@@ -332,6 +332,35 @@ class ContractTest {
                 .andExpect(jsonPath("$.data.createdAt").isString());
     }
 
+    @Test
+    @DisplayName("GET /acc/me：已注销账户（closedAt 非空）→ 401 + code 2001（注销后不再通过认证）")
+    void meClosedAccountDenied() throws Exception {
+        Account closed = account(1001L, "REALNAMED");
+        closed.setClosedAt(NOW);
+        when(accountMapper.selectById(1001L)).thenReturn(closed);
+
+        mockMvc.perform(get("/acc/me").with(TOKEN))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(2001));
+    }
+
+    @Test
+    @DisplayName("GET /acc/wallet/flows 与 /acc/wallet/bindings：已注销账户 → 401 + code 2001（钱包/绑定面一并拒访）")
+    void closedAccountDeniedOnWalletAndBinding() throws Exception {
+        Account closed = account(1001L, "REALNAMED");
+        closed.setClosedAt(NOW);
+        when(accountMapper.selectById(1001L)).thenReturn(closed);
+
+        mockMvc.perform(get("/acc/wallet/flows").with(TOKEN)
+                        .param("from", "2026-01-01").param("to", "2026-01-31"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(2001));
+
+        mockMvc.perform(get("/acc/wallet/bindings").with(TOKEN))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(2001));
+    }
+
     // ---------- wallet flows / summary / export ----------
 
     @Test

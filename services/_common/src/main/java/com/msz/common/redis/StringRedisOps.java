@@ -16,6 +16,9 @@ public interface StringRedisOps {
     /** GET：返回 key 对应值，不存在返回 null。 */
     String get(String key);
 
+    /** GETDEL：原子取出并删除 key（GETDEL 语义），返回旧值；不存在返回 null。 */
+    String getDel(String key);
+
     /** SET NX + EX：仅当 key 不存在时写入并设置 TTL，返回是否写入成功。 */
     Boolean setNx(String key, String value, long ttlSeconds);
 

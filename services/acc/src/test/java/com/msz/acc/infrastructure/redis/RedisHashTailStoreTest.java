@@ -165,6 +165,11 @@ class RedisHashTailStoreTest {
         }
 
         @Override
+        public String getDel(String key) {
+            return store.remove(key);
+        }
+
+        @Override
         public Boolean setNx(String key, String value, long ttlSeconds) {
             return store.putIfAbsent(key, value) == null;
         }

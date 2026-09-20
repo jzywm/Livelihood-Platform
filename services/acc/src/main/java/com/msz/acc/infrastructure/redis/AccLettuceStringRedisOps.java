@@ -91,6 +91,12 @@ public final class AccLettuceStringRedisOps implements StringRedisOps, AutoClose
         return call(() -> sync.get(key), key);
     }
 
+    /** GETDEL：原子取出并删除（GETDEL 语义）。人机验证挑战的一次性消费依赖本方法的原子性。 */
+    @Override
+    public String getDel(String key) {
+        return call(() -> sync.getdel(key), key);
+    }
+
     @Override
     public Boolean setNx(String key, String value, long ttlSeconds) {
         return call(() -> "OK".equals(sync.set(key, value, SetArgs.Builder.nx().ex(ttlSeconds))), key);

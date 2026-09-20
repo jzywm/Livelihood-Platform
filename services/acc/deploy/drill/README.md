@@ -29,12 +29,20 @@ curl → 网关(鉴权/限流/熔断/改写) → ACC(真实进程) → MyBatis �
 curl → 网关(验签/限流/吊销读 Redis) → ACC(登录签发/换发轮换/重用检测/登出吊销) → MariaDB + Redis(真实实例)
 ```
 
+> **⚠ 已知限制（2026-09-20）**：本桩内嵌的 `redis-server` 是 **5.0.14.1**，而 `GETDEL` 自 **Redis 6.2** 才引入。
+> 因此**人机验证的一次性消费**（`CaptchaService.takeDel` → `StringRedisOps.getDel`）**在本桩上不可用**：
+> 命令抛 `ERR unknown command 'GETDEL'`，被 `CaptchaService` 吞掉后**回落进程内 `memory` Map**——
+> 即该路径的 **Redis 侧原子性在本演练中未被验证**（单进程下结论仍成立，多实例部署不构成证明）。
+> 生产为 Redis 7（PDD §3），路径有效。升级 `embedded-redis` 到内含 Redis ≥ 6.2 的版本可消除该限制；
+> 详见 `services/acc/docs/README.md` §6 同名条目。
+
 ## 2. 前置
 
 | 项 | 要求 |
 |---|---|
 | JDK / Maven | Java 17、Maven 3.8+（本仓库自定义本地仓库亦可，脚本自动探测） |
 | 端口 | `8080`（ACC）、`33061`（嵌入式 MariaDB，可用外部 mysql 客户端直连核验）、**`6380`（嵌入式 Redis）**、`18081`（网关） |
+| **Redis 版本** | **必须 ≥ 6.2**：人机验证挑战/票据的一次性消费（`CaptchaService.takeDel` → `StringRedisOps.getDel`）依赖 `GETDEL`（**Redis 6.2 引入**）。桩内嵌的 `redis-server` 是 **5.0.14.1，不支持 GETDEL**，实测会导致 captcha 校验**用正确答案也返回 `success=false`**、演练第 1 步（captcha → login）直接失败。故演练必须指向 Redis ≥ 6.2：用 `-Ddrill.redis.port=<port>` 复用外部实例（本机 WSL2 Redis **8.0.5** 已实测 **38 项全绿**，`-RedisPort 6379`），或先把桩内 `embedded-redis` 升到内含 Redis ≥ 6.2 的版本 |
 | 不需要 | Docker、外部 MySQL、外部 Redis（Redis 由桩内嵌；`6380` 已有实例时桩会直接复用） |
 
 ## 3. 用法
@@ -63,7 +71,7 @@ $env:GATEWAY_INSTANCE_ID='gateway-drill'
 java -jar services/gateway/target/gateway-0.1.0-SNAPSHOT.jar --server.port=18081
 #    就绪判据：curl http://127.0.0.1:18081/gateway/health → {"status":"UP","redis":"up",...}
 
-# ⑤ 跑双 token 会话闭环演练（37 项断言，逐项原始输出落盘）
+# ⑤ 跑双 token 会话闭环演练（38 项断言，逐项原始输出落盘）
 powershell -NoProfile -ExecutionPolicy Bypass -File services/acc/deploy/drill/session-drill.ps1
 #    退出码 0 = 全绿；取证目录默认 D:\progrom\.superpowers\sdd\add-refresh-token-rotation\drill
 #    R-A16（网关保留原始 Host）取证复跑示例（本次收口用，3.10/3.11/3.12 为新用例）：

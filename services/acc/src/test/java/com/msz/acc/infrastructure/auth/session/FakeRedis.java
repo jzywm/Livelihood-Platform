@@ -207,6 +207,23 @@ final class FakeRedis {
             }
         }
 
+        /**
+         * GETDEL：真实 Redis 的原子「取出并删除」。与 {@link #get} 同为一次命令整体加锁，
+         * 并同样记账（{@code GETDEL}），供断言「挑战/票据只被消费一次」。
+         */
+        @Override
+        public String getDel(String key) {
+            synchronized (FakeRedis.this) {
+                calls.add(new Call("GETDEL", List.of(key), List.of()));
+                String value = rawValue(key);
+                if (value != null) {
+                    store.remove(key);
+                    deadlines.remove(key);
+                }
+                return value;
+            }
+        }
+
         @Override
         public Long incr(String key) {
             throw new UnsupportedOperationException("会话存储不使用 INCR");

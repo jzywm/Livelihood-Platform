@@ -3,6 +3,10 @@ package com.msz.acc.infrastructure.auth;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -65,6 +69,36 @@ class JwtCodecTest {
         String token = codec.sign(claims(), SECRET, -10);
 
         assertThatThrownBy(() -> codec.verify(token, SECRET))
+                .isInstanceOf(AuthException.class);
+    }
+
+    @Test
+    @DisplayName("SEC-07 两段 token（缺签名）→ AuthException")
+    void ut_twoSegmentTokenRejected() {
+        assertThatThrownBy(() -> codec.verify("abc.def", SECRET))
+                .isInstanceOf(AuthException.class);
+    }
+
+    @Test
+    @DisplayName("SEC-07 签名段非法 base64 → AuthException")
+    void ut_invalidBase64SignatureRejected() {
+        assertThatThrownBy(() -> codec.verify("aa.bb.!", SECRET))
+                .isInstanceOf(AuthException.class);
+    }
+
+    @Test
+    @DisplayName("SEC-07 签名合法但 payload 非 JSON → AuthException")
+    void ut_nonJsonPayloadRejected() throws Exception {
+        String header = Base64.getUrlEncoder().withoutPadding()
+                .encodeToString("{}".getBytes(StandardCharsets.UTF_8));
+        String payload = Base64.getUrlEncoder().withoutPadding()
+                .encodeToString("not-json".getBytes(StandardCharsets.UTF_8));
+        Mac mac = Mac.getInstance("HmacSHA256");
+        mac.init(new SecretKeySpec(SECRET.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+        String signature = Base64.getUrlEncoder().withoutPadding()
+                .encodeToString(mac.doFinal((header + "." + payload).getBytes(StandardCharsets.UTF_8)));
+
+        assertThatThrownBy(() -> codec.verify(header + "." + payload + "." + signature, SECRET))
                 .isInstanceOf(AuthException.class);
     }
 }

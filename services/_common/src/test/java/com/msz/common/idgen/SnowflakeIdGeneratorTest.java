@@ -139,6 +139,13 @@ class SnowflakeIdGeneratorTest {
         }
 
         @Override
+        public String getDel(String key) {
+            String value = store.get(key);
+            store.remove(key);
+            return value;
+        }
+
+        @Override
         public Boolean setNx(String key, String value, long ttlSeconds) {
             if (store.containsKey(key)) {
                 return false;

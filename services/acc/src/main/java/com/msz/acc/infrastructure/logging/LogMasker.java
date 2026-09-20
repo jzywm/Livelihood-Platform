@@ -15,7 +15,8 @@ import java.util.regex.Pattern;
  */
 public final class LogMasker {
 
-    private static final Pattern ID_NO = Pattern.compile("\\d{18}");
+    /** 18 位证件号需为完整数字串（前后均非数字）：仅右侧负向断言会在 19 位卡号偏移 1 处命中尾 18 位导致尾数裸露。 */
+    private static final Pattern ID_NO = Pattern.compile("(?<!\\d)\\d{18}(?!\\d)");
     private static final Pattern CARD = Pattern.compile("\\d{15,19}");
     private static final Pattern MOBILE = Pattern.compile("\\d{11}");
 

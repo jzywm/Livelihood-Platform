@@ -211,6 +211,12 @@ class RedisSessionStoreContractTest extends AbstractSessionStoreContractTest {
             throw new IllegalStateException("Redis 连接失败");
         }
 
+        /** 故障替身：GETDEL 同样抛错（不得因补齐接口而变成可用实现）。 */
+        @Override
+        public String getDel(String key) {
+            throw new IllegalStateException("Redis 连接失败");
+        }
+
         @Override
         public Boolean setNx(String key, String value, long ttlSeconds) {
             throw new IllegalStateException("Redis 连接失败");

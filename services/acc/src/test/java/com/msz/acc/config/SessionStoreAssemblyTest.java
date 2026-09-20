@@ -178,6 +178,12 @@ class SessionStoreAssemblyTest {
             throw new IllegalStateException("Redis 不可用");
         }
 
+        /** 故障替身：GETDEL 同样抛错（不得因补齐接口而变成可用实现）。 */
+        @Override
+        public String getDel(String key) {
+            throw new IllegalStateException("Redis 不可用");
+        }
+
         @Override
         public Boolean setNx(String key, String value, long ttlSeconds) {
             throw new IllegalStateException("Redis 不可用");

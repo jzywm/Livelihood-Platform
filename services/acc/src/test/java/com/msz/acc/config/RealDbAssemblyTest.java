@@ -8,6 +8,7 @@ import com.msz.acc.AccApplication;
 import com.msz.acc.domain.model.Account;
 import com.msz.acc.domain.model.RealnameRecord;
 import com.msz.acc.infrastructure.crypto.HmacSignatureVerifier;
+import com.msz.acc.infrastructure.captcha.CaptchaService;
 import com.msz.acc.repository.AccountMapper;
 import com.msz.acc.repository.DaoSupport;
 import com.msz.acc.repository.RealnameRecordMapper;
@@ -73,6 +74,13 @@ class RealDbAssemblyTest {
     private static final long CONCURRENT_ACCOUNT_ID = 77002L;
     private static final long COMMIT_VISIBILITY_ACCOUNT_ID = 77003L;
     private static final long UNCOMMITTED_WRITE_ACCOUNT_ID = 77004L;
+    /**
+     * 读路径专属账户（本类内**永不注销**）：{@code readsCommittedChangesFromOtherConnections} 要求账户
+     * 保持 ACTIVE，而 {@code persistsWritesAfterSuccessfulResponse} 会注销 {@link #ACCOUNT_ID}，
+     * 且夹具是类级一次性的（{@code seedAccount} 仅 insert、非 per-test 重置）
+     * ⇒ 共用 ACCOUNT_ID 会产生顺序依赖；该依赖在「注销拒访」（closedAt 非空 → 401 + 2001）生效后即暴露。
+     */
+    private static final long READ_VISIBILITY_ACCOUNT_ID = 77005L;
     private static final long UNKNOWN_ACCOUNT_ID = 77999L;
 
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
@@ -146,17 +154,19 @@ class RealDbAssemblyTest {
     @Test
     @DisplayName("真实库读路径：外部已提交的变更必须立即可见（防「读陈旧」回归）")
     void readsCommittedChangesFromOtherConnections() throws Exception {
-        assertThat(get("/acc/me")).contains("\"walletStatus\":\"ACTIVE\"");
+        // 用专属账户：本用例要求账户处于 ACTIVE，而 persistsWritesAfterSuccessfulResponse 会注销
+        // ACCOUNT_ID、夹具又是类级一次性的 ⇒ 共用 ACCOUNT_ID 会产生顺序依赖（「注销拒访」生效后即暴露）。
+        assertThat(meBody(READ_VISIBILITY_ACCOUNT_ID)).contains("\"walletStatus\":\"ACTIVE\"");
 
         // 应用外部连接提交变更（模拟运营侧/其它服务写库）
         try (Connection c = db.openExternalConnection();
              PreparedStatement ps = c.prepareStatement(
                      "UPDATE account SET wallet_status = 'FROZEN' WHERE account_id = ?")) {
-            ps.setLong(1, ACCOUNT_ID);
+            ps.setLong(1, READ_VISIBILITY_ACCOUNT_ID);
             ps.executeUpdate();
         }
 
-        assertThat(get("/acc/me"))
+        assertThat(meBody(READ_VISIBILITY_ACCOUNT_ID))
                 .as("长驻未提交会话会造成 REPEATABLE READ 快照陈旧（2026-09-15 真机联调缺陷）")
                 .contains("\"walletStatus\":\"FROZEN\"");
     }
@@ -335,9 +345,9 @@ class RealDbAssemblyTest {
                 .as("失败请求必须归还连接（不得泄漏；基线连接数 %s）", baseline)
                 .isTrue();
 
-        assertThat(get("/acc/me"))
+        assertThat(meBody(READ_VISIBILITY_ACCOUNT_ID))
                 .as("连续失败之后服务仍可正常响应（未因连接耗尽失败）")
-                .contains("acc_" + ACCOUNT_ID);
+                .contains("acc_" + READ_VISIBILITY_ACCOUNT_ID);
     }
 
     @Test
@@ -435,6 +445,53 @@ class RealDbAssemblyTest {
                 .contains("\"walletStatus\":\"ACTIVE\"");
     }
 
+    // ---------- D5 取证：实名通道不可用路径（merge-acc-final-review-fixes） ----------
+
+    @Test
+    @DisplayName("D5 取证：实名通道不可用（4001）后，库内不得留下处于「实名中」的悬挂记录")
+    void channelUnavailableLeavesNoDanglingRealnameRecord() throws Exception {
+        // ① 反例注入：先证明本用例用到的**两个计数器**真的看得见「实名中」记录。
+        //    若它们无判别力（恒 0 / 查错表），本步立刻变红 —— 这是本用例有效性的前提。
+        long probeBaseline = countRealnameRecordInStatus("REALNAMING");
+        long recordsProbeBaseline = countRows("realname_record");
+        seedRealnameRecord("rz_probe_dangling", "openid-probe-dangling");
+        assertThat(countRealnameRecordInStatus("REALNAMING"))
+                .as("反例注入：手工插入一条「实名中」后 REALNAMING 计数必须 +1，否则判据③无判别力")
+                .isEqualTo(probeBaseline + 1);
+        assertThat(countRows("realname_record"))
+                .as("反例注入：总行数必须 +1，否则判据④无判别力")
+                .isEqualTo(recordsProbeBaseline + 1);
+        deleteRealnameRecord("rz_probe_dangling");
+        assertThat(countRealnameRecordInStatus("REALNAMING"))
+                .as("反例清理后必须回到基线")
+                .isEqualTo(probeBaseline);
+        assertThat(countRows("realname_record"))
+                .as("反例清理后总行数必须回到基线")
+                .isEqualTo(recordsProbeBaseline);
+
+        // ② 真实 HTTP 发起注册：captcha 一次性消费 → 建实名业务单 → 调实名授权通道。
+        //    本桩未起实名通道（acc.channel.realname-base-url 指向未监听端口）⇒ 通道不可用 ⇒ 4001。
+        long recordsBefore = countRows("realname_record");
+        long realnamingBefore = countRealnameRecordInStatus("REALNAMING");
+
+        HttpResponse<String> response = registerAttempt();
+
+        assertThat(response.statusCode()).as("通道不可用 → 4001 的 HTTP 映射为 502").isEqualTo(502);
+        assertThat(response.body()).as("必须以 4001 明示失败").contains("\"code\":4001");
+
+        // ③ 判据（与实现无关的不变式，spec「实名通道不可用时的记录口径」）
+        assertThat(countRealnameRecordInStatus("REALNAMING"))
+                .as("4001 后不得存在处于「实名中」的悬挂记录")
+                .isEqualTo(realnamingBefore);
+
+        // ④ 实测值（登记进 tasks.md §5.2）：本次尝试在库内**一行都没留**（含 SUSPENDED）——
+        //    对侧 3c5608d 的「挂起簿记」（REALNAMING→SUSPENDED）与建单同处一个请求事务，
+        //    被 TransactionBoundaryFilter 的 rollback 一并回滚。
+        assertThat(countRows("realname_record"))
+                .as("实测：4001 后本次尝试不留任何记录（挂起簿记随请求级事务一并回滚）")
+                .isEqualTo(recordsBefore);
+    }
+
     // ---------- 支撑：夹具 ----------
 
     /** 灌入夹具：四个账户（既有回归 / 并发 / 提交可见 / 未提交写隔离）+ 两张实名业务单（3.1 唯一键冲突注入）。 */
@@ -443,6 +500,7 @@ class RealDbAssemblyTest {
         seedAccount(CONCURRENT_ACCOUNT_ID);
         seedAccount(COMMIT_VISIBILITY_ACCOUNT_ID);
         seedAccount(UNCOMMITTED_WRITE_ACCOUNT_ID);
+        seedAccount(READ_VISIBILITY_ACCOUNT_ID);
         seedRealnameRecord("rz_rollback_1", "openid-rollback-1");
         seedRealnameRecord("rz_rollback_2", "openid-dup-1");
     }
@@ -493,12 +551,6 @@ class RealDbAssemblyTest {
 
     // ---------- 支撑：HTTP ----------
 
-    private static String get(String path) throws Exception {
-        HttpResponse<String> response = getRaw(path, ACCOUNT_ID);
-        assertThat(response.statusCode()).as("GET %s 应 200", path).isEqualTo(200);
-        return response.body();
-    }
-
     /** 指定账户的真实 HTTP 读请求（GET /acc/me，断言 200），返回响应体。 */
     private static String meBody(long accountId) throws Exception {
         HttpResponse<String> response = getRaw("/acc/me", accountId);
@@ -521,6 +573,34 @@ class RealDbAssemblyTest {
                 .uri(URI.create(baseUrl + path))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body)));
+    }
+
+    /**
+     * 真实 HTTP 走完 captcha 一次性消费后发起注册（本桩实名通道未监听 ⇒ 通道不可用 ⇒ 4001）。
+     *
+     * <p>挑战答案只存服务端、HTTP 层从不返回，故经 {@link CaptchaService#expectedOffset} 取出，
+     * 等价于「人把滑块拖对了」——不新增任何测试专用端点（与 design D10 口径一致）。</p>
+     */
+    private static HttpResponse<String> registerAttempt() throws Exception {
+        HttpResponse<String> challenge = getPublic("/acc/captcha?type=SLIDER");
+        assertThat(challenge.statusCode()).isEqualTo(200);
+        String captchaId = dataField(challenge.body(), "captchaId");
+
+        Integer expectedOffset = context.getBean(CaptchaService.class).expectedOffset(captchaId);
+        assertThat(expectedOffset).as("滑块挑战期望偏移必须可取").isNotNull();
+
+        HttpResponse<String> verified = send(HttpRequest.newBuilder(URI.create(baseUrl + "/acc/captcha/verify"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(
+                        "{\"captchaId\":\"" + captchaId + "\",\"offsetX\":" + expectedOffset + "}")));
+        assertThat(verified.statusCode()).isEqualTo(200);
+        String token = dataField(verified.body(), "verifyToken");
+        assertThat(token).as("校验通过必须下发一次性票据").isNotBlank();
+
+        return send(HttpRequest.newBuilder(URI.create(baseUrl + "/acc/register"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(
+                        "{\"mobile\":\"13700137000\",\"role\":\"CONSUMER\",\"captchaToken\":\"" + token + "\"}")));
     }
 
     /** 监管端对账请求（REGULATOR + Idempotency-Key），失败/成功均由账单通道桩决定。 */
@@ -570,6 +650,26 @@ class RealDbAssemblyTest {
 
     private static long countIdempotencyClaims(String idempotencyKey) throws Exception {
         return scalar("SELECT COUNT(*) FROM acc_idempotency_record WHERE idempotency_key = ?", idempotencyKey);
+    }
+
+    /** 指定状态的实名业务单行数（外部连接视角，D5 取证的判据载体）。 */
+    private static long countRealnameRecordInStatus(String status) throws Exception {
+        return scalar("SELECT COUNT(*) FROM realname_record WHERE status = ?", status);
+    }
+
+    /**
+     * 删除反例注入用的实名业务单，保证用例可重复运行。
+     *
+     * <p><b>必须用 root 连接</b>：应用账号 {@code acc_app} 在库层被回收了 {@code DELETE} 权限
+     * （只增不改口径，实测报 {@code DELETE command denied ... for table 'realname_record'}），
+     * 故清理反例只能走 root（与本类 {@code threadsConnected()} 同口径）。</p>
+     */
+    private static void deleteRealnameRecord(String bizId) throws Exception {
+        try (Connection c = DriverManager.getConnection(db.url(), "root", "");
+             PreparedStatement ps = c.prepareStatement("DELETE FROM realname_record WHERE biz_id = ?")) {
+            ps.setString(1, bizId);
+            assertThat(ps.executeUpdate()).as("反例清理必须命中该业务单").isEqualTo(1);
+        }
     }
 
     private static long scalar(String sql, Object... args) throws Exception {

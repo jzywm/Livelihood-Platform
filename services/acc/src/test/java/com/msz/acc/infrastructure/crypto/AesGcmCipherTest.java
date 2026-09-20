@@ -110,4 +110,43 @@ class AesGcmCipherTest {
         // 以 k1 解密：k1 失败 → k2 失败 → k3 成功
         assertThat(cipher.decrypt("k1", ciphertext)).isEqualTo(plaintext);
     }
+
+    @Test
+    @DisplayName("UT-F01 密文缺 iv:ct 分隔符 → IllegalStateException")
+    void ut_malformedCiphertextRejected() {
+        AesGcmCipher cipher = cipherWith(Map.of("k", aesKey((byte) 1)));
+        assertThatThrownBy(() -> cipher.decrypt("k", "no-colon"))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("UT-F01 非法 base64 密文 → IllegalStateException")
+    void ut_invalidBase64CiphertextRejected() {
+        AesGcmCipher cipher = cipherWith(Map.of("k", aesKey((byte) 1)));
+        assertThatThrownBy(() -> cipher.decrypt("k", "!!!:!!!"))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("UT-F01 全部密钥兜底失败（密文被篡改）→ IllegalStateException")
+    void ut_allKeysFailRejected() {
+        Map<String, SecretKey> keys = new LinkedHashMap<>();
+        keys.put("k1", aesKey((byte) 2));
+        keys.put("k2", aesKey((byte) 3));
+        AesGcmCipher cipher = cipherWith(keys);
+        String ciphertext = cipher.encrypt("k2", "plaintext");
+
+        // 只剩 k1 的 provider 解密 k2 密文：主钥失败、keyIds 兜底也失败 → 抛异常
+        AesGcmCipher onlyK1 = cipherWith(Map.of("k1", aesKey((byte) 2)));
+        assertThatThrownBy(() -> onlyK1.decrypt("k2", ciphertext))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("UT-F01 加密未知 keyId → IllegalArgumentException")
+    void ut_encryptUnknownKeyIdRejected() {
+        AesGcmCipher cipher = cipherWith(Map.of());
+        assertThatThrownBy(() -> cipher.encrypt("nope", "x"))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 }

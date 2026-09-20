@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   双 token 会话闭环演练（登录 → 业务接口 → 换发 → 旧 refresh 重放被拒且整族吊销 → 重新登录取新对 → 登出后立即 401）。
 
@@ -229,12 +229,13 @@ function New-Login {
     $raw = Get-Body "$NamePrefix-login"
     $json = $raw | ConvertFrom-Json
     return [pscustomobject]@{
-        Http        = $code
-        Raw         = $raw
-        Json        = $json
-        AccessToken = $json.data.accessToken
-        SetCookie   = (Get-SetCookieLine "$NamePrefix-login")
-        Refresh     = (Get-SetCookieValue "$NamePrefix-login")
+        Http         = $code
+        Raw          = $raw
+        Json         = $json
+        AccessToken  = $json.data.accessToken
+        SetCookie    = (Get-SetCookieLine "$NamePrefix-login")
+        Refresh      = (Get-SetCookieValue "$NamePrefix-login")
+        CaptchaToken = $captchaToken
     }
 }
 
@@ -265,6 +266,14 @@ Assert-Step '1.4' '短 token 声明含 sub/role/mfa/jti/iat/exp/fam 且 exp-iat=
 $family1Ttl = [long](Invoke-Redis -Command @('TTL', "acc:session:$($claims1.fam)"))
 Write-Evidence 'step1-redis-family-ttl.txt' "TTL acc:session:$($claims1.fam) -> $family1Ttl"
 Assert-Step '1.5' 'A1：登录后族键 TTL ≈ 7 天（1e5 秒量级，不是 900 量级——族寿命只由 refresh 决定）' "ttl=$family1Ttl" ($family1Ttl -gt 100000 -and $family1Ttl -le 604800)
+
+# 1.6（merge-acc-final-review-fixes，spec acc-account-integrity「人机验证的一次性消费」）：
+#     同一验证票据二次提交必须被拒。CaptchaService.consumeToken 以原子「取出即失效」消费；
+#     二次消费抛 1003，被 SessionFlow 统一转为 401 + 2001（不暴露「票据状态」这一可枚举信号）。
+$replayBody = @{ mobile = $Mobile; captchaToken = $login1.CaptchaToken } | ConvertTo-Json -Compress
+$codeReplay = Invoke-Api -Name 'step1f-captcha-token-replay' -Method POST -Url "$GatewayBase/api/v1/acc/auth/login" -JsonBody $replayBody
+$replayJson = Get-Body 'step1f-captcha-token-replay' | ConvertFrom-Json
+Assert-Step '1.6' '同一验证票据二次提交被拒（401 + 2001，且不再次签发任何凭据）' "http=$codeReplay code=$($replayJson.code) hasToken=$([bool]$replayJson.data.accessToken)" ($codeReplay -eq 401 -and $replayJson.code -eq 2001 -and -not $replayJson.data.accessToken)
 
 # 2) 短 token 访问业务接口
 $code = Invoke-Api -Name 'step2-me' -Method GET -Url "$GatewayBase/api/v1/acc/me" -Headers @("Authorization: Bearer $access1")

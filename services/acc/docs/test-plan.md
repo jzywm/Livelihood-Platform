@@ -426,4 +426,58 @@ REST Assured/MockMvc 逐接口契约测试；spectral 校验 openapi 静态规�
 
 ---
 
+## 11. 实现进度登记（implement-acc-service，2026-09-14）
+
+> 本变更（openspec/changes/implement-acc-service）实现收口登记；仅追加，不改写 §1~§10。
+
+### 11.1 已覆盖用例（全绿，`mvn test` 253 例 0 fail/0 error/0 skipped）
+
+| 用例 ID | 落点（测试类） |
+|---|---|
+| UT-A01~A03、A09 | `RealnameStatusMachineTest` |
+| UT-A04~A07、A02（suspend） | `RealnameCallbackFlowTest` |
+| UT-B01/B02 | `HashChainServiceTest`、`RedisHashTailStoreTest`、`RecordFlowServiceTest` |
+| UT-B03 | `WalletFlowMapperTest`（反射断言 + acc_app 库层 UPDATE/DELETE 拒绝） |
+| UT-B04 | `AmountPolicyTest`（含 jqwik 属性） |
+| UT-B05~B07 | `ShardingRouterTest`、`WalletFlowMapperTest`、`WalletFlowQueryServiceTest` |
+| UT-B08 | `WalletFlowMapperTest`（uk_channel_order_no 冲突 + NULL 豁免） |
+| UT-B09 | `WalletFlowQueryServiceTest`（无 balance 反射断言） |
+| UT-C01~C08 | `BindFlowTest`、`BindingLifecycleTest`、`IdempotencyGuardTest` |
+| UT-D01~D05 | `ReconcileFlowTest`、`ReconcileDecisionTest`、`IdempotencyGuardTest` |
+| UT-E01~E05（部分） | `CaptchaServiceTest`（挑战生命周期/错误答案可重试/IMAGE/过期/未知/一次性 token） |
+| UT-F01 | `AesGcmCipherTest`、`EncryptedStringTypeHandlerTest` |
+| UT-F02 | `MaskingPolicyTest`、`LogMaskerTest` |
+| UT-F03~F07 | `services/_common` `SnowflakeIdGeneratorTest`（批量唯一/三档回拨/workerId 撞车） |
+| UT-F08 | `CloseFlowTest`、`AccountMapperTest` |
+| UT-F09 | `ReconcileFlowTest`（1002/1003）等参数校验用例 |
+| SEC-01/07 | `FundsGuardTest`、`AuthFilterTest`、`JwtCodecTest`、`AuthMatrixTest` |
+| SEC-02/03/08 | `AccountMapperTest`（密文落库断言）、`ContractTest`（me/bindings 脱敏）、`LogMaskerTest` |
+| SEC-06/09 | `HashChainServiceTest`（验链）、`WalletFlowMapperTest`（库层权限） |
+| IT-01/IT-02 | `WireMockChannelTest`（全链路/验签篡改 4001/pass=false/通道 500→4001/支付成功/超时 4002） |
+| IT-03 | `InternalApiTest`、`RecordFlowServiceTest` |
+| IT-06 | `FlywayMigrationTest`（14 张月表 + 落对表） |
+| §5.2/§5.5 契约与矩阵 | `ContractTest`(28)、`ErrorMatrixTest`(13)、`AuthMatrixTest`(4)、`CallbackSecurityTest`(4)、`InternalApiTest`(4)、`GlobalExceptionHandlerTest` |
+
+### 11.2 未覆盖 / 部分覆盖项（登记，不属本变更范围）
+
+- **UT-A08 超时重查 JOB**：S4 仅定义 `ChannelQueryResult` 端口，JOB 实现待伞变更 1.7 可观测/调度底座。
+- **UT-E06 限流 429、E07 Redis 宕机兜底全链路**：限流未实现（伞变更 1.6 收口）；兜底以 `InMemoryStringRedisOps` 单元覆盖，真实 Redis 切换演练待集成环境。
+- **IT-07 主从读写分离、IT-08 归档回捞**：M1 占位 DataSource，读写分离/归档属 P1 后期与压测阶段。
+- **§3 PERF-01~12、§6 安全扫描、§7 RES/DATA 演练**：提测/上线阶段执行（伞变更 11.x），不属本变更。
+- **D06/2002 审计角色**：`AuthMatrixTest` 已覆盖 REGULATOR/非 REGULATOR 403；二次鉴权 MFA（2003）仅有 fail-closed 检查点，MFA 产品能力待伞变更 1.6。
+
+### 11.3 最终评审修复登记（2026-09-14，commit 3c5608d）
+
+| 项 | 修复 | 测试落点 |
+|---|---|---|
+| I-4 注销拒访 | ControllerSupport.requireActiveAccount：closedAt 非空 → 401/2001；me/wallet/bind 7 入口复用 | ContractTest 新增「注销后 /acc/me → 401+2001」 |
+| I-5 通道 SUSPENDED | RegisterFlow 捕获 4001 → 对刚建 record 调 suspendOnChannelUnavailable → 上抛 4001 | RegisterFlowTest（SUSPENDED 落库 + 4001 上抛） |
+| I-6 对账槽位 | ReconcileFlow：compare 移出 IdempotencyGuard，4002 不占槽位、任务不卡 RUNNING | ReconcileFlowTest（同 key 重试成功） |
+| I-7 captcha 原子 | StringRedisOps.getDel（Lettuce GETDEL / InMemory synchronized）；verify/consumeToken「取出即失效」 | CaptchaServiceTest 并发 20 线程恰 1 成功（栅栏式确定性复现） |
+| S2-⑤ 卡号边界 | LogMasker 证件号正则 `(?<!\d)\d{18}(?!\d)`（双边界，19 位串偏移 1 不误伤） | LogMaskerTest（19 位卡号整体前4后3、无裸露尾数） |
+
+*§11 结束 · 随 implement-acc-service 实现进度持续更新。*
+
+---
+
 *文档结束 · 与 `services/acc/docs/er.md`、`services/acc/docs/openapi.yaml`（唯一可手改源）、《高并发架构演进设计》v1.0 同步维护；口径冲突以 §1 声明顺序为准。*

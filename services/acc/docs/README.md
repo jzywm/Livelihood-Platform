@@ -114,6 +114,9 @@
   `UnsupportedOperationException: ValueOutput does not support set(long)`，登录直接 503 + 5003。已改用 `ScriptOutputType.INTEGER`；
   回归防线 `AccLettuceStringRedisOpsRealRedisTest`（内嵌真实 Redis 上跑真实脚本：建族双键/单次使用/轮换标记/吊销 TTL，先 RED 后 GREEN）。
   教训：会话存储的单测用「回放期望语义」的假客户端，**真实 Lua 行为必须由真实 Redis 用例或真机演练覆盖**。
+- **已知限制：`GETDEL` 需 Redis ≥ 6.2，而桩内内嵌 Redis 为 5.0.14.1（2026-09-20 合并适配时实测）**：人机验证挑战/票据的**一次性消费**（`CaptchaService.takeDel`）经端口 `StringRedisOps.getDel` 依赖 `GETDEL` 命令（**Redis 6.2 引入**），而 `deploy/drill` 与 `AccLettuceStringRedisOpsRealRedisTest` 使用的 `embedded-redis` 内含 `redis-server-5.0.14.1`，实测抛 `io.lettuce.core.RedisCommandExecutionException: ERR unknown command 'GETDEL'`。
+  影响面**不止一个测试**：`CaptchaService.takeDel` 对该 `RuntimeException` 是**吞掉并回落进程内 `memory` Map**，因此**在内嵌 Redis 5.0 的演练环境里，挑战/票据的一次性消费会静默退化为进程内内存实现，Redis 侧的原子性并未被真正演练**——单进程演练结论仍成立，但**不足以证明多实例部署下的原子性**。
+  **生产为 Redis 7（PDD §3 技术选型），该路径有效**。消除方式 = 把 `services/acc/pom.xml` 的 `embedded-redis` 升到内含 Redis ≥ 6.2 的版本（已登记，不在 `merge-acc-final-review-fixes` 范围内；演练侧同见 `deploy/drill/README.md` §1）。
 - **会话闭环真机演练（2026-09-16，任务组 7）**：网关 18081 + 真实 ACC 8080 + 内嵌真实 Redis 6380 双进程，
   `session-drill.ps1` 25 项断言全绿——登录 200（体只含短 token、Cookie 四属性齐备）/ 短 token 业务 200 /
   Cookie 换发 200 且轮换 / 旧 refresh 重放 401+2001 且**整族吊销**（原短 token 立即 401，网关日志 `reason=Token 已吊销`）/

@@ -24,6 +24,7 @@ public final class RegisterFlow {
 
     private final CaptchaPort captchaPort;
     private final RealnameChannelPort realnameChannelPort;
+    private final RealnameCallbackFlow realnameCallbackFlow;
     private final AccountMapper accountMapper;
     private final RealnameRecordMapper realnameRecordMapper;
     private final IdGenerator idGenerator;
@@ -31,10 +32,12 @@ public final class RegisterFlow {
     private final Clock clock;
 
     public RegisterFlow(CaptchaPort captchaPort, RealnameChannelPort realnameChannelPort,
+                        RealnameCallbackFlow realnameCallbackFlow,
                         AccountMapper accountMapper, RealnameRecordMapper realnameRecordMapper,
                         IdGenerator idGenerator, HmacFingerprint hmacFingerprint, Clock clock) {
         this.captchaPort = captchaPort;
         this.realnameChannelPort = realnameChannelPort;
+        this.realnameCallbackFlow = realnameCallbackFlow;
         this.accountMapper = accountMapper;
         this.realnameRecordMapper = realnameRecordMapper;
         this.idGenerator = idGenerator;
@@ -68,7 +71,25 @@ public final class RegisterFlow {
         record.setCreatedAt(clock.instant());
         realnameRecordMapper.insert(record);
 
-        String authorizeUrl = realnameChannelPort.requestAuthorization(bizId, mobile, role);
+        String authorizeUrl;
+        try {
+            authorizeUrl = realnameChannelPort.requestAuthorization(bizId, mobile, role);
+        } catch (AccBusinessException e) {
+            // 通道不可用（红线 R-02 不降级）：挂起刚插入的 record 后仍上抛 4001
+            if (e.code() == 4001) {
+                suspendInsertedRecord(bizId);
+            }
+            throw e;
+        }
         return new RegisterResult(null, bizId, authorizeUrl, RealNameStatus.REALNAMING.name(), false);
+    }
+
+    /** 通道不可用簿记：record REALNAMING → SUSPENDED；suspend 自身失败不掩盖原 4001。 */
+    private void suspendInsertedRecord(String bizId) {
+        try {
+            realnameCallbackFlow.suspendOnChannelUnavailable(bizId);
+        } catch (RuntimeException ignored) {
+            // 挂起簿记失败（如 record 读取异常）：主错误 4001 口径优先
+        }
     }
 }

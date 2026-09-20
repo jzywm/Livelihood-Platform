@@ -1,10 +1,12 @@
 package com.msz.acc.controller.support;
 
+import com.msz.acc.domain.model.Account;
 import com.msz.acc.domain.support.AccBusinessException;
 import com.msz.acc.infrastructure.auth.AccessDeniedException;
 import com.msz.acc.infrastructure.auth.AuthContext;
 import com.msz.acc.infrastructure.auth.AuthException;
 import com.msz.acc.infrastructure.auth.FundsGuard;
+import com.msz.acc.repository.AccountMapper;
 import jakarta.servlet.http.HttpServletRequest;
 
 import java.time.LocalDate;
@@ -50,6 +52,18 @@ public final class ControllerSupport {
         if (!FundsGuard.canAccessFunds(ctx)) {
             throw new AccessDeniedException("仅监管角色可访问资金审计/对账");
         }
+    }
+
+    /**
+     * 注销后不再通过认证（spec「Closed account is denied access」）：
+     * closedAt 非空 → AccBusinessException(2001)（401）；否则返回账户（不存在返回 null，由调用方按原口径处理）。
+     */
+    public static Account requireActiveAccount(AccountMapper accountMapper, long accountId) {
+        Account account = accountMapper.selectById(accountId);
+        if (account != null && account.getClosedAt() != null) {
+            throw new AccBusinessException(2001, "账户已注销");
+        }
+        return account;
     }
 
     /** 内部接口鉴权：X-Internal-Token 必须匹配配置，不匹配 → 403（2002）。 */

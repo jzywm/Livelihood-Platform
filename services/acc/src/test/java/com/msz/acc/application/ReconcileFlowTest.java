@@ -4,6 +4,7 @@ import com.msz.acc.application.port.ChannelStatement;
 import com.msz.acc.application.port.ChannelStatementSource;
 import com.msz.acc.application.port.FlowStatement;
 import com.msz.acc.application.port.FlowStatementReader;
+import com.msz.acc.application.port.ReconcileExecutor;
 import com.msz.acc.domain.model.IdempotencyRecord;
 import com.msz.acc.domain.service.ReconcileDecision;
 import com.msz.acc.domain.support.AccBusinessException;
@@ -123,6 +124,37 @@ class ReconcileFlowTest {
                 .isInstanceOfSatisfying(AccBusinessException.class,
                         e -> assertThat(e.code()).isEqualTo(1003));
         verify(taskMapper, never()).insert(any());
+    }
+
+    @Test
+    @DisplayName("通道核对 4002 不污染幂等槽位：失败不落任务，同 key 重试（通道恢复）成功，任务不卡 RUNNING")
+    void ut_compareFailureDoesNotPoisonIdempotencySlot() {
+        ReconcileExecutor executor = mock(ReconcileExecutor.class);
+        when(executor.compare(any(), any()))
+                .thenThrow(new AccBusinessException(4002, "支付通道失败 / 超时"))
+                .thenReturn(7L);
+        flow = new ReconcileFlow(taskMapper, idempotencyRecordMapper, idGenerator, executor,
+                new ReconcileDecision(), Clock.fixed(Instant.parse("2026-01-15T00:00:00Z"), ZoneOffset.UTC));
+
+        assertThatThrownBy(() -> flow.trigger("2026-01-01", "2026-01-31", "k-poison"))
+                .isInstanceOfSatisfying(AccBusinessException.class,
+                        e -> assertThat(e.code()).isEqualTo(4002));
+        // 槽位未被污染：guard 从未执行 → 无 insertIgnore、无任务落库（不卡 RUNNING）
+        verify(idempotencyRecordMapper, never()).insertIgnore(anyString(), anyString(), anyInt(), anyString());
+        verify(taskMapper, never()).insert(any());
+
+        // 通道恢复后同 Idempotency-Key 重试成功：槽位可复用，任务正常 finish
+        when(idGenerator.nextId()).thenReturn(7L);
+        when(idempotencyRecordMapper.insertIgnore(anyString(), anyString(), anyInt(), anyString())).thenReturn(1);
+
+        ReconcileResult result = flow.trigger("2026-01-01", "2026-01-31", "k-poison");
+
+        assertThat(result.reconcileId()).isEqualTo("rec_7");
+        assertThat(result.status()).isEqualTo("DIFF");
+        assertThat(result.diffCount()).isEqualTo(7L);
+        verify(idempotencyRecordMapper).insertIgnore(anyString(), anyString(), anyInt(), anyString());
+        verify(taskMapper, times(1)).insert(any());
+        verify(taskMapper).finish(eq("rec_7"), eq("DIFF"), eq(7L), any());
     }
 
     private static final class FakeChannelStatementSource implements ChannelStatementSource {

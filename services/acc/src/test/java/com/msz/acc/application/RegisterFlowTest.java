@@ -2,9 +2,11 @@ package com.msz.acc.application;
 
 import com.msz.acc.application.port.CaptchaPort;
 import com.msz.acc.application.port.RealnameChannelPort;
+import com.msz.acc.application.port.SignatureVerifier;
 import com.msz.acc.application.support.HmacFingerprint;
 import com.msz.acc.domain.model.Account;
 import com.msz.acc.domain.model.RealnameRecord;
+import com.msz.acc.domain.service.RealnameStatusMachine;
 import com.msz.acc.domain.support.AccBusinessException;
 import com.msz.acc.repository.AccountMapper;
 import com.msz.acc.repository.RealnameRecordMapper;
@@ -34,6 +36,8 @@ import static org.mockito.Mockito.when;
  */
 class RegisterFlowTest {
 
+    private static final Instant NOW = Instant.parse("2026-01-15T00:00:00Z");
+
     private CaptchaPort captchaPort;
     private RealnameChannelPort realnameChannelPort;
     private AccountMapper accountMapper;
@@ -50,9 +54,12 @@ class RegisterFlowTest {
         realnameRecordMapper = mock(RealnameRecordMapper.class);
         idGenerator = mock(IdGenerator.class);
         hmacFingerprint = new HmacFingerprint("test-secret");
-        Clock clock = Clock.fixed(Instant.parse("2026-01-15T00:00:00Z"), ZoneOffset.UTC);
-        flow = new RegisterFlow(captchaPort, realnameChannelPort, accountMapper, realnameRecordMapper,
-                idGenerator, hmacFingerprint, clock);
+        Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
+        RealnameCallbackFlow realnameCallbackFlow = new RealnameCallbackFlow(
+                mock(SignatureVerifier.class), realnameRecordMapper, accountMapper, idGenerator,
+                new RealnameStatusMachine(), clock);
+        flow = new RegisterFlow(captchaPort, realnameChannelPort, realnameCallbackFlow,
+                accountMapper, realnameRecordMapper, idGenerator, hmacFingerprint, clock);
     }
 
     @Test
@@ -118,5 +125,31 @@ class RegisterFlowTest {
         verify(accountMapper).selectByMobileHash(hmacFingerprint.hmacSha256Hex("13800138000"));
         verify(realnameChannelPort, never()).requestAuthorization(any(), any(), any());
         verify(realnameRecordMapper, never()).insert(any());
+    }
+
+    @Test
+    @DisplayName("通道不可用 4001：刚插入的 record 置 SUSPENDED 后上抛 4001")
+    void ut_channelUnavailableSuspendsInsertedRecordThenThrows() {
+        when(idGenerator.nextId()).thenReturn(123L);
+        doThrow(new AccBusinessException(4001, "实名通道不可用"))
+                .when(realnameChannelPort).requestAuthorization("rz_123", "13800138000", "CONSUMER");
+        RealnameRecord inserted = new RealnameRecord();
+        inserted.setBizId("rz_123");
+        inserted.setChannel("WECHAT");
+        inserted.setOpenId("pending_rz_123");
+        inserted.setName("");
+        inserted.setIdNo("");
+        inserted.setStatus("REALNAMING");
+        inserted.setLevel("BASE");
+        inserted.setCreatedAt(NOW);
+        when(realnameRecordMapper.selectByBizId("rz_123")).thenReturn(inserted);
+
+        assertThatThrownBy(() -> flow.register("13800138000", "CONSUMER", "vt"))
+                .isInstanceOfSatisfying(AccBusinessException.class,
+                        e -> assertThat(e.code()).isEqualTo(4001));
+
+        verify(realnameRecordMapper).insert(any());
+        verify(realnameRecordMapper).updateCallback("rz_123", "SUSPENDED", null, NOW,
+                "pending_rz_123", "", "");
     }
 }

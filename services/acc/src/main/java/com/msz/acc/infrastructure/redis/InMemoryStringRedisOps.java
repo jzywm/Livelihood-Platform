@@ -9,7 +9,7 @@ import java.util.concurrent.atomic.AtomicLong;
 /**
  * {@link StringRedisOps} 内存实现（S5）：M1 无 Redis 部署时的本地兜底。
  *
- * <p>支持 incr/get/setNx+TTL/expire 与 {@link RedisHashTailStore} 依赖的两条 Lua 语义
+ * <p>支持 incr/get/getDel/setNx+TTL/expire 与 {@link RedisHashTailStore} 依赖的两条 Lua 语义
  * （{@link RedisHashTailStore#WRITE_TAIL_SCRIPT} 的 CAS 比较-交换、{@link RedisHashTailStore#SET_SCRIPT} 的直接覆盖）；
  * 其余脚本拒绝（UnsupportedOperationException）。</p>
  */
@@ -47,6 +47,17 @@ public final class InMemoryStringRedisOps implements StringRedisOps {
             return null;
         }
         return store.get(key);
+    }
+
+    /** GETDEL 原子语义：synchronized 串行化「取出即删除」，并发同 key 至多一个调用者取到值。 */
+    @Override
+    public synchronized String getDel(String key) {
+        String value = get(key);
+        if (value != null) {
+            store.remove(key);
+            expiresAt.remove(key);
+        }
+        return value;
     }
 
     @Override
