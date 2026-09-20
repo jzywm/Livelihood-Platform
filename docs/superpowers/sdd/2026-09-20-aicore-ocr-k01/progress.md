@@ -349,3 +349,101 @@ SDD 技能写的是 `review-package FIX_BASE HEAD`（`FIX_BASE` = 上一轮评�
 > 本轮已因此返工三次（`.reason` 属性、夹具名、构造参数/函数签名），每次都是实现者或评审者先撞上。
 > ⇒ 此后**每次派发前**统一做一次「**符号存在性核对**」：夹具名、构造参数名、函数签名与调用形态三类，
 > 写进派发提示；这是**开工前检查**的一部分，不是可选项。
+
+---
+
+## Task 2（脱敏前置，`tasks.md` 5.1）· 实现 `44bb424`（2026-09-20）
+
+- **状态**：实现者报 `DONE_WITH_CONCERNS`（4 条担忧，见下）。**9 files, +1697 / −9**
+  （`desensitize.py` 589 B → 369 行；`test_desensitize.py` 718 行；`core/errors.py` +23；`provider/errors.py` +34；
+  `core/config.py` +13；`test_cpu_pool.py` +90；`test_config.py` +8；`.env.example` +5；报告 446 行）。
+- **门禁**：默认段 **1359 passed / 13 skipped / 60 deselected**（基线 1331 ⇒ 净增 28 条离线用例）；
+  集成段 **60 passed**；ruff / mypy --strict / lint-imports 全绿；**判别力自证 13 条变异全部符合预期**。
+- **工作树**：实现者把三个探针（`probe-discriminate.py`、`probe-weakpoints.py`、`api/routes_probe.py`）
+  全部清干净 ⇒ 交付后工作树**干净**（这条纪律守住了）。
+- **报告**：`task-2-report.md`（446 行，**随实现提交一起入库**——与 Task 1 不同，Task 1 的报告由控制者后补提交；
+  两种都接受：报告是过程证据，只要在受控目录里可检索即可）。
+- **评审包**：`review-40dc863..44bb424.md`（108 KB；基点取实现提交的父提交，依 **R13**）。
+- **独立评审已派发**（subagent `ffcb2bcd`）→ `review-task-2.md`。派发重点：
+  **A 有没有新的恒真假绿**（Task 1 的 I-1 就是这种）、**B 工单外的 `provider/errors.py` 是否必要且未改行为**、
+  C 三条 fail-closed 是否真 fail、D 原图不留存、E CPU 池判据是否断言**线程名前缀**（而非"不在主线程"）、
+  F `.env.example` 占位符、G 缺口文档化。
+
+### 实现者自报的 4 条担忧（控制者处置待评审结论）
+
+1. **`src/aicore/provider/errors.py` 在工单 Files 之外**——称是 R14(a) 的**必要连带**（码值与既有 `reason`/`operation` 语义逐字未变，4 个相关用例文件全绿）。
+   我在派发前已就此发过提醒，要求"要么说明必要连带、要么撤回"；**是否必要由独立评审判定**（重点 B），
+   控制者不在评审前预判。
+2. 其余 3 条见报告 §7（由评审在质量结论里一并裁定）。
+
+### Task 2 独立评审（subagent `ffcb2bcd`，只读）→ `review-task-2.md`（189 行）
+
+**结论：Spec 合规 ✅；任务质量 需修复（1 Critical + 2 Important + 3 Minor）。**
+
+- **A（我最担心的：有没有新的恒真假绿）→ 有，1 条 Critical**：`test_desensitize.py:466-504`
+  `test_declaration_parser_is_not_vacuous` —— 判别力自证只对着**测试侧自写的**退化解与几何（`:101-111`/`:481-499`），
+  **不引用被测对象的任何行为**；把 `desensitize.py:357` 的 `x+width-1` 变异成 `+width` 时它**照样绿**，docstring 声称的判别力未被证明。
+  **但主判据是真的**：评审者用内存变异（BlackBox 检测器经**真实** `desensitize`）复现 `(4,4)`/`(6,4)` 变白 ⇒
+  `test_redacts_declared_regions_irreversibly` **必红**；阳性对照在位。
+- **Important-1**：`test_desensitize.py:507-527` 的「自证前提」两行同病（`:515`/`:518` 只断言测试侧 `_would_read_own_registry`）。
+- **Important-2**：报告 §5.1 的 **13 条变异不可复核**（探针已删、无命令/无原始输出），而**入库的两条自证恰是弱形态**
+  ⇒ 「13 条全部符合预期」在仓库内**不可验证**。
+- **B（我要求判定的工单外改动）→ `provider/errors.py` 必要且行为未变，不报**：评审者实测——旧写法会让
+  `ChannelFailureError.__init__` 把 `ProviderError` 刚写下的 `reason` 覆盖成 `None`；反向顺序则会**改掉 `str(exc)` 文案**；
+  故现写法是唯一同时保住文案与类型合法的路径。`4003`/HTTP `502`/`DEFAULT_MESSAGES[4003]`/`str(exc)`/MRO/isinstance **逐项实测未变**；
+  `test_provider_errors.py` 绿（评审者独立重跑相关 4 个文件 = 107 passed / 11 skipped）。
+- **C 三条 fail-closed 真的 fail**（空序列判决点在 `desensitize.py:341/346` 且有专项用例；源缺失/解码失败有 code+reason 强断言；超时按工单归 Task 3）。
+- **D 原图不留存 ✅**（`_fail(reason)` 签名即证据；`Image.new`+`paste`+`pnginfo=None` 结构性剥元数据；正面判据取文件字节事实 + 反向"读法有效"对照）。
+- **E CPU 池判据 ✅**：断言 `name.startswith(CPU_THREAD_PREFIX)`（`test_cpu_pool.py:278`）+ 直调阳性对照 ⇒ 对"落到 anyio 默认池"会红。
+- **F `.env.example` ✅**（数值型配置，无需 `your_` 前缀，无凭据）。**G 缺口文档化 ✅**（docstring 明写三个实现都是 M1 确定性替身）。
+- **Minor**：M-1 报告 §2 的 HEAD 与交付态不一致（reflog 有 reset）；M-2 `image-redaction-failed` 档**无用例**；
+  M-3 `desensitize` docstring `:302-303` 仍写**旧版** `run_cpu_bound(desensitize, raw, ...)` 形态（照抄会 `TypeError`）。
+- ⚠️ 无法判定：报告 §5.1 十三变异的真实执行；`image-redaction-failed` 是否**可达**；整套门禁读数（未重跑）。
+
+### R18 · 交付物同一性：**被评审的修订必须就是交付的修订**（本轮一次事故）
+
+**事故**：实现者在我完成评审**之后**改写了提交（`44bb424` → `9d02091`）。起因是它误把控制者未提交的
+`progress.md` 与未跟踪的 `review-*.md` amend 进自己的提交，随后 `git reset --soft` 回退并只重提自己的路径。
+**副作用**：控制者的台账提交 `f1d5dbd` **被从分支上撤掉**（内容未丢，退回工作树未提交状态）；
+评审包文件名引用的 SHA `44bb424` 成为**孤立提交**。
+
+**控制者的独立核实（不采信实现者的说法）**：
+```
+git diff --name-only 44bb424 9d02091 -- services/aicore/src services/aicore/tests services/aicore/.env.example
+→ 空  ⇒ 代码逐字相同（差异仅在 task-2-report.md，+32/−8）
+```
+⇒ **评审结论对交付态 `9d02091` 有效**（评审的发现落在 `test_desensitize.py` 与报告上，代码同一）。
+
+**R18（规则）**：
+1. 实现者 **MUST NOT 改写包含控制者提交的历史**。误把控制者的文件纳入自己的提交时，**正确动作是停下并报告**；
+   确需回退时必须**先**把将被丢弃的 SHA 写进报告（本轮它做到了，故只记事故、不追责）。
+2. **交付前必须确认「评审者读到的修订 == 交付的修订」**；若 SHA 变了，由**控制者**核实代码是否逐字相同
+   （`git diff --name-only <reviewed> <delivered> -- src tests`），相同则结论转移、不同则**必须重审**。
+   本轮由控制者核实并记录，未让实现者自证。
+3. 控制者的工作树里若有未提交文件，实现者**一次都别碰**（本轮它碰了，代价是我的一个提交掉出分支）。
+
+### R19 · 三条 Minor 折进修复轮（对 SDD「Minor 不进修复轮」的一次显式裁定）
+
+SDD 规定 Minor 只记台账、不进修复轮。本轮我**显式裁定折进同批**：M-1（报告 HEAD 与实际交付不一致）、
+M-3（`desensitize` docstring 仍是**会 TypeError 的旧调用形态**——与我自己刚修的 R16 同源，会误导下一个实现者）、
+M-2（`image-redaction-failed` 分支要么补用例要么删除——**不许留无判据的死分支**）。
+**理由**：三条都在实现者**本轮正在编辑的同一批文件**里，且都是"文档/死代码会误导后来者"这一类；
+另起一轮的成本（一轮派发+一轮复审）明显高于把它们并入本轮 diff。**代价**：本轮修复 diff 略大，
+由限定范围复审覆盖（范围小、成本低）。**M-2 之外的其余 Minor 仍按 SDD 缓期。**
+
+### 实现者 4 条担忧的处置（R20）
+
+1. **`provider/errors.py` 必要连带** → 评审已独立判定"必要且行为未变" ⇒ **接受**。
+2. **`reason` 同时进结构化字段与消息文本**（刻意冗余）→ **接受**：`spec.md` 只要求"可观测/可区分"，
+   而消息文本里的 reason 是**给运维看的判别依据**（`provider/errors.py` 的既有 docstring 正是这么定档的：
+   `str()` 只含平台文案、可分辨性由结构化字段承担）。**登记代价**：消息里的 reason 属于内部细节，
+   若日后判定"响应体不许出现 reason"需收窄到只进字段（改 `_fail()` 一处）。**当前不影响任何对外响应**（异常 message 不进信封）。
+3. **越界区域一律拒绝（`redaction-region-invalid`）偏严** → **维持严格（fail-closed）**，依据 D4/R-03：
+   M1 的检测器读的是**已声明**区域，声明越界意味着**声明本身有问题**，此时拒绝比裁剪更安全。
+   **登记**：真实检测器落地（M2）时**必须重新裁定**——真实检测器在图像边缘产生半出界框是正常现象，
+   届时应在"裁剪到边界"与"拒绝"之间重定，并把该裁定写进 `er.md`/计划（落点：M2 视觉审核组）。
+4. **`[AI]` 前缀冲突 + `commit-check` 技能对子代理不可用** → 裁定：**按 `AGENT_MEMORY.md` 规则六执行**
+   （提交信息**不带** `[AI]` 前缀，需要审计时用 `Co-authored-by:` trailer）；用户记忆规则优先于仓库标准文档。
+   `docs/agent-sdlc-standard/docs/01-开发与Git规范.md:41` 若仍要求 `[AI]`，登记为**仓库文档口径缺口**
+   （注意：主树里该文件正被用户**未提交地修改着**，故不在本组擅自改它）。
+   子代理**无法调用 `commit-check` 技能** ⇒ 必须在派发提示里要求它**逐条照抄该技能的等价清单当门**（本轮它做到了）。
