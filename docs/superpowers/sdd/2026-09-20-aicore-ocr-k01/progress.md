@@ -302,3 +302,26 @@ SDD 技能写的是 `review-package FIX_BASE HEAD`（`FIX_BASE` = 上一轮评�
 - 门禁终态：默认段 **1331 passed / 13 skipped / 60 deselected**；集成段 **60 passed**；ruff / mypy --strict / lint-imports 全绿。
 - 缓期 Minor 共 6 条（M-1~M-6），交最终整支评审分诊。
 - **下一步：Task 2（`service/desensitize.py` 脱敏前置，对应 `tasks.md` 5.1）**。
+
+### R15 · 控制者工件缺陷（第二批；**勘误已写进计划**）
+
+本轮由评审者与实现者共指出**控制者计划/工单**的四类缺陷（**都不是实现缺陷**）：
+
+1. `caught.value.reason` **照原样跑不通**——`core/errors.py:287-399` 的 `AiCoreError`/`ChannelFailureError` 都**没有** `reason`
+   字段（那是 `provider/errors.py` 的），而 service **不能** import `provider.errors`（契约 2）⇒ 已裁 **R14**（两条分支），
+   并把裁定写进 Task 2 的派发提示。
+2. 「四处文档同步都必须提到增量」与 db-design §3 第 3 条（引言只要"保持/使用"）冲突 ⇒ **已改计划**。
+3. `tests/repository/test_ddl_matches_er.py` 被列成"需改"（实际只需**跑**）；`10_ai_task.template.sql` 行号 24 实为 25 ⇒ **已改计划**。
+4. **三处夹具名是我编的**：`sandbox: SessionFactory`（Task 1/3 的片段）、`mysql_sandbox`（Task 9）、
+   Task 5 里 `client`/`api_client` 混用。真实模式已在计划新增的「勘误」一节里写成表格：
+   离线 DB 断言 = `sandbox_engine: Engine` + `Session(sandbox_engine)`（权威范例 `tests/api/test_ocr_submit.py:444`）；
+   集成 = `integration_engine_factory`（`conftest.py:587`）；只验响应形状用 `client`、要落库断言用 `api_client`。
+
+**同时修掉 Task 4 一条"会假红"的判据**：计划初稿的 `test_expiring_threshold_only_comes_from_settings` 写的是
+`assert "90" not in source` —— 这是**表面特征**判据（一句"不要写成 90 天"的注释就能让它**假红**，
+把 90 改写成 `_NINETY` 又能让它**假绿**），正是本套台账 README 第 3 条点名的形态。
+已改为**行为判据**：同一张证照在 `expiring_days=60` 下判 `EXPIRING`、在 `expiring_days=10` 下判 `VALID`
+（阈值被硬编码或被忽略时两档结论相同 ⇒ 必红）。
+
+> **纪律（本轮第二次确认）**：控制者的**计划 / 工单 / 派发提示本身都是判据**。
+> 被指出后必须**改工件**，MUST NOT 只写进报告或台账当"已知偏差"——否则下一个读计划的人会照着错的做。

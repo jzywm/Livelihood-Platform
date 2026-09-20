@@ -77,10 +77,21 @@ def test_matcher_is_pure_no_io_and_no_clock() -> None:
     assert "datetime.now" not in source and "date.today" not in source
 
 
-def test_expiring_threshold_only_comes_from_settings() -> None:
-    """裁定 R4：契约/er.md 里的「90 天」是示例文本，MUST NOT 进代码。"""
-    source = (SRC / "service" / "ocr_match.py").read_text(encoding="utf-8")
-    assert "90" not in source
+def test_expiring_threshold_is_a_parameter_not_a_hardcoded_constant() -> None:
+    """裁定 R4：阈值只从参数（进而从 `Settings.cert_expiring_days`）来 —— 用**行为**钉住。
+
+    **为什么不用 `assert "90" not in source` 这种字符串判据**（本计划初稿曾那么写）：
+    ① 它是**表面特征**判据，不是出处判据 —— 一句"不要写成 90 天"的注释就能让它假红，
+    而把 90 换成 `_NINETY` 又会让它假绿；② 本项目已五次栽在"键看起来相关的表面特征"上（台账 README 第 3 条）。
+    行为判据同时守两件事：阈值**可注入**、且**随参数变化**（硬编码常量过不了这一条）。
+    """
+    fields = [{"fieldName": VALID_UNTIL_FIELD_NAME, "value": "2026-08-01", "confidence": 0.95}]
+    loose = evaluate_match(fields, doc_type="BUSINESS_LICENSE", expiring_days=60, today=date(2026, 7, 1))
+    strict = evaluate_match(fields, doc_type="BUSINESS_LICENSE", expiring_days=10, today=date(2026, 7, 1))
+    assert (loose.validity, strict.validity) == ("EXPIRING", "VALID"), (
+        "同一张证照在 60 天阈值下应判临期、在 10 天阈值下应判有效："
+        "两档结论相同 ⇒ 阈值没有被真正使用（硬编码或参数被忽略）"
+    )
 ```
 
 - [ ] **Step 2: 跑它，确认红**
