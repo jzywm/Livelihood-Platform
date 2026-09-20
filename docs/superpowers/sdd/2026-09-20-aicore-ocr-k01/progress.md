@@ -509,3 +509,48 @@ git diff --name-only 3012262 8ae557d                 → 仅 task-2-report.md
    **复审者在跑时不受此限**（评审者只读、从不提交），故复审判定期间控制者可以正常写。
 
 **本次已按 R21 修正的动作**：`852db6c` 的内容在实现者交回后重新提交；此后派发实现者前先清空控制者的未提交写入。
+
+### Task 2 修复轮 1 复审（subagent `a5054eb4`，只读）→ `re-review-task-2.md`（136 行）
+
+**裁决：C-1 / I-1 / I-2 / M-1 / M-2 / M-3 六条全部 `ADDRESSED`；修复 diff 内 无 Critical / Important 新破坏。**
+
+- **C-1**：两条恒真假绿用例与两个**测试侧**退化解**整条删除**；判据唯一化为 `_assert_redaction_is_effective`
+  （`test_desensitize.py:225-241`），**主用例 `:856` 与两个 geometry 变异体（`:562-586`/`:759-781`）用的是同一个函数对象**；
+  复审者用探针**掏空该判据的像素断言**后，**恰好**那两条变异用例不再拒绝（V1/V1b）⇒ 这条自证**确实有牙齿**。
+- **I-1**：旧的 `test_source_lookup_is_not_vacuous` 与 `_would_read_own_registry` 已删；断言落在
+  `_assert_source_lookup_is_keyed`（`:333-346`），由主用例 `:1019` 与变异体 `source-lookup-not-keyed`（`:673-678`）**共用**。
+- **I-2**：**14 个变异 × 10 条判据常驻**（`:559-744`）+ 锚点唯一性自检（`:476-514`，锚点失效即 error）；
+  复审者**复跑了报告里的命令** → `16 passed / 23 deselected`。⇒ "13 条变异不可复核"这件事已经不存在。
+- **M-1**：报告 §2（`:25-61`）写清 `472bb76`/`9d02091`/`44bb424` 与那次 reset 的经过；复审者复跑两条
+  `git diff --name-only` **均空**、`472bb76` 的父提交 = `db7761c`。
+- **M-2**：**保留分支并补了用例** `test_redraw_failure_fails_closed`（`:1022-1052`，Pillow 边界注入保存故障）；
+  复审者用探针**去掉 `desensitize.py:372-373` 的 `except`** 后发现 `OSError` **逃逸出函数**（那就是 `5000` 的口子）
+  而该用例必红 ⇒ 分支**有判据且有判别力**。
+- **M-3**：`desensitize.py:300-308` 已改成 `run_cpu_bound(functools.partial(desensitize, raw_image, …), executor=pool)`，
+  与 `core/task_runner.py:1360` 的零参签名逐字相符。
+- **① 原始判据没有被削弱**（本轮最可能的新破坏）：24 条原用例全部归位（主判据像素点 1→7 内 / 1→4 外、三条 fail-closed、
+  R14 的 11 条断言全在）；仅 3 处轻微清点差异（N-4 一条前提断言移位；N-5 round-trip 少 3 条、炸弹判据少 `MAX_IMAGES>0`，
+  两者均被既有断言**蕴含**）。
+- **② 变异打在真源码**（复审者实测 `_DESENSITIZE_PATH == 生产模块 __file__`）、判据同一函数对象（spy 命中各 1 次）、
+  **阳性对照存在且有判别力**、变异表**非自满足**。
+- **③ 清单守卫没有冒充行为判据**：`test_every_criterion_has_a_mutant`（`:794-802`）在 `:795` 与报告 §9.6 **两处**标注
+  ⚠️ 不声称行为判别力 ⇒ 标注足够；建议把措辞「每条判据」收紧为「`_CRITERIA` 的 10 条」（N-3，重绘判据不在表内）。
+- **新增 4 条 Minor**（均在 diff 内、**不削弱判据**，按 SDD 缓期）：
+  `N-1 报告 §9.5 的原始输出来自中间态（实测两文件 49 passed ≠ 报告 48；§5.1「38 items」≠ 最终 39；1359+15≠1373）`；
+  `N-2 变异锚点耦合生产源码的逐字排版（ruff format 会让 _LOG_CALL_ANCHOR 失配；方向安全、项目无 format 门）`；
+  `N-3 清单守卫的措辞应收紧为「_CRITERIA 的 10 条」`；`N-4/N-5 断言清点差异（被蕴含）`。
+- **复审者又纠正了我工单里的一个数字**：我写的「test_desensitize.py +1265/−480」中的 `1265` 是 `git --stat` 的
+  **图形宽度列**，不是新增行数（实际 +850/−415）。⇒ 记入**控制者工件缺陷第四批**：
+  **引用 `--stat` 时必须看 `--numstat`/`--shortstat` 的数值列，MUST NOT 引用图形列**。
+
+---
+
+## Task 2：**完成**（commits `a6a552e`..`8ae557d`，review clean）
+
+- 实现 `9d02091`（9 files）→ 评审（Spec ✅ / 1 Critical + 2 Important + 3 Minor）→
+  修复轮 1 `472bb76` + 报告 `3012262`/`8ae557d` → 限定范围复审**六条全 ADDRESSED、无新阻断项**。
+- 门禁终态：默认段 **1374 passed / 13 skipped / 60 deselected**（本组开工基线 1325 ⇒ +49）；
+  集成段 **60 passed**；ruff / mypy --strict（62 文件）/ lint-imports（4 kept, 0 broken）全绿。
+- 缓期 Minor 累计 **10 条**（Task 1 的 M-1~M-6 + Task 2 的 N-1~N-5 中的 4 条），交最终整支评审分诊。
+- 台账/R18/R19/R20/R21 全部登记；`provider/errors.py` 的工单外改动经评审**独立判定为必要且行为未变**。
+- **下一步：Task 4（`service/ocr_match.py` 有效期与类目比对，对应 `tasks.md` 5.4）**。
