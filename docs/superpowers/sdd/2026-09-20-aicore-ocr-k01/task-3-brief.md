@@ -7,7 +7,7 @@
 - Modify: `services/aicore/tests/conftest.py`（给接口用例留**注真处理器**的口子）
 
 **Interfaces:**
-- Consumes: `TaskHandler` Protocol（`handle` 是 `async def handle(self, task: ClaimedTask) -> None`；`timeout_s` 是**方法**，`task_runner.py:456/:466`）；`ClaimedTask{task_id, task_type, account_id, created_at}`（`:331-334`）；`run_cpu_bound`（`executor` 为必填 keyword，`:1360/:1366-1371`）；`OcrProvider.recognize(*, image_key, doc_type, timeout_s) -> ProviderResult`（`provider/base.py:116-122`）；`OcrRepo.insert(session, entity, *, shard)`（`repository/ocr_repo.py:39`）。
+- Consumes: `TaskHandler` Protocol（`handle` 是 `async def handle(self, task: ClaimedTask) -> None`；`timeout_s` 是**方法**，`task_runner.py:456/:466`）；`ClaimedTask{task_id, task_type, account_id, created_at}`（`:331-334`）；`run_cpu_bound(fn: Callable[[], U], *, executor)`（**零参可调用**、`executor` 必填 keyword，`:1360`）；`cpu_pool(max_workers)`（现成建池工厂，`:1343`）；`TaskRunner(..., executor=...)`（`:491-499`）；`OcrProvider.recognize(*, image_key, doc_type, timeout_s) -> ProviderResult`（`provider/base.py:116-122`）；`OcrRepo.insert(session, entity, *, shard)`（`repository/ocr_repo.py:39`）。
 - Produces: `OcrTaskHandler(factory, provider, source, detector, sink, cpu_pool, settings, clock)`，`handle()` 的副作用 = 写一行 `ocr_result_YYYYMM`。
 
 **处理器逐字流程（实现按此，MUST NOT 增删语义）:**
@@ -17,7 +17,8 @@
 2. with factory.primary_read_session(): row = TaskRepo.get_by_id(session, task.task_id, shard=shard)
    → input_json 取 {imageKey, docType, scene}；取不到 ⇒ ParamError(1002)（受理与执行的契约不一致，属内部缺陷，不得静默跳过）
 3. raw = source.fetch(image_key=imageKey)         ← 失败 ⇒ ChannelFailureError(reason="image-source-missing") ⇒ 4003
-4. des = await run_cpu_bound(desensitize, raw, task_id=task.task_id, detector=detector, sink=sink, executor=cpu_pool)
+4. des = await run_cpu_bound(functools.partial(desensitize, raw, task_id=task.task_id, detector=detector,
+                                                sink=sink), executor=cpu_pool)   # 零参可调用 + 显式池
    ← 失败/超时 ⇒ 4003（R2）；**此步失败时 MUST NOT 调用 provider**（5.1 的验收句）
 5. result = await provider.recognize(image_key=des.image_key, doc_type=docType, timeout_s=...)
    ← provider 抛 ProviderError 子类时**不 catch**：让它冒泡到执行器（core.errors 基类自带 4003/5002 映射），
@@ -76,7 +77,13 @@ Expected: FAIL（`ImportError`：`OcrTaskHandler` 不存在）。**MUST NOT** �
 
 - [ ] **Step 3: 组合根接线（唯一允许装配具体实现的位置）**
 
-`main.py`：`settings.env != "test"` 分支里建 `cpu_pool = ThreadPoolExecutor(max_workers=settings.concurrency_limit, thread_name_prefix="aicore-cpu")`，把 `cpu_pool` **同时**注入 `TaskRunner(..., cpu_pool=cpu_pool)` 与 `OcrTaskHandler(..., cpu_pool=cpu_pool)`；`handlers={"OCR": ocr_handler}`。关停时由组合根 `cpu_pool.shutdown(wait=False)`（外部注入的池不归执行器管，见 `TaskRunner.stop` docstring 与 `main.py:211` 的既有注释——两处口径必须一致）。
+`main.py`：`settings.env != "test"` 分支里建池 —— **复用现成工厂** `cpu_pool(settings.concurrency_limit)`
+（`core/task_runner.py:1343`，线程名带 `CPU_THREAD_PREFIX`；MUST NOT 在组合根另写一份 `ThreadPoolExecutor(...)`，
+两份建池方式会让"这次脱敏跑在哪个池里"失去可判定性），把该池**同时**注入
+`TaskRunner(..., executor=pool)`（**参数名是 `executor`**，不是 `cpu_pool`；`task_runner.py:491-499`）
+与 `OcrTaskHandler(..., cpu_pool=pool)`；`handlers={"OCR": ocr_handler}`。
+关停时由组合根 `pool.shutdown(wait=False)`（**外部传入的池不归执行器关**：谁创建谁释放，见 `TaskRunner.__init__` 的
+docstring `task_runner.py:506-507` 与 `main.py:211` 的既有注释——两处口径必须一致）。
 
 `conftest.py`：新增 `handler_runner` 夹具（不连 Redis：直接构造 `TaskRunner` 的 store 替身或调用 `handler.handle(task)` 的薄包装，并记录异常里的 `code` 供断言 `last_error_code`），以及 `spy_provider`（记录 `calls` 的 `OcrProvider` 替身）。**MUST NOT** 为测试给生产类加「可替换引擎」入口。
 

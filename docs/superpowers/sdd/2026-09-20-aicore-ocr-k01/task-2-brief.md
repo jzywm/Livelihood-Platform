@@ -115,7 +115,15 @@ Expected: PASS（结构守卫的「脱敏文件无异常后继续执行」MUST �
 
 - [ ] **Step 5: 走 `run_cpu_bound`（顺带关闭 4.8 的「零调用点」）**
 
-本任务提供 `run_in_executor` 边界所需的**纯同步**函数（`desensitize` 本身）；调用点落在 Task 3 的处理器里，用 `await run_cpu_bound(desensitize, raw, task_id=..., detector=..., sink=..., executor=...)`。本步只补一条**判据**：`tests/unit/test_cpu_pool.py` 追加一条「`desensitize` 可被 `run_cpu_bound` 承载且不阻塞事件循环」的用例（断言它在线程内执行：在工作线程里记录 `threading.get_ident()` 与主线程不同）。
+本任务提供 `run_in_executor` 边界所需的**纯同步**函数（`desensitize` 本身）；调用点落在 Task 3 的处理器里，
+形态是 **`run_cpu_bound(functools.partial(desensitize, raw, task_id=..., detector=..., sink=...), executor=pool)`**
+——`run_cpu_bound[U](fn: Callable[[], U], *, executor: Executor)`（`task_runner.py:1360`）**只收零参可调用**，
+参数必须由调用方用 `functools.partial` 绑定（本计划初稿在这里写成了 `run_cpu_bound(desensitize, raw, task_id=...)`，
+那会直接 `TypeError`）。
+本步只补一条**判据**：`tests/unit/test_cpu_pool.py` 追加一条「`desensitize` 可被 `run_cpu_bound` 承载且不在事件循环里跑」的用例。
+**判据用线程名而不是"不在主线程"**：`core/task_runner.py:1343` 的 `cpu_pool()` 会给线程名带 `CPU_THREAD_PREFIX`
+（形如 `aicore-cpu_0`），断言 `threading.current_thread().name` 命中该前缀比"不是主线程"强得多
+（后者对"落到了 anyio 默认池"这种真实退化仍然为真）。
 
 Run: `python -m pytest tests/unit/test_cpu_pool.py -q -o addopts=""`
 Expected: PASS。

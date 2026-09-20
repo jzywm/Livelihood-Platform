@@ -325,3 +325,27 @@ SDD 技能写的是 `review-package FIX_BASE HEAD`（`FIX_BASE` = 上一轮评�
 
 > **纪律（本轮第二次确认）**：控制者的**计划 / 工单 / 派发提示本身都是判据**。
 > 被指出后必须**改工件**，MUST NOT 只写进报告或台账当"已知偏差"——否则下一个读计划的人会照着错的做。
+
+### R16 · 控制者工件缺陷（第三批：**接线签名编错**，派发 Task 3 前自查发现）
+
+在派发 Task 3 之前我核死两处**接线签名**，两处都是我计划里编的；不改的话实现者会撞 `TypeError`，
+或者写出一个"看起来能跑"的隐式事实：
+
+1. **`TaskRunner` 的参数名是 `executor`，不是 `cpu_pool`** ——
+   `task_runner.py:491-499`：`TaskRunner(*, store, locks, handlers, config, policies=None, executor: Executor | None = None)`；
+   `executor=None` 时它**自建** `cpu_pool(config.concurrency_limit)`（`:540`），
+   且**外部传入的池不归它关**（`:506-507`，谁创建谁释放）。
+2. **`run_cpu_bound` 只收零参可调用** —— `task_runner.py:1360`：
+   `run_cpu_bound[U](fn: Callable[[], U], *, executor: Executor)` ⇒ 参数必须用 **`functools.partial`** 绑定。
+   我原先写的 `run_cpu_bound(desensitize, raw, task_id=...)` 会直接 `TypeError`。
+3. **建池必须复用现成工厂** `cpu_pool(max_workers)`（`:1343`）：它给线程名带 `CPU_THREAD_PREFIX`，
+   于是"这次脱敏跑在**哪个池**里"是**可判定**的 ⇒ Task 2 的判据相应改为断言**线程名前缀**
+   （比"不在主线程"强得多——后者对"落到了 anyio 默认池"这种真实退化**仍然为真**）。
+
+**处置**：计划改了 4 处（Task 2 Step 5 的调用形态与判据、Task 3 的 `Consumes` 行、流程第 4 步、Step 3 的建池与注入），
+并把这 2 行补进计划的「勘误」表；`task-2-brief.md` / `task-3-brief.md` 已重新生成。
+
+> **教训（记成下一步的固定动作）**：控制者写"接线"必须**先读签名再落笔**。
+> 本轮已因此返工三次（`.reason` 属性、夹具名、构造参数/函数签名），每次都是实现者或评审者先撞上。
+> ⇒ 此后**每次派发前**统一做一次「**符号存在性核对**」：夹具名、构造参数名、函数签名与调用形态三类，
+> 写进派发提示；这是**开工前检查**的一部分，不是可选项。
