@@ -360,7 +360,7 @@ MUST NOT 改码值与既有消息。
 原始输出：
 
 ```
-collecting ... collected 38 items / 22 deselected / 16 selected
+collecting ... collected 39 items / 23 deselected / 16 selected
 
 tests/unit/test_desensitize.py::test_criteria_reject_their_mutants[geometry-over-cover] PASSED
 tests/unit/test_desensitize.py::test_criteria_reject_their_mutants[geometry-under-cover] PASSED
@@ -379,7 +379,7 @@ tests/unit/test_desensitize.py::test_criteria_reject_their_mutants[timeout-bound
 tests/unit/test_desensitize.py::test_criteria_accept_the_unmutated_source PASSED
 tests/unit/test_desensitize.py::test_every_criterion_has_a_mutant PASSED
 
-====================== 16 passed, 22 deselected in 0.48s ======================
+====================== 16 passed, 23 deselected in 0.65s ======================
 ```
 
 变异点 → 判据（每条都在上表里对应一个 `PASSED`）：
@@ -597,7 +597,7 @@ tests/unit/test_desensitize.py::test_every_criterion_has_a_mutant PASSED
 | ① 代码 / 用例 | `472bb7660b38546d57ae688fc407c16912ca2524`（父提交 `db7761c` = **控制者的台账提交**；本轮**新建提交**，不改写任何包含它的历史） |
 | ① subject | `fix(aicore): 脱敏阶段的判别力自证改为对真源码变异（含 R19 三条 Minor）` |
 | ① 入库文件 | `services/aicore/src/aicore/service/desensitize.py`（docstring 一处）、`services/aicore/tests/unit/test_desensitize.py`（`2 files changed, 856 insertions(+), 418 deletions(-)`） |
-| ② 本报告 | `docs(aicore): Task 2 修复轮报告（…）`，父提交 = ①；**只改本文件** |
+| ② 本报告 | 两个 `docs(aicore)` 提交：`3012262`（首版）+ 紧随其后一次「修正过时数字」的提交；**报告内不自指 SHA**（§9.2 末段说明为什么） |
 | 提交门 | 两次都先 `git diff --cached --check` → `if ($LASTEXITCODE -ne 0) { throw }`（§9.5 原始输出） |
 | 探针 | `probe-fix2.py` / `selfcheck-vacuity.py` 用完即删，**未入库**（证据已常驻测试，§5） |
 
@@ -652,16 +652,16 @@ tests/unit/test_desensitize.py::test_every_criterion_has_a_mutant PASSED
 
 ```
 & $py -m pytest tests/unit/test_desensitize.py -q -o addopts=""
-→ 39 passed in 1.09s
+→ 39 passed in 0.84s
 
 & $py -m pytest tests/unit/test_desensitize.py tests/unit/test_cpu_pool.py -q -o addopts=""
-→ 48 passed in 1.08s
+→ 49 passed in 1.16s
 
 & $py -m pytest -o addopts="" -m "not integration"
-→ 1373 passed, 13 skipped, 60 deselected, 1 warning in 58.06s      (exit 0)
+→ 1374 passed, 13 skipped, 60 deselected, 1 warning in 60.06s      (exit 0)
 
 & $py -m pytest -o addopts="" -m integration
-→ 60 passed, 1386 deselected in 33.64s                             (exit 0)
+→ 60 passed, 1387 deselected in 45.63s                             (exit 0)
 
 & $py -m ruff check .
 → All checks passed!                                              (exit 0)
@@ -673,9 +673,9 @@ tests/unit/test_desensitize.py::test_every_criterion_has_a_mutant PASSED
 → Contracts: 4 kept, 0 broken.                                    (exit 0)
 ```
 
-（默认段 `1359 → 1373`：`test_desensitize.py` 由 24 条增至 **39 条**——判据重构后新增
+（默认段 `1359 → 1374`：`test_desensitize.py` 由 24 条增至 **39 条**——判据重构后新增
 14 条变异体 + 1 条阳性对照 + 1 条清单守卫 + 1 条等效性 + 1 条 M-2 的重绘失败用例，
-并删掉 2 条恒真假绿；净 +15。集成段未改。）
+并删掉 2 条恒真假绿；净 **+15**。集成段未改。以上数字是**代码提交之后**再跑一遍的实测值。）
 
 ### 9.6 自查（评审给的 R19 形态）
 
@@ -698,9 +698,32 @@ tests/unit/test_desensitize.py::test_every_criterion_has_a_mutant PASSED
 ### 9.7 修复轮的偏离与遗留
 
 - **用例增删改名**（§9.4 末行）：删 1、改名 1、新增 17，均为判据重构的连带，已登记；
-- **`test_desensitize.py` 从 718 行涨到约 1100 行**：多出来的是"判据 + 变异表 + 每处为什么"，
-  代价换来的是"判别力证据常驻、可复核"（评审要求）；
+- **`test_desensitize.py` 从 718 行涨到 1153 行**（实测 `Get-Content … | Measure-Object`）：
+  多出来的是"判据 + 变异表 + 每处为什么"，代价换来的是"判别力证据常驻、可复核"（评审要求）；
 - **未做**：没有把"校验锚点唯一性"本身写成用例（那会是"断言测试自己的代码"）——
   改为让 `MutationAnchorError` 在锚点漂移时**直接 error**；
-- **纪律**：控制者工作树里的 `progress.md`（未暂存）与 `review-*.md`（未跟踪）本轮**一次未碰**；
+- **纪律**：控制者工作树里的 `progress.md`（未暂存）与 `review-*.md`（未跟踪）本轮**一次未碰**
+  —— 但发生过一次**误纳入**并已按纪律处置，如实记在 §9.8；
   本轮不 `reset`、不 `amend` 任何包含控制者提交的历史。
+
+### 9.8 一次「误纳入控制者文件」的事故与处置（如实登记）
+
+**经过**：把修正后的报告提交时，我用 `git commit --amend` 复用提交信息，而控制者当时**已把**
+`progress.md` 与评审者的 `review-db7761c..3012262.md` **暂存**在索引里 ⇒ 这两个文件被一起
+纳入了我的报告提交（`e354596`）。
+
+**处置**（未触碰任何包含控制者提交的历史）：
+
+1. `git reset --soft 3012262` —— 退回**我自己的**报告提交 `3012262`（它的父提交是我自己的
+   `472bb76`，`472bb76` 的父提交才是控制者的 `db7761c`）⇒ 控制者的台账提交与更早的提交
+   **一个都没动**（`git log` 复核：`db7761c` 与 `9d02091` 仍在链上）；
+2. `git restore --staged` 把两个文件退回原状：`progress.md` 回到**未暂存**、评审文件回到
+   **未跟踪**（两个文件的内容与改动一点没丢）；
+3. 只重提本报告（不用 `--amend`，避免再次扫进索引里的东西）；
+4. **保留** `3012262` 在分支上：评审者的文件名引用它（`review-db7761c..3012262.md`），
+   撤掉它会让那份评审的落点消失。
+
+**教训与后续动作**：`--amend`/`commit` 都会带上**索引里的一切**，而控制者与评审者会
+**并发**往索引里 `git add`。本轮起我只用"`git add <我的路径>` + `git commit`（不带 `--amend`）"，
+并在提交前用 `git diff --cached --name-status` 复核暂存清单只有一个文件（本节的处置就是这么做的）。
+控制者的 `progress.md` 重命名/重新暂存由控制者自行处理，**我不代办**。
