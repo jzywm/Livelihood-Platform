@@ -66,7 +66,7 @@ services/aicore/src/aicore/core/errors.py:396   依赖超时 / 熔断（5002，H
 
 from __future__ import annotations
 
-from aicore.core.errors import ChannelFailureError, DependencyTimeoutError
+from aicore.core.errors import AiCoreError, ChannelFailureError, DependencyTimeoutError
 
 __all__ = [
     "ProviderChannelFailureError",
@@ -97,15 +97,35 @@ class ProviderChannelFailureError(ProviderError, ChannelFailureError):
     不是用户文案：用户文案由 `core/errors.py` 的 `DEFAULT_MESSAGES[4003]` 决定
     （「大模型 / 视觉 API 失败」），本类只在需要覆盖时传 `message`。
 
-    多重继承的两个父类各司其职：`ProviderError` 提供 `provider`/`operation`/`reason`，
-    `ChannelFailureError` 提供业务码 `4003` 与信封映射；本类显式调用前者的
-    `__init__`，再调后者的无参 `__init__`（走平台默认文案），歧义不存在。
+    多重继承的两个父类各司其职：`ProviderError` 定义 `provider`/`operation`/`reason`
+    三个字段的**语义**，`ChannelFailureError` 提供业务码 `4003`、平台默认用户文案与信封映射。
+
+    **`reason` 现在两边都有**（Task 2 给 `ChannelFailureError` 加了仅关键字 `reason`）：
+    `ChannelFailureError` 那句"合法"的写法与 `ProviderError` 的赋值会互相覆盖 `reason`，
+    故本类**不再逐个调用两个父类的 `__init__`**，而是先走 `AiCoreError.__init__(self, None)`
+    拿码值与平台默认文案，再自己赋值三条结构化字段（理由与实测后果见下面 `__init__` 的注释）。
+    `test_provider_errors.py` 的 `channel.reason == "http-500"` 钉住了这一点。
     """
 
     def __init__(self, provider: str, operation: str, reason: str) -> None:
-        ProviderError.__init__(self, provider, operation, reason)
-        # 不传 message：走 DEFAULT_MESSAGES[4003]，保证用户文案与平台口径逐字一致。
-        ChannelFailureError.__init__(self)
+        # 为什么不写成 `ProviderError.__init__(...)` + `ChannelFailureError.__init__(self)`：
+        # Task 2 给 `ChannelFailureError` 加了 `reason`（缺省 `None`），而那两个父类的 `__init__`
+        # 最终都会走到同一个 `AiCoreError.__init__`——后一次调用会把前一次刚写下的 `reason`
+        # 覆盖成 `None`。**实测过**：那样写会让 `exc.reason` 变成 `None`，
+        # `test_provider_real.py` 的 10 条「`reason` 是判别依据」用例全红。
+        # 故这里把两个父类的职责**显式分开赋值**：
+        #   `AiCoreError.__init__(self, None)` → 码值（类属性 `4003`）+ 平台默认用户文案；
+        #   本类自己赋值 → provider / operation / reason（三条结构化判别字段）。
+        AiCoreError.__init__(self, None)
+        self.provider = provider
+        self.operation = operation
+        self.reason = reason
+
+    #: 重新声明为**非空** `str`：`ProviderError.reason` 是 `str`，而
+    #: `core/errors.py` 的 `ChannelFailureError.reason` 是 `str | None`（那边允许"没给原因"）。
+    #: 本类的构造参数是必填 `str`，故收窄声明既符合 Liskov（收窄是允许方向），
+    #: 也让 `mypy --strict` 不再报「两个基类对 reason 的定义不兼容」。
+    reason: str
 
 
 class ProviderTimeoutError(ProviderError, DependencyTimeoutError):

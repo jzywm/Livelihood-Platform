@@ -396,6 +396,19 @@ class Settings(BaseSettings):
     circuit_cooldown_s: float = Field(default=10.0, gt=0)
     """熔断打开后的半开探测间隔（秒）。出处同上一字段（:316「半开探测间隔 10s ★」）。"""
 
+    desensitize_timeout_s: float = Field(default=3.0, gt=0)
+    """图像脱敏前置阶段（计划 5.1）的等待上界（秒）。
+
+    **文档未规定数字** ⇒ 登记为**可标定项**（与上面四项护栏同档：有默认值、可覆盖）。
+    取值依据：脱敏是**本地 CPU 活**（解码 + 遮盖 + 重绘），量级与 `ai_call_timeout_s`（5.0）
+    同档但更短——它不含任何网络往返，只是本地像素操作。
+
+    **本字段不是"本阶段自己判超时"**：`service/desensitize.py::desensitize` 是纯同步函数，
+    超时由调用方（Task 3 的处理器）把它交给 `run_cpu_bound` 时作为等待上界使用；
+    裁定 R2：超时与失败的终码同为 `4003`（与 4.3 的「通道超时 = `5002`」不冲突——
+    那条管通道调用，本阶段是本地前置，超时瞬间没有依赖调用发生）。
+    """
+
     # ---- 内部凭据与配额 / 预算护栏（阈值类必填）----
     internal_token: str = Field(min_length=1)
     daily_quota_per_account: int = Field(ge=1)

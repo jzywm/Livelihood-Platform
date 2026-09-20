@@ -72,6 +72,9 @@ EXPECTED_FIELDS = frozenset(
         # Task 4.10 的置信度分级两项（`er.md:301` 已定档 0.9 / 0.7，可配）。
         "confidence_high",
         "confidence_medium",
+        # Task 2（计划 5.1）的脱敏等待上界：文档未规定数字，故与 4.3 的四项护栏同档
+        # （有默认值、可覆盖、可标定）。
+        "desensitize_timeout_s",
     }
 )
 
@@ -408,6 +411,9 @@ INVALID_BOUNDS: tuple[tuple[str, object], ...] = (
     ("concurrency_limit", 0),
     ("lease_ms", 0),
     ("max_retries", -1),
+    # Task 2（计划 5.1）：脱敏等待上界 `gt=0` —— 0 与负数都必须被字段级拒绝。
+    ("desensitize_timeout_s", 0),
+    ("desensitize_timeout_s", -1.0),
     ("internal_token", ""),
 )
 
@@ -445,6 +451,8 @@ VALID_BOUNDS: tuple[tuple[str, object], ...] = (
     ("concurrency_limit", 1),
     ("lease_ms", 1),
     ("max_retries", 0),
+    # 严格大于 0：最小的合法取值（`gt` 而非 `ge`，故 0 不在合法侧、由上面的用例守着）。
+    ("desensitize_timeout_s", 0.0001),
     ("internal_token", "x"),
 )
 
