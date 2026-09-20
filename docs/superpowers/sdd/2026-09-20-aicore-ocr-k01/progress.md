@@ -630,3 +630,51 @@ git diff --name-only 3012262 8ae557d                 → 仅 task-2-report.md
 **代价与固定动作**：R23-1/R23-2 是本轮第 5、6 处控制者工件缺陷，密度已是"每派发一个任务被指出 1~2 处"。
 ⇒ 除 **R16 符号核对**外，再加一条固定动作：**凡计划里出现函数调用片段，必须逐参数对照真实签名核一遍**
 （不只看名字存不存在）。
+
+### Task 4 独立评审（subagent `d743570b`，只读）→ `review-task-4.md`（165 行）
+
+**结论：Spec 合规 ✅；任务质量 Approved（0 Critical、0 Important、4 Minor）。**
+
+- **A（最高优先：有没有第三条恒真假绿）→ 没有。** 评审者的取证方式值得记：它 **importlib 加载"在库那份"测试模块**、
+  取出**同一个函数对象**，再把变异注入**真源码**（`service/ocr_match.py`）验证 ⇒ **别名时钟类与导入类均判红**，
+  且有阳性/阴性对照；报告里那 10 行探针确实打在**真源码**上。
+- **B 半开区间**与规则表逐字一致（`:172-176`），含 `today + 30 == 到期日 ⇒ VALID`、少一天 ⇒ `EXPIRING`、
+  `expiring_days=0` 退化档、负阈值过期优先。
+- **C** `category_match` 常量硬编码 `False`（`:207`），**无任何入参组合能出 `True`**；反造假用例强度足够（5 档参数化 + 有经营范围仍 False + 恰好 1 条文案）。
+- **D** 报告那 2 条"反例"**不是逃逸变异**，而是对工单**子串判据**的双向披露（别名时钟 → AST 命中；注释假红 → AST clean），算术自洽、诚实；**但可复核性只有一半**（脚本已删）⇒ M2。
+- **E** 字段名**真现读** Mock 产出（`field.fieldName` 集合），用例内 `"有效期至"` **零字面量**；通道输出直喂被测函数。
+- **F** `ge=0` 语义在三处文档（`config.py` docstring / `.env.example` / 模块 docstring）+ 边界用例写明。
+- **G** `.env.example` / `test_config.py` 的改动由 `test_field_set_matches_design_table` 与
+  `test_env_field_names_one_to_one` 的**集合相等**机械强制 ⇒ 正当。
+- 评审者复跑（唯一一次、有界）：`pytest tests/unit/test_ocr_match.py tests/unit/test_config.py tests/unit/test_config_startup.py tests/structural -q -o addopts=""`
+  ⇒ **`247 passed, 11 skipped in 3.34s`**；五个被评审文件「提交字节 = 磁盘字节」全 `SAME`，工作树未留改动。
+
+---
+
+## Task 4：**完成**（`7496eeb`..`45c835e`，review clean）
+
+- 实现 `45c835e`（5 files, +769/−1）→ 独立评审 **Spec ✅ / 质量 Approved**。
+- 门禁终态：默认段 **1414 passed / 13 skipped / 60 deselected**（本组开工基线 1325 ⇒ +89）；集成段 **60 passed**；
+  ruff / mypy --strict（62 文件）/ lint-imports（4 kept, 0 broken）全绿。
+- 缓期 Minor 累计 **14 条**（Task 1 的 M-1~M-6、Task 2 的 N-1~N-5 中 4 条、Task 4 的 M1~M4），交最终整支评审分诊。
+
+### Task 4 的 4 条 Minor（缓期）
+
+- `M1 纯度守卫漏 time.time()/time.localtime()/from time import time（当前源码确无时钟读取，属"未来静默通道"）`
+  —— **处置**：计划里那条示例判据**已连 `time` 家族一起覆盖**；在库守卫的收紧**并入 Task 9**（它本就是收口任务）。
+- `M2 报告 §4.1 的 10 行探针不可逐字复核（脚本已删、未内联命令）`。
+- `M3 test_settings_is_the_threshold_source 自称"出处判据"偏宽（真正的接线属 Task 3）`。
+- `M4 brief:44「90 天」的字面读法争议` —— **已改计划**（见 R24-2）。
+
+### R24 · 独立评审对控制者工件的三处异议（**全部已改工件**）
+
+1. **计划保留了我自己论证过不可靠的子串判据**（`assert "date.today" not in source`）：Task 4 的报告 §6.3 已自报它不可靠，
+   而计划里仍留着原形态 ⇒ **已改成 AST 判据**（并连 `time` 家族一起覆盖）。
+2. **`MUST NOT 出现在代码里` 口径过宽** ⇒ **已改为"不得作为取值来源"**，并写明**否定式注释应当写**
+   （注释里点明"契约那个 90 天只是 `example`、不作为阈值"是**正确做法**，不是违规）。
+3. **`tasks.md` 5.4 的「类目不符」与实现规则表的五档不是同一套划分** ⇒ **已在 5.4 下方加口径登记行**
+   （M1 的「类目不符」= **恒降级**），并把 Q2-A 的缓期登记一并写进去（原计划归 Task 9 才写）。
+
+> **累计**：控制者工件缺陷已达 **9 处**（R9 一处、R15 四处、R23 两处、R24 三处）。
+> 固定动作再加一条：**凡是"我自己论证过不可靠的东西"，MUST NOT 在工件里保留原形态**
+> —— 第 1 条异议正是这个形态（报告里已承认不可靠，计划里却还留着）。
