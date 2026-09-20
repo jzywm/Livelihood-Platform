@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import ast
+import dataclasses
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
@@ -34,6 +35,8 @@ from aicore.api.deps import ACCOUNT_ID_HEADER, get_now
 from aicore.api.tasks import DECLARED_STATUSES, TaskResult
 from aicore.core import errors as errors_module
 from aicore.core.idgen import new_id
+from aicore.repository.models import AiTask
+from aicore.service.task.query import TaskSnapshot, snapshot_of
 from aicore.service.task.state import ALL_STATUSES
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -461,6 +464,99 @@ def test_account_id_really_participates_in_the_filter(
         f"（{allowed.text[:200]}）"
     )
     assert allowed.json()["data"]["taskId"] == task_id
+
+
+def test_snapshot_whitelist_excludes_the_new_input_payload_column() -> None:
+    """**输出白名单**：v1.4 新增的 `input_json` MUST NOT 进对外快照（`TaskResult` 里没有它）。
+
+    ## 这条守的是什么（Task 1 的显式约束，不是顺手加的）
+
+    `er.md` §6.1 v1.4 的 `input_json` 落的是**提交入参**（含 `imageKey`）。
+    全局约束（本组计划 §"合规红线"）逐字要求「`imageKey` 是对象键、**不是图像内容**，
+    但仍 **MUST NOT 进日志正文**」（`er.md` §6.1 同款：「日志与响应 MUST NOT 回显」）。
+    而 `service/task/query.py` 的 `snapshot_of` 是**唯一**决定"哪些列能流向响应"的地方
+    （它的 docstring 自称「输出白名单的唯一落点」）。所以这一列一旦被顺手加进快照，
+    `imageKey` 就会出现在 `GET /aicore/tasks/{taskId}` 的响应里——**契约里没有它**，
+    而且它正是"不该外发"的那类值。
+
+    ## 三层断言（缺一层就会被某类实现蒙混过去）
+
+    1. **快照字段集合恰好是白名单**：`dataclasses.fields` 现取，多一个字段即红
+       （只断言"没有 input_json"的话，加个别名如 `payload` 也能过）；
+    2. **`input_json` 不在其中**：正面点名本次新增的那一列；
+    3. **`TaskResult`（api 侧契约模型）里也没有它**：快照白名单与契约形状两层都不放行；
+       契约的权威是 `openapi.yaml`，故顺带现读它的 `properties` 集合比对。
+    """
+    whitelist = tuple(field.name for field in dataclasses.fields(TaskSnapshot))
+    assert whitelist == (
+        "task_id",
+        "task_type",
+        "status",
+        "progress",
+        "error_code",
+        "created_at",
+        "finished_at",
+    ), f"快照字段集合变了（输出白名单 MUST 逐字可审）：{whitelist}"
+    assert "input_json" not in whitelist, (
+        "input_json 进了对外快照：它含 imageKey（对象键），er.md §6.1 v1.4 与全局约束都要求"
+        "「日志与响应 MUST NOT 回显」"
+    )
+
+    # 契约层（现读 openapi.yaml，不抄常量）：TaskResult 的 properties 里没有这一列。
+    openapi_properties = set(_openapi_task_result()["properties"])
+    assert "input_json" not in openapi_properties, (
+        f"openapi 的 TaskResult 里出现了 input_json：{sorted(openapi_properties)}"
+    )
+    assert "input_json" not in TaskResult.model_fields, (
+        f"api 侧的 TaskResult 模型里出现了 input_json：{sorted(TaskResult.model_fields)}"
+    )
+    # 反假绿：快照的字段名必须**真的**来自一行实体的列——不是一份凭空的清单。
+    row = AiTask(
+        task_id=new_id("task", at=JULY),
+        account_id=ACCOUNT_ID,
+        idem_key=None,
+        type="OCR",
+        status="PROCESSING",
+        progress=0,
+        created_at=JULY,
+        input_json={"imageKey": "cert/oss/2026/07/should-not-be-returned.jpg"},
+    )
+    snapshot = snapshot_of(row)
+    assert not hasattr(snapshot, "input_json"), (
+        "快照对象上能读到 input_json：白名单之外的列没有被挡住"
+    )
+    assert whitelist == tuple(field.name for field in dataclasses.fields(type(snapshot))), (
+        "从实体造出来的快照字段集合与白名单不一致"
+    )
+
+
+def test_snapshot_whitelist_guard_discriminates() -> None:
+    """**判别力自证**：把 `input_json` 加进快照，上面的白名单判据**必须变红**。
+
+    做法是**内存里造一个多了字段的快照类**（`dataclasses.make_dataclass`），
+    而不是改 `query.py` 的源码再还原——"改真实文件再还原"一旦被打断就把改动留在工作树里
+    （`tests/repository/test_schema_consistency.py` 的模块 docstring 已把这条列为禁止项）。
+
+    两半都要看：
+
+    1. 变异体上**真的**能读到 `input_json`（前提成立）；
+    2. 用**与上面逐字同一条判据**（字段集合 + 点名）去判它 ⇒ 必须抛，
+       且红在"字段集合变了"那一条上——否则"判据红了"可能只是因为别的原因。
+    """
+    mutant = dataclasses.make_dataclass(
+        "LeakyTaskSnapshot",
+        [(field.name, field.type) for field in dataclasses.fields(TaskSnapshot)]
+        + [("input_json", dict)],
+    )
+    whitelist = tuple(field.name for field in dataclasses.fields(TaskSnapshot))
+    mutant_whitelist = tuple(field.name for field in dataclasses.fields(mutant))
+
+    assert "input_json" in mutant_whitelist, "变异没有生效：本自证的前提不成立"
+    assert mutant_whitelist != whitelist
+    with pytest.raises(AssertionError, match="快照字段集合变了"):
+        assert mutant_whitelist == whitelist, (
+            f"快照字段集合变了（输出白名单 MUST 逐字可审）：{mutant_whitelist}"
+        )
 
 
 def test_response_fields_match_openapi_required_list(

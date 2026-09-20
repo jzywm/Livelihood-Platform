@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS `{table}` (
     `task_id`        varchar(32)  NOT NULL                  COMMENT '任务号 task_ 前缀 + UUID，轮询 GET /aicore/tasks/{taskId}',
     `account_id`     varchar(32)  NOT NULL                  COMMENT '提交账号，分表键（与 created_at 组合）',
     `idem_key`       varchar(64)  NULL     DEFAULT NULL     COMMENT '幂等键；uk_idem(account_id, idem_key) NULL 豁免（同月表内唯一）',
+    `input_json`     json         NULL     DEFAULT NULL     COMMENT '提交入参载荷：{imageKey, docType, scene}；不含图像内容',
     `type`           enum('OCR','VISION_REVIEW','KITCHEN_ANOMALY','RISK_PREDICT') NOT NULL COMMENT '任务类型（K-02 统一队列）',
     `status`         enum('PROCESSING','SUCCEEDED','FAILED','MANUAL_REVIEW') NOT NULL DEFAULT 'PROCESSING' COMMENT '任务状态机',
     `progress`       int unsigned NOT NULL DEFAULT 0        COMMENT '进度百分比 0~100',

@@ -242,6 +242,53 @@ def test_real_uk_idem_rejects_the_second_row_and_the_repo_reads_the_first(
 
 
 # ---------------------------------------------------------------------------
+# ①2 入参载荷真的落进真库的 `input_json`（Task 1 / Q1-A 的真库判据）
+# ---------------------------------------------------------------------------
+def test_submitted_payload_is_persisted_in_real_mysql(
+    mysql_api_client: TestClient, mysql_tables: EngineFactory
+) -> None:
+    """**真库**判据：`input_json` 这一列在真 MySQL 上**能写、能按 camelCase 键读回**。
+
+    ## 它补的是默认段（sqlite 沙盒）补不了的那一段
+
+    沙盒的表是 `models.py` 的复制品，它证明的是"ORM 映射与写入路径对不对"；
+    而**列真的存在、类型真的是 JSON、MySQL 收下了这个头**这三件事只有真库验得了：
+
+    - 生产上 `ai_task_YYYYMM` 是**已存在**的月表，缺列时靠 Task 1 的迁移补
+      （`tests/repository/test_migration.py` 验加列）；本用例验的是**加完之后写入路径真的通**；
+    - 一旦有人只改 `models.py` 而忘了 DDL/迁移，真库这一列不存在时这里会以
+      `Unknown column 'input_json'`（1054）失败——沙盒**永远不会**报这个错。
+
+    键名（`imageKey`/`docType`）逐字断言的理由与 `tests/api/test_ocr_submit.py` 同：
+    写进库的键名就是处理器读的键名，漂移的表现是处理器静默拿到 `None`。
+    """
+    scene = "CERT_RENEWAL"
+    response = mysql_api_client.post(
+        "/aicore/ocr",
+        json={"imageKey": IMAGE_KEY, "docType": DOC_TYPE, "scene": scene},
+        headers={ACCOUNT_ID_HEADER: ACCOUNT_ID},
+    )
+    assert response.status_code == 202, f"受理失败：{response.text[:200]}"
+    task_id = response.json()["data"]["taskId"]
+
+    table = physical_table("ai_task", DRILL_MONTH)
+    with mysql_tables.primary_read_session() as session:
+        row = (
+            session.execute(table.select().where(table.c.task_id == task_id))
+            .mappings()
+            .one()
+        )
+
+    assert row["input_json"] == {"imageKey": IMAGE_KEY, "docType": DOC_TYPE, "scene": scene}, (
+        f"真库里的载荷与请求不一致：{row['input_json']!r}"
+    )
+    assert set(row["input_json"]) == {"imageKey", "docType", "scene"}, (
+        f"载荷只允许契约那三个键（MUST NOT 含图像内容/别的内部字段）："
+        f"{sorted(row['input_json'])}"
+    )
+
+
+# ---------------------------------------------------------------------------
 # ② 真并发：两条独立连接同时提交同键
 # ---------------------------------------------------------------------------
 def test_concurrent_submits_from_two_connections_yield_one_task(

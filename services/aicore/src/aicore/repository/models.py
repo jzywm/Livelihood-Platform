@@ -104,6 +104,7 @@ class AiTask(Base):
     task_id: Mapped[str] = mapped_column(String(32), primary_key=True)
     account_id: Mapped[str] = mapped_column(String(32), nullable=False)
     idem_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    input_json: Mapped[dict[str, Any] | None] = mapped_column(JSON(), nullable=True)
     type: Mapped[str] = mapped_column(
         Enum(
             "OCR",

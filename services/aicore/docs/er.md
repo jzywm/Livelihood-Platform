@@ -6,7 +6,7 @@
 > 数据域归属：**独立库 `aicore`**（自建，与主站库隔离，M1 起；服务自有库原则，边界基准 v2.0 §2.12）；权威数据（A-02 档案/信用分、A-08 预警）仍在 CRED/DASH，经内部接口事件回写（不复制权威数据）。
 > **技术选型（2026-09-16 定档）**：独立库 `aicore` 维持 **MySQL 8**（与全平台一致，**不引入 PostgreSQL**）；用户习惯与购买影响因素**不由本服务持有**——本服务仅提供 `POST /aicore/habit/summarize` **无状态计算**（只算不存、不建记忆表），权威存储归 PROFILE（`profile_habit` / `profile_habit_factor` / `behavior_daily_agg`，边界基准 v2.0 §2.11/§4.16-C16）；短期会话记忆归 Redis（ASSIST 30 分钟 TTL），与长期习惯分属两条数据线（PDD v1.19 §4.4）。
 > 口径：与 openapi.yaml 冲突时以 openapi.yaml 为准。
-> 版本：v1.3 · 2026-09-19（v1.0「不落业务库」口径；v1.1 按用户拍板方案 A 改为**独立库 `aicore`**；v1.2 新增 **AI 准确率提升闭环结构**——`ocr_correction`（人工复核纠错回流）、`ai_task.model_meta`（模型/Prompt 血缘）、`review_verdict.authority_written/authority_event_id`（C8 人工确认才可写权威数据 + 事件对账），共 9 表；并登记「习惯权重无状态计算、不落库」边界；**v1.3 将 `ai_task.task_id` 定为 `task_` + 创建月 `YYYYMM` + UUID hex（自描述分片月，总长恒 32）**——修掉「上月提交、次月轮询即 404」，详见 §5.4/§7.1）。
+> 版本：v1.4 · 2026-09-20（v1.0「不落业务库」口径；v1.1 按用户拍板方案 A 改为**独立库 `aicore`**；v1.2 新增 **AI 准确率提升闭环结构**——`ocr_correction`（人工复核纠错回流）、`ai_task.model_meta`（模型/Prompt 血缘）、`review_verdict.authority_written/authority_event_id`（C8 人工确认才可写权威数据 + 事件对账），共 9 表；并登记「习惯权重无状态计算、不落库」边界；**v1.3 将 `ai_task.task_id` 定为 `task_` + 创建月 `YYYYMM` + UUID hex（自描述分片月，总长恒 32）**——修掉「上月提交、次月轮询即 404」，详见 §5.4/§7.1；**v1.4 增 `ai_task.input_json`**——承载提交入参载荷 `{imageKey, docType, scene}`，让异步处理器拿到「处理什么」（`ClaimedTask` 只有 task_id/type/account_id/created_at）；`scene` 由「只校验不落库」改为进载荷，详见 §6.1/§7.1）。
 
 ## 1. ER 图（Mermaid）
 
@@ -323,6 +323,7 @@ erDiagram
 | task_id | varchar(32) | NO | PK | — | 任务号 `task_` 前缀 + 创建月 `YYYYMM` + UUID hex（**自描述分片月**，见 §5.4），轮询 GET /aicore/tasks/{taskId} |
 | account_id | varchar(32) | NO | — | — | 提交账号，**分表键**（与 created_at 组合） |
 | idem_key | varchar(64) | YES | UK(联合) | NULL | 幂等键；`uk_idem(account_id, idem_key)` NULL 豁免（同月表内唯一） |
+| input_json | JSON | YES | — | NULL | **提交入参载荷（v1.4 增）**：`{imageKey, docType, scene}`，供异步处理器据此取图与选通道；**不含任何图像内容**，日志与响应 MUST NOT 回显 |
 | type | enum('OCR','VISION_REVIEW','KITCHEN_ANOMALY','RISK_PREDICT') | NO | — | — | 任务类型（K-02 统一队列） |
 | status | enum('PROCESSING','SUCCEEDED','FAILED','MANUAL_REVIEW') | NO | — | PROCESSING | 任务状态机 |
 | progress | int UNSIGNED | NO | — | 0 | 进度百分比 0~100 |
@@ -468,6 +469,9 @@ erDiagram
   且仍然**只查该月一张表**（满足 §5.3 的分片键下推、不跨分片）。
   热表 12 个月内的任务因此始终可查；超过 12 个月转冷归档后按 §5.5 的归档快照回捞（M1 未实现，返回 404）。
 - **血缘（2026-09-16 增）**：`model_meta` 必须随任务落库（通道/供应商/modelVersion/promptVersion/阈值快照）——满足 PRD §4「依据什么模型」可追溯；换模型后历史结论可比、可复盘准确率。
+- **入参载荷（v1.4 增）**：`input_json` 存提交时的原始入参（`imageKey`/`docType`/`scene`）——异步处理器经 `ClaimedTask` 只能拿到
+  `task_id`/`type`/`account_id`/`created_at`，没有本列就无从知道「处理什么」（三路只读取证的 F1）。`imageKey` 是 OSS 对象键、
+  **不是图像内容**，故本表仍满足「不存证件/人脸原始数据」（§7.1 安全条）。本列**不是**血缘（血缘归 `model_meta`），两者分工不同。
 - **评估集（2026-09-16 增）**：`is_eval_sample=true` 的样本构成**固定回归集**，模型/Prompt/阈值改动前后跑同一集对比，避免「无对照的变好了」。
 - **安全**：不存证件/人脸原始数据；result 内容脱敏输出。
 - **生命周期**：热表 12 个月 → 归档 OSS（Parquet/压缩）；审计日志 ≥6 月（WORM）。

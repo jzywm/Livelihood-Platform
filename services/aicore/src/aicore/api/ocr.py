@@ -33,12 +33,20 @@ RFC 9110 的 `202 Accepted` 定义即「请求已被接受处理，但处理尚�
 （本项目口径：它是「唯一可手改源」），运行期取值域由下面的 `DocType` / `OcrScene`
 两个 `StrEnum` 单点判定。
 
-### 3. `scene` 只校验、不落库
+### 3. `scene` 校验后**进载荷**（v1.4 起；此前是"校验后丢弃"）
 
-`er.md` §6.1 的 `ai_task` **没有** `scene` 列，`ocr_result` 也没有；本任务 MUST NOT 为它新增列
-（会撞 Task 3.6 的三源比对——`er.md` ↔ DDL ↔ `models.py`）。故 `scene` 经枚举校验后**即丢弃**，
-既不进 `ai_task` 也不传给编排（提交编排不消费它）。这是**如实登记的丢弃**，
-不是「透传到某个下游」——本任务没有那个下游。
+`scene` 经 `OcrScene` 枚举校验（非法 → `1003`），然后**逐字进 `ai_task.input_json`**——
+与 `imageKey` / `docType` 一起构成异步处理器唯一能拿到的入参（执行器只给处理器
+`ClaimedTask`：`task_id`/`type`/`account_id`/`created_at`；见 `er.md` §7.1 的「入参载荷」条）。
+
+**这里记一次口径变更，免得后来者按旧注释理解**：在此之前 `er.md` §6.1 的 `ai_task`
+**没有**入参列，故本模块当时的口径是「`scene` 经枚举校验后**即丢弃**、不落库」——
+那条口径在当时是对的（没有列可落），但它随 `input_json` 落地**作废**。
+现状是：`scene` **不单独成列**（表里只有 `input_json` 这一个 JSON 列），
+而是作为载荷的一个键落库；`MUST NOT` 为它新增独立列。
+
+载荷里 `scene` 缺省（未提交该字段）时值为 `None`，**键仍在**——见
+`service/task/submit.py::submit_ocr_task` 的 docstring（键在不在是"载荷完不完整"的信号）。
 
 ### 4. 同步数据库访问下线程池
 
@@ -110,7 +118,9 @@ class DocType(StrEnum):
 class OcrScene(StrEnum):
     """OCR 应用场景（`openapi.yaml` 的 `OcrScene`，L691-695）。
 
-    取值只用于**校验**：见模块 docstring 第 3 条——`ai_task` 没有该列，本任务不落库。
+    取值的两个用途：① 本路由按它做**枚举校验**（非法 → `1003`）；
+    ② 校验后的值**逐字进 `ai_task.input_json.scene`**（v1.4 起）——
+    见模块 docstring 第 3 条（含"此前是校验后丢弃"这次口径变更的记录）。
     """
 
     MERCHANT_ONBOARDING = "MERCHANT_ONBOARDING"
@@ -185,17 +195,22 @@ def require_doc_type(payload: OcrRequest) -> DocType:
         ) from None
 
 
-def validate_scene(payload: OcrRequest) -> None:
-    """`scene` 可选，但给了就必须是枚举值（非法 → `1003`）；**校验通过即丢弃**。
+def validate_scene(payload: OcrRequest) -> str | None:
+    """`scene` 可选，但给了就必须是枚举值（非法 → `1003`）；返回**校验后的值**。
 
-    丢弃的理由见模块 docstring 第 3 条：`ai_task` / `ocr_result` 都没有该列，
-    本任务 MUST NOT 为它新增列（三源比对会红）。所以这里是「收下并检查、然后不带走」，
-    而不是「透传给下游」——没有下游可传。
+    返回值的用途：把 `scene` 一路交到 `submit_ocr_task`，最终逐字进
+    `ai_task.input_json.scene`（v1.4 起；此前这里是"校验通过即丢弃"，
+    当时 `ai_task` 没有入参列——口径变更的记录见模块 docstring 第 3 条）。
+
+    **返回值取自 `OcrScene(...)` 的成员、而不是原样回传 `payload.scene`**：
+    两者今天等价（枚举取值就是那几个字符串），但"校验"与"取值"取自**同一个表达式**
+    才谈得上"校验过的值"，否则将来枚举加了别名或规范化，这里会静默放行未规范化的输入。
+    `None` 表示没给（可选字段），用于载荷里写 `None`——**不是**"校验失败"。
     """
     if payload.scene is None:
-        return
+        return None
     try:
-        OcrScene(payload.scene)
+        return OcrScene(payload.scene).value
     except ValueError:
         raise ParamError(
             f"scene 取值非法：只能是 {[member.value for member in OcrScene]} 之一",
@@ -233,6 +248,10 @@ async def submit_ocr(
     幂等：`Idempotency-Key` 头显式给了就用它，否则由 `imageKey` + `docType` 派生
     （`er.md:290`「同 imageKey+docType 返回原任务号」）。命中时返回**原任务号**且库行数不增。
 
+    入参载荷：`imageKey` / `docType` / `scene` 三个键**逐字**（camelCase）进
+    `ai_task.input_json`（v1.4）——执行器只给处理器 `ClaimedTask`，
+    本列是第 5 组的处理器知道"处理什么"的唯一来源。
+
     准入：落库**之前**先过 `assert_submittable`，拿到策略再交给编排——
     任务类型的唯一来源是注册表（`design.md:194`），本端点只声明「提交哪一类」。
     若 `SUBMITTED_TASK_TYPE` 被改成未注册或 M1 未实现的类型，请求会在**受理处**被拒
@@ -240,7 +259,7 @@ async def submit_ocr(
     """
     image_key = require_image_key(payload)
     doc_type = require_doc_type(payload)
-    validate_scene(payload)
+    scene = validate_scene(payload)
     # 准入判定：未注册 / M1 未实现 → ParamError(1003)（HTTP 400），落在落库之前。
     # 传出的策略也带回类型，故「类型从哪来」在这条路径上只有一个答案。
     policy: TaskPolicy = assert_submittable(SUBMITTED_TASK_TYPE)
@@ -250,6 +269,7 @@ async def submit_ocr(
         account_id=account_id,
         image_key=image_key,
         doc_type=doc_type.value,
+        scene=scene,
         idem_key=idempotency_key,
         now=now,
         policy=policy,
@@ -267,6 +287,7 @@ def _submit_in_session(
     account_id: str,
     image_key: str,
     doc_type: str,
+    scene: str | None,
     idem_key: str | None,
     now: datetime,
     policy: TaskPolicy,
@@ -286,6 +307,7 @@ def _submit_in_session(
             account_id=account_id,
             image_key=image_key,
             doc_type=doc_type,
+            scene=scene,
             idem_key=idem_key,
             now=now,
             policy=policy,
