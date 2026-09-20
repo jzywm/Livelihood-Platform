@@ -277,3 +277,28 @@ SDD 技能写的是 `review-package FIX_BASE HEAD`（`FIX_BASE` = 上一轮评�
 限定范围复审取**修复提交自己的父提交**为基点，并在台账同时记录三个 SHA
 （任务 head `f732fea`、基点 `ab3d736`、修复 head `fd2d6ff`）。
 **代价**：复审者看到的 diff 略窄于字面口径（缺台账提交）——台账与代码无关，且已向复审者书面说明。
+
+### 修复轮 1 复审（subagent `183fd429`，只读）→ `re-review-task-1.md`（107 行）
+
+**裁决：发现 I-1 → `ADDRESSED`；修复 diff 内 无 Critical / 无 Important。**
+
+- **① 主判据强度**：6 条断言**一条未减**，第 6 条反而**升级**为 `type(snapshot) is TaskSnapshot` + 判据调用（更强）。
+- **② 变异打在真源码真类**（内存编译 `service/task/query.py` 的 `TaskSnapshot` 类体，`:592-596` 锚点 + `count==1` 自检，`:599-627`），**不是** `make_dataclass`。
+- **③ 同一份判据**：模块级 `_assert_snapshot_whitelist`（`:495`）被主判据（`:543`/`:570`）与自证（`:668`/`:672`）**同一个函数对象**使用，自证的 `co_consts` 里没有白名单字面量/判据文案（⇒ 没有抄第二份）；另有阳性对照（`:667-668`）。
+- **④ 报告更正属实**：`test_ocr_submit.py:472/485-489` 逐字断言三键（真抓住 `scene` 变异）；`:402-441` 那条红在 `assert 202 == 400` 的**副作用**上。
+- **复审者自己的实跑证据**（不采信报告的自证）：基线 2 passed；把判据换成 no-op ⇒ `:671 DID NOT RAISE` **红**；把锚点还原成构造实参 ⇒ `:660 变异没有生效` **红** ⇒ 该用例**非恒绿**。
+- 新增 Minor：`Task 1: minor (deferred): M-6 :635-636 docstring 仍称变异插在 snapshot_of 构造实参，与真实类体锚点矛盾（:580-586 已自记更正）`
+- **范围外观察（记台账，不进本轮）**：
+  ① 控制者修复指令里「**MUST NOT 动它**（主判据）」与「判据必须是**同一份**」**字面冲突**——正确口径应是「**强度不得减**」。
+  这是**控制者指令的措辞缺陷**（复审者指出），记入纪律：给修复者的约束要写**不变量**（强度、语义），不要写"不许动某段代码"。
+  ② 修复新增的公开 `SNAPSHOT_WHITELIST` 与判据函数可被其它测试模块 import（当前无引用）——交最终评审分诊。
+  ③ 报告 §8 的探针原始输出已被实现者删除、无法复核；复审者用**自己的三次实跑**替代（这正是"探针也是判据"的正解）。
+
+---
+
+## Task 1：**完成**（commits `580e340`..`fd2d6ff`，review clean）
+
+- 实现 `f732fea` → 评审（Spec ✅ / 1 Important）→ 修复轮 1 `fd2d6ff` → 限定范围复审 `ADDRESSED`、无新 Critical/Important。
+- 门禁终态：默认段 **1331 passed / 13 skipped / 60 deselected**；集成段 **60 passed**；ruff / mypy --strict / lint-imports 全绿。
+- 缓期 Minor 共 6 条（M-1~M-6），交最终整支评审分诊。
+- **下一步：Task 2（`service/desensitize.py` 脱敏前置，对应 `tasks.md` 5.1）**。
