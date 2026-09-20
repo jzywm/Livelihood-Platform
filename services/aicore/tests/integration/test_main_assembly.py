@@ -432,11 +432,12 @@ def test_lifespan_does_not_assemble_the_runner_in_test_env(
 def test_lifespan_assembles_and_stops_in_order_outside_test_env(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """②③④⑥ `env="dev"` 时装配、注入空 handler / 整张策略表 / 从 `Settings` 取值，
+    """②③④⑥ `env="dev"` 时装配、注入真 OCR handler / 整张策略表 / 从 `Settings` 取值，
     并按**固定顺序**关停。
 
     ② 装配点挂上且非 `None`；
-    ③ `handlers={}`（M1 的事实，工单 §2.8）+ `policies=dict(REGISTRY)`（组合根注入）；
+    ③ `handlers={"OCR": …}`（第 5 组 Task 3 起；此前是空 mapping）+
+      `policies=dict(REGISTRY)`（组合根注入）；
     ⑥ **`RunnerConfig` 的三个值来自 `Settings`**（F12(b)：此前把 `lease_ms` 与
       `max_retries` 在装配处对调也 4 passed）；取值**两两不同**，故"装配反了"可被判红；
     ④ 关停顺序：
@@ -444,6 +445,12 @@ def test_lifespan_assembles_and_stops_in_order_outside_test_env(
       `→ locks.close() → dispose() → flush_logging()`
       ——由事件序列**逐项**钉住。`run_forever.end` 出现在 `runner.stop` **之前**，
       是"等到了执行器退出"的证据（退出需要多轮让出，见 `_RecordingRunner`）。
+
+    **Task 5.3 起组合根多建一个 CPU 池**（`cpu_pool(concurrency_limit)`，同时注入执行器
+    与处理器）：它的释放写在关停块里 `runner.stop()` 之后（谁创建谁释放），
+    但**不进** `_EVENTS`——事件序列是"关停顺序"的判据，而池的**创建方式与注入点**
+    由同文件的 `test_cpu_pool_is_built_once_and_shared_with_both_sides` 用源码级判据守
+    （在事件序列里加一项会让 F7 的顺序判据整体偏移，那不是本任务该付的代价）。
     """
     # 三个值**两两不同**，且都与 `Settings` 的默认值不同：任何一处装反都会被看见。
     settings = _assembly_settings(env="dev", lease_ms=1234, max_retries=7, concurrency_limit=3)
@@ -458,11 +465,13 @@ def test_lifespan_assembles_and_stops_in_order_outside_test_env(
         assert isinstance(runner, _RecordingRunner), (
             f"装配出来的不是组合根里那一行构造的类：{type(runner).__name__}"
         )
-        # ③ handlers={}：M1 的现状（`service/ocr_service.py` 仍是空壳）
-        assert runner.registered_handlers == (), (
-            f"装配时注入了处理器 {runner.registered_handlers}：M1 的注册表此刻解析不出任何处理器，"
-            f"MUST NOT 用假处理器填满它（工单 §2.8）"
-        )
+        # ③ handlers={"OCR": …}：第 5 组 Task 3 起组合根注入**真处理器**
+        # （此前是空 mapping，M1 的事实，工单 §2.8 的登记）。判据取**键集合恰好**是
+        # `{"OCR"}`：多一个键（例如顺手给 M2 的预留类型塞个假处理器）会在这里红，
+        # 少一个键（处理器又变回空 mapping）同样会红。
+        # `assert_ocr_handlers` 是**判据本体**，判别力自证（`test_ocr_handler_guard_…`）
+        # 把变异体喂给**同一份**判据——自证若复制一份断言，两边会各自漂移。
+        assert_ocr_handlers(runner.registered_handlers)
         # ③ policies=dict(REGISTRY)：键集合必须**恰好**等于注册表
         assert set(runner.registered_policy_types) == set(REGISTRY), (
             f"注入的策略表与注册表不一致："
@@ -492,6 +501,131 @@ def test_lifespan_assembles_and_stops_in_order_outside_test_env(
         )
 
     _assert_shutdown_order(_EVENTS)
+
+
+def test_cpu_pool_is_built_once_and_shared_with_both_sides() -> None:
+    """**Task 5.3 的接线判据**：CPU 池**只建一次**，且**同一个池**同时给执行器与处理器。
+
+    ## 它挡的是什么（工单 §Step 3 逐字禁止的那件事）
+
+    组合根若另写一份 `ThreadPoolExecutor(...)`，就会有两个池，"这次脱敏跑在哪个池里"
+    从此**不可判定**——而 `cpu_pool` 的存在理由恰恰是可判定性（线程名带
+    `CPU_THREAD_PREFIX`，`task_runner.py:1343`）。故判据有三条：
+
+    1. 组合根**恰好**调用一次 `cpu_pool(...)`（多一次 = 有第二个池；
+       零次 = 池不是按这个工厂建的）；
+    2. 那次调用的结果同时出现在 `TaskRunner(executor=…)` 与
+       `OcrTaskHandler(cpu_pool=…)` 两个关键字上（关键字名是硬要求：
+       `TaskRunner` 收 `executor`，处理器收 `cpu_pool`——工单 §Step 3 点破了这两个名字）；
+    3. 源码里**没有**裸 `ThreadPoolExecutor(...)` 调用（导入与类型注解不算）。
+
+    **判别力自证在同一个用例内**：把 `cpu_pool(settings.concurrency_limit)` 在内存里
+    换成 `ThreadPoolExecutor(max_workers=settings.concurrency_limit)`（文件从不被写，
+    与 F7 用同一个 `_mutant_main` 手法），同一份判据**必须报第 3 条**。
+    """
+    source = MAIN_PATH.read_text(encoding="utf-8")
+    tree = ast.parse(source)
+
+    def pool_violations(root: ast.AST) -> list[tuple[int, str]]:
+        found: list[tuple[int, str]] = []
+        for node in ast.walk(root):
+            if isinstance(node, ast.Call):
+                func = node.func
+                name = func.id if isinstance(func, ast.Name) else None
+                if name == "cpu_pool":
+                    found.append((node.lineno, "cpu_pool"))
+                if name == "ThreadPoolExecutor":
+                    found.append((node.lineno, "bare-executor"))
+        return found
+
+    violations = pool_violations(tree)
+    pool_calls = [line for line, kind in violations if kind == "cpu_pool"]
+    bare_calls = [line for line, kind in violations if kind == "bare-executor"]
+    assert len(pool_calls) == 1, (
+        f"组合根应当**恰好**调用一次 `cpu_pool(...)`，实际 {pool_calls}："
+        f"多一次意味着出现了第二个 CPU 池（脱敏跑在哪个池里不再可判定）；"
+        f"零次意味着池不是按 `core/task_runner.py` 的工厂建的"
+    )
+    assert not bare_calls, (
+        f"组合根里出现了裸 `ThreadPoolExecutor(...)`（第 {bare_calls} 行）："
+        f"工单 §Step 3 明确 MUST NOT 在组合根另写一份建池方式——"
+        f"两份建池会让『这次脱敏跑在哪个池里』失去可判定性"
+    )
+
+    def pool_keywords(func_name: str) -> list[str | None]:
+        for node in ast.walk(tree):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id == func_name
+            ):
+                return [kw.arg for kw in node.keywords]
+        raise AssertionError(f"main.py 里没有调用 {func_name}(...)：装配点不见了")
+
+    assert "executor" in pool_keywords("TaskRunner"), (
+        f"`TaskRunner(...)` 的关键字里没有 `executor`（实际 {pool_keywords('TaskRunner')}）："
+        f"池没交给执行器，它就会自建一个（`task_runner.py:499` 的缺省行为）"
+    )
+    assert "cpu_pool" in pool_keywords("OcrTaskHandler"), (
+        f"`OcrTaskHandler(...)` 的关键字里没有 `cpu_pool`"
+        f"（实际 {pool_keywords('OcrTaskHandler')}）：处理器会拿不到那个池"
+    )
+
+    # 判别力自证：同一个池工厂被换成裸构造器 ⇒ 判据必须报第 3 条。
+    anchor = "cpu_pool(settings.concurrency_limit)"
+    assert anchor in source, f"变异锚点 {anchor!r} 不在 main.py 里：自证的前提不成立"
+    mutated = ast.parse(
+        source.replace(anchor, "ThreadPoolExecutor(max_workers=settings.concurrency_limit)")
+    )
+    mutant_violations = pool_violations(mutated)
+    assert any(kind == "bare-executor" for _line, kind in mutant_violations), (
+        f"把池工厂换成裸构造器之后判据仍然全绿（{mutant_violations}）："
+        f"说明这条判据对『组合根另建一个池』没有判别力"
+    )
+
+
+def assert_ocr_handlers(registered: Sequence[str]) -> None:
+    """**判据本体**：组合根注入的处理器键集合**恰好**是 `{"OCR"}`。
+
+    两个方向都要判，两种错法的处置完全不同：
+
+    - **少了 `OCR`**（回到空 mapping）⇒ 真任务会因装配缺失而 FAILED（`5000`），
+      而"一个处理器都没注册"这件事只在启动日志里出现过一次；
+    - **多了别的键** ⇒ 给 `REGISTRY` 里 M1/M2 未实现的类型塞了处理器
+      （工单 §2.8 逐字 MUST NOT：假处理器会让"该类型不该在这个部署跑"变成静默成功）。
+    """
+    assert set(registered) == {"OCR"}, (
+        f"组合根注入的处理器键集合应为 {{'OCR'}}，实际 {registered}："
+        f"空 mapping 意味着 OCR 任务会因装配缺失而 FAILED（5000）；"
+        f"多出来的键意味着给未实现的类型塞了处理器（工单 §2.8 MUST NOT）"
+    )
+
+
+def test_ocr_handler_guard_discriminates() -> None:
+    """**判别力自证**：同一份 `assert_ocr_handlers` 喂给三种形态，只有真形态通过。
+
+    | 喂进去的 | 期望 |
+    |---|---|
+    | `["OCR"]`（今天组合根的事实） | 通过 |
+    | `[]`（接线之前的形态） | `AssertionError` |
+    | `["OCR", "VISION_REVIEW"]`（顺手给预留类型塞假处理器） | `AssertionError` |
+
+    ## 为什么必须做这一步（本组的老毛病）
+
+    "会自己过期"的那条判据原文是 `runner.registered_handlers == ()`。把它改成
+    `set(...) == {"OCR"}` 只是**换了期望值**——没有证据说明新判据真的能判红。
+    本自证就是那份证据：断言对象是**判据本体**（真源码里的同一个函数），
+    阳性对照是"真形态通过"。
+    """
+    assert_ocr_handlers(["OCR"])  # 阳性对照：不得抛错
+
+    for bogus, why in (
+        ([], "接线之前/之后又变回空 mapping"),
+        (["OCR", "VISION_REVIEW"], "给未实现的预留类型塞了处理器"),
+    ):
+        with pytest.raises(AssertionError, match="处理器键集合"):
+            assert_ocr_handlers(bogus)
+        assert bogus != ["OCR"], f"自证的前提不成立（{why}）"
 
 
 def _assert_shutdown_order(events: Sequence[str]) -> None:

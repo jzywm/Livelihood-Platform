@@ -12,7 +12,9 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import AsyncIterator
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 
 from fastapi import FastAPI
 from pydantic import ValidationError
@@ -24,10 +26,17 @@ from aicore.core.config import ConfigRejected, get_settings
 from aicore.core.errors import register_exception_handlers
 from aicore.core.lease import RedisLockStore
 from aicore.core.logging import bootstrap_logging, configure_logging, flush_logging
-from aicore.core.task_runner import RunnerConfig, TaskRunner
+from aicore.core.task_runner import RunnerConfig, TaskRunner, cpu_pool
 from aicore.core.trace import TraceIdMiddleware
+from aicore.provider.selector import select_providers
 from aicore.repository.session import EngineFactory
 from aicore.repository.task_lease_store import SqlTaskLeaseStore
+from aicore.service.desensitize import (
+    DeclaredRegionDetector,
+    InMemoryImageSource,
+    InProcessImageSink,
+)
+from aicore.service.ocr_service import OcrTaskHandler
 from aicore.service.task.registry import REGISTRY
 
 # stdlib 日志器（与 `core/config.py` / `core/errors.py` 同一写法）：本模块的日志少而关键，
@@ -84,7 +93,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     （引导配置不改变这一点：它只装日志处理器，不碰异常链。）
     上面那条 ERROR 日志同样只记 `str(ConfigRejected)`——它与异常消息同源，故同一份保证覆盖它。
 
-    依赖装配（Task 3.4 起）与任务执行器（第 4 组）仍将挂在这里；本任务只做配置与日志。
+    依赖装配（Task 3.4 起）、任务执行器（第 4 组）与 **OCR 编排处理器（第 5 组 Task 3）**
+    都挂在本钩子里：本模块是唯一允许把具体实现注入 service 的位置。
 
     **第 4 组 T1 补的一道断链（L2，如实登记）**：本钩子此前**从未写 `app.state.settings`**，
     而 `api/deps.py` 的 `get_settings` 正是从 `request.app.state.settings` 取的。
@@ -130,20 +140,57 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     runner_stop: asyncio.Event | None = None
     runner_task: asyncio.Task[None] | None = None
     locks: RedisLockStore | None = None
+    cpu_executor: ThreadPoolExecutor | None = None
     if settings.env != "test":
         locks = RedisLockStore(
             host=settings.redis_host,
             port=settings.redis_port,
             db=settings.redis_db,
         )
+        # ------------------------------------------------------------------
+        # Task 5.3：OCR 编排处理器的装配（**本任务新增的唯一一处装配**）
+        #
+        # 四件事按顺序发生，每一步的口径都写在下面对应位置：
+        #   ① `select_providers(settings)` —— 把 `Settings.provider` 这**一个**字面量
+        #      翻译成三个通道槽位。**在此之前本服务从未调用过它**（零调用点：选择器
+        #      与它的用例都在，但组合根一直没接线），故"按配置选通道"这句话
+        #      在本次改动之前只是一句注释；
+        #   ② `cpu_pool(...)` —— 建**唯一一个** CPU 池；
+        #   ③ 同一个池同时注入 `TaskRunner(executor=pool)` 与 `OcrTaskHandler(cpu_pool=pool)`；
+        #   ④ `handlers={"OCR": handler}` —— 空 mapping 的现状到此结束。
+        #
+        # **池只建一次，且用现成的工厂**：`cpu_pool` 的线程名带 `CPU_THREAD_PREFIX`，
+        # 于是"这次脱敏跑在哪个池里"在日志与用例里是**可判定的**。在组合根另写一份
+        # `ThreadPoolExecutor(...)` 会让"哪次脱敏跑在哪个池里"失去可判定性
+        # （工单 §Step 3 逐字禁止），故这里 MUST NOT 重复建池方式。
+        # ------------------------------------------------------------------
+        providers = select_providers(settings)
+        cpu_executor = cpu_pool(settings.concurrency_limit)
+        # M1 的脱敏三件套（源 / 落点 / 按声明遮盖的检测器）都是**进程内替身**：
+        # 真实 OSS 取图与真实人脸 / 车牌检测在 M1 未接入（`service/desensitize.py` 的
+        # 模块 docstring 逐条登记了这三处缺口）。**如实登记的后果**：进程内源是空的，
+        # 故 `provider=mock` 的部署里真实提交的任务会在"取原图"那一步以 `4003` 失败
+        # （`reason=image-source-missing`），直到 OSS 取图接入。
+        # 这不影响端到端判据：处理器用例自己登记图像（测试侧持有同一个源实例）。
+        source = InMemoryImageSource()
+        sink = InProcessImageSink()
+        ocr_handler = OcrTaskHandler(
+            factory=engine_factory,
+            provider=providers.ocr,
+            source=source,
+            detector=DeclaredRegionDetector(),
+            sink=sink,
+            cpu_pool=cpu_executor,
+            settings=settings,
+            clock=lambda: datetime.now(UTC),
+        )
         runner = TaskRunner(
             store=SqlTaskLeaseStore(engine_factory),
             locks=locks,
-            # **空 mapping 是 M1 的事实，MUST NOT 用假处理器填满它**（工单 §2.8）：
-            # `service/ocr_service.py` 此刻仍是空壳，注册表的 `handler_ref` 只是**字符串位置**。
-            # 执行器遇到「没有对应处理器」的任务会**显式失败**（ERROR + `5000`），
-            # 而不是静默跳过——故空映射是**可观测的现状**，不是被藏起来的缺口。
-            handlers={},
+            # Task 5.3 起这里是**真处理器**（此前是空 mapping，M1 的事实，工单 §2.8）。
+            # 键是 `er.md` §6.1 的 `ai_task.type` 取值，也是注册表里那一行的键
+            # （`REGISTRY["OCR"].handler_ref` 指向 `service.ocr_service`）。
+            handlers={"OCR": ocr_handler},
             # 策略映射由**组合根**注入（这是唯一允许跨层装配的位置）：
             # `core/task_runner.py` MUST NOT import `aicore.service`（契约 4），
             # 故它把 `TaskPolicy` 声明成只含 `retryable` / `task_type` 的结构化 Protocol，
@@ -156,6 +203,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 max_retries=settings.max_retries,
                 concurrency_limit=settings.concurrency_limit,
             ),
+            # **池由组合根建、也由组合根释放**（谁创建谁释放）：外部传入的池不归执行器关，
+            # 见 `TaskRunner.__init__` 的 docstring（`task_runner.py:506-507`）。
+            executor=cpu_executor,
         )
         # 执行器协程与停止事件都挂在 `app.state` 上：关停时要能 set 并 await 它。
         runner_stop = asyncio.Event()
@@ -166,14 +216,19 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # **当场**记成 ERROR。与 `TaskRunner._track._settle` 同一取向。
         runner_task.add_done_callback(_log_runner_death)
         app.state.task_runner = runner
-        # 如实记一条：M1 的处理器数量是 0。这不是"启动成功"的装饰性日志——
-        # 运维看到它就知道「此刻领到的任务都会因装配缺失而 FAILED（5000）」。
+        # Task 5.3：如实记一条"已注册处理器数量"。它不再是装饰性日志——
+        # `provider=deepseek` / `cloud_vision` 的部署里 OCR 槽位是 `None`
+        # （`select_providers` 的选择矩阵），此时领到的 OCR 任务会以 `4003` 显式失败。
+        # 把通道形态与处理器数量一起记下来，运维才能从一行日志判断"这个部署能处理什么"。
         _logger.info(
-            "任务执行器已启动，已注册处理器 %d 个（并发上限 %d、租约 %dms、任务级重试上限 %d）",
+            "任务执行器已启动，已注册处理器 %d 个（并发上限 %d、租约 %dms、任务级重试上限 %d、"
+            "provider=%s、ocr 通道=%s）",
             len(runner.registered_handlers),
             settings.concurrency_limit,
             settings.lease_ms,
             settings.max_retries,
+            settings.provider,
+            "已装配" if providers.ocr is not None else "未提供（该部署下 OCR 任务将以 4003 失败）",
         )
     yield
     # ------------------------------------------------------------------
@@ -208,8 +263,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             # 仍然记下来（两条日志的上下文不同：一条是死亡当场、一条是关停收尾）。
             _logger.error("任务执行器在关停前已异常退出：继续执行关停清理", exc_info=True)
     if runner is not None:
-        # 释放自建的 CPU 池（外部注入的池不归执行器管，见 TaskRunner.stop 的 docstring）。
+        # 释放**执行器自建**的池（外部注入的池不归执行器管，见 TaskRunner.stop 的 docstring）。
+        # Task 5.3 起池由**组合根**建（`cpu_pool(...)` 同时注入执行器与处理器），
+        # 故这里 `runner.stop()` 是**空操作**，真正的释放由下面的 `cpu_executor.shutdown` 做——
+        # 两处口径必须一致：谁创建谁释放（`main.py` 建池那一行的注释与此处是同一个出处）。
         await runner.stop()
+    if cpu_executor is not None:
+        # `wait=False`：关停不在这里等脱敏线程收尾（在飞任务由 `await runner_task` 收）。
+        # 写在 `runner.stop()` **之后**：执行器已经确认退出，此刻不会再有人往池里提交——
+        # 反过来的话，一个刚被派发的处理器会在"提交到已关的池"上拿到 `RuntimeError`。
+        cpu_executor.shutdown(wait=False)
     if locks is not None:
         await locks.close()
     # 关闭时释放连接池。**释放的是本钩子自己装配的那个对象（局部引用）**，而不是重新从
