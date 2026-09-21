@@ -300,6 +300,33 @@ def _is_task_repository_module(module: str) -> bool:
     return module.startswith(tuple(f"{entry}." for entry in FORBIDDEN_HABIT_IMPORTS))
 
 
+def _task_table_literal_offenders(tree: ast.Module, *, filename: str) -> list[str]:
+    """**判据本体**：源码树里出现任务表名字面量的位置（**docstring 里的提及不算**）。
+
+    抽成函数（Task 9 收口 / R40-1）是为了让下一条判据把合成源码喂给**同一份**判据本体：
+    自证若复制一份断言，两边会各自漂移——而本次要钉的恰恰是这份排除逻辑本身。
+
+    ## 这一行曾经是错的（评审 `review-task-8.md` 的 M-1）
+
+    `_docstring_nodes` 返回的是 `id()` 集合（`int`），而旧代码写的是 `if node in docstrings:`
+    ——拿 `ast` 节点**对象**去比 `int`，恒 `False` ⇒ **docstring 排除恒不生效**。
+    后果不是"漏判"，而是**假红**：`service/habit/**` 里写一句合法说明
+    （例如"本包 MUST NOT 写 `ai_task`"）就会被判违规，而"假红→顺手把守卫改松"
+    正是本会话反复抓到的恒真假绿的温床。修法即下面的 `id(node) in docstrings`。
+    """
+    offenders: list[str] = []
+    docstrings = _docstring_nodes(tree)
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Constant) or not isinstance(node.value, str):
+            continue
+        # **必须是 `id(node)`**：`_docstring_nodes` 存的就是 `id()`（见那份 docstring 的理由）。
+        if id(node) in docstrings:
+            continue
+        if TASK_TABLE_PREFIX in node.value:
+            offenders.append(f"{filename}:{node.lineno} 字面量里出现 {TASK_TABLE_PREFIX}")
+    return offenders
+
+
 def test_no_habit_module_mentions_the_task_table_literal() -> None:
     """习惯包里 MUST NOT 出现 `ai_task` 这个表名的**字符串字面量**（含 `text()` 里的裸 SQL）。
 
@@ -309,24 +336,159 @@ def test_no_habit_module_mentions_the_task_table_literal() -> None:
     既不需要 import 仓储、也能绕开所有分层契约——只有"表名字面量"这一层看得见它。
 
     **只扫字符串字面量**（不扫注释与 docstring）：注释里提到本表名是合法的说明，
-    MUST NOT 让"谁写了注释谁违规"。docstring 由 `_docstring_nodes` 排除。
+    MUST NOT 让"谁写了注释谁违规"。docstring 由 `_docstring_nodes` 排除
+    ——那份排除**真的生效**这件事有独立判据（下一条），本用例不重复。
     """
     offenders: list[str] = []
     for path in _habit_files():
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-        docstrings = _docstring_nodes(tree)
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.Constant) or not isinstance(node.value, str):
-                continue
-            if node in docstrings:
-                continue
-            if TASK_TABLE_PREFIX in node.value:
-                offenders.append(f"{path.name}:{node.lineno} 字面量里出现 {TASK_TABLE_PREFIX}")
+        offenders.extend(_task_table_literal_offenders(tree, filename=path.name))
 
     assert offenders == [], (
         f"习惯包里出现了任务表名的字符串字面量：{offenders}——"
         f"那是一条不经过任何仓储的裸 SQL 写路径（import 判据看不见它）"
     )
+
+
+#: 修复后的排除写法（**变异锚点**，`_mutant_offender_scanner` 用它回到修复前的形态）。
+_DOCSTRING_EXCLUSION_ANCHOR = "        if id(node) in docstrings:\n"
+#: 修复前的写法（评审 `review-task-8.md` 的 M-1 逐字给出的旧代码）。
+#: 语义差别只有一个：`docstrings` 里存的是 `id()`（`int`），拿节点对象去比对恒 `False`。
+_DOCSTRING_EXCLUSION_BUGGY = "        if node in docstrings:  # 变异：R40-1 修复前的写法\n"
+
+#: 合成源码：**只有 docstring** 提到表名（模块级 + 函数级各一处，行 1 / 行 5）。
+_DOCSTRING_ONLY_SOURCE = (
+    '"""模块 docstring：本包 MUST NOT 写 ai_task（说明性文字）。"""\n'
+    "\n"
+    "\n"
+    "def helper() -> str:\n"
+    '    """函数 docstring：也不要写 ai_task。"""\n'
+    '    return "ok"\n'
+)
+
+#: 合成源码：**代码里**真有一处表名字面量（行 5）——排除 docstring 不许把它一起放过。
+_CODE_LITERAL_SOURCE = (
+    '"""模块 docstring 不含表名。"""\n'
+    "\n"
+    "\n"
+    "def helper() -> str:\n"
+    '    return "ai_task_202607"\n'
+)
+
+
+def _literal_mention_lines(source: str) -> set[int]:
+    """合成源码里**含表名的字符串常量**所在行（含 docstring；用于自证的前提断言）。"""
+    return {
+        node.lineno
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Constant)
+        and isinstance(node.value, str)
+        and TASK_TABLE_PREFIX in node.value
+    }
+
+
+def _mutant_offender_scanner() -> Any:
+    """返回**修复前写法**的判据本体（把本模块源码在内存里改一处；文件从不被写）。
+
+    与 `test_main_assembly.py::_mutant_main` / `test_ocr_pipeline.py::_mutant_ocr_service_module`
+    同一取向：读真源码 → 断言锚点**恰好命中 1 次** → `compile`+`exec` 出变异模块。
+    **MUST NOT**「改文件 + `finally` 还原」——那条路一旦被打断就把变异体留在工作树里。
+    """
+    import types
+
+    path = Path(__file__)
+    source = path.read_text(encoding="utf-8")
+    count = source.count(_DOCSTRING_EXCLUSION_ANCHOR)
+    assert count == 1, (
+        f"变异锚点在 {path.name} 里出现 {count} 次（要求恰好 1 次）："
+        f"{_DOCSTRING_EXCLUSION_ANCHOR!r}——锚点漂了就必须先修锚点，"
+        f"MUST NOT 让它静默变成「什么都没变」"
+    )
+    module = types.ModuleType("dsh_habit_lineage_mutant")
+    module.__file__ = str(path)
+    exec(  # 自证的固定手法：变异体来自本次读入的真源码
+        compile(
+            source.replace(_DOCSTRING_EXCLUSION_ANCHOR, _DOCSTRING_EXCLUSION_BUGGY),
+            str(path),
+            "exec",
+        ),
+        module.__dict__,
+    )
+    scanner = module._task_table_literal_offenders
+    assert scanner is not _task_table_literal_offenders, (
+        "变异体与原判据是同一个函数对象：自证的前提不成立"
+    )
+    return scanner
+
+
+def test_docstring_mentions_of_the_task_table_are_not_violations() -> None:
+    """**docstring 里提到 `ai_task` 不判违规**——即那条排除真的生效（R40-1 / M-1）。
+
+    ## 为什么必须有这一条（而不是"修好就行"）
+
+    修复前 `_docstring_nodes` 存 `id()`、判定却用节点对象 ⇒ 排除**恒不生效**，
+    而当时的后果是**假红**而不是漏判：`service/habit/**` 的 docstring 里写一句
+    「本包 MUST NOT 写 `ai_task`」就会被判违规。这类"假红→顺手把守卫改松"的路径
+    正是本会话反复抓到的恒真假绿温床，故**修一行不够，必须给那条排除配判据**。
+
+    ## 三段（本组取向：内存变异自证，文件从不被写）
+
+    ① **变异真的生效**（独立断言）：变异体（修复前的 `node in docstrings`）
+       在**只含 docstring 提及**的源码上报出违规，且行号恰好是那两条 docstring
+       ——这是"排除恒不生效"的直接证据；
+    ② **阳性对照**：真实现在同一份源码上给出 `[]`；**且**对"代码里真有字面量"
+       的源码仍报违规（排除没有把判据弄瞎——否则它会退化成"恒返回空"）；
+    ③ **红在该红的那一条**：变异体报的正是 docstring 那两行，不是别的行。
+    """
+    docstring_lines = _literal_mention_lines(_DOCSTRING_ONLY_SOURCE)
+    assert docstring_lines == {1, 5}, (
+        f"本自证的前提不成立：合成源码里含表名的字符串常量在第 {sorted(docstring_lines)} 行，"
+        f"期望 {{1, 5}}（第 1 行模块 docstring、第 5 行函数 docstring）"
+    )
+    code_lines = _literal_mention_lines(_CODE_LITERAL_SOURCE)
+    assert code_lines == {5}, (
+        f"本自证的前提不成立：对照源码里的表名字面量在第 {sorted(code_lines)} 行，期望 {{5}}"
+    )
+
+    # ② 阳性对照 A：真实现对"代码里真有字面量"的源码仍报违规（尺子有刻度）。
+    code_offenders = _task_table_literal_offenders(
+        ast.parse(_CODE_LITERAL_SOURCE), filename="<code-literal>"
+    )
+    assert code_offenders == [
+        f"<code-literal>:5 字面量里出现 {TASK_TABLE_PREFIX}"
+    ], f"真实现没有报出代码里的表名字面量：{code_offenders}——判据本体对真违规是瞎的"
+
+    # ② 阳性对照 B（判据本体）：**只**在 docstring 里提及 ⇒ 不判违规。
+    offenders = _task_table_literal_offenders(
+        ast.parse(_DOCSTRING_ONLY_SOURCE), filename="<docstring-mention>"
+    )
+    assert offenders == [], (
+        f"docstring 里提到 `{TASK_TABLE_PREFIX}` 被判成了违规：{offenders}——"
+        f"`_docstring_nodes` 的排除没有生效（旧写法 `node in docstrings` 拿节点对象比 "
+        f"`id()` 集合，恒 False）；第 10 组往习惯包写一句合法说明就会**假红**"
+    )
+
+    # ① 变异真的生效：修复前的写法在**同一份源码**上必然报出那两条 docstring。
+    mutant_scanner = _mutant_offender_scanner()
+    mutant_offenders = mutant_scanner(
+        ast.parse(_DOCSTRING_ONLY_SOURCE), filename="<docstring-mention>"
+    )
+    assert mutant_offenders, (
+        "变异体（修复前的 `node in docstrings`）在 docstring-only 源码上一条都没报："
+        "那说明变异没有真的改掉排除逻辑，本自证不成立"
+    )
+    # ③ 红在该红的那一条：报出的行号恰好是那两条 docstring。
+    mutant_lines = {
+        int(entry.split(":")[1].split(" ")[0]) for entry in mutant_offenders
+    }
+    assert mutant_lines == docstring_lines, (
+        f"变异体报出的行号是 {sorted(mutant_lines)}，期望 {sorted(docstring_lines)}"
+        f"（docstring 那两行）——红的不是「docstring 排除失效」这件事"
+    )
+    # 反向对照：变异体对代码里的真字面量**照样**报（它不是"什么都报"）。
+    assert mutant_scanner(
+        ast.parse(_CODE_LITERAL_SOURCE), filename="<code-literal>"
+    ) == code_offenders, "变异体把代码里的真字面量报成了别的形态（本自证的前提不成立）"
 
 
 def _docstring_nodes(tree: ast.Module) -> set[int]:

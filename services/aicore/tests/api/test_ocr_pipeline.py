@@ -73,6 +73,7 @@ from collections.abc import Iterator, Mapping, Sequence
 from concurrent.futures import Executor
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -109,6 +110,7 @@ from aicore.service.desensitize import (
 from aicore.service.ocr_service import (
     OcrTaskHandler,
     _needs_manual_review,
+    _payload_is_unreadable,
     _snapshot_thresholds,
 )
 from aicore.service.task.confidence import (
@@ -117,6 +119,11 @@ from aicore.service.task.confidence import (
 )
 from aicore.service.task.registry import REGISTRY
 from tests.conftest import RunnerHarness, SpyOcrProvider
+from tests.support.er_doc import model_meta_keys_from_er_md
+
+#: `er.md` 的落点（**现读**用；键集合的权威来源，见 `_assert_lineage_has_both_segments`）。
+#: 从仓库位置现算，MUST NOT 写绝对路径（换机器 / 换 worktree 都要能跑）。
+ER_MD = Path(__file__).resolve().parents[2] / "docs" / "er.md"
 
 #: 提交用的账号。
 ACCOUNT_ID = "acc_ocr_pipeline"
@@ -1056,13 +1063,21 @@ def test_needs_manual_review_judgment_has_discriminating_power() -> None:
 
     | 输入 | 被测判据 | 真值 |
     |---|---|---|
+    | `category_match=True` + **空字段集** | 判据 0（空 ⇒ 转人工） | `True` |
     | `category_match=True` + `confidence=0.5` | 低置信度 | `True` |
     | `category_match=True` + `confidence=0.99` | 低置信度（不触发） | `False` |
     | `category_match=False` + `confidence=0.99` | 类目降级 | `True` |
 
-    这三格合起来才把两条判据**都**钉住。断言对象是**被测的真实现**
+    这四格合起来才把三条判据**都**钉住。断言对象是**被测的真实现**
     （同一个函数对象 + `inspect.getsource` 取的**真源码**做内存变异），
-    阳性对照是三格的真值——都由本用例当场算出，不读被测模块的常量。
+    阳性对照是四格的真值——都由本用例当场算出，不读被测模块的常量。
+
+    ## 第一格是 Task 6 的 F1 补上的（Task 9 收口）
+
+    评审实测：判据 0（`if not fields: return True`）**此前没有直接判据**——M1 的实链路里
+    `category_match` 恒 `False`，那条短路**先返回**，于是删掉判据 0 全仓仍绿。
+    故这里用「`category_match=True` + 空字段集」这一格把它单独钉住，
+    并把"删掉判据 0"作为一个变异体（第 3 个）纳入本用例的变异表。
 
     ## 修复轮 1（R25）之后本用例的输入
 
@@ -1077,10 +1092,12 @@ def test_needs_manual_review_judgment_has_discriminating_power() -> None:
         high=float(settings.confidence_high), medium=float(settings.confidence_medium)
     )
     cases: tuple[tuple[bool, float], ...] = ((True, 0.5), (True, 0.99), (False, 0.99))
-    expected = (True, False, True)
+    #: 四格：第 0 格是「空字段集」（判据 0，Task 6 的 F1），后三格逐字不变。
+    expected = (True, True, False, True)
 
     def verdicts(impl: Any) -> tuple[bool, ...]:
-        return tuple(
+        empty = bool(impl([], category_match=True, thresholds=thresholds))
+        rest = tuple(
             bool(
                 impl(
                     [{"fieldName": "有效期至", "value": "2027-01-01", "confidence": confidence}],
@@ -1090,11 +1107,12 @@ def test_needs_manual_review_judgment_has_discriminating_power() -> None:
             )
             for category_match, confidence in cases
         )
+        return (empty, *rest)
 
     original = verdicts(_needs_manual_review)
     assert original == expected, (
         f"阳性对照不成立：原实现在 {cases} 上给出 {original}（期望 {expected}）——"
-        f"三格分别对应『低置信度转人工』『高置信度不转』『类目降级转人工』"
+        f"四格分别对应『空字段集转人工』『低置信度转人工』『高置信度不转』『类目降级转人工』"
     )
 
     source = inspect.getsource(_needs_manual_review)
@@ -1102,22 +1120,33 @@ def test_needs_manual_review_judgment_has_discriminating_power() -> None:
     assert category_anchor in source, (
         f"变异锚点 {category_anchor!r} 不在真源码里（源码已改形？）：{source}"
     )
+    empty_anchor = (
+        "        # 空字段集 = 图不可辨识（R22）：没有可判级的字段，处置是确定的一档。\n"
+        "        return True\n"
+    )
+    assert source.count(empty_anchor) == 1, (
+        f"判据 0 的变异锚点在真源码里出现 {source.count(empty_anchor)} 次（要求恰好 1 次）："
+        f"{empty_anchor!r}——锚点漂了就必须先修锚点"
+    )
 
     mutants = {
-        # 去掉"类目降级"那条：第三格（category_match=False + 高置信度）必须变成 False。
+        # 去掉"类目降级"那条：第四格（category_match=False + 高置信度）必须变成 False。
         "去掉类目降级判据": source.replace(
             category_anchor + "\n        return True", category_anchor + "\n        pass"
         ),
-        # 去掉"低置信度"那条：第一格（category_match=True + 0.5）必须变成 False。
+        # 去掉"低置信度"那条：第二格（category_match=True + 0.5）必须变成 False。
         # **只在这一格才看得见**——另两格里它被别的判据遮住（见 docstring）。
         "去掉低置信度判据": source.replace(
             "return level is None or level is ConfidenceLevel.LOW", "return False"
         ),
+        # 去掉"空字段集"那条（Task 6 的 F1）：第一格必须变成 False。
+        "去掉空字段集判据": source.replace(empty_anchor, "        return False  # 变异\n"),
     }
-    #: 每个变异体**在哪一格**上与原实现分道扬镳（第 3 格 / 第 1 格）。
+    #: 每个变异体**在哪一格**上与原实现分道扬镳（第 4 格 / 第 2 格 / 第 1 格）。
     expected_for_mutant = {
-        "去掉类目降级判据": (True, False, False),
-        "去掉低置信度判据": (False, False, True),
+        "去掉类目降级判据": (True, True, False, False),
+        "去掉低置信度判据": (True, False, False, True),
+        "去掉空字段集判据": (False, True, False, True),
     }
     for label, mutated in mutants.items():
         assert mutated != source, f"变异没有真的改到源码（{label}）：自证的前提不成立"
@@ -1127,12 +1156,84 @@ def test_needs_manual_review_judgment_has_discriminating_power() -> None:
         assert mutant is not _needs_manual_review, f"变异体与原函数是同一个对象（{label}）"
         produced = verdicts(mutant)
         assert produced != original, (
-            f"{label} 之后三格给出 {produced}，与真值 {original} 无法区分：本判据没有判别力"
+            f"{label} 之后四格给出 {produced}，与真值 {original} 无法区分：本判据没有判别力"
         )
         assert produced == expected_for_mutant[label], (
             f"{label} 的期望是 {expected_for_mutant[label]}，实际 {produced}"
             f"（若变了，说明变异没落在它该落的那一格上）"
         )
+
+
+# ---------------------------------------------------------------------------
+# ⑤b Task 9 收口 · Task 6 的 F6：`_payload_is_unreadable` 的**快照缺失支**
+# ---------------------------------------------------------------------------
+def _assert_no_retry_advice_without_a_snapshot(verdict: bool) -> None:
+    """**判据本体**：没有当次阈值快照 ⇒ 说不出"图不可读"，MUST NOT 让用户重拍。
+
+    依据 `_payload_is_unreadable` 的 docstring：不知道分级依据时让用户重拍，
+    是把**内部问题**推给用户；"要不要转人工"那一侧的保守兜底由
+    `_needs_manual_review` 承担（缺失 ⇒ 转人工 + WARNING），两条合起来才安全。
+    """
+    assert verdict is False, (
+        "阈值快照缺失时判成了「图不可读」（会追加『建议重新上传』）："
+        "分级依据不知道就不该编造处置建议——那会让用户为服务端缺快照重拍一张"
+    )
+
+
+def test_payload_unreadable_covers_the_missing_snapshot_branch() -> None:
+    """**Task 6 的 F6 的判据**：快照缺失支有**直接**判据，且该判据能判红。
+
+    评审（`review-task-6.md` 的 F6）实测：这一支此前**没有任何判据**，且报告给的两处理由
+    不成立。它的行为本身是对的（保守方向），故只是 Minor——但"对且没人守"迟早会漂移：
+    把 `return False` 改成 `return True` 就会给**每一次**缺快照的任务都追加"请重传"。
+
+    三段（内存变异，文件从不被写）：
+    ① **变异真的生效**（独立断言）：变异体在"有字段、快照缺失"上返回 `True`；
+    ② **阳性对照**：真实现同一输入返回 `False`，且空字段集那一档仍是 `True`；
+    ③ **同一份判据判红**：把变异体的返回值喂给 `_assert_no_retry_advice_without_a_snapshot` ⇒ 必抛。
+    """
+    fields = [{"fieldName": "有效期至", "value": "2027-01-01", "confidence": 0.99}]
+
+    # ② 阳性对照（判据本体不抛）+ 空字段集优先于快照（同一函数 docstring 逐字要求）。
+    assert _payload_is_unreadable(fields, thresholds=None) is False
+    _assert_no_retry_advice_without_a_snapshot(
+        _payload_is_unreadable(fields, thresholds=None)
+    )
+    assert _payload_is_unreadable([], thresholds=None) is True, (
+        "空字段集的判断应排在快照之前（它不依赖任何阈值）："
+        "快照缺失时也必须给出『图不可辨识』这条正确建议"
+    )
+    # 阳性对照的另一半：有快照时三档正常（高置信不转、低置信转）。
+    assert _payload_is_unreadable(fields, thresholds=_SNAPSHOT_HIGH_BAR) is False
+    assert (
+        _payload_is_unreadable(
+            [{"fieldName": "有效期至", "value": "2027-01-01", "confidence": 0.5}],
+            thresholds=_SNAPSHOT_HIGH_BAR,
+        )
+        is True
+    )
+
+    # 变异：快照缺失支改成 True（编造"请重传"）。
+    source = inspect.getsource(_payload_is_unreadable)
+    anchor = "    if resolved is None:\n        return False\n"
+    assert source.count(anchor) == 1, (
+        f"变异锚点在 `_payload_is_unreadable` 的真源码里出现 {source.count(anchor)} 次"
+        f"（要求恰好 1 次）：{anchor!r}"
+    )
+    namespace: dict[str, Any] = dict(vars(ocr_service_module))
+    mutated_source = source.replace(anchor, "    if resolved is None:\n        return True\n")
+    exec(compile(mutated_source, "<mutant>", "exec"), namespace)
+    mutant = namespace[_payload_is_unreadable.__name__]
+    assert mutant is not _payload_is_unreadable, "变异体与原函数是同一个对象"
+
+    # ① 变异真的生效。
+    mutated_verdict = mutant(fields, thresholds=None)
+    assert mutated_verdict is True, (
+        f"变异没有生效：变异体给出 {mutated_verdict!r}，期望 True（本自证的前提不成立）"
+    )
+    # ③ 同一份判据判红。
+    with pytest.raises(AssertionError, match="快照缺失"):
+        _assert_no_retry_advice_without_a_snapshot(mutated_verdict)
 
 
 # ---------------------------------------------------------------------------
@@ -1565,8 +1666,9 @@ def _assert_snapshot_drives_the_verdict(with_low_bar: bool, with_high_bar: bool)
     在两次调用上会给出**同一个**结果，于是本条必红（判别力自证见下一条用例）。
     """
     assert with_low_bar is False, (
-        "高阈值快照（0.4/0.3）下 0.5 应判 HIGH ⇒ 不转人工，实际转了："
+        "低阈值快照（0.4/0.3）下 0.5 应判 HIGH ⇒ 不转人工，实际转了："
         "阈值不是从当次快照来的（或三分的边界被改了）"
+        "——Task 3 的 M-3 更正：这里此前把 0.4/0.3 误标成「高阈值快照」（断言本身是对的）"
     )
     assert with_high_bar is True, (
         "高阈值快照（0.9/0.7）下 0.5 应判 LOW ⇒ 转人工，实际没转："
@@ -1829,10 +1931,27 @@ def _assert_lineage_has_both_segments(
       经 `confidence_thresholds`）现算；
     - `identity`：执行期那次调用的通道身份（`er.md` §6.1 的五个键，其中 `thresholds`
       是通道实现给出的空 dict）；用例从**受理时选中的那个通道实现**现取。
+
+    ## 键集合也在这里判（Task 9 收口 / Task 8 的 M-6）
+
+    逐键比对只保证"该有的键都对"，**保证不了键集合恰好**：多写一个键
+    （哪怕是 snake_case 的 `model_version`）在逐键比对上**照样全绿**，
+    而 `er.md` §6.1 的 `model_meta` 是**跨服务契约**（多一个键=前端拿到没约定的字段）。
+    故这里加一条**恰好相等**的断言，期望值**从 `er.md` §6.1 现读**
+    （`tests/support/er_doc.model_meta_keys_from_er_md`）——不是从被测实现反推、
+    也不是测试里手抄的常量（抄常量等于把"文档写对了"验两遍）。
+    判别力自证见 `test_the_lineage_key_set_criterion_discriminates`。
     """
     assert isinstance(model_meta, Mapping), (
         f"`ai_task.model_meta` 不是 JSON 对象（收到 {type(model_meta).__name__}）："
         f"er.md:331 规定它记 `{{channel, provider, modelVersion, promptVersion, thresholds}}`"
+    )
+    documented_keys = set(model_meta_keys_from_er_md(ER_MD))
+    assert set(model_meta) == documented_keys, (
+        f"`ai_task.model_meta` 的键集合是 {sorted(model_meta)}，"
+        f"而 er.md §6.1 记的是 {sorted(documented_keys)}——键集合必须**恰好**相等："
+        f"多一个键（例如把内部字段或 snake_case 别名写进血缘）会让前端拿到契约外的字段；"
+        f"少一个键（例如执行期漏写 `modelVersion`）会让血缘不可追溯"
     )
     for key, expected in identity.items():
         if key == MODEL_META_THRESHOLDS_KEY:
@@ -2034,3 +2153,117 @@ async def test_the_lineage_merge_semantics_self_proof(
         _assert_lineage_has_both_segments(
             _task_model_meta(sandbox_engine, bad_task), frozen=frozen, identity=identity
         )
+
+
+# ---------------------------------------------------------------------------
+# ⑬ Task 9 收口 · M-6：**键集合**恰好等于 `er.md` §6.1 那五个（含判别力自证）
+# ---------------------------------------------------------------------------
+#: 键集合自证的变异锚点：`_merge_model_meta` 的返回行（该函数源码里恰好 1 次）。
+_LINEAGE_KEY_SET_ANCHOR = (
+    "    return {**(dict(existing_model_meta) if existing_model_meta else {}), **identity_meta}\n"
+)
+#: 变异形态：**多写一个 snake_case 别名**（这正是 M-6 说的"逐键比对发现不了"的那一类。
+#: 值取自 `modelVersion`，故它连"值不对"都算不上——只有**键集合**判据看得见它）。
+_LINEAGE_KEY_SET_REPLACEMENT = (
+    "    merged = {**(dict(existing_model_meta) if existing_model_meta else {}), "
+    "**identity_meta}\n"
+    '    merged["model_version"] = merged.get("modelVersion")  # 变异：多写一个别名\n'
+    "    return merged\n"
+)
+
+
+async def test_the_lineage_key_set_criterion_discriminates(
+    api_client: TestClient,
+    sandbox_engine: Engine,
+    clock: _FakeClock,
+    handler_runner: RunnerHarness,
+    spy_provider: SpyOcrProvider,
+) -> None:
+    """**M-6 的判别力自证**：执行期多写一个键 ⇒ 端到端血缘判据**必红在「键集合」那一条上**。
+
+    ## 为什么必须有这一条（评审 `review-task-8.md` 的 M-6）
+
+    `_assert_lineage_has_both_segments` 原先**只逐键比对**：多写一个键（哪怕 snake_case）
+    不会被任何常驻判据发现——评审者是加了临时探针才把"恰好 5 键"钉住的。
+    "加一条 `set(...) == ...` 断言"本身不构成判别力的证明：它可能恒真
+    （期望值抄错、或与实现同源）。故这里做**真源码内存变异**并跑**真链路**。
+
+    ## 三段（本组取向：内存变异自证，文件从不被写）
+
+    ① **变异真的生效**（独立断言）：变异体的合并产物是 `er.md` 五键 **+ `model_version`**
+       ——不是"判据红了所以变异生效了"；
+    ② **阳性对照**：真实现那一行（经真路由 + 真执行器写进库）键集合**恰好**是五键，
+       判据本体**不抛**；
+    ③ **红在该红的那一条**：把**变异体写进库的那一行**喂给同一份判据 ⇒ 必抛，
+       且红在"键集合必须**恰好**相等"那一条上（不是别的断言先炸）。
+    ④ **反向对照**：变异体那一行的五键**值全对** ⇒ 红的原因不可能是"它什么都没写"。
+    """
+    frozen_settings = api_client.app.state.settings
+    frozen: dict[str, Any] = {
+        MODEL_META_THRESHOLDS_KEY: confidence_thresholds(
+            high=float(frozen_settings.confidence_high),
+            medium=float(frozen_settings.confidence_medium),
+        )
+    }
+    identity = spy_provider.model_meta()
+    documented = set(model_meta_keys_from_er_md(ER_MD))
+    #: 那一行应当长的样子（两个期望值都取自测试自己手里的输入，不从被测实现反推）。
+    expected_values = {**identity, **frozen}
+
+    # ② 阳性对照：真实现的库行键集合恰好是 er.md §6.1 那五个，判据本体不抛。
+    good_task = _submit(api_client, image_key=IMAGE_KEY_OK)
+    await handler_runner.run_one(now=JULY)
+    good_row = _task_model_meta(sandbox_engine, good_task)
+    assert set(good_row) == documented, (
+        f"阳性对照不成立：真实现写出的键集合是 {sorted(good_row)}，"
+        f"er.md §6.1 记的是 {sorted(documented)}（本自证的前提不成立）"
+    )
+    _assert_lineage_has_both_segments(good_row, frozen=frozen, identity=identity)
+
+    # 变异：真源码内存编译 —— 合并产物多写一个 snake_case 别名。
+    namespace = _mutant_namespace(
+        [
+            (
+                ocr_service_module._merge_model_meta,
+                ((_LINEAGE_KEY_SET_ANCHOR, _LINEAGE_KEY_SET_REPLACEMENT),),
+            ),
+            # 处理器类**在同一个命名空间里重新 exec** ⇒ 它调用的就是变异后的合并函数
+            # （`_mutant_namespace` 的 docstring 逐字说明：变异体必须互相引用才算那次退化）。
+            (OcrTaskHandler, ()),
+        ]
+    )
+    mutant_merge = namespace[ocr_service_module._merge_model_meta.__name__]
+    mutant_handler_cls = namespace[OcrTaskHandler.__name__]
+    assert mutant_handler_cls is not OcrTaskHandler, "变异体与真处理器是同一个对象"
+
+    # ① 变异真的生效（独立断言）：6 个键、恰好多出那一个别名，且五键的值都对。
+    mutated_meta = mutant_merge(dict(frozen), identity)
+    assert set(mutated_meta) == documented | {"model_version"}, (
+        f"变异没有生效：变异体的键集合是 {sorted(mutated_meta)}，"
+        f"期望 {sorted(documented | {'model_version'})}（本自证的前提不成立）"
+    )
+    assert {k: v for k, v in mutated_meta.items() if k != "model_version"} == expected_values, (
+        f"变异体的五键值与期望不符：{mutated_meta}"
+    )
+
+    # ③ 让变异体**真的把那一行写进库**（判据读的是库行，不是返回值）。
+    rig = _make_rig(
+        api_client,
+        provider=SpyOcrProvider(MockOcrProvider()),
+        source=_new_source(declaration=DECLARATION),
+        sink=InProcessImageSink(),
+        handler_cls=mutant_handler_cls,
+    )
+    try:
+        bad_task = _submit(api_client, image_key=IMAGE_KEY_OK)
+        await _drive_one(rig)
+    finally:
+        await rig.close()
+
+    bad_row = _task_model_meta(sandbox_engine, bad_task)
+    # ④ 反向对照：五键**值全对**（红的原因不可能是"变异体什么都没写"）。
+    assert {k: v for k, v in bad_row.items() if k != "model_version"} == expected_values, (
+        f"变异体那一行的五键与期望不符（本自证的前提不成立）：{bad_row}"
+    )
+    with pytest.raises(AssertionError, match="键集合必须"):
+        _assert_lineage_has_both_segments(bad_row, frozen=frozen, identity=identity)

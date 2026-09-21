@@ -274,15 +274,31 @@ def test_the_set_column_reader_discriminates() -> None:
 
 
 def test_the_update_statement_targets_exactly_one_row() -> None:
-    """语句的 `WHERE` 只用主键 `task_id`（分片表内路由键，`task_repo.py` R1 口径）。"""
+    """语句的 `WHERE` **只用主键 `task_id`**（分片表内路由键，`task_repo.py` R1 口径）。
+
+    ## 判据为什么不是 `compiled.count("task_id") >= 2`（Task 9 收口 / Task 8 的 Nit N-4）
+
+    那个写法太弱：`WHERE task_id = :t AND status = 'PROCESSING'` 里有**两个** `task_id`
+    （列名 + 表限定名各一次）却照样满足它，而那样的语句更新的就**不是一行**了
+    （与用例名宣称的 exactly one row 相反）。现在直接切出 `WHERE` 子句并判它
+    **只有一个等值条件**——多带任何一个非主键条件都会在这里红。
+    """
     compiled = str(
         model_meta_update_statement(
             "202607", TASK_ID, model_meta=dict(_EXPECTED_AFTER_MERGE)
         ).compile()
     )
     assert "ai_task_202607" in compiled, f"语句没打在物理月表上：{compiled}"
-    assert compiled.count("task_id") >= 2, (
+    where_clause = compiled.split("WHERE", 1)[-1]
+    assert "task_id" in where_clause, (
         f"语句的 WHERE 里没有 `task_id`（那就不是一行级更新）：{compiled}"
+    )
+    assert where_clause.count("=") == 1, (
+        f"语句的 WHERE 带了不止一个等值条件：{where_clause!r}——"
+        f"分片表内按主键定位 MUST 只有一个条件（多一个条件就可能更新 0 行或误判）"
+    )
+    assert "status" not in where_clause and "account_id" not in where_clause, (
+        f"语句的 WHERE 里出现了主键以外的列（一行级更新的口径被放宽了）：{where_clause!r}"
     )
 
 

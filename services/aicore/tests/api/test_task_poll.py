@@ -731,6 +731,13 @@ def _assert_error_code_follows_the_contract(
             f"故「透出库列」与「按状态收口」在脏行上必然分得出来"
         )
         return
+    # **N-1 的处置（Task 9 收口）：保留在原位，如实登记**。
+    # 它排在 `data["errorCode"] == expected_ok` **之后**，而 `expected_ok` 的注解是
+    # `str | None` ⇒ 相等成立时 `isinstance(..., str)` 必然为真（**恒真**，无判别力）。
+    # 试过一次把它提到相等断言**之前**（让红因落在"类型不符"上）：那会使既有的限定范围自证
+    # `test_error_code_is_only_for_failed_tasks_discriminates` 的 `:901`
+    # （期望红在"与库里的列值不符"那一条上）改红在类型那一条上 ⇒ 属于**改既有判据**，
+    # 收益只是诊断文案。故本轮不改，登记在 5.8 的 Minor 分诊表里（理由即本段）。
     assert data["errorCode"] == expected_ok, (
         f"`errorCode` 与库里的列值不符（收到 {data['errorCode']!r}，期望 {expected_ok!r}）——"
         f"FAILED 档必须把业务码如实透出（openapi.yaml:836-839）"
@@ -1955,7 +1962,8 @@ def test_a_result_row_that_violates_the_contract_fails_loudly(
     而 api 侧 pydantic 的 `OcrField.confidence` 即便被绕开也不会被这条用例发现。
 
     只能由 pydantic 拒的两种形态（键齐但**值越界** / 枚举**非法**）
-    由 `test_values_that_only_pydantic_can_reject_return_500_5000_over_http` 覆盖（修复轮新增）；
+    由 `test_the_out_of_range_confidence_is_rejected_by_pydantic_over_http` 覆盖（修复轮新增，
+    两条同体用例合并后的**真名**；R40-2 更正：此前这里引的是合并前那个已不存在的名字）；
     其中**枚举那一档实测造不出来**（机制见 `_PYDANTIC_ONLY_BROKEN` 上方那段更正后的注释：
     裸 SQL 插得进去，但**读回时** SQLAlchemy 的 Enum 结果处理器先炸，走不到 pydantic）。
 

@@ -72,6 +72,15 @@ _FORBIDDEN_RELATIVE_ROOTS = frozenset({"provider", "repository"})
 #: 时钟读取的方法名（`date` / `datetime` 上的三类读法）。
 _CLOCK_READ_ATTRS = ("now", "utcnow", "today")
 
+#: **整模块禁用**的时钟来源（Task 9 收口 / Task 4 的 Minor M-1）。
+#:
+#: 为什么单列一条 import 判据而不是往 `_CLOCK_READ_ATTRS` 里加 `time`：
+#: 属性名的判据会把 `datetime.time(...)` 这种**合法构造**也误判成读时钟（假红）；
+#: 而"本模块压根不该 import `time`"是一条更干净、方向更安全的不变量——
+#: `evaluate_match` 的今天是**入参**，纯函数没有任何理由读 `time` 模块
+#: （`time.time()` / `time.localtime()` / `time.monotonic()` 都只能经它到达）。
+_FORBIDDEN_CLOCK_MODULES = frozenset({"time"})
+
 
 def _contract_field(value: object, *, name: str = VALID_UNTIL_FIELD_NAME) -> dict[str, object]:
     """一条**契约形状**的字段（键名逐字取自 `openapi.yaml` 的 `OcrField`）。
@@ -124,6 +133,29 @@ def find_clock_reads(source: str) -> list[str]:
         func = node.func if isinstance(node, ast.Call) else None
         if isinstance(func, ast.Attribute) and func.attr in _CLOCK_READ_ATTRS:
             hits.append(f"{ast.unparse(func)}()")
+    return hits
+
+
+def find_forbidden_clock_imports(source: str) -> list[str]:
+    """返回源码里**导入时钟模块**的位置（`import time` / `from time import …`）。
+
+    Task 4 的 Minor M-1 指出的形态：`time.time()` / `time.localtime()` / `from time import time`
+    这三种读法**绕过了** `find_clock_reads`（它只认 `<X>.now()/.utcnow()/.today()` 三种属性调用）。
+    加属性名会把 `datetime.time(...)` 误判（假红），故这里改成**模块级 import 判据**：
+    本模块是纯函数，`today` 是入参，导入 `time` 没有任何正当用途。
+    """
+    hits: list[str] = []
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Import):
+            hits.extend(
+                f"import {alias.name}"
+                for alias in node.names
+                if alias.name in _FORBIDDEN_CLOCK_MODULES
+            )
+        elif isinstance(node, ast.ImportFrom) and (
+            (node.module or "") in _FORBIDDEN_CLOCK_MODULES
+        ):
+            hits.append(f"from {node.module} import …")
     return hits
 
 
@@ -386,9 +418,12 @@ def test_matcher_is_pure_no_io_and_no_clock() -> None:
     source = OCR_MATCH_PATH.read_text(encoding="utf-8")
     # 工单给定的两条子串断言（逐字保留）：源码里不出现时钟读取的写法。
     assert "datetime.now" not in source and "date.today" not in source
-    # 更强的口径：按 AST 判「有没有真的 import 邻居层 / 真的调用时钟」。
+    # 更强的口径：按 AST 判「有没有真的 import 邻居层 / 真的调用时钟 / 真的导入时钟模块」。
     assert find_forbidden_service_imports(source) == []
     assert find_clock_reads(source) == []
+    # Task 4 的 M-1（本收口任务补上）：`time` 家族（`time.time()` / `from time import time`）
+    # 走不进 `find_clock_reads`，故另有一条 import 判据兜住。
+    assert find_forbidden_clock_imports(source) == []
 
 
 def test_purity_guards_discriminate_on_mutants() -> None:
@@ -417,9 +452,28 @@ def test_purity_guards_discriminate_on_mutants() -> None:
             "def f() -> datetime.datetime:\n"
             "    return datetime.datetime.now()\n"
         ),
+        # Task 4 的 M-1：`time` 家族三种读法（`from time import time` 只被 import 判据抓）。
+        "import time 后读 time.time()": (
+            "import time\n"
+            "\n"
+            "\n"
+            "def f() -> float:\n"
+            "    return time.time()\n"
+        ),
+        "from time import time": (
+            "from time import time, localtime\n"
+            "\n"
+            "\n"
+            "def f() -> float:\n"
+            "    return time() + localtime().tm_hour\n"
+        ),
     }
     for label, mutant in mutants.items():
-        flagged = find_forbidden_service_imports(mutant) or find_clock_reads(mutant)
+        flagged = (
+            find_forbidden_service_imports(mutant)
+            or find_clock_reads(mutant)
+            or find_forbidden_clock_imports(mutant)
+        )
         assert flagged, f"守卫漏判了变异样本：{label}"
 
     clean = (
@@ -429,6 +483,18 @@ def test_purity_guards_discriminate_on_mutants() -> None:
     )
     assert find_forbidden_service_imports(clean) == []
     assert find_clock_reads(clean) == []
+    assert find_forbidden_clock_imports(clean) == []
+
+    # **阳性对照（假红方向）**：`datetime.time(...)` 是**构造**而不是读时钟——
+    # 属性名判据会误判它，故本模块用 import 判据；这条钉住"新守卫不误伤合法写法"。
+    legitimate = (
+        "from datetime import time\n\n\n"
+        "def f() -> time:\n"
+        "    return time(9, 30)\n"
+    )
+    assert find_forbidden_clock_imports(legitimate) == [], (
+        "时钟 import 守卫把 `from datetime import time` 误判成违规了（假红）"
+    )
 
 
 # ---------------------------------------------------------------------------

@@ -69,7 +69,8 @@
   以 `4003` 失败了）。这不等于"计算被停止了"，也**不**产生无界堆积——CPU 池是有界的
   （`cpu_pool(max_workers=concurrency_limit)`），最坏情况是池里若干线程被卡住的脱敏占着，
   表现为并发额度下降而不是无界增长。同理，通道侧与任务级的超时都有这条边界
-  （`core/task_runner.py` 的类 docstring §二之二已逐字登记）；
+  （`core/task_runner.py` 的**模块** docstring §二之二已逐字登记——Task 3 的 M-2 更正：
+   §二之二在模块 docstring 里，不在类 docstring 里）；
 - **分级阈值取的是当次快照，不是当前配置**（裁定 **R25**，本轮修正）：
   `_load_payload` 用 `thresholds_snapshot_of(row.model_meta)` 读回受理时冻进
   `ai_task.model_meta.thresholds` 的那两个值（`spec.md:128`：血缘须含「当次置信度阈值快照」，
@@ -431,7 +432,7 @@ class OcrTaskHandler:
         超时**不**意味着"CPU 活已经停下"，它意味着"我们不再等它、并且已经拒绝外发"。
         为什么这不产生无界堆积：CPU 池是有界的（`cpu_pool(max_workers=concurrency_limit)`），
         最坏情况是并发额度被卡住的脱敏暂时占着。这条边界与通道侧、任务级超时同源
-        （`core/task_runner.py` 的类 docstring §二之二已逐字登记）。
+        （`core/task_runner.py` 的**模块** docstring §二之二已逐字登记，见 Task 3 的 M-2 更正）。
         """
         bound_s = float(self._settings.desensitize_timeout_s)
         try:
