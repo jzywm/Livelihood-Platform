@@ -1327,4 +1327,68 @@ I-1 阳性对照未喂判据本体。
 
 **R46 · 修复轮的 diff 折进全支终审，不另起 scoped re-review**
 理由：本轮改动面 ≤ 1 个测试文件 + 12 份证据 + 报告，且**功能代码零改动**；而全支终审本来就要覆盖整支
-`56ca576..HEAD` ⇒ 折进去比"再派一轮 + 再复审"更省且信息更全。
+`56ca576..HEAD` ⇒ 折进去比"再派一轮 + 再复审"更省且信息更全。**（该理由里的区间是错的，见 R47。）**
+
+---
+
+## 全支终审（whole-branch final review）—— **`Changes requested`**（0 Critical / 2 Important / 13 Minor / 6 Nit）
+
+`whole-branch-review.md`（50 KB，控制者已入库）。**`src/` 零改动、功能无缺陷，第 5 组 8 条验收句"合起来"成立。**
+
+**R47 · 控制者再次"陈述工件而不先固定标识"（R36 同族，我的错）**
+我在终审工单里写"`56ca576` 是第 5 组起点"——**不成立**：`56ca576` = "Task 6 完成"，是 **Task 7 的基点**。
+真实组区间 = **`580e340..b6a8d96`**（58 提交 / 106 文件；其中 src+tests+deploy 37 个）。
+我指定的区间只覆盖 16 提交 / 13 个 src+tests 文件，**区间外有 24 个文件**，正是 **5.1 / 5.2 / 5.3 / 5.4 的交付物**
+（`desensitize.py` / `ocr_match.py` / `api/ocr.py` / `main.py` / 迁移 / `test_desensitize.py` 等）。
+评审者**自行改用宽区间**并注明 ⇒ 终审结论有效且覆盖完整；但这次错误与 R36（"读了陈旧快照就断言"）同族：
+**任何"某区间/某文件是 X"的陈述，MUST 先跑命令固定它（`git rev-list --count` / `git log`）再落笔。**
+
+**I-1（Important，判据假绿的新形态）** `tests/api/test_task_poll.py:2095-2157`
+`test_the_out_of_range_confidence_is_rejected_by_pydantic_over_http` 声称"越界 `confidence` 走真路由 ⇒ 500 由 pydantic 拒"。
+评审实测：① **删掉它要守的** `OcrField.confidence = Field(ge=0, le=1)` ⇒ 该判据**仍绿**（`1 passed`）；
+② 直连 pydantic 证明变异确实生效（`OcrResult ACCEPTED confidence = 5.0`）；
+③ **不改任何被测代码**、只把断言临时翻成打印真实响应 ⇒ 该 500 的真因是
+`pymysql.err.OperationalError: (1045, "Access denied for user 'test_user'@'localhost'")`，发生在 `load_owned_task` 里
+——**根本没走到响应模型**。**根因**：`:2146` 又开了一个 `with TestClient(api_client.app, …)` ⇒ **lifespan 二次运行**，
+`main.py:126-127` 把 `app.state.engine_factory` 重装成**真 MySQL 工厂**，**覆盖**了 `conftest.py:400-402`
+明写"顺序是硬要求"的沙盒注入。⇒ 绿灯来自**无关的基础设施失败**（R38 同族），
+且在**凭证有效**的环境会反过来**假红**（404）。**该属性本身仍有守护**：配对的组件级判据在变异下红在
+`DID NOT RAISE ValidationError`（`:2084`）。
+**修法**：去掉 `with`（不进上下文即不跑 lifespan，`test_deps.py:128` 有先例）或重注入沙盒工厂，
+并**补"界内 ⇒ 200"的阳性对照**。
+
+**R42 的结论须修正（措辞，不是根因）**
+终审用真基线做了 A/B：基线 `580e340` = **`30 failed / 1353 passed`**，当前 = **`32 failed / 1551 passed`**，
+**FAILED 差集恰为第 5 组新增的 2 条 caplog 判据**（`tests/unit/test_desensitize.py::test_criteria_accept_the_unmutated_source`
+与 `::test_failure_reasons_are_distinguishable`），**无消失项**。
+⇒ **根因预先存在成立**（`env.py` 本组未被动过）且**不阻断交付**；但措辞 MUST 由"32 failed 预先存在"
+改为「**根因预先存在（基线 30 failed）+ 本组新增 2 条受害者（30 → 32）**」。
+**这也让用户批准的 `env.py` 修复更有价值**：一次修掉 32 条，其中 2 条是本组自己的。
+
+**验收组合场景（跨 5.1×5.5×5.6）实测：成立**（真 handler + 真 runner，`max_retries=0`，无脱敏声明的图；探针用完即删）
+`PROCESSING`（`result`/`errorCode`/`finishedAt` 全 null）→ 脱敏失败 ⇒ `provider.calls == []` +
+库行 `('FAILED','4003')` + `ocr_result` **无行** → 回执 `FAILED` / `errorCode='4003'` / `result=null` / `finishedAt` 有值；
+另一成功任务 `SUCCEEDED` + `result` 完整 + `errorCode=null`。2 passed。
+
+**跨任务一致性（终审的检索结论）**
+- **未发现**重复：契约形状映射（`_ocr_result_to_contract` vs `_to_contract_fields` 是"写侧拥有键名、读侧只校验透出"）、
+  service 层手写 `"thresholds"` 字面量（唯一字面量在 `provider/results.py:131`，分层契约必然）、
+  `needs_manual_review` 两份判定（落库列是唯一决定点）、分片月四处不一致
+  （并核出 `task_lease_store.py:427-435` 已补 UTC，故 `ocr_service.py:264` 不会踩 naive 守卫）。
+- **查出 3 处同一规则多实现**（须登记 + 给落点）：① naive→UTC 归一 **3 处**（`query.py:357` / `api/tasks.py:343` /
+  `task_lease_store.py:429-430`）；② `level is None or level is LOW` **3 处**（`confidence.py:208` /
+  `ocr_service.py:685` / `:785`），且 **`grade()` 无生产调用方**；③ `Validity` 四值**两份独立声明**
+  （`ocr_match.py:100` / `api/tasks.py:148`，可 import 收敛）；另 `_FIELD_NAME_KEY` 在 `ocr_match.py:96`
+  与 `query.py:104` 各定义一次。
+
+**终审发现的其它缺口（折进本轮修复）**
+- **`R43` 未修完**：交付树**仍存 7 份 UTF-16LE 证据**（6 份 `task3-*` + `task9-ruff.txt`）；`b6a8d96` 的消息称"11 份"，
+  实际只动了 10+1。控制者已复核确认（见本轮命令输出）。
+- **分诊表漏报 2 条**：T3 F6 的两句过期注释仍在（`test_failure_codes_mysql.py:369` / `test_ocr_submit.py:604`）；
+  T5 E-1 的 `maxLength: 32` **从未比对**。
+- **分诊表落点问题**：`#2` / `#5` 的落点指向**已完成的第 3 组**（`tasks.md:27-34` 全 `[x]`）；`#4` / `#27` 的 `14.4`
+  范围不覆盖；`#39` 与 `#40` **自相矛盾**；`#41` 行尾错引用（`#47` → `#48`）。
+- **判据盲区（Minor）**：`query.py` 侧多写一个 `OcrField` 键**判据看不到**（pydantic 静默丢弃；已实测
+  `extraKey` 在映射里、响应里没有）。
+- **提交卫生**：指定区间 7 个代码提交均干净、`.env` 未跟踪、无凭据；更宽区间有 **4 个提交**把 task 报告混进代码提交（登记）。
+- `deploy/Dockerfile` 归属"第 14 组前补"**恰当**（终审认可）。
