@@ -173,6 +173,17 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # （`reason=image-source-missing`），直到 OSS 取图接入。
         # 这不影响端到端判据：处理器用例自己登记图像（测试侧持有同一个源实例）。
         source = InMemoryImageSource()
+        # **这条 WARNING 是裁定 R27 的可观测性要求，MUST NOT 删**（工单/台账逐字：
+        # 「静默不可接受」）：空源不是偶发故障，而是**100% 的确定性失败**——运维若只看到
+        # 下面那条"已装配"的 INFO，会以为 OCR 链路可用，实际每一次真实提交都在取图处
+        # `4003`。同一条纪律在 `core/config.py` 对「env=test + mock 通道」这种部署形态
+        # 事实上就是打 WARNING（先例）。判据：`tests/integration/test_main_assembly.py`
+        # 用 `caplog` 断言它存在，并用内存变异（删掉这一条）证明判据会红。
+        _logger.warning(
+            "图像源是**进程内替身**（InMemoryImageSource，注册表为空）：真实对象存储未接入，"
+            "故此刻 OCR 链路必然在取图处失败（4003、reason=image-source-missing）——"
+            "真实提交一张图在本部署跑不通，直到 OSS 取图接入（台账 F4 / 裁定 R27）"
+        )
         sink = InProcessImageSink()
         ocr_handler = OcrTaskHandler(
             factory=engine_factory,
@@ -216,19 +227,24 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # **当场**记成 ERROR。与 `TaskRunner._track._settle` 同一取向。
         runner_task.add_done_callback(_log_runner_death)
         app.state.task_runner = runner
-        # Task 5.3：如实记一条"已注册处理器数量"。它不再是装饰性日志——
-        # `provider=deepseek` / `cloud_vision` 的部署里 OCR 槽位是 `None`
+        # Task 5.3：如实记一条"已注册处理器数量 + 图像源形态 + 通道形态"。
+        # 它不再是装饰性日志——`provider=deepseek` / `cloud_vision` 的部署里 OCR 槽位是 `None`
         # （`select_providers` 的选择矩阵），此时领到的 OCR 任务会以 `4003` 显式失败。
-        # 把通道形态与处理器数量一起记下来，运维才能从一行日志判断"这个部署能处理什么"。
+        #
+        # **R27（修复轮 1）：这条 INFO 之前会误导**。它只打"ocr 通道=已装配"，
+        # 而本部署的图像源是**进程内替身（空注册表）**⇒ 通道装配成功**不等于**链路可用：
+        # 真实提交必然在取图处 `4003`。故这里必须把"图像源"这一项一并打出来，
+        # 与上面那条 WARNING 一起构成可读的部署形态（MUST NOT 只说通道）。
         _logger.info(
             "任务执行器已启动，已注册处理器 %d 个（并发上限 %d、租约 %dms、任务级重试上限 %d、"
-            "provider=%s、ocr 通道=%s）",
+            "provider=%s、ocr 通道=%s、图像源=%s）",
             len(runner.registered_handlers),
             settings.concurrency_limit,
             settings.lease_ms,
             settings.max_retries,
             settings.provider,
             "已装配" if providers.ocr is not None else "未提供（该部署下 OCR 任务将以 4003 失败）",
+            "InMemoryImageSource（进程内替身、注册表为空：真实提交会在取图处 4003）",
         )
     yield
     # ------------------------------------------------------------------

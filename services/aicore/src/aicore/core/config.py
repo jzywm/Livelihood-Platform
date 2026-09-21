@@ -409,6 +409,23 @@ class Settings(BaseSettings):
     那条管通道调用，本阶段是本地前置，超时瞬间没有依赖调用发生）。
     """
 
+    ocr_task_timeout_s: float = Field(default=90.0, gt=0)
+    """OCR 任务的**任务级**超时（秒）——`OcrTaskHandler.timeout_s()` 的唯一取值来源。
+
+    出处：控制者裁定 **R26**（Task 3 修复轮）。此前任务级超时是从**单次调用**超时
+    `ai_call_timeout_s` 借来的 `max(5.0, 3.0) = 5.0s`（`service/task/registry.py` 的
+    「超时口径」一节逐字登记过这笔借用），而通道的**最坏预算**（`provider/guard.py`：
+    `provider_max_retries + 1` 次尝试 × 单次上界 + 指数退避合计）默认已 ≈ 61s ⇒
+    任务级超时**先于**通道超时触发，把可分辨的「通道失败（`4003`）」变成「任务超时
+    （`5002`）」；`tasks.md` 4.11「按 `error_code` 分别计数」的全部意义就在二者的可分辨性上。
+
+    取值口径：MUST 严格大于「通道最坏预算 + `desensitize_timeout_s`」。该约束由
+    `tests/api/test_ocr_pipeline.py` 的判据**从 `provider/guard.py` 现算**并断言
+    （MUST NOT 在本文件里再抄一份预算数字——同一个数字两处出处必然漂移）。
+    默认值 90.0 的依据见 R26：≥ 61s（通道最坏）+ 3s（脱敏上界）+ 余量。
+    与其余护栏同档：**有默认值、可覆盖、可标定**（★）。
+    """
+
     # ---- 内部凭据与配额 / 预算护栏（阈值类必填）----
     internal_token: str = Field(min_length=1)
     daily_quota_per_account: int = Field(ge=1)

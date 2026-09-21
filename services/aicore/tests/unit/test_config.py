@@ -77,6 +77,9 @@ EXPECTED_FIELDS = frozenset(
         "desensitize_timeout_s",
         # 计划 5.4（Task 4）的证照有效期预警阈值：裁定 R4 定档初值 30 天，可配。
         "cert_expiring_days",
+        # Task 3 修复轮 1（裁定 R26）的 OCR 任务级超时：独立定档（默认 90.0s，可覆盖），
+        # 取代"从 `ai_call_timeout_s` 借用"的旧口径——后者小于通道最坏预算，会掩盖 4003。
+        "ocr_task_timeout_s",
     }
 )
 
@@ -255,6 +258,39 @@ def test_defaults_are_applied_when_only_required_values_given(
     assert settings.confidence_medium == 0.7
     # 计划 5.4（Task 4）：证照有效期预警窗口的定档初值 30 天（裁定 R4）。
     assert settings.cert_expiring_days == 30
+    # Task 3 修复轮 1（裁定 R26）：OCR 任务级超时的定档初值 90.0s。
+    assert settings.ocr_task_timeout_s == 90.0
+
+
+def test_ocr_task_timeout_setting_is_registered_and_positive(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """裁定 R26 的新配置项 `ocr_task_timeout_s`：默认 90.0、可覆盖、非正取值被拒。
+
+    判据取**构造行为**（`Settings(...)` 真的抛 `ValidationError`）而不是读 `Field(gt=0)`
+    那行字：把 `gt=0` 删掉时，只有行为判据会红（与 `desensitize_timeout_s` 同一取向）。
+
+    **它为什么必须存在**：此前任务级超时是从单次调用超时借来的 `max(5.0, 3.0)`，
+    小于通道最坏预算（默认 ≈ 61s）⇒ 任务级超时先响、`4003` 被 `5002` 掩盖。
+    "这个值与最坏预算的关系"由 `tests/api/test_ocr_pipeline.py` 的判据从
+    `provider/guard.py` 现算后断言；本条只钉"旋钮存在、默认值有出处、非法取值被拒"。
+    """
+    field = Settings.model_fields["ocr_task_timeout_s"]
+    assert field.default == 90.0, (
+        f"默认值应为 90.0（R26：≥ 通道最坏预算 61s + 脱敏上界 3s + 余量），实际 {field.default}"
+    )
+    assert not field.is_required(), "可标定项必须有默认值，否则每个部署都被迫写一个数"
+
+    assert build_settings(monkeypatch, ocr_task_timeout_s=0.0001).ocr_task_timeout_s == 0.0001, (
+        "合法取值必须可覆盖默认值"
+    )
+    for bad in (0, -1.0):
+        with pytest.raises(ValidationError) as excinfo:
+            build_settings(monkeypatch, ocr_task_timeout_s=bad)
+        assert [err["loc"] for err in excinfo.value.errors()] == [("ocr_task_timeout_s",)], (
+            f"{bad!r} 必须是**字段级**错误并点名该字段：0 或负数等于关掉/立刻超时，"
+            f"正常任务会被全部判超时（5002）"
+        )
 
 
 def test_cert_expiring_days_is_configurable_and_rejects_negative_values(
@@ -442,6 +478,9 @@ INVALID_BOUNDS: tuple[tuple[str, object], ...] = (
     # Task 2（计划 5.1）：脱敏等待上界 `gt=0` —— 0 与负数都必须被字段级拒绝。
     ("desensitize_timeout_s", 0),
     ("desensitize_timeout_s", -1.0),
+    # Task 3 修复轮 1（裁定 R26）：任务级超时同样 `gt=0` —— 0 等价于"立刻超时"。
+    ("ocr_task_timeout_s", 0),
+    ("ocr_task_timeout_s", -1.0),
     ("internal_token", ""),
 )
 
@@ -481,6 +520,8 @@ VALID_BOUNDS: tuple[tuple[str, object], ...] = (
     ("max_retries", 0),
     # 严格大于 0：最小的合法取值（`gt` 而非 `ge`，故 0 不在合法侧、由上面的用例守着）。
     ("desensitize_timeout_s", 0.0001),
+    # 同上：R26 的任务级超时也是 `gt`，故 0 不在合法侧。
+    ("ocr_task_timeout_s", 0.0001),
     ("internal_token", "x"),
 )
 

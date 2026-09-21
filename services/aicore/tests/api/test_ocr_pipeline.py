@@ -41,13 +41,34 @@
 **处理器抛出的那个异常对象**上读（夹具的 `_RecordingRunner` 就是这么记的），
 而"执行器把它落成 FAILED + error_code"另有判据（`test_task_runner.py` /
 `test_task_lease_store.py`）。本文件不重复那条，也不假装自己验了它。
+
+## 修复轮 1（独立评审 F1~F5）在本文件落地的判据
+
+评审结论是「没有写错了的代码，问题在判据钉不住 + 一条裁定没实现」，
+故本轮的改动集中在**让每条口径都有一条会红的判据**：
+
+- **F5** 脱敏那一步没有超时入口（超时只能得 `5002`）：
+  判据 `test_desensitize_timeout_becomes_4003_with_reason`；自证把真源码的等待上界
+  换成 `None` ⇒ 必红；
+- **F1/R26** 任务级超时 `max(5.0,3.0)` 无出处、掩盖 `4003`：判据
+  `test_task_level_timeout_covers_the_worst_case_channel_budget`（预算从
+  `provider/guard.py` 现算）；自证换回旧的 `max(...)` ⇒ 必红；
+- **F2/R25** 分级阈值读当前 `Settings` 而非当次快照：三条判据（快照→结论、
+  缺失⇒转人工+WARNING、执行期读回行里的快照）；三个变异体各自必红；
+- **F4** 池归属断言是"测试自证"（恒真）：判据是执行期线程名
+  `_assert_runs_on_cpu_pool`；自证换成 starlette 默认线程池 ⇒ 必红。
 """
 
 from __future__ import annotations
 
+import asyncio
 import inspect
 import io
+import logging
+import threading
 import uuid
+from collections.abc import Iterator, Mapping, Sequence
+from concurrent.futures import Executor
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
 from typing import Any
@@ -58,15 +79,17 @@ from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
 from aicore.api.deps import ACCOUNT_ID_HEADER, get_now
-from aicore.core.config import get_settings
+from aicore.core.config import Settings, get_settings
 from aicore.core.errors import CHANNEL_FAILURE_CODE, AiCoreError
 from aicore.core.lease import InMemoryLockStore
 from aicore.core.task_runner import (
+    CPU_THREAD_PREFIX,
     ClaimedTask,
     RunnerConfig,
     TaskRunner,
     cpu_pool,
 )
+from aicore.provider.guard import guard_config_from
 from aicore.provider.mock import MockFault, MockOcrProvider, MockScript
 from aicore.provider.results import OcrField, ProviderIdentity, ProviderResult
 from aicore.repository.base import ShardKey
@@ -79,8 +102,14 @@ from aicore.service.desensitize import (
     DeclaredRegionDetector,
     InMemoryImageSource,
     InProcessImageSink,
+    RedactionRegion,
 )
-from aicore.service.ocr_service import OcrTaskHandler, _needs_manual_review
+from aicore.service.ocr_service import (
+    OcrTaskHandler,
+    _needs_manual_review,
+    _snapshot_thresholds,
+)
+from aicore.service.task.confidence import confidence_thresholds
 from aicore.service.task.registry import REGISTRY
 from tests.conftest import RunnerHarness, SpyOcrProvider
 
@@ -173,66 +202,172 @@ def source() -> InMemoryImageSource:
     return _new_source(declaration=DECLARATION)
 
 
-@pytest.fixture
-def sink() -> InProcessImageSink:
-    """主判据用的进程内落点（用例断言"存进去的确实是脱敏后的字节"）。"""
-    return InProcessImageSink()
-
-
 def _make_handler(
-    api_client: TestClient, *, provider: Any, source: Any, sink: Any, pool: Any
+    api_client: TestClient,
+    *,
+    provider: Any,
+    source: Any,
+    sink: Any,
+    pool: Any,
+    settings: Settings | None = None,
+    detector: Any = None,
+    handler_cls: type[OcrTaskHandler] = OcrTaskHandler,
 ) -> OcrTaskHandler:
     """按真 `OcrTaskHandler` 的参数表装一个处理器（**唯一构造点**）。
 
     `pool` 在主判据里由 `handler_runner` 夹具给（**执行器自己那个池**），
-    在 ②③④ 里由用例给（那三条要走自己造的执行器）。
+    在 ②③④ 里由用例给（那三条要走自己造的执行器）；`settings` / `detector` 只在
+    修复轮的几条判据里被显式替换（阈值快照对照、脱敏超时、线程探针），默认值仍是
+    现场那一个——故默认路径的装配逐字未变。`handler_cls` 只服务**判别力自证**：
+    它是同一份真源码的内存变异体（`_mutant_handler_class`），不是第二份实现。
     """
-    return OcrTaskHandler(
+    return handler_cls(
         factory=api_client.app.state.engine_factory,
         provider=provider,
         source=source,
-        detector=DeclaredRegionDetector(),
+        detector=DeclaredRegionDetector() if detector is None else detector,
         sink=sink,
         cpu_pool=pool,
-        settings=api_client.app.state.settings,
+        settings=api_client.app.state.settings if settings is None else settings,
         clock=_handler_now,
     )
 
 
-class _PoolLedger:
-    """记下"处理器构造时实际收到的那个池"（由 `build_handler` 填、用例判）。
+class _ThreadRecordingDetector:
+    """包住真检测器，记录 `detect()` 是在**哪个线程**上被调用的（见 `_CpuThreadProbe`）。"""
 
-    它让"脱敏跑在执行器的池里"成为**可断言的事实**：`handler_runner` 夹具把
-    `runner.executor` 传进构造器，而这里由**用例自己提供的**构造器记下同一个对象。
+    def __init__(self, inner: DeclaredRegionDetector) -> None:
+        self._inner = inner
+        self.thread_names: list[str] = []
+
+    def detect(self, *, image: bytes) -> Sequence[RedactionRegion]:
+        self.thread_names.append(threading.current_thread().name)
+        return self._inner.detect(image=image)
+
+
+class _ThreadRecordingSink:
+    """包住真落点，记录 `store()` 是在**哪个线程**上被调用的，其余逐字委托。"""
+
+    def __init__(self) -> None:
+        self._inner = InProcessImageSink()
+        self.thread_names: list[str] = []
+
+    def store(self, *, task_id: str, image: bytes) -> str:
+        self.thread_names.append(threading.current_thread().name)
+        return self._inner.store(task_id=task_id, image=image)
+
+    def fetch(self, *, image_key: str) -> bytes:
+        return self._inner.fetch(image_key=image_key)
+
+
+class _CpuThreadProbe:
+    """记录"脱敏这一步跑在哪个线程上"的探针（**F4 的真判据**，见 `_assert_runs_on_cpu_pool`）。
+
+    ## 为什么必须换成它（上一版的池归属断言是"测试自证"）
+
+    上一版用 `_PoolLedger` 记录"处理器构造时收到的那个池"，再断言它等于
+    `handler_runner.inner.executor`。那条断言的对象是**测试自己的夹具传进去的实参**
+    （`tests/conftest.py::build_handler` 收到的就是 `runner.executor`）⇒ 与生产代码无关、
+    **恒真**。评审者当场用内存变异证明：把真源码里的池选择换成 starlette 的**默认线程池**
+    之后，`test_ocr_pipeline.py` 仍然 9 passed ⇒「CPU 活经 `run_cpu_bound` + `cpu_pool`」
+    这条 NFR 当时**没有任何判据**。
+
+    本探针记录的是**执行期的事实**：`detector.detect()` 与 `sink.store()` 都由
+    `desensitize` 在承载它的那个线程上调用，故 `threading.current_thread().name`
+    直接说明"这一步跑在哪个池里"——`cpu_pool()` 建的线程名带 `CPU_THREAD_PREFIX`
+    （形如 `aicore-cpu_0`，`core/task_runner.py::cpu_pool`）。
     """
 
     def __init__(self) -> None:
-        self.received: list[Any] = []
+        self.detector = _ThreadRecordingDetector(DeclaredRegionDetector())
+        self.sink = _ThreadRecordingSink()
+
+    @property
+    def detector_names(self) -> list[str]:
+        return self.detector.thread_names
+
+    @property
+    def sink_names(self) -> list[str]:
+        return self.sink.thread_names
+
+
+def _assert_runs_on_cpu_pool(
+    detector_names: Sequence[str], sink_names: Sequence[str]
+) -> None:
+    """**F4 的判据本体**：脱敏期间的检测与落点都跑在 `cpu_pool()` 的线程上。
+
+    两条断言缺一不可：
+
+    1. **观测非空**：一个"根本没跑脱敏"（或把脱敏整个跳过）的实现会让两个列表为空，
+       而"空列表上全体元素都以 `CPU_THREAD_PREFIX` 开头"是**恒真**的——那正是本组反复
+       抓到的"恒真假绿"形态；
+    2. **每个线程名都带前缀**：前缀来自 `core/task_runner.py::CPU_THREAD_PREFIX`，
+       它不是被测对象（`ocr_service`）的常量，而是**建池工厂**的常量——故"跑在哪个池里"
+       这件事由池的制造者定义，而不是由被测代码自报。
+
+    抽取成模块级函数是为了让判别力自证喂**同一份**判据（复制一份断言会各自漂移）。
+    """
+    assert detector_names, (
+        "检测器一次都没在脱敏阶段被调用：要么脱敏被跳过，要么这条判据观测不到任何事实"
+        "（空列表上的『全部带前缀』是恒真的，故必须先钉非空）"
+    )
+    assert sink_names, (
+        "落点一次都没在脱敏阶段被调用：同上的理由——观测非空是判据成立的前提"
+    )
+    offenders = [
+        name
+        for name in (*detector_names, *sink_names)
+        if not name.startswith(CPU_THREAD_PREFIX)
+    ]
+    assert not offenders, (
+        f"脱敏的检测/落点跑在这些线程上：{sorted(set(offenders))}——它们都不带 "
+        f"CPU 池前缀 {CPU_THREAD_PREFIX!r}（本次观测：检测 {detector_names}、"
+        f"落点 {sink_names}）。工单 §Step 3 逐字要求 CPU 活走 `run_cpu_bound(...)` + "
+        f"组合根那个 `cpu_pool`：换成 starlette 默认线程池（或就地同步执行）都会落到这里"
+    )
 
 
 @pytest.fixture
-def handler_pool() -> _PoolLedger:
-    """本用例的池账本（见 `_PoolLedger`）。"""
-    return _PoolLedger()
+def cpu_thread_probe() -> _CpuThreadProbe:
+    """本用例的线程探针（逐用例新建：用例间零共享，见 `_CpuThreadProbe`）。"""
+    return _CpuThreadProbe()
+
+
+@pytest.fixture
+def standalone_pool() -> Iterator[Executor]:
+    """给"只验超时口径、不跑链路"的判据用的真 CPU 池（**本夹具创建、本夹具释放**）。
+
+    与 `_make_rig` 里那个就地 `cpu_pool(max_workers=1)` 不同：那个是既有形态（F8 的
+    已知 Minor，本轮不修），本夹具新写的路径**谁创建谁释放**，不留悬空线程池。
+    """
+    pool = cpu_pool(max_workers=1)
+    try:
+        yield pool
+    finally:
+        pool.shutdown(wait=False)
 
 
 @pytest.fixture
 def build_handler(
     api_client: TestClient,
     source: InMemoryImageSource,
-    sink: Any,
-    handler_pool: _PoolLedger,
+    cpu_thread_probe: _CpuThreadProbe,
 ) -> Any:
     """交给 `handler_runner` 夹具的构造器（`(provider, cpu_pool) -> TaskHandler`）。
 
     返回的是 `_RecordingHandler` **包住真处理器**：包的是记录，不是行为
     （`handle` 逐字委托，异常原样上抛）。被执行的因此始终是产线那条 `handle()`。
+    检测器与落点来自 `cpu_thread_probe`：同一次执行的线程名证据在用例那一侧读。
     """
 
     def _build(provider: SpyOcrProvider, pool: Any) -> _RecordingHandler:
-        handler_pool.received.append(pool)
         inner = _make_handler(
-            api_client, provider=provider, source=source, sink=sink, pool=pool
+            api_client,
+            provider=provider,
+            source=source,
+            sink=cpu_thread_probe.sink,
+            pool=pool,
+            detector=cpu_thread_probe.detector,
         )
         return _RecordingHandler(inner)
 
@@ -317,14 +452,22 @@ class _Rig:
 
 
 def _make_rig(
-    api_client: TestClient, *, provider: Any, source: Any, sink: Any
+    api_client: TestClient,
+    *,
+    provider: Any,
+    source: Any,
+    sink: Any,
+    detector: Any = None,
+    settings: Settings | None = None,
+    handler_cls: type[OcrTaskHandler] = OcrTaskHandler,
 ) -> _Rig:
     """造一个真执行器 + 真处理器（**与 `handler_runner` 夹具同形**，只是注入点由用例定）。
 
     不经夹具的理由是这几条用例要的输入形态（无声明图 / `empty` 故障 / 全 `None` 置信度 /
-    `fields=None` / `provider=None`）与主判据不同，而夹具的构造器只接 `(provider, pool)`
-    ——参数化夹具会让"用例到底注了什么"变得不可读。
-    **被测对象仍然是同一个 `OcrTaskHandler`**，没有第二份等价实现。
+    `fields=None` / `provider=None` / 卡住的脱敏 / 另一套阈值）与主判据不同，而夹具的构造器
+    只接 `(provider, pool)`——参数化夹具会让"用例到底注了什么"变得不可读。
+    **被测对象仍然是同一个 `OcrTaskHandler`**，没有第二份等价实现；
+    `handler_cls` 只在**判别力自证**里被换成内存变异体（见 `_mutant_handler_class`）。
     """
     store = SqlTaskLeaseStore(api_client.app.state.engine_factory)
     locks = InMemoryLockStore()
@@ -339,6 +482,9 @@ def _make_rig(
                     source=source,
                     sink=sink,
                     pool=cpu_pool(max_workers=1),
+                    settings=settings,
+                    detector=detector,
+                    handler_cls=handler_cls,
                 )
             )
         },
@@ -398,8 +544,7 @@ async def test_pipeline_writes_one_ocr_result_row_with_desensitized_values(
     clock: _FakeClock,
     handler_runner: RunnerHarness,
     spy_provider: SpyOcrProvider,
-    sink: InProcessImageSink,
-    handler_pool: _PoolLedger,
+    cpu_thread_probe: _CpuThreadProbe,
 ) -> None:
     """受理落载荷 → 处理器读载荷 → 脱敏 → Mock 通道 → 落 `ocr_result`。
 
@@ -431,14 +576,10 @@ async def test_pipeline_writes_one_ocr_result_row_with_desensitized_values(
     assert len(spy_provider.calls) == 1, (
         f"Provider 被调用了 {len(spy_provider.calls)} 次：本用例只受理了一个任务"
     )
-    # **池的归属**：处理器必须拿**执行器自己那个池**（`runner.executor`），而不是自建一个
-    # ——两个池会让"这次脱敏跑在哪个池里"失去可判定性（工单 §Step 3 逐字禁止）。
-    # `handler_pool` 记下的是"处理器构造时实际收到的那一个"，故这条断言判的是
-    # 夹具与执行的**同一份事实**。
-    assert handler_pool.received == [handler_runner.inner.executor], (
-        f"处理器拿到的池不是执行器那一个（收到 {handler_pool.received!r}、"
-        f"runner.executor={handler_runner.inner.executor!r}）"
-    )
+    # **池的归属（F4 的真判据）**：脱敏这一步（检测 + 落点）必须跑在注入的 CPU 池上。
+    # 判据是**执行期的事实**（`threading.current_thread().name` 带 `CPU_THREAD_PREFIX`），
+    # 不是"夹具把哪个实参传给了构造器"——后者是测试自证、恒真（见 `_CpuThreadProbe`）。
+    _assert_runs_on_cpu_pool(cpu_thread_probe.detector_names, cpu_thread_probe.sink_names)
     handed_to_provider = spy_provider.calls[0]["image_key"]
     assert handed_to_provider != IMAGE_KEY_OK, (
         "Provider 拿到的是**原图**的键：脱敏阶段被跳过（合规红线 D4 / R-03）"
@@ -447,9 +588,9 @@ async def test_pipeline_writes_one_ocr_result_row_with_desensitized_values(
         f"Provider 拿到的键 {handed_to_provider!r} 既不是原图键、也不是本任务脱敏后的键"
         f"（期望 {SINK_KEY_PREFIX}{task_id}）：脱敏结果可能串到了别的任务上"
     )
-    assert sink.fetch(image_key=handed_to_provider) != _png_with_declared_region(DECLARATION), (
-        "脱敏输出与输入字节相同：遮盖没有真的发生"
-    )
+    assert cpu_thread_probe.sink.fetch(
+        image_key=handed_to_provider
+    ) != _png_with_declared_region(DECLARATION), "脱敏输出与输入字节相同：遮盖没有真的发生"
 
 
 # ---------------------------------------------------------------------------
@@ -917,9 +1058,19 @@ def test_needs_manual_review_judgment_has_discriminating_power() -> None:
     这三格合起来才把两条判据**都**钉住。断言对象是**被测的真实现**
     （同一个函数对象 + `inspect.getsource` 取的**真源码**做内存变异），
     阳性对照是三格的真值——都由本用例当场算出，不读被测模块的常量。
+
+    ## 修复轮 1（R25）之后本用例的输入
+
+    第三个参数由 `settings` 换成**当次阈值快照** `thresholds`（`{high, medium}`）。
+    三格的语义不变（本用例给的快照就是现场配置的那两个值），故期望值逐字不变——
+    但"阈值从哪来"这件事已经改由 `test_manual_review_follows_the_task_snapshot_…`
+    与 `test_handler_carries_the_frozen_snapshot_…` 两条判据承担。
     """
 
     settings = get_settings()
+    thresholds = confidence_thresholds(
+        high=float(settings.confidence_high), medium=float(settings.confidence_medium)
+    )
     cases: tuple[tuple[bool, float], ...] = ((True, 0.5), (True, 0.99), (False, 0.99))
     expected = (True, False, True)
 
@@ -929,7 +1080,7 @@ def test_needs_manual_review_judgment_has_discriminating_power() -> None:
                 impl(
                     [{"fieldName": "有效期至", "value": "2027-01-01", "confidence": confidence}],
                     category_match=category_match,
-                    settings=settings,
+                    thresholds=thresholds,
                 )
             )
             for category_match, confidence in cases
@@ -977,3 +1128,646 @@ def test_needs_manual_review_judgment_has_discriminating_power() -> None:
             f"{label} 的期望是 {expected_for_mutant[label]}，实际 {produced}"
             f"（若变了，说明变异没落在它该落的那一格上）"
         )
+
+
+# ---------------------------------------------------------------------------
+# ⑥ 修复轮 1 的共用件：内存变异助手
+# ---------------------------------------------------------------------------
+def _mutant_namespace(
+    mutations: Sequence[tuple[Any, tuple[tuple[str, str], ...]]],
+    *,
+    extra_names: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """把若干**真函数/真类**的源码在内存里改若干处，exec 进同一个命名空间后返回它。
+
+    **为什么返回命名空间而不是单个对象**：一次退化常常要同时打掉两处，而变异体之间
+    必须**互相引用**才算真的那次退化——例如"快照缺失时的处置"依赖"读快照"那个辅助函数，
+    分别 exec 会让变异体各自拿到**原实现**，于是"变异没生效"却看起来是全绿的。
+    共用同一个 `globals` 才复现真实退化。
+
+    `extra_names` 只为补**变异体新引入的名字**（例如它改读 `get_settings()`）；
+    真实现从不需要它们——那是"变异体多出来的依赖"，故在这里显式登记、不污染生产路径。
+
+    与 `test_main_assembly.py::_mutant_main` / `test_task_runner.py::_mutant_runner_class`
+    同一取向：MUST NOT「改 `src/` + `finally` 还原」——那条路一旦被打断就把变异体留在
+    工作树里。每条锚点都断言"在真源码里**恰好**出现 1 次"，否则自证的前提不成立。
+    """
+    namespace: dict[str, Any] = dict(vars(ocr_service_module))
+    namespace["__name__"] = "dsh_mutant_ocr_service"
+    if extra_names is not None:
+        namespace.update(extra_names)
+    for target, patches in mutations:
+        source = inspect.getsource(target)
+        for anchor, replacement in patches:
+            count = source.count(anchor)
+            assert count == 1, (
+                f"变异锚点在 {target.__name__} 的真源码里出现 {count} 次（要求恰好 1 次）："
+                f"{anchor!r}——锚点漂了就必须先修锚点，MUST NOT 让它静默变成『什么都没变』"
+            )
+            source = source.replace(anchor, replacement)
+        exec(
+            compile("from __future__ import annotations\n" + source, "<mutant>", "exec"),
+            namespace,
+        )
+        assert namespace[target.__name__] is not target, (
+            f"{target.__name__} 的变异体与原对象还是同一个：自证的前提不成立"
+        )
+    return namespace
+
+
+# ---------------------------------------------------------------------------
+# ⑦ 修复轮 1 · F4：池归属的**真判据**（线程名）与它的退化变异
+# ---------------------------------------------------------------------------
+async def test_pool_attribution_criterion_discriminates(
+    api_client: TestClient, clock: _FakeClock
+) -> None:
+    """**F4 的判别力自证**：把真源码的池选择换成 starlette 默认线程池 ⇒ 判据必须红。
+
+    评审者的原始探针（`%TEMP%` 里的 pytest 插件）就是这么做的：把 `_desensitize` 改走
+    `starlette.concurrency.run_in_threadpool`（= 进程共享的默认线程池，工单 §Step 3
+    逐字禁止的形态），`test_ocr_pipeline.py` 当时仍然 **9 passed** ⇒ 池归属没有判据。
+    本条用**内存变异**复现同一个退化，并断言判据 `_assert_runs_on_cpu_pool` 会红。
+
+    三段缺一不可：
+
+    1. **前提自证**：`CPU_THREAD_PREFIX` 描述的确实是 `cpu_pool()` 建出来的线程名
+       （真工厂现跑一次）——否则"名字带前缀"这条判据可能从头就是错的；
+    2. **阴性对照**：判据对不带前缀的线程名必须抛错（排除"恒真断言"）；
+    3. **退化变异**：变异体那一轮确实跑完了脱敏（观测非空），但判据仍然红
+       ——红的成因只能是"池不对"。
+    """
+    pool = cpu_pool(max_workers=1)
+    try:
+        real_name = await asyncio.get_running_loop().run_in_executor(
+            pool, lambda: threading.current_thread().name
+        )
+    finally:
+        pool.shutdown(wait=False)
+    assert real_name.startswith(CPU_THREAD_PREFIX), (
+        f"`cpu_pool()` 建出来的线程名是 {real_name!r}，不带 {CPU_THREAD_PREFIX!r}："
+        f"本判据的前提（前缀描述 CPU 池）不成立"
+    )
+
+    with pytest.raises(AssertionError, match="CPU 池前缀"):
+        _assert_runs_on_cpu_pool(["MainThread"], ["MainThread"])
+
+    mutant = _mutant_namespace(
+        [
+            (
+                OcrTaskHandler,
+                (
+                    (
+                        "                run_cpu_bound(\n",
+                        "                run_in_threadpool(\n",
+                    ),
+                    ("                    executor=self._cpu_pool,\n", ""),
+                ),
+            )
+        ]
+    )[OcrTaskHandler.__name__]
+
+    probe = _CpuThreadProbe()
+    rig = _make_rig(
+        api_client,
+        provider=SpyOcrProvider(MockOcrProvider()),
+        source=_new_source(declaration=DECLARATION),
+        sink=probe.sink,
+        detector=probe.detector,
+        handler_cls=mutant,
+    )
+    try:
+        _submit(api_client, image_key=IMAGE_KEY_OK)
+        await _drive_one(rig)
+    finally:
+        await rig.close()
+
+    assert probe.detector_names and probe.sink_names, (
+        f"变异体那一轮没有观测到脱敏执行（检测 {probe.detector_names}、"
+        f"落点 {probe.sink_names}）：红的原因就不是「池不对」，本自证不成立"
+    )
+    with pytest.raises(AssertionError, match="CPU 池前缀"):
+        _assert_runs_on_cpu_pool(probe.detector_names, probe.sink_names)
+
+
+# ---------------------------------------------------------------------------
+# ⑧ 修复轮 1 · F5：脱敏那一步的**显式等待上界**（超时 ⇒ 4003，不是 5002）
+# ---------------------------------------------------------------------------
+#: 注入给处理器的脱敏等待上界（秒）。取小值是为了让判据**有界**：真实现必须在它到点时
+#: 就放弃等待，而不是等下面那个卡住的检测器自己放开。
+_DESENSITIZE_TIMEOUT_S = 0.05
+
+#: 卡住那一步的自带上界（秒）。它**不是**"测试等一下再断言"，而是"这一步很慢"的模拟：
+#: 上界一到，检测器正常返回，故 MUST NOT 留下永远卡住的线程（CPU 池是有界的）。
+_BLOCK_S = 0.3
+
+#: 脱敏超时的 `reason` 字面量（裁定 R2 的"失败/超时 ⇒ 4003"在成因层面的判别依据）。
+#: **刻意写成字面量**，不从被测模块 import 常量再断言它——那是"断言对象是测试自己写的
+#: 代码"的形态，本组已抓出多条这种恒真假绿（`RETRY_SUGGESTION` 同款处理）。
+DESENSITIZE_TIMEOUT_REASON = "desensitize-timeout"
+
+
+class _HangingDetector:
+    """`detect()` 阻塞到一个**有上界的**等待（模拟"卡住的 CPU 活"）。
+
+    为什么不用 `time.sleep` / `asyncio.sleep`：本组纪律是测试里 MUST NOT 有任意 sleep；
+    这里的等待有**硬上界**（`block_s`），一到就正常返回一个合法遮盖区域，让下游能走到底。
+    它模拟的是"这一步很慢"，不是"测试等一下再断言"。
+    """
+
+    def __init__(self, *, block_s: float) -> None:
+        self._block_s = block_s
+        self.release = threading.Event()
+
+    def detect(self, *, image: bytes) -> tuple[RedactionRegion, ...]:
+        self.release.wait(timeout=self._block_s)
+        return (RedactionRegion(kind="face", x=2, y=2, width=5, height=5),)
+
+
+def _assert_desensitize_timeout_is_4003(
+    failure: AiCoreError | None, provider_calls: Sequence[Any]
+) -> None:
+    """**F5 的判据本体**：脱敏等待超界 ⇒ `4003`（reason 可分辨）且**没有外发**。
+
+    三条断言对应三件事：
+
+    1. **未外发**（D4 / R-03）：超时后 MUST NOT 调通道——"没完成脱敏就外发"是红线；
+    2. **失败被看见**：一个"超时后继续跑/静默吞掉"的实现连异常都没有；
+    3. **码与成因可分辨**：`4003`（不是任务级的 `5002`），且 `reason` 是脱敏超时那一档
+       ——裁定 R14 要求同码不同因在日志/字段层面分得出来。
+    """
+    assert provider_calls == [], (
+        f"脱敏超时却调用了 Provider（{list(provider_calls)}）——违反 D4/R-03："
+        f"未完成脱敏的图像 MUST NOT 外发"
+    )
+    assert failure is not None, (
+        "脱敏卡住时处理器没有抛出任何 `AiCoreError`：超时被静默吞掉了"
+        "（那种实现会把『这一次没成』说成『正常完成』）"
+    )
+    assert failure.code == CHANNEL_FAILURE_CODE, (
+        f"脱敏超时的终码应为 {CHANNEL_FAILURE_CODE}（裁定 R2 的『失败/超时一律 4003』），"
+        f"实际 {failure.code}——`5002` 说明超时是任务级护栏给的，脱敏那一步没有自己的上界"
+    )
+    assert getattr(failure, "reason", None) == DESENSITIZE_TIMEOUT_REASON, (
+        f"脱敏超时的 reason 应为 {DESENSITIZE_TIMEOUT_REASON!r}，"
+        f"实际 {getattr(failure, 'reason', None)!r}：同码 4003 的成因必须可分辨（R14）"
+    )
+
+
+async def _drive_with_hanging_desensitize(
+    api_client: TestClient, *, handler_cls: type[OcrTaskHandler] = OcrTaskHandler
+) -> tuple[AiCoreError | None, SpyOcrProvider]:
+    """跑一条完整链路，其中"脱敏"这一步会被卡住 `_BLOCK_S`（上界见 `_HangingDetector`）。
+
+    注入的 `desensitize_timeout_s` 刻意**远小于**卡住时长，于是"有没有等待上界"这件事
+    直接决定这一轮的结局：有上界 ⇒ `4003`（超时那条）；没有 ⇒ 等到卡住的那一步自己放开。
+    """
+    assert _DESENSITIZE_TIMEOUT_S < _BLOCK_S, (
+        f"判据前提不成立：注入的上界 {_DESENSITIZE_TIMEOUT_S}s 不小于卡住时长 {_BLOCK_S}s"
+    )
+    detector = _HangingDetector(block_s=_BLOCK_S)
+    provider = SpyOcrProvider(MockOcrProvider())
+    settings = api_client.app.state.settings.model_copy(
+        update={"desensitize_timeout_s": _DESENSITIZE_TIMEOUT_S}
+    )
+    rig = _make_rig(
+        api_client,
+        provider=provider,
+        source=_new_source(declaration=DECLARATION),
+        sink=InProcessImageSink(),
+        detector=detector,
+        settings=settings,
+        handler_cls=handler_cls,
+    )
+    try:
+        _submit(api_client, image_key=IMAGE_KEY_OK)
+        await _drive_one(rig)
+    finally:
+        # 让被卡住的线程收尾：判据已经断言完"我们不再等它"，但 MUST NOT 留一个永远卡住的
+        # 线程（池有界，卡住会一直占着并发额度）。
+        detector.release.set()
+        await rig.close()
+    return _RecordingRunner.failure, provider
+
+
+async def test_desensitize_timeout_becomes_4003_with_reason(
+    api_client: TestClient, clock: _FakeClock
+) -> None:
+    """**F5**：脱敏那一步由 `asyncio.wait_for` 按 `Settings.desensitize_timeout_s` 收口，
+    超界 ⇒ `4003`（`reason=desensitize-timeout`），**不是**任务级的 `5002`。
+
+    修复前的形态（评审实测）：`run_cpu_bound` 的签名里**没有** timeout 参数，
+    `desensitize_timeout_s` 只被 `timeout_s()` 的 `max()` 吃掉 ⇒ 代码里那句
+    "失败/超时一律 `4003`" **不成立**：脱敏卡死只能等任务级超时，运维看到的是 `5002`。
+
+    ## 诚实边界（本条**不**证明的事）
+
+    超时只取消"等待"：`desensitize` 跑在线程池的线程上，Python 无法安全强杀线程，
+    那个线程会跑到结束（产出一律被丢弃）。本判据钉的是"我们不再等它、并且已经拒绝外发"，
+    MUST NOT 被读成"超时后计算已停止"（实现侧的 docstring 与本文件都逐字登记了这条）。
+    """
+    failure, provider = await _drive_with_hanging_desensitize(api_client)
+
+    _assert_desensitize_timeout_is_4003(failure, provider.calls)
+
+
+async def test_desensitize_timeout_criterion_discriminates(
+    api_client: TestClient, clock: _FakeClock
+) -> None:
+    """**F5 的判别力自证**：把真源码的等待上界换成 `None`（= 没有上界）⇒ 判据必须红。
+
+    变异体是同一个真实现的退化版本（文件从不被写）：它照样把脱敏放到注入的池里、
+    照样能跑通全链路 ⇒ 它会在卡住的那一步自己放开之后**成功**。于是"超时 ⇒ 4003"
+    这条判据不可能再被满足——这正是修复前那个形态。
+    """
+    mutant = _mutant_namespace(
+        [
+            (
+                OcrTaskHandler,
+                (("                timeout=bound_s,\n", "                timeout=None,\n"),),
+            )
+        ]
+    )[OcrTaskHandler.__name__]
+
+    failure, provider = await _drive_with_hanging_desensitize(api_client, handler_cls=mutant)
+
+    assert provider.calls, (
+        "变异体（没有等待上界）那一轮没有调用 Provider：那说明红的原因不是"
+        "「上界被拿掉」，本自证不成立"
+    )
+    # 判据的第一条（未外发）会先响——"没有上界 ⇒ 等到脱敏跑完 ⇒ 原图之外的东西被外发"
+    # 正是 F5 最重的后果。故 match 同时接受判据的两种失败形态，但**必须**是这两条之一
+    # （不接受"因为别的原因抛错"）。
+    with pytest.raises(AssertionError, match=r"脱敏超时却调用了 Provider|没有抛出任何"):
+        _assert_desensitize_timeout_is_4003(failure, provider.calls)
+
+
+# ---------------------------------------------------------------------------
+# ⑨ 修复轮 1 · F1/R26：任务级超时必须有出处（容得下通道最坏预算 + 脱敏上界）
+# ---------------------------------------------------------------------------
+def _worst_case_channel_budget_s(settings: Settings) -> float:
+    """通道的**最坏预算**（秒）——**从 `provider/guard.py` 现算**，MUST NOT 抄数字。
+
+    预算 = `（重试上限 + 1）` 次尝试 × 单次上界 + 退避合计：
+
+    - 尝试次数与单次上界取 `guard_config_from(settings)`（重试上限来自 `Settings`，
+      单次上界就是 `ai_call_timeout_s`——三个通道实现都逐字 `min(声明值, 它)`）；
+    - 退避序列的**基数与公比不在 `Settings` 里**（`guard_config_from` 的 docstring 逐字：
+      它们是平台已定档的序列，不是部署决策），故从 `GuardConfig` 的**字段默认值**读——
+      仍然不是"把 1s/2s/4s… 抄进测试"。
+
+    期望值一旦抄成常量，`provider/guard.py` 改了重试节奏而这里不跟，判据就会**静默失效**；
+    现算的代价是多 import 一次护栏，收益是"谁改了护栏，谁的那条判据会一起动"。
+    """
+    config = guard_config_from(settings)
+    attempts = config.max_retries + 1
+    backoff = sum(
+        config.backoff_base_s * config.backoff_factor ** (n - 1)
+        for n in range(1, config.max_retries + 1)
+    )
+    return attempts * config.timeout_s + backoff
+
+
+def _assert_task_timeout_covers_channel_budget(timeout_s: float, settings: Settings) -> None:
+    """**F1/R26 的判据本体**：任务级超时 > 通道最坏预算 + 脱敏等待上界。
+
+    为什么必须是**严格大于**：任务级超时是执行器包住整条 `handle` 的那道护栏；
+    一旦它先到点，执行器给的是 `5002`（任务超时），而通道自己的 `4003` **永远没机会**
+    吐出到 `error_code` 上——`tasks.md` 4.11「按 `error_code` 分别计数」的全部意义
+    （把"通道失败"与"依赖超时"分开）就此落空。
+    """
+    budget = _worst_case_channel_budget_s(settings)
+    required = budget + float(settings.desensitize_timeout_s)
+    assert timeout_s > required, (
+        f"任务级超时 {timeout_s}s 不大于「通道最坏预算 {budget}s + 脱敏上界 "
+        f"{settings.desensitize_timeout_s}s = {required}s」：超时会先于通道失败触发，"
+        f"把可分辨的 4003 掩盖成 5002（裁定 R26）"
+    )
+
+
+def test_task_level_timeout_covers_the_worst_case_channel_budget(
+    api_client: TestClient,
+    clock: _FakeClock,
+    source: InMemoryImageSource,
+    standalone_pool: Executor,
+) -> None:
+    """**F1/R26**：`timeout_s()` 取独立定档的 `ocr_task_timeout_s`，且容得下最坏预算。
+
+    修复前的形态：`max(ai_call_timeout_s, desensitize_timeout_s) = 5.0s`，而通道最坏
+    ≈ 61s ⇒ 任何"会被重试"的通道失败都要 ≥31s 才吐出自己的码，任务级 5s 必然先响。
+    这条判据把"借来的值"变成**有出处的约束**：预算从 `provider/guard.py` 现算。
+
+    同时钉住"它随配置变、不是被冻结的常量"：换一个 `ocr_task_timeout_s` 必须立刻反映出来。
+    """
+    settings = api_client.app.state.settings
+    handler = _make_handler(
+        api_client,
+        provider=None,
+        source=source,
+        sink=InProcessImageSink(),
+        pool=standalone_pool,
+    )
+    _assert_task_timeout_covers_channel_budget(handler.timeout_s(), settings)
+
+    other_value = float(settings.ocr_task_timeout_s) + 30.0
+    other = settings.model_copy(update={"ocr_task_timeout_s": other_value})
+    other_handler = _make_handler(
+        api_client,
+        provider=None,
+        source=source,
+        sink=InProcessImageSink(),
+        pool=standalone_pool,
+        settings=other,
+    )
+    assert other_handler.timeout_s() == other_value, (
+        f"换了 `ocr_task_timeout_s={other_value}` 之后 `timeout_s()` 仍是 "
+        f"{other_handler.timeout_s()}：它没有被现读（冻结常量或读了别的字段）"
+    )
+    assert other_handler.timeout_s() != handler.timeout_s()
+
+
+def test_task_level_timeout_criterion_discriminates(
+    api_client: TestClient,
+    clock: _FakeClock,
+    source: InMemoryImageSource,
+    standalone_pool: Executor,
+) -> None:
+    """**F1 的判别力自证**：把 `timeout_s()` 换回旧的 `max(ai_call_…, desensitize_…)`
+    ⇒ 判据必须红（这正是修复前那个"借来的值"）。
+
+    阳性对照在同一个用例里：真实现先通过同一份判据 ⇒ 排除"判据一律抛错"。
+    """
+    settings = api_client.app.state.settings
+    good = _make_handler(
+        api_client,
+        provider=None,
+        source=source,
+        sink=InProcessImageSink(),
+        pool=standalone_pool,
+    )
+    _assert_task_timeout_covers_channel_budget(good.timeout_s(), settings)
+
+    mutant = _mutant_namespace(
+        [
+            (
+                OcrTaskHandler,
+                (
+                    (
+                        "        return float(self._settings.ocr_task_timeout_s)",
+                        "        return max(float(self._settings.ai_call_timeout_s), "
+                        "float(self._settings.desensitize_timeout_s))",
+                    ),
+                ),
+            )
+        ]
+    )[OcrTaskHandler.__name__]
+    bad = _make_handler(
+        api_client,
+        provider=None,
+        source=source,
+        sink=InProcessImageSink(),
+        pool=standalone_pool,
+        handler_cls=mutant,
+    )
+    borrowed = max(
+        float(settings.ai_call_timeout_s), float(settings.desensitize_timeout_s)
+    )
+    assert bad.timeout_s() == borrowed, (
+        f"变异体的 `timeout_s()` 是 {bad.timeout_s()}（期望旧的借用值 {borrowed}）："
+        f"变异没有落在它该落的那一行上，本自证不成立"
+    )
+    with pytest.raises(AssertionError, match="通道最坏预算"):
+        _assert_task_timeout_covers_channel_budget(bad.timeout_s(), settings)
+
+
+# ---------------------------------------------------------------------------
+# ⑩ 修复轮 1 · F2/R25：分级阈值取**当次快照**，不取当前 Settings
+# ---------------------------------------------------------------------------
+#: 两套刻意不同的阈值快照（同一份输入在它们之下必须给出**不同**结论）。
+#: 用 `confidence_thresholds` 造（受理侧冻结快照用的就是它）——键名不是测试自己编的。
+_SNAPSHOT_LOW_BAR = confidence_thresholds(high=0.4, medium=0.3)
+_SNAPSHOT_HIGH_BAR = confidence_thresholds(high=0.9, medium=0.7)
+
+#: 三格共用的字段（置信度 0.5：在两套快照里分别判成 HIGH 与 LOW）。
+_PROBE_FIELDS: list[dict[str, Any]] = [
+    {"fieldName": "有效期至", "value": "2027-01-01", "confidence": 0.5}
+]
+
+
+def _assert_snapshot_drives_the_verdict(with_low_bar: bool, with_high_bar: bool) -> None:
+    """**R25 的判据本体**：同一份输入 + 两套当次阈值快照 ⇒ 结论**跟着快照走**。
+
+    这是"读当次快照"在函数层面的可判定形态：一个忽略 `thresholds` 而读当前配置的实现
+    在两次调用上会给出**同一个**结果，于是本条必红（判别力自证见下一条用例）。
+    """
+    assert with_low_bar is False, (
+        "高阈值快照（0.4/0.3）下 0.5 应判 HIGH ⇒ 不转人工，实际转了："
+        "阈值不是从当次快照来的（或三分的边界被改了）"
+    )
+    assert with_high_bar is True, (
+        "高阈值快照（0.9/0.7）下 0.5 应判 LOW ⇒ 转人工，实际没转："
+        "阈值不是从当次快照来的（或三分的边界被改了）"
+    )
+
+
+def _assert_missing_snapshot_is_manual_review(verdict: bool) -> None:
+    """**R25 缺失分支的判据本体**：快照缺失 ⇒ 转人工（「没有依据」不等于「不需要人工」）。
+
+    日志那一半（WARNING 必须存在）由用例用 `caplog` 判——它需要 pytest 的夹具，
+    故不塞进这个纯函数判据里。
+    """
+    assert verdict is True, (
+        "快照缺失时没有转人工（er.md:40 的兜底）：分级依据缺失 MUST NOT 被当成"
+        "「不需要人工」"
+    )
+
+
+def test_manual_review_follows_the_task_snapshot_not_current_settings() -> None:
+    """**R25**：分级阈值取自**当次快照**（`ai_task.model_meta.thresholds`），不是当前配置。
+
+    `spec.md:128` 要求血缘含「**当次**置信度阈值快照」，目的逐字是"同一任务在任何时候
+    复算都得到同一结论"；读当前配置会让运营改阈值**追溯性地**改变历史结论的含义。
+
+    ## M1 的可观测性边界（如实登记）
+
+    M1 拿不到申报类目 ⇒ `category_match` 恒 `False` ⇒ `needs_manual_review` 恒为真，
+    故这条因果在**端到端链路上观察不到**。本判据因此在函数级判：同一份输入 + 两套快照
+    ⇒ 不同结论（`category_match=True` 把类目那条恒真判据让开），并附退化变异。
+    """
+    with_low = _needs_manual_review(
+        _PROBE_FIELDS, category_match=True, thresholds=_SNAPSHOT_LOW_BAR
+    )
+    with_high = _needs_manual_review(
+        _PROBE_FIELDS, category_match=True, thresholds=_SNAPSHOT_HIGH_BAR
+    )
+    _assert_snapshot_drives_the_verdict(with_low, with_high)
+    assert with_low != with_high, (
+        "两套快照在同一份输入上给出了同一个结论：本判据没有判别力（前提不成立）"
+    )
+
+    # 退化变异：忽略当次快照、改读当前 Settings ⇒ 两套快照必然给出同一个结论 ⇒ 必红。
+    mutant = _mutant_namespace(
+        [
+            (
+                _needs_manual_review,
+                (
+                    (
+                        "    resolved = _snapshot_thresholds(thresholds)",
+                        "    resolved = (float(get_settings().confidence_high), "
+                        "float(get_settings().confidence_medium))",
+                    ),
+                ),
+            )
+        ],
+        extra_names={"get_settings": get_settings},
+    )[_needs_manual_review.__name__]
+    mutant_low = mutant(_PROBE_FIELDS, category_match=True, thresholds=_SNAPSHOT_LOW_BAR)
+    mutant_high = mutant(_PROBE_FIELDS, category_match=True, thresholds=_SNAPSHOT_HIGH_BAR)
+    assert mutant_low == mutant_high, (
+        f"变异体（读当前 Settings）在两套快照上给出了不同结论"
+        f"（{mutant_low}/{mutant_high}）：那说明红的原因不是「没读快照」，本自证不成立"
+    )
+    with pytest.raises(AssertionError, match="当次快照"):
+        _assert_snapshot_drives_the_verdict(mutant_low, mutant_high)
+
+
+def test_missing_thresholds_snapshot_turns_into_manual_review_with_a_warning(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """**R25 的另一半**：快照缺失 ⇒ **显式**转人工 + 一条 WARNING，MUST NOT 静默回落。
+
+    一个"缺失就读当前配置"的实现会让留痕**不可证伪**：没有快照的历史任务用今天的阈值
+    被解释，而现场看不到任何异常（本项目反复出现的"静默漂移"）。故处置是可见的：
+    按 `er.md:40` 兜底转人工 + 日志里一条 WARNING。
+
+    判据读的是**真的日志记录**（`caplog`），不是"某个函数返回了 True"——
+    一个"返回 True 但没有留下任何信号"的实现会在这里红。
+    """
+    fields = [{"fieldName": "有效期至", "value": "2027-01-01", "confidence": 0.99}]
+    with caplog.at_level(logging.WARNING, logger="aicore.service.ocr_service"):
+        verdict = _needs_manual_review(fields, category_match=True, thresholds=None)
+
+    _assert_missing_snapshot_is_manual_review(verdict)
+    assert any(
+        record.name == "aicore.service.ocr_service" and "阈值快照缺失" in record.getMessage()
+        for record in caplog.records
+    ), (
+        f"快照缺失时没有留下 WARNING：{[r.getMessage()[:60] for r in caplog.records]}——"
+        f"静默回落过的实现现场没有任何信号（裁定 R25 要求不许静默）"
+    )
+
+    # 退化变异：缺失时悄悄回落到当前配置 ⇒ 0.99 会判成 HIGH ⇒ 不再转人工 ⇒ 必红。
+    mutant_namespace = _mutant_namespace(
+        [
+            (
+                _snapshot_thresholds,
+                (
+                    (
+                        "    if not isinstance(thresholds, Mapping):\n        return None\n",
+                        "    if not isinstance(thresholds, Mapping):\n"
+                        "        _fallback = get_settings()\n"
+                        "        return (float(_fallback.confidence_high), "
+                        "float(_fallback.confidence_medium))\n",
+                    ),
+                ),
+            ),
+            (_needs_manual_review, ()),
+        ],
+        extra_names={"get_settings": get_settings},
+    )
+    mutant = mutant_namespace[_needs_manual_review.__name__]
+    missing_verdict = mutant(fields, category_match=True, thresholds=None)
+    assert missing_verdict is False, (
+        f"变异体（缺失时回落当前配置）给出 {missing_verdict!r}（期望不转人工）："
+        f"那说明红的成因不是「静默回落」，本自证不成立"
+    )
+    with pytest.raises(AssertionError, match="没有转人工"):
+        _assert_missing_snapshot_is_manual_review(missing_verdict)
+
+
+def _assert_loaded_frozen_snapshot(
+    loaded: tuple[str, str, dict[str, float] | None], *, frozen: Mapping[str, float]
+) -> None:
+    """**R25 的第三格判据本体**：处理器交出的是**行里那份**当次快照。
+
+    `_load_payload` 是"执行期读回快照"的唯一可观测接缝（判决本身在 M1 恒为真，
+    见 `test_manual_review_follows_the_task_snapshot_…` 的边界登记）。
+    """
+    _image_key, _doc_type, thresholds = loaded
+    assert thresholds == dict(frozen), (
+        f"执行期读回的阈值快照是 {thresholds!r}，而受理时冻进 "
+        f"`ai_task.model_meta.thresholds` 的是 {dict(frozen)!r}："
+        f"分级阈值必须取**当次快照**（spec.md:128），MUST NOT 读当前 Settings"
+    )
+
+
+async def test_handler_carries_the_frozen_snapshot_into_the_judgment(
+    api_client: TestClient,
+    clock: _FakeClock,
+    standalone_pool: Executor,
+) -> None:
+    """**R25 的端到端一半**：受理用阈值 A、处理器手上是阈值 B，读回的必须是 **A**。
+
+    ## 为什么判在 `_load_payload` 上（而不是"落库结论"）
+
+    M1 的 `category_match` 恒 `False` ⇒ `needs_manual_review` 恒为真 ⇒
+    "换一套阈值会不会改变落库结论"在端到端链路上**观察不到**（同上一条的边界登记）。
+    故这里判的是**快照的来源**：受理时用现场 `Settings`（A）冻结，处理器却拿到另一套
+    `Settings`（B），此时 `_load_payload` 交出的仍是 A ⇒ 证明它读的是行里的快照。
+
+    退化变异：把 `thresholds_snapshot_of(row.model_meta)` 换成当前 `Settings` 的两个值
+    ⇒ 交出的变成 B ⇒ 同一份判据必红。
+    """
+    frozen_settings = api_client.app.state.settings
+    frozen = confidence_thresholds(
+        high=float(frozen_settings.confidence_high),
+        medium=float(frozen_settings.confidence_medium),
+    )
+    current = frozen_settings.model_copy(
+        update={"confidence_high": 0.2, "confidence_medium": 0.1}
+    )
+    current_thresholds = confidence_thresholds(high=0.2, medium=0.1)
+    assert dict(frozen) != current_thresholds, (
+        "判据前提不成立：受理用的阈值与处理器手上的那套相同，本判据无判别力"
+    )
+
+    task_id = _submit(api_client, image_key=IMAGE_KEY_OK)
+    handler = _make_handler(
+        api_client,
+        provider=None,
+        source=_new_source(declaration=DECLARATION),
+        sink=InProcessImageSink(),
+        pool=standalone_pool,
+        settings=current,
+    )
+    _assert_loaded_frozen_snapshot(handler._load_payload(task_id, SHARD_JULY), frozen=frozen)
+
+    mutant = _mutant_namespace(
+        [
+            (
+                OcrTaskHandler,
+                (
+                    (
+                        "            thresholds = thresholds_snapshot_of(row.model_meta)",
+                        "            thresholds = {'high': self._settings.confidence_high, "
+                        "'medium': self._settings.confidence_medium}",
+                    ),
+                ),
+            )
+        ]
+    )[OcrTaskHandler.__name__]
+    mutant_handler = _make_handler(
+        api_client,
+        provider=None,
+        source=_new_source(declaration=DECLARATION),
+        sink=InProcessImageSink(),
+        pool=standalone_pool,
+        settings=current,
+        handler_cls=mutant,
+    )
+    mutant_loaded = mutant_handler._load_payload(task_id, SHARD_JULY)
+    assert mutant_loaded[2] == current_thresholds, (
+        f"变异体读回的是 {mutant_loaded[2]!r}（期望处理器手上的当前配置 "
+        f"{current_thresholds!r}）：变异没有落在它该落的那一行上，本自证不成立"
+    )
+    with pytest.raises(AssertionError, match="当次快照"):
+        _assert_loaded_frozen_snapshot(mutant_loaded, frozen=frozen)

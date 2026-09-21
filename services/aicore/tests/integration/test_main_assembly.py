@@ -371,6 +371,133 @@ def _synthetic_record(message: str, *, level: int = logging.ERROR) -> logging.Lo
     )
 
 
+# ---------------------------------------------------------------------------
+# R27（Task 3 修复轮 1）：空图像源 MUST 有 WARNING，且启动 INFO MUST 说清图像源形态
+# ---------------------------------------------------------------------------
+#: `main.py` 装配 `InMemoryImageSource()`（空注册表）之后那条 WARNING 的**独有子串**。
+#:
+#: **必须独有**（F6 的教训：与别处共用的子串等于没有判据）：R27 还要求把原来那条
+#: "ocr 通道=已装配"的 INFO **改准**，改准之后 INFO 里同样出现"进程内替身"字样——
+#: 拿它当子串的话，"把 WARNING 降成 INFO"这个退化照样能被满足。
+_IMAGE_SOURCE_WARNING_SUBSTRING = "真实对象存储未接入"
+
+#: 启动 INFO 里 MUST 出现的那两项（R27：只说"ocr 通道=已装配"会把空源部署说成可用）。
+_INFO_IMAGE_SOURCE_MARKERS = ("图像源=", "进程内替身")
+
+#: 变异模块（`_mutant_main` 造出来的那个）里 `__name__` 的取值——它的日志器名字随之而来。
+_MUTANT_MAIN_LOGGER = "dsh_mutant_main"
+
+
+def _main_log_indexes(
+    records: Sequence[logging.LogRecord], *, level: int, substring: str
+) -> list[int]:
+    """`main` 组合根在**指定级别**上、含指定子串的记录下标（真模块与变异模块都算）。"""
+    return [
+        index
+        for index, record in enumerate(records)
+        if record.name in {"aicore.main", _MUTANT_MAIN_LOGGER}
+        and record.levelno == level
+        and substring in record.getMessage()
+    ]
+
+
+def _assert_image_source_is_flagged(records: Sequence[logging.LogRecord]) -> None:
+    """**R27 的判据本体**：装配进程内替身图像源时 MUST 有一条 **WARNING**（不许静默）。
+
+    R27 逐字：「组合根启动时对『图像源是进程内替身、真实对象存储未接入』记一条 WARNING
+    （不许静默），使运维一眼看到『此刻的 OCR 链路必然在取图处 4003』，而不是当成偶发故障」。
+
+    判据两条一起：**级别是 WARNING**（不是 INFO/DEBUG——那等于没人看得见）且**子串独有**。
+    """
+    hits = _main_log_indexes(
+        records, level=logging.WARNING, substring=_IMAGE_SOURCE_WARNING_SUBSTRING
+    )
+    assert hits, (
+        f"装配 `InMemoryImageSource()`（注册表为空）时没有任何 WARNING（独有子串 "
+        f"{_IMAGE_SOURCE_WARNING_SUBSTRING!r}）：静默不可接受（裁定 R27）——"
+        f"空源不是偶发故障而是 100% 的确定性失败，运维看到『通道已装配』会以为链路可用。"
+        f"实际记录：{[(r.levelname, r.getMessage()[:70]) for r in records]}"
+    )
+
+
+def _assert_info_names_the_image_source(records: Sequence[logging.LogRecord]) -> None:
+    """**R27 的另一半**：启动 INFO MUST 把图像源形态一并说清（原来只说通道，误导）。
+
+    这条钉的是"可读性缺陷"而不是"缺日志"：R27 点破了原 INFO 打"ocr 通道=已装配"，
+    而本部署的图像源是空替身 ⇒ 通道装配成功**不等于**链路可用。
+    """
+    hits = _main_log_indexes(
+        records, level=logging.INFO, substring="任务执行器已启动"
+    )
+    assert hits, "启动 INFO 不存在：本判据失去对象（启动日志被删了？）"
+    message = records[hits[0]].getMessage()
+    for marker in _INFO_IMAGE_SOURCE_MARKERS:
+        assert marker in message, (
+            f"启动 INFO 里没有 {marker!r}：{message!r}——只说『ocr 通道=已装配』会把"
+            f"空源部署说成可用（裁定 R27 要求把这条 INFO 改准）"
+        )
+
+
+def test_empty_in_memory_image_source_is_flagged_on_startup(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """**R27**：`env=dev` 装配空图像源 ⇒ 一条 WARNING + 一条说清图像源的 INFO。
+
+    评审实测（修复前）：`main.py` 全文只有 3×error + 1×info、**零 WARNING**，
+    而那条 INFO 会打出"ocr 通道=已装配"——运维据此认为 OCR 链路可用，
+    实际每一次真实提交都在 `source.fetch` 处 `4003`。
+    """
+    with (
+        caplog.at_level(logging.INFO),
+        _lifespan_app(monkeypatch, env="dev") as (_app, client),
+    ):
+        # 推进事件循环：装配发生在 lifespan 里，`/health` 是最便宜的推进手段。
+        assert client.get("/health").status_code == 200
+
+    _assert_image_source_is_flagged(caplog.records)
+    _assert_info_names_the_image_source(caplog.records)
+
+
+def test_image_source_warning_criterion_discriminates(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """**R27 的判别力自证**：把那条 WARNING 降级成 INFO ⇒ 同一份判据**必须变红**。
+
+    内存变异（**文件从不被写**）：只把那一次调用的级别从 `warning` 改成 `info`，
+    消息与位置逐字不变——这正是"顺手降级"的退化形态（代码里那行还在，人读代码时看不出
+    问题，但采集侧按级别过滤之后就什么都不剩了）。
+
+    两段一起断言：① 判据变红且红的是"没有任何 WARNING"；② 那条记录**确实存在**
+    （只是级别错了）——排除"因为什么都没跑到"这种红。
+    """
+    with (
+        caplog.at_level(logging.INFO),
+        _mutant_main(
+            (
+                '        _logger.warning(\n            "图像源是**进程内替身**',
+                '        _logger.info(\n            "图像源是**进程内替身**',
+            )
+        ) as mutant,
+        _lifespan_app(monkeypatch, env="dev", mutant=mutant) as (_app, client),
+    ):
+        assert client.get("/health").status_code == 200
+
+    emitted = [
+        record
+        for record in caplog.records
+        if _IMAGE_SOURCE_WARNING_SUBSTRING in record.getMessage()
+    ]
+    assert emitted, (
+        "变异体连这条记录都没有：那说明红的原因不是「级别被降级」，本自证不成立"
+    )
+    assert all(record.levelno == logging.INFO for record in emitted), (
+        f"变异体的那条记录级别不是 INFO（{[(r.levelname) for r in emitted]}）："
+        f"变异没有落在它该落的那一行上"
+    )
+    with pytest.raises(AssertionError, match="没有任何 WARNING"):
+        _assert_image_source_is_flagged(caplog.records)
+
+
 def test_death_log_criterion_discriminates() -> None:
     """**F6 的判别力自证**：只含"关停收尾"那条日志的序列，喂给同一助手**必须判红**。
 

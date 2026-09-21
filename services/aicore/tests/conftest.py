@@ -467,7 +467,14 @@ class RunnerHarness:
 
     @property
     def inner(self) -> TaskRunner:
-        """夹具持有的真执行器（用例断言"注入的池"与"声明的超时"时用它）。"""
+        """夹具持有的真执行器（排障用：夹具的行为等价于 `run_forever` 的一轮）。
+
+        **F4（Task 3 修复轮 1）之后用例不再用它断言池的归属**：上一版断言
+        `handler_pool.received == [handler_runner.inner.executor]`，那是"测试自证、恒真"
+        （两侧都是夹具自己传的实参）。池归属改由**执行期的事实**判——
+        `tests/api/test_ocr_pipeline.py::_CpuThreadProbe` 记录脱敏那一步的
+        `threading.current_thread().name`，断言它带 `CPU_THREAD_PREFIX`。
+        """
         return self._runner
 
     @property

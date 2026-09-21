@@ -9,14 +9,19 @@
 | # | 动作 | 失败口径 |
 |---|---|---|
 | 1 | `ShardKey(account_id=task.account_id, created_at=task.created_at)` | —— |
-| 2 | 按分片键读 `ai_task` 行，取载荷 `{imageKey, docType}` | 行不在 ⇒ `3006`；残缺 ⇒ `1002` |
+| 2 | 按分片键读 `ai_task` 行（载荷 + **当次阈值快照**） | 行不在 ⇒ `3006`；残缺 ⇒ `1002` |
 | 3 | `source.fetch(image_key=…)` 取原图 | 取不到 ⇒ `4003` |
-| 4 | `desensitize` 经 `run_cpu_bound(..., executor=cpu_pool)` | `4003`（R2）；**失败时不调通道** |
+| 4 | `desensitize` 经 `run_cpu_bound` + 注入池 | 失败**或超时** ⇒ `4003`（R2）；失败不调通道 |
 | 5 | `provider.recognize(..., timeout_s=settings.ai_call_timeout_s)` | 通道异常**不 catch**，冒泡 |
 | 6 | 通道字段 → 契约形状（无置信度的剔除） | 有字段但全无置信度 ⇒ `4003`（R3） |
 | 7 | `evaluate_match(..., today=clock().date())` | 纯函数（`today` 必填，MUST NOT 读时钟） |
-| 8 | `needs_manual_review` = 最弱字段判级为 `None`/`LOW`，或 `category_match is False` | —— |
+| 8 | 最弱字段按**当次快照**判级；或 `category_match` 为假 | 快照缺失 ⇒ 转人工 + WARNING |
 | 9 | `OcrRepo.insert(...)` 落一行 `ocr_result_YYYYMM` | —— |
+
+**任务级超时**（`timeout_s()`，执行器用它包住整条 `handle`）取 `Settings.ocr_task_timeout_s`
+（裁定 **R26**）：它 MUST 容得下「通道最坏预算 + 脱敏上界」，否则任务级超时会先于通道超时
+触发、把 `4003` 掩盖成 `5002`。该约束的判据从 `provider/guard.py` **现算**预算
+（`tests/api/test_ocr_pipeline.py`），本模块 MUST NOT 抄一份预算数字。
 
 ## 三条裁定的落点（都在本文件里可查）
 
@@ -40,17 +45,30 @@
 
 - 本模块的"脱敏"用的是 `service/desensitize.py` 的 **M1 进程内替身**（源 / 落点 /
   按声明遮盖的检测器），真实 OSS 与真实人脸检测在 M1 未接入（该模块 docstring 已登记）；
-- **分级阈值取自当前 `Settings`**（`confidence_high` / `confidence_medium`），
-  不是受理时冻进 `ai_task.model_meta.thresholds` 的**当次快照**。理由是 M1 的分级
-  只影响 `needs_manual_review` 这一个布尔：`HIGH`/`MEDIUM` 之间怎么切都不改变它，
-  故快照与当前配置的差异在 M1 **不可观测**。Task 7「分级随输出返回」要落库**档位**时，
-  必须改用 `thresholds_snapshot_of(row.model_meta)` 读回当次快照（`spec.md:128`），
-  否则历史任务的分级会随运营改配置漂移——该偏离已在任务报告里登记。
+- **脱敏超时只取消"等待"，停不下已经在跑的那个线程**：`asyncio.wait_for` 超时后
+  `run_cpu_bound` 那一侧被取消，但 `desensitize` 是**同步**函数、由线程池里的线程承载，
+  Python 无法安全强杀线程 ⇒ 那个线程会**跑到结束**（它的产出一律被丢弃：本模块已经
+  以 `4003` 失败了）。这不等于"计算被停止了"，也**不**产生无界堆积——CPU 池是有界的
+  （`cpu_pool(max_workers=concurrency_limit)`），最坏情况是池里若干线程被卡住的脱敏占着，
+  表现为并发额度下降而不是无界增长。同理，通道侧与任务级的超时都有这条边界
+  （`core/task_runner.py` 的类 docstring §二之二已逐字登记）；
+- **分级阈值取的是当次快照，不是当前配置**（裁定 **R25**，本轮修正）：
+  `_load_payload` 用 `thresholds_snapshot_of(row.model_meta)` 读回受理时冻进
+  `ai_task.model_meta.thresholds` 的那两个值（`spec.md:128`：血缘须含「当次置信度阈值快照」，
+  目的是"同一任务在任何时候复算都得到同一结论"）。快照缺失/残缺时**显式转人工 + WARNING**，
+  MUST NOT 静默回落当前配置（那会让留痕不可证伪）。
+  **M1 的可观测性边界（如实登记）**：M1 拿不到申报类目 ⇒ `category_match` 恒 `False`
+  ⇒ `needs_manual_review` 恒为真，故"换一套阈值会不会改变落库结论"在 M1 的端到端链路上
+  **观察不到**。判据因此分两处落地：阈值→结论的因果在函数级（同一输入 + 两套快照 ⇒ 不同结论，
+  带内存变异的判别力自证），"读的是行里的快照而不是当前 `Settings`"由
+  `_load_payload` 的读回判据钉住（受理用阈值 A、处理器持阈值 B，断言交出的仍是 A）。
 """
 
 from __future__ import annotations
 
+import asyncio
 import functools
+import logging
 from collections.abc import Mapping, Sequence
 from concurrent.futures import Executor
 from datetime import datetime
@@ -79,14 +97,29 @@ from aicore.service.desensitize import (
     desensitize,
 )
 from aicore.service.ocr_match import MatchOutcome, evaluate_match
-from aicore.service.task.confidence import ConfidenceLevel, classify_confidence
+from aicore.service.task.confidence import (
+    THRESHOLD_HIGH_KEY,
+    THRESHOLD_MEDIUM_KEY,
+    ConfidenceLevel,
+    classify_confidence,
+    thresholds_snapshot_of,
+)
 
 __all__ = ["RETRY_SUGGESTION", "OcrTaskHandler"]
+
+#: 业务日志器（与 `core/config.py` / `main.py` 同一写法：stdlib，被 root 上的 JSON 处理器收编）。
+#: 本模块只记两类**必须可见**的事实：① 阈值快照缺失（R25：MUST NOT 静默回落当前配置）；
+#: ② 脱敏等待超界（R2/R14：同码 `4003` 的成因要在日志层面可分辨）。两者都不含图像内容、
+#: 不含 `image_key`（合规红线：对象键同样不进日志正文）。
+_logger = logging.getLogger(__name__)
 
 #: 载荷里的两个键（`api/ocr.py::_submit_in_session` 逐字写进去的那几键之一，
 #: 键名与 `openapi.yaml` 的 `OcrRequest` 一致）。
 _IMAGE_KEY_FIELD: Final = "imageKey"
 _DOC_TYPE_FIELD: Final = "docType"
+
+#: 脱敏等待超界的 `reason`（结构化字段；裁定 R14：同码 `4003` 的成因必须在日志层面可分辨）。
+_DESENSITIZE_TIMEOUT_REASON: Final = "desensitize-timeout"
 
 #: R22 的固定文案：抽取到**空**字段集时追加的建议（`spec.md`「图像不可辨识 ⇒ 转人工
 #: 并提示重传」）。类目那条提示由 `evaluate_match` 恒追加，本模块 MUST NOT 重复加。
@@ -145,16 +178,21 @@ class OcrTaskHandler:
     def timeout_s(self) -> float:
         """本处理器声明的**任务级**超时（`TaskHandler` Protocol 的**方法**，不是属性）。
 
-        取两个上界里**较大**的那个而不是相加：两段等待是**串行**的，单段各有配置上界，
-        故最坏情况由较长的那一段决定；相加等于把"两段都恰好耗尽"当常态，
-        会让任务级超时比真实护栏之和还宽，最外层那道护栏就形同虚设。
+        取 `Settings.ocr_task_timeout_s`（裁定 **R26**）：它是**独立定档**的任务级超时，
+        不再是从单次调用超时 `ai_call_timeout_s` 借来的值。为什么必须独立定档：
 
-        两个值都来自 `Settings`（MUST NOT 在本层写死数字）。
+        - `handle` 要串行经过「脱敏（本地 CPU，上界 `desensitize_timeout_s`）」与
+          「通道调用（含护栏重试，最坏预算 ≈ `(provider_max_retries + 1) × ai_call_timeout_s`
+          + 指数退避合计）」两段；
+        - 旧口径 `max(ai_call_timeout_s, desensitize_timeout_s) = 5.0s` **小于**通道最坏预算，
+          于是任务级超时**先于**通道超时触发 ⇒ 运维只能看到 `5002`（任务超时），
+          看不到通道自己的 `4003`——而 `tasks.md` 4.11「按 `error_code` 分别计数」的全部
+          意义就是让二者可分辨。
+
+        该值与预算的关系由判据**现算**（`tests/api/test_ocr_pipeline.py` 从
+        `provider/guard.py` 读护栏参数），本方法 MUST NOT 抄一份预算数字。
         """
-        return max(
-            float(self._settings.ai_call_timeout_s),
-            float(self._settings.desensitize_timeout_s),
-        )
+        return float(self._settings.ocr_task_timeout_s)
 
     async def handle(self, task: ClaimedTask) -> None:
         """执行一个 OCR 任务。成功即正常返回；失败一律抛 `AiCoreError`（带业务码）。
@@ -175,7 +213,7 @@ class OcrTaskHandler:
         职责（后者另有机械判据：`tests/structural/test_no_manual_review_writes.py`）。
         """
         shard = ShardKey(account_id=task.account_id, created_at=task.created_at)
-        image_key, doc_type = await run_in_threadpool(
+        image_key, doc_type, thresholds = await run_in_threadpool(
             self._load_payload, task.task_id, shard
         )
 
@@ -253,13 +291,27 @@ class OcrTaskHandler:
             fields_json=fields,
             match=match,
             needs_manual_review=_needs_manual_review(
-                fields, category_match=match.category_match, settings=self._settings
+                fields, category_match=match.category_match, thresholds=thresholds
             ),
             suggestions=list(match.suggestions),
         )
 
-    def _load_payload(self, task_id: str, shard: ShardKey) -> tuple[str, str]:
-        """读回该任务的载荷，取出 `(imageKey, docType)`；缺任一项即显式失败。
+    def _load_payload(
+        self, task_id: str, shard: ShardKey
+    ) -> tuple[str, str, dict[str, float] | None]:
+        """读回该任务的载荷与**当次阈值快照**：`(imageKey, docType, thresholds)`。
+
+        ## 为什么阈值快照也在这里读（裁定 R25）
+
+        `spec.md:128` 要求血缘含「**当次**置信度阈值快照」，其目的逐字是
+        「同一任务在任何时候复算都得到同一结论」。快照在受理时已经被冻进
+        `ai_task.model_meta.thresholds`（`api/ocr.py` 用 `confidence_thresholds` 写入），
+        读法也是现成的（`confidence.thresholds_snapshot_of`）——**缺的正是执行期读回它**。
+        本方法手里就有那一行，故顺手把快照带出去，交给 `_needs_manual_review` 判级；
+        MUST NOT 改读当前 `Settings`（那会让运营改阈值**追溯性地**改变历史结论的含义）。
+
+        取不到（`model_meta` 为空 / 没有 `thresholds` 键）时返回 `None`——**如实交给**
+        调用方按 `er.md:40` 转人工兜底，MUST NOT 在这里回落到当前配置。
 
         ## 两种失败必须分开（处置动作不同）
 
@@ -282,6 +334,7 @@ class OcrTaskHandler:
                     f"用的是同一个分片键，查不到说明这一行不存在（被删 / 落到了别的月表）"
                 )
             payload = row.input_json
+            thresholds = thresholds_snapshot_of(row.model_meta)
 
         if not isinstance(payload, Mapping):
             raise ParamError(
@@ -303,7 +356,7 @@ class OcrTaskHandler:
                 f"（载荷由本服务受理侧写入，缺键是内部缺陷，MUST NOT 静默跳过）",
                 code=PARAM_FORMAT_CODE,
             )
-        return image_key, doc_type
+        return image_key, doc_type, thresholds
 
     async def _desensitize(self, raw: bytes, *, task_id: str) -> str:
         """脱敏前置：**CPU 活经注入的池**，失败/超时一律 `4003`（R2）。
@@ -311,21 +364,55 @@ class OcrTaskHandler:
         `run_cpu_bound` 只收**零参可调用**（`core/task_runner.py:1360` 的签名），
         故参数由 `functools.partial` 绑定——写成位置实参会直接 `TypeError`。
 
-        返回**脱敏后对象的键**，它是交给通道的那一个（原图键 MUST NOT 外发）。
-        本方法**不 catch 任何异常**：`desensitize` 的失败已经是带正确码与 reason 的
-        `ChannelFailureError`（fail-closed，语义见该模块 docstring），
-        在这里再包一层只会把 reason 洗掉、让日志侧失去可分辨性（裁定 R14）。
+        ## 等待上界（本轮修正：F5）
+
+        这一 await 由 `asyncio.wait_for` 按 `Settings.desensitize_timeout_s` 收口；
+        超界即抛 `ChannelFailureError(reason="desensitize-timeout")`（`4003`，裁定 R2 的
+        后半句逐字要求「失败**/超时** ⇒ `4003`」）。此前这里没有任何超时入口，
+        只有任务级的 `timeout_s()`——那意味着脱敏卡死只能得到 `5002`（任务超时），
+        而 `4003` 与 `5002` 的运维处置不同（前者"这次识别没成"，后者"依赖超时/挂了"），
+        必须可分辨。
+
+        **不 catch `desensitize` 自己的失败**：它已经是带正确码与 reason 的
+        `ChannelFailureError`（fail-closed，语义见该模块 docstring），再包一层只会把
+        reason 洗掉、让日志侧失去可分辨性（裁定 R14）。这里只接住**等待超界**。
+
+        ## 诚实边界（MUST NOT 被读成"超时后计算已停止"）
+
+        `asyncio.wait_for` 取消的是**被等待的那个协程**（`run_cpu_bound`），而真正的
+        `desensitize` 跑在线程池的线程上——**Python 无法安全强杀线程**，那个线程会继续
+        跑到结束，只是它的产出被丢弃（本方法已经以 `4003` 失败）。故：
+        超时**不**意味着"CPU 活已经停下"，它意味着"我们不再等它、并且已经拒绝外发"。
+        为什么这不产生无界堆积：CPU 池是有界的（`cpu_pool(max_workers=concurrency_limit)`），
+        最坏情况是并发额度被卡住的脱敏暂时占着。这条边界与通道侧、任务级超时同源
+        （`core/task_runner.py` 的类 docstring §二之二已逐字登记）。
         """
-        outcome = await run_cpu_bound(
-            functools.partial(
-                desensitize,
-                raw,
-                task_id=task_id,
-                detector=self._detector,
-                sink=self._sink,
-            ),
-            executor=self._cpu_pool,
-        )
+        bound_s = float(self._settings.desensitize_timeout_s)
+        try:
+            outcome = await asyncio.wait_for(
+                run_cpu_bound(
+                    functools.partial(
+                        desensitize,
+                        raw,
+                        task_id=task_id,
+                        detector=self._detector,
+                        sink=self._sink,
+                    ),
+                    executor=self._cpu_pool,
+                ),
+                timeout=bound_s,
+            )
+        except TimeoutError as exc:
+            # `reason` 既进结构化字段、也进消息（同 `desensitize._fail` 的取舍）：
+            # 万一某个部署的采集只按文本匹配，成因同样读得出来。图像内容与 `image_key`
+            # 一律不进日志（合规红线）。
+            _logger.error(
+                "图像脱敏前置阶段超时（等待上界 %.3fs），拒绝外发（reason=%s）",
+                bound_s,
+                _DESENSITIZE_TIMEOUT_REASON,
+                extra={"reason": _DESENSITIZE_TIMEOUT_REASON},
+            )
+            raise ChannelFailureError(reason=_DESENSITIZE_TIMEOUT_REASON) from exc
         return outcome.image_key
 
     async def _store(
@@ -391,15 +478,40 @@ def _to_contract_fields(
     ]
 
 
+def _snapshot_thresholds(
+    thresholds: Mapping[str, float] | None,
+) -> tuple[float, float] | None:
+    """从**当次阈值快照**里取 `(high, medium)`；缺失 / 残缺一律返回 `None`。
+
+    **返回 `None` 而不是回落到当前 `Settings`**（裁定 R25，这是本函数存在的全部理由）：
+    快照缺失时若悄悄读当前配置，「根据什么阈值作出的判定」这条留痕就变成**不可证伪**的
+    ——一个没有快照的历史任务会用今天的阈值被解释，而现场看不到任何异常。
+    故把"没有当次快照"如实交给调用方，由它显式转人工 + WARNING。
+
+    这与 `confidence.thresholds_snapshot_of`（缺失返回 `None`、不回落）以及
+    `provider/results.py` 对 `confidence=None` 的口径同构：**"没有这个值"与
+    "这个值是某个默认值"是两件事**，不许互相顶替。
+    """
+    if not isinstance(thresholds, Mapping):
+        return None
+    try:
+        return (
+            float(thresholds[THRESHOLD_HIGH_KEY]),
+            float(thresholds[THRESHOLD_MEDIUM_KEY]),
+        )
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
 def _needs_manual_review(
     fields: list[dict[str, Any]],
     *,
     category_match: bool,
-    settings: Settings,
+    thresholds: Mapping[str, float] | None,
 ) -> bool:
     """是否需要转人工核验兜底（`er.md:481` 的队列）——`ocr_result.needs_manual_review`。
 
-    两条判据（都与 `er.md:40`「置信度不足 → 转人工核验兜底」同向）：
+    三条判据（都与 `er.md:40`「置信度不足 → 转人工核验兜底」同向）：
 
     1. **最弱的那条字段**判级为 `None` / `LOW` ⇒ 转人工。取 `min` 而不是通道级
        置信度：一个证照的结论由**最弱的那条字段**支撑，均值会把一条 0.2 的
@@ -407,20 +519,32 @@ def _needs_manual_review(
     2. **`category_match is False` ⇒ 转人工**（裁定 Q2-A / R23-2）：M1 拿不到申报类目，
        `evaluate_match` 因此恒返回 `False`，也就是**恒转人工**——这正是"诚实降级"的
        可观测后果，MUST NOT 被读成"比对失败"。类目提示由 matcher 恒追加，
-       本模块**不重复加**。
+       本模块**不重复加**；
+    3. **当次阈值快照缺失 / 残缺 ⇒ 转人工**（裁定 R25）：没有快照就无法复算当次分级，
+       按 `er.md:40` 兜底走人工，并记一条 WARNING。MUST NOT 静默回落当前配置
+       （那会让留痕不可证伪，见 `_snapshot_thresholds`）。
+
+    判级用的是**当次快照**（`thresholds`，来自受理时冻进 `ai_task.model_meta.thresholds`
+    的那两个值），不是当前 `Settings`——`spec.md:128` 的目的逐字是"同一任务在任何时候
+    复算都得到同一结论"，读当前配置会让运营改阈值**追溯性地**改变历史结论的含义。
 
     `classify_confidence` 是三分规则的**唯一**实现处（`service/task/confidence.py`）：
     本函数只做"要不要转人工"这一层语义，MUST NOT 另写一套阈值比较。
-
-    已知偏离：阈值取**当前配置**而非当次快照，理由与代价见模块 docstring 的
-    「已知边界」第二条（M1 不可观测；Task 7 落库档位时必须改成读快照）。
     """
     if not category_match:
         return True
+    resolved = _snapshot_thresholds(thresholds)
+    if resolved is None:
+        _logger.warning(
+            "任务的置信度阈值快照缺失（ai_task.model_meta.thresholds）：无法复算当次分级，"
+            "按 er.md:40 转人工兜底。MUST NOT 静默回落当前配置——那会让判定依据不可追溯"
+        )
+        return True
+    high, medium = resolved
     weakest = min(float(field["confidence"]) for field in fields)
     level: ConfidenceLevel | None = classify_confidence(
         weakest,
-        high=float(settings.confidence_high),
-        medium=float(settings.confidence_medium),
+        high=high,
+        medium=medium,
     )
     return level is None or level is ConfidenceLevel.LOW
