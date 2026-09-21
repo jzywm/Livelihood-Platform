@@ -254,15 +254,17 @@
 # §7 修复轮 2（评审 2 条 Important + 3 条 Minor）
 
 - **状态**：完成，全绿；工作树干净。
-- **commit**：`<本轮 commit>`。
+- **commit**：`be56a1b`（代码 + 本报告 §7 初稿）+ `e3a6911`（报告补过程记录）；
+  其后一个 commit 记录本轮**最终形态**（解析器第三版 + 一处我自己的错误推理更正，见 §7.2）。
 - **评审结论**：Spec ✅ / 质量 Approved，Critical 0；**无第四条恒真假绿**（4 条自证都带阳性对照、
   判据本体与真用例是同一函数对象）。
+- **本轮最终计数**：契约用例 20 条（修复轮 1 为 16）；api 段 85；默认段 1455。
 
 ## §7.1 改动文件（`git diff --cached --numstat`）
 
 | 文件 | 改动 |
 |---|---|
-| `services/aicore/tests/api/test_ocr_contract.py` | Important-1：重写 `_app_route` / `_assert_success_code_matches_the_contract`（删掉错误的 `_full_path`）+ 新增 2 条用例（重挂自证、接线自证）；Important-2：新增 2 条常驻变异用例 + `_mutant_module` 助手；Minor-3：模块 docstring 的数目对齐并补第 5 条 |
+| `services/aicore/tests/api/test_ocr_contract.py` | Important-1：重写路由解析（删掉错误的 `_full_path`，新增 `_routes_with_effective_paths` / `_app_route`）+ 自证与接线用例；Important-2：新增 2 条常驻变异用例 + `_mutant_module` 助手；Minor-3：模块 docstring 的数目对齐并补第 5 条 |
 | `services/aicore/src/aicore/api/ocr.py` | **仅 docstring**（Minor-1）：契约来源不再写死行号（`L696-707` / `L774-786` 在 R31 之后已过时），改为按 schema 名字找 |
 | `services/aicore/tests/api/test_ocr_submit.py` | **仅 docstring + 一条断言消息**（Minor-2）：删掉"`openapi.yaml:62` 写的是 `'200'`"这句 R31 之后已为假的话，改为 R31 口径（该文件其余部分仍按原决定不动） |
 
@@ -275,7 +277,7 @@
 
 ## §7.2 Important-1：判据自身的假红 / 假绿（已修 + 判红证据）
 
-**评审实测的两条错路**（我按"真源码 + 真挂法"复现，探针脚本 `%TEMP%\probe_important1.py`，**已删除、不入库**）：
+**评审实测的两条错路**（我按"真源码 + 真挂法"复现，探针脚本在 `%TEMP%`，**已删除、不入库**）：
 
 ```text
 == 额外前缀 /v2 ==
@@ -287,27 +289,39 @@
   内层 router 的 route.path 实测: []
 ```
 
-> **对 §6.3 的更正（重要）**：§6.3 把假红归因成"`route.path` 是未折叠前缀的**相对**形态"。
-> 本轮探针实测证明**这个归因不准**：双层 include 时内层 router 的 `.routes` 里**一个真 `APIRoute`
-> 都没有**（输出末行 `[]`，全是包装对象），旧写法"只往下看一层"根本拿不到路由对象 ⇒ 假红的**成因是
-> 遍历层数不足**，不是路径字符串拼接。§7.4 给出与旧章节的一致性说明；判据现按"递归下钻 + 有效路径"
-> 两条一起修，两种成因都已覆盖。
+> **两处更正（都是我自己写错、被"前置条件断言"抓出来的）**
+>
+> 1. **§6.3 对假红成因的归因不准**。§6.3 说是"`route.path` 是未折叠前缀的**相对**形态"（拼不齐）；
+>    探针实测真正的成因是**遍历层数不足**：双层 include 时内层 router 的 `.routes` 里
+>    **一个真 `APIRoute` 都没有**（输出末行 `[]`，全是包装对象），旧写法"只往下看一层"根本拿不到
+>    路由对象。两种说法都会导致"找不到路由"，但修法不同——按实测的成因修才修得对。
+> 2. **我一度用 `app.include_router(ocr.router, prefix="/v2")` 去造"假绿"，那是错的**。
+>    实测该 app 的有效路径**同时**含 `/aicore/ocr` 与 `/v2/aicore/ocr`——额外挂载只会**新增**一条
+>    路径，契约键**仍被服务**，判据**本来就该绿**。真正该红的形态是"**契约键不再被服务**"
+>    （把 router 独占挂到 `/v2`：`/aicore/ocr` 不在有效路径里）。该错误写法已删，最终用例改用
+>    `moved_app`（见下）。**这是本组"前置条件断言"第二次替我抓到错误推理**（第一次是修复轮 1 的
+>    `required` 相等）。
+>
+> 另外，第三版解析器**不用** `app.url_path_for(name)`：它靠路由**名**反解路径，而同一条 router
+> 挂两次时两层 `name` 相同、`url_path_for` 只回第一条（实测挂到 `/v2` 后仍返回 `/aicore/ocr`）
+> ⇒ 会让"挂两次"静默判错。最终用**各层挂载前缀累加**（`include_context.prefix`，实测在包装对象上
+> 可取到），每层前缀各自独立、无歧义。
 
-**修法**（两条独立筛选，缺一不可）：
+**最终修法**（两条独立筛选，缺一不可）：
 
-1. **有效路径必须问 app 自己**：`app.openapi()["paths"]`（FastAPI 按实际挂载渲染）——
-   契约键不在里面即红（挡住"额外前缀"那种假绿）；
-2. **定位路由对象用** `app.url_path_for(route.name)` 反解出的有效路径 + **递归下钻**包装层
-   （`include_router` 的包装对象没有 `path`/`methods`，原 router 在 `original_router` 上）——
-   挡住"只下一层就报找不到"那种假红。
+1. **有效路径**：`app.openapi()["paths"]`（FastAPI 按实际挂载渲染）——契约键不在里面即红
+   （挡住"契约键不再被服务"那种假绿）；
+2. **定位路由对象**：`_routes_with_effective_paths()` 递归下钻包装层、**累加各层挂载前缀**，
+   再按有效路径 + 方法过滤（要求恰好 1 条）——挡住"只下一层就报找不到"那种假红，
+   也挡住"按 `route.path` 相对形态误命中"。
 
 **判红证据（常驻测试，每次门禁都跑）**：
 
-| 用例 | 阳性对照 | 判红（原始断言消息） |
+| 用例 | 阳性对照 | 判红 / 判绿（原始断言消息） |
 |---|---|---|
-| `test_success_code_judge_is_not_fooled_by_a_re_mounted_router` | 真 `create_app()` 上绿 | `pytest.raises(AssertionError, match="有效路径")`：`契约声明的路径 /aicore/ocr 不在装配后 app 的有效路径里：['/aicore/ocr', '/aicore/tasks/{taskId}', '/health', '/v2/aicore/ocr']——路由被挂到了别的前缀下…` |
-| 同上（双层 include 一侧） | 同上 | 判据在**有效路径** `/v2/inner/aicore/ocr` 上**绿**（旧写法在这里假红；实测内层 `APIRoute` 数 = 0 已写进前置条件断言，成因变了就红） |
-| `test_success_code_judge_finds_that_one_real_route` | — | 接线自证：解析出的路由端点**就是** `submit_ocr`；`url_path_for` 反解 == 契约键；`/health`（无 POST）MUST 抛 |
+| `test_success_code_judge_is_not_fooled_by_a_re_mounted_router` | 真 `create_app()` 上绿 | `pytest.raises(AssertionError, match="有效路径")`：`契约声明的路径 /aicore/ocr 不在装配后 app 的有效路径里：['/aicore/tasks/{taskId}', '/v2/aicore/ocr']——路由被挂到了别的前缀下…` |
+| 同上（双层 include 一侧） | 同上 | 判据在**有效路径** `/v2/inner/aicore/ocr` 上**绿**（旧写法在这里假红；前置条件断言正面钉住"内层 `.routes` 里真 `APIRoute` 数 = 0"，成因变了即红） |
+| `test_success_code_judge_finds_that_one_real_route` | — | 接线自证：`submit_ocr` 的有效路径**恰好** `['/aicore/ocr']`；解析出的路由端点**就是** `submit_ocr`；`/health`（无 POST）MUST 抛 |
 
 ## §7.3 Important-2：探针固化成常驻测试（+ 与旧描述的一致性）
 
@@ -342,27 +356,34 @@
 
 ## §7.5 命令与原始输出（门禁各一次、不并发，每条带 `timeoutMs`）
 
-| # | 命令 | 汇总行 |
+| # | 命令 | 汇总行（**本轮最终形态**） |
 |---|---|---|
-| 定向 | `& $py -m pytest tests/api/test_ocr_contract.py -o addopts="" -m "not integration" -q` | `19 passed in 4.65s`（修复轮 1 为 16 ⇒ +3） |
-| api 段 | `& $py -m pytest tests/api -o addopts="" -m "not integration" -q` | `84 passed, 1 warning in 9.78s`（81 ⇒ +3） |
-| 门禁 1 | `& $py -m pytest -o addopts="" -m "not integration" -q` | `1454 passed, 13 skipped, 64 deselected, 1 warning in 64.04s`（1451 ⇒ +3） |
-| 门禁 2 | `& $py -m pytest -o addopts="" -m integration -q` | `64 passed, 1467 deselected in 28.64s` |
-| 门禁 3 | `& $py -m ruff check .` | `All checks passed!`（exit 0）；`ruff format --check` → `1 file already formatted` |
+| 定向 | `& $py -m pytest tests/api/test_ocr_contract.py -o addopts="" -m "not integration" -q` | `20 passed in 5.07s`（修复轮 1 为 16 ⇒ +4） |
+| api 段 | `& $py -m pytest tests/api -o addopts="" -m "not integration" -q` | `85 passed, 1 warning in 9.95s`（81 ⇒ +4） |
+| 门禁 1 | `& $py -m pytest -o addopts="" -m "not integration" -q` | `1455 passed, 13 skipped, 64 deselected, 1 warning in 64.46s`（1451 ⇒ +4） |
+| 门禁 2 | `& $py -m pytest -o addopts="" -m integration -q` | `64 passed, 1468 deselected in 29.48s` |
+| 门禁 3 | `& $py -m ruff check .` | `All checks passed!`（exit 0） |
 | 门禁 4 | `& $py -m mypy --strict src` | `Success: no issues found in 62 source files` |
 | 门禁 5 | `& .\.venv\Scripts\lint-imports.exe` | `Contracts: 4 kept, 0 broken.` |
 
-**修好前的真实红（本轮）**：
+**修好前的真实红（本轮，共 5 次）**：
 
 1. 换掉 `matches()` 初版后新判据红在 `_IncludedRouter` 上：
    `AssertionError: POST /aicore/ocr 命中的是 _IncludedRouter 而不是路由对象：读不到 status_code`
    ——根因：`_IncludedRouter.matches()` 对整棵子树就返回 `Match.FULL`，且它的命中 scope 是**空 dict**
-   （拿不到真路由）。故改成"递归收集真 `APIRoute` + 按 `url_path_for` 反解的有效路径匹配"。
+   （拿不到真路由）。
 2. 变异锚点 `"    scene: str | None = None\n"` 在 CRLF 文件里**命中 0 次**（我用 `\n` 拼锚点，
    而 `api/ocr.py` 是 CRLF）⇒ 常驻变异第一次跑就红在"锚点漂了"。已改成**不含换行**的锚点，
    并在 `_mutant_module` 里保留"命中数必须为 1"的硬断言。
 3. 我一度在自证里断言"内层 router 的相对 `path` 是 `/aicore/ocr`"——探针实测为**空**
    （内层 `.routes` 里没有真 `APIRoute`），该前置条件已按实测改正（见 §7.2 的更正）。
+4. 第三版解析器我先后试了 `matches()` 与 `url_path_for()` 两条路：前者红在
+   "命中的是 `_IncludedRouter` 不是路由对象"（见第 1 条）；后者红在自证的**前置条件**上
+   ——`include_router(ocr.router, prefix="/v2")` 之后 `url_path_for("submit_ocr")` **仍返回
+   `/aicore/ocr`**（路由名相同 ⇒ 只回第一条）⇒ 证明它无法区分"同一 router 挂两次"，故弃用。
+5. 我一度把"额外挂一层前缀"当成**假绿**场景写进自证，实测该 app 的有效路径**同时**含两条路径
+   ⇒ 契约键**仍被服务**、判据本应绿：**我的前提是错的**（被 `moved_paths` 前置条件断言抓到）。
+   已改成"契约键不再被服务"的 `moved_app` 形态（见 §7.2 更正第 2 条）。
 
 ## §7.6 偏离与未做
 
@@ -372,12 +393,15 @@
 3. 未做：`maxLength` 比对、`vision/reviews` 同型、把成功码判据推广到"每个已实现 path"——均按"缓期"处理。
 4. 纪律同前：`--amend` / push / 切分支 / `git add -A` / 子代理 / 新依赖**全未使用**；探针脚本用完即删
    （`%TEMP%` 下，未入库）；`docs/superpowers/**` 只改本报告。
+5. `review-task-5.md` 是评审者在工作区留下的**未跟踪文件**，**未 stage、未提交、未改动**。
 
 ## §7.7 新增担忧
 
-1. **判据依赖 `app.url_path_for(name)`，也就依赖路由 `name` 唯一**：FastAPI 由端点名自动生成 `name`，
-   目前 `/aicore/ocr` 的 `name` 是 `submit_ocr`（唯一）。若将来有人手写 `name=` 造成重名，
-   `url_path_for` 会抛或返回歧义结果——此时 `_app_route` 的"恰好 1 条"断言会先红，红因可读。
+1. **有效路径靠"各层挂载前缀累加"，而前缀取自框架的 `include_context.prefix`**：这是 FastAPI 的
+   私有实现细节（评审原本也是因为 `route.include_context` 取不到而判 Important-1）。本判据在
+   `_routes_with_effective_paths` 的 docstring 里写明了这条依赖，且**两条自证**会随框架行为变化
+   立刻红（前缀取不到 ⇒ 有效路径变相对形态 ⇒ 前缀断言与"恰好 1 条"断言都会失败）——
+   但升级 FastAPI 时这是首个要复跑的用例。
 2. **常驻变异是"内存编译真源码"**：它锚在**字符串**上（`"docType": doc_type, "scene": scene}`、
    `    scene: str | None = None`）。源码换行风格或这行被重构，锚点会命中 0 次并**立刻红**（不会静默失效），
    但需要维护者按新形态改锚点——这是刻意的取舍（宁可红，不要假绿）。

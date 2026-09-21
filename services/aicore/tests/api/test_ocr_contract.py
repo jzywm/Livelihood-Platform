@@ -433,15 +433,31 @@ def _effective_paths(app: FastAPI) -> set[str]:
     return set(app.openapi()["paths"])
 
 
-def _all_routes(container: Any) -> list[Any]:
-    """递归收集所有真 `APIRoute`（`include_router` 的包装层下钻进去）。"""
-    found: list[Any] = []
-    for candidate in getattr(container, "routes", ()):
-        wrapper = getattr(candidate, "original_router", None)
-        if wrapper is not None:
-            found.extend(_all_routes(wrapper))
-        elif isinstance(candidate, APIRoute):
-            found.append(candidate)
+def _routes_with_effective_paths(app: FastAPI) -> list[tuple[str, Any]]:
+    """递归把 app 的路由树摊平成 `(有效路径, APIRoute)` 列表。
+
+    **有效路径由各层"挂载前缀"累加而成**：`include_router` 会给每次挂载造一个包装对象
+    （原 router 在它的 `original_router` 上，**这次挂载的前缀**在它自己的
+    `include_context.prefix` 上），而内层 router 的 `route.path` 是**未折叠前缀**的相对形态
+    ⇒ 必须把沿途前缀带上。
+
+    **为什么不用 `app.url_path_for(route.name)`**：它靠**路由名**反解路径，而同一条 router 被
+    挂两次时两层的 `name` 相同、`url_path_for` 只回第一条的路径（实测：
+    `app.include_router(ocr.router, prefix="/v2")` 之后它仍返回 `/aicore/ocr`）——用它会让"挂两次"
+    这种情形静默判错。累加前缀没有这个歧义（每层前缀各自独立）。
+    """
+    found: list[tuple[str, Any]] = []
+
+    def walk(container: Any, prefix: str) -> None:
+        for candidate in getattr(container, "routes", ()):
+            wrapper = getattr(candidate, "original_router", None)
+            if wrapper is not None:
+                context = getattr(candidate, "include_context", None)
+                walk(wrapper, prefix + str(getattr(context, "prefix", "") or ""))
+            elif isinstance(candidate, APIRoute):
+                found.append((prefix + str(candidate.path), candidate))
+
+    walk(app, "")
     return found
 
 
@@ -451,18 +467,16 @@ def _app_route(app: FastAPI, path: str, method: str) -> Any:
     为什么在 app 上找而不是直接读 `api/ocr.py::router.routes`：本判据要守的回归是
     「**部署形态**里这条路由声明的成功码与契约不一致」——直接读模块级 router 会绕开
     "这条路由到底有没有被 `app.include_router` 挂进 app"（本仓库 L2 同型缺陷的形态）。
-
-    **有效路径必须问 app 自己**：`route.path` 是**未折叠前缀**的相对形态（内层 router 上是
-    `/aicore/ocr`，而它可能被挂在 `/v2/inner` 下），手拼前缀要看框架私有属性、两层 include
-    就算错。`app.url_path_for(route.name)` 由 Starlette 按**实际挂载**反解，双层 include 也准
-    （修复轮 2 的 Important-1：修复轮 1 的手拼写法会假红/假绿各一条，见下面那条自证）。
     """
+    routes = _routes_with_effective_paths(app)
     matches = [
-        r for r in _all_routes(app) if method in r.methods and app.url_path_for(r.name) == path
+        route
+        for candidate_path, route in routes
+        if candidate_path == path and method in route.methods
     ]
     assert len(matches) == 1, (
         f"按有效路径 {method} {path} 在 app 上找到 {len(matches)} 条路由（要求恰好 1 条）；"
-        f"实际暴露的有效路径：{sorted(_effective_paths(app))}"
+        f"实际暴露的有效路径：{sorted({candidate for candidate, _ in routes})}"
     )
     return matches[0]
 
@@ -510,53 +524,97 @@ def test_declared_success_response_matches_the_route(app: FastAPI) -> None:
     )
 
 
+def test_success_code_judge_keeps_working_when_the_same_router_is_mounted_twice(
+    app: FastAPI,
+) -> None:
+    """**判别力自证（评审原话的形态）**：把**同一个真 router** 额外挂一层前缀 ⇒ 那一条仍绿。
+
+    与上一条互补：上一条钉"挂到别的前缀后，契约键**不再**是有效路径 ⇒ 必须红"；
+    本条钉"额外挂一层之后，被额外挂的那一条**照样**能被判据找到并判绿"——
+    即判据不会被"同一个端点出现在两条路径下"搞成恒红或恒绿。
+
+    `app` 夹具 + `app.include_router(ocr_module.router, prefix="/v2")`：同一个 `create_app()`
+    实例上，`ocr.router` 被挂了**两次**（`/aicore/ocr` 与 `/v2/aicore/ocr`）。修复轮 1 的写法
+    （比相对 `path`）在这里会**碰巧**只挑中第一条；本判据按有效路径过滤，两条路径各自唯一。
+    """
+    app.include_router(ocr_module.router, prefix="/v2")
+    double_path = f"/v2{OCR_PATH}"
+    # 前置条件：**同一个端点**确实同时挂在两条有效路径下（否则本自证验不到"挂两次"）。
+    # 按**限定名**比而不是 `is`：`include_router` 会为每次挂载包一层请求处理器，
+    # 两次挂载的 `endpoint` 不是同一个对象（实测），只有限定名才认得出"是同一个端点"。
+    mounted = {
+        effective
+        for effective, candidate in _routes_with_effective_paths(app)
+        if f"{candidate.endpoint.__module__}.{candidate.endpoint.__qualname__}"
+        == f"{submit_ocr.__module__}.{submit_ocr.__qualname__}"
+    }
+    assert mounted == {OCR_PATH, double_path}, (
+        f"前置条件不成立：submit_ocr 的有效路径是 {sorted(mounted)}，"
+        f"不是恰好 {{{OCR_PATH!r}, {double_path!r}}}"
+    )
+
+    declared = _success_code_from_contract(OCR_PATH, OCR_METHOD)
+    _assert_success_code_matches_the_contract(app, declared)
+    _assert_success_code_matches_the_contract(app, declared, path=double_path)
+
+
 def test_success_code_judge_finds_that_one_real_route(app: FastAPI) -> None:
     """接线自证：路由解析器真的按**有效路径**挑出了那一条，且挑的是**那个端点**。
 
     - 解析器返回的路由对象，端点必须**就是** `api/ocr.py::submit_ocr`
       （不是"碰巧挂着 202 的别条路由"）；
-    - `app.url_path_for` 反解出的路径 == 契约键（有效路径这一层不是手拼的）；
+    - 解析出的有效路径逐字等于契约键（这一层不是手拼的）；
     - 方法维度的阴性对照：拿一个**没挂 POST** 的真实路径去问，MUST 抛
       （证明解析器不是"给什么都返回第一条"）。
     """
-    found = _app_route(app, OCR_PATH, OCR_METHOD)
-    assert found.endpoint is submit_ocr, (
-        f"按 {OCR_PATH} 找到的路由端点不是 submit_ocr，而是 {found.endpoint!r}"
+    routes = _routes_with_effective_paths(app)
+    paths_of_ocr = [path for path, route in routes if route.endpoint is submit_ocr]
+    assert paths_of_ocr == [OCR_PATH], (
+        f"submit_ocr 在 app 上的有效路径应为 [{OCR_PATH!r}]，实际 {paths_of_ocr}"
     )
-    assert app.url_path_for(found.name) == OCR_PATH
+    found = _app_route(app, OCR_PATH, OCR_METHOD)
+    assert found.endpoint is submit_ocr
     with pytest.raises(AssertionError, match="恰好 1 条"):
         _app_route(app, "/health", OCR_METHOD)
 
 
 def test_success_code_judge_is_not_fooled_by_a_re_mounted_router() -> None:
-    """**判别力自证**：把**同一个真 router** 换个挂法，判据必须报出差异（两条错路各一条）。
+    """**判别力自证**：路由被挂到别的前缀下（**契约键不再被服务**）⇒ 判据必须红。
 
-    修复轮 2 评审点出：修复轮 1 的写法有两条错路，本用例把两条都钉住：
+    修复轮 2 评审点出：修复轮 1 的写法只认 `route.path`（未折叠前缀的相对形态），因此
+    "契约键还是不是有效路径"这一层它**根本没验**。本用例把这一点钉住，并**更正一处我自己的
+    错误推理**：
 
-    - **阳性对照**：真 `create_app()` 上判据绿（证明它不是"恒红"）；
-    - **① 额外前缀**（`extra_app`）**假绿**：`include_router(ocr.router, prefix="/v2")` 之后
-      有效路径里**同时**有 `/aicore/ocr` 与 `/v2/aicore/ocr`，修复轮 1 的写法只认相对 `path`
-      ⇒ 它照样返回那条路由的 202，"按契约键接受它"完全没验到前缀。本判据先问
-      `app.openapi()["paths"]`，契约键必须真的在有效路径里 ⇒ 必须红；
-    - **② 双层 include**（真外层 `APIRouter(prefix="/v2")` + 真内层 `APIRouter(prefix="/inner")`）
-      **假红**：这种挂法下 `app.routes` 里那一层是 `include_router` 的**包装对象**
-      （它**没有** `path`/`methods`，原 router 在 `original_router` 上），修复轮 1 的写法
-      只往下看了一层、拿不到真 `APIRoute` ⇒ 报"找不到路由"（探针实测：内层 router 的
-      `.routes` 里 `APIRoute` 数量为 0）。本判据递归下钻包装层 + 按**有效路径**
-      `/v2/inner/aicore/ocr` 定位 ⇒ 必须绿。
+    - **阳性对照**：真 `create_app()` 上判据绿（先证明它不是"恒红"）；
+    - **① 独占挂载**（`moved_app`）：把 `ocr.router` 挂进一个**空的** `FastAPI()`，前缀 `/v2`
+      —— 此时有效路径只有 `/aicore/tasks/{taskId}`（tasks router）与 `/v2/aicore/ocr`，**契约键
+      `/aicore/ocr` 不再被服务**。修复轮 1 的写法会拿相对 `path` 命中并返回 202（"按契约键接受
+      一个没被服务的路径"），本判据先问 `app.openapi()["paths"]` ⇒ 必须红；
+    - **② 双层 include**（真外层 `APIRouter(prefix="/v2")` + 真内层 `APIRouter(prefix="/inner")`）：
+      这类盘根错节的挂法下，本判据要在**有效路径** `/v2/inner/aicore/ocr` 上**绿**；
+      修复轮 1 的写法在这里会假红——探针实测其成因是**内层 router 的 `.routes` 里一个真
+      `APIRoute` 都没有**（全是包装对象），"只往下看一层"就拿不到路由对象。
+      （§7.2 记了这次更正：我原先写的"相对 path 拼不齐"不是真正成因。）
+
+    > **另一处更正**：我一度用"`app.include_router(ocr.router, prefix="/v2")` 造假绿"，那是**错的**
+    > —— 额外挂载只会**新增**一条路径，契约键仍被服务（实测该 app 的有效路径同时含
+    > `/aicore/ocr` 与 `/v2/aicore/ocr`），判据**应当**判绿；真正需要红的是"契约键不再被服务"
+    > 那种形态（即下面的 `moved_app`）。该错误写法已删除，未留在本文件里。
     """
     _assert_success_code_matches_the_contract(
         create_app(), _success_code_from_contract(OCR_PATH, OCR_METHOD)
     )
 
-    extra_app = create_app()
-    extra_app.include_router(ocr_module.router, prefix="/v2")
-    assert {OCR_PATH, f"/v2{OCR_PATH}"} <= _effective_paths(extra_app), (
-        f"前置条件不成立：额外前缀没有生效（有效路径 {sorted(_effective_paths(extra_app))}）"
+    moved_app = FastAPI()
+    moved_app.include_router(ocr_module.router, prefix="/v2")
+    moved_paths = _effective_paths(moved_app)
+    assert f"/v2{OCR_PATH}" in moved_paths and OCR_PATH not in moved_paths, (
+        f"前置条件不成立：契约键 {OCR_PATH} 仍被服务（有效路径 {sorted(moved_paths)}），"
+        f"验不到「契约键不再被服务」这一形态"
     )
     with pytest.raises(AssertionError, match="有效路径"):
         _assert_success_code_matches_the_contract(
-            extra_app, _success_code_from_contract(OCR_PATH, OCR_METHOD)
+            moved_app, _success_code_from_contract(OCR_PATH, OCR_METHOD)
         )
 
     outer_router = APIRouter(prefix="/v2")
