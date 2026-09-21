@@ -1242,3 +1242,57 @@ I-1 阳性对照未喂判据本体。
 收集数口径（实测 35→**36**）、`isinstance(str)` 恒真、"18 条语句"、merge 用例名过宽、`count("task_id")>=2` 太弱。
 
 **Task 8 收口**：`tasks.md` 5.7 **已勾选**并附「交付 / 一审 / 勘误 / 缺口 / 残余风险」五段登记。
+
+---
+
+## Task 9（tasks.md 5.8 AC-M1.11 + 第 5 组收口）交付与独立评审 —— `Approved with Minor`
+
+- **交付**：`5d13c1b`（9 files +1416/−29）+ `89ad47d`（+186：Task 3 F13「取图失败 ⇒ Provider 零外发」判据 + 自证）
+  + `46d36df`（报告 + **12 份 `evidence/`** + `task-8-report.md` 就地更正）。交付级 `a16b0ab..89ad47d`
+  = `9 files, +1602/−29`，全在 `services/aicore/**`（**无 `docs/superpowers/**`**）；`src/` 仅两处 docstring
+  ⇒ **功能零改动**。
+- **门禁**：默认段 `1515 passed / 13 skipped / 68 deselected`（**控制者自跑复现**，基线 1510 ⇒ +5；
+  deselected 64→68 = 新增 4 条集成）；集成段 `68 passed`（64→68）；`ruff` 全过；`mypy --strict src` 62 文件；
+  `lint-imports` 4 kept / 0 broken；覆盖率 **96.74% ≥ 80**。
+- **独立评审结论：`Approved with Minor`（0 Critical / 2 Important / 6 Minor / 4 Nit）** ——
+  两条 Important **均只在报告文字**，不触及代码与判据。
+
+**AC-M1.11 判定：真链条、第四段诚实**（评审独立复核）
+四段同一次任务、`task_id` 全等、物理表同月 `*_202609`；段②走**生产读路径** `OcrRepo.get_by_id(shard=…)`；
+血缘键**现读 `er.md` §6.1**（正则在全 `er.md` 恰好命中 1 次 @L331 ⇒ 5 个 camelCase 键；解析失败显式抛错）；
+段④是**唯一**测试侧写入（不可避免，三处已登记）；`ocr_correction` 在 `openapi.yaml` 命中 **0** 次
+⇒ 第四段"测试数据驱动 / 只证可串联 / MUST NOT 读成已闭环"**无过度声称**。
+评审自造四个变异证明判据可判红：剔 `provider` 键 ⇒ 真库 `1 failed`；生产源码多写 `model_version` ⇒ `1 failed`；
+段④换 `task_id` ⇒ **外键 `IntegrityError 1452`**（同分片由**物理外键**强制，比报告所述更强）；
+生产 `handle` 重复外发（= `tasks.md:51` 点名的回归）⇒ `1 failed` @ `:646` `assert 2 == 1`。
+
+**覆盖率无水分**：`pyproject.toml` 不在评审 diff；`omit`/`fail_under` 仅见于**骨架提交** `37aa77b`，
+`exclude_lines` **从未存在**；被 omit 的 4 个文件（1294 行）另有 **1075 行** `test_provider_real.py` 覆盖；
+`verdict.py 0 0 100%` 是 docstring-only 占位（第 8 组），0/0 既不注水也不稀释。
+
+**🔴 R42 · 仓库级红线：未过滤混跑 32 failed（预先存在，非本组引入）**
+`pytest`（**不加 `-m`**）= `32 failed, 1551 passed, 13 skipped`。失败集中 `test_task_runner.py`(9) /
+`test_logging.py`(8) / `test_config_startup.py`(6) 等（"日志器被禁用 ⇒ `caplog` 断言全空"的形状）。
+**根因**：`services/aicore/deploy/sql/migration/env.py:60` 的 `fileConfig(config.config_file_name)` 默认
+`disable_existing_loggers=True` 把 `aicore.*` 全部 `disabled`，而 `configure_logging` **不清该标志**
+⇒ 迁移测试跑过之后，同一次 pytest 会话里后续所有日志捕获为空。
+**"预先存在"的两道独立证据**：① **控制者**：`git log 56ca576..HEAD -- deploy/sql/migration/env.py core/logging.py`
+**为空**（本组从未触碰；`env.py` 最后改动是组前提交 `d597768`）；② **评审者决定性 A/B**：仓库外用
+`git archive a16b0ab` 解出基线树跑同一条命令 ⇒ **同样 `32 failed / 1542 passed`、同一批 FAILED 清单**
+（`1542 + 9 = 1551`）。
+**性质**：`env.py` 只在 **Alembic 迁移进程**里跑 ⇒ **生产无此问题**；这是**测试隔离 / 顺序依赖**缺陷，
+**不阻断**本次交付。**一行修法（未实施——`env.py` 不在第 5 组任何工单的 Files 内）**：
+`fileConfig(..., disable_existing_loggers=False)`；评审另建议 `configure_logging` 显式清 `disabled` 标志
+并配一条常驻判据。⇒ **待用户裁定**。
+
+**R43 · 证据文件必须是可 diff 的文本（编码缺陷，评审 Minor）**
+`evidence/task9-*.txt` 共 12 份，**11 份是 UTF-16LE**（git 视其为 `Bin`）⇒ "原始文本"**不可 diff、不可读**，
+作为取证材料的价值大打折扣。⇒ 规则：**归档证据 MUST 以 UTF-8（无 BOM）写入**，且 `git diff` 必须能逐行显示它。
+
+**R44 · 缓期登记的收口必须区分「已交付 / 部分交付」（评审 I-2 教训）**
+报告曾称"分级端到端**已由 Task 7 交付**"——**过度声称**：① `needsManualReview` 与逐字段 `confidence`
+**已交付**并经端到端判据守住；② **分级档位本身**在 `openapi.yaml` 的 `OcrResult`（`:765-779`）与
+`MatchResult`（`:743-764`）里**没有任何字段**（`confidence_level` 属 **M2** 的 `vision_review`，`er.md:63`）
+⇒ 只能记**部分满足**。`tasks.md` 的 `51` / `53` 两处过期登记已按此收口（**原句保留不删**）。
+
+**Task 9 收口**：`tasks.md` **5.8 已勾选** ⇒ **第 5 组 `5.1` ~ `5.8` 全部 `- [x]`**。

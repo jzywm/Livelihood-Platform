@@ -52,6 +52,21 @@
 - [x] 4.10 实现置信度分级（高 ≥0.9 / 中 0.7~0.9 / 低 <0.7，阈值可配并留痕）；验证：三类边界值（0.899 / 0.9 / 0.7）分级用例通过，阈值变更记录可查
   - **缓期登记**：「分级结果 MUST 随 AI 输出一并返回」（`specs/ai-core-service/spec.md:58`）的**端到端**（真通道 → 真落库 → 轮询返回分级）缓期至**第 5 组 K-01**（`5.6` 结果回执落地后）。仓库内已有**会自己过期**的 in-repo 判据把它挂住：`tests/api/test_confidence_grading.py::test_m1_has_no_ocr_handler_so_grading_is_not_end_to_end_yet`——今天断言 `main.py` 仍是 `handlers={}`；第 5 组注入真处理器后该用例**自动变红**，提示补两条端到端断言（① `ocr_result.needs_manual_review`、② 分级随输出返回）。
   - **口径说明（本行措辞宽于权威文档，按权威文档执行）**：本行「阈值变更记录可查」按 `spec.md:58`（「阈值 MUST 可按运营数据调整并**留痕**」）与 `er.md:27`（`model_meta` 含**阈值快照**）执行 ⇒ 实现为**每任务当次阈值快照**（`ai_task.model_meta.thresholds`）；**MUST NOT** 为此新增「配置变更日志」机制——它不是任何权威文档要求的交付物。
+  - **第 5 组收口（2026-09-21，控制者据独立评审 `review-task-9.md` 的结论落笔；上面两条原句保留不删）**：
+    **① `4.9` 的「真 Provider 调用计数不增加」断言：已补。** 技术判据落在
+    `tests/integration/test_ocr_pipeline_mysql.py:589`，计数断言在 `:626` / `:646` / `:661`，
+    期望值是**规格级常量 `0` / `1`**（不是从实现反推）。独立评审自造变异「生产 `handle` 内部重复外发」
+    ⇒ `1 failed` @ `:646` `assert 2 == 1` ⇒ **该判据能判红**（4.9 缓期的"等价形态弱一步"至此收口）。
+    **② `4.10` 的缓期登记：原"会自己过期"的判据确已过期。** `test_m1_has_no_ocr_handler_so_grading_is_not_end_to_end_yet`
+    由 `cc6eb74`（第 5 组 Task 3）**按设计删除**（全仓 `def` 为 0，只剩注释引用）；替代落点三个都在且都跑绿：
+    `tests/api/test_ocr_pipeline.py` 的两条端到端判据（`test_low_confidence_field_turns_into_manual_review_end_to_end`、
+    `test_output_carries_confidence_and_manual_review_is_always_set`）+ Task 7 的轮询回执判据。
+    **③ 但该缓期项只是「部分交付」，MUST NOT 读成已闭**：「分级结果 MUST 随 AI 输出一并返回」（`spec.md:58`）中
+    ① `needsManualReview` 与**逐字段 `confidence`** 已交付并经端到端判据守住；② **分级档位本身**在
+    `openapi.yaml` 的 `OcrResult`（`:765-779`）与 `MatchResult`（`:743-764`）里**没有任何字段**——
+    `confidence_level` 属 **M2** 的 `vision_review`（`er.md:63`）⇒ 记为**部分满足**，
+    落点仍为 `14.4` 文档口径同步或 M2 契约演进（**先改契约再改代码**）。
+    本缺口在 `tasks.md` 别处**没有**登记，故在此显式记明（据评审 I-2 落笔）。
 - [x] 4.11 实现通道失败降级与异常区分（通道失败 `4003` 转人工复核队列、依赖超时 `5002`，两者不混用且分别计数；降级状态可观测、不阻塞核心业务）；验证：`4003` 与 `5002` 分别断言用例通过，降级期间业务接口仍可正常受理新任务
   - **缓期登记**：「**分别计数**」的指标侧（→ Prometheus counter）缓期至**第 11 组**（本文件 `11.3` 暴露 Prometheus 指标）；本阶段只保证**事实源可分组**：`ai_task` 里 `WHERE status='FAILED' GROUP BY error_code` 能把 `4003` / `5002` 分开数（用例 `tests/integration/test_failure_codes_mysql.py`）。
   - **缓期理由（仓库内确无判据，如实登记）**：目前**没有**任何 in-repo 判据把「按码计数」挂到指标端点——`tests/unit/test_envelope.py:501` 只管 `/metrics` 的**端点存在性**（且会自过期），**不管**按码计数；故第 11 组落地 `11.3` 时 MUST 补「两类码分别 +1」的断言。
@@ -132,7 +147,25 @@
     今天无该场景）；裸 SQL 读回 JSON 是字符串（判据已显式 `json.loads`）；习惯计算的**静态**判据对动态拼表名有盲区
     （**真盲区是拆前缀** `"ai_" + "task"`，实测 12 条全绿；第 10 组落地时前提断言会强制改驱动方式）；
     `expected_ok=None` 对「FAILED + NULL 码」不拦（既有用例不走该档）。
-- [ ] 5.8 验收 AC-M1.11「OCR 结果可追溯」：任务可追溯至所用通道 / 模型版本 / Prompt 版本 / 阈值快照，且能回溯到纠错留痕；验证：以一次完整 OCR 任务取证（任务 → 结果 → 血缘 → 纠错记录）四段可串联
+- [x] 5.8 验收 AC-M1.11「OCR 结果可追溯」：任务可追溯至所用通道 / 模型版本 / Prompt 版本 / 阈值快照，且能回溯到纠错留痕；验证：以一次完整 OCR 任务取证（任务 → 结果 → 血缘 → 纠错记录）四段可串联
+  - **交付与评审（2026-09-21）**：`5d13c1b` + `89ad47d` + `46d36df`（交付级 `a16b0ab..89ad47d` = `9 files, +1602/−29`，
+    全在 `services/aicore/**`）。独立评审 **`Approved with Minor`**（0 Critical / 2 Important / 6 Minor / 4 Nit，
+    `review-task-9.md`）。**AC-M1.11 判定为「真链条」**：四段同一次任务、`task_id` 全等、物理表同月 `*_202609`；
+    段②走**生产读路径** `OcrRepo.get_by_id(shard=…)`；血缘键**现读 `er.md` §6.1**（正则在全 `er.md` 恰好命中 1 次 @L331
+    ⇒ 5 个 camelCase 键，解析失败显式抛错）；段④是**唯一**测试侧写入（不可避免，三处已登记）。
+    原始输出：`evidence/task9-four-segment-ac-m1-11.txt`。
+  - **第四段如实登记**：M1 **无人工核验结果的生产写入口**（`ocr_correction` 在 `openapi.yaml` 命中 **0** 次；
+    唯一写口是 **M2** 的 `POST /aicore/vision/reviews/{reviewId}/verdict`）⇒ **只证"四段可串联"，未闭环**，
+    MUST NOT 读成"已端到端验过"（同第 4 组 `handlers={}` 的形态）。
+  - **判据判别力（评审自造四个变异）**：剔 `provider` 键 ⇒ 真库 `1 failed`；生产源码多写 `model_version` ⇒ `1 failed`；
+    段④换 `task_id` ⇒ **外键 `IntegrityError 1452`**（同分片由**物理外键**强制，比报告所述更强）；
+    生产 `handle` 重复外发 ⇒ `1 failed`（`assert 2 == 1`）。
+  - **覆盖率**：**96.74%**（`fail_under=80`），评审核实**无水分**（`omit`/`fail_under` 仅见于骨架提交 `37aa77b`，
+    `exclude_lines` 从未存在；被 omit 的 4 个文件另有 1075 行 `test_provider_real.py` 覆盖）。
+  - **残余与红线**：`deploy/Dockerfile` 在 aicore **不存在**（仅 acc/gateway 有）⇒ 按 `tasks.md:11` 归"第 14 组前补"；
+    **未过滤混跑 32 failed 属预先存在的测试隔离缺陷**（`env.py:60` 的 `fileConfig` 默认
+    `disable_existing_loggers=True`），已由控制者与评审者**两道独立证据**证明与本组无关
+    ⇒ 修法一行、**待用户裁定**（详见 `progress.md` R42）。
 
 ## 6. 准确率闭环与合规护栏
 
