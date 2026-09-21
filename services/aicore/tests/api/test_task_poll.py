@@ -637,25 +637,23 @@ def test_a_succeeded_task_without_a_result_row_returns_a_null_result(
     assert response.json()["data"]["result"] is None
 
 
-def test_failed_task_reports_error_code_as_a_string(
-    api_client: TestClient, sandbox_engine: Engine, clock: _Clock
+def _assert_failed_task_reports_error_code(
+    api_client: TestClient, sandbox_engine: Engine, *, error_code: str
 ) -> None:
-    """第 20 条：手工置为 `FAILED` 且 `error_code='4003'` → `errorCode == "4003"`（**字符串**）。
+    """**判据本体（参数化用）**：造一个 `FAILED` + `error_code=<入参>` 的任务并断言三件事。
 
-    `openapi.yaml:813` 逐字 `type: string`；`er.md` §6.1 L294 的列也是 `varchar(16)`。
-    两层都是字符串，故 MUST NOT 出现 `4003`（数字）——数字形状会让前端按码表查不到。
-
-    `result` 仍为 `None`（`openapi.yaml:806` 逐字「`FAILED` 时为空」）：即使库里恰好留了
-    一行结果，失败任务也 MUST NOT 把它返回——"有结论"与"任务成功"是两件事。
+    判据本体与"喂哪一档"分开：两档跑的是**逐字同一份断言**
+    （若只把断言抄两遍，抄件与真判据各自演化，第二条就与第一条无关了）。
     """
     task_id = _submit(api_client)
     _set_task_columns(
         sandbox_engine,
         task_id,
         status="FAILED",
-        error_code="4003",
+        error_code=error_code,
         finished_at=FINISHED_AT_TEXT,
     )
+    # 刻意留一行结果：失败任务 MUST NOT 把它返回（"有结论"≠"任务成功"）。
     _insert_result_row(
         sandbox_engine,
         task_id=task_id,
@@ -666,10 +664,36 @@ def test_failed_task_reports_error_code_as_a_string(
     data = _get(api_client, task_id).json()["data"]
 
     assert data["status"] == "FAILED"
-    assert data["errorCode"] == "4003"
-    assert isinstance(data["errorCode"], str), "errorCode 必须是字符串（openapi.yaml:813）"
+    assert data["errorCode"] == error_code, (
+        f"errorCode 与库里的列值不符（收到 {data['errorCode']!r}，库里是 {error_code!r}）"
+    )
+    assert isinstance(data["errorCode"], str), (
+        f"errorCode 必须是字符串（openapi.yaml:813），该档收到 {error_code} 的 "
+        f"{type(data['errorCode']).__name__}"
+    )
     assert data["finishedAt"] == FINISHED_AT_ISO
     assert data["result"] is None, "FAILED 时 result 为空（openapi.yaml:806）"
+
+
+@pytest.mark.parametrize("error_code", ["4003", "5002"])
+def test_failed_task_reports_error_code_as_a_string(
+    api_client: TestClient, sandbox_engine: Engine, clock: _Clock, error_code: str
+) -> None:
+    """第 20 条（**参数化**）：手工置为 `FAILED` → `errorCode` 是**字符串**，`result` 为空。
+
+    ## 为什么两档都要跑（`4003` 与 `5002`）
+
+    `openapi.yaml:813` 逐字 `type: string`（`example: "4003"`），而它上游的
+    `er.md` §6.1 L294 是 `varchar(16)`；验收句点名的那两个码正是
+    **`4003`（通道失败已转人工）** 与 **`5002`（依赖超时）**。
+    两档同时覆盖是为了挡住一种"看起来对"的实现：把 `errorCode` 按**数字**渲染
+    （`int(row.error_code)`）——只测一档时，若那一档恰好被某种格式化路径"兜"对了，
+    判据仍会绿；两档都在 ⇒ 判据读的是**列值本身**的形状，而不是某一个具体码。
+
+    `result` 仍为 `None`（`openapi.yaml:806` 逐字「`FAILED` 时为空」）：即使库里恰好留了
+    一行结果，失败任务也 MUST NOT 把它返回——"有结论"与"任务成功"是两件事。
+    """
+    _assert_failed_task_reports_error_code(api_client, sandbox_engine, error_code=error_code)
 
 
 def test_unknown_task_id_is_404_with_code_3006(
