@@ -143,6 +143,9 @@ DECLARATION = "face:2,2,5,5"
 IMAGE_KEY_OK = "cert/oss/2026/07/ok.jpg"
 #: **没有**脱敏声明的那张图 ⇒ 脱敏必失败（语义 1：检测不出敏感区域即失败）。
 IMAGE_KEY_WITHOUT_DECLARATION = "cert/oss/2026/07/no-declaration.jpg"
+#: **未登记**的图像键（Task 9 收口 / Task 3 的 F13）：源里没有它 ⇒ 取图那一步必失败。
+#: 这是 M1 真实部署的形态（组合根装配的进程内源注册表为空）。
+IMAGE_KEY_MISSING = "cert/oss/2026/07/never-registered.jpg"
 
 #: R22 的固定文案（`spec.md`「图像不可辨识 ⇒ 转人工并提示重传」）。
 #:
@@ -655,6 +658,189 @@ async def test_provider_is_never_called_when_desensitization_fails(
         f"第一次 4003 应 requeue（status=PROCESSING、error_code 为空），"
         f"实际 {(status, error_code)}：写坏了库会让重试链路失去判据"
     )
+
+
+# ---------------------------------------------------------------------------
+# ②b Task 9 收口 · Task 3 的 F13：**取图失败**时 Provider 也 MUST NOT 被调用
+# ---------------------------------------------------------------------------
+def _assert_provider_never_called_without_a_fetched_image(calls: Any) -> None:
+    """**判据本体**：取图失败 ⇒ 一次外发都没有（红线 D4 / R-03）。
+
+    `calls == []` 是"外发没有发生"的**直接**证据（`SpyOcrProvider` 记的是
+    `recognize` 的真实入参）；与之配对的另一半是"失败被看见了"（终码 `4003`），
+    由调用方断言——两条缺一不可：静默跳过取图的实现连失败都不会有。
+    """
+    assert list(calls) == [], (
+        f"取图失败却发生了外发（{list(calls)}）——违反 D4/R-03："
+        f"没有拿到图像（更没脱敏）时 MUST NOT 调用任何外部模型"
+    )
+
+
+async def test_provider_is_never_called_when_the_image_cannot_be_fetched(
+    api_client: TestClient,
+    sandbox_engine: Engine,
+    clock: _FakeClock,
+) -> None:
+    """**Task 3 的 F13（Task 9 收口补上）**：取图那一步失败 ⇒ `4003` + Provider **零调用**。
+
+    ## 为什么这条必须存在（`review-task-3.md` 的 F13）
+
+    这是 **M1 真实部署的唯一路径**：`main.py` 装配的图像源是**空注册表**的进程内替身
+    ⇒ 每一次真实提交都在"取原图"这一步失败（该事实由 `main.py` 的 WARNING 与
+    `test_main_assembly.py` 的 R27 判据守着）。而"脱敏失败时 Provider 未被调用"那条
+    判据此前只覆盖了**脱敏阶段**（图取到了、脱敏拒绝），**取图阶段**没有判据——
+    红线 D4 / R-03 说的却是"未完成脱敏的图像 MUST NOT 外发"，取图失败当然更在其内。
+
+    ## 判据怎么造出来（不引入任何替身类）
+
+    用**真** `InMemoryImageSource`：它只登记了 `IMAGE_KEY_OK`，而本用例提交的是
+    **未登记**的 `IMAGE_KEY_MISSING` ⇒ `source.fetch` 走的是生产那一条 fail-closed 分支
+    （`desensitize._fail("image-source-missing")` ⇒ `ChannelFailureError` ⇒ `4003`）。
+    故意不写一个"取图必抛"的假源：那会把**被测的生产分支**换成测试自己写的分支。
+
+    ## 判别力自证
+
+    见 `test_fetch_failure_criterion_discriminates`（真源码内存变异：把"先取图、后外发"
+    的顺序反转成"先外发**原图键**、后取图"）。
+    """
+    provider = SpyOcrProvider(MockOcrProvider())
+    rig = _make_rig(
+        api_client,
+        provider=provider,
+        source=_new_source(declaration=DECLARATION),
+        sink=InProcessImageSink(),
+    )
+    try:
+        task_id = _submit(api_client, image_key=IMAGE_KEY_MISSING)
+        await _drive_one(rig)
+    finally:
+        await rig.close()
+
+    _assert_provider_never_called_without_a_fetched_image(provider.calls)
+
+    failure = _RecordingRunner.failure
+    assert failure is not None, (
+        "取图失败时处理器没有抛出任何 `AiCoreError`：失败被静默吞掉了"
+        "（取图失败是 M1 真实部署的 100% 路径，静默不可接受）"
+    )
+    assert failure.code == CHANNEL_FAILURE_CODE, (
+        f"取图失败的终码应为 {CHANNEL_FAILURE_CODE}（裁定 R2 的 fail-closed），"
+        f"实际 {failure.code}"
+    )
+    assert failure.reason == "image-source-missing", (
+        f"取图失败的成因应是 `image-source-missing`（desensitize 的 fail-closed 分支），"
+        f"实际 {failure.reason!r}——同码不同因时这是日志侧唯一的判别依据（裁定 R14）"
+    )
+    # 与脱敏失败那条同口径：可重试类型的第一次失败是 requeue，不写终态码。
+    status, error_code = _task_status(sandbox_engine, task_id)
+    assert (status, error_code) == ("PROCESSING", None), (
+        f"第一次 4003 应 requeue（status=PROCESSING、error_code 为空），实际 {(status, error_code)}"
+    )
+
+
+#: 取图/外发**顺序**那一处源码锚点（`service/ocr_service.py::OcrTaskHandler.handle`）。
+_FETCH_ORDER_ANCHOR = (
+    "        raw = self._source.fetch(image_key=image_key)\n"
+    "        desensitized_key = await self._desensitize(raw, task_id=task.task_id)\n"
+)
+#: 变异形态：**先外发（用的还是原图键）再取图/脱敏**——红线 D4 / R-03 的退化形态。
+#: 这正是"取图失败时零调用"这条判据要挡的东西（顺序反了，外发就已经发生了）。
+_FETCH_ORDER_REPLACEMENT = (
+    "        # 变异：先外发（原图键）再取图/脱敏。\n"
+    "        await self._provider.recognize(\n"
+    "            image_key=image_key,\n"
+    "            doc_type=doc_type,\n"
+    "            timeout_s=float(self._settings.ai_call_timeout_s),\n"
+    "        )\n"
+    "        raw = self._source.fetch(image_key=image_key)\n"
+    "        desensitized_key = await self._desensitize(raw, task_id=task.task_id)\n"
+)
+
+
+async def test_fetch_failure_criterion_discriminates(
+    api_client: TestClient,
+    sandbox_engine: Engine,
+    clock: _FakeClock,
+) -> None:
+    """**F13 的判别力自证**：把"先取图、后外发"反转 ⇒ 同一份判据**必红**。
+
+    三段（内存变异，文件从不被写）：
+
+    ① **变异真的生效**（独立断言）：变异体在**登记过的**键上外发 **2 次**，
+       且**第一次拿的是原图键**（`IMAGE_KEY_OK`）——那正是"顺序反转"的直接后果；
+    ② **阳性对照**：真实现同一路径只外发 **1 次**，且用的是**脱敏后**的键
+       （`SINK_KEY_PREFIX` 开头）——判据本体的前提（外发是"脱敏后"才发生的）成立；
+    ③ **红在该红的那一条**：变异体在**未登记键**上（取图必失败）已经外发过 ⇒
+       同一份判据必抛，且红在"取图失败却发生了外发"那一条上。
+    """
+    mutant_cls = _mutant_namespace(
+        [(OcrTaskHandler, ((_FETCH_ORDER_ANCHOR, _FETCH_ORDER_REPLACEMENT),))]
+    )[OcrTaskHandler.__name__]
+    assert mutant_cls is not OcrTaskHandler, "变异体与真处理器是同一个对象"
+
+    # ① 变异真的生效：登记过的键 ⇒ 2 次外发，第一次是原图键。
+    mutant_provider = SpyOcrProvider(MockOcrProvider())
+    mutant_rig = _make_rig(
+        api_client,
+        provider=mutant_provider,
+        source=_new_source(declaration=DECLARATION),
+        sink=InProcessImageSink(),
+        handler_cls=mutant_cls,
+    )
+    try:
+        _submit(api_client, image_key=IMAGE_KEY_OK)
+        await _drive_one(mutant_rig)
+    finally:
+        await mutant_rig.close()
+    assert len(mutant_provider.calls) == 2, (
+        f"变异体外发了 {len(mutant_provider.calls)} 次（期望 2：一次原图键 + 一次脱敏键）："
+        f"本自证的前提不成立"
+    )
+    assert mutant_provider.calls[0]["image_key"] == IMAGE_KEY_OK, (
+        f"变异体第一次外发的不是原图键：{mutant_provider.calls[0]['image_key']!r}——"
+        f"那说明变异没有落在「顺序」这件事上"
+    )
+
+    # ② 阳性对照：真实现只外发一次，且键是脱敏后的。
+    good_provider = SpyOcrProvider(MockOcrProvider())
+    good_rig = _make_rig(
+        api_client,
+        provider=good_provider,
+        source=_new_source(declaration=DECLARATION),
+        sink=InProcessImageSink(),
+    )
+    try:
+        _submit(api_client, image_key=IMAGE_KEY_OK)
+        await _drive_one(good_rig)
+    finally:
+        await good_rig.close()
+    assert len(good_provider.calls) == 1, (
+        f"真实现外发了 {len(good_provider.calls)} 次（期望 1）：阳性对照不成立"
+    )
+    assert good_provider.calls[0]["image_key"].startswith(SINK_KEY_PREFIX), (
+        f"真实现外发的键不是脱敏后的键：{good_provider.calls[0]['image_key']!r}——"
+        f"本判据的语义（「未完成脱敏不得外发」）因此失去前提"
+    )
+
+    # ③ 变异体在未登记键上：取图必失败，但外发已经发生 ⇒ 同一份判据必红。
+    bad_provider = SpyOcrProvider(MockOcrProvider())
+    bad_rig = _make_rig(
+        api_client,
+        provider=bad_provider,
+        source=_new_source(declaration=DECLARATION),
+        sink=InProcessImageSink(),
+        handler_cls=mutant_cls,
+    )
+    try:
+        _submit(api_client, image_key=IMAGE_KEY_MISSING)
+        await _drive_one(bad_rig)
+    finally:
+        await bad_rig.close()
+    assert bad_provider.calls, (
+        "变异体在取图失败前没有外发：本自证的前提不成立（红的原因不会是「顺序反转」）"
+    )
+    with pytest.raises(AssertionError, match="取图失败却发生了外发"):
+        _assert_provider_never_called_without_a_fetched_image(bad_provider.calls)
 
 
 # ---------------------------------------------------------------------------
