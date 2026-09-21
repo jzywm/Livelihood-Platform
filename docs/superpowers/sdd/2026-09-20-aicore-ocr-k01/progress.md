@@ -796,3 +796,41 @@ git diff --name-only 3012262 8ae557d                 → 仅 task-2-report.md
 - 修复者**不需要外部依赖**的部分已实跑：`tests/integration/test_main_assembly.py` **11 passed**（基线 9 + R27 两条）。
 - **P 阶段检查点前必须补跑** `-m integration`（预期 64 passed）——**需要用户启动 MySQL（提权）与 Redis（WSL）**。
   **在那之前，集成段不存在任何"绿"的证据。**
+
+---
+
+## Task 3：**完成**（`943d9a8`..`0a0d8f3`，复审 clean）
+
+修复 `0a0d8f3`（10 files, +1339/−121）→ 限定范围复审（subagent `7ad1cef4`）→ `re-review-task-3.md`（164 行 / 28 KB）：
+
+**五条（F5 / F4 / F2-R25 / F1-R26 / F3-R27）逐条 `ADDRESSED`；F6 未再动；修复 diff 内 无 Critical / 无 Important（3 条 Minor）。**
+
+复审者的**独立复现**（最值得留的一句）：把真类 `_desensitize` 换成"**没有上界的修复前形态**" ⇒ 正判据 **`1 failed`**
+（"脱敏超时却调用了 Provider"）；把真源码的池选择换成 starlette **默认池** ⇒ 上一轮的 `9 passed` 现在 **`1 failed`**
+⇒ **两条新判据都有牙齿**（这正是一周来反复要求的"自证必须打在被测真实现上"）。
+
+- **两处必查**：① **既有判据未被削弱** —— AST 逐用例比对 9 条老用例，唯一删除的是**恒真断言**
+  `handler_pool.received == [runner.executor]`（换成线程名真判据），其余逐字保留（断言行 48 → **79**）；
+  ② **新判据真打被测对象** —— 7 处新变异全部 `getsource → replace → compile/exec`（或真 `main.py` 文本），
+  锚点 `count == 1`、变异体 `is not` 原对象、判据本体共用、**各有阳性对照**。
+- **门禁（复审者复跑）**：默认段 **1435 passed / 13 skipped / 64 deselected**；`test_ocr_pipeline.py` 17 passed；
+  `test_main_assembly.py -m integration` 11 passed；`structural` 76 passed/11 skipped；ruff / mypy(62) / lint-imports(4 kept) 全绿。
+  证据文件 5 份**数值对得上**（上一轮"证据落后于修订"未复发）。
+- **3 条新 Minor（缓期）**：`M-1 R25 的 WARNING 分支排在 category_match 短路之后 ⇒ M1 实链路不产生（cm 恒 False 时实测 0 条）`；
+  `M-2 ocr_service.py:388 把 task_runner 的模块 docstring §二之二 说成"类 docstring"`；
+  `M-3 test_ocr_pipeline.py:1563 的失败消息把 0.4/0.3 标成"高阈值"（断言本身对）`；另 F8 悬空池调用点 6→8（报告已登记未修）。
+
+### R28 · M-1（R25 的 WARNING 在 M1 不可达）—— **裁定：接受现状，记 Minor 缓期**
+
+复审者给出的严格读法是对的：R25 我写的是"缺失/残缺 ⇒ 转人工 **+ WARNING**（不回落当前配置）"，
+而该 WARNING 排在 `if not category_match: return True` 短路**之后**，M1 的 `category_match` **恒 `False`**
+（`ocr_match.py:207`）⇒ **实链路里快照缺失不产生 WARNING**（复审者实测 `cm=False ⇒ 0 条`）。
+
+**裁定与理由**：
+① **R25 的实质已达成** —— 分级**只跟当次快照走**、**MUST NOT 回落当前配置**（这是防"改阈值追溯性改变历史结论"的那一条），
+且三条判据（快照→结论 / 缺失 + caplog / 提交 A、执行 B ⇒ 交出 A）各带变异；
+② 该 WARNING 的**不可达是 M1 不变量的产物**（类别降级恒真 ⇒ 永远先转人工），**M2 类别比对落地后自然可达**；
+③ 严格重排（把快照检查提到类目短路之前）只值 1 行 + 1 条判据，但**不改变任何对外行为** ⇒ 属 Minor；
+④ **MUST NOT** 因此把它读成"R25 未实现"——已实现的是**不回落 + 快照来源**；未达成的是"**实链路可见性**"。
+**落点**：Task 9 收口时与其余缓期 Minor 一并分诊；若最终评审认为必须可达，改 1 行 + 补一条
+"`category_match=False` 且快照缺失 ⇒ 仍须有 WARNING"的判据即可。
