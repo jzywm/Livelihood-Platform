@@ -16,13 +16,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import datetime
-from typing import ClassVar, Final
+from typing import Any, ClassVar, Final
 
 from sqlalchemy import Update, select, update
 from sqlalchemy.orm import Session
 
+from aicore.core.errors import ParamError
 from aicore.repository.base import BaseRepo, ShardKey, physical_table
 from aicore.repository.models import AiTask
 from aicore.repository.sharding import require_shard_key
@@ -74,6 +75,52 @@ def status_update_statement(
     if error_code is not None:
         values["error_code"] = error_code
     return update(table).where(table.c.task_id == task_id).values(**values)
+
+
+def model_meta_update_statement(
+    month: str,
+    task_id: str,
+    *,
+    model_meta: Mapping[str, Any],
+) -> Update:
+    """构造"**只更新 `model_meta` 一列**"的语句（`ai_task_<month>`，Task 8 / `tasks.md` 5.7）。
+
+    **为什么要单独有这个构造器**（与 `status_update_statement` 同一条理由）：
+    "只更新这一列"是一条**可以被机械检查**的约束——语句一旦成对象，用例就能断言它的
+    `SET` 列集合恰好是 `{model_meta}`，而不是靠人去读方法体。故这里刻意留出一个纯函数接缝：
+    输入是月份与目标值、输出是语句，没有会话、没有副作用。
+
+    ## 为什么 MUST NOT 顺手带上 `status` / `progress` / `finished_at`
+
+    那三列（+ 可选 `error_code`）归**执行器的写回通道**（`status_update_statement` 的
+    列集合，`:69-76`）。血缘是**另一条**写通道，两者共用同一行：一条 UPDATE 若同时改两种列，
+    "任务还在跑却已经被写成终态"这类故障就有了两个可能的写入者，而排障时会先怀疑错的那个。
+    两条通道各写各的列，冲突在结构上不可能发生（这也是 `tests/unit/test_task_repo_lineage.py`
+    的 `SET` 列集合判据存在的原因）。
+
+    ## 全列替换，**合并语义归调用方**（MUST NOT 在这里"读旧值再合并"）
+
+    `values(model_meta=…)` 是**整列替换**（JSON 列的一次赋值）。合并"受理期的阈值快照"
+    与"执行期的通道身份"这件事**必须由调用方**在自己的会话里做完（它在读那一行时手里
+    同时有旧值与新值），本层只回答"怎么写这一张分片表的这一列"。
+
+    **为什么不在这里合并**：本层要合并就得先 `SELECT` 一次——那会在仓储里造出一个
+    "读改写"窗口（两个写入者交错时后者静默赢），而且把"血缘由几段拼成"这条**业务口径**
+    搬进了数据访问层。`task_repo.py:52-53` 逐字警告的 `session.merge(entity)` 正是这条
+    路线的极端形态：拿调用方手里的旧快照覆盖库里的现状，覆盖掉再也回不来。
+
+    `model_meta` MUST NOT 是空值：`er.md:331` 允许该列为 NULL（"还没写过血缘"），
+    但**显式写 NULL** 会把"血缘缺失"从"没写过"变成"被清空过"——两者在审计上是不同的
+    事件，而这条通道只负责写一份**已经拼好的**血缘。要表达"没有"就不该调本方法。
+    """
+    if not model_meta:
+        raise ParamError(
+            "model_meta 不能在血缘写回里为空：er.md:331 允许该列为 NULL（表示还没写过血缘），"
+            "但显式写 NULL 会让「血缘缺失」与「被清空过」在审计上分不开。"
+            "没有血缘要写时 MUST NOT 调本方法"
+        )
+    table = physical_table(TASK_LOGICAL_TABLE, month)
+    return update(table).where(table.c.task_id == task_id).values(model_meta=dict(model_meta))
 
 
 class TaskRepo(BaseRepo[AiTask]):
@@ -168,6 +215,54 @@ class TaskRepo(BaseRepo[AiTask]):
             progress=progress,
             finished_at=finished_at,
             error_code=error_code,
+        )
+        return self._update(session, statement)
+
+    def update_model_meta(
+        self,
+        session: Session,
+        task_id: str,
+        *,
+        shard: ShardKey,
+        model_meta: Mapping[str, Any],
+    ) -> int:
+        """**只更新 `model_meta` 一列**（Task 8 / `tasks.md` 5.7），返回**受影响行数**。
+
+        语句由 `model_meta_update_statement` 构造（"只更新这一列"因此可被用例机械检查），
+        见该函数的 docstring：MUST NOT 用 `merge` 整行覆盖、MUST NOT 顺手带上执行器那三列。
+
+        ## 与 `update_status` 的分工（两条写通道，各写各的列）
+
+        - **执行器的终态写回**：`status` / `progress` / `finished_at`（+ 可选 `error_code`）
+          —— 调用方是 `task_runner` / `task_lease_store`；
+        - **血缘写回（本方法）**：**只** `model_meta`
+          —— 调用方是 `service/ocr_service.py` 的执行期。
+
+        两者共用同一行、同一个月表，故列集合必须互不相交：一条 UPDATE 同时改两种列会让
+        "任务还在跑却已被写成终态"有两个可能的写入者。
+
+        ## 合并语义归**调用方**（本方法不做"读旧值再合并"）
+
+        `model_meta` 是**整列替换**。分两段写（受理期只有阈值快照、执行期补通道身份）
+        这件事必须由调用方在**它自己那个会话**里合并完再交进来——它在读那一行时手里
+        同时有旧值与新值。本层若自己合并就得先 `SELECT`，那会造出一个"读改写"窗口
+        （两个写入者交错时后者静默赢），并把"血缘由几段拼成"这条业务口径搬进数据访问层。
+
+        ## `task_id` 走 `require_shard_key`（缺了抛 `1001`，MUST NOT 把空串当合法任务号）
+
+        与 `get_by_id` / `update_status` 同一条口径：空串查不出任何行，却会让"参数没送到"
+        表现为"更新了 0 行"（而 `0` 在本层是有意义的返回值——那一行不存在），
+        于是"调用方漏传"与"任务号写错"再也分不开。
+
+        ## 返回值的口径
+
+        与 `update_status` 逐字同源（`_update` 转发 `CursorResult.rowcount`，本栈 MySQL 方言下是
+        **匹配行数**）。`0` 意味着**那一行不存在**（分片打错月、任务号拼错），
+        调用方 MUST 检查它——"写成功"的判断在 `0` 上是错的（`task_repo.py:160-162`）。
+        """
+        require_shard_key(task_id, field="task_id")
+        statement = model_meta_update_statement(
+            shard.month, task_id, model_meta=model_meta
         )
         return self._update(session, statement)
 

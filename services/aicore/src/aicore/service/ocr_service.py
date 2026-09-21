@@ -16,7 +16,14 @@
 | 6 | 通道字段 → 契约形状（无置信度的剔除） | 有字段但全无置信度 ⇒ `4003`（R3） |
 | 7 | `evaluate_match(..., today=clock().date())` | 纯函数（`today` 必填，MUST NOT 读时钟） |
 | 8 | 最弱字段按**当次快照**判级；或 `category_match` 为假 | 快照缺失 ⇒ 转人工 + WARNING |
-| 9 | `OcrRepo.insert(...)` 落一行 `ocr_result_YYYYMM` | —— |
+| 9 | `OcrRepo.insert(...)` 落 `ocr_result_YYYYMM`；**同一写会话**合并血缘 | 写回 0 行 ⇒ `5000` |
+| 9b | 写回 `ai_task.model_meta`（Task 8 / 5.7） | |
+
+> 第 9/9b 步的"合并血缘写回"是 **Task 8 / `tasks.md` 5.7** 加的（`er.md:331` 的五个键）。
+> 血缘**分两段**写：受理期（`submit.py:219`）只写 `thresholds`，执行期补通道身份四键；
+> **执行期 MUST 剔除 `thresholds`**（阈值快照由受理期独占），否则
+> `ProviderIdentity.as_model_meta()` 无条件返回的空 `{}` 会把受理期冻的那一份覆盖掉
+> ——合并语义与证据见 `_merge_model_meta` 的 docstring。
 
 **任务级超时**（`timeout_s()`，执行器用它包住整条 `handle`）取 `Settings.ocr_task_timeout_s`
 （裁定 **R26**）：它 MUST 容得下「通道最坏预算 + 脱敏上界」，否则任务级超时会先于通道超时
@@ -91,6 +98,7 @@ from aicore.api.deps import SessionFactory
 from aicore.core.config import Settings
 from aicore.core.errors import (
     PARAM_FORMAT_CODE,
+    AiCoreError,
     ChannelFailureError,
     NotFoundError,
     ParamError,
@@ -109,6 +117,7 @@ from aicore.service.desensitize import (
 )
 from aicore.service.ocr_match import MatchOutcome, evaluate_match
 from aicore.service.task.confidence import (
+    MODEL_META_THRESHOLDS_KEY,
     THRESHOLD_HIGH_KEY,
     THRESHOLD_MEDIUM_KEY,
     ConfidenceLevel,
@@ -116,7 +125,7 @@ from aicore.service.task.confidence import (
     thresholds_snapshot_of,
 )
 
-__all__ = ["RETRY_SUGGESTION", "OcrTaskHandler"]
+__all__ = ["RETRY_SUGGESTION", "LineageIdentity", "OcrTaskHandler"]
 
 #: 业务日志器（与 `core/config.py` / `main.py` 同一写法：stdlib，被 root 上的 JSON 处理器收编）。
 #: 本模块只记两类**必须可见**的事实：① 阈值快照缺失（R25：MUST NOT 静默回落当前配置）；
@@ -151,6 +160,30 @@ class Clock(Protocol):
     """
 
     def __call__(self) -> datetime: ...
+
+
+class LineageIdentity(Protocol):
+    """通道身份**在本层需要的那一面**：`as_model_meta()` → `er.md` §6.1 的五个键。
+
+    ## 为什么是一个 Protocol，而不是 `import ProviderIdentity`
+
+    `.importlinter` 契约 2 把 `aicore.provider` **整包**对 `service` 禁止
+    （只放行 `provider.base`）——`ProviderIdentity` 在 `provider/results.py`，
+    直接 import 它契约当场 BROKEN（本任务的 Step 3 会跑一次 `lint-imports` 复核）。
+
+    这与 `OcrProvider` 的处理**同一取向**：本层只声明"我要一个具备这个方法的对象"，
+    谁提供它（`provider/results.py` 的冻结 dataclass）由组合根决定。Protocol 同时让
+    `mypy --strict` 认下 `result.identity.as_model_meta()` 这个调用，
+    不必用 `Any` 把类型检查绕过去。
+
+    **为什么不直接调 `self._provider.model_meta()`**（它也在 `provider.base` 上、
+    契约允许）：`handle` 手里已经有**本次调用的** `result.identity`，而
+    `provider.model_meta()` 是"再渲染一次"——同一份事实渲染两遍就有分叉的余地
+    （真实通道的 `model_meta()` 是独立方法，例如 `cloud_ocr.py:192-197`）。
+    "血缘来自这次调用的返回值"这件事因此只有一处表达。
+    """
+
+    def as_model_meta(self) -> dict[str, Any]: ...
 
 
 class OcrTaskHandler:
@@ -228,7 +261,7 @@ class OcrTaskHandler:
         职责（后者另有机械判据：`tests/structural/test_no_manual_review_writes.py`）。
         """
         shard = ShardKey(account_id=task.account_id, created_at=task.created_at)
-        image_key, doc_type, thresholds = await run_in_threadpool(
+        image_key, doc_type, thresholds, existing_model_meta = await run_in_threadpool(
             self._load_payload, task.task_id, shard
         )
 
@@ -301,12 +334,15 @@ class OcrTaskHandler:
                 fields, category_match=match.category_match, thresholds=thresholds
             ),
             suggestions=_suggestions_for(fields, match=match, thresholds=thresholds),
+            identity=result.identity,
+            existing_model_meta=existing_model_meta,
         )
 
     def _load_payload(
         self, task_id: str, shard: ShardKey
-    ) -> tuple[str, str, dict[str, float] | None]:
-        """读回该任务的载荷与**当次阈值快照**：`(imageKey, docType, thresholds)`。
+    ) -> tuple[str, str, dict[str, float] | None, dict[str, Any] | None]:
+        """读回该任务的载荷、**当次阈值快照**与**已冻结的血缘**：
+        `(imageKey, docType, thresholds, existing_model_meta)`。
 
         ## 为什么阈值快照也在这里读（裁定 R25）
 
@@ -342,6 +378,9 @@ class OcrTaskHandler:
                 )
             payload = row.input_json
             thresholds = thresholds_snapshot_of(row.model_meta)
+            existing_model_meta = (
+                None if row.model_meta is None else dict(row.model_meta)
+            )
 
         if not isinstance(payload, Mapping):
             raise ParamError(
@@ -363,7 +402,7 @@ class OcrTaskHandler:
                 f"（载荷由本服务受理侧写入，缺键是内部缺陷，MUST NOT 静默跳过）",
                 code=PARAM_FORMAT_CODE,
             )
-        return image_key, doc_type, thresholds
+        return image_key, doc_type, thresholds, existing_model_meta
 
     async def _desensitize(self, raw: bytes, *, task_id: str) -> str:
         """脱敏前置：**CPU 活经注入的池**，失败/超时一律 `4003`（R2）。
@@ -431,12 +470,33 @@ class OcrTaskHandler:
         match: MatchOutcome,
         needs_manual_review: bool,
         suggestions: list[str],
+        identity: LineageIdentity,
+        existing_model_meta: Mapping[str, Any] | None,
     ) -> None:
-        """落一行 `ocr_result_YYYYMM`（写路径经线程池，理由见 `handle` 的 docstring）。
+        """落一行 `ocr_result_YYYYMM`，并把执行期那段血缘合并写回 `ai_task.model_meta`。
 
         `validity` / `summary` / `category_match` 从 `match`（`MatchOutcome`）**逐字映射**，
         不在本层重新判定：判定只有一个出处（`service/ocr_match.py` 的规则表），
         在这里再算一次等于造出第二份会漂移的口径。
+
+        ## 两次写共用**一个写会话**（`er.md` §5.3：「同分片跨表可合并事务」）
+
+        `ai_task` 与 `ocr_result` 同月同分片（两张表的月份都来自 `task.created_at`，R5），
+        故这两次写落在**一个事务**里：要么"结果 + 血缘"都在，要么都不在。
+        拆成两个会话的代价是"结果落了、血缘没落"这种半成品状态——而它恰恰是最难发现的
+        形态（`result` 有值、血缘缺四键，端上一切正常）。
+
+        ## 为什么合并（而不是各写各的）
+
+        血缘**分两段**写：受理期只写了 `thresholds`（`submit.py:219`），执行期才知道通道身份。
+        写回 MUST 是"两段合起来的那一份"，故这里先读回本行现值（`_load_payload` 顺手带出来的
+        `existing_model_meta`）再合并——**两个值都在手里**，且都在同一个任务上，
+        故不存在"读改写"窗口（同一个任务在同一时刻只可能被一个执行器持有租约）。
+
+        ## `thresholds` 由受理期独占
+
+        合并语义见 `_merge_model_meta` 的 docstring：执行期的 `as_model_meta()` 无条件带一个
+        `"thresholds": {}`，合并前 MUST 剔除它，否则会把受理期冻的那一份覆盖成空。
         """
         entity = OcrResult(
             task_id=task.task_id,
@@ -447,12 +507,83 @@ class OcrTaskHandler:
             suggestions_json=suggestions,
             needs_manual_review=needs_manual_review,
         )
-        await run_in_threadpool(self._insert_result, entity, shard)
+        merged = _merge_model_meta(existing_model_meta, identity.as_model_meta())
+        await run_in_threadpool(self._insert_result, entity, shard, merged, task.task_id)
 
-    def _insert_result(self, entity: OcrResult, shard: ShardKey) -> None:
-        """把结果实体写进 `ocr_result_<月>`（**同步**函数，由调用方交给线程池）。"""
+    def _insert_result(
+        self,
+        entity: OcrResult,
+        shard: ShardKey,
+        merged_model_meta: Mapping[str, Any],
+        task_id: str,
+    ) -> None:
+        """一个写会话里写两张表：结果行 + 本行的血缘（**同步**函数，由调用方交给线程池）。
+
+        **返回值的检查**：`update_model_meta` 的 `0` 意味着**那一行不存在**
+        （分片打错月 / 任务号拼错）。走到这里时任务行必然存在（`_load_payload` 刚读过它，
+        读不到已经 `3006` 了），故 `0` 只可能是"读与写之间被删了"这类异常状态。
+        显式失败成 `5000`（`AiCoreError`）而不是静默放过：血缘没写回去而结果写了，
+        正是"看起来一切正常、审计时才发现缺一段"的形态。
+        """
         with self._factory.write_session() as session:
             self._ocr_repo.insert(session, entity, shard=shard)
+            affected = self._task_repo.update_model_meta(
+                session, task_id, shard=shard, model_meta=merged_model_meta
+            )
+            if affected == 0:
+                raise AiCoreError(
+                    f"血缘写回没有匹配到任何行（task_id={task_id}，分片 {shard.month}）："
+                    f"`_load_payload` 刚读过这一行，故它在这期间被删了——"
+                    f"MUST NOT 把「血缘没写回去」当成成功（结果行已落、血缘缺一段）"
+                )
+
+
+def _merge_model_meta(
+    existing_model_meta: Mapping[str, Any] | None,
+    identity_meta: Mapping[str, Any],
+) -> dict[str, Any]:
+    """把**执行期的通道身份**合并进**受理期已冻结的那一份** `model_meta`（Task 8 / 5.7）。
+
+    返回的字典就是写回 `ai_task.model_meta` 的那一份（`er.md:331` 的五个键）。
+
+    ## 为什么 MUST 剔除 `thresholds`（**本函数存在的全部理由**）
+
+    `ProviderIdentity.as_model_meta()`（`provider/results.py:118-132`）**无条件**返回五个键，
+    **含 `"thresholds": dict(self.thresholds)`**（`:131`）；而三个真实通道实现的 `_identity()`
+    **都不传 `thresholds`**（`cloud_ocr.py:199-206` / `cloud_vision` / `deepseek` / `mock` 同理）
+    ⇒ 实际返回 `"thresholds": {}`。
+
+    于是 naive 的 `{**existing, **identity_meta}` 会用那个 `{}` **覆盖掉**受理期冻结的
+    `{"high": …, "medium": …}` ⇒ `confidence.thresholds_snapshot_of` 读不到值
+    ⇒ `_needs_manual_review` 走 R25 的「快照缺失 ⇒ 转人工 + WARNING」分支
+    ⇒ 留痕变成不可追溯（"根据什么阈值作出的判定"再也答不出来）。
+
+    **阈值快照的所有者是受理期**，两句文档逐字支持这一点：
+
+    - `service/task/confidence.py:133-135`：`confidence_thresholds` 是快照键名的**唯一**
+      产出点（`api/ocr.py` 用它把 `Settings` 的两个值冻进 `ai_task.model_meta.thresholds`），
+      **执行期只用 `thresholds_snapshot_of` 读回来**给 `grade`；
+    - `provider/cloud_ocr.py:45`：「`thresholds` 取空 dict：**阈值所有者是 Task 4.10**」。
+
+    ⇒ 执行期这一段**只负责通道身份四键**，`thresholds` 一律保留库里的现值。
+
+    ## 键名从 `service/task/confidence` 导入（MUST NOT 手写 `"thresholds"`）
+
+    快照的键名只有一处定义（`MODEL_META_THRESHOLDS_KEY`）。在这里手写一个字面量就等于
+    造出第二份定义，两份一旦漂移，"写得进、读得出"就不成立（而表现是静默的：写进去的是
+    `"threshold"`、读回来的是 `None`，两边都不报错）。
+
+    ## `existing_model_meta` 为 `None` 时
+
+    照常合并（结果是"只有通道身份四键"）。这**不是**回落，也不是补默认值：
+    `er.md:331` 允许该列为 NULL（"还没写过血缘"），此时如实交出"执行期这一段知道的那部分"，
+    而"阈值快照缺失"这件事由下一棒的 `_needs_manual_review` 判据 3 **显式**处置
+    （转人工 + WARNING），MUST NOT 在这里编一个假快照把它盖过去。
+    """
+    identity_meta = dict(identity_meta)
+    # 受理期独占该键；执行期的空 dict 不许覆盖它（见 docstring）。
+    identity_meta.pop(MODEL_META_THRESHOLDS_KEY, None)
+    return {**(dict(existing_model_meta) if existing_model_meta else {}), **identity_meta}
 
 
 def _to_contract_fields(

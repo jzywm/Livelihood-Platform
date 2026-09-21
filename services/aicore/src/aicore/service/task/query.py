@@ -217,6 +217,79 @@ def load_owned_task(
     return snapshot_of(task)
 
 
+def load_model_meta(
+    session: Session, *, task_id: str, account_id: str
+) -> Mapping[str, Any] | None:
+    """按任务号读回 `ai_task.model_meta`（**血缘可查**的只读入口，Task 8 / `tasks.md` 5.7）。
+
+    ## 为什么是"只读入口"而不是"响应字段"（裁定 **Q3-A**，`tasks.md:76-82` 已登记）
+
+    验收句（`tasks.md:75`）的后半句是「血缘 …**并随任务查询返回**」。契约
+    `TaskResult`（`openapi.yaml:808-849`）**没有任何血缘字段**，控制者 2026-09-21 裁定
+    **不改契约** ⇒ 「并随任务查询返回」记为**部分满足**；M1 的落地形态是
+
+    > 血缘写入 `ai_task.model_meta` + **按任务号从库查回**。
+
+    本函数就是那个"查回"的入口，且**只有它**：`api/tasks.py` 的响应模型一行都不改
+    （该文件的字段集合由
+    `tests/api/test_task_poll.py::test_response_fields_match_openapi_required_list`
+    现读 `openapi.yaml` 守着——私自加 `modelMeta` 会当场红）。
+
+    ## 分片月从 `task_id` 解析（与 `load_owned_task` 同一条口径）
+
+    `task_id` 自描述创建月（`er.md` §5.4 v1.3），故这里用 `task_month_of` 定位月表，
+    **MUST NOT 用查询时刻现算**（那会让"上月提交、次月查询"落空，且逐月试探被 §5.3 禁止）。
+    `account_id` 由调用方给出：它是分片键的另一个分量，也是"仅本人可查"的唯一来源
+    （`repository/base.py` 的 R6：本层只提供带账号过滤的入口）。
+
+    ## 三种"没有"必须分开
+
+    - **行不在** ⇒ `NotFoundError(3006)`。这与 `None` 是**两件事**：`None` 在本函数的
+      语义里只能是"行在、但 `model_meta` 是 NULL"（受理后、执行前就是这个形态，
+      `er.md:331` 允许该列为 NULL）；把"任务号写错"也压成 `None`，调用方就再也分不出
+      "任务不存在"与"血缘还没写"；
+    - **行在、`model_meta` 为 NULL** ⇒ `None`（**如实交回**，MUST NOT 回落某个默认结构
+      ——那会让"从没写过血缘"看起来像"血缘已经记好了"，与
+      `confidence.thresholds_snapshot_of` 对缺失的口径同构）；
+    - **`task_id` 形态非法** ⇒ `ParamError(1003)`，由 `task_month_of` 的 `ValueError` 转来
+      （与 `load_owned_task` 同一口径：入参格式错误不是"任务不存在"）。
+
+    ## 本函数**不做**归属判定（越权红线）
+
+    它不抛 `2002`：调用方 MUST 先经 `load_owned_task` 判归属，再调本函数。
+    理由与 `load_task_result` 逐字相同（见该函数 docstring）——`service/task/query.py`
+    把"判定归属"与"读内容"分成两个入口，是为了让 `api/tasks.py` 的顺序（先判归属、
+    再读内容）可以在一处写清楚、并被判据钉住（`test_read_order_discriminates_before_ownership`
+    与 `test_cross_account_with_a_broken_result_row_is_still_403`）。
+    **M1 的已知边界（如实登记）**：本函数今天**没有** HTTP 调用方（契约无血缘字段），
+    故"越权时会不会被调用"这条链路由既有那条顺序判据守着，本函数不重复实现它。
+    """
+    try:
+        month = task_month_of(task_id)
+    except ValueError:
+        raise ParamError(
+            f"任务号形态非法：期望 `task_` + 6 位创建月（YYYYMM）+ "
+            f"{ID_PREFIX_LENGTHS['task']} 位小写 hex，总长 {MAX_ID_LENGTH}"
+            f"（er.md §5.4）",
+            code=PARAM_VALUE_CODE,
+        ) from None
+    # 分片键的 `created_at` 只需落在目标月内（`ShardKey` 只用它算月），故用该月 1 日 00:00 UTC。
+    at = datetime(int(month[:4]), int(month[4:]), 1, tzinfo=UTC)
+    row = TaskRepo().get_by_id(
+        session,
+        task_id,
+        shard=ShardKey(account_id=account_id, created_at=at),
+    )
+    if row is None:
+        raise NotFoundError(
+            f"任务 {task_id} 在分片 {month} 里查不到：`task_id` 自描述创建月，"
+            f"查不到说明这一行不存在（被删 / 任务号拼错）"
+        )
+    if row.model_meta is None:
+        return None
+    return dict(row.model_meta)
+
+
 def load_task_result(session: Session, snapshot: TaskSnapshot) -> Mapping[str, Any] | None:
     """按任务类型取结果行 → **契约形状的映射**（`None` = 本次不该/没有结果）。
 

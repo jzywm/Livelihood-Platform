@@ -64,7 +64,9 @@ from __future__ import annotations
 import asyncio
 import inspect
 import io
+import json
 import logging
+import sys
 import threading
 import uuid
 from collections.abc import Iterator, Mapping, Sequence
@@ -109,7 +111,10 @@ from aicore.service.ocr_service import (
     _needs_manual_review,
     _snapshot_thresholds,
 )
-from aicore.service.task.confidence import confidence_thresholds
+from aicore.service.task.confidence import (
+    MODEL_META_THRESHOLDS_KEY,
+    confidence_thresholds,
+)
 from aicore.service.task.registry import REGISTRY
 from tests.conftest import RunnerHarness, SpyOcrProvider
 
@@ -1685,14 +1690,20 @@ def test_missing_thresholds_snapshot_turns_into_manual_review_with_a_warning(
 
 
 def _assert_loaded_frozen_snapshot(
-    loaded: tuple[str, str, dict[str, float] | None], *, frozen: Mapping[str, float]
+    loaded: tuple[str, str, dict[str, float] | None, Mapping[str, Any] | None],
+    *,
+    frozen: Mapping[str, float],
 ) -> None:
     """**R25 的第三格判据本体**：处理器交出的是**行里那份**当次快照。
 
     `_load_payload` 是"执行期读回快照"的唯一可观测接缝（判决本身在 M1 恒为真，
     见 `test_manual_review_follows_the_task_snapshot_…` 的边界登记）。
+
+    **Task 8 起这个接缝多交一份东西**：`existing_model_meta`（本行现存的整份血缘，
+    供执行期合并），元组因此从 3 项变 4 项。断言仍**只**判第 3 项（阈值快照），
+    第 4 项由 Task 8 自己的判据判（`test_task_repo_lineage.py` 与本节正例的前提①）。
     """
-    _image_key, _doc_type, thresholds = loaded
+    _image_key, _doc_type, thresholds, _existing = loaded
     assert thresholds == dict(frozen), (
         f"执行期读回的阈值快照是 {thresholds!r}，而受理时冻进 "
         f"`ai_task.model_meta.thresholds` 的是 {dict(frozen)!r}："
@@ -1771,3 +1782,255 @@ async def test_handler_carries_the_frozen_snapshot_into_the_judgment(
     )
     with pytest.raises(AssertionError, match="当次快照"):
         _assert_loaded_frozen_snapshot(mutant_loaded, frozen=frozen)
+
+
+# ---------------------------------------------------------------------------
+# ⑪ Task 8 · tasks.md 5.7：执行期把通道血缘合并写回 `ai_task.model_meta`
+#
+# 血缘分两段写（`er.md` §6.1 L331 的五个键）：
+#   一（受理期，`submit.py:219`）**只有** `{thresholds: {high, medium}}`；
+#   二（执行期，本文件这一节）通道身份四键（`channel`/`provider`/`modelVersion`/`promptVersion`）
+#      —— 只有真正调用通道之后才知道。
+#
+# 这一节钉的是**执行期那一段真的被写进了库里的那一行**，以及**第二段没有覆盖第一段**。
+# ---------------------------------------------------------------------------
+
+
+def _task_model_meta(engine: Engine, task_id: str) -> Any:
+    """按分片 7 月表读回 `ai_task.model_meta`（**裸 SQL**，不经仓储的读路径）。
+
+    **JSON 列经裸 SQL 读回是字符串**（`text()` 不带 `JSON` 类型的处理器信息），
+    故这里显式按 JSON 解析一次——这是裸 SQL 的已知口径，不是"列里存的是字符串"。
+    """
+    with engine.begin() as conn:
+        row = (
+            conn.execute(
+                text("select model_meta from ai_task_202607 where task_id = :tid"),
+                {"tid": task_id},
+            )
+            .mappings()
+            .one()
+        )
+    raw = row["model_meta"]
+    if raw is None or isinstance(raw, Mapping):
+        return raw
+    return json.loads(raw)
+
+
+def _assert_lineage_has_both_segments(
+    model_meta: Any, *, frozen: Mapping[str, Any], identity: Mapping[str, Any]
+) -> None:
+    """**判据本体**：库里那一行同时含受理期快照与执行期通道身份（`er.md` §6.1 L331）。
+
+    两个期望值都由调用方给出，且都**不是**从被测的那段合并代码反推的：
+
+    - `frozen`：受理期冻结的那一份 `model_meta`（`submit.py:219` 写入的形态，
+      键是 `MODEL_META_THRESHOLDS_KEY`）；用例从**提交接口的同一个来源**（现场 `Settings`
+      经 `confidence_thresholds`）现算；
+    - `identity`：执行期那次调用的通道身份（`er.md` §6.1 的五个键，其中 `thresholds`
+      是通道实现给出的空 dict）；用例从**受理时选中的那个通道实现**现取。
+    """
+    assert isinstance(model_meta, Mapping), (
+        f"`ai_task.model_meta` 不是 JSON 对象（收到 {type(model_meta).__name__}）："
+        f"er.md:331 规定它记 `{{channel, provider, modelVersion, promptVersion, thresholds}}`"
+    )
+    for key, expected in identity.items():
+        if key == MODEL_META_THRESHOLDS_KEY:
+            continue
+        assert model_meta.get(key) == expected, (
+            f"`model_meta[{key!r}]` 是 {model_meta.get(key)!r}，期望执行期那次调用的通道身份 "
+            f"{expected!r}——执行期那一段血缘没有写回 `ai_task.model_meta`（tasks.md:75）"
+        )
+    for key, expected in frozen.items():
+        assert model_meta.get(key) == expected, (
+            f"`model_meta[{key!r}]` 是 {model_meta.get(key)!r}，而受理期冻进库的是 "
+            f"{expected!r}——**第二段覆盖了第一段**。"
+            f"`ProviderIdentity.as_model_meta()`（provider/results.py:131）**无条件**返回 "
+            f"`thresholds`，而真实通道实现不传它（provider/cloud_ocr.py:45：阈值所有者是"
+            f"受理期）⇒ 合并前 MUST 剔除该键"
+        )
+
+
+async def test_pipeline_writes_the_channel_identity_back_into_the_task_row(
+    api_client: TestClient,
+    sandbox_engine: Engine,
+    clock: _FakeClock,
+    handler_runner: RunnerHarness,
+    spy_provider: SpyOcrProvider,
+) -> None:
+    """端到端：受理 → 执行器 → 处理器 → 通道 → 血缘合并写回 `ai_task.model_meta`。
+
+    ## 正例先立三段前提（否则这条判据可能在测别的东西）
+
+    ① 受理期**确实**冻结了阈值快照（`submit.py:219`；判据从提交接口的同一个来源现算期望值）；
+    ② `_load_payload` 在执行期**读得回**那一份（R25 的读回接缝；也说明它还没被写坏）；
+    ③ 执行期那段血缘的期望值来自**受理时选中的那个通道实现**（`spy_provider` 透传真 Mock），
+       不是从被测的合并代码反推。
+
+    ## 为什么必读"库里的那一行"而不是处理器的返回值
+
+    `handle()` 的契约返回 `None`（唯一副作用是写一行 `ocr_result`），故"血缘有没有写回"
+    只能从**库里的行**看。裸 SQL 读回还顺带排掉了"用被测仓储的读路径验被测仓储的写路径"
+    这种自证形态。
+    """
+    frozen_settings = api_client.app.state.settings
+    #: 受理期冻进 `ai_task.model_meta` 的那一份（`submit.py:219` 的形态：**只有** `thresholds`）。
+    frozen: dict[str, Any] = {
+        MODEL_META_THRESHOLDS_KEY: confidence_thresholds(
+            high=float(frozen_settings.confidence_high),
+            medium=float(frozen_settings.confidence_medium),
+        )
+    }
+    #: 执行期期望的通道身份：从**受理时选中的那个通道实现**现取（不是手抄的常量）。
+    identity = spy_provider.model_meta()
+    assert identity.get(MODEL_META_THRESHOLDS_KEY) == {}, (
+        f"通道实现给出的 `thresholds` 是 {identity.get(MODEL_META_THRESHOLDS_KEY)!r}，"
+        f"期望空 dict（provider/cloud_ocr.py:45：阈值所有者是受理期）——"
+        f"本条判据要挡的正是这个空 dict 覆盖受理期快照"
+    )
+
+    task_id = _submit(api_client, image_key=IMAGE_KEY_OK)
+
+    # ① 前提：受理期冻结了阈值快照（形态 = 只有 `thresholds` 一个键）。
+    before = _task_model_meta(sandbox_engine, task_id)
+    assert before == frozen, (
+        f"受理期写入的 `model_meta` 是 {before!r}，期望 {frozen!r}（只有阈值快照一份）："
+        f"受理与执行**分两段**写的前提不成立"
+    )
+
+    # ② 前提：执行期读得回那一份（R25 的读回接缝）。
+    handler = handler_runner.inner._handlers["OCR"]
+    _assert_loaded_frozen_snapshot(
+        handler._load_payload(task_id, SHARD_JULY),
+        frozen=frozen[MODEL_META_THRESHOLDS_KEY],
+    )
+
+    await handler_runner.run_one(now=JULY)
+
+    # ③ 执行期那一段真的写回了库里的那一行，且第一段仍在。
+    _assert_lineage_has_both_segments(
+        _task_model_meta(sandbox_engine, task_id), frozen=frozen, identity=identity
+    )
+
+
+#: Task 8 的执行期合并那一处**源码锚点**（`service/ocr_service.py`）。
+_LINEAGE_MERGE_ANCHOR = "    identity_meta.pop(MODEL_META_THRESHOLDS_KEY, None)\n"
+_LINEAGE_MERGE_REPLACEMENT = "    # 变异：不剔除 —— 空 thresholds 覆盖受理期快照。\n"
+
+
+def _mutant_ocr_service_module() -> Any:
+    """把 `service/ocr_service.py` 整文件在**内存里**改一处，编译出变异模块（文件从不被写）。
+
+    ## 为什么不用本文件既有的 `_mutant_namespace`
+
+    那个助手用 `inspect.getsource(target)` 取**单个函数/类**的源码再 `compile`。本次要变异的
+    `_merge_model_meta` 是模块级 `def`，`getsource` 给的是函数体（不含模块的
+    `from __future__ import annotations`），而 `_mutant_namespace` 会**再补一行** future import
+    ⇒ `SyntaxError: from __future__ imports must occur at the beginning of the file`
+    （实测踩到）。整文件编译没有这个问题，也与 `test_task_poll.py::_mutated_tasks_module`
+    同一手法（读真源码 → 断言锚点恰好 1 次 → `compile`+`exec`）。
+
+    ## 为什么这里可以整文件 exec 而 `_mutant_namespace` 不行
+
+    整文件编译会**重新执行模块级代码**（import、常量、类定义），代价是几十毫秒；
+    换来的是"变异的正是交到数据库的那段代码"。`_mutant_namespace` 复用已导入模块的
+    `vars()`，好处是不重复执行 import——两种手法各自适合被变异对象的粒度。
+    """
+    import types
+
+    source = inspect.getsource(ocr_service_module)
+    count = source.count(_LINEAGE_MERGE_ANCHOR)
+    assert count == 1, (
+        f"变异锚点在 service/ocr_service.py 里出现 {count} 次（要求恰好 1 次）："
+        f"{_LINEAGE_MERGE_ANCHOR!r}——锚点漂了就必须显式失败，"
+        f"MUST NOT 静默变成「什么都没变」"
+    )
+    name = "dsh_task8_pipeline_lineage_mutant"
+    module = types.ModuleType(name)
+    module.__file__ = getattr(ocr_service_module, "__file__", "<mutant>")
+    code = compile(
+        source.replace(_LINEAGE_MERGE_ANCHOR, _LINEAGE_MERGE_REPLACEMENT),
+        module.__file__,
+        "exec",
+    )
+    sys.modules[name] = module
+    try:
+        exec(code, module.__dict__)
+    finally:
+        del sys.modules[name]
+    return module
+
+
+async def test_the_lineage_merge_semantics_self_proof(
+    api_client: TestClient,
+    sandbox_engine: Engine,
+    clock: _FakeClock,
+    handler_runner: RunnerHarness,
+    spy_provider: SpyOcrProvider,
+) -> None:
+    """**判别力自证**：把"剔除 `thresholds`"那一步从真源码里去掉 ⇒ 判据**必红**。
+
+    ## 变异（内存变异，文件从不被写）
+
+    把 `service/ocr_service.py` 里 `identity_meta.pop(MODEL_META_THRESHOLDS_KEY, None)`
+    那一行换成注释 ⇒ `as_model_meta()` 的空 `thresholds` 直接覆盖受理期快照。
+    这正是 `task-8-brief` §Interfaces 的合并式 `{**existing, **identity}` 照抄之后的行为
+    （勘误：计划散文那句是错的，见本文件同节的说明与本模块的模块 docstring）。
+
+    ## 三段
+
+    ① **变异真的生效**（独立断言）：变异体的**合并产物**里 `thresholds` 变成 `{}`
+       ——不是"判据红了所以变异生效了"；
+    ② **阳性对照**：真实现先把五个键写进库里的那一行，判据本体**不抛**；
+    ③ **同一份判据判红**：把**变异体写出的那一行**（写进同一张表的另一个任务）喂给
+       同一份判据 ⇒ 必抛，且红在"第二段覆盖了第一段"那一条上；
+    ④ **反向对照**：变异体的产物明明**通道身份四键齐全**（所以红的原因不可能只是
+       "变异体什么都没写"）。
+
+    ## 为什么变异体那一行也**真的写进库**
+
+    判据读的是"库里那一行"。若只把变异体的返回值（一个 dict）喂给判据，那判据的
+    "读库"这一步就被绕过去了 —— 而那一步恰恰是本判据与被测对象的接口。
+    故这里用变异体的合并产物**真的 UPDATE 一行**，判据读回它。
+    """
+    frozen_settings = api_client.app.state.settings
+    frozen = {MODEL_META_THRESHOLDS_KEY: confidence_thresholds(
+        high=float(frozen_settings.confidence_high),
+        medium=float(frozen_settings.confidence_medium),
+    )}
+    identity = spy_provider.model_meta()
+
+    mutant_module = _mutant_ocr_service_module()
+    mutant_merge = mutant_module._merge_model_meta
+
+    # ① 变异真的生效：变异体的合并产物里 `thresholds` 被空 dict 覆盖。
+    mutated = mutant_merge(dict(frozen), identity)
+    assert mutated[MODEL_META_THRESHOLDS_KEY] == {}, (
+        f"变异没有生效：变异体的 `thresholds` 是 "
+        f"{mutated[MODEL_META_THRESHOLDS_KEY]!r}，期望 `{{}}`（本自证的前提不成立）"
+    )
+    # ④ 反向对照：通道身份四键齐全 ⇒ 红的原因不可能是"变异体什么都没写"。
+    assert {k: v for k, v in mutated.items() if k != MODEL_META_THRESHOLDS_KEY} == {
+        k: v for k, v in identity.items() if k != MODEL_META_THRESHOLDS_KEY
+    }, f"变异体的通道身份四键与期望不符：{mutated}"
+
+    # ② 阳性对照：真实现下同一条链路 → 库里那一行两段齐全，判据本体不抛。
+    good_task = _submit(api_client, image_key=IMAGE_KEY_OK)
+    await handler_runner.run_one(now=JULY)
+    _assert_lineage_has_both_segments(
+        _task_model_meta(sandbox_engine, good_task), frozen=frozen, identity=identity
+    )
+
+    # ③ 把变异体的产物**真的写进另一行**，再用同一份判据判它 ⇒ 必红。
+    bad_task = _submit(api_client, image_key=IMAGE_KEY_OK)
+    with Session(sandbox_engine) as session:
+        session.execute(
+            text("update ai_task_202607 set model_meta = :meta where task_id = :tid"),
+            {"meta": json.dumps(mutated, ensure_ascii=False), "tid": bad_task},
+        )
+        session.commit()
+
+    with pytest.raises(AssertionError, match="第二段覆盖了第一段"):
+        _assert_lineage_has_both_segments(
+            _task_model_meta(sandbox_engine, bad_task), frozen=frozen, identity=identity
+        )
