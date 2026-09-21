@@ -163,7 +163,9 @@
   （依据 `spec.md:30` 逐字「系统**立即返回**任务号与受理状态（`PROCESSING`）」+ `tasks.md` 4.5
   「**提交即写** `ai_task` 返回 `taskId`」+ RFC 9110 的 `202 Accepted` 定义），**当时只改了代码、没改契约**，
   故我上一轮看到的文本滞后是**遗留**，不是新问题。§6 担忧 1 就此关闭。
-- **commit**：`<本轮 commit>`。
+- **commit**：`d5a5a02`（`fix(aicore): R31 契约成功码同步为 202 并新增契约-路由一致性判据`，
+  4 files / `+234 −7`：`openapi.yaml`、`api/ocr.py`（**仅 docstring**）、`test_ocr_contract.py`、本报告）。
+  紧接其后一个 commit 只把本行补成这句说明（报告不能自指自身 hash，故本行的 hash 指**代码那一个**）。
 
 ## §6.1 改动文件（`git diff --cached --numstat`）
 
