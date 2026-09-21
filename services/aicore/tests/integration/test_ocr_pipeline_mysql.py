@@ -9,16 +9,21 @@
 
 | 段 | 落点 | 本文件的读法 |
 |---|---|---|
-| ① 任务 | `ai_task_YYYYMM` | `TaskRepo`/真路由受理 + 读回那一行（载荷 / `type` / 终态 / 快照） |
+| ① 任务 | `ai_task_YYYYMM` | 真路由**写入** + **裸表**读回那一行 |
 | ② 结果 | `ocr_result_YYYYMM`（同月同分片） | 生产读路径 `OcrRepo.get_by_id`（带 `ShardKey`，R1） |
 | ③ 血缘 | `ai_task.model_meta` | 库行上的**键集合恰好**等于**现读** `er.md` §6.1 的那五个 |
-| ④ 纠错记录 | `ocr_correction_YYYYMM` | `CorrectionRepo.insert` 构造一行 + `list_by_task` 读回 |
+| ④ 纠错记录 | `ocr_correction_YYYYMM` | `CorrectionRepo.insert` + `list_by_task` |
+
+① 的**读法**（2026-09-21 依复审 N-3 更正）：收窄是**写入侧**的事，读侧按 `:311-320` 的自陈
+直接读表（不经仓储）。④ 的外键逐字：`fk_ocr_correction_task_<YYYYMM>`（`ON DELETE RESTRICT`）
+⇒ "插得进就证明同分片"是**数据库**给的，不是断言给的（见复审 M-6）。
 
 ### 🔴 第四段的生产者在 M1 **不存在**（如实登记，MUST NOT 读成已闭环）
 
 `tasks.md:6.1` 的缺口登记已定档：`ocr_correction` 在 `services/aicore/docs/openapi.yaml`
 里**没有任何接口**，契约里唯一写"人工复核结论"的是 **M2 的**
-`POST /aicore/vision/reviews/{reviewId}/verdict`（`openapi.yaml:353-356`）
+`POST /aicore/vision/reviews/{reviewId}/verdict`（`openapi.yaml:363-366`；
+2026-09-21 依复审 N-1 更正，原引 `:353-356` 是上一个响应的 `schema/example`）
 ⇒ **M1 的接口清单里没有人工核验结果的写入口**。
 
 故第四段在本文件里是**测试数据驱动**的（与第 4 组 `handlers={}` 同形）：
@@ -57,6 +62,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
@@ -104,16 +110,60 @@ DECLARATION = "face:2,2,5,5"
 
 #: `er.md` 的落点（血缘键集合的**权威来源**，现读；不写绝对路径）。
 ER_MD = Path(__file__).resolve().parents[2] / "docs" / "er.md"
+#: 契约的落点（`OcrField` / `MatchResult` 的**权威来源**，现读；与上面的 `ER_MD` 同口径）。
+OPENAPI = Path(__file__).resolve().parents[2] / "docs" / "openapi.yaml"
 
-#: 本月（提交侧用墙钟算分片月，故清理与建表都按它取范围）。
+
+def _contract_schema(openapi: Path, name: str) -> dict[str, Any]:
+    """现读 `docs/openapi.yaml` 的一个 `components.schemas` 条目（缺文件 / 坏 YAML 时**立刻抛**）。
+
+    边界：本助手**只提供现读**、不声称契约正确性——契约本身的正确性由
+    `tests/api/test_ocr_contract.py` 的四条判据承担；这里要的是「段② 的期望值不抄常量」。
+    """
+    document = yaml.safe_load(openapi.read_text(encoding="utf-8"))
+    assert isinstance(document, dict), f"{openapi} 的解析结果不是映射：{type(document).__name__}"
+    schema = document["components"]["schemas"][name]
+    assert isinstance(schema, dict), f"{openapi} 的 {name} 不是映射：{type(schema).__name__}"
+    return schema
+
+
+def _ocr_field_keys(openapi: Path) -> frozenset[str]:
+    """段② 里**必须恰好**存在的契约键（现读 `OcrField.properties`，逐字 camelCase）。"""
+    schema = _contract_schema(openapi, "OcrField")
+    keys = frozenset(schema["properties"])
+    # 自检：`required` 与 `properties` 不一致就说明契约形态变了，本判据的期望值必须重新审。
+    required = frozenset(schema["required"])
+    assert keys == required, (
+        f"{openapi} 的 OcrField：properties={sorted(keys)} 与 required={sorted(required)} "
+        f"不一致——契约形态变了，段② 的键集合判据要先人工核对"
+    )
+    return keys
+
+
+def _validity_values(openapi: Path) -> frozenset[str]:
+    """`ocr_result.validity` 的契约枚举（现读 `MatchResult.properties.validity.enum`）。"""
+    schema = _contract_schema(openapi, "MatchResult")
+    values = schema["properties"]["validity"]["enum"]
+    return frozenset(values)
+
+
+#: 本月（提交侧用墙钟算分片月，故前置建表/清理按它取范围）。
+#: **已知边界（2026-09-21 依复审 N-4 登记并加固）**：分片月有**两个来源** —— 这里的
+#: `DRILL_MONTH`（import 期墙钟）与任务号内嵌的月 `_month_of(task_id)`。一次运行若跨过月末
+#: 零点（import 在旧月、提交在新月），`mysql_tables` 的前置打的是**旧月**表。加固：
+#: ① 读行/计数一律按**任务月**（`_rows_for_idem_key(month=…)`）；② 驱动前按**任务月**
+#: 兜底 `_ensure_month_tables(factory, month)`。故判据本身不依赖两处月份相同。
+#: **残留（如实登记）**：`mysql_tables` 的**收尾清理**仍只按 `DRILL_MONTH` ⇒ 跨月零点那一次运行
+#: 可能在自己的账号下留一行旧月残行。它不影响任何判据（每个用例的幂等键都是随机新值、读行按任务月
+#: 且限定自己的账号），故按"已知边界"登记而不是把夹具改成动态月（那会牵动 `mysql_tables` 的签名）。
 _RUN_NOW = datetime.now(UTC)
 DRILL_MONTH = f"{_RUN_NOW:%Y%m}"
 
-#: 血缘判据用的四值枚举（`ocr_result.validity`，`er.md` §6.2）。
-_VALIDITY_VALUES = frozenset({"VALID", "EXPIRING", "EXPIRED", "UNKNOWN"})
-
-#: 段② 里**必须**存在的契约键（`openapi.yaml` 的 `OcrField`，逐字 camelCase）。
-_OCR_FIELD_KEYS = frozenset({"fieldName", "value", "confidence"})
+#: 段② 的两组契约期望值：**现读** `openapi.yaml`（2026-09-21 依复审 M-5 改——
+#: 此前是抄来的常量，与本文件"血缘键现读 er.md"的口径不一致；契约正确性仍由
+#: `tests/api/test_ocr_contract.py` 守，这里只是**不重复抄**）。
+_VALIDITY_VALUES = _validity_values(OPENAPI)
+_OCR_FIELD_KEYS = _ocr_field_keys(OPENAPI)
 
 
 # ---------------------------------------------------------------------------
@@ -125,25 +175,39 @@ def mysql_tables(integration_engine_factory: EngineFactory) -> Iterator[EngineFa
 
     表**不 DROP**（同 `test_submit_mysql.py` / `test_runner_redis.py` 的理由：
     同一天可能有别的进程正在用同一张月表；DDL 是 `CREATE TABLE IF NOT EXISTS`，幂等）。
+
+    跨月零点窗口的**按需保障**见 `_ensure_month_tables()`（驱动前按任务月兜底）
+    与 `DRILL_MONTH` 处的边界登记。
     """
     factory = integration_engine_factory
-    with factory.write_session() as session:
-        ensure_month_tables(session.connection(), DRILL_MONTH)
+    _ensure_month_tables(factory, DRILL_MONTH)
     _purge_own_rows(factory)
     yield factory
     _purge_own_rows(factory)
 
 
-def _purge_own_rows(factory: EngineFactory) -> None:
-    """删掉本月表里属于 `ACCOUNT_ID` 的行（**只碰自己的账号**）。
+def _ensure_month_tables(factory: EngineFactory, month: str) -> None:
+    """确保 `month` 的三张分片表存在（幂等；**不删任何行**）。
+
+    **为什么还要按"任务自己那个月"补一次**（2026-09-21 依复审 N-4 加固）：
+    分片月只能来自任务自己（`_month_of`），而 `DRILL_MONTH` 是 import 期的墙钟。
+    一次运行若跨过月末零点，两者会不同 ⇒ 旧写法只建了旧月表，提交落到新月表时表可能还不存在。
+    本助手只建表、**不清行**（清理会把此刻已落库的那条任务行删掉）。
+    """
+    with factory.write_session() as session:
+        ensure_month_tables(session.connection(), month)
+
+
+def _purge_own_rows(factory: EngineFactory, *, month: str = DRILL_MONTH) -> None:
+    """删掉 `month` 月表里属于 `ACCOUNT_ID` 的行（**只碰自己的账号**）。
 
     `ocr_correction` 有指向同月 `ocr_result` 的外键（`ondelete=RESTRICT`），
     故先删纠错、再删结果、最后删任务。
     """
     with factory.write_session() as session:
-        corrections = physical_table("ocr_correction", DRILL_MONTH)
-        results = physical_table("ocr_result", DRILL_MONTH)
-        tasks = physical_table("ai_task", DRILL_MONTH)
+        corrections = physical_table("ocr_correction", month)
+        results = physical_table("ocr_result", month)
+        tasks = physical_table("ai_task", month)
         own_task_ids = [
             row[0]
             for row in session.execute(
@@ -294,6 +358,10 @@ async def _drive_one_round(
     )
     try:
         month = _month_of(task_id)
+        # 按**任务自己那个月**兜底建表（**不清理**：此刻本用例的任务行就在这个月表里，
+        # 清理会把刚要驱动的行删掉）。跨月零点窗口下 `mysql_tables` 的前置打的是 import 期
+        # 那个月，这一步保证提交实际落到的月表一定存在（2026-09-21 依复审 N-4）。
+        _ensure_month_tables(factory, month)
         claimable = store.list_claimable(limit=50, now=_scan_now(month))
         claimed = next((task for task in claimable if task.task_id == task_id), None)
         assert claimed is not None, (
@@ -357,9 +425,16 @@ def _result_task_ids(
     return [row[0] for row in rows]
 
 
-def _rows_for_idem_key(factory: EngineFactory, idem_key: str) -> list[dict[str, Any]]:
-    """按 `(account_id, idem_key)` 读回本月的行（**新会话**：走连接池的另一条连接）。"""
-    table = physical_table("ai_task", DRILL_MONTH)
+def _rows_for_idem_key(
+    factory: EngineFactory, idem_key: str, *, month: str
+) -> list[dict[str, Any]]:
+    """按 `(account_id, idem_key)` 读回 `month` 月表的行（**新会话**：走连接池的另一条连接）。
+
+    **`month` 由调用方按任务号现算**（`_month_of`），MUST NOT 用 `DRILL_MONTH`：
+    分片月只能来自任务自己，用 import 期的墙钟会在跨月零点窗口读到**另一张表**
+    （2026-09-21 依复审 N-4）。
+    """
+    table = physical_table("ai_task", month)
     with factory.primary_read_session() as session:
         rows = (
             session.execute(
@@ -475,7 +550,9 @@ def _assert_four_segments_are_chained(
         corrected_at=datetime.now(UTC),
     )
     with factory.write_session() as session:
-        # 这张表有一条指向**同月** `ocr_result_YYYYMM` 的物理外键 ⇒ 插得进就证明同分片。
+        # 这张表有一条指向**同月** `ocr_result_YYYYMM` 的物理外键
+        # （`fk_ocr_correction_task_<YYYYMM>`，`ON DELETE RESTRICT`）⇒ 插得进就证明同分片。
+        # 复审的变异实测：换成另一枚 task_id ⇒ 直接 `IntegrityError 1452`（同分片由 DB 强制）。
         CorrectionRepo().insert(session, entity, shard=shard)
 
     with factory.primary_read_session() as session:
@@ -632,7 +709,7 @@ async def test_duplicate_submit_does_not_create_a_second_task_or_result(
     assert second == first, (
         f"同键重提返回了新任务号（{second!r} != {first!r}）：幂等失效"
     )
-    rows = _rows_for_idem_key(mysql_tables, idem_key)
+    rows = _rows_for_idem_key(mysql_tables, idem_key, month=_month_of(first))
     assert [row["task_id"] for row in rows] == [first], (
         f"同键重提在真库里留下了 {len(rows)} 行：{[r['task_id'] for r in rows]}"
     )
@@ -653,7 +730,7 @@ async def test_duplicate_submit_does_not_create_a_second_task_or_result(
     other_key = f"it-idem-other-{uuid.uuid4().hex}"
     third = _submit(ocr_client, idempotency_key=other_key)
     assert third != first, "换了幂等键却返回了同一个任务号（幂等键没有参与判定）"
-    other_rows = _rows_for_idem_key(mysql_tables, other_key)
+    other_rows = _rows_for_idem_key(mysql_tables, other_key, month=_month_of(third))
     assert [row["task_id"] for row in other_rows] == [third], (
         f"换键的提交没有新建一行（{other_rows}）：本条判据的阳性对照不成立"
     )
