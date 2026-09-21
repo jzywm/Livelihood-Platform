@@ -32,12 +32,19 @@ import pytest
 import yaml
 from fastapi.testclient import TestClient
 from httpx import Response
+from pydantic import ValidationError
 from sqlalchemy import Engine, MetaData, text
 from sqlalchemy.orm import Session
 from sqlalchemy.schema import CreateTable
 
 from aicore.api.deps import ACCOUNT_ID_HEADER, get_now
-from aicore.api.tasks import DECLARED_STATUSES, TaskResult
+from aicore.api.tasks import (
+    DECLARED_STATUSES,
+    LoadedTask,
+    TaskResult,
+    _load_in_session,
+    _to_result,
+)
 from aicore.core import errors as errors_module
 from aicore.core.errors import AiCoreError
 from aicore.core.idgen import new_id
@@ -100,6 +107,17 @@ AUGUST_RESULT: dict[str, Any] = {
     "summary": "8 月那张结果页的结论（同月读取的实现 MUST NOT 看到它）",
     "suggestions": ["8 月提示"],
     "needs_manual_review": 1,
+}
+
+#: **违约**的结果行样本（缺 `OcrField.required` 里的 `confidence`）。
+#: `provider/results.py` 的口径是「`confidence` 为 `None` 就剔除该字段，MUST NOT 补 0」，
+#: 故这种行**只可能来自脏数据**；`query.py::_ocr_field_to_contract` 会显式抛 `5000`。
+#: 两条用例共用它：`test_a_result_row_that_violates_the_contract_fails_loudly`（本人身份
+#: ⇒ 必须炸）、`test_cross_account_with_a_broken_result_row_is_still_403`（越权身份
+#: ⇒ 仍 `403`）与 `test_read_order_discriminates_before_ownership`（反转顺序 ⇒ 变 `5000`）。
+BROKEN_RESULT: dict[str, Any] = {
+    **JULY_RESULT,
+    "fields": [{"fieldName": "有效期至", "value": "2027-01-01"}],
 }
 
 #: 期望的 `result` 形状（**由 `JULY_RESULT` 现推 + 契约现读**）。
@@ -434,7 +452,7 @@ def _insert_task_row(
     仍与 `at` 一致——`load_owned_task` 用 `task_id` 定位月表，两者必须对得上，
     否则查的根本不是这张表）。**默认值仍是 7 月表**，既有用例的语义不变。
 
-    终态行**顺带写 `finished_at`**（`finished_at` 只在终态有值，`openapi.yaml:824`）：
+    终态行**顺带写 `finished_at`**（`finished_at` 只在终态有值，`openapi.yaml:845`）：
     留 `null` 会让"终态 + `result` 为 `None`"这类断言在**库里根本没有做完整**的行上通过，
     那样判据就与"实现有没有把结果读出来"脱钩了。
     """
@@ -484,10 +502,28 @@ def test_processing_task_polls_with_empty_result(
 ) -> None:
     """第 18 条：`PROCESSING` 任务轮询 → `200` + `result` / `errorCode` / `finishedAt` 全空。
 
-    `openapi.yaml:806` 逐字「PROCESSING 时为空，FAILED 时为空」；
+    `openapi.yaml:830` 逐字「PROCESSING 时为空，FAILED 时为空」；
     `progress` 此时是 `0`（提交时写的就是 0），`createdAt` 是受理时刻的 UTC ISO 8601。
+
+    ## 判别力（修复轮 I-1）：**同月结果行是刻意写进去的**
+
+    修复前这条用例喂的任务**没有**结果行，于是判据分不清两件事：
+    (a) 实现**按状态**判空（正确）；(b) 实现根本不看状态、只是"查不到行所以恰好是 `None`"。
+    把 `query.py` 的状态闸门变异掉之后，判据**照样绿**（评审者实测
+    `PROBE existing_processing_test_green_under_mutant=True`）。
+
+    故这里与 `FAILED` 那一档（`_assert_failed_task_reports_error_code`）用**同一手法**：
+    往同月结果表里写一行**合法**结果，判据才只在"真的按状态判空"时才绿。
+    变异自证见 `test_the_processing_state_gate_discriminates`。
     """
     task_id = _submit(api_client)
+    # 刻意留一行结果：`PROCESSING` 时 MUST NOT 把它返回（"结果页还没到"≠"可以给结论"）。
+    _insert_result_row(
+        sandbox_engine,
+        task_id=task_id,
+        physical_table="ocr_result_202607",
+        sample=JULY_RESULT,
+    )
 
     response = _get(api_client, task_id)
 
@@ -498,7 +534,7 @@ def test_processing_task_polls_with_empty_result(
     assert data["type"] == "OCR"
     assert data["status"] == "PROCESSING"
     assert data["progress"] == 0
-    assert data["result"] is None
+    _assert_processing_result_is_empty(data)
     assert data["errorCode"] is None
     assert data["finishedAt"] is None
     assert data["createdAt"] == "2026-07-15T10:30:00Z", (
@@ -587,8 +623,8 @@ def test_succeeded_ocr_task_returns_the_full_ocr_result_shape(
 ) -> None:
     """第 19 条（Task 7 改写）：`SUCCEEDED` 的 OCR 任务 → `result` 是**完整的 `OcrResult`**。
 
-    `openapi.yaml:806` 逐字「`PROCESSING` 时为空，`FAILED` 时为空」——反过来说
-    `SUCCEEDED` 时**必须**有结果；`OcrResult.required: [fields, matchResult]`（L750-753）。
+    `openapi.yaml:830` 逐字「`PROCESSING` 时为空，`FAILED` 时为空」——反过来说
+    `SUCCEEDED` 时**必须**有结果；`OcrResult.required: [fields, matchResult]`（L767）。
 
     ## 这条用例此前断言的恰好相反（改写理由）
 
@@ -602,13 +638,25 @@ def test_succeeded_ocr_task_returns_the_full_ocr_result_shape(
     且 `categoryMatch=false` 与 `needsManualReview=true` 是**两个相反方向的布尔**
     （`0` 与 `1`）：把 `tinyint(1)` 原样透出、或把转换写反，都会在这里红。
     形状层还**现读** `openapi.yaml` 比对键集合（见 `_assert_result_matches_persisted_row`）。
+
+    ## `errorCode` 这一条在本用例里**没有判别力**（修复轮 M-1 登记，**不是**缺陷已解决）
+
+    本用例的任务经 `_submit` 受理，`error_code` 列**本来就是 NULL**，
+    故下面那句 `assert data["errorCode"] is None` 在**夹具上恒真**
+    （评审者实测：库列写成 `'4003'` 时响应照抄 `errorCode='4003'`）。
+    真正的判据在 `_assert_error_code_is_only_for_failed_tasks`（判据本体）与
+    `test_error_code_is_null_for_a_succeeded_task_with_a_stale_column_via_http`（走真路由），
+    它们种一行 `SUCCEEDED` + **陈旧** `error_code='4003'` 再断言 `errorCode is None`；
+    这两条在污染列上才绿，故那句断言留在这里只是"夹具恰好干净"的记录，不是判别力。
     """
     data = _get(api_client, succeeded_ocr_july_task).json()["data"]
 
     assert data["status"] == "SUCCEEDED"
     assert data["progress"] == 100
     assert data["finishedAt"] == FINISHED_AT_ISO
-    assert data["errorCode"] is None, "SUCCEEDED 不得带 errorCode"
+    assert data["errorCode"] is None, (
+        "SUCCEEDED 不得带 errorCode（openapi.yaml:836-839 逐字「FAILED 时的业务码」）"
+    )
 
     _assert_result_matches_persisted_row(
         _read_succeeded_result(api_client, succeeded_ocr_july_task),
@@ -623,7 +671,7 @@ def test_a_succeeded_task_without_a_result_row_returns_a_null_result(
 
     这条守的是"读结果"这一步的失败形态：`OcrRepo.get_by_id` 对不存在的行返回 `None`
     （`repository/base.py` 的 `_select_one`：不存在是正常结果），而 `result` 在
-    `TaskResult.required` **之外**（`openapi.yaml:789`）。故实现 MUST NOT 把
+    `TaskResult.required` **之外**（`openapi.yaml:810`）。故实现 MUST NOT 把
     "结果页还没落库"报成 5xx——那会让前端把可重试的轮询读成服务故障。
     """
     task_id = _submit(api_client)
@@ -635,6 +683,160 @@ def test_a_succeeded_task_without_a_result_row_returns_a_null_result(
 
     assert response.status_code == 200, f"缺少结果行不该是 5xx：{response.text[:300]}"
     assert response.json()["data"]["result"] is None
+
+
+def _assert_error_code_is_only_for_failed_tasks(data: dict[str, Any], *, status: str) -> None:
+    """**M-1 的判据本体（修复轮）**：`errorCode` 在**非 `FAILED`** 上 MUST 是 `None`。
+
+    抽成函数是为了让三条用例喂同一份判据（`FAILED` 那档仍走
+    `_assert_failed_task_reports_error_code`）：`SUCCEEDED` + 陈旧列（service 层与 HTTP 层各一次）
+    与 `FAILED` 的正向对照。
+
+    **为什么这一条不能靠"夹具恰好干净"**："尝试失败 → `requeue` → 重试成功"这行是
+    `status=SUCCEEDED` + **陈旧** `error_code='4003'`（`task_lease_store.py::requeue`
+    刻意不清该列，见 `TaskResult` 的字段注释），而 `task_repo.py:74-75` 让
+    `mark_succeeded` 传 `None` 也清不掉它——**生产可达**（Task 4.7 的重试机制）。
+
+    契约依据：`openapi.yaml:836-839` 逐字「`errorCode`：**FAILED 时**的业务码」。
+    """
+    expected = data["errorCode"] if status == "FAILED" else None
+    assert data["errorCode"] == expected, (
+        f"`status={status}` 时 `errorCode` 必须是 {expected!r}，"
+        f"实际 {data['errorCode']!r}——非 FAILED 上透出业务码违反契约"
+        f"（openapi.yaml:836-839 逐字「FAILED 时的业务码」）"
+    )
+
+
+def _succeeded_task_with_a_stale_error_code(
+    api_client: TestClient, sandbox_engine: Engine
+) -> str:
+    """种一行 `SUCCEEDED` + **陈旧** `error_code='4003'`（重试成功后库里的真实形态）。
+
+    这正是 `requeue` 不动 `error_code` 之后的遗留：行已经不是失败的，
+    但列里还留着上一次失败的码。**MUST NOT** 清理库列来"修"这条用例——
+    不清该列是工单 §2.6 的定档口径（运维靠它认出"失败过一次、正在重试"），
+    要收口的是**回执**（`_to_result`），不是数据。
+    """
+    task_id = _submit(api_client)
+    _set_task_columns(
+        sandbox_engine,
+        task_id,
+        status="SUCCEEDED",
+        progress=100,
+        error_code="4003",
+        finished_at=FINISHED_AT_TEXT,
+    )
+    return task_id
+
+
+def test_error_code_is_only_for_failed_tasks(
+    api_client: TestClient, sandbox_engine: Engine, clock: _Clock
+) -> None:
+    """**M-1 判据（service 层）**：`SUCCEEDED` + 陈旧 `error_code='4003'`
+    ⇒ 回执里 `errorCode is None`。
+
+    为什么还要有一条 service 层的：HTTP 那条（
+    `test_error_code_is_null_for_a_succeeded_task_with_a_stale_column_via_http`）
+    证明的是**整条响应路径**；这一条直接对 `_to_result` 的产物断言，
+    于是"状态闸门被去掉"时两条**各自**都会红（红在哪一层是确定的）。
+
+    前提自证：`load_task_result` 对 `SUCCEEDED` 是"尝试读取"，本行没有结果行 ⇒ `None`；
+    故本用例的失败**不可能**由"结果读取"引起。
+    """
+    task_id = _succeeded_task_with_a_stale_error_code(api_client, sandbox_engine)
+
+    loaded = _load_in_session(
+        api_client.app.state.engine_factory, task_id=task_id, account_id=ACCOUNT_ID, now=JULY
+    )
+    assert isinstance(loaded, LoadedTask)
+
+    data = _to_result(loaded).model_dump()
+    assert data["status"] == "SUCCEEDED"
+    _assert_error_code_is_only_for_failed_tasks(data, status="SUCCEEDED")
+
+
+def test_error_code_is_null_for_a_succeeded_task_with_a_stale_column_via_http(
+    api_client: TestClient, sandbox_engine: Engine, clock: _Clock
+) -> None:
+    """**M-1 判据（HTTP 层）**：同一条脏行走**真路由** ⇒ `errorCode is None`。
+
+    评审者的探针（`PROBE succeeded_stale_error_code errorCode='4003'`）走的正是这条路径：
+    修复前响应把库列原样透出，而既有那句 `assert data["errorCode"] is None`
+    在夹具上恒真（夹具的列本来就是 NULL），于是**没有任何判据**拦得住。
+    """
+    task_id = _succeeded_task_with_a_stale_error_code(api_client, sandbox_engine)
+
+    response = _get(api_client, task_id)
+
+    assert response.status_code == 200, f"轮询失败：{response.text[:300]}"
+    data = response.json()["data"]
+    assert data["status"] == "SUCCEEDED"
+    assert "4003" not in response.text, (
+        f"陈旧 error_code 被透出到了响应体里：{response.text[:300]}"
+    )
+    _assert_error_code_is_only_for_failed_tasks(data, status="SUCCEEDED")
+
+
+def test_error_code_is_only_for_failed_tasks_discriminates(
+    api_client: TestClient, sandbox_engine: Engine, clock: _Clock
+) -> None:
+    """**M-1 的判别力自证**：去掉 `_to_result` 的状态闸门 ⇒ 上面两条判据**必红**。
+
+    ## 变异（内存变异，文件从不被写）
+
+    把 `errorCode=` 那处三元表达式换回**无条件透出库列**（修复前的实现）：
+
+    ```
+    -        errorCode=(loaded.snapshot.error_code if loaded.snapshot.status == FAILED else None),
+    +        errorCode=loaded.snapshot.error_code,
+    ```
+
+    ## 三段（缺一段这条自证就又变成"自证自己"）
+
+    ① **变异真的生效**：变异体的 `_to_result` 在 `SUCCEEDED` 上给出 `'4003'`
+       ——这是**独立断言**，不是"红了就算数"；
+    ② **阳性对照**：真 `_to_result` 对同一份快照给出 `None`，判据本体**不抛**；
+    ③ **同一份判据判红**：变异体的输出喂给 `_assert_error_code_is_only_for_failed_tasks`
+       ⇒ 必抛，且红在"必须是 None"那一条上；
+    ④ **反向对照**：`FAILED` 那一档在**变异体**下仍然拿到 `'4003'` ——
+       说明这条判据不是"一律要求 None"（否则它会因为太严而误伤正确实现）。
+    """
+    task_id = _succeeded_task_with_a_stale_error_code(api_client, sandbox_engine)
+
+    with Session(sandbox_engine_of(api_client)) as session:
+        snapshot = load_owned_task(session, task_id=task_id, account_id=ACCOUNT_ID, now=JULY)
+
+    # ② 阳性对照：真实现在 SUCCEEDED 上给出 None（判据本体 MUST NOT 抛）。
+    production = _to_result(LoadedTask(snapshot=snapshot, result=None)).model_dump()
+    _assert_error_code_is_only_for_failed_tasks(production, status="SUCCEEDED")
+
+    # 变异：去掉状态闸门（回到修复前那行）。
+    mutant = _mutated_tasks_module(
+        _ERROR_CODE_ANCHOR, _ERROR_CODE_REPLACEMENT, name="dsh_task7_errorcode"
+    )
+    mutant_data = mutant._to_result(
+        mutant.LoadedTask(snapshot=snapshot, result=None)
+    ).model_dump()
+
+    # ① 变异真的生效：变异体把陈旧的 '4003' 原样透出。
+    assert mutant_data["errorCode"] == "4003", (
+        f"变异没有生效：变异体的 errorCode 是 {mutant_data['errorCode']!r}，"
+        f"本自证的前提不成立（库里那一列是陈旧的 '4003'）"
+    )
+
+    # ③ 同一份判据 ⇒ 必抛，且红在"必须是 None"那一条上。
+    with pytest.raises(AssertionError, match="必须是 None"):
+        _assert_error_code_is_only_for_failed_tasks(mutant_data, status="SUCCEEDED")
+
+    # ④ 反向对照：FAILED 那一档在变异体下仍拿到库列（判据不是"一律 None"）。
+    failed_snapshot = dataclasses.replace(snapshot, status="FAILED")
+    failed_data = mutant._to_result(
+        mutant.LoadedTask(snapshot=failed_snapshot, result=None)
+    ).model_dump()
+    assert failed_data["errorCode"] == "4003", (
+        f"FAILED 档在变异体下应当仍透出库列：收到 {failed_data['errorCode']!r}——"
+        f"否则说明本判据只是「一律要求 None」，而不是按状态收口"
+    )
 
 
 def _assert_failed_task_reports_error_code(
@@ -668,11 +870,11 @@ def _assert_failed_task_reports_error_code(
         f"errorCode 与库里的列值不符（收到 {data['errorCode']!r}，库里是 {error_code!r}）"
     )
     assert isinstance(data["errorCode"], str), (
-        f"errorCode 必须是字符串（openapi.yaml:813），该档收到 {error_code} 的 "
+        f"errorCode 必须是字符串（openapi.yaml:836），该档收到 {error_code} 的 "
         f"{type(data['errorCode']).__name__}"
     )
     assert data["finishedAt"] == FINISHED_AT_ISO
-    assert data["result"] is None, "FAILED 时 result 为空（openapi.yaml:806）"
+    assert data["result"] is None, "FAILED 时 result 为空（openapi.yaml:830）"
 
 
 @pytest.mark.parametrize("error_code", ["4003", "5002"])
@@ -683,14 +885,14 @@ def test_failed_task_reports_error_code_as_a_string(
 
     ## 为什么两档都要跑（`4003` 与 `5002`）
 
-    `openapi.yaml:813` 逐字 `type: string`（`example: "4003"`），而它上游的
+    `openapi.yaml:836` 逐字 `type: string`（`example: "4003"`），而它上游的
     `er.md` §6.1 L294 是 `varchar(16)`；验收句点名的那两个码正是
     **`4003`（通道失败已转人工）** 与 **`5002`（依赖超时）**。
     两档同时覆盖是为了挡住一种"看起来对"的实现：把 `errorCode` 按**数字**渲染
     （`int(row.error_code)`）——只测一档时，若那一档恰好被某种格式化路径"兜"对了，
     判据仍会绿；两档都在 ⇒ 判据读的是**列值本身**的形状，而不是某一个具体码。
 
-    `result` 仍为 `None`（`openapi.yaml:806` 逐字「`FAILED` 时为空」）：即使库里恰好留了
+    `result` 仍为 `None`（`openapi.yaml:830` 逐字「`FAILED` 时为空」）：即使库里恰好留了
     一行结果，失败任务也 MUST NOT 把它返回——"有结论"与"任务成功"是两件事。
     """
     _assert_failed_task_reports_error_code(api_client, sandbox_engine, error_code=error_code)
@@ -699,7 +901,7 @@ def test_failed_task_reports_error_code_as_a_string(
 def test_unknown_task_id_is_404_with_code_3006(
     api_client: TestClient, clock: _Clock
 ) -> None:
-    """第 21 条：不存在的 `taskId` → `404` + `3006`（`openapi.yaml:140-141`）。
+    """第 21 条：不存在的 `taskId` → `404` + `3006`（`openapi.yaml:156-157`）。
 
     任务号用 `new_id("task", at=...)` 现造：形态合法（前缀 + 月份 + 32 位）但库里必然没有，
     故「404」不是靠畸形输入换来的。
@@ -794,6 +996,81 @@ def test_cross_account_poll_does_not_leak_the_ocr_result(
         f"越权响应里出现了 `fields` 这个键名：跨账号时连字段形状都不该给出"
         f"（spec.md:35 按最严解读）：{response.text[:200]}"
     )
+
+
+def _july_result_task(engine: Engine, *, sample: dict[str, Any] | None = None) -> str:
+    """现造一个 7 月的 `SUCCEEDED` 任务（裸 SQL），可选再写一行结果；返回 `task_id`。
+
+    **为什么不用两次 `_submit`**：提交接口带**幂等**（同一账号 + 同一 `imageKey` +
+    同一业务键 ⇒ 同一 `taskId`，`er.md` 的受理口径），故同一用例里连提两次拿到的是**同一个**
+    任务号——真探针实测：`first == second`，第二行的结果插入随即撞
+    `UNIQUE constraint failed: ocr_result_202607.task_id`。
+    自证需要两个**不同**的任务（一个违约行、一个合法行），裸 SQL 现造是这里最直接的办法
+    （也让"哪一行在哪张表里"由用例自己写死）。
+    """
+    task_id = _insert_task_row(
+        engine, account_id=ACCOUNT_ID, at=JULY, status="SUCCEEDED", physical_table="ai_task_202607"
+    )
+    if sample is not None:
+        _insert_result_row(
+            engine, task_id=task_id, physical_table="ocr_result_202607", sample=sample
+        )
+    return task_id
+
+
+def test_cross_account_with_a_broken_result_row_is_still_403(
+    api_client: TestClient, sandbox_engine: Engine, clock: _Clock
+) -> None:
+    """**修复轮 I-2 的常驻判据**：跨账号 + 目标任务的**违约**结果行 ⇒ `403` / `2002`，
+    MUST NOT 是 `500` / `5000`。
+
+    ## 这条钉的是"**先判归属、再读结果**"这个**顺序**（不是判定本身）
+
+    `api/tasks.py::_load_in_session` 的顺序是硬要求，但此前**没有任何判据**能看见它：
+    评审者按忠实形态把读取顺序反转后，跨账号 + 违约结果行由冻结态的 `403/2002`
+    变成 `500/5000`，文案还把「结果行缺 `confidence`」这件事告诉了**非持有人**，
+    而变异在位时全量默认段**仍然 1472 全绿**。
+
+    为什么它违反 `spec.md:32-35`：`403` 与 `500` 的差别本身就是一个**状态码预言机**——
+    攻击者据此区分「这个 taskId 不是你的」（403）与「该 taskId **真实存在**、且内部数据异常」
+    （500）。后者正是"泄露该任务的任何结果内容"的一种（泄露的是"存在 + 数据状态"）。
+
+    ## 为什么必须在**违约**结果行上才看得见（而不是随便换一行）
+
+    合法结果行反转顺序也不报错（读出来而已），`403` 照旧；**只有违约行**才会让
+    `load_task_result` 内部的 `_ocr_field_to_contract` 抛 `5000`，
+    从而把"结果读取真的发生在归属判定之前"这件事变成可观测的状态码差异。
+    故本用例：A 账号提交任务 → 往该 `task_id` 插一行**违约**的 `ocr_result`
+    （`BROKEN_RESULT`，缺 `confidence`）→ 用 `OTHER_ACCOUNT_ID` 请求。
+
+    判据用与第 22 条**同一份** `_assert_denial_leaks_nothing`（不重抄断言），
+    并额外点名"MUST NOT 是 5000"与两个契约键名——反转后的响应体正是 `5000` 的文案。
+
+    自证见 `test_read_order_discriminates_before_ownership`（内存变异，忠实反转读取顺序）。
+    """
+    task_id = _july_result_task(sandbox_engine, sample=BROKEN_RESULT)
+
+    probe = _get(api_client, task_id)
+    assert probe.status_code == 500 and probe.json()["code"] == 5000, (
+        "前提不成立：这一行没有被判为违约，下面那句断言就与读取顺序无关了"
+        f"（本人身份请求收到 {probe.status_code} / {probe.json().get('code')}）"
+    )
+
+    response = _get(api_client, task_id, user=OTHER_ACCOUNT_ID)
+
+    assert response.status_code != 500 and response.json()["code"] != 5000, (
+        f"跨账号请求因为**别人的**违约结果行变成了内部错误（{response.status_code}）："
+        f"这是在归属判定之前读了别人的结果（spec.md:32-35）——先判归属、再读结果是硬顺序"
+    )
+    _assert_denial_leaks_nothing(
+        response,
+        forbidden_values=(task_id, ACCOUNT_ID, "confidence"),
+    )
+    for key in ("fields", "matchResult"):
+        assert key not in response.text, (
+            f"越权响应里出现了 `{key}` 这个契约键名：跨账号时连结果形状都不该给出"
+            f"（spec.md:35 按最严解读）：{response.text[:200]}"
+        )
 
 
 def _assert_denial_leaks_nothing(
@@ -1036,7 +1313,7 @@ def test_snapshot_whitelist_excludes_the_new_input_payload_column() -> None:
 #: 变异体模块名（`sys.modules` 里的临时条目，用完即撤；见 `_mutant_query_module`）。
 _MUTANT_QUERY_MODULE = "dsh_mutant_task_query"
 
-#: 真 `service/task/query.py` 的路径（三次 Task 7 自证与快照白名单自证都从这里读源码）。
+#: 真 `service/task/query.py` 的路径（Task 7 的各条自证与快照白名单自证都从这里读源码）。
 QUERY_PY = PROJECT_ROOT / "src" / "aicore" / "service" / "task" / "query.py"
 
 
@@ -1102,6 +1379,121 @@ def _mutant_query_module() -> Any:
     """
     anchor, replacement = _mutation_anchor_and_replacement()
     return _mutated_query_module(anchor, replacement, name=_MUTANT_QUERY_MODULE)
+
+
+# ---------------------------------------------------------------------------
+# `api/tasks.py` 的内存变异（修复轮加入）：M-1 的 `errorCode` 状态闸门、I-2 的读取顺序。
+#
+# 与 `_mutated_query_module` 同一手法，只是换一个源文件与一个模块名：
+#   - M-1 的自证**必须**在 api 层做（被收口的就是 `_to_result`）；
+#   - I-2 的自证**必须**在路由层做（`_load_in_session` 是那条顺序的唯一书写处），
+#     故它还要 `monkeypatch.setattr` 把变异体的 `_load_in_session` 换进 `aicore.api.tasks`
+#     ——路由经 `run_in_threadpool(_load_in_session, ...)` 在**模块全局命名空间**里查名字。
+# ---------------------------------------------------------------------------
+
+#: 真 `api/tasks.py` 的路径（M-1 与 I-2 的自证从这里读源码）。
+TASKS_MODULE_PY = PROJECT_ROOT / "src" / "aicore" / "api" / "tasks.py"
+
+
+def _mutated_tasks_module(anchor: str, replacement: str, *, name: str) -> Any:
+    """把 `api/tasks.py` 在**内存里**改一处（`anchor` → `replacement`），编译出变异模块。
+
+    锚点自检与 `_mutated_query_module` 逐字同一口径：**必须恰好出现 1 次**，
+    锚点漂了就以"变异锚点在 api/tasks.py 里出现 N 次"显式失败——
+    MUST NOT 静默变成"什么都没变"（那样自证的第一段前提就是假的）。
+    """
+    source = TASKS_MODULE_PY.read_text(encoding="utf-8")
+    count = source.count(anchor)
+    assert count == 1, (
+        f"变异锚点在 api/tasks.py 里出现 {count} 次（要求恰好 1 次）：{anchor!r}"
+    )
+    module = types.ModuleType(name)
+    module.__file__ = str(TASKS_MODULE_PY)
+    code = compile(source.replace(anchor, replacement), str(TASKS_MODULE_PY), "exec")
+    sys.modules[name] = module
+    try:
+        exec(code, module.__dict__)
+    finally:
+        del sys.modules[name]
+    return module
+
+
+#: 变异锚点（M-1）：`_to_result` 里那个"只在 FAILED 才给 errorCode"的状态闸门。
+#: 锚点是那**一行完整的三元表达式**（含缩进）：改前半行会让替换后的代码留下半条语句。
+_ERROR_CODE_ANCHOR = (
+    "        errorCode=(\n"
+    "            loaded.snapshot.error_code if loaded.snapshot.status == FAILED else None\n"
+    "        ),\n"
+)
+#: 替换 = 修复前的实现（**无条件**透出库列）。
+_ERROR_CODE_REPLACEMENT = "        errorCode=loaded.snapshot.error_code,\n"
+
+
+def _reverse_read_order_anchor_and_replacement() -> tuple[str, str]:
+    """变异锚点（I-2）：**忠实反转** `_load_in_session` 的读取顺序。
+
+    ## 为什么不是"把两行调换"
+
+    字面调换**不可执行**：`load_task_result(session, snapshot)` 需要 `snapshot`，
+    而 `snapshot` 只能由 `load_owned_task` 产出——调换后是
+    `UnboundLocalError: cannot access local variable 'snapshot'`（评审者实测）。
+    故变异按**忠实语义**实现：先把那个 `task_id` 的行读出来、把结果读出来（**包括它的违约校验**），
+    再去判归属。
+
+    ## 为什么"先读"这一步用的是 `TaskSnapshot` 而不是再查一次仓库
+
+    变异模块的代码只能用它**自己命名空间里已有的名字**（实测两次：
+    第一版写了 `task_month_of(task_id)`（在 `query.py` 里，`api/tasks.py` 没导入）⇒
+    `NameError`；第二版写 `TaskRepo()`（同理，且 `api` 层**禁止**依赖 repository，
+    见模块 docstring 第 12-15 行）⇒ 又一个 `NameError`）。
+    `TaskSnapshot` 是这个模块**已经导入**的名字，也是"一行 `ai_task` 的读取结果"的类型本身，
+    故这里直接按 `task_id` / `account_id` 现拼一个快照，再交给**真**
+    `load_task_result` 走一遍结果读取——那个函数逐字来自被变异的模块，不是另写的实现。
+    分片月由 `task_id` 里内嵌的 `YYYYMM`（第 6~11 位，`er.md` §5.4 的形态）给出。
+
+    ## 为什么不需要"挑一行脏的"
+
+    合法结果行反转顺序也**不报错**（只是被映射出来），跨账号仍回 `403`——顺序反转因此
+    **不可观测**；只有**违约行**会让 `load_task_result` 抛 `5000`，把
+    "先读了别人的结果"变成状态码差异（`403` → `500`）。
+    故这里对所有任务都走同一条"先读"路径：违约那一档自然红，合法那一档自然绿
+    ——**"红在哪一档"完全由数据决定**，不由用例挑。
+    """
+    anchor = (
+        "    with factory.primary_read_session() as session:\n"
+        "        snapshot = load_owned_task(session, task_id=task_id,"
+        " account_id=account_id, now=now)\n"
+        "        result = load_task_result(session, snapshot)\n"
+        "        return LoadedTask(snapshot=snapshot, result=result)\n"
+    )
+    replacement = (
+        "    with factory.primary_read_session() as session:\n"
+        "        # 「先读别人的结果、再判归属」的忠实形态（读取与它的违约校验都在判定之前）。\n"
+        "        probe = TaskSnapshot(\n"
+        "            task_id=task_id,\n"
+        '            task_type="OCR",\n'
+        "            status=SUCCEEDED,\n"
+        "            progress=100,\n"
+        "            error_code=None,\n"
+        "            created_at=datetime(\n"
+        "                int(task_id[5:9]), int(task_id[9:11]), 1, tzinfo=UTC\n"
+        "            ),\n"
+        "            finished_at=None,\n"
+        "            account_id=account_id,\n"
+        "        )\n"
+        "        load_task_result(session, probe)\n"
+        "        snapshot = load_owned_task(session, task_id=task_id,"
+        " account_id=account_id, now=now)\n"
+        "        result = load_task_result(session, snapshot)\n"
+        "        return LoadedTask(snapshot=snapshot, result=result)\n"
+    )
+    return anchor, replacement
+
+
+def _mutant_tasks_module_with_reversed_read_order() -> Any:
+    """编译出"先读结果、再判归属"的 `api/tasks.py` 变异模块（见 `_reverse_read_order_...`）。"""
+    anchor, replacement = _reverse_read_order_anchor_and_replacement()
+    return _mutated_tasks_module(anchor, replacement, name="dsh_task7_readorder")
 
 
 def test_snapshot_whitelist_guard_discriminates() -> None:
@@ -1267,7 +1659,7 @@ def test_session_entry_scanner_discriminates() -> None:
 # ---------------------------------------------------------------------------
 # Task 7（tasks.md 5.6）新增判据的**判别力自证**
 #
-# 本组已抓出四条"恒真假绿"（自证的断言对象是**测试自己写的代码**），故每条新判据都配一份
+# 本组已抓出五条"恒真假绿"（自证的断言对象是**测试自己写的代码**），故每条新判据都配一份
 # 内存变异自证，三段齐全：**变异真的生效** + **阳性对照**（未变异的那一份 MUST NOT 被判红）
 # + **同一份判据判红**（且红在该红的那一条上）。
 #
@@ -1277,15 +1669,13 @@ def test_session_entry_scanner_discriminates() -> None:
 #
 # **一处必须写清的边界**（本项目"变异只影响下游"的教训）：内存变异模块**不会**自动
 # 替换已经在 `sys.modules` 里的真模块，故：
-#   - 走**同步 service 路径**的自证（分片月、bool 转换）直接拿变异模块的 `load_task_result`
-#     调一次，判据函数喂的是**变异体的产物**；
-#   - 走**HTTP 路由**的自证（归属判定）必须再用 `monkeypatch.setattr` 把变异模块里的
-#     `load_owned_task` 换进 `aicore.api.tasks`（路由在那个模块的全局命名空间里查名字，
-#     故运行期查找会命中替换后的那一份）——这正是"变异要真的落在被测路径上"。
+#   - 走**同步 service 路径**的自证（分片月、bool 转换、PROCESSING 状态闸门）直接拿变异模块的
+#     `load_task_result` 调一次，判据函数喂的是**变异体的产物**；
+#   - 走**HTTP 路由**的自证（归属判定 `dsh_task7_ownership`、读取顺序 `dsh_task7_readorder`）
+#     必须再用 `monkeypatch.setattr` 把变异模块里的函数换进 `aicore.api.tasks`
+#     （路由在那个模块的全局命名空间里查名字，故运行期查找会命中替换后的那一份）
+#     ——这正是"变异要真的落在被测路径上"。
 # ---------------------------------------------------------------------------
-
-#: 变异体的模块名（`sys.modules` 里的临时条目，用完即撤）。
-_MUTANT_QUERY_MODULE_TASK7 = "dsh_task7_mutant_query"
 
 
 def sandbox_engine_of(api_client: TestClient) -> Engine:
@@ -1325,13 +1715,20 @@ def test_a_task_whose_created_at_and_task_id_disagree_fails_loudly(
     `query.py::_assert_shard_month_matches_task_id` 因此显式失败成 `5000`（内部错误）。
     本用例就是它的判据（该分支是**防御分支**：正常数据永远走不到）。
 
-    ## 变异怎么造（内存变异，文件从不被写）
+    ## 变更怎么造（**两种都成立**，修复轮 M-5 更正）
 
-    直接改库造不出这个场景：`load_owned_task` 也用 `task_id` 定位月表，
-    改 `created_at` 之后读到的还是同一行（月份由 `task_id` 决定）。
-    故把 `task_month_of` 换成一个返回**另一个月**的实现——这正是"脏数据"在自检那一步的样子。
+    1. **本用例用的：内存变异**（文件从不被写）——把 `task_month_of` 换成一个返回
+       **另一个月**的实现。它固定住"两个月来源不一致"这一个变量，库里的行保持干净；
+    2. **裸 SQL 造真脏行**（修复轮 **新增**的
+       `test_a_dirty_row_whose_task_id_and_created_at_disagree_fails_loudly`）：
+       往 `ai_task_202608` 插一行 `task_id` 内嵌 `202608`、而 `created_at` 在 7 月的行。
+       **原 docstring 写的"直接改库造不出这个场景"是错的**（评审者用裸 SQL 造出来了；
+       我当时只想到"改 `created_at`"这一种改法——而 `load_owned_task` 用 `task_id` 定位月表，
+       改了 `created_at` 读到的还是同一行，故**那种**改法确实造不出来）。
 
-    三段：① 变异真的生效（`pytest.raises` 命中且文案点明月份）；
+    ## 三段
+
+    ① 变异真的生效（`pytest.raises` 命中且文案点明月份）；
     ② 阳性对照：同一条路径在真实现下**正常给出结果**（不抛）；
     ③ 两个月份来源不一致 ⇒ 必抛 `AiCoreError`（`5000`），而不是回一个空的 `result`。
     """
@@ -1347,6 +1744,46 @@ def test_a_task_whose_created_at_and_task_id_disagree_fails_loudly(
         monkeypatch.setattr("aicore.service.task.query.task_month_of", lambda _task_id: "202601")
         with pytest.raises(AiCoreError, match="月份"):
             load_task_result(session, snapshot)
+
+
+def test_a_dirty_row_whose_task_id_and_created_at_disagree_fails_loudly(
+    api_client: TestClient, sandbox_engine: Engine, clock: _Clock
+) -> None:
+    """**同月自检的**库级**判据（修复轮 M-5）**：真脏行 ⇒ `500` + `5000`，MUST NOT 回空 `result`。
+
+    与上一条同一份被测逻辑，差别在**数据怎么来**：这里用**裸 SQL** 往 `ai_task_202608`
+    插一行 `task_id` 内嵌 **202608**、而 `created_at` 在 **2026-07** 的行——
+    这正是评审者 M-5 用来证伪"直接改库造不出该场景"的那种脏行。
+
+    两处来源不一致说的是：`ai_task` 的月表由 `task_id` 解析（`load_owned_task`），
+    而 `ocr_result` 的月由 `created_at` 算（R5）。这行的两个来源分别是 8 月与 7 月，
+    故自检必须显式 `5000`；若它被静默当成"没有结果"，前端看到的会是 `200` + `result: null`
+    ——"成功任务永远没有结果"这一形态在响应层与正常情况**完全一样**。
+
+    本用例**刻意不写结果行**：判据要证的是"查错月会不会静默落空"，
+    与结果表里有没有行无关（有行也读不到，因为分片键的月算出来是 7 月）。
+    """
+    task_id = _insert_task_row(
+        sandbox_engine,
+        account_id=ACCOUNT_ID,
+        at=AUGUST,
+        status="SUCCEEDED",
+        physical_table="ai_task_202608",
+    )
+    _set_task_columns(
+        sandbox_engine,
+        task_id,
+        physical_table="ai_task_202608",
+        created_at="2026-07-15 10:00:00.000000",
+    )
+
+    response = _get(api_client, task_id)
+
+    assert response.status_code == 500, (
+        f"`created_at` 与 `task_id` 的月份不一致的脏行必须显式失败，"
+        f"实际 {response.status_code}（MUST NOT 静默回一个空 result）：{response.text[:300]}"
+    )
+    assert response.json()["code"] == 5000
 
 
 def test_a_task_type_without_a_result_table_returns_a_null_result(
@@ -1390,25 +1827,35 @@ def test_a_result_row_that_violates_the_contract_fails_loudly(
 ) -> None:
     """**坏数据 MUST 显式失败**：结果行里的字段缺 `confidence` ⇒ `5000`，MUST NOT 静默透出。
 
-    `openapi.yaml` 的 `OcrField.required` 是 `[fieldName, value, confidence]`，
+    `openapi.yaml` 的 `OcrField.required` 是 `[fieldName, value, confidence]`
+    （`openapi.yaml:726-727`），
     而 `provider/results.py` 的口径是「`confidence` 为 `None` 就**剔除该字段**，
     MUST NOT 补 0」。故一行缺置信度的字段**只可能来自脏数据**：实现必须让它炸成内部错误，
     MUST NOT 补一个默认值（那是造假数据），也 MUST NOT 把不合契约的对象原样发给前端
     （前端按 `confidence` 排序 / 判级）。
 
-    ## 这条同时钉住"结果真的进了 pydantic"
+    ## 这条钉住的是 **service 的映射校验**（修复轮 M-2 更正）
 
-    `OcrResult.confidence: float`（必填）在 **api 层**还有同一道约束，故 `5000` 这个结果
-    说明映射产物**真的经过了响应模型**：一个"service 返回什么就原样发什么"的实现会回
-    `200` + 缺键的对象（那是契约违规，却会一路绿灯）。
+    原 docstring 写"这条同时证明映射产物**真的经过了 pydantic**"——**不成立**：
+    缺 `confidence` 这一档在 **service** 就被 `query.py::_ocr_field_to_contract` 拒了
+    （`5000` 的文案就是它写的：`ocr_result.fields_json 的元素缺契约必填键 ['confidence']`），
+    所以本用例证明的是 service 的映射校验**跑到了**，
+    而 api 侧 pydantic 的 `OcrField.confidence` 即便被绕开也不会被这条用例发现。
+
+    只能由 pydantic 拒的两种形态（键齐但**值越界** / 枚举**非法**）
+    由 `test_values_that_only_pydantic_can_reject_fail_loudly` 覆盖（修复轮新增）。
+
+    ## 为什么不在这里造"值越界"
+
+    修法要求"`result` 里不合契约的取值必须炸"这条判据与**层归属**分开：
+    本用例（service 层拒）与那条（api 层拒）各钉一层，红在哪一层上就是确定的。
     """
     task_id = _submit(api_client)
     _set_task_columns(
         sandbox_engine, task_id, status="SUCCEEDED", progress=100, finished_at=FINISHED_AT_TEXT
     )
-    broken = {**JULY_RESULT, "fields": [{"fieldName": "有效期至", "value": "2027-01-01"}]}
     _insert_result_row(
-        sandbox_engine, task_id=task_id, physical_table="ocr_result_202607", sample=broken
+        sandbox_engine, task_id=task_id, physical_table="ocr_result_202607", sample=BROKEN_RESULT
     )
 
     response = _get(api_client, task_id)
@@ -1420,6 +1867,233 @@ def test_a_result_row_that_violates_the_contract_fails_loudly(
     assert "2027-01-01" not in response.text, (
         f"内部错误的响应体不该回显结果内容（spec.md:35 同一条口径）：{response.text[:200]}"
     )
+
+
+#: pydantic-only 的违约取值：键齐、类型对，但**值**越出契约
+#: （`OcrField.confidence` 是 `0~1`）。service 的两个映射函数
+#: （`_ocr_field_to_contract` / `_ocr_result_to_contract`）**不拦**它
+#: （它们只校验键与类型），故它只能由 api 侧的 pydantic 模型拒。
+#:
+#: **`validity` 那一档造不出来（实测，如实登记）**：`ocr_result.validity` 是**数据库枚举列**
+#: （`Enum(..., "VALID", "EXPIRING", "EXPIRED", "UNKNOWN")`），
+#: 写一个枚举外的值会在 **SQLAlchemy 的绑定参数阶段**就抛
+#: `LookupError: 'NOT_A_VALIDITY' is not among the defined enum values`——
+#: 连脏行都插不进去，故"枚举非法由 pydantic 拒"这条在**本仓库的数据形态下不可达**
+#: （不是没写，是造不出）。`categoryMatch` / `needsManualReview` 同理（`Boolean()` 列，
+#: 驱动层就把值收成布尔）。⇒ pydantic-only 这一档在本契约里**只有"数值越界"一个可达形态**。
+_PYDANTIC_ONLY_BROKEN: dict[str, dict[str, Any]] = {
+    "confidence 越界（5.0 > maximum: 1）": {
+        **JULY_RESULT,
+        "fields": [{"fieldName": "有效期至", "value": "2027-01-01", "confidence": 5.0}],
+    },
+}
+
+
+@pytest.fixture
+def service_mapping_passes_those_values_through(api_client: TestClient) -> None:
+    """在 pydantic-only 那一档之前**先断言前提**：service 的映射确实不拦它。
+
+    做成夹具（而不是写在用例体里）是为了让"前提成立"这件事在**用例失败报告**里
+    与真正的判据分开——前提不成立时红在夹具里，而不是把 `500` 那句断言变成偶然。
+    """
+    _assert_service_mapping_passes_those_values_through(api_client)
+
+
+def test_pydantic_is_the_layer_that_rejects_the_out_of_range_confidence(
+    api_client: TestClient,
+    sandbox_engine: Engine,
+    clock: _Clock,
+    service_mapping_passes_those_values_through: None,
+) -> None:
+    """**M-2 的判据**：越界 `confidence` 由 **api 侧 pydantic** 拒，不是别处。
+
+    这一档与"缺 `confidence`"那一档是**两层**的拒收：
+
+    - 缺键 ⇒ `service/task/query.py::_ocr_field_to_contract` 抛 `AiCoreError`（`5000`）；
+    - 值越界（本用例）⇒ service **原样透出**（由夹具现证），只能由
+      `api/tasks.py::OcrResult.model_validate` 的 `confidence: float = Field(ge=0, le=1)` 拒。
+
+    ## 为什么直接验 pydantic 这一层，而不是只看 `/aicore/tasks/{taskId}` 的 500
+
+    本文件的 `api_client` 夹具是 `raise_server_exceptions=True`（`tests/conftest.py`），
+    于是**逃出应用中间件**的 `pydantic.ValidationError` 会被抛回用例，
+    用例看到的就不是响应对象——那时"500"这句断言根本执行不到，
+    红的原因也不是"实现没拒"。故这里直接对**被测的那一处**断言：
+    `LoadedTask` → `_to_result` 的调用必须抛 `ValidationError`，且报错字段是 `confidence`。
+
+    HTTP 层的形态另有两条覆盖：`test_a_result_row_that_violates_the_contract_fails_loudly`
+    （service 拒的那一档，走真路由 ⇒ `500`/`5000`），以及下面的
+    `test_values_that_only_pydantic_can_reject_return_500_5000_over_http`
+    （本档走真路由的**原始响应**，用 `raise_server_exceptions=False` 取）。
+    """
+    task_id = _submit(api_client)
+    _set_task_columns(
+        sandbox_engine, task_id, status="SUCCEEDED", progress=100, finished_at=FINISHED_AT_TEXT
+    )
+    sample = _PYDANTIC_ONLY_BROKEN["confidence 越界（5.0 > maximum: 1）"]
+    _insert_result_row(
+        sandbox_engine, task_id=task_id, physical_table="ocr_result_202607", sample=sample
+    )
+
+    with Session(sandbox_engine_of(api_client)) as session:
+        snapshot = load_owned_task(session, task_id=task_id, account_id=ACCOUNT_ID, now=JULY)
+        # 前提：service 已经把越界值交到 api 层（夹具已断言，这里再确认一次同源）。
+        mapped = load_task_result(session, snapshot)
+    assert mapped is not None and mapped["fields"][0]["confidence"] == 5.0
+
+    with pytest.raises(ValidationError) as excinfo:
+        _to_result(LoadedTask(snapshot=snapshot, result=mapped))
+
+    assert "confidence" in str(excinfo.value), (
+        f"pydantic 拒的不是 confidence 这一处：{excinfo.value}"
+    )
+    assert "less_than_equal" in str(excinfo.value), (
+        f"pydantic 的报错不是「值越界」那一类（本用例要的是 maximum: 1 被违反）：{excinfo.value}"
+    )
+
+
+def test_values_that_only_pydantic_can_reject_return_500_5000_over_http(
+    api_client: TestClient,
+    sandbox_engine: Engine,
+    clock: _Clock,
+    service_mapping_passes_those_values_through: None,
+) -> None:
+    """**M-2 的 HTTP 形态**：同一档违约值走真路由 ⇒ 原始响应是 `500` + `code=5000`。
+
+    ## 为什么要另起一个 `TestClient(raise_server_exceptions=False)`
+
+    本文件的 `api_client` 夹具的 `raise_server_exceptions` 是默认的 `True`，
+    而**逃出应用中间件**的 pydantic `ValidationError` 会被 `TestClient` 原样抛回用例
+    （实测：`_get(...)` 直接抛 `pydantic_core.ValidationError`，用例拿不到响应对象）。
+    本仓库既有先例用同一个开关取"生产形态响应"（`tests/unit/test_errors.py::error_client`、
+    `tests/unit/test_trace.py`），故这里沿用——**不动共享夹具**（改它会影响全仓用例的语义）。
+
+    **如实登记一处不一致**：同为"违约结果行"，service 拒的那一档（`AiCoreError`）
+    经应用处理器成 `5000` + 业务文案，而本档（逃逸的 `ValidationError`）在
+    `raise_server_exceptions=False` 下同样是 `500` + `code=5000` + **通用文案**
+    （`服务内部错误`，探针实测）。两档的**对外状态码与业务码一致**，
+    差别只在文案；响应体都没有回显结果内容。
+    """
+    task_id = _submit(api_client)
+    _set_task_columns(
+        sandbox_engine, task_id, status="SUCCEEDED", progress=100, finished_at=FINISHED_AT_TEXT
+    )
+    sample = _PYDANTIC_ONLY_BROKEN["confidence 越界（5.0 > maximum: 1）"]
+    _insert_result_row(
+        sandbox_engine, task_id=task_id, physical_table="ocr_result_202607", sample=sample
+    )
+
+    with TestClient(api_client.app, raise_server_exceptions=False) as client:
+        response = client.get(
+            f"/aicore/tasks/{task_id}", headers={ACCOUNT_ID_HEADER: ACCOUNT_ID}
+        )
+
+    assert response.status_code == 500, (
+        f"越界取值应炸成内部错误，实际 {response.status_code}：{response.text[:300]}"
+    )
+    assert response.json()["code"] == 5000
+    assert "5.0" not in response.text, (
+        f"内部错误的响应体不该回显结果内容（spec.md:35 同一条口径）：{response.text[:200]}"
+    )
+
+
+def test_an_out_of_range_confidence_from_the_service_mapping_reaches_pydantic(
+    api_client: TestClient,
+    sandbox_engine: Engine,
+    clock: _Clock,
+    service_mapping_passes_those_values_through: None,
+) -> None:
+    """**M-2 的判据（走真路由）**：service 原样透出的越界 `confidence` 必须被**响应模型**拒。
+
+    与 `test_a_result_row_that_violates_the_contract_fails_loudly` 同一场景、**不同层**：
+
+    - 缺 `confidence` 键 ⇒ 拒在 **service**
+      （`_ocr_field_to_contract` 抛 `AiCoreError`）：判据是
+      `test_a_result_row_that_violates_the_contract_fails_loudly`；
+    - `confidence: 5.0`（值越界）⇒ 拒在 **api 侧 pydantic**
+      （`OcrField.confidence: Field(ge=0, le=1)`）：判据是本用例 +
+      `test_pydantic_is_the_layer_that_rejects_the_out_of_range_confidence`。
+
+    这一档的选择有据可依：`_ocr_field_to_contract` **只校验键集合**、`_ocr_result_to_contract`
+    只校验 `bool`，故越界数值是唯一"能穿过 service、只能由 pydantic 拒"的可达形态
+    （枚举那一档连脏行都插不进去，见 `_PYDANTIC_ONLY_BROKEN` 的注释）。
+
+    ## 为什么用 `raise_server_exceptions=False`
+
+    本文件的 `api_client` 夹具用 `TestClient` 默认的 `raise_server_exceptions=True`，
+    于是逃出应用中间件的 pydantic `ValidationError` 会被原样抛回用例
+    （实测：`_get(...)` 抛 `pydantic_core.ValidationError`，拿不到响应对象）。
+    这里另起一个客户端取**原始响应**（同仓库先例：`tests/unit/test_errors.py::error_client`），
+    **不动共享夹具**——改它会影响全仓用例的语义。
+
+    **如实登记一处不一致**：同为"违约结果行"，service 拒的那一档成
+    `5000` + 业务文案，本档（逃逸的 `ValidationError`）是 `500` + `code=5000` + **通用文案**
+    （`服务内部错误`，探针实测）。**对外状态码与业务码一致**，差别只在文案；
+    两档的响应体都没有回显结果内容。
+    """
+    task_id = _submit(api_client)
+    _set_task_columns(
+        sandbox_engine, task_id, status="SUCCEEDED", progress=100, finished_at=FINISHED_AT_TEXT
+    )
+    sample = _PYDANTIC_ONLY_BROKEN["confidence 越界（5.0 > maximum: 1）"]
+    _insert_result_row(
+        sandbox_engine, task_id=task_id, physical_table="ocr_result_202607", sample=sample
+    )
+
+    with TestClient(api_client.app, raise_server_exceptions=False) as client:
+        response = client.get(
+            f"/aicore/tasks/{task_id}", headers={ACCOUNT_ID_HEADER: ACCOUNT_ID}
+        )
+
+    assert response.status_code == 500, (
+        f"越界取值应炸成内部错误，实际 {response.status_code}：{response.text[:300]}"
+    )
+    assert response.json()["code"] == 5000
+    assert "5.0" not in response.text, (
+        f"内部错误的响应体不该回显结果内容（spec.md:35 同一条口径）：{response.text[:200]}"
+    )
+
+
+def _assert_service_mapping_passes_those_values_through(api_client: TestClient) -> None:
+    """前提自证：上面那一档**没有**被 service 的映射校验拦住。
+
+    没有这一步，"`5000` 来自 pydantic"就只是自述——service 先拒的话，
+    用例与 pydantic 一点关系都没有（这正是 M-2 指出的原用例的问题）。
+    这里直接对**违约样本**跑 service 的映射入口 `load_task_result`，
+    看它是否原样透出那个越界值：透出 ⇒ pydantic 那一步是唯一的拒收点。
+    """
+    engine = sandbox_engine_of(api_client)
+    for label, sample in _PYDANTIC_ONLY_BROKEN.items():
+        task_id = new_id("task", at=JULY)
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "insert into ai_task_202607 "
+                    "(task_id, account_id, idem_key, type, status, progress, "
+                    " error_code, model_meta, is_eval_sample, created_at, finished_at) "
+                    "values (:task_id, :account_id, null, 'OCR', 'SUCCEEDED', 100, "
+                    " null, null, 0, :created_at, :finished_at)"
+                ),
+                {
+                    "task_id": task_id,
+                    "account_id": ACCOUNT_ID,
+                    "created_at": JULY,
+                    "finished_at": FINISHED_AT_TEXT,
+                },
+            )
+        _insert_result_row(
+            engine, task_id=task_id, physical_table="ocr_result_202607", sample=sample
+        )
+        with Session(engine) as session:
+            snapshot = load_owned_task(session, task_id=task_id, account_id=ACCOUNT_ID, now=JULY)
+            mapped = load_task_result(session, snapshot)
+        assert mapped is not None, (
+            f"前提不成立（{label}）：service 的映射入口没有返回结果，本自证的前提没了"
+        )
+        assert mapped["fields"][0]["confidence"] == 5.0, (
+            f"前提不成立（{label}）：service 已经把越界值改了——"
+            f"那这条用例就不叫「只有 pydantic 能拒」"
+        )
 
 
 #: 变异锚点 1：结果行的分片键改用**查询时刻**（而不是该任务的 `created_at`）。
@@ -1662,4 +2336,157 @@ def test_needs_manual_review_mapping_discriminates(
     with pytest.raises(AssertionError, match="不符"):
         _assert_result_matches_persisted_row(
             cast("dict[str, Any]", mutant_result), expected=EXPECTED_JULY_OCR_RESULT
+        )
+
+
+#: 变异锚点 I-1：`query.py::load_task_result` 的**状态闸门**（"非终态或 FAILED ⇒ 空"）。
+#: 这正是评审者用过的那个变异：拆成"只看 FAILED"之后，`PROCESSING` 任务的结果行会被读出来。
+_STATE_GATE_ANCHOR = "    if not is_terminal(snapshot.status) or snapshot.status == FAILED:\n"
+_STATE_GATE_REPLACEMENT = "    if snapshot.status == FAILED:\n"
+
+
+def test_the_processing_state_gate_discriminates(
+    api_client: TestClient, sandbox_engine: Engine, clock: _Clock
+) -> None:
+    """**修复轮 I-1 的判别力自证**：拆掉状态闸门 ⇒ `PROCESSING` 那条判据**必红**。
+
+    ## 这条自证是被"评审者的变异探针"逼出来的
+
+    修复前 `test_processing_task_polls_with_empty_result` 喂的任务**没有结果行**，
+    于是判据分不清"按状态判空"与"反正查不到"；把闸门变异掉之后它**照样绿**
+    （评审者实测 `PROBE existing_processing_test_green_under_mutant=True`——
+    该探针名与取值逐字来自 `review-task-7.md`）。
+    修复轮给那条用例补了一行**合法**结果行，本自证证明它现在真的有判别力。
+
+    ## 三段
+
+    ① **变异真的生效**：变异体对**同一个** `PROCESSING` 任务返回了结果
+       （契约「`PROCESSING` 时为空」被违反）；
+    ② **阳性对照**：真 `load_task_result` 对同一任务返回 `None`，那条判据**不抛**；
+    ③ **同一份判据判红**：HTTP 那条用例的判据（`data["result"] is None`）
+       喂给变异体 ⇒ 必抛，且红在"按状态判空"那一条上——
+       同时由此**观察到**变异体在响应里真的把结果送出来了（走真路由再确认一次）。
+    """
+    task_id = _submit(api_client)
+    _insert_result_row(
+        sandbox_engine,
+        task_id=task_id,
+        physical_table="ocr_result_202607",
+        sample=JULY_RESULT,
+    )
+
+    mutant = _mutated_query_module(
+        _STATE_GATE_ANCHOR, _STATE_GATE_REPLACEMENT, name="dsh_task7_stategate"
+    )
+
+    with Session(sandbox_engine) as session:
+        snapshot = load_owned_task(session, task_id=task_id, account_id=ACCOUNT_ID, now=JULY)
+
+        # ② 阳性对照：真实现按状态判空（判据 MUST NOT 抛）。
+        production_result = load_task_result(session, snapshot)
+        assert production_result is None, (
+            "阳性对照的前置不成立：真实现对 PROCESSING 任务读出了结果"
+        )
+
+        # ① 变异真的生效：变异体把结果读了出来。
+        mutant_result = mutant.load_task_result(session, snapshot)
+
+    assert mutant_result is not None, (
+        "变异没有生效：变异体对 PROCESSING 任务仍然读不到结果，本自证的前提不成立"
+    )
+
+    # ③ 同一份判据判红（这就是修复后那条 HTTP 用例的判据本体）。
+    with pytest.raises(AssertionError, match="PROCESSING"):
+        _assert_processing_result_is_empty({"result": dict(mutant_result)})
+
+
+def _assert_processing_result_is_empty(data: dict[str, Any]) -> None:
+    """I-1 那条 HTTP 用例的**判据本体**（抽出来只为让自证喂同一份，不是重抄的断言）。
+
+    `test_processing_task_polls_with_empty_result` 与本自证调的都是它。
+    """
+    assert data["result"] is None, (
+        "`PROCESSING` 时 result 为空（openapi.yaml:830 逐字）——"
+        "注意库里**有**一行合法结果：按状态判空的实现才过得了这一条"
+    )
+
+
+def test_read_order_discriminates_before_ownership(
+    api_client: TestClient,
+    sandbox_engine: Engine,
+    clock: _Clock,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """**修复轮 I-2 的判别力自证**：忠实反转读取顺序 ⇒ **新判据必红**、**既有跨账号判据仍绿**。
+
+    ## 变异（内存变异，文件从不被写）
+
+    见 `_reverse_read_order_anchor_and_replacement`：把 `_load_in_session` 改成
+    「先把结果行读出来（**包括它的违约校验**）、再判归属」。
+    因为字面调换两行会 `UnboundLocalError`（`snapshot` 只能由 `load_owned_task` 产出），
+    所以按**忠实语义**实现——这正是评审者用来证伪报告 §10.3 的那个形态。
+
+    ## 场景（与判据同源）
+
+    A 账号的任务 + 该 `task_id` 的**违约**结果行（缺 `confidence`），
+    然后**分别以本人 / 他人**身份请求同一个 `task_id`（两边的 `query.py` 都是真实现，
+    只有 api 层的顺序变了）：
+
+    同一个请求在两个实现下的差别（**只有越权那一档会变**）：
+
+    - **本人**请求：冻结态 `500`/`5000`（违约行本来就该炸）→ 反转后**同**；
+    - **他人**请求：冻结态 **`403`/`2002`**（不读别人的行）→ 反转后
+      **`500`/`5000`**（读了别人的行，还在它身上做违约校验）。
+
+    ## 三段 + 一条"判别力是**新增**的"证明
+
+    ① **变异真的生效**：变异体的响应变成 `500`/`5000`（独立断言：两个状态码 + 断言
+       响应体里没有结果内容）；
+    ② **阳性对照**：真实现下同一个请求是 `403`/`2002`，新判据 `_assert_denial_leaks_nothing`
+       **不抛**；
+    ③ **同一份判据判红**：变异体在位时 ⇒ `_assert_denial_leaks_nothing` **必抛**，
+       且红在"跨账号应回 403"那一条上；
+    ④ **既有跨账号判据仍绿**（这条证明 I-2 是**新增判别力**，不是把既有判据重跑一遍）：
+       同一个变异体下，跨账号请求一个**结果行合法**的任务仍回 `403`/`2002`。
+    """
+    task_id = _july_result_task(sandbox_engine, sample=BROKEN_RESULT)
+
+    # ② 阳性对照：本实现下归属判定先抛 ⇒ 403/2002（判据本体 MUST NOT 抛）。
+    production_response = _get(api_client, task_id, user=OTHER_ACCOUNT_ID)
+    _assert_denial_leaks_nothing(
+        production_response,
+        forbidden_values=(task_id, ACCOUNT_ID, "confidence"),
+    )
+
+    # ④ 的**数据**要在变异之前造好：跨账号判据（结果行**合法**的那个任务）。
+    # （提交接口带幂等，同一用例连提两次会拿到同一个 taskId，故这里用裸 SQL 现造。）
+    valid_task_id = _july_result_task(sandbox_engine, sample=JULY_RESULT)
+
+    # 变异：先读结果行（含违约校验）、再判归属。
+    mutant = _mutant_tasks_module_with_reversed_read_order()
+    monkeypatch.setattr("aicore.api.tasks._load_in_session", mutant._load_in_session)
+
+    # ④ 既有跨账号判据在变异体下**仍然绿**（这就是"新增判别力"的反向对照）。
+    still_green = _get(api_client, valid_task_id, user=OTHER_ACCOUNT_ID)
+    _assert_denial_leaks_nothing(
+        still_green,
+        forbidden_values=(valid_task_id, ACCOUNT_ID, JULY_RESULT["summary"]),
+    )
+
+    # ① 变异真的生效：违约行那一档变成 500/5000（挑了别人的脏行来校验）。
+    broken = _get(api_client, task_id, user=OTHER_ACCOUNT_ID)
+    assert broken.status_code == 500 and broken.json()["code"] == 5000, (
+        f"变异没有生效：反转顺序后跨账号 + 违约结果行仍然是 "
+        f"{broken.status_code} / {broken.json().get('code')}——本自证的前提不成立"
+    )
+    assert "confidence" in broken.text, (
+        "变异没有生效：500 的文案里没有出现「结果行缺 confidence」这件事"
+        f"（本自证要复现的正是这条泄露）：{broken.text[:300]}"
+    )
+
+    # ③ 同一份判据 ⇒ 必抛，且红在"跨账号应回 403"那一条上。
+    with pytest.raises(AssertionError, match="跨账号应回 403"):
+        _assert_denial_leaks_nothing(
+            broken,
+            forbidden_values=(task_id, ACCOUNT_ID, "confidence"),
         )

@@ -30,7 +30,7 @@
 
 ## 结果行（`ocr_result`）为什么也在这里映射（Task 7 / tasks.md 5.6）
 
-轮询回执的 `result` 要按 `ai_task.type` 取对应结果结构（`openapi.yaml:806`）。取行这一步
+轮询回执的 `result` 要按 `ai_task.type` 取对应结果结构（`openapi.yaml:830`）。取行这一步
 **只能落在 service**：`.importlinter` 契约 1 禁止 `api` import `repository`，
 而 `OcrRepo` 在 repository 层。故本模块多一个公开入口 `load_task_result(...)`：
 它把结果行映射成**契约形状的映射**（camelCase 键，与 `openapi.yaml` 的
@@ -227,7 +227,7 @@ def load_task_result(session: Session, snapshot: TaskSnapshot) -> Mapping[str, A
 
     ## 什么时候返回 `None`
 
-    - **非终态（`PROCESSING`）**：`openapi.yaml:806` 逐字「PROCESSING 时为空」——
+    - **非终态（`PROCESSING`）**：`openapi.yaml:830` 逐字「PROCESSING 时为空」——
       此时结果页还没写；
     - **`FAILED`**：同上逐字「FAILED 时为空」——失败任务 MUST NOT 带结论
       （"有结论"≠"任务成功"）；
@@ -323,10 +323,12 @@ def _ocr_result_to_contract(row: OcrResult) -> Mapping[str, Any]:
     - `fields_json` 里的键名**入库时**就已经是 camelCase
       （`service/ocr_service.py::_to_contract_fields` 按契约名写），故这里原样透出；
     - `category_match` / `needs_manual_review` 是 `Boolean()` 列，这里**再断言一次
-      `bool`**：契约要的是 JSON boolean，而"某天换了列类型/换了个驱动读回 `0/1`"
-      会让响应静默变成 `1`——那是**契约违规**而不是小瑕疵（前端按 boolean 渲染）。
-      `bool(...)` 而不是 `bool(int(...))`：`Boolean()` 的取值只有真假两态，
-      多余的一层转换只会掩盖"读回来的是别的东西"这件事；
+      必须是 `bool`**（`_require_bool`）：契约要的是 JSON boolean，而"某天换了列类型/
+      换了个驱动读回 `0/1`"会让响应静默变成 `1`——那是**契约违规**而不是小瑕疵
+      （前端按 boolean 渲染）。**不做任何转换**（`bool(...)` 与 `bool(int(...))` 都不做）：
+      两者都会把"读回来的是别的东西"变成某个**看起来合法**的真假值，
+      而本条要拦的正是这种静默转换（第一版实现曾写成 `cast("bool", value)`，
+      它把校验整个绕过去了——见报告 §7.2）；不是 `bool` 就抛 `5000`；
     - `suggestions_json` 为 `None` 时**不落键**（契约里它是可选字段）：
       落一个 `"suggestions": null` 会让"没有建议"与"没这一项"在下游分不开，
       而契约的可选性是形状的一部分（与 `TaskResult` 其余可选字段同一条口径）。
