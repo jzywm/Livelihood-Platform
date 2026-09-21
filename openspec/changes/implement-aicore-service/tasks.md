@@ -71,7 +71,31 @@
     **另注**（独立评审 2026-09-20 指出）：本行措辞里的「类目不符」与实现规则表的五档**不是同一套划分** ——
     M1 的「类目不符」= **恒降级**，不是「比对后判定不匹配」。
 - [ ] 5.5 实现识别失败与图像模糊的转人工路径（`needsManualReview=true` 或任务降级，提示重传，**预审流程不因 OCR 失败而阻塞**）；验证：通道失败、图像模糊两类用例通过，且入驻预审调用方收到明确的降级信号
-- [ ] 5.6 实现 `GET /aicore/tasks/{taskId}` 结果回执（按 `type` 返回 `OcrResult`；`PROCESSING` 时 `result` 为空；`FAILED` 时返回 `errorCode`）；验证：三种状态各自的响应结构用例通过，字段与 `openapi.yaml` 的 `TaskResult` 一致
+- [x] 5.6 实现 `GET /aicore/tasks/{taskId}` 结果回执（按 `type` 返回 `OcrResult`；`PROCESSING` 时 `result` 为空；`FAILED` 时返回 `errorCode`）；验证：三种状态各自的响应结构用例通过，字段与 `openapi.yaml` 的 `TaskResult` 一致
+  - **交付与评审（2026-09-21）**：`6b3ebc8` + `015fd03`（交付级 `56ca576..015fd03` = `4 files, +1317/−84`）⇒
+    独立评审 `Changes requested`（0 Critical / 2 Important / 5 Minor / 4 Nit，`review-task-7.md`）
+    ⇒ 修复轮 `6fd77d0`（`3 files, +915/−59`）+ `82839a7`（文档）⇒ 限定范围复审 **`Approved with Minor`**
+    （0 Critical / 0 Important / 4 Minor / 3 Nit，`re-review-task-7.md`）。
+  - **两条 Important**：① `PROCESSING` 判据**恒真假绿**（本会话第 5 次）——它喂的任务没有结果行，
+    分不清"按状态判空"与"反正查不到"；② 「先判归属、再读结果」这条不变量**零判据**
+    （控制者主张 F 经评审**实证成立**：忠实反转读取顺序后，"跨账号 + 违约结果行"由 `403/2002` 变 `500/5000`，
+    服务端文案把"结果行缺 `confidence`"告诉了非持有人）。两条均已修并各有常驻变异自证。
+  - **M-1 由控制者依"可达性"从 Minor 升为 Important 并真修（本任务唯一功能代码改动）**：
+    `repository/task_lease_store.py` 的 `requeue` 逐字**不清 `error_code`**、
+    `repository/task_repo.py:74-75` 只在非 `None` 时才进 UPDATE 列清单 ⇒「尝试失败 → 重排 → 重试成功」的行
+    = `SUCCEEDED` + 陈旧 `error_code='4003'`，原先被 `api/tasks.py::_to_result` **无条件**透出
+    ⇒ 违反 `openapi.yaml:836-839`（「`errorCode`：FAILED 时的业务码」）与既有判据文案「SUCCEEDED 不得带 errorCode」。
+    现改为**只在 `status == FAILED` 时**给出（`errorCode: null` 这一既有约定未动，也未引入 `response_model_exclude_none`）。
+  - **控制者的独立证据（不采信实现者自述）**：① 把 `_to_result` 的结果渲染回滚为 `result=None` ⇒
+    `test_succeeded_ocr_task_returns_the_full_ocr_result_shape` **`1 failed`**（断言「`result` 与那一行不符：收到 None」）
+    ⇒ 该判据**今天确实能变红**（补上了实现者"Step 2 确认红无原始留档"的缺口）；
+    ② 默认段门禁自跑 `1482 passed / 13 skipped / 64 deselected`（与自报逐字一致）；
+    ③ 交付提交 `6fd77d0` **只含** `services/aicore/{src,tests}`，无 `docs/superpowers/**`。
+  - **残余风险（如实登记）**：逃出中间件的 `pydantic.ValidationError` 与 service 的 `AiCoreError` 对外
+    **同码（500/5000）不同文案**——复审实测**不泄露**内部结构与取值（**traceback 只进服务端日志**，
+    而 `openapi.yaml:158-159` 恰好只要求"堆栈只进日志不进响应体"）⇒ **定级不高于 Nit**；
+    `MANUAL_REVIEW` 的 `errorCode` 收口**只有代码、无专属用例**（该态 M1 无触发者）；
+    **4 Minor + 3 Nit 折进 Task 8 一并处置（裁定 R39）**。
 - [ ] 5.7 实现模型与 Prompt 血缘留痕（`ai_task.model_meta` 记录通道 / 供应商 / `modelVersion` / `promptVersion` / 阈值快照，并随任务查询返回；**与习惯计算的 `modelMeta` 区分**——后者记算法版本 / 窗口天数 / 最小样本量 / 阈值快照，不写 `ai_task`）；验证：任务血缘写入与查询用例通过、习惯计算血缘不写 `ai_task` 的断言通过、字段与 `er.md` §6.1 一致
   - **口径登记（Q3 = A，用户 2026-09-21 裁定）**：本条括号内的「**并随任务查询返回**」与**契约冲突**——
     `spec.md:128` 要求「血缘信息 MUST 可**随任务查询返回**」，而 `services/aicore/docs/openapi.yaml` 的 `TaskResult`

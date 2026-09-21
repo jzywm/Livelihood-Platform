@@ -1140,3 +1140,58 @@ git diff --name-only 3012262 8ae557d                 → 仅 task-2-report.md
 - **如实登记**：`validity` 枚举那一档 pydantic-only 用例**造不出来**
   （数据库枚举列在 SQLAlchemy 绑定参数阶段就抛 `LookupError`）⇒ `_PYDANTIC_ONLY_BROKEN`
   只保留"数值越界"一档，并在注释里写明"不是没写，是造不出"。
+
+### Task 7 限定范围复审：**`Approved with Minor`**（0 Critical / 0 Important / 4 Minor / 3 Nit）
+
+`re-review-task-7.md`（29761 B，只审 `6cf4516..6fd77d0`，评审包 91.4 KB）。
+**I-1 / I-2 / M-1 三条均 `ADDRESSED`**，每条都有独立证据；I-2 三者齐备（冻结态绿 / 变异必红 /
+**既有跨账号判据在同变异下仍绿** ⇒ 确为新增判别力，且 `_assert_denial_leaks_nothing` 本体一行未改）。
+复审另核：§11.2 交付级 shortstat/numstat/name-only 与 §11.9 blob/父提交**一字不差**；
+§11.4「10 项行号」回读 openapi **10/10 命中**；**"既有判据一字未松"成立**（断言相关删除仅 3 行，均为等价或更严替换）。
+
+**控制者的独立验证（原始输出均由控制者自己跑出，不采信自述）**
+1. **§1.1 红灯自证——补上实现者自曝的唯一"无现场证据"缺口**：把 `api/tasks.py::_to_result` 的结果渲染回滚为
+   `result=None` ⇒ `FAILED tests/api/test_task_poll.py::test_succeeded_ocr_task_returns_the_full_ocr_result_shape` /
+   `1 failed, 34 deselected in 0.27s`，断言逐字「`result` 与那一行（+ 契约形状）不符：**收到 None**」
+   ⇒ **该判据今天确实能变红**。验完 `git checkout --` 还原：`git status --porcelain` 空、`git diff --quiet` 退出 0。
+2. 默认段门禁：`1482 passed / 13 skipped / 64 deselected / 9 warnings in 69.97s`（exit 0）——与修复轮自报**逐字一致**。
+3. 交付边界：`6fd77d0` **只含** `services/aicore/{src,tests}`，无 `docs/superpowers/**`。
+
+**R38 · 退出码不是证据（控制者第 13 处失误，未遂）**
+首次自证我用裸 `python`，它落到 **Miniconda**（`No module named pytest`），退出码 **1**；
+我差一步就把 `TARGETED_EXIT=1` 当成"判据确实变红"。⇒ 规则：**断言"判据红了/绿了"MUST 同时给出
+① 用例被真正收集（出现 `N failed`/`N passed` 小结行）② 失败是断言失败而非收集/导入错误 ③ 明确解释器**
+（本仓 MUST 用 `services/aicore/.venv/Scripts/python.exe`）。与 R36 同族：**证据的形式必须与结论的形式匹配。**
+
+**工具细节登记**：`lint-imports` 在本仓**无模块形态**（`python -m lint_imports` 不存在），
+MUST 用 `services/aicore/.venv/Scripts/lint-imports.exe`。
+
+**R39 · Task 7 的 4 Minor + 3 Nit 折进 Task 8（沿用 R19 先例）**
+理由：全部落在 `tests/api/test_task_poll.py` 与报告内，与 Task 8 要动的文件相邻、成本极低；
+另起"派发 + 复审"两轮的成本明显更高。**其中 Minor1 属本会话一直在打的"恒真假绿"类**：
+M-1 判据本体的 FAILED 分支**恒真**（`expected = data["errorCode"] if status == "FAILED"`，
+实测 `{'errorCode': 'THIS_IS_WRONG'}, status='FAILED'` 也通过），四个调用点全是 `SUCCEEDED`
+⇒ 今天无活掩盖，但自证④自称"反向对照"却**从未用 FAILED 调用过该判据** ⇒ **不按普通 Minor 缓期，本轮必须真修。**
+其余折进去的：报告 §11.7「9 个新函数」实为 **10**（漏 `test_values_that_only_pydantic_can_reject_return_500_5000_over_http`）；
+两条 M-2 HTTP 用例剥离 docstring 后 **18 条语句逐字相同**（重复计数）；`:1846` 引用不存在的用例名；
+I-1 阳性对照未喂判据本体。
+
+**残余风险的裁定（逐条）**
+- **①（本轮新发现）逃逸 `pydantic.ValidationError` 与 service 的 `AiCoreError` 同码不同文案**：
+  复审**实测不泄露**内部结构与取值（`500` + `code=5000` + 通用文案；body 无字段路径 / `input_value` / 异常类名 / 栈），
+  **完整 traceback 只进服务端日志**，而 `openapi.yaml:158-159` 恰好只要求"堆栈只进日志不进响应体"
+  ⇒ **合规，定级不高于 Nit，不修**。要观察两档差异必须**是该任务持有人**（越权一律 `403/2002`），
+  故不能用来区分他人的内部状态；且方向与直觉相反（业务档文案更"重"、带内部列名）。
+- **② `MANUAL_REVIEW` 的 `errorCode` 收口只有代码、无专属用例**：行为与契约一致、该态 M1 无触发者；
+  复审指出用现成 `_set_task_columns(status="MANUAL_REVIEW", error_code="4003")` 补常驻判据成本极低
+  ⇒ **折进 Task 8**（同 R39）。
+- **③ `validity` 枚举档"造不出来"：结论成立、机制错**（复审裸 SQL 实测**插得进去**；绑定期 `LookupError`
+  只在 ORM/Core 路径；真正拦截发生在**读回时的 SQLAlchemy Enum 结果处理器**）⇒ 报告三处措辞须改，**折进 Task 8**。
+- **④ I-2 自证"先读那步是现拼 `TaskSnapshot`、未真查 `ai_task`"**：复审判定**变异仍打在真 `_load_in_session` 上**
+  （从真源码 `count==1` 编译并 monkeypatch 进真模块全局，真路由运行期查名字），只对该场景忠实 ⇒ **接受该边界**，
+  但要求 Task 8 补上复审建议的**更便宜且更强**的判据：**调用顺序记录**——monkeypatch 包 `aicore.api.tasks` 的
+  `load_owned_task` / `load_task_result`，断言冻结序 = `[load_owned_task, load_task_result]`，
+  且**跨账号时 `load_task_result` 一次都没被调用**（不依赖脏行、任何反转都红、仍在 api 层内；
+  api 层禁依赖 repository，故不必真查一次）。
+
+**Task 7 收口**：`tasks.md` 5.6 **已勾选**并附上交付/评审/控制者证据/残余风险四段登记。
