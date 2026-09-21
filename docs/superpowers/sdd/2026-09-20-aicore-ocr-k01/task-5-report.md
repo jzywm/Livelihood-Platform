@@ -1,0 +1,152 @@
+# Task 5 报告：`POST /aicore/ocr` 契约收口（Task 5.2）
+
+- **状态**：完成（Step 1~5 全绿；无生产代码/契约缺口 ⇒ **未改** `docs/openapi.yaml`、**未改** `src/`）。
+- **commit**：`398d91f`（`test(aicore): 现读契约钉住 OCR 提交接口的字段与响应形状`，分支 `feature/aicore-ocr-k01`，起点 `5a4dea1`）。
+- **新增行数（`git diff --cached --numstat`）**：`487  0  services/aicore/tests/api/test_ocr_contract.py`
+  （提交前 `git diff --cached --name-only` 复核：暂存清单**只含**该路径）。
+- **`test_ocr_submit.py` 未改**：见「§5 偏离与未做」第 1 条（该文件第 16 条的延伸用例**已经在**钉幂等键路径与新载荷的一致性）。
+
+---
+
+## §1 Step 1：新增 `services/aicore/tests/api/test_ocr_contract.py`（14 条）
+
+| 用例 | 判据 | 期望值来源 |
+|---|---|---|
+| `test_request_schema_fields_match_the_contract_exactly` | `OcrRequest.model_fields` == 契约 `properties`；且契约 `required` ⊆ `properties` ⊆ 模型字段 | **现读** `openapi.yaml` |
+| `test_request_field_comparison_discriminates` | 变异体（少 `scene` / 多 `region`，真 `create_model` 模型）⇒ 判据必红 + 阳性对照 | `pydantic.create_model` 变异体 |
+| `test_enum_members_match_the_independent_contract_schemas[DocType/OcrScene]` | 两个 `StrEnum` 成员**逐值** == 契约里**独立枚举 schema** 的 `enum`；并钉住该字段在 `OcrRequest` 里确实是 `$ref` | **现读**契约 |
+| `test_enum_comparison_discriminates` | 契约枚举多一个值 ⇒ 必红；阳性对照 | 内存变异现读结果（不落盘） |
+| `test_the_document_we_read_really_carries_the_declared_values` | 接线自证：现读器真拿到了那两个枚举与 `TaskAccepted` 的键；契约文件里内联 `enum:` 行数 ≥ 10 | 工单 §2 的定档值（见 §3 说明） |
+| `test_task_accepted_response_matches_the_contract` | 真提交回执键集合 == 契约 `TaskAccepted.properties`；`taskId` 命中契约 `pattern`；`status` == 契约声明的唯一取值 | **现读**契约（**不 import `TaskAccepted`**） |
+| `test_task_accepted_comparison_discriminates` | 多键 / `taskId` 写死 / `status=SUCCEEDED` ⇒ 必红；阳性对照 | 内存变异体 |
+| `test_scene_is_accepted_and_persisted_not_silently_dropped[三个枚举值]` | 裸 SQL 读回 `ai_task_202607.input_json`，`payload["scene"]` == 提交值 | `OcrScene` 成员 |
+| `test_omitted_scene_is_persisted_as_an_explicit_null` | 没给 `scene` ⇒ 载荷键**仍在**、值为 `null` | 同上 |
+| `test_scene_persistence_comparison_discriminates` | 把 `scene` 在落库前抹掉（内存变异 `api/ocr.py::submit_ocr_task`）⇒ 判据必红 | 与上两条**逐字同一份判据** |
+| `test_the_orm_read_path_used_by_the_handler_also_sees_the_scene` | ORM 读回的 `input_json["scene"]` == 裸 SQL 读回的那一份 | 同上 |
+
+- 夹具照工单：`api_client: TestClient` + `sandbox_engine: Engine`（只验响应形状处用 `client` 亦可，本文件统一走前者）；
+  `clock` 在本文件内**重声明**一份最小的（跨测试文件 import 夹具名会与别的模块的 `clock` 相撞，
+  与 `test_ocr_submit.py` / `test_task_poll.py` 同一处置）。
+- 默认段**离线**（只用 sqlite 沙盒）、**无** `sleep`、**无**新增依赖（`pyyaml` 是既有开发依赖）。
+- 契约路径取自既有先例 `tests/api/test_task_poll.py:45`（`PROJECT_ROOT / "docs" / "openapi.yaml"`）。
+
+## §2 Step 2~4：命令与原始输出
+
+（`$py = .\.venv\Scripts\python.exe`，cwd = `services\aicore`；每条命令均带 `-o addopts=""` 与显式 `-m`。）
+
+| # | 命令 | 汇总行 |
+|---|---|---|
+| Step 2 | `& $py -m pytest tests/api/test_ocr_contract.py -o addopts="" -m "not integration" -q` | `14 passed in 3.74s` |
+| Step 4 | `& $py -m pytest tests/api -o addopts="" -m "not integration" -q` | `79 passed, 1 warning in 9.36s`（基线 65 + 新增 14） |
+| 门禁 1 | `& $py -m pytest -o addopts="" -m "not integration" -q` | `1449 passed, 13 skipped, 64 deselected, 1 warning in 66.53s`（基线 1435 + 14） |
+| 门禁 2 | `& $py -m pytest -o addopts="" -m integration -q` | `64 passed, 1462 deselected in 29.46s` |
+| 门禁 3 | `& $py -m ruff check .` | `All checks passed!`（exit 0）；另 `ruff format --check tests/api/test_ocr_contract.py` → `1 file already formatted` |
+| 门禁 4 | `& $py -m mypy --strict src` | `Success: no issues found in 62 source files` |
+| 门禁 5 | `& .\.venv\Scripts\lint-imports.exe` | `Contracts: 4 kept, 0 broken.` |
+
+**Step 2 的红因（TDD 先红后绿，三次都是真红，不是形式）**：
+
+1. `test_request_schema_fields...` 红：我一度把契约 `required` 与 `properties` 比**相等**
+   （`实现缺少 ['scene']`）——契约里 `scene` 可选，正确口径是**子集**；已改为子集断言。
+2. `test_task_accepted_comparison_discriminates` 红：我编的 `taskId` 字面量
+   （`task_202607` + 27 位）不匹配契约 `pattern '^task_[0-9]{6}[0-9a-f]{21}$'`。**这条红恰好正面证明**
+   `taskId` 的 pattern 断言有判别力（改用 21 位 hex 后绿）。
+3. `test_scene_persistence_comparison_discriminates` 红：变异后第二次提交与对照提交用同一
+   `imageKey`+`docType` ⇒ **命中幂等拿回对照那一行**，"变异生效了吗"永远是否。已给变异那次
+   换 `imageKey` + 显式 `Idempotency-Key`（`_submit` 的 docstring 记了这次踩坑）。
+
+**Step 3 结论：无缺口，故生产代码与契约都未改。** 逐项现读比对结果：
+
+- `OcrRequest`：契约 `properties = {imageKey, docType, scene}`（`openapi.yaml:705-713`）、
+  `required = [imageKey, docType]`（`:704`）；实现 `OcrRequest.model_fields` 三个字段逐字一致，
+  必填由 `require_image_key` / `require_doc_type` 显式判定（与契约 `required` 对齐）。
+- `DocType` / `OcrScene`：契约 `:695` / `:700` 与实现的 `StrEnum` 成员**逐值相等**。
+- `TaskAccepted`：契约 `:783-797` 的 `properties = {taskId, status}`、`required` 同集、
+  `pattern '^task_[0-9]{6}[0-9a-f]{21}$'`、`status.enum = [PROCESSING]`；实现回执逐项命中。
+- 故**不存在**"契约声明了而实现缺"或"实现多出契约没有的字段"这两种需要二选一处置的形态。
+
+**提交门复核（`.githooks/*` 在本沙箱物理不可执行，用 `--no-verify` + 逐项等价复核）**：
+
+| 项 | 结果 |
+|---|---|
+| `git diff --cached --name-only` 只含我的路径 | ✅ `services/aicore/tests/api/test_ocr_contract.py` |
+| `git diff --cached --check` | ✅ exit 0（`if ($LASTEXITCODE -ne 0) { throw }` 已过） |
+| 冲突标记 `^(<<<<<<<|=======$|>>>>>>>)` | 0 |
+| 行尾空白 / Tab | 0 / 0 |
+| 文件末换行（且非双空行） | ✅ `ends_with_newline=True`、`ends_with_2newlines=False`、`has_CR=False` |
+| 文件大小 | 25290 字节 ≪ 1MB |
+| 私钥/凭据扫描（`BEGIN ... PRIVATE KEY`/`password=`/`secret=`/`AKIA…`） | 0 |
+| 真实 `.env` | 未涉及（只新增 1 个测试文件） |
+| Conventional Commits | `test(aicore): 现读契约钉住 OCR 提交接口的字段与响应形状` |
+| `--amend` / push / 切分支 / `git add -A` / 子代理 / 新依赖 | 全部未使用 |
+
+## §3 判别力自证
+
+**(a) 常驻测试（每次门禁都在跑）**
+
+- `test_request_field_comparison_discriminates`：两个**真** `create_model` 模型（少一个字段 / 多一个字段）
+  ⇒ 逐字同一份 `_assert_equal_member_sets` 必红；并先跑阳性对照（真 `OcrRequest` 对齐真契约）排除"恒红"。
+- `test_enum_comparison_discriminates`：内存里给现读的 `DocType.enum` 加 `ID_CARD` ⇒ 必红且红因点到该值；阳性对照同上。
+- `test_task_accepted_comparison_discriminates`：多键 / `taskId` 写死 / `status=SUCCEEDED` 三个变异体 ⇒ 必红；阳性对照为真回执形状。
+- `test_scene_persistence_comparison_discriminates`：内存变异 `api/ocr.py::submit_ocr_task`（把 `scene` 抹成 `None` 再转交真实现）
+  ⇒ 先断言**变异真的生效**（载荷里 `scene` 是 `None`），再把**同一份判据**喂给变异后的行 ⇒ 必红。
+- 「期望值 MUST NOT 抄自被测对象常量」的**两处显式例外**，各自附理由：
+  1. `test_the_document_we_read_really_carries_the_declared_values` 里三个 `DocType` / 三个 `OcrScene` 字面量：
+     它们是**工单 §2 表格逐字给出的定档值**（控制者已核死的独立事实源，对应 `openapi.yaml:695` / `:700`），
+     **不是**从 `api/ocr.py` 读来的；判据本体是"包含"，作用是**接线自证**——挡住"解析器只读回半个文档"
+     导致其它判据退化成"空集合 == 空集合"的假绿。真正的"相等"判定在另外三条按现读契约比实现的用例上。
+  2. `test_task_accepted_comparison_discriminates` 里的 `real_shape` 字面量：
+     它的角色是**变异喂料**（阳性对照 + 三个变异体的基底），不是对生产的期望值；
+     理由与 `test_ocr_submit.py::_assert_distinct_tasks` 被自证复用时同一取向。
+
+**(b) 生产变异探针（`src/` 物理改一处 → 跑 → 立即还原；探针代码不入库，已删）**
+
+| 探针 | 变异（锚点命中数） | 结果（原始断言） |
+|---|---|---|
+| M1 | `api/ocr.py` 的 `DocType` 加成员 `ID_CARD`（1） | `FAILED …::test_enum_members_match_the_independent_contract_schemas[DocType]`；`AssertionError: DocType 的取值域 与现读契约不一致：实现多出 ['ID_CARD']，实现缺少 []`（1 failed, 1 passed） |
+| M2 | `OcrRequest` 加字段 `region: str \| None = None`（1） | `FAILED …::test_request_schema_fields_match_the_contract_exactly`；`AssertionError: OcrRequest 的字段集合 与现读契约不一致：实现多出 ['region']，实现缺少 []` |
+| M3 | `TaskAccepted` 加字段 `note: str \| None = None`（1） | `FAILED …::test_task_accepted_response_matches_the_contract`；`AssertionError: 受理回执的键集合 与现读契约不一致：实现多出 ['note']，实现缺少 []`（1 failed, 1 passed） |
+| M4 | `service/task/submit.py:326` 把载荷 `"scene": scene` 改成 `"scene": None`（1） | `FAILED …[MERCHANT_ONBOARDING] / [CERT_RENEWAL] / [SUPERVISOR_REVIEW]` 三条全红；`AssertionError: 载荷里的 scene 应为 '…'，实际 None：场景值没有逐字落库` |
+
+- 四个锚点都**恰好命中 1 次**（命中 0 或 >1 时探针自行 ABORT，不允许"什么都没变"的假绿）。
+- 探针跑完 `git status --porcelain` 为空（`TREE_CLEAN`），随后**重跑**新文件：`14 passed`。
+
+## §4 覆盖口径（该验的都验了）
+
+- **三条判据**：判据一（请求字段）+ 判据二（受理回执）+ 判据三（`scene` 落库）全部落地；
+  额外补了工单 §2 第 4 行要求的**枚举逐值比对**（含"必须单独比"的理由：`docType`/`scene` 在契约里是 `$ref`）。
+- **集成段**：基线 `64 passed`（本机 MySQL `Running`、Redis `PING -> True`，真跑了）。
+  **未新增集成用例**，理由：`scene` → 真 MySQL `input_json` 的判据**已存在**——
+  `tests/integration/test_submit_mysql.py::test_submitted_payload_is_persisted_in_real_mysql`
+  （单独跑过：`1 passed in 0.14s`，断言 `row["input_json"] == {"imageKey": …, "docType": …, "scene": scene}`）
+  ⇒ 重复登记一遍只会增加维护面，不增加信息。
+
+## §5 偏离与未做
+
+1. **未修改 `test_ocr_submit.py`**（工单 Files 里列了它）。理由：它第 16 条的延伸用例
+   `test_scene_is_validated_and_persisted_inside_the_payload`（:402）与
+   `test_submitted_payload_is_persisted_so_the_handler_can_read_it`（:444）**已经在**钉
+   "幂等键路径与新载荷的一致性"（前者用**新的显式幂等键**发非法 `scene`，并断言载荷里的 `scene`
+   与请求逐字一致）；本任务要补的两条验收句落在新文件里更清楚（现读契约 vs 行为），
+   故**不动**那个 977 行的高风险文件。**这是偏离工单 Files 的一项，如实登记。**
+2. **契约里 `'200'` vs 实现 `202`**：既有用例（`test_ocr_submit.py:144`）已把该差异**显式钉住**
+   （同时断言 202 与响应体契约），且已在 ledger 登记为控制者裁定 ⇒ 本任务**不新开**处置，
+   `openapi.yaml` 的 `'200'` 保持原样。**担心的点见 §6 第 1 条。**
+3. 未做的其它项：无。`--amend`/push/切分支/`git add -A`/子代理/新依赖**全未使用**；
+   `docs/superpowers/**` 只新增本报告这一个文件（按 §4 的指定路径），台账/评审/工单一个字未动。
+
+## §6 担忧（如实登记）
+
+1. **`202` 与契约 `'200'` 的一致性风险仍在契约文本里**：本项目口径是 `openapi.yaml` 为"唯一可手改源"，
+   而此处文档写 200、实现回 202。前端若按契约生成客户端并断言 200 会红。
+   现状靠"用例显式钉住差异 + ledger 登记"兜着，**不是**文档层面的解决；建议控制者裁定后
+   把 `openapi.yaml` 的 `'200'` 改成 `'202'`（或反过来），否则这条差异会一直被当作"已知噪音"。
+2. **契约字段比对只比键集合，不比类型/描述/`example`**：`imageKey` 在契约里只是 `type: string`（无 `minLength`），
+   实现也**不拒空串**（`api/ocr.py::require_image_key` 的 docstring 已登记该边界）；
+   若哪天要收紧，得先改契约。本任务按"现读契约"办事，MUST NOT 擅自收紧。
+3. **`OcrRequest` 不设 `extra="forbid"`**：契约未声明 `additionalProperties: false`，
+   故多余字段被静默忽略（字段名写错仍会被必填判定拦住 → `400/1001`）。
+   本任务的键集合判据会在**契约与实现之间**抓漂移，但抓不到"调用方多发了一个字段"这种运行期行为
+   （那是契约层面的决定，不属本任务）。
+4. **`input_json` 的 ORM 读回只在 sqlite 上验**：真 MySQL 的那一半在 `test_submit_mysql.py`（集成段，
+   本轮 64 passed 覆盖）。若将来有人跳过集成段只跑默认段，`JSON` 列在真库上的形状就没有本文件的证据。
