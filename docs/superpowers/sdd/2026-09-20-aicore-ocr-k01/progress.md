@@ -1051,3 +1051,68 @@ git diff --name-only 3012262 8ae557d                 → 仅 task-2-report.md
 ⇒ 与 **R32** 合并成一条固定口径：**本组奖励"把自我更正/如实登记写进报告"，但那些自述与任何主张一样是判据**——
 **MUST NOT 因为"它主动承认了"就默认它对**；R32 拦下了一个**被改错的正确结论**，R34 拦下了**三处被夸大的自述**。
 两轮都由**独立复审/评审的探针**挡下，这正是"接受标准 = 一条能判红的用例"在**评审方法论**上的推广。
+
+---
+
+## Task 7（tasks.md 5.6 结果回执）交付与独立评审
+
+- **交付**：`6b3ebc8`（主体）+ `015fd03`（FAILED 态 `errorCode` 两档 `4003`/`5002` 参数化 + 共用判据本体）。
+  交付级变更集 `git diff --shortstat 56ca576..015fd03` = `4 files changed, 1317 insertions(+), 84 deletions(-)`。
+  （起点 `56ca576`；报告 `task-7-report.md` 25571 B，评审 `review-task-7.md` 34927 B。）
+- **门禁（评审者独立跑出的原始输出）**：默认段 `1472 passed / 13 skipped / 64 deselected`（基线 1462，**+10**；
+  该文件收集项 15 → 25）；集成段 `64 passed / 1485 deselected`（MySQL/Redis 真跑）；`ruff check .` All checks passed；
+  `mypy --strict src` 62 files；`lint-imports` 4 kept / 0 broken。
+- **独立评审结论**：`Changes requested` —— **Critical 0 / Important 2 / Minor 5 / Nit 4**。
+  源码功能正确、五门禁全绿、无需改功能代码（唯一例外见 R35）。
+
+**两条 Important**
+
+- **I-1 `tests/api/test_task_poll.py:482-506`：`PROCESSING` 判据恒真假绿（本会话第 5 次）**。
+  变异掉状态闸门（`if not is_terminal(status) or status == FAILED:` → `if status == FAILED:`）后，
+  `PROBE processing_with_row_under_mutant status=PROCESSING result_is_none=False`（契约「PROCESSING 时为空」被违反），
+  而 `PROBE existing_processing_test_green_under_mutant=True`。**成因**：该用例喂的任务**没有结果行**，
+  分不清"按状态判空"与"反正查不到"；对照的 `FAILED` 那档刻意留了一行结果。修法：把结果行补进 PROCESSING 场景。
+- **I-2「先判归属、再读结果」这条不变量零判据 = 控制者的主张 F 成立**。
+  评审者按**忠实形态**反转读取顺序（字面两行调换**不可执行**，会 `UnboundLocalError: cannot access local variable 'snapshot'` @ `tasks.py:259`）后：
+  "跨账号 + 违约结果行"由**冻结态的 `403/2002`** 变成 **`500/5000`**（服务端文案把"结果行缺 `confidence`"告诉了**非持有人**），
+  合法结果行仍 `403`；变异在位时该文件 `25 passed`、全量默认段仍 `1472 passed` ⇒ **现有判据零覆盖该组合**。
+  ⇒ 报告 §10.3 的"无可观测后果"**低估**了它。当前行为正确，故记 Important 而非 Critical。
+
+**R35 · M-1 由控制者升级为 Important（本组唯一须改功能代码的一条）**
+评审者记为 Minor：`test_task_poll.py:611` 的 `SUCCEEDED ⇒ errorCode is None` 在夹具上**恒真**，
+库里脏 `error_code='4003'` 会被原样透出（`PROBE succeeded_stale_error_code errorCode='4003'`）。
+控制者查**可达性**后升级，证据（逐字）：
+- `task_lease_store.py:324-342` 的 `requeue` docstring：「**不清 `error_code`**（工单 §2.6 的定档口径）…
+  运维看到「一行 PROCESSING 但 error_code=4003」就知道它已经失败过一次、正在重试」；
+- `task_repo.py:74-75`：只在 `error_code is not None` 时才进列清单 ⇒ `mark_succeeded` 传 `None` **不清列**。
+⇒ 「尝试失败 → `requeue` → 重试成功」的行 = `status=SUCCEEDED` + 陈旧 `error_code='4003'`，
+而 `api/tasks.py::_to_result` **无条件**透出它 ⇒ 响应在 `SUCCEEDED` 上带 `errorCode:"4003"`，
+**违反契约**（`openapi.yaml:836-839`「`errorCode`：FAILED 时的业务码」）**与既有判据自己的文案**
+（`:257` "SUCCEEDED 不得带 errorCode"）。**生产可达**（Task 4.7 的重试机制），非理论形态。
+**修法**：`errorCode` 仅在 `status == FAILED` 时给出（与 `finishedAt` 借 `is_terminal` 同一取向，但**更窄**：只有 FAILED）。
+**判据**：种一行 `SUCCEEDED` + 陈旧 `error_code='4003'` ⇒ `errorCode is None`，并配变异自证（去掉状态条件 ⇒ 必红）。
+
+**R36 · 对工件的断言必须固定 hash/mtime —— 控制者第 12 处工件缺陷（与"误读 0 KB 包"同型）**
+控制者据 **18:09:27** 读取的 `task-7-report.md`（24507 B）向评审者断言"报告**完全未覆盖** `015fd03`、
+§6 引的是 1471(+9)"。评审者以冻结件标识 **SHA256 `5F1D4B54…DB100` / mtime 18:12:51 / 25571 B** 推翻：
+报告**确实**覆盖两个提交（:10-11 并列两提交、:17-25 两提交 numstat、§7.3 解释 `015fd03`），§6 写的是 **1472(+10)**。
+⇒ 规则：**任何"某文件里没有 X / 写的是 Y"的断言，MUST 先固定该文件的 hash（或 size+mtime）再引用；
+一次读取不构成证据。** 同轮控制者还用 `Get-Content | Measure-Object` 把 `progress.md` 量成 448 行（**实为 1053 行**）
+⇒ **行数一律以 read 工具 / `git --numstat` 为准**。
+
+**R37 · R32/R34 的对称适用（本组奖励机制的反面）**
+控制者的主张同样只是主张：主张 F 被评审者**证实但要求修正措辞**（字面两行调换不可执行）；
+而控制者对报告的断言被**证伪**。⇒ 评审者对账**也须给出可复现的冻结件标识**（本轮它给了，故可判），
+控制者的断言**也须给出证据或明确标注为待验主张**。
+
+**修复轮工单（Task 7-fix，派出中）**：
+1. **I-1**：`PROCESSING` 场景补结果行，使判据能区分"按状态判空"与"查不到"；配变异自证（变异状态闸门 ⇒ 必红）。
+2. **I-2**：补常驻判据「跨账号 + 违约结果行 ⇒ `403`/`2002`，MUST NOT `5000`」；配变异自证（忠实反转读取顺序 ⇒
+   新判据必红、既有跨账号判据仍绿，以证明是**新增判别力**而非重跑）。**不要求**在 `load_task_result` 内再判归属
+   （那会把归属规则复制出第二份；本组的取向是"一条规则一处实现"，用行为判据钉住顺序）。
+3. **M-1（已升级）**：按 R35 改 `_to_result` + 补判据 + 变异自证。
+4. **顺带收口**：M-3（本次新写注释里 `openapi.yaml` 行号全过期：引 806/813/824/789，实际 830/836/845/810）、
+   M-4（报告缺交付级 `--shortstat`）、M-2/M-5 两处**不成立的报告主张**（§3.4「同时证明真的经过 pydantic」、
+   `:1330` docstring「直接改库造不出该场景」）更正措辞、Nit 4（死常量 `_MUTANT_QUERY_MODULE_TASK7`、
+   多余 `SerializeAsAny`、`query.py:328` docstring 未同步、报告「三条」实列 4 行）。
+   **均不动功能代码**（除 M-1）。
