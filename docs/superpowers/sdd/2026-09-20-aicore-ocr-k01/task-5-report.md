@@ -266,6 +266,13 @@
 | `services/aicore/src/aicore/api/ocr.py` | **仅 docstring**（Minor-1）：契约来源不再写死行号（`L696-707` / `L774-786` 在 R31 之后已过时），改为按 schema 名字找 |
 | `services/aicore/tests/api/test_ocr_submit.py` | **仅 docstring + 一条断言消息**（Minor-2）：删掉"`openapi.yaml:62` 写的是 `'200'`"这句 R31 之后已为假的话，改为 R31 口径（该文件其余部分仍按原决定不动） |
 
+> **过程记录（一次自查发现并回退的越界）**：改 Minor-2 时我顺手对该文件跑了 `ruff format`，
+> 它按行宽把**与本次无关的 16 行**也重排了（`git diff` 一度是 `+19 −21`）。
+> 已确认 `ruff format` **不是本仓库的门禁项**（`.githooks/pre-commit` 只查冲突标记/行尾空白/大文件/
+> 密钥/`.env`；门禁跑的是 `ruff check .`，新旧两种形态都过）⇒ 那批重排属**越界改动**，
+> 已 `git checkout HEAD --` 还原后**只重贴目标两处**，最终该文件 diff = `+7 −4`。
+> 纪律外的一条教训：**格式化工具不要对"只允许改一句"的文件整文件跑**。
+
 ## §7.2 Important-1：判据自身的假红 / 假绿（已修 + 判红证据）
 
 **评审实测的两条错路**（我按"真源码 + 真挂法"复现，探针脚本 `%TEMP%\probe_important1.py`，**已删除、不入库**）：
