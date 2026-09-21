@@ -763,3 +763,36 @@ git diff --name-only 3012262 8ae557d                 → 仅 task-2-report.md
 **其余判定**：**F（R3/R22/None 载荷三分支）真互斥** ✅，各有用例+变异体，第一版不可达缺陷处置正确（改口径而非改松判据）；
 **G（两条自过期判据）均为删除/替换为更强判据，未改松** ✅；**H 夹具诚实** ✅（无生产测试后门、spy 包住真 Mock）；
 **I 脱敏失败侧合格** ✅（`calls==[]` 且码 `4003`），但**取图失败侧无用例**（Minor，恰是 M1 真实部署唯一路径）。
+
+---
+
+## Task 3 修复轮 1 · `0a0d8f3`（10 files, +1339 / −121，2026-09-21）
+
+**派发说明**：原实现者隔夜后**已不可用**（`send_message` 返回 unavailable）⇒ 按 SDD 派**全新实现者**接手，
+把工单 + 它的完整报告（持久记忆）+ 评审 + 我的裁定一并交给它。**修复内容（逐条对应评审的 Important）**：
+
+- **F5（脱敏超时 ⇒ `4003`）**：`_desensitize` 加 `asyncio.wait_for(..., desensitize_timeout_s)`，超界 ⇒
+  `ChannelFailureError(reason="desensitize-timeout")`。**边界如实登记**：`wait_for` 只取消**等待**、**停不下池线程**（会跑完再归还；池有界故不堆积）——MUST NOT 读成"超时后计算已停止"。
+- **F1/R26**：新增 `Settings.ocr_task_timeout_s = 90.0 (gt=0)`，`timeout_s()` 读它；`registry.py` 那条"借用 timeout_s"的登记**正式收口**
+  （`_TIMEOUT_FIELD_BY_TYPE`：OCR 独立定档、三个预留位仍借用）；**判据从 `provider/guard.py` 现算最坏预算（61.0s）**+ 脱敏上界，断言**严格大于**（未抄数字）；`.env.example` / `EXPECTED_FIELDS` 同步。
+- **F2/R25**：`_load_payload` 带出 `thresholds_snapshot_of(row.model_meta)`，`_needs_manual_review` 改吃**快照**；
+  缺失/残缺 ⇒ **转人工 + WARNING**（MUST NOT 回落当前配置）。
+- **F3/R27**：空源装配处加 **WARNING**；启动 INFO 增加"图像源=…（进程内替身、注册表为空）"，把原先那句误导的"ocr 通道=已装配"改准。
+- **F4（真判据）**：删掉恒真的池归属自证断言，改为**执行期** `threading.current_thread().name` 必须带 `CPU_THREAD_PREFIX`（由 sink/detector 记录）。
+- **F6 追认未动**；**8 条 Minor 一条未碰** ✓。
+
+**判据质量（本组的关键口径）**：每条修复都有**模块级判据本体 + 退化变异**（内存变异、**文件从不被写**）：
+换默认线程池 / `timeout=None` / 换回旧 `max()` / 忽略快照 / 缺失时回落配置 / WARNING 降级为 INFO ⇒ **各必红**。
+
+**门禁**：默认段 **1435 passed / 13 skipped / 64 deselected**（基线 1422/13/62 ⇒ **+13 passed、+2 deselected**，§10.3 有逐项对账）；
+`ruff check .` / `mypy --strict src`（62 文件）/ `lint-imports`（4 kept, 0 broken）全绿。
+
+### ⚠️ 集成段**未能执行**（环境阻断；如实登记，**MUST NOT 读成通过**）
+
+- **MySQL**：服务 `Stopped`，控制者 `Start-Service MySQL` → `Cannot open MySQL service on computer '.'` = **需提权**（DSH 无法授予）。
+- **Redis**：6379 拒连（隔夜 WSL 被关）；控制者试 `wsl -d Ubuntu -u root service redis-server start` → **`E_ACCESSDENIED`**（沙箱拒绝 WSL 访问）。
+- 后果：全量 `-m integration` 失败在 `test_lease_redis.py`（4 条）并**卡死** `test_migration.py`（180s 被杀）。
+- **上一轮能跑（62 passed）是因为用户在沙箱外手动起了这两个依赖** ⇒ 这是**环境事实**，不是实现缺陷。
+- 修复者**不需要外部依赖**的部分已实跑：`tests/integration/test_main_assembly.py` **11 passed**（基线 9 + R27 两条）。
+- **P 阶段检查点前必须补跑** `-m integration`（预期 64 passed）——**需要用户启动 MySQL（提权）与 Redis（WSL）**。
+  **在那之前，集成段不存在任何"绿"的证据。**
