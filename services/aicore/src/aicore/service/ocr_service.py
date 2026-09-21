@@ -34,6 +34,17 @@
   前者的处置是"让用户重传"，后者是"修通道"；
 - **R5**：分片月**只**从 `task.created_at` 来（`ShardKey` 现算），MUST NOT 读墙钟。
 
+## Task 6（`tasks.md` 5.5）落下的两条口径
+
+- **"转人工"与"图读不出来"是两件不同的事**（`_payload_is_unreadable` 存在的全部理由）：
+  `needsManualReview` 会因为 `category_match is False`（Q2-A：M1 **恒**假）而置位，
+  而那时字段完全可信 ⇒ **MUST NOT** 因此提示用户重传（否则每次正常识别都被要求重拍）。
+  重传提示只挂在两档上：空字段集（R22）与低置信（`spec.md:54` 的「**在适用时**」）；
+- **"低置信"在 Mock 上造不出来**：`provider/mock.py:91-92` 的 `_CONFIDENCE_FLOOR = 0.70`
+  使它的置信度恒在 `[0.70, 0.99]`，故障词汇也**没有**"低置信"这一档。判据必须注入
+  Protocol 形状的假通道（`tests/api/test_ocr_degrade.py`）；**MUST NOT** 为了让 Mock
+  产出低置信而改它的地板值——那等于改通道契约。
+
 ## 为什么 MUST NOT import `aicore.provider.errors`
 
 `.importlinter` 契约 2 把 `aicore.provider` **整包**对 `service` 禁止（只放行
@@ -124,6 +135,10 @@ _DESENSITIZE_TIMEOUT_REASON: Final = "desensitize-timeout"
 #: R22 的固定文案：抽取到**空**字段集时追加的建议（`spec.md`「图像不可辨识 ⇒ 转人工
 #: 并提示重传」）。类目那条提示由 `evaluate_match` 恒追加，本模块 MUST NOT 重复加。
 RETRY_SUGGESTION: Final = "图像不可辨识，建议重新上传"
+
+#: **没有**单独的常量：那条建议就是 `RETRY_SUGGESTION`（同一条文案服务两档：
+#: 空字段集与低置信，用户的处置动作都是"重拍一张"）。
+#: 刻意**不**再造一个同值常量——两个名字一个值会让"改文案改哪个"变成猜测。
 
 
 class Clock(Protocol):
@@ -270,21 +285,13 @@ class OcrTaskHandler:
             expiring_days=int(self._settings.cert_expiring_days),
             today=self._clock().date(),
         )
-        if not fields:
-            # R22：通道成功返回但**一个字段都没识别出** ⇒ 不是通道失败，
-            # 而是"图不可辨识 ⇒ 转人工 + 提示重传"（`spec.md`）。
-            # `suggestions` 在 matcher 的产出之后**追加**重传提示（顺序：先规则提示、
-            # 后本次的空结果提示），并恒带 Q2-A 的类目降级说明。
-            await self._store(
-                task=task,
-                shard=shard,
-                fields_json=[],
-                match=match,
-                needs_manual_review=True,
-                suggestions=[*match.suggestions, RETRY_SUGGESTION],
-            )
-            return
-
+        # **空字段集不再是这里的一个分支**（Task 6）：R22 的"落行 + 转人工 + 提示重传"
+        # 与低置信那一档的处置**同形**（都是 `SUCCEEDED` + 转人工 + 重拍提示），
+        # 差别只在文案与"字段集空不空"。两者由 `_suggestions_for` 与
+        # `_needs_manual_review` 的**判据 0**承担，落库路径因此只有一条——
+        # 两条分支各写一遍 `_store` 调用，正是"同一件事有两个落点"的形态
+        # （Task 3 的两条分支里，空分支硬编码 `needs_manual_review=True`、
+        #  非空分支调 `_needs_manual_review`，两个结论一旦漂移就没有判据看得见）。
         await self._store(
             task=task,
             shard=shard,
@@ -293,7 +300,7 @@ class OcrTaskHandler:
             needs_manual_review=_needs_manual_review(
                 fields, category_match=match.category_match, thresholds=thresholds
             ),
-            suggestions=list(match.suggestions),
+            suggestions=_suggestions_for(fields, match=match, thresholds=thresholds),
         )
 
     def _load_payload(
@@ -503,6 +510,87 @@ def _snapshot_thresholds(
         return None
 
 
+def _payload_is_unreadable(
+    fields: Sequence[Mapping[str, Any]],
+    *,
+    thresholds: Mapping[str, float] | None,
+) -> bool:
+    """**"这张图没被读出来"**——与"要不要转人工"是两件事，故单独一个判据。
+
+    `True` 的两档（用户的处置动作都是**重拍 / 重传**）：
+
+    1. **空字段集**：通道正常返回但一个字段都没识别出（R22：图像不可辨识）；
+    2. **最弱那条字段的置信度判级为 `None` / `LOW`**：识别出来了但不可信。
+
+    `False` 的档里最关键的一档是 **`category_match is False`（Q2-A，M1 恒真）**：
+    那时字段是可信的，"类目没比过"与"图看不清"的处置完全不同，**MUST NOT** 因为前者
+    要求用户重传——否则每一次正常识别都会被要求重拍（本轮实测踩到过这个 bug：
+    初版把追加挂在整个 `needs_manual_review` 上）。
+
+    ## 判级规则**不在这里**（MUST NOT 复制第二份）
+    `classify_confidence` 仍是三分规则的唯一实现处（`service/task/confidence.py`），
+    本函数只回答"最弱那条够不够可信"这一层语义，一个阈值比较都不写；
+    阈值取**当次快照**（`_snapshot_thresholds`），与 `_needs_manual_review` 同源。
+
+    ## 快照缺失时返回 `False`（**保守方向**由"转人工"那条判据承担）
+
+    没有当次快照就没法复算当次分级 ⇒ 这里**说不出"图不可读"**，故返回 `False`
+    （不追加"请重传"——在不知道分级依据的情况下让用户重拍，是把内部问题推给用户）。
+    而"要不要转人工"那一侧在快照缺失时**一律转人工 + WARNING**（R25），
+    故这条路径仍然安全：**如实兜底，但不编造处置建议**。
+
+    **空字段集的判断排在快照之前**：它不依赖任何阈值（这是"什么都没识别出"，
+    与分级无关），故即便快照缺失也照样能给出"图不可辨识"这条正确建议。
+    """
+    if not fields:
+        return True
+    resolved = _snapshot_thresholds(thresholds)
+    if resolved is None:
+        return False
+    high, medium = resolved
+    weakest = min(float(field["confidence"]) for field in fields)
+    level: ConfidenceLevel | None = classify_confidence(weakest, high=high, medium=medium)
+    return level is None or level is ConfidenceLevel.LOW
+
+
+def _suggestions_for(
+    fields: Sequence[Mapping[str, Any]],
+    *,
+    match: MatchOutcome,
+    thresholds: Mapping[str, float] | None,
+) -> list[str]:
+    """落库的 `suggestions`：**matcher 的规则提示在前，本次的转人工提示追加在后**。
+
+    `ocr_result.suggestions_json` 是人工端与调用方读处置动作的地方（`er.md:481` 的
+    「转人工核验队列；图像模糊 → 提示重传」）。三条口径：
+
+    1. **MUST NOT 吃掉 matcher 的产出**：规则提示（`有效期不足 N 天` / `证照已过期…`）
+       与 Q2-A 的类目降级说明由 `evaluate_match` 给出，本函数只**追加**，不替换
+       ——替换会让"为什么转人工"在人工端消失；
+    2. **图读不出来（空字段集 / 低置信）⇒ 追加"请重新上传"**（`spec.md`：图像不可辨识
+       ⇒ 转人工并提示重传；`:54` 的「**在适用时**」对低置信同样成立——用户的处置动作
+       是同一个：重拍一张）；
+    3. **"图读不出来"而不是"转人工"**（裁定 Q2-A 的直接后果）：`category_match` 为假
+       ⇒ 恒转人工，但字段是可信的，那时**MUST NOT** 提示重传（否则每次正常识别都被
+       要求重拍）。判据是 `_payload_is_unreadable`，**不是** `needs_manual_review`
+       ——这就是本轮把两者分开的原因（实测过：挂错之后三格里的高置信格也带了重传提示）。
+
+    ## 判级规则不在这里（MUST NOT 复制第二份）
+    `_payload_is_unreadable` 与 `_needs_manual_review` 共用 `_snapshot_thresholds`，
+    三分规则的唯一实现处是 `service/task/confidence.py` 的 `classify_confidence`；
+    本函数只做**文案合成**，一个阈值比较都不写。
+
+    ## 与 R3 的边界
+    **有字段但全部缺置信度**（R3：通道不合契约）在 `handle` 里已被守卫拦成 `4003`，
+    到不了这里；而这里若真收到这样的载荷，`min(float(...))` 会 `TypeError`
+    ——那是"通道契约被改"的响警报，MUST NOT 用"补 0"或"当成 LOW"把它掩盖过去。
+    """
+    suggestions = [*match.suggestions]
+    if _payload_is_unreadable(fields, thresholds=thresholds):
+        suggestions.append(RETRY_SUGGESTION)
+    return suggestions
+
+
 def _needs_manual_review(
     fields: list[dict[str, Any]],
     *,
@@ -511,8 +599,14 @@ def _needs_manual_review(
 ) -> bool:
     """是否需要转人工核验兜底（`er.md:481` 的队列）——`ocr_result.needs_manual_review`。
 
-    三条判据（都与 `er.md:40`「置信度不足 → 转人工核验兜底」同向）：
+    四条判据（都与 `er.md:40`「置信度不足 → 转人工核验兜底」同向）：
 
+    0. **字段集为空 ⇒ 转人工**（Task 6 显式化的那条）：通道正常返回但**一个字段都没
+       识别出**就是 R22 的"图像不可辨识"⇒ 必须转人工 + 提示重传。它此前由调用方
+       直接传 `needs_manual_review=True`（`handle` 的空分支），而本函数的判据 1 在
+       空列表上会 `min()` 抛 `ValueError`（`min() arg is an empty sequence`）——
+       显式化之后，"空 ⇒ 转人工"有**唯一的落点**，两个调用方（空分支与非空分支）
+       给出同一个结论，也不再依赖调用方记得传对那个字面量；
     1. **最弱的那条字段**判级为 `None` / `LOW` ⇒ 转人工。取 `min` 而不是通道级
        置信度：一个证照的结论由**最弱的那条字段**支撑，均值会把一条 0.2 的
        关键字段（例如有效期）藏在四条 0.99 后面；
@@ -530,7 +624,16 @@ def _needs_manual_review(
 
     `classify_confidence` 是三分规则的**唯一**实现处（`service/task/confidence.py`）：
     本函数只做"要不要转人工"这一层语义，MUST NOT 另写一套阈值比较。
+
+    ## 判据 0 与判据 1~3 的关系（**互斥而不是"或"的堆叠**）
+
+    空字段集**不参与**判级：它没有"最弱字段"这个量（对一个空集取 `min` 是未定义的），
+    故在这里**提前返回**——这也是"空 ≠ 全部缺置信度"在函数层的落点（R3 的守卫在
+    `handle` 里，且在更前面）。判据 1 因此只在 `fields` 非空时被求值。
     """
+    if not fields:
+        # 空字段集 = 图不可辨识（R22）：没有可判级的字段，处置是确定的一档。
+        return True
     if not category_match:
         return True
     resolved = _snapshot_thresholds(thresholds)
