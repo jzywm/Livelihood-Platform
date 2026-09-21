@@ -96,7 +96,7 @@
     而 `openapi.yaml:158-159` 恰好只要求"堆栈只进日志不进响应体"）⇒ **定级不高于 Nit**；
     `MANUAL_REVIEW` 的 `errorCode` 收口**只有代码、无专属用例**（该态 M1 无触发者）；
     **4 Minor + 3 Nit 折进 Task 8 一并处置（裁定 R39）**。
-- [ ] 5.7 实现模型与 Prompt 血缘留痕（`ai_task.model_meta` 记录通道 / 供应商 / `modelVersion` / `promptVersion` / 阈值快照，并随任务查询返回；**与习惯计算的 `modelMeta` 区分**——后者记算法版本 / 窗口天数 / 最小样本量 / 阈值快照，不写 `ai_task`）；验证：任务血缘写入与查询用例通过、习惯计算血缘不写 `ai_task` 的断言通过、字段与 `er.md` §6.1 一致
+- [x] 5.7 实现模型与 Prompt 血缘留痕（`ai_task.model_meta` 记录通道 / 供应商 / `modelVersion` / `promptVersion` / 阈值快照，并随任务查询返回；**与习惯计算的 `modelMeta` 区分**——后者记算法版本 / 窗口天数 / 最小样本量 / 阈值快照，不写 `ai_task`）；验证：任务血缘写入与查询用例通过、习惯计算血缘不写 `ai_task` 的断言通过、字段与 `er.md` §6.1 一致
   - **口径登记（Q3 = A，用户 2026-09-21 裁定）**：本条括号内的「**并随任务查询返回**」与**契约冲突**——
     `spec.md:128` 要求「血缘信息 MUST 可**随任务查询返回**」，而 `services/aicore/docs/openapi.yaml` 的 `TaskResult`
     （七字段 + `result` 的四个结构）**没有任何血缘字段**。用户裁定 **A：不改契约** ⇒ 落地形态是
@@ -104,6 +104,34 @@
     「随任务返回」记为**部分满足**并登记在此。
     **落点**：`14.4` 文档口径同步，或 M2 契约演进时按「`openapi.yaml` 为接口唯一可手改源」给 `OcrResult`
     增补可选 `modelMeta`（**先改契约再改代码**）。**MUST NOT** 在 M1 私自加响应字段。
+  - **交付与评审（2026-09-21）**：`8c2b865`（`7 files, +1942/−122`，全在 `services/aicore/{src,tests}`）+
+    `99f38ee`（报告）。独立评审 **`Approved with Minor`**（0 Critical / **1 Important** / 6 Minor / 4 Nit，
+    `review-task-8.md`）。**验收三项均经独立验证**：① `model_meta` 键集合**恰好** 5 个 camelCase
+    （`channel` / `provider` / `modelVersion` / `promptVersion` / `thresholds`，无 snake_case；
+    另有 `tests/unit/test_provider_results.py:108` **现读 `er.md` §6.1** 守着）；② **习惯计算血缘不写 `ai_task`**
+    的 12 条判据能判红（真违规探针 ⇒ `2 failed`；弄瞎尺子 ⇒ `1 failed`）；③ `update_model_meta` **只更新一列**
+    有三重证明（编译 SQL `SET COLUMNS: ['model_meta']`、AST `.values(model_meta=…)`、
+    `task_repo` 的三列构造器未被改宽），生产调用点唯一。
+  - **🔴 勘误（控制者派单前核出，已写入计划「勘误 · Task 8」）**：计划原文的合并式
+    `{**existing_thresholds_snapshot, **provider_identity_meta}` **是错的**——`ProviderIdentity.as_model_meta()`
+    （`provider/results.py:118-132`）**无条件**带 `"thresholds": {}`（通道不拥有它；`cloud_ocr.py:45` 逐字
+    「`thresholds` 取空 dict：**阈值所有者是 Task 4.10**」）⇒ 照抄会用 `{}` **覆盖**受理期冻结的 `{"high","medium"}`
+    ⇒ `thresholds_snapshot_of` 读不到值 ⇒ 打爆 Task 5 既有判据。落地为**执行期剔除该键**
+    （`ocr_service.py:585 identity_meta.pop(MODEL_META_THRESHOLDS_KEY, None)`，键名从 `confidence` 导入）。
+    **证据**：去掉该行 ⇒ 默认段 **`3 failed`**（控制者与评审者各自独立复现，三条用例名一字不差）。
+  - **本轮发现的判据缺口（折进 5.8 收口，裁定 R40）**：① `tests/unit/test_habit_lineage.py:321` 的 docstring 排除
+    **恒不生效**（`_docstring_nodes` 存 `id()` 而比对用**节点对象** ⇒ 恒 `False`），docstring 提到 `ai_task` 即**假红**；
+    ② `tests/api/test_task_poll.py:1958` 仍引用**已不存在**的用例名（全仓 `def` 为 0）；
+    ③ 端到端血缘判据**未校验 `model_meta` 的键集合**；④ 两条自证的"③同一判据判红"段在**真源码变异下不可达**
+    （只在内存变异路径执行）——**裁定：如实登记该边界，不改代码**（真源码变异下最强的那一格是**端到端判据**，
+    它确实红了）。
+  - **报告证据链缺陷（Important，纯文档）**：报告 §2.2 的「13 failed」**不可复现**（按其 §2.3 配方实测
+    `18 failed, 24 passed`，且 §2.3 比 §2.2 **少一个文件**却称同一清单 ⇒ 自相矛盾）；R1 证据强度不足。
+    **但同一声张已由评审者用真变异独立证到（另 4 条路径）⇒ 代码不回退**；报告更正折进 5.8 收口。
+  - **残余风险（如实登记）**：`update_model_meta` 是**整列替换**、合并归调用方（未来多写入者有"最后写赢"风险，
+    今天无该场景）；裸 SQL 读回 JSON 是字符串（判据已显式 `json.loads`）；习惯计算的**静态**判据对动态拼表名有盲区
+    （**真盲区是拆前缀** `"ai_" + "task"`，实测 12 条全绿；第 10 组落地时前提断言会强制改驱动方式）；
+    `expected_ok=None` 对「FAILED + NULL 码」不拦（既有用例不走该档）。
 - [ ] 5.8 验收 AC-M1.11「OCR 结果可追溯」：任务可追溯至所用通道 / 模型版本 / Prompt 版本 / 阈值快照，且能回溯到纠错留痕；验证：以一次完整 OCR 任务取证（任务 → 结果 → 血缘 → 纠错记录）四段可串联
 
 ## 6. 准确率闭环与合规护栏

@@ -1195,3 +1195,50 @@ I-1 阳性对照未喂判据本体。
   api 层禁依赖 repository，故不必真查一次）。
 
 **Task 7 收口**：`tasks.md` 5.6 **已勾选**并附上交付/评审/控制者证据/残余风险四段登记。
+
+---
+
+## Task 8（tasks.md 5.7 模型与 Prompt 血缘留痕）交付与独立评审 —— `Approved with Minor`
+
+- **交付**：`8c2b865`（`7 files, +1942/−122`，全在 `services/aicore/{src,tests}`，**无 `docs/superpowers/**`** ✓）
+  + `99f38ee`（报告 2 文件）。产出物：`task_repo.py::model_meta_update_statement` + `update_model_meta`
+  （**只更新一列**，返回 rowcount）；`ocr_service.py::LineageIdentity` + `_merge_model_meta`；
+  `query.py::load_model_meta`（Q3-A 只读入口，**`api/tasks.py` 一行未改**）；
+  新增 `tests/unit/test_task_repo_lineage.py`(13) + `tests/unit/test_habit_lineage.py`(12) + 追加 `test_ocr_pipeline.py`(+2)；
+  `test_task_poll.py` 收下 R39 折进项。
+- **门禁**：默认段 `1510 passed / 13 skipped / 64 deselected`（**控制者自跑复现**；基线 1482 ⇒ **+28**）；
+  集成段 `64 passed`；`ruff` 全过；`mypy --strict src` 62 文件；`lint-imports` 4 kept / 0 broken。
+- **独立评审结论：`Approved with Minor`（0 Critical / 1 Important / 6 Minor / 4 Nit）** ——
+  **唯一 Important 只落在报告的证据链（纯文档），冻结代码复核通过**。
+
+**控制者的变异自证（勘误①的落点，已亲自跑出）**：去掉 `ocr_service.py:585` 的
+`identity_meta.pop(MODEL_META_THRESHOLDS_KEY, None)`（= 计划原文的 naive 合并）⇒ 默认段
+`3 failed, 1507 passed, 13 skipped, 64 deselected`：
+`test_ocr_pipeline.py::test_pipeline_writes_the_channel_identity_back_into_the_task_row`、
+`test_ocr_pipeline.py::test_the_lineage_merge_semantics_self_proof`、
+`test_task_repo_lineage.py::test_the_merge_semantics_self_proof`。
+
+**R40 · 评审者把控制者的主张收窄成更精确的读法（主张成立，但强度被我高估）**
+评审者逐字复现了同样的 `3 failed`（三条名一字不差），但指出三条红在**三个不同机制**上：
+① **端到端**那条红在**真判据本体**（最强的一格）；② `test_task_repo_lineage.py` 的自证红在**阳性对照**；
+③ `test_ocr_pipeline.py` 的自证红在**锚点自检** ⇒ 两条自证的"③ 同一判据判红"段在**真源码变异下不可达**
+（只在内存变异路径执行）。另核实：`thresholds` 不被覆盖**恰有一条**判据钉在**真实库行**上（端到端那条），
+但**没有**判据把写回后的行再喂 `thresholds_snapshot_of`。
+**裁定**：如实登记该边界、**不改代码**（真源码变异下最强的一格确实是端到端判据，且它红了）。
+
+**R41 · 报告的"证据链"也是判据（R32 / R34 之后的第三次同类现形）**
+本轮唯一 Important **不是代码**而是**报告 §2.2 的「13 failed」不可复现**：按其 §2.3 配方实测得
+`18 failed, 24 passed, 2 deselected`，且 §2.3 比 §2.2 **少一个文件**却称同一清单 ⇒ 两条命令互不自洽。
+**裁定**：该声张本身已由评审者用真变异在**另 4 条路径**独立证到 ⇒ **代码不回退**；报告更正折进 5.8 收口。
+**教训**：本组此前确认"实现者的自述是主张"（R32/R34），本轮再进一步——
+**"留下证据"这个动作本身也会失真**：抄录的清单 MUST 与产生它的命令**同源同参数**。
+
+**折进 5.8 收口的判据缺口与报告缺陷（R40 清单）**
+① `tests/unit/test_habit_lineage.py:321` 的 docstring 排除**恒不生效**（`_docstring_nodes` 存 `id()`，
+比对却用**节点对象** ⇒ 恒 `False`；docstring 提到 `ai_task` 即**假红**，第 10 组落地时会咬）；
+② `tests/api/test_task_poll.py:1958` 仍引用**已不存在**的用例名（全仓 `def` 为 0，R39 第 5 项只修了一半）；
+③ 端到端血缘判据**未校验 `model_meta` 的键集合**；④ 报告 §3.1 误称"去掉 pop 会让**既有** Task 5 判据红"
+（实测那批**仍绿**）、§R5 例子写错（**真盲区是拆前缀** `"ai_" + "task"`，实测 12 条全绿）、
+收集数口径（实测 35→**36**）、`isinstance(str)` 恒真、"18 条语句"、merge 用例名过宽、`count("task_id")>=2` 太弱。
+
+**Task 8 收口**：`tasks.md` 5.7 **已勾选**并附「交付 / 一审 / 勘误 / 缺口 / 残余风险」五段登记。
