@@ -427,9 +427,12 @@ Contracts: 4 kept, 0 broken.
 | 发现 | 严重度 | 改了什么 | 判据落点 | 自证落点（常驻） |
 |---|---|---|---|---|
 | **I-1** `PROCESSING` 判据恒真假绿（第 5 次） | Important | `test_processing_task_polls_with_empty_result` 补一行**合法**结果行；判据本体抽成 `_assert_processing_result_is_empty` | 同上（`openapi.yaml:830`） | `test_the_processing_state_gate_discriminates`（变异：拆状态闸门） |
+| **I-1 补**（Task 8 轮更正） | Minor | 自证的**阳性对照未喂判据本体**（上一版只断言"真实现返回 `None`"，那句断言与被测判据无关）⇒ 补喂 `_assert_processing_result_is_empty({"result": production_result})` | `test_the_processing_state_gate_discriminates` 第 ② 段 | 同上 |
 | **I-2** 先判归属、再读结果**零判据** | Important | **只补判据**（不动 service）；新增跨账号 + 违约结果行的常驻判据 | `test_cross_account_with_a_broken_result_row_is_still_403`（`403`/`2002`，MUST NOT `5000`；走同一份 `_assert_denial_leaks_nothing`） | `test_read_order_discriminates_before_ownership`（变异：忠实反转读取顺序；新判据必红 + 既有跨账号判据仍绿） |
 | **M-1（已升）** `SUCCEEDED` 透出陈旧 `errorCode` | **Important** | `_to_result`：`errorCode` **只在 `status == FAILED`** 时给出（功能代码） | `test_error_code_is_only_for_failed_tasks`（service 层）＋ `test_error_code_is_null_for_a_succeeded_task_with_a_stale_column_via_http`（真路由）；判据本体 `_assert_error_code_is_only_for_failed_tasks` | `test_error_code_is_only_for_failed_tasks_discriminates`（变异：去掉状态闸门） |
+| **M-1 补**（Task 8 轮更正，**恒真假绿**） | Minor | 判据本体 `_assert_error_code_is_only_for_failed_tasks` 的 `FAILED` 分支**恒真**（`expected = data["errorCode"] if status == "FAILED" else None`，期望值从被测数据现取；实测 `{'errorCode': 'THIS_IS_WRONG'}, status='FAILED'` 也过），且四个调用点全是 `SUCCEEDED`。⇒ 判据本体改为 `_assert_error_code_follows_the_contract(data, *, expected_ok=None)`（期望值由**形参**给出）；`_assert_failed_task_reports_error_code` 改走同一份判据本体；自证第 ④ 段**真的**用 `FAILED`（经真路由）调一次该判据本体 | 同上 + `test_failed_task_reports_error_code_as_a_string` | `test_error_code_is_only_for_failed_tasks_discriminates` 第 ④ 段（真 FAILED 数据 + 同一份判据本体 + 形参期望值） |
 | **M-2** §3.4「同时证明真的经过了 pydantic」不成立 | Minor | docstring 就地更正为"钉住 service 的映射校验"；**另加**只有 pydantic 能拒的一档 | `test_pydantic_is_the_layer_that_rejects_the_out_of_range_confidence`（`ValidationError`，报错字段 `confidence`）＋ `test_an_out_of_range_confidence_from_the_service_mapping_reaches_pydantic`（真路由 `500`/`5000`，前提由 `service_mapping_passes_those_values_through` 夹具现证） | §11.5 的"判据会红"探针 |
+| **M-2 补**（Task 8 轮更正） | Minor | 上格那两条 HTTP 判据**剥掉 docstring 后 18 条语句逐字相同** ⇒ **合并为一条** `test_the_out_of_range_confidence_is_rejected_by_pydantic_over_http`（并说明是"**两层**而非两档"）；`validity` 枚举档的机制说法三处措辞更正（见下方"没有做的"第 2 条） | `test_the_out_of_range_confidence_is_rejected_by_pydantic_over_http` | — |
 | **M-3** 新注释里 `openapi.yaml` 行号过期 | Minor | 全部改为**实际行号**（逐项见 §11.4） | 判据是运行期现读契约，行号只影响可读性 | — |
 | **M-4** 报告只给 per-commit `--numstat` | Minor | §开头加交付级 `--shortstat` 更正块；本报告 §11.2 给交付级与修复级两组数字 | — | — |
 | **M-5** `:1330` docstring「直接改库造不出该场景」不成立 | Minor | docstring 更正（**并**保留原变异用例作"固定单一变量"的补充）；**另加**裸 SQL 库级判据 | `test_a_dirty_row_whose_task_id_and_created_at_disagree_fails_loudly`（`500`/`5000`，MUST NOT 静默回空 `result`） | 既有 `test_a_task_whose_created_at_and_task_id_disagree_fails_loudly` 的三段（阳性对照 + 必抛） |
@@ -442,11 +445,25 @@ Contracts: 4 kept, 0 broken.
 
 1. **不在 `load_task_result` 内再判一次归属**——控制者裁定，且会把归属规则复制出第二份；
    本轮用行为判据 + 顺序自证钉住顺序（§11.3）。
-2. **`validity` 枚举那一档 pydantic-only 用例造不出来**：`ocr_result.validity` 是**数据库枚举列**，
-   粘一个枚举外的值在 **SQLAlchemy 绑定参数阶段**就抛
-   `LookupError: 'NOT_A_VALIDITY' is not among the defined enum values…`
-   （实测，探针已删）。故把 `_PYDANTIC_ONLY_BROKEN` 收成"数值越界"一档，
-   并在注释里写明"**不是没写，是造不出**"。
+2. **`validity` 枚举那一档 pydantic-only 用例造不出来**（**⚠ 机制说法已更正，Task 8 轮**）：
+   `ocr_result.validity` 是**数据库枚举列**。原说法是"粘一个枚举外的值在
+   **SQLAlchemy 绑定参数阶段**就抛 `LookupError: 'NOT_A_VALIDITY' is not among the defined
+   enum values…`"——**这半句是错的**。修复轮 2 的裸 SQL 实测（sqlite 沙盒，2026-09-21，探针已删）：
+
+   ```
+   ① 裸 SQL 插入 'NOT_A_VALIDITY'  → 成功（脏行**插得进去**）
+   ② 裸 SQL 读回那一行           → 'NOT_A_VALIDITY'
+   ③ OcrRepo.get_by_id 读回该行  → LookupError: 'NOT_A_VALIDITY' is not among the defined
+                                    enum values. Enum name: ocr_result_validity.
+   ④ Core UPDATE 写枚举外的值    → StatementError(builtins.LookupError)（**绑定期**）
+   ```
+
+   正确口径：**绑定期**的 `LookupError` 只在 **ORM/Core** 路径（④），裸 SQL 绕得过（①）；
+   真正拦住"枚举非法由 pydantic 拒"这条的是**读回时的 SQLAlchemy Enum 结果处理器**（③）
+   ——`load_task_result` 在 `OcrRepo().get_by_id` 那一步就炸成 `5000`，**走不到 pydantic**。
+   **结论「造不出来」仍成立**，但成立的理由换了：不是"插不进去"，是"读回来时就炸在
+   SQLAlchemy 那一层"。故把 `_PYDANTIC_ONLY_BROKEN` 收成"数值越界"一档，
+   并在注释里写明"**不是没写，是造不出**"（该注释已按新口径改写）。
 3. **没有改共享夹具 `api_client` 的 `raise_server_exceptions`**：那会影响全仓用例语义；
    M-2 的那条 HTTP 判据自建 `TestClient(app, raise_server_exceptions=False)`
    （同仓库先例：`tests/unit/test_errors.py::error_client`、`tests/unit/test_trace.py`）。
@@ -636,7 +653,23 @@ services/aicore/tests/api/test_task_poll.py
 | `test_pydantic_is_the_layer_that_rejects_the_out_of_range_confidence` | M-2 区 | **新增**（M-2，pydantic 层） |
 | `test_an_out_of_range_confidence_from_the_service_mapping_reaches_pydantic` | M-2 区 | **新增**（M-2，HTTP 层） |
 | `test_a_dirty_row_whose_task_id_and_created_at_disagree_fails_loudly` | 同月自检区 | **新增**（M-5，裸 SQL 库级） |
-| — | — | 共 **9** 个新函数 + M-1 的 `FAILED` 档既有参数化不动 ⇒ 收集项 25 → **35** |
+| `test_values_that_only_pydantic_can_reject_return_500_5000_over_http` | M-2 区 | **新增**（M-2，HTTP 层） |
+| — | — | 共 **10** 个新函数 + M-1 的 `FAILED` 档既有参数化不动 ⇒ 收集项 25 → **35** |
+
+> **⚠ 更正（Task 8 轮，2026-09-21）**：本表原记 **9** 个 ⇒ 实为 **10**。
+> 漏数的是 `test_values_that_only_pydantic_can_reject_return_500_5000_over_http`
+> （上一版的行列在 9 条里根本没出现它）。核对命令（可复现）：
+>
+> ```
+> $ git show --numstat 6fd77d0 -- services/aicore/tests/api/test_task_poll.py
+> 332	107	services/aicore/tests/api/test_task_poll.py
+> $ git diff -U0 6cf4516 6fd77d0 -- services/aicore/tests/api/test_task_poll.py |
+>     Select-String -Pattern '^\+(async )?def test_'
+> ```
+>
+> 该用例在 Task 8 轮被**合并**进
+> `test_the_out_of_range_confidence_is_rejected_by_pydantic_over_http`
+> （理由：两条剥掉 docstring 后 18 条语句**逐字相同**），见 `task-8-report.md` §4.5/§7.5。
 
 **既有判据一字未松**：`test_processing_task_polls_with_empty_result` 只**加**了一行结果行与
 一句更严的断言（`result is None` 的文案点名"库里有一行合法结果"）；
@@ -707,3 +740,28 @@ $ git commit --no-verify -F <临时消息文件>
 多行消息被 PowerShell 拆成多个参数交给 git（`error: pathspec '→' did not match…`），
 提交**没有发生**（`git log` 仍是 `6cf4516`）；改用"消息写进临时文件 + `git commit -F`"成功，
 临时文件随即删除。这条不影响仓库状态，但**据实记下**以免外部看到失败输出时误判。
+
+## 12. 独立复审（`Approved with Minor`）发现项的处置 —— **Task 8 轮折进（R39）**
+
+> 本节由 Task 8 轮（2026-09-21）追加。复审结论是 `Approved with Minor`，
+> 遗留 **4 Minor + 3 Nit**；它们**全部在 `tests/api/test_task_poll.py`** 与本报告里，
+> 故随 Task 8 一并收口。**逐项证据见 `task-8-report.md` §4.5 / §7。**
+
+| # | 复审发现 | 处置 | 落点（代码） | 自证 / 证据 |
+|---|---|---|---|---|
+| 1 | **Minor1** M-1 判据本体 FAILED 分支**恒真**（自证④自称"反向对照"却从未用 FAILED 调过判据本体） | 期望值改由**形参** `expected_ok` 给出；自证第 ④ 段真的用 FAILED（经真路由）调一次同一份判据本体 | `_assert_error_code_follows_the_contract`；`_assert_failed_task_reports_error_code` | 非 FAILED 数据 + `expected_ok="4003"` ⇒ 必红（`match="与库里的列值不符"`） |
+| 2 | **建议补强** I-2 的调用顺序判据（比现拼快照更便宜且更强） | **采纳**：monkeypatch 包 `aicore.api.tasks` 的 `load_owned_task` / `load_task_result`（记录序 + **原样委托真实现**） | `test_the_read_order_is_load_owned_task_then_load_task_result` | 本人 ⇒ `["load_owned_task", "load_task_result"]`；跨账号 ⇒ `["load_owned_task"]`（**一次都没调**第二个）；判据本体各喂一份反序/多余 `calls` ⇒ 必红 |
+| 3 | **成本极低** `MANUAL_REVIEW` 的 `errorCode` 缺常驻判据 | `_set_task_columns(status="MANUAL_REVIEW", error_code="4003")` 造该档 | `test_manual_review_carries_no_error_code_but_has_finished_at` | `errorCode is None` + `finishedAt` 有值（两条闸门**宽窄不同**，FAILED/SUCCEEDED 两档看不出） |
+| 4 | **报告更正** §11.7「9 个新函数」实为 **10** | §11.7 就地更正（保留原行 + 更正块） | 本报告 §11.7 | 核对命令写在该更正块里 |
+| 5 | **报告更正** `validity` 枚举档的**机制**说错了（裸 SQL 实测插得进去） | 三处措辞 + 本报告 §11.8 第 2 条改按新口径（**结论「造不出来」仍成立**） | 测试文件 `_PYDANTIC_ONLY_BROKEN` 注释 + 两条 docstring | 裸 SQL 探针原始输出（四格）抄在 §11.8 |
+| 6 | **报告更正** `:1846` 引用**不存在的用例名** | 指向真名（合并后为新名） | `test_a_result_row_that_violates_the_contract_fails_loudly` 的 docstring | — |
+| 7 | **报告更正** I-1 的阳性对照**未喂判据本体** | 阳性对照补喂判据本体 | `test_the_processing_state_gate_discriminates` 第 ② 段 | — |
+| 8 | **报告更正** 两条 M-2 HTTP 用例剥 docstring 后 **18 条语句逐字相同** | **合并为一条**并说明是"**两层**而非两档" | `test_the_out_of_range_confidence_is_rejected_by_pydantic_over_http` | — |
+
+**一处如实登记的取舍**：第 8 项选择了"参数化合并"这一支（另一支是"改名说清是两层而非两档"）。
+理由写在新用例的 docstring 里：同一件事写两遍的代价不是"多跑一次"，
+而是**两条会各自演化**（改了一条的断言，另一条看起来还在守着同一口径）。
+若控制者更希望保留两条，可原样恢复——但那时**必须**让两条不再逐字相同
+（否则本条复审发现会原样重现）。
+
+---
