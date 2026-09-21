@@ -58,11 +58,11 @@
 
 ## 5. 证照 OCR 自动核验（K-01）
 
-- [ ] 5.1 实现图像脱敏前置阶段（人脸 / 车牌检测后不可逆处理，产出脱敏后对象；**脱敏失败或超时即拒绝外发**，任务转 `MANUAL_REVIEW` + `4003`，不得放行原图）【R-03/R-05】；验证：正常脱敏用例、脱敏超时拒绝用例、以及「脱敏失败时 Provider 未被调用」的断言用例全部通过
+- [x] 5.1 实现图像脱敏前置阶段（人脸 / 车牌检测后不可逆处理，产出脱敏后对象；**脱敏失败或超时即拒绝外发**，任务转 `MANUAL_REVIEW` + `4003`，不得放行原图）【R-03/R-05】；验证：正常脱敏用例、脱敏超时拒绝用例、以及「脱敏失败时 Provider 未被调用」的断言用例全部通过
   - **口径更正（2026-09-20，按既有裁定执行；原句保留不删，便于追溯当时措辞）**：本行「任务转 `MANUAL_REVIEW` + `4003`」与用户 2026-09-20 裁定 **(a)** 冲突，**以裁定 (a) 为准**：M1 的失败终态**只有 `FAILED`**，`4003` 是它的 `error_code`（「已转人工」是 `4003` 这个码**自带的语义**，`er.md:26`/`:329` 两处都把 `error_code` 定义为 FAILED 业务码），「人工复核队列」= 运维按 `WHERE status='FAILED' AND error_code='4003'` 的查询视图；`MANUAL_REVIEW` 作为第四态保留在枚举与状态机里、**M1 无触发者**（守 `tests/structural/test_no_manual_review_writes.py`，该判据 Task 4.11 建立）。故 5.1 的落地形态是：脱敏失败/超时 → **拒绝外发** + 任务置 `FAILED` + `error_code='4003'`；**MUST NOT** 写 `MANUAL_REVIEW`。（⑤ `needsManualReview=true` 见 5.5，那是**响应字段**，与本条的状态口径是两件事。）
-- [ ] 5.2 实现 `POST /aicore/ocr` 提交接口（按 `openapi.yaml` v1.1.0 契约：入参 `imageKey` / `docType` / `scene`，出参 `TaskAccepted`；支持 `Idempotency-Key` 头）；验证：契约字段与 `openapi.yaml` 逐项比对一致、OpenAPI 响应结构校验用例通过
-- [ ] 5.3 实现 OCR 字段提取与结构化结果（`fields[]` 含 `fieldName` / `value`（脱敏输出）/ `confidence`）；验证：Mock 样本下三类证照（营业执照 / 许可证 / 检测报告）字段提取用例通过，且输出值已脱敏
-- [ ] 5.4 实现有效期与经营类目比对（`validity` ∈ `VALID` / `EXPIRING` / `EXPIRED` / `UNKNOWN`，`categoryMatch`、一句话结论 `summary` 与人工核验提示 `suggestions`）；验证：有效期内 / 临期 / 已过期 / 无有效期字段 / 类目不符五类用例通过
+- [x] 5.2 实现 `POST /aicore/ocr` 提交接口（按 `openapi.yaml` v1.1.0 契约：入参 `imageKey` / `docType` / `scene`，出参 `TaskAccepted`；支持 `Idempotency-Key` 头）；验证：契约字段与 `openapi.yaml` 逐项比对一致、OpenAPI 响应结构校验用例通过
+- [x] 5.3 实现 OCR 字段提取与结构化结果（`fields[]` 含 `fieldName` / `value`（脱敏输出）/ `confidence`）；验证：Mock 样本下三类证照（营业执照 / 许可证 / 检测报告）字段提取用例通过，且输出值已脱敏
+- [x] 5.4 实现有效期与经营类目比对（`validity` ∈ `VALID` / `EXPIRING` / `EXPIRED` / `UNKNOWN`，`categoryMatch`、一句话结论 `summary` 与人工核验提示 `suggestions`）；验证：有效期内 / 临期 / 已过期 / 无有效期字段 / 类目不符五类用例通过
   - **口径登记（Q2-A 用户裁定 + 控制者 R23，2026-09-20）**：`categoryMatch` 在 M1 **恒 `false`** —— 契约的 `OcrRequest`
     （`openapi.yaml:702-713`）**没有**「申报类目」入参，无法做真比对；M1 按**诚实降级**执行（`false` +
     `suggestions` **恒追加**一条「缺少申报类目，类目比对已转人工」+ `needsManualReview=true`），**MUST NOT** 用任何自造规则
@@ -70,7 +70,7 @@
     或按「`openapi.yaml` 为接口唯一可手改源」给 `OcrRequest` 增补入参）。
     **另注**（独立评审 2026-09-20 指出）：本行措辞里的「类目不符」与实现规则表的五档**不是同一套划分** ——
     M1 的「类目不符」= **恒降级**，不是「比对后判定不匹配」。
-- [ ] 5.5 实现识别失败与图像模糊的转人工路径（`needsManualReview=true` 或任务降级，提示重传，**预审流程不因 OCR 失败而阻塞**）；验证：通道失败、图像模糊两类用例通过，且入驻预审调用方收到明确的降级信号
+- [x] 5.5 实现识别失败与图像模糊的转人工路径（`needsManualReview=true` 或任务降级，提示重传，**预审流程不因 OCR 失败而阻塞**）；验证：通道失败、图像模糊两类用例通过，且入驻预审调用方收到明确的降级信号
 - [x] 5.6 实现 `GET /aicore/tasks/{taskId}` 结果回执（按 `type` 返回 `OcrResult`；`PROCESSING` 时 `result` 为空；`FAILED` 时返回 `errorCode`）；验证：三种状态各自的响应结构用例通过，字段与 `openapi.yaml` 的 `TaskResult` 一致
   - **交付与评审（2026-09-21）**：`6b3ebc8` + `015fd03`（交付级 `56ca576..015fd03` = `4 files, +1317/−84`）⇒
     独立评审 `Changes requested`（0 Critical / 2 Important / 5 Minor / 4 Nit，`review-task-7.md`）
