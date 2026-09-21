@@ -2028,6 +2028,19 @@ _PYDANTIC_ONLY_BROKEN: dict[str, dict[str, Any]] = {
     },
 }
 
+#: **界内**的正常样本（阳性对照用）：`confidence` 恰好取契约上界 **`1.0`**。
+#:
+#: 为什么取**边界值**而不是 0.5 那类中间值：I-1 那一档要证明的是"`ge=0, le=1` 在整条
+#: HTTP 响应路径上真的生效"，而 `le=1` 最容易写错的方向是**把边界本身也拒掉**
+#: （`lt=1` / `le=0.99` / 手写 `> 1` 判反）。取 `1.0` 同时钉住两件事：
+#: ① 界内值 MUST NOT 被拒（链路是通的，不是靠某个 5xx 蒙对）；
+#: ② 上界是**闭区间**（契约 `openapi.yaml:736-742` 写的是 `maximum: 1`，含端点）。
+#: 取值刻意与 `JULY_RESULT` 的 `0.98` / `0.91` **逐字不同**，避免"响应其实来自别处"也能绿。
+IN_BOUNDS_RESULT: dict[str, Any] = {
+    **JULY_RESULT,
+    "fields": [{"fieldName": "有效期至", "value": "2027-12-31", "confidence": 1.0}],
+}
+
 
 @pytest.fixture
 def service_mapping_passes_those_values_through(api_client: TestClient) -> None:
@@ -2092,6 +2105,38 @@ def test_pydantic_is_the_layer_that_rejects_the_out_of_range_confidence(
     )
 
 
+def _probe_client(api_client: TestClient) -> TestClient:
+    """取"生产形态响应"的客户端：**刻意不进 `with`**（因而不触发 lifespan 二次运行）。
+
+    ## 这条修复的是什么（全支终审 I-1，判据假绿的新形态）
+
+    上一版在用例体里写 `with TestClient(api_client.app, raise_server_exceptions=False) as client:`
+    —— `TestClient.__enter__` 会**再跑一次 lifespan**，而 `main.py:126-127` 会
+    `app.state.engine_factory = EngineFactory(settings)`（**真 MySQL** 工厂），
+    把 `tests/conftest.py:400-402` 注入的 sqlite 沙盒替身**覆盖掉**
+    （那一段逐字写着"顺序是硬要求"，正是这个坑）。
+
+    后果是那一版的 `500` **根本不是 pydantic 拒的**：请求走进 `load_owned_task` 就
+    连不上真库、炸成 `pymysql.err.OperationalError (1045, "Access denied for user 'test_user'")`，
+    再由兜底 `5000` 渲染成 `500`。于是**删掉它声称要守的 `Field(ge=0, le=1)` 也照样绿**
+    （终审实测 `1 passed`）；而在**凭证有效**的环境里它会反过来**假红**（真库里没有沙盒那行 ⇒ `404`）。
+
+    ## 为什么选"不进 `with`"而不是"进去之后重新注入沙盒工厂"
+
+    两者都能让 `app.state.engine_factory` 停在沙盒替身上，但"重注入"要多做一次
+    lifespan **跑完**：`main.py` 的 lifespan 在 `env != "test"` 时会连 Redis 装执行器，
+    且退出时会 `dispose()` 一次真引擎——那是**为一个判据引入一次无关的真实外部依赖**，
+    而"这不幂等"本身已由终审如实登记（`TestClient(app)` 二次进入会重跑 lifespan）。
+    "不进 `with`"没有这些副作用，且仓库内**已有同款先例并注明来意**
+    （`tests/api/test_deps.py:128`：`client = TestClient(app)  # 刻意不进 with：不触发 lifespan`）。
+
+    代价（如实登记）：本客户端**没有**经过 lifespan，故它只有 `api_client` 夹具那一轮
+    lifespan 装出来的 `app.state`（`settings` + 沙盒 `engine_factory`）。本用例要的正是
+    那两样，故这个代价为零；**不能**拿它去断言任何"启动期装配"的行为。
+    """
+    return TestClient(api_client.app, raise_server_exceptions=False)  # 刻意不进 `with`
+
+
 def test_the_out_of_range_confidence_is_rejected_by_pydantic_over_http(
     api_client: TestClient,
     sandbox_engine: Engine,
@@ -2120,6 +2165,22 @@ def test_the_out_of_range_confidence_is_rejected_by_pydantic_over_http(
       （枚举那一档虽然裸 SQL 插得进去，但**读回时** SQLAlchemy 的 Enum 结果处理器先抛
       `LookupError`，根本不是 pydantic 拒的——见 `_PYDANTIC_ONLY_BROKEN` 上方更正后的注释）。
 
+    ## 为什么"越界"与"界内"必须成对（全支终审 I-1 的第二半）
+
+    只断言"越界 ⇒ `500`"这条**单独不成立**：`500` 也可能是别的东西炸出来的
+    ——上一版就是这么假绿的（见 `_probe_client` 的 docstring：`500` 来自
+    `pymysql.err.OperationalError 1045`）。故本用例与紧邻的
+    `test_an_in_bounds_confidence_returns_200_over_the_same_route` **成对**：
+    同一条路由、同一个夹具、同一套样本形状，只有 `confidence` 一个变量不同
+    ⇒ 一红一绿才说明"被判的确实是这个值"，而不是"这条链路反正不工作"。
+
+    ## 判据的判别力（变异自证，终审 §10 表第 4/5 行 + 本轮重做）
+
+    - 去掉 `OcrField.confidence` 的 `ge=0, le=1` ⇒ **本用例必红**（拿到 `200` 而不是 `500`）；
+    - 配对的组件级判据 `test_pydantic_is_the_layer_that_rejects_the_out_of_range_confidence`
+      在同一变异下红在 `Failed: DID NOT RAISE ValidationError`（`tests/api/test_task_poll.py:2084`）。
+      两条各自独立：组件级那条不经过 HTTP，本用例经过真路由。
+
     ## 为什么要另起一个 `TestClient(raise_server_exceptions=False)`
 
     本文件的 `api_client` 夹具的 `raise_server_exceptions` 是默认的 `True`，
@@ -2143,10 +2204,16 @@ def test_the_out_of_range_confidence_is_rejected_by_pydantic_over_http(
         sandbox_engine, task_id=task_id, physical_table="ocr_result_202607", sample=sample
     )
 
-    with TestClient(api_client.app, raise_server_exceptions=False) as client:
-        response = client.get(
-            f"/aicore/tasks/{task_id}", headers={ACCOUNT_ID_HEADER: ACCOUNT_ID}
-        )
+    # 前提：这一腿确实查的是**沙盒**库（否则下面拿到的 500 与 pydantic 无关）。
+    # `sandbox_engine_of` 对"工厂不是沙盒替身"直接 `AssertionError`，故这句是硬前提。
+    assert sandbox_engine_of(api_client) is sandbox_engine, (
+        "api_client 的会话工厂不再是本用例的沙盒引擎：本判据会退化成"
+        "「某个与 pydantic 无关的失败」——正是 I-1 的假绿形态"
+    )
+
+    response = _probe_client(api_client).get(
+        f"/aicore/tasks/{task_id}", headers={ACCOUNT_ID_HEADER: ACCOUNT_ID}
+    )
 
     assert response.status_code == 500, (
         f"越界取值应炸成内部错误，实际 {response.status_code}：{response.text[:300]}"
@@ -2154,6 +2221,59 @@ def test_the_out_of_range_confidence_is_rejected_by_pydantic_over_http(
     assert response.json()["code"] == 5000
     assert "5.0" not in response.text, (
         f"内部错误的响应体不该回显结果内容（spec.md:35 同一条口径）：{response.text[:200]}"
+    )
+
+
+def test_an_in_bounds_confidence_returns_200_over_the_same_route(
+    api_client: TestClient,
+    sandbox_engine: Engine,
+    clock: _Clock,
+) -> None:
+    """**阳性对照（全支终审 I-1 要求）**：同一条真路由，`confidence` 在界内 ⇒ MUST `200`。
+
+    ## 为什么没有这条，"越界 ⇒ 500"就不算判据
+
+    上一版的 `500` 来自 `load_owned_task` 里的 MySQL 认证失败（见 `_probe_client`），
+    与 `ge/le` 毫无关系。**只要那条链路里任何一个环节坏掉**（夹具顺序、工厂被覆盖、
+    真库凭证、沙盒表缺失），"越界 ⇒ 500"都会绿——它测的是"这条链路坏没坏"，不是"值越没越界"。
+
+    本用例把**同一个夹具、同一条路由、同一种样本形状**跑一遍，只把 `confidence`
+    从 `5.0` 换成界内的 `1.0`（契约上界，含端点）：
+
+    - 本用例绿 + 上面那条绿 ⇒ "值越界"是**唯一**变量 ⇒ 上面那条确实在判值；
+    - 本用例若跟着红（比如拿到 `500`）⇒ 上面那条即使绿也**零判别力**，这正是要拦的假绿。
+
+    ## 断言的强度
+
+    不只看状态码：**响应体里那个 `confidence` 必须逐字是写进库的那一个**。
+    否则"200"可能来自一条与库里那行无关的回执（例如读到了空的 `result`）。
+    字段名逐字取自 `openapi.yaml` 的 `OcrResult` / `OcrField`（camelCase）。
+    """
+    task_id = _submit(api_client)
+    _set_task_columns(
+        sandbox_engine, task_id, status="SUCCEEDED", progress=100, finished_at=FINISHED_AT_TEXT
+    )
+    _insert_result_row(
+        sandbox_engine,
+        task_id=task_id,
+        physical_table="ocr_result_202607",
+        sample=IN_BOUNDS_RESULT,
+    )
+
+    response = _probe_client(api_client).get(
+        f"/aicore/tasks/{task_id}", headers={ACCOUNT_ID_HEADER: ACCOUNT_ID}
+    )
+
+    assert response.status_code == 200, (
+        "界内取值（confidence = 1.0，契约上界含端点）被拒成了 "
+        f"{response.status_code}：{response.text[:300]}"
+    )
+    payload = response.json()
+    assert payload["code"] == 0, f"成功响应应带平台成功码 0：{payload}"
+    fields = payload["data"]["result"]["fields"]
+    assert fields == IN_BOUNDS_RESULT["fields"], (
+        "响应里的字段与写进库的那一行不逐字相同 ⇒ 这个 200 不是本用例造的那一行出来的："
+        f"{fields}"
     )
 
 
