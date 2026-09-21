@@ -59,7 +59,17 @@ paths:
             schema:
               $ref: '#/components/schemas/OcrRequest'
       responses:
-        '200':
+        # **R31 裁定（2026-09-21，Task 5 修复轮 1）：`202` 是权威口径**，依据三条——
+        # ① `spec.md:30` 逐字「系统**立即返回**任务号与受理状态（`PROCESSING`）」+
+        #    `tasks.md` 4.5「**提交即写** `ai_task` 返回 `taskId`」⇒ 语义是**受理**（Accepted）；
+        # ② RFC 9110 的 `202 Accepted` 定义逐字「请求已被接受处理，但处理尚未完成」；
+        # ③ `200` 会与「轮询已有结果」的语义混同（结果在 `GET /aicore/tasks/{taskId}`）。
+        # Task 4.5 当时只改了实现（`api/ocr.py` 的 `status_code=202`），本文档滞后到本轮才同步。
+        # 判据：`tests/api/test_ocr_contract.py::test_declared_success_response_matches_the_route`
+        # 现读本处与路由对象的 `status_code` 逐字比对（改回 `'200'` 立刻红）。
+        # **已知缺口**：`docs/openapi.apifox.json` 是 Apifox 外部工具生成的产物、仓库内没有生成脚本，
+        # 它对 `/aicore/ocr` 的成功码仍写着 `200`——**待下次重生成时同步**（MUST NOT 手改该文件）。
+        '202':
           description: 受理成功，返回任务号（异步处理）
           content:
             application/json:

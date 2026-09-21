@@ -1,7 +1,11 @@
 # Task 5 报告：`POST /aicore/ocr` 契约收口（Task 5.2）
 
-- **状态**：完成（Step 1~5 全绿；无生产代码/契约缺口 ⇒ **未改** `docs/openapi.yaml`、**未改** `src/`）。
-- **commit**：`398d91f`（`test(aicore): 现读契约钉住 OCR 提交接口的字段与响应形状`，分支 `feature/aicore-ocr-k01`，起点 `5a4dea1`）。
+> **本报告有两轮**：§1~§6 是**首轮**（Step 1~5）；末章「**§6 修复轮 1（R31）**」是控制者裁定后的修复轮。
+> 首轮正文（含其"未改契约/实现"的结论与担忧 1）**按当时事实原样保留**，不追改；现状以修复轮为准。
+
+- **状态**：完成（Step 1~5 全绿；Step 3 无缺口 ⇒ 首轮 **未改** `docs/openapi.yaml`、**未改** `src/`；
+  修复轮按 R31 改了契约成功码 `'200'`→`'202'` 与一处 docstring，见末章）。
+- **commit**：首轮 `398d91f`（测试）+ `21211a1`（本报告）；修复轮见末章。
 - **新增行数（`git diff --cached --numstat`）**：`487  0  services/aicore/tests/api/test_ocr_contract.py`
   （提交前 `git diff --cached --name-only` 复核：暂存清单**只含**该路径）。
 - **`test_ocr_submit.py` 未改**：见「§5 偏离与未做」第 1 条（该文件第 16 条的延伸用例**已经在**钉幂等键路径与新载荷的一致性）。
@@ -150,3 +154,95 @@
    （那是契约层面的决定，不属本任务）。
 4. **`input_json` 的 ORM 读回只在 sqlite 上验**：真 MySQL 的那一半在 `test_submit_mysql.py`（集成段，
    本轮 64 passed 覆盖）。若将来有人跳过集成段只跑默认段，`JSON` 列在真库上的形状就没有本文件的证据。
+
+---
+
+# §6 修复轮 1（R31：契约成功码改 `202`）
+
+- **裁定**：控制者 R31 —— **契约改 `202`，以实现的响应码为准**。理由：`202` 是 Task 4.5 当时的控制者裁定
+  （依据 `spec.md:30` 逐字「系统**立即返回**任务号与受理状态（`PROCESSING`）」+ `tasks.md` 4.5
+  「**提交即写** `ai_task` 返回 `taskId`」+ RFC 9110 的 `202 Accepted` 定义），**当时只改了代码、没改契约**，
+  故我上一轮看到的文本滞后是**遗留**，不是新问题。§6 担忧 1 就此关闭。
+- **commit**：`<本轮 commit>`。
+
+## §6.1 改动文件（`git diff --cached --numstat`）
+
+| 文件 | 改动 |
+|---|---|
+| `services/aicore/docs/openapi.yaml` | `/aicore/ocr` 的 `'200':` → `'202':`（`description: 受理成功，返回任务号（异步处理）` **原文保留**）+ 该响应处 12 行 YAML 注释（依据三条 / 判据文件名 / `openapi.apifox.json` 的已知缺口登记） |
+| `services/aicore/src/aicore/api/ocr.py` | **仅 docstring**：模块 docstring 第 1 条的标题与正文从「HTTP `202`（而不是 openapi 里写的 `'200'`）」改成「HTTP `202`（**Task 5 修复轮 1 / R31 起，契约已同步为 `'202'`**）」，并补了那条新判据的名字。**`status_code=202` 与任何一行可执行代码都未改**（`git diff` 可核） |
+| `services/aicore/tests/api/test_ocr_contract.py` | 新增 §5 两条用例 + 三个夹具助手（`_success_code_from_contract` / `_full_path` / `_app_route`）+ 两个模块常量（`OCR_PATH` / `OCR_METHOD`） |
+| `docs/openapi.apifox.json` | **未动**（按 R31 第 3 条：外部工具生成物、仓库内无生成脚本 ⇒ 该文件里 `/aicore/ocr` 的成功码仍是 `200`，登记为**已知缺口**，待下次重生成时同步） |
+
+## §6.2 新判据（本轮最有价值的产出）
+
+`tests/api/test_ocr_contract.py::test_declared_success_response_matches_the_route(app: FastAPI)`：
+
+- 现读 `openapi.yaml` 该 path+method 的 **唯一 2xx** 响应码（0 个或多个都立刻抛）；
+- 在**已经装配好的 app** 上按 (路径, 方法) 找到真的 `APIRoute`（递归下钻 `include_router` 的包装层，
+  只认公开类 `APIRoute`；找不到即抛，**绝不返回 `None`**）——为什么不在模块级 router 上找：
+  那会绕开「这条路由到底有没有被 `app.include_router` 挂进 app」（本仓库 L2 同型缺陷的形态）；
+- 断言 `route.status_code` **逐字等于**契约的成功码，且 `status_code` 必须是真整数
+  （`type(...) is int`：`None` / `Response` 实例这两种形态下本判据没有可比值，必须显式失败，
+  MUST NOT 被 `int(None)` 悄悄变成 0 后给出误导红因）；
+- 配套**接线自证** `test_success_code_judge_finds_that_one_real_route`：① 阳性（真路由找得到、
+  完整路径逐字等于契约键 `/aicore/ocr`）；② 阴性对照（不存在的路径 MUST 抛，证解析器不是"给什么都返回第一条"）；
+  ③ 方法维度（`"POST"` 与 `OCR_METHOD` 找到同一对象）。
+
+## §6.3 命令与原始输出（门禁各一次、不并发，每条带 `timeoutMs`）
+
+| # | 命令 | 汇总行 |
+|---|---|---|
+| 定向 | `& $py -m pytest tests/api/test_ocr_contract.py -o addopts="" -m "not integration" -q` | `16 passed in 2.77s`（本轮前 14 ⇒ +2） |
+| api 段 | `& $py -m pytest tests/api -o addopts="" -m "not integration" -q` | `81 passed, 1 warning in 7.78s`（上一轮 79 ⇒ +2） |
+| 门禁 1 | `& $py -m pytest -o addopts="" -m "not integration" -q` | `1451 passed, 13 skipped, 64 deselected, 1 warning in 62.26s`（上一轮 1449 ⇒ +2） |
+| 门禁 2 | `& $py -m pytest -o addopts="" -m integration -q` | `64 passed, 1464 deselected in 29.49s` |
+| 门禁 3 | `& $py -m ruff check .` | `All checks passed!`（exit 0）；另 `ruff format tests/api/test_ocr_contract.py` → `1 file reformatted`（随后已格式化） |
+| 门禁 4 | `& $py -m mypy --strict src` | `Success: no issues found in 62 source files` |
+| 门禁 5 | `& .\.venv\Scripts\lint-imports.exe` | `Contracts: 4 kept, 0 broken.` |
+
+**修好前的真实红（先红后绿，均非形式）**：
+
+1. 新判据第一次跑就红在**解析器**上：`AssertionError: 在 app.routes 里找不到 POST /aicore/ocr（探到过 (no route)）`。
+   根因：`route.matches(scope)` 返回的是 `(Match, scope)` **元组**，我写成 `if path in route.matches(...)`
+   ——`Match.NONE` 是真值元组的一部分、成员判定又对 `Match` 枚举做 `in` ⇒ 既不选真路由也不抛错。
+   已改为按 `.original_router` 下钻 + 只认 `APIRoute` + 逐字比 `_full_path`。
+   这条红本身是"接线自证"价值的证据：没有它，一个"永远找不到路由"的解析器会让新判据**永远抛**，
+   而看起来像"契约有问题"。
+2. 同一轮里我还写出两处语法级缺陷（多余的 `or ()`、f-string 里嵌了成对双引号）——`pytest` 收集期即红，
+   已修。
+
+## §6.4 新判据的判别力自证（**双向**探针，改后即还原）
+
+探针手法：临时改文件 → 跑定向用例 → **立即整文件还原**（`git status` 复核只剩本轮 3 个预期改动）。
+
+| 探针 | 变异 | 结果（原始断言） |
+|---|---|---|
+| **A：契约改回 `200`** | `openapi.yaml` 的 `        '202':` → `        '200':`（锚点命中 1 次） | `FAILED …::test_declared_success_response_matches_the_route`；`AssertionError: POST /aicore/ocr 的成功码漂移了：契约声明 200、路由实际 202（/aicore/ocr）——契约与实现必须逐字一致（R31：以实现的 202 为准，契约已同步）`（1 failed, 15 deselected） |
+| **B：路由改成 `200`** | `api/ocr.py` 的 `    status_code=202,` → `    status_code=200,`（锚点命中 1 次） | `FAILED …::test_declared_success_response_matches_the_route`；`AssertionError: POST /aicore/ocr 的成功码漂移了：契约声明 202、路由实际 200（/aicore/ocr）——…`（1 failed, 15 deselected） |
+| 还原后 | 两条都不动 | `1 passed, 15 deselected` |
+
+即：**契约侧漂移**与**实现侧漂移**都能被这一条判据机械抓住（上一轮的问题正是缺了它）。
+
+## §6.5 偏离与未做
+
+1. **`api/ocr.py` 的 docstring 超出行文范围**：R31 只要求改 `openapi.yaml` + 补判据。我额外动了该模块的
+   **docstring**——因为原文逐字写着「HTTP `202`（而不是 openapi 里写的 `'200'`）」，契约同步后会变成
+   **反向误导**（读者会以为文档仍写 200）。只改注释、**零行可执行代码**，且 `mypy --strict` / 全部用例复跑通过。
+2. **`docs/openapi.apifox.json` 未动**（R31 第 3 条），其 `/aicore/ocr` 成功码仍写 `200` ⇒ 已登记为已知缺口
+   （同时写进了 `openapi.yaml` 的注释与本节）。
+3. **§5 偏离 1（未改 `test_ocr_submit.py`）保持不变**：本轮新增的判据落在新文件里，那个 977 行文件仍未动。
+4. 纪律：`git diff --cached --check` 当门（throw）、`--no-verify` 提交、提交前复核暂存清单只含本轮路径；
+   `--amend` / push / 切分支 / `git add -A` / 子代理 / 新依赖**全未使用**；探针用完即删；`docs/superpowers/**`
+   只改本报告。
+
+## §6.6 新增担忧
+
+1. **同型的下一处就在旁边**：`/aicore/vision-review`（`openapi.yaml:190`）的成功响应也写着 `'200'` 而
+   `description` 同样是「受理成功，返回任务号（异步处理）」——它是 M2 的接口、当前**没有实现**
+   （`REGISTRY` 里 `VISION_REVIEW` 是"M1 未实现"），故本轮的判据**覆盖不到它**（判据按 path 收口）。
+   建议该接口落地时（或控制者裁定后）把同一条判据扩成"契约里每个已实现的 path 都要有一条"，
+   否则同一个坑会在 M2 再踩一次。
+2. 本判据现读的是**契约文件**里该 path 的 `responses` 键集合；若将来有人把成功码写成 `default:`
+   或 `2XX`，`_success_code_from_contract` 会以"恰好一个 2xx"的断言红——这是有意的（成功码必须定档），
+   但会让那类"泛指写法"无法通过，需在此登记。

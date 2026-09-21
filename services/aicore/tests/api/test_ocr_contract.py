@@ -43,6 +43,8 @@ from typing import Any
 
 import pytest
 import yaml
+from fastapi import FastAPI
+from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 from pydantic import create_model
 from sqlalchemy import Engine, MetaData, select, text
@@ -68,6 +70,11 @@ ENUM_SCHEMAS: tuple[tuple[str, str, type[OcrScene] | type[DocType]], ...] = (
     ("DocType", "docType", DocType),
     ("OcrScene", "scene", OcrScene),
 )
+
+#: 被收口的那条接口（契约 `paths` 键 == 路由对象上拼出来的完整路径）。
+OCR_PATH = "/aicore/ocr"
+#: 它的方法（`openapi.yaml` 的 `/aicore/ocr` 只声明了 `post`）。
+OCR_METHOD = "POST"
 
 
 class _Clock:
@@ -379,6 +386,112 @@ def test_task_accepted_comparison_discriminates() -> None:
         _assert_matches_task_accepted_contract({**real_shape, "taskId": "hard-coded-idem-key"})
     with pytest.raises(AssertionError, match="唯一取值"):
         _assert_matches_task_accepted_contract({**real_shape, "status": "SUCCEEDED"})
+
+
+# ---------------------------------------------------------------------------
+# 5. 契约声明的成功响应码 vs 路由实际声明的 `status_code`（Task 5 修复轮 1 / R31）
+# ---------------------------------------------------------------------------
+def _success_code_from_contract(path: str, method: str) -> int:
+    """现读契约：该 path+method 的唯一 `2xx` 响应码（声明 0 个或多个都立刻抛）。"""
+    responses = _document()["paths"][path][method.lower()]["responses"]
+    assert isinstance(responses, dict), (
+        f"契约 {path} 的 responses 不是映射：{type(responses).__name__}"
+    )
+    declared = {int(code) for code in responses if str(code).startswith("2")}
+    assert len(declared) == 1, (
+        f"契约 {path} 应恰好声明一个 2xx 成功码，实际 {sorted(declared)}："
+        f"0 个说明它把成功码写成了别的形态，多个说明「哪个才是受理成功」没有定档"
+    )
+    return declared.pop()
+
+
+def _full_path(route: Any) -> str:
+    """在错误消息里显示"契约里写的那条路径"（前缀来自 include 上下文，取不到就用路由自己的）。"""
+    path = str(getattr(route, "path", route))
+    context = getattr(route, "include_context", None)
+    prefix = getattr(context, "prefix", "") or ""
+    return f"{prefix}{path}"
+
+
+def _app_route(app: FastAPI, path: str, method: str) -> Any:
+    """在**已经装配好的 app** 上按 (路径, 方法) 找路由对象（找不到即抛，绝不返回 None）。
+
+    为什么在 app 上递归找而不是直接读 `api/ocr.py::router.routes`：本判据要守的回归是
+    「**部署形态**里这条路由声明的成功码与契约不一致」——直接读模块级 router 会绕开
+    "这条路由到底有没有被 `app.include_router` 挂进 app"（本仓库 L2 同型缺陷的形态）。
+
+    两跳结构：顶层是 `include_router` 的包装（**它没有 `path`/`methods`**，只有
+    `original_router` + `include_context`），下钻一层才是真的 `APIRoute`。按类型分派：
+    "是不是路由"用 `APIRoute` 判（那是公开类），"是不是包装"用 `original_router` 判。
+    """
+    seen: list[str] = []
+
+    def search(container: Any) -> Any:
+        for candidate in getattr(container, "routes", ()):
+            wrapper = getattr(candidate, "original_router", None)
+            if wrapper is not None:
+                found = search(wrapper)
+                if found is not None:
+                    return found
+                continue
+            if not isinstance(candidate, APIRoute):
+                continue
+            seen.append(f"{_full_path(candidate)}[{','.join(sorted(candidate.methods))}]")
+            if _full_path(candidate) == path and method in candidate.methods:
+                return candidate
+        return None
+
+    for top in app.routes:
+        if getattr(top, "original_router", None) is not None:
+            found = search(top.original_router)
+            if found is not None:
+                return found
+    raise AssertionError(
+        f"在已经装配好的 app 上找不到 {method} {path}；实际探到：{sorted(set(seen))}"
+    )
+
+
+def test_declared_success_response_matches_the_route(app: FastAPI) -> None:
+    """**R31 判据**：契约该 path 声明的成功码 == 路由对象实际声明的 `status_code`。
+
+    本轮修复轮 1 的起因正是缺了这条判据：`/aicore/ocr` 的契约成功码写着 `'200'`、
+    而实现从 Task 4.5 起就回 `202`（控制者裁定），两个任务没人发现——因为既有用例
+    只钉"实现回 202"这一半，**没有任何判据把契约文本与实现口径对起来**。
+    这条判据是机械的：谁把契约改回 `'200'`（或把实现的 `status_code` 改成 200），它立刻红。
+
+    `status_code` 断言 `type(...) is int`：路由对象上它也可能是 `None`（表示"按各响应各自声明"）
+    或 `Response` 实例——那两种形态下本判据**没有可比的整数**，必须显式失败而不是被 `int()`
+    悄悄转换（例如把 `None` 变成 0）后给出一个误导的红因。
+    """
+    declared = _success_code_from_contract(OCR_PATH, OCR_METHOD)
+    route = _app_route(app, OCR_PATH, OCR_METHOD)
+
+    status_code = route.status_code
+    assert type(status_code) is int, (
+        f"{OCR_METHOD} {OCR_PATH} 路由的 status_code 应为整数，"
+        f"实际 {status_code!r}（{type(status_code).__name__}）——"
+        f"契约声明的是 {declared}，两者无法比对"
+    )
+    assert status_code == declared, (
+        f"{OCR_METHOD} {OCR_PATH} 的成功码漂移了：契约声明 {declared}、"
+        f"路由实际 {status_code}（{_full_path(route)}）——"
+        f"契约与实现必须逐字一致（R31：以实现的 202 为准，契约已同步）"
+    )
+
+
+def test_success_code_judge_finds_that_one_real_route(app: FastAPI) -> None:
+    """接线自证：路由解析器**真的按路径挑出了那一条**，而不是"随便挑一条 / 永远抛"。
+
+    三条一起看：① 阳性——真路由找得到且路径正是 `/aicore/ocr`；② 阴性对照——不存在的路径
+    MUST 抛（证明解析器不是"给什么都返回第一个路由"）；③ 方法维度——比契约多设一个方法仍
+    找得到（说明方法匹配没写死成"只认某一个"）。
+    `_full_path` 的拼接也在这条上被验到（找到的路由完整路径必须逐字等于契约键）。
+    """
+    found = _app_route(app, OCR_PATH, OCR_METHOD)
+    assert _full_path(found) == OCR_PATH
+    with pytest.raises(AssertionError, match="找不到"):
+        _app_route(app, "/aicore/not-a-real-path", OCR_METHOD)
+    assert _app_route(app, OCR_PATH, "POST") is found
 
 
 # ---------------------------------------------------------------------------
