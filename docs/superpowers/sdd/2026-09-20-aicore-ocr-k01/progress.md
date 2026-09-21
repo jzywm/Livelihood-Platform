@@ -903,3 +903,35 @@ git diff --name-only 3012262 8ae557d                 → 仅 task-2-report.md
 **另记（纪律生效的实证）**：实现者自报**提交门真的拦下了它自己的一次失误**——报告尾部多一个空行，
 `git diff --cached --check` 报 `new blank line at EOF`，它修掉后才提交。⇒ **R8「检查必须当门」第一次由实现者在无人提醒下执行到位**
 （此前都是控制者自己在犯这个错）。
+
+### Task 5 独立评审（subagent `6928a02e`，只读）→ `review-task-5.md`（122 行）
+
+**Spec ✅ / 质量 Approved（Critical 0、Important 2、若干 Minor）**
+
+- **A：没有第四条恒真假绿** ✅ —— 4 条自证**均带阳性对照**，且判据本体与真用例是**同一函数对象**（评审者实测）。
+- **B（R31 落地）**：`202` 已改、`description` **原文保留**、双向内存变异**实测判红**、非整数类型守卫有效；
+  但**路由定位层有"恰好通过"隐患** ⇒ 见 Important-1。
+- **C 枚举逐值 ✅**（现读两个**独立枚举 schema** 并读到真值）；**D `scene` 落库 ✅**（三值 + 缺省 `null` 真写进 `ai_task_202607.input_json`；夹具 `sandbox_engine`+`Session` 正确）；
+  **E ⚠️ Minor**（现读 `pattern` 并作用于真 `taskId`，但契约 `maxLength: 32` **未纳入比对**）；**F ✅**（"未改 `test_ocr_submit.py`"的偏离成立——评审者逐行核过 `:436`/`:467-477`/`:144`）；
+  **G ✅**（apifox 缺口已在契约注释登记，且那份 JSON **未被人手改**——git 证明）。
+- **Important-1**：`test_ocr_contract.py:408-451` 的 `_full_path` **不拼 `include_context.prefix`**、`_app_route` 比 `route.path` 而非**有效路径**
+  ⇒ **假红**（双层 include）**+ 假绿**（额外挂前缀时实际服务 `/v2/aicore/ocr`，判据却仍按契约键接受）。
+- **Important-2**：报告 §3(b) 的 M1~M4 探针**无脚本/命令/落盘输出** ⇒ 不可复核（评审者已自查锚点并**独立复现 M1/M3/M4 为红**）。
+
+### Task 5 修复轮 2 · `1f12d8c`（4 commits：`be56a1b`/`e3a6911`/`0f1fb4a`/`1f12d8c`；**+501 / −71**）
+
+- **Important-1**：删掉手拼 prefix 的 `_full_path`，改为 `_routes_with_effective_paths`（递归下钻包装层 + **累加各层 `include_context.prefix`**）
+  + 有效路径先问 `app.openapi()["paths"]`。实现者**试错两次**并**如实记录**（`matches()` 版、`url_path_for()` 版各错在哪、为何弃用）。
+- **Important-2**：两个最有价值的变异**固化成常驻测试**（内存编译真源码 + **锚点命中数自检** + 阳性对照 + "变异生效"断言）；
+  §7.3 如实写清"哪些已常驻、哪些仍是一次性探针"。
+- **3 条 Minor 全改**（`api/ocr.py` 的过时行号引用、`test_ocr_submit.py:149` 的"契约写 `200`"、docstring 数目），
+  最终 diff 里**只有目标两处**（`+7/−4`）——它自报**一度顺手 `ruff format` 整个 `test_ocr_submit.py`（+19/−21 越界）已还原**，报告 §7.1 记了这次教训。
+- **门禁**：契约用例 **20**（16→20）；默认段 **1455 passed / 13 skipped / 64 deselected**；集成段 **64 passed**；ruff / mypy(62) / lint-imports(4 kept) 全绿。
+- **实现者的两处自我更正（最值得留档的一点）**：
+  ① §6.3 把假红归因成"相对 path 拼不齐"**是错的**，真因是**遍历层数不足**；
+  ② 它一度把"额外挂前缀"当**假绿**场景**也是错的**（实测额外挂载只**新增**路径、契约键**仍被服务**）⇒ 换成"契约键**不再被服务**"的 `moved_app` 形态。
+  ⇒ **自我更正写进报告，而不是悄悄改掉**——这正是本组一直要的行为（对照它前几轮"把错的归因留在工件里"的形态）。
+- **两条已知边界（它自报，待限定范围复审判定是否可接受）**：
+  ① 有效路径的实现依赖框架**私有** `include_context.prefix` ⇒ **升级 FastAPI 时该用例是首个要复跑的**；
+  ② 常驻变异的锚点是**源码字符串**，被重构即红（它写"刻意，宁红不假绿"）。
+- **限定范围复审已派**（subagent `f21c886d`）→ `re-review-task-5.md`。
