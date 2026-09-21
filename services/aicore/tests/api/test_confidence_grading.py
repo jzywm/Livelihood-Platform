@@ -30,7 +30,12 @@
   **没有真实 OCR 执行** ⇒ `ocr_result.needs_manual_review` 与"随 AI 输出返回分级"
   本阶段只能测到 **service 层**（`grade()`，见 `tests/unit/test_confidence.py`）。
   端到端登记为**第 5 组补**，**MUST NOT** 被读成"已端到端验过"；
-  该边界由 `test_m1_has_no_ocr_handler_so_grading_is_not_end_to_end_yet` 守着（到点会响）。
+  **该登记已由第 5 组 Task 3 收口**（Task 7 复核）：原判据
+  `test_m1_has_no_ocr_handler_so_grading_is_not_end_to_end_yet` 已按设计删除，
+  两条端到端判据落在驱动执行的那一侧
+  （`test_ocr_pipeline.py::test_low_confidence_field_turns_into_manual_review_end_to_end`
+  与 `::test_output_carries_confidence_and_manual_review_is_always_set`），
+  本文件末尾的条块注释记着落点与理由。
 - `confidence_level` 那个 enum 列在 `VISION_REVIEW` 表上（`er.md:63`），属 M2 的任务类型
   （`design.md:190`）⇒ M1 **没有为它加列**（加列会撞 Task 3.6 的三源比对）。
 """

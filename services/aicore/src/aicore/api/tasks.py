@@ -24,34 +24,45 @@
 2. **未找到 / 跨账号的区分**：`3006`（HTTP 404）与 `2002`（HTTP 403），判定在 service
    （见 `service/task/query.py` 的模块 docstring：必须先取行、再比账号）。本模块
    **不写任何把行内容带进日志或响应的语句**——跨账号时连 `status`/`progress` 都不给
-   （`spec.md:35` 按最严解读）。
-3. **`result` 恒为 `null`**：`OcrResult` 的装配属 Task 5.6（本任务只做提交与轮询回执骨架）。
-   MUST NOT 把它读成「任务永远没有结果」——`result` 是**本任务边界内**为空，
-   `SUCCEEDED` 时该字段由 Task 5.6 按 `ai_task.type` 取对应结果结构填充。
+   （`spec.md:35` 按最严解读），Task 7 起**连 `result` 也不给**。
+3. **`result` 按 `type` 渲染（Task 7 / tasks.md 5.6）**：`OcrResult` 的装配在 service
+   （`service/task/query.py::load_task_result`），本模块把它 `model_validate` 进下面的
+   pydantic 模型。取结果的顺序**必须先归属后结果**：`_load_in_session` 先 `load_owned_task`
+   （不存在 → `3006`、越权 → `2002` 并**当场抛**），只有归属过关才去读结果行——
+   顺序写反就是一条跨账号泄露通道（越权响应里会出现别人的 `fields`）。
 
 ## 已知边界（如实登记，MUST NOT 当成已解决）
 
-**查询窗口是「当前月」**：`ai_task` 按月分表，而 `taskId` 是「`task_` + UUID」、
-**不含时间戳**（`er.md` §5.4 L248 定档），故单凭任务号推不出它在哪张月表。
-本工单的口径是「本月表」（§2.4 的 3006 一行逐字「`task_id` 在**本月表**内不存在」），
-即用**当前时刻**定位分片月。后果：**跨月轮询不成立**——上月提交、下月查询会得到 `404`
-（任务其实还在上月表里）。要收口需要一个查询窗口（如「当月 + 上月」两次单分片点查，
-或一张 `task_id → 月份` 的路由表），那不属本工单，故**没有**在这里自行扩大扫描范围
-（跨月扫描会撞 `er.md` §5.3「跨月查询禁全表扫描 UNION」）。
+**`result` 只实现了 `OCR`**：`TaskType` 的另外三个取值（`VISION_REVIEW` /
+`KITCHEN_ANOMALY` / `RISK_PREDICT`）在 `service/task/registry.py` 里是
+`implemented=False` 的预留位，M1 既没有结果表也没有处理器，故 `load_task_result`
+对它们一律返回 `None`（`result: null`）。本模块**没有**为它们造占位结构：
+`openapi.yaml` 的 `result` 是四路 `oneOf`，凭空给一个空对象比给 `null` 更容易被前端
+当成"有结论"（`openapi.yaml:806` 的口径是"没有结果就是空"）。这三个类型的形状落地时，
+要同时改 `load_task_result` 的映射与这里的结果模型并**现读契约**（见
+`tests/api/test_task_poll.py::test_succeeded_ocr_task_returns_the_full_ocr_result_shape`
+对 `OcrResult` properties 的比对）。
+
+**查询窗口是「`task_id` 内嵌的创建月」**：`ai_task` 按月分表，而 `taskId` 是
+`task_` + 创建月 `YYYYMM` + UUID hex（`er.md` §5.4 L248 定档，v1.3 起月份自描述），
+故单凭任务号即可定位月表——**跨月轮询成立**，不需要"当月 + 上月"两次点查。
+`now` 因此只作诊断用（见 `service/task/query.py::load_owned_task` 的同名说明）。
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Annotated, Final, Literal, cast
+from typing import Annotated, Any, Final, Literal, cast
 
 from fastapi import APIRouter, Depends, Path
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SerializeAsAny
 from starlette.concurrency import run_in_threadpool
 
 from aicore.api.deps import SessionFactory, get_account_id, get_engine_factory, get_now
 from aicore.core.envelope import Envelope
-from aicore.service.task.query import TaskSnapshot, load_owned_task
+from aicore.service.task.query import TaskSnapshot, load_owned_task, load_task_result
 from aicore.service.task.state import (
     FAILED,
     MANUAL_REVIEW,
@@ -92,6 +103,64 @@ _ISO_SUFFIX: Final = "+00:00"
 _ISO_ZULU: Final = "Z"
 
 
+@dataclass(frozen=True, slots=True)
+class LoadedTask:
+    """一次轮询读到的两样东西：任务快照 + **契约形状的**结果映射（`None` = 没有结果）。
+
+    为什么把两样一起交回，而不是让 api 层分两次调 service：
+
+    - **一次会话**：两张表在同一个月分片里（er.md §5.2），同一次点查窗口读完更省连接，
+      也避免"两次调用之间任务被改写"这种窗口（读到的快照与结果必然来自同一次读）；
+    - **越权顺序**：结果只在归属判定**通过之后**才可能被读出来（见 `_load_in_session`），
+      这个顺序在**一个函数体**里最难看丢——拆成两个公开入口就会出现"谁先调谁后调"
+      的自由度，而调错方向是一条泄露通道。
+
+    `result` 的类型是**契约形状的映射**（`Mapping[str, Any] | None`），不是 pydantic 模型：
+    service 层 MUST NOT 依赖 api 层的模型（分层契约：依赖方向 api → service）。
+    """
+
+    snapshot: TaskSnapshot
+    result: Mapping[str, Any] | None
+
+
+class OcrField(BaseModel):
+    """`OcrField`（`openapi.yaml` 的组件，`required: [fieldName, value, confidence]`）。
+
+    **`confidence` 不可空**（`type: number`，`0~1`）：这是本模型存在的理由之一——
+    `provider/results.py` 的口径是「`confidence` 为 `None` 时**剔除该字段**，MUST NOT 补 0」
+    （补 0 是造假数据），故一个带 `null` 置信度的字段**不该**出现在响应里，
+    到了这里就应当被判为违约（pydantic 直接抛 `ValidationError` → 兜底 `5000`），
+    MUST NOT 给它一个默认值把问题吞掉。
+    """
+
+    fieldName: str  # noqa: N815 —— 平台契约字段名就是 camelCase（同 TaskResult）
+    value: str
+    confidence: float = Field(ge=0, le=1)
+
+
+class MatchResult(BaseModel):
+    """`MatchResult`（`required: [validity, categoryMatch, summary]`）。"""
+
+    validity: Literal["VALID", "EXPIRING", "EXPIRED", "UNKNOWN"]
+    categoryMatch: bool  # noqa: N815
+    summary: str
+    suggestions: list[str] | None = None
+
+
+class OcrResult(BaseModel):
+    """`OcrResult`（`required: [fields, matchResult]`；`needsManualReview` 可选）。
+
+    `needsManualReview` 在契约里是 **boolean**（库里 `needs_manual_review` 是
+    `tinyint(1)`）——转换在 **service**（`query.py::_require_bool`）**一处**完成，
+    本模型只声明类型：两处各转一次必然漂移，而漂移的表现是
+    `"needsManualReview": 1` 这种前端按 boolean 渲染会出错的形状。
+    """
+
+    fields: list[OcrField]
+    matchResult: MatchResult  # noqa: N815
+    needsManualReview: bool | None = None  # noqa: N815
+
+
 class TaskResult(BaseModel):
     """轮询回执（`openapi.yaml:787-825`）。字段名 MUST 保持 camelCase。
 
@@ -100,8 +169,9 @@ class TaskResult(BaseModel):
     - `progress` 是 `0~100` 的整数（L798-804）；
     - `errorCode` 是 **string**（L812-815）——不是数字。`er.md` §6.1 L294 的
       `error_code varchar(16)` 也是字符串列，两层一致才不会出现 `4003` / `"4003"` 两种形状；
-    - `result` 在 `PROCESSING` 与 `FAILED` 时为空（L806 逐字），**本任务恒为 `None`**
-      （见模块 docstring 的已知边界）。
+    - `result` 是 `oneOf` 四个结果结构（L806-810），且「`PROCESSING` 时为空，
+      `FAILED` 时为空」。Task 7（tasks.md 5.6）落地了 `OCR` 那一支；
+      另外三支是 `implemented=False` 的预留位，M1 一律回 `null`（见模块 docstring 的已知边界）。
 
     必填集合逐字对齐 L789 的 `required: [taskId, type, status, createdAt]`：
     其余四个字段在 schema 里是可选的，故在模型里给默认值——契约的可选性是形状的一部分，
@@ -112,7 +182,12 @@ class TaskResult(BaseModel):
     type: TaskTypeValue
     status: TaskStatusValue
     progress: int | None = Field(default=None, ge=0, le=100)
-    result: None = None
+    # `SerializeAsAny`：注解是**具体的** `OcrResult`（mypy 与 openapi 的 `oneOf` 第一支一一对应），
+    # 而在 `TaskResult.model_validate(...)` 时保留子模型自身序列化（不降级成基类形状）。
+    # 与 `None` 联合：openapi 的 `oneOf` 里 `result` 本就是**可选**字段（不在 `required` 里），
+    # `PROCESSING` / `FAILED` / 三个预留类型都回 `null`——空值不是"缺字段"，
+    # 它是契约明写的取值之一（L806 逐字）。
+    result: SerializeAsAny[OcrResult] | None = None
     errorCode: str | None = None  # noqa: N815
     createdAt: str  # noqa: N815
     finishedAt: str | None = None  # noqa: N815
@@ -137,19 +212,21 @@ async def get_task(
     `task_id` 用 `Path(alias="taskId")` 接住 openapi 的 camelCase 路径参数名
     （Python 参数名保持 snake_case，故不需要 `# noqa: N803`）。
 
-    `now` 用来定位分片月（见模块 docstring 的已知边界：查询窗口是当前月）。
+    `now` 一次都没用到：分片月来自 `task_id`（v1.3 起月份自描述，见模块 docstring 的
+    「已知边界」），它只是 `load_owned_task` 的既有形参（那里也把它标注为"诊断用"）。
+    保留依赖注入是为了不动 `get_now` 这个可替换的时间源（用例靠它钉时钟）。
 
     `factory` 只用到 `primary_read_session()` —— 本接口是**读**路径，
     但它是「写后立即读」形态（见模块 docstring 第 1 条），故 MUST NOT 用从库会话。
     """
-    snapshot: TaskSnapshot = await run_in_threadpool(
+    loaded: LoadedTask = await run_in_threadpool(
         _load_in_session,
         factory,
         task_id=task_id,
         account_id=account_id,
         now=now,
     )
-    return Envelope[TaskResult].ok(_to_result(snapshot))
+    return Envelope[TaskResult].ok(_to_result(loaded))
 
 
 def _load_in_session(
@@ -158,22 +235,34 @@ def _load_in_session(
     task_id: str,
     account_id: str,
     now: datetime,
-) -> TaskSnapshot:
-    """在工作线程里开**主库只读会话**取快照（同步函数，故经 `run_in_threadpool` 调用）。
+) -> LoadedTask:
+    """在工作线程里开**主库只读会话**取快照与结果（同步函数，故经 `run_in_threadpool` 调用）。
 
     - **主库只读会话**：`er.md:252` 的「任务提交后立即轮询」；
     - **在同一个线程内开与关**：连接有线程亲和性（`sqlite3` 的 `check_same_thread` 会直接拦），
       故 `with` 必须整体在工作线程里闭合；
-    - **归属判定与取行都在 service**：本函数只负责「给会话、传参、交回快照」，
+    - **归属判定与取行都在 service**：本函数只负责「给会话、传参、交回结果」，
       不存在与不存在但非本人两种情况由 `load_owned_task` 抛
-      `NotFoundError(3006)` / `ForbiddenError(2002)`，本模块不复制那份判定。
+      `NotFoundError(3006)` / `ForbiddenError(2002)`，本模块不复制那份判定；
+    - **顺序是硬要求（越权红线）**：先 `load_owned_task`（越权**当场抛**，本函数随即退出），
+      **再** `load_task_result`。反过来先读结果行的话，越权请求在抛 `2002` 之前
+      已经把别人的结果读进了内存，任何一处手滑（日志、异常上下文、将来的重试包装）
+      都会把它带出去——`spec.md:35` 要求越权时「不泄露该任务的**任何**结果内容」，
+      在结构上不读才是最稳的实现（MUST NOT 依赖"我不会写漏"）；
+    - **同一会话两张表**：`ai_task` 与 `ocr_result` **同月同分片**（er.md §5.2），
+      故这是同分片内的两次点查，不跨分片（§5.3 禁的是跨分片 JOIN/聚合/事务）。
+
+    返回 `LoadedTask`（快照 + 契约形状的结果映射）而不是只返回快照：`result` 的装配
+    需要同一会话里的第二张表，拆成两次调用就要把会话与分片键在 api 层拼第二遍。
     """
     with factory.primary_read_session() as session:
-        return load_owned_task(session, task_id=task_id, account_id=account_id, now=now)
+        snapshot = load_owned_task(session, task_id=task_id, account_id=account_id, now=now)
+        result = load_task_result(session, snapshot)
+        return LoadedTask(snapshot=snapshot, result=result)
 
 
-def _to_result(snapshot: TaskSnapshot) -> TaskResult:
-    """快照 → 回执模型（时间转 UTC ISO 8601）。
+def _to_result(loaded: LoadedTask) -> TaskResult:
+    """快照 + 结果映射 → 回执模型（时间转 UTC ISO 8601）。
 
     `finishedAt` **只在终态有值**（`openapi.yaml:824` 逐字「完成时间
     （SUCCEEDED/FAILED/MANUAL_REVIEW 时）」）：库列在非终态就是 NULL，
@@ -181,20 +270,31 @@ def _to_result(snapshot: TaskSnapshot) -> TaskResult:
     那会让前端把「还在跑」的任务渲染成「已完成」。
     终态判定转发 `service/task/state.py::is_terminal`（领域规则只有一处实现，
     MUST NOT 在这里重写一份 `status in {...}`）。
+
+    `result` 由 **service 给出的契约形状映射**渲染（`openapi.yaml:806`）：
+    `load_task_result` 已经把库里的列名翻成契约名（`fields` / `matchResult` /
+    `needsManualReview`）并把 `tinyint(1)` 收成 `bool`，故这里用 `OcrResult.model_validate`
+    **只做收口校验**，MUST NOT 再映射一遍（两处映射必然漂移，而漂移的表现是
+    前端读不到字段）。`None` 原样透出：`PROCESSING` / `FAILED` / 三个预留类型
+    与"结果页还没落库"都是 `null`，这也正是契约里 `result` 可空的含义。
     """
     return TaskResult(
-        taskId=snapshot.task_id,
+        taskId=loaded.snapshot.task_id,
         # cast 的理由：快照交回的是 `str`（列是 varchar / 原生 enum），而回执模型的字段是
         # 字面量类型。**这不是把校验绕过去**——pydantic 仍按字面量集合校验，
         # 库里的值若越出 `TaskType` / `TaskStatus` 枚举，本行会在运行期抛 ValidationError
         # （经兜底处理器成 5000），MUST NOT 换成「值不对就回个默认值」的兜底。
-        type=cast("TaskTypeValue", snapshot.task_type),
-        status=cast("TaskStatusValue", snapshot.status),
-        progress=snapshot.progress,
-        result=None,
-        errorCode=snapshot.error_code,
-        createdAt=_utc_iso(snapshot.created_at) or "",
-        finishedAt=_utc_iso(snapshot.finished_at) if is_terminal(snapshot.status) else None,
+        type=cast("TaskTypeValue", loaded.snapshot.task_type),
+        status=cast("TaskStatusValue", loaded.snapshot.status),
+        progress=loaded.snapshot.progress,
+        result=None if loaded.result is None else OcrResult.model_validate(loaded.result),
+        errorCode=loaded.snapshot.error_code,
+        createdAt=_utc_iso(loaded.snapshot.created_at) or "",
+        finishedAt=(
+            _utc_iso(loaded.snapshot.finished_at)
+            if is_terminal(loaded.snapshot.status)
+            else None
+        ),
     )
 
 
