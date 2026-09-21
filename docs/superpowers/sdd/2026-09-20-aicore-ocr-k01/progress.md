@@ -1116,3 +1116,27 @@ git diff --name-only 3012262 8ae557d                 → 仅 task-2-report.md
    `:1330` docstring「直接改库造不出该场景」）更正措辞、Nit 4（死常量 `_MUTANT_QUERY_MODULE_TASK7`、
    多余 `SerializeAsAny`、`query.py:328` docstring 未同步、报告「三条」实列 4 行）。
    **均不动功能代码**（除 M-1）。
+
+**修复轮落账（2026-09-21，Task 7-fix 完成）**：
+
+- **提交**：`6fd77d0` = `fix(aicore): 修复轮收口 Task 7 评审发现（I-1/I-2/M-1 + 文档行号与措辞）`
+  （3 文件：`api/tasks.py` / `service/task/query.py` / `tests/api/test_task_poll.py`，+915/−59）
+  + 第二个 `docs(aicore)` 提交（`task-7-report.md` 追加 §11「修复轮」+ §3.4/§10.3 就地更正）。
+  修复提交的父 = `6cf4516`（本轮开始前工作树干净；未 `--amend`、未 push、未 `git add -A`）。
+- **处置**：2 Important 全改、M-1（已升级）全改、4 Minor + 4 Nit 全改；
+  **功能代码只有 M-1 一条**（`_to_result` 的 `errorCode` 只在 `FAILED` 时给出）。
+  I-2 **未**在 `load_task_result` 内再判归属（按控制者裁定，只补行为判据钉顺序）。
+- **判据**：本文件 25 → **35** 收集项（+10）；既有判据**与基线逐项一致**
+  （默认段 `1472 passed` → **`1482 passed` / 13 skipped / 64 deselected**；
+  集成段 `64 passed`（1495 deselected）；ruff 全过；mypy --strict 62 文件；lint-imports 4 kept / 0 broken）。
+- **新增外部证据（临时探针，已删）**：① 拆 `query.py` 状态闸门 ⇒
+  `PROBE gate status=PROCESSING result_is_none=False` / `criterion_is_red=True`；
+  ② 把结果**不经任何结果模型**发出 ⇒ `PROBE skipmodel status=200 code=0 confidence=5.0` /
+  `criterion_is_red=True`（前两版在 `_to_result`/`Envelope` 处绕都被下一层响应模型拦成 500
+  ——正面说明 `ge=0/le=1` 在整条响应路径上生效）。
+- **本轮新登记的残余风险（未改，交独立复核）**：逃出中间件的 `pydantic.ValidationError`
+  与 service 的 `AiCoreError` 是**同码不同文案**的 500（`5000` / `通用文案` vs `5000` / 业务文案）；
+  以及 `MANUAL_REVIEW` 的 `errorCode` 收口只有代码、无专属用例（该态 M1 无触发者，同 §9.1 口径）。
+- **如实登记**：`validity` 枚举那一档 pydantic-only 用例**造不出来**
+  （数据库枚举列在 SQLAlchemy 绑定参数阶段就抛 `LookupError`）⇒ `_PYDANTIC_ONLY_BROKEN`
+  只保留"数值越界"一档，并在注释里写明"不是没写，是造不出"。

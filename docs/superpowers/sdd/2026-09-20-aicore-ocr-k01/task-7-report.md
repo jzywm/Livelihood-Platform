@@ -24,6 +24,11 @@ $ git show --numstat --format="%H%n%s" 015fd03
 35	11	services/aicore/tests/api/test_task_poll.py
 ```
 
+> **修复轮更正（M-4）**：上面两个 per-commit `--numstat` 各自都对，但**两提交之和
+> （+1321/−88）不等于交付口径**（第二个提交改写了第一个提交新增的若干行，per-commit 会计自然多算）。
+> 交付级数字见 §11.2 的 `git diff --shortstat 56ca576..015fd03`
+> = ` 4 files changed, 1317 insertions(+), 84 deletions(-)`（评审者复核过的口径）。
+
 ---
 
 ## 1. Step 1 / Step 2：先红后绿
@@ -158,14 +163,23 @@ $ python -m pytest tests/api/test_task_poll.py -q -o addopts="" -p no:randomly
 同时保留"契约层也不放行"那两条（现读 openapi properties + `TaskResult.model_fields`）。
 既有 `test_snapshot_whitelist_guard_discriminates`（`input_json` 变异）**未改一字**，仍绿。
 
-### 3.4 新增的三条边界用例（都是新代码里的防御分支，不测就是"写了没人验"）
+### 3.4 新增的四条边界用例（都是新代码里的防御分支，不测就是"写了没人验"）
+
+> **修复轮就地更正（M-2 + Nit 4）**：标题原文写"**三条**"而表里是 **4** 行——已改为"四条"。
+> 表里第 3 行的"这一条同时证明映射产物**真的经过了 pydantic**"**不成立**：
+> 缺 `confidence` 是 **service** 先拒（`query.py::_ocr_field_to_contract`，文案就是它写的），
+> 与 api 侧 pydantic 无关。措辞已就地更正，另加了一条**只有 pydantic 能拒**的用例
+> （见 §11.4）。原句保留在下面的引用块里以免丢失原文。
 
 | 用例 | 守的形态 |
 |---|---|
 | `test_a_succeeded_task_without_a_result_row_returns_a_null_result` | 结果页还没落库 ⇒ `null`（不是 5xx；`result` 不在 `TaskResult.required` 里） |
 | `test_a_task_type_without_a_result_table_returns_a_null_result` | **预留类型即使库里有同号结果行也回 `null`**（判据只读"类型"那一个条件，不给"反正查不到"留解释空间） |
-| `test_a_result_row_that_violates_the_contract_fails_loudly` | 结果行缺 `confidence` ⇒ `5000` + 响应体**不**回显结果内容；这一条同时证明映射产物**真的经过了 pydantic**（原样透发的实现会回 200 + 缺键对象） |
+| `test_a_result_row_that_violates_the_contract_fails_loudly` | 结果行缺 `confidence` ⇒ `5000` + 响应体**不**回显结果内容；**这一条钉住的是 service 的映射校验**（原文误记为"同时证明真的经过了 pydantic"，见上） |
 | `test_a_task_whose_created_at_and_task_id_disagree_fails_loudly` | 同月自检（脏数据 ⇒ 显式 `5000`，MUST NOT 静默回空 `result`） |
+
+原文（**已被更正，保留待查**）："…这一条同时证明映射产物**真的经过了 pydantic**
+（原样透发的实现会回 200 + 缺键对象）"。
 
 ---
 
@@ -386,3 +400,310 @@ Contracts: 4 kept, 0 broken.
    我**没有**加那样一条：AST 判据容易被排版绕开，而当前写法是"一个函数体里的两行"。
    **如实登记这个残余风险**：谁把这两行调换，现有用例**不会**红（越权仍会 403——
    因为归属判定照样抛；只是"先读了别人的结果"这件事没有可观测后果）。
+
+> **修复轮就地更正（I-2 / 评审 §5）**：上面这段的**最后一句不成立**（评审者实测证伪，
+> 修复轮用忠实反转的实现复现了它）。在"目标任务的**结果行违约**"这一支上，
+> 顺序反转是**可观测**的：冻结态 `403/2002` → 反转后 `500/5000`，
+> 且 500 的文案把"结果行缺 `confidence`"告诉了**非持有人**——攻击者据此区分
+> "不是你的任务"与"该 taskId 真实存在且内部数据异常"（违反 `spec.md:32-35`）。
+> 当时那句"没有可观测后果"只对**合法结果行**那一支成立。
+> 修复轮已补常驻判据 + 忠实反转自证（见 §11.3）；上面原文保留以免丢失。
+
+---
+
+# 11. 修复轮（评审 `Changes requested` 的处置）
+
+- **起点**：`6cf4516`（台账记 Task 7 交付与独立评审；本轮开始前工作树干净）。
+- **修复提交**：`6fd77d0` = `fix(aicore): 修复轮收口 Task 7 评审发现（I-1/I-2/M-1 + 文档行号与措辞）`
+  （代码 + 用例；第二个提交是本报告，见 §11.9）。
+- **处置**：评审的 **2 Important 全改**、**M-1（控制者升 Important）全改**、
+  **5 Minor 中 4 条就地更正 + 1 条（M-4）补口径**、**4 Nit 全改**。
+  唯一功能代码改动是 M-1（`api/tasks.py::_to_result` 的 `errorCode` 状态闸门）。
+- **控制者裁定照办**：I-2 **没有**在 `load_task_result` 里再判一次归属
+  （那会把归属规则复制出第二份），只补行为判据把**顺序**钉住。
+
+## 11.1 逐条处置表（发现 → 改了什么 → 判据/自证落点）
+
+| 发现 | 严重度 | 改了什么 | 判据落点 | 自证落点（常驻） |
+|---|---|---|---|---|
+| **I-1** `PROCESSING` 判据恒真假绿（第 5 次） | Important | `test_processing_task_polls_with_empty_result` 补一行**合法**结果行；判据本体抽成 `_assert_processing_result_is_empty` | 同上（`openapi.yaml:830`） | `test_the_processing_state_gate_discriminates`（变异：拆状态闸门） |
+| **I-2** 先判归属、再读结果**零判据** | Important | **只补判据**（不动 service）；新增跨账号 + 违约结果行的常驻判据 | `test_cross_account_with_a_broken_result_row_is_still_403`（`403`/`2002`，MUST NOT `5000`；走同一份 `_assert_denial_leaks_nothing`） | `test_read_order_discriminates_before_ownership`（变异：忠实反转读取顺序；新判据必红 + 既有跨账号判据仍绿） |
+| **M-1（已升）** `SUCCEEDED` 透出陈旧 `errorCode` | **Important** | `_to_result`：`errorCode` **只在 `status == FAILED`** 时给出（功能代码） | `test_error_code_is_only_for_failed_tasks`（service 层）＋ `test_error_code_is_null_for_a_succeeded_task_with_a_stale_column_via_http`（真路由）；判据本体 `_assert_error_code_is_only_for_failed_tasks` | `test_error_code_is_only_for_failed_tasks_discriminates`（变异：去掉状态闸门） |
+| **M-2** §3.4「同时证明真的经过了 pydantic」不成立 | Minor | docstring 就地更正为"钉住 service 的映射校验"；**另加**只有 pydantic 能拒的一档 | `test_pydantic_is_the_layer_that_rejects_the_out_of_range_confidence`（`ValidationError`，报错字段 `confidence`）＋ `test_an_out_of_range_confidence_from_the_service_mapping_reaches_pydantic`（真路由 `500`/`5000`，前提由 `service_mapping_passes_those_values_through` 夹具现证） | §11.5 的"判据会红"探针 |
+| **M-3** 新注释里 `openapi.yaml` 行号过期 | Minor | 全部改为**实际行号**（逐项见 §11.4） | 判据是运行期现读契约，行号只影响可读性 | — |
+| **M-4** 报告只给 per-commit `--numstat` | Minor | §开头加交付级 `--shortstat` 更正块；本报告 §11.2 给交付级与修复级两组数字 | — | — |
+| **M-5** `:1330` docstring「直接改库造不出该场景」不成立 | Minor | docstring 更正（**并**保留原变异用例作"固定单一变量"的补充）；**另加**裸 SQL 库级判据 | `test_a_dirty_row_whose_task_id_and_created_at_disagree_fails_loudly`（`500`/`5000`，MUST NOT 静默回空 `result`） | 既有 `test_a_task_whose_created_at_and_task_id_disagree_fails_loudly` 的三段（阳性对照 + 必抛） |
+| **Nit 1** 死常量 `_MUTANT_QUERY_MODULE_TASK7` | Nit | **删除** | — | — |
+| **Nit 2** 多余 `SerializeAsAny` | Nit | `result: OcrResult \| None`（去掉 `SerializeAsAny` 与 import），注释说明理由 | 既有形状判据（`openapi` properties 现读比对）不变 | — |
+| **Nit 3** `query.py:328` docstring 未与 `_require_bool` 同步 | Nit | 改为"**不做任何转换**，不是 `bool` 就抛 `5000`"，并记下第一版 `cast` 的教训 | 既有 `needsManualReview`/`categoryMatch` 类型判据 | 既有 `test_needs_manual_review_mapping_discriminates` |
+| **Nit 4** 报告说"三条"实列 4 行 | Nit | §3.4 标题改为"四条"并就地更正表内第 3 行措辞 | — | — |
+
+**没有做的（如实登记）**：
+
+1. **不在 `load_task_result` 内再判一次归属**——控制者裁定，且会把归属规则复制出第二份；
+   本轮用行为判据 + 顺序自证钉住顺序（§11.3）。
+2. **`validity` 枚举那一档 pydantic-only 用例造不出来**：`ocr_result.validity` 是**数据库枚举列**，
+   粘一个枚举外的值在 **SQLAlchemy 绑定参数阶段**就抛
+   `LookupError: 'NOT_A_VALIDITY' is not among the defined enum values…`
+   （实测，探针已删）。故把 `_PYDANTIC_ONLY_BROKEN` 收成"数值越界"一档，
+   并在注释里写明"**不是没写，是造不出**"。
+3. **没有改共享夹具 `api_client` 的 `raise_server_exceptions`**：那会影响全仓用例语义；
+   M-2 的那条 HTTP 判据自建 `TestClient(app, raise_server_exceptions=False)`
+   （同仓库先例：`tests/unit/test_errors.py::error_client`、`tests/unit/test_trace.py`）。
+
+## 11.2 交付级数字（M-4 的落点）
+
+```
+$ git diff --shortstat 56ca576..015fd03          # 评审当时核过的交付口径
+ 4 files changed, 1317 insertions(+), 84 deletions(-)
+
+$ git diff --shortstat 6cf4516..6fd77d0          # 本修复轮（评审对象之后）
+ 3 files changed, 915 insertions(+), 59 deletions(-)
+
+$ git diff --numstat 6cf4516..6fd77d0
+45	18	services/aicore/src/aicore/api/tasks.py
+8	6	services/aicore/src/aicore/service/task/query.py
+862	35	services/aicore/tests/api/test_task_poll.py
+
+$ git diff --shortstat 56ca576..6fd77d0          # Task 7 全量（含台账提交）
+ 8 files changed, 3145 insertions(+), 97 deletions(-)
+```
+
+**修复轮的 915 增行里绝大部分是用例 docstring**（新判据要写清"守哪一种实现"与"为什么这样构造"，
+本组口径）；**功能代码只有 45+8 行的新增**（其中还含 M-3 的行号与措辞更正）。
+
+`git diff 6cf4516..6fd77d0 --name-only`（= 提交 1 的暂存清单，逐字）：
+
+```
+services/aicore/src/aicore/api/tasks.py
+services/aicore/src/aicore/service/task/query.py
+services/aicore/tests/api/test_task_poll.py
+```
+
+## 11.3 I-2 的证据链（新增判别力，不是把既有判据重跑一遍）
+
+**判据**（`test_cross_account_with_a_broken_result_row_is_still_403`）：裸 SQL 造一个 7 月
+`SUCCEEDED` 任务 + 该 `task_id` 的**违约**结果行（`BROKEN_RESULT`，缺 `confidence`），
+然后 ① 本人请求必须先 `500`/`5000`（证明这一行**真的违约**，否则下面的对照无意义）；
+② 他人请求必须 `403`/`2002`（`_assert_denial_leaks_nothing`），且响应体里没有
+`fields` / `matchResult` / `confidence`。
+
+**自证**（`test_read_order_discriminates_before_ownership`）三段的**原始断言**：
+
+| 段 | 断言（独立，不是"红了就算数"） |
+|---|---|
+| ① 变异真的生效 | 变异体下跨账号 + 违约行 ⇒ `broken.status_code == 500 and code == 5000`，且 `"confidence" in broken.text`（服务端文案把"缺 confidence"告诉了非持有人） |
+| ② 阳性对照 | 真实现下同一个请求 `_assert_denial_leaks_nothing` **不抛**（`403`/`2002`） |
+| ③ 同一份判据判红 | 变异体在位时 `pytest.raises(AssertionError, match="跨账号应回 403")` 命中 |
+| ④ **新增判别力** | **同一个变异体**下，跨账号请求一个**结果行合法**的任务**仍然绿**（`403`/`2002`）⇒ 既有跨账号判据对这个变异**无感**，本轮这条是真正的增量 |
+
+**变异形态**（内存变异，文件从不被写）：`api/tasks.py::_load_in_session` 的 `with` 块被替换成
+"先按 `task_id` 造一个 `TaskSnapshot` → 交给**真** `load_task_result`（含违约校验）→
+再 `load_owned_task` 判归属 → 再按正常顺序读一次"。字面调换两行**不可执行**
+（`snapshot` 只能由 `load_owned_task` 产出 ⇒ `UnboundLocalError`），故按忠实语义实现。
+**实测踩坑两条（记下以免后人重踩）**：变异体只能用**它自己命名空间里已有的名字**——
+第一版写 `task_month_of(...)`、第二版写 `TaskRepo()`（都在 `query.py` / repository 层，
+`api/tasks.py` **没有**导入）⇒ 两次都是 `NameError`；最终用本模块已导入的 `TaskSnapshot`
+现拼快照。
+
+## 11.4 M-3 的行号更正明细（实测行号，`services/aicore/docs/openapi.yaml`）
+
+| 原文引用 | 实际行号 | 语义 |
+|---|---|---|
+| `806` | **830** | `result.description`「PROCESSING 时为空，FAILED 时为空」 |
+| `813` | **836** | `errorCode:`（下一行 `type: string`；`839` 是 `example: '4003'`） |
+| `824` | **845** | `finishedAt:`（`848` 是「完成时间（SUCCEEDED/FAILED/MANUAL_REVIEW 时）」） |
+| `789` | **810** | `TaskResult.required: [taskId, type, status, createdAt]` |
+| `L787-825` | **L808-849** | `TaskResult` 组件全文 |
+| `L750-753` | **L767** | `OcrResult.required: [fields, matchResult]` |
+| `L812-815` | **L836-839** | `errorCode` 的 `type`/`description`/`example` |
+| `L806-810` | **L829-835** | `result` 的 `description` + 四路 `oneOf` |
+| `L798-804` | **L822-828** | `progress` |
+| `140-141` | **156-157** | `'404'` 响应（`/aicore/tasks/{taskId}` 的 `responses`） |
+
+**方法**：`read` 工具逐段读实际行号（不用 `Get-Content` 计数——R36 已判定行数一律以
+`read` / `git --numstat` 为准），改完再回读一遍核对；判据本身是**运行期现读**契约
+（`_openapi_schema()`），行号只影响可读性，不影响判别力。
+
+## 11.5 判据/自证是"真的会红"（不只"红了就算数"）
+
+**（a）常驻自证的"变异真的生效"断言**（每一条都是独立断言，不是靠红了反推）：
+
+| 自证 | ① 变异真的生效（独立断言） | 变异体模块名 |
+|---|---|---|
+| I-1 `test_the_processing_state_gate_discriminates` | 变异体对 `PROCESSING` 返回**非 None**（真实现是 `None`，两者在同一会话里先后取） | `dsh_task7_stategate` |
+| I-2 `test_read_order_discriminates_before_ownership` | 变异体下跨账号请求回 `500`/`5000`（真实现 `403`/`2002`），且响应体里有 `confidence` | `dsh_task7_readorder` |
+| M-1 `test_error_code_is_only_for_failed_tasks_discriminates` | 变异体在 `SUCCEEDED` 上给出 `'4003'`（库里那一列就是陈旧的 `'4003'`）；**另有反向对照**：`FAILED` 档在变异体下仍拿到 `'4003'`（证明判据不是"一律要 None"） | `dsh_task7_errorcode` |
+| （既有）`test_the_result_shard_month_comes_from_task_created_at_not_from_now` | 变异体读到的是 8 月那行（`!= production_result`） | `dsh_task7_shard` |
+| （既有）`test_ownership_guard_discriminates_against_the_result_leak` | 形态 A 回 `200` 且 `result` 非空；形态 B `message` 里确有结果文案 | `dsh_task7_ownership` |
+| （既有）`test_needs_manual_review_mapping_discriminates` | 变异体给出 `False`（库里是 `1`） | `dsh_task7_bool` |
+
+变异模块名的**互不相同**与**锚点恰好出现 1 次**都由 `_mutated_query_module` /
+`_mutated_tasks_module` 自检守着（锚点漂了 = 显式失败，不是静默"什么都没变"）。
+
+**（b）本轮的"判据会红"外部探针（临时，已删；跑法与原始输出如下）**
+
+```
+$ cd services/aicore ; $env:PYTHONUTF8='1'
+$ .\.venv\Scripts\python.exe -m pytest -o addopts="" -q -s -p no:randomly tests/api/test_zz_probe_red*.py
+
+# 探针 1（I-1 的复现）：拆掉 query.py 的状态闸门，喂 PROCESSING + 合法结果行
+PROBE gate status=PROCESSING result_is_none=False
+PROBE gate criterion_is_red=True          # _assert_processing_result_is_empty 抛了 AssertionError
+
+# 探针 2（M-2 的反面）：把结果**不经任何结果模型**发出（model_construct + 原样 dict）
+PROBE skipmodel status=200 code=0
+PROBE skipmodel confidence=5.0
+PROBE skipmodel criterion_is_red=True     # "必须 500"那句抛了 AssertionError
+```
+
+探针 2 之前试过的两版"绕开 pydantic"（改 `_to_result` 的 `model_validate`、改 `Envelope`）
+**都被下一层的响应模型拦住并 500**（`ValidationError for Envelope[TaskResult]` /
+`ResponseValidationError … 'confidence'`）——这本身是一条正面证据：
+`ge=0/le=1` 这条约束在"路由 → 响应模型"的**整条路径**上都生效，M-2 判据钉的正是它。
+**临时探针用完即删**，`git status --porcelain` 在本报告提交前只有本报告一个改动（见 §11.9）。
+
+## 11.6 门禁（原始输出；各跑一次、不并发）
+
+命令均在 `services/aicore` 下、`$env:PYTHONUTF8='1'`；先跑 ruff/mypy/lint-imports（静态，互不干扰），
+再依次跑默认段与集成段。
+
+```
+$ .\.venv\Scripts\python.exe -m pytest -o addopts="" -m "not integration" -q
+1482 passed, 13 skipped, 64 deselected, 9 warnings in 69.81s (0:01:09)
+```
+
+（**1482 = 1472 + 10**：本文件由 25 → **35** 个收集项，逐项见 §11.7；
+13 skipped / 64 deselected 与基线一致。）
+
+```
+$ .\.venv\Scripts\python.exe -m pytest -o addopts="" -m integration -q
+64 passed, 1495 deselected in 28.69s
+```
+
+（与基线一致；MySQL/Redis 在跑，集成段真跑；1495 = 1485 + 10。）
+
+```
+$ .\.venv\Scripts\python.exe -m ruff check .
+All checks passed!
+```
+
+```
+$ .\.venv\Scripts\python.exe -m mypy --strict src
+Success: no issues found in 62 source files
+```
+
+```
+$ .\.venv\Scripts\lint-imports.exe
+Analyzed 62 files, 123 dependencies.
+api 层不得直接依赖 repository / provider KEPT
+service 层只可与 provider.base 交互，不得依赖具体通道实现 KEPT (1 ignored import)
+repository / provider / port 不得反向依赖 service KEPT
+core 不得依赖任何业务层 KEPT
+
+Contracts: 4 kept, 0 broken.
+```
+
+**提交卫生**（`.githooks/*` 在本沙箱物理不可运行 ⇒ `--no-verify` + 逐项人工复核）：
+
+```
+$ git diff --cached --check ; if ($LASTEXITCODE -ne 0) { throw }
+（无输出 ⇒ 通过；无行尾空白、无冲突标记）
+$ git diff --cached --name-only
+services/aicore/src/aicore/api/tasks.py
+services/aicore/src/aicore/service/task/query.py
+services/aicore/tests/api/test_task_poll.py
+（恰好三个路径；无第五个、无 `.env`/锁文件/探针文件）
+```
+
+| 项 | 结果 |
+|---|---|
+| `--amend` / push / 切分支 / `git add -A` / 子代理 / 新依赖 | **一次都没用**（`git add <三个显式路径>`） |
+| 临时探针 | 6 个，全部删除（`test_zz_probe_*` 在提交前已不存在，见 §11.9） |
+| 新依赖 | 无（新增 import 只有测试侧的 `pydantic.ValidationError`，已在依赖内） |
+| Conventional Commits | 提交 1 = `fix(aicore): …`；提交 2 = `docs(aicore): …` |
+
+## 11.7 新增/改动的判据清单（+10 收集项）
+
+| 用例 | 落点 | 性质 |
+|---|---|---|
+| `test_cross_account_with_a_broken_result_row_is_still_403` | 越权 | **新增**（I-2） |
+| `test_read_order_discriminates_before_ownership` | 自证区 | **新增**（I-2 自证） |
+| `test_the_processing_state_gate_discriminates` | 自证区 | **新增**（I-1 自证） |
+| `test_error_code_is_only_for_failed_tasks` | M-1 区 | **新增**（M-1，service 层） |
+| `test_error_code_is_null_for_a_succeeded_task_with_a_stale_column_via_http` | M-1 区 | **新增**（M-1，HTTP 层） |
+| `test_error_code_is_only_for_failed_tasks_discriminates` | M-1 区 | **新增**（M-1 自证） |
+| `test_pydantic_is_the_layer_that_rejects_the_out_of_range_confidence` | M-2 区 | **新增**（M-2，pydantic 层） |
+| `test_an_out_of_range_confidence_from_the_service_mapping_reaches_pydantic` | M-2 区 | **新增**（M-2，HTTP 层） |
+| `test_a_dirty_row_whose_task_id_and_created_at_disagree_fails_loudly` | 同月自检区 | **新增**（M-5，裸 SQL 库级） |
+| — | — | 共 **9** 个新函数 + M-1 的 `FAILED` 档既有参数化不动 ⇒ 收集项 25 → **35** |
+
+**既有判据一字未松**：`test_processing_task_polls_with_empty_result` 只**加**了一行结果行与
+一句更严的断言（`result is None` 的文案点名"库里有一行合法结果"）；
+`test_succeeded_ocr_task_returns_the_full_ocr_result_shape` 只**加**了 docstring 说明
+"这一条在本夹具上无判别力"（断言本身没改，也没删）；`test_failed_task_reports_error_code_as_a_string`
+与 `SNAPSHOT_WHITELIST` 系列**未动**。
+
+## 11.8 残余风险与如实登记（MUST 被独立复核）
+
+1. **pydantic 逃逸异常的响应文案与其它 500 不一致**（本轮**新发现**，未改）：
+   service 拒的那档（`AiCoreError`）经应用处理器成 `5000` + 业务文案，而逃出中间件的
+   `pydantic.ValidationError` 在 `raise_server_exceptions=False` 下是 `500` + `code=5000`
+   + **通用文案**（`服务内部错误`，探针实测）。**对外状态码与业务码一致**，差别只在文案；
+   两档响应体都没有回显结果内容。我**没有**动全局异常处理器：那超出本修复轮工单
+   （M-2 只要求"另加一条只有 pydantic 能拒的用例"），且会牵动全服务 500 的文案口径。
+2. **`api_client` 夹具下 `ValidationError` 会抛回用例**（`raise_server_exceptions=True`）：
+   故 M-2 的 pydantic 层判据不用 `_get` 的响应对象，而是直接断言
+   `_to_result` 抛 `ValidationError`（报错字段 `confidence`）；HTTP 形态另起客户端取原始响应。
+   这是**测试夹具的既有语义**，本轮不改（改它影响全仓）。
+3. **`MANUAL_REVIEW` 的 `errorCode` 收口只有代码、没有专属用例**：M-1 的收口比
+   `finishedAt` 的 `is_terminal` 更窄（只有 `FAILED`），`MANUAL_REVIEW` 因此也不带 `errorCode`；
+   但该状态在 M1 **无触发者**（`tests/structural/test_no_manual_review_writes.py` 机械守着），
+   故与 §9.1 同一理由没有造专属用例——**这是本轮唯一"改了行为但没有直接判据"的一处**
+   （行为本身由 `FAILED`/`SUCCEEDED` 两档判据 + 一行代码共同界定）。
+4. **`TaskSnapshot` 现拼快照的变异体**（I-2 自证）**没有读库**：它用 `task_id` 现拼一个快照
+   再让**真** `load_task_result` 去读 `ocr_result`——分片键的 `account_id` 取自请求头，
+   与"先读别人的结果"这一形态的差别只在"行本身是查出来的还是现拼的"。
+   我判断这不影响判据的判别力（判据钉的是**顺序**导致的状态码差异，而已由探针与自证双向证实）；
+   若评审认为变异体必须真的查一次 `ai_task`，那需要给变异模块注入 repository 能力
+   （`api` 层禁止依赖 repository，只能用 `query.py` 的入口），代价与预期收益需控制者裁定。
+5. **裸 SQL 库级判据（M-5）依赖 `ai_task_202608` 这张表的列形态**：它与生产表同构
+   （`tests/support/db_sandbox.py` 建表），若哪天沙盒不再建 8 月表，该用例会以
+   `no such table` 失败（**带判定力的失败**，不是静默通过）。
+6. **`_july_result_task` 现造任务的副作用**：它不经提交接口（`_submit` 有幂等，同一用例连提两次
+   会拿到同一个 `taskId`——实测 `first == second`，这也是被测行为），故自证里的两个任务
+   由裸 SQL 现造。若将来提交接口的幂等口径变了，这里不受影响。
+7. **§11.5(a) 的"变异真的生效"断言都是"输出不同"型**，不是"变异体源码里那一行确实换了"型；
+   后者由 `_mutated_query_module` / `_mutated_tasks_module` 的 `count == 1` 自检 + `exec` 覆盖
+   （锚点漂了就是显式失败）。
+
+## 11.9 本报告自身的可核验标识
+
+| 项 | 值 |
+|---|---|
+| 提交 1（代码+用例） | `6fd77d02f0bd0d36ff2e73e2f5a95a540e6c5524` = `6fd77d0` |
+| 提交 1 的 blobs | `api/tasks.py` = `0540f20a374a2583c941951a771a7b1a05843ea2`；`service/task/query.py` = `713ce7a15d8bf6198e93069df0f56096db3e4083`；`tests/api/test_task_poll.py` = `ced9c791d8eeff016edc39f5a337c91a00ba28a0` |
+| 本报告（提交 2 的对象） | `task-7-report.md`（修复轮前为 25571 B，SHA256 `5F1D4B54…DB100`，见评审 §4.1） |
+| 提交 2 | `docs(aicore): 修复轮报告 …`（本文件；SHA 见台账/`git log`） |
+| 修复提交的父 | `6cf4516`（台账记 Task 7 交付与独立评审） |
+| 工作树 | 提交 1 之后、写本报告之前：`git status --porcelain` **无输出**（探针已全删） |
+
+### 11.9.1 提交 1 的暂存清单复核（等价于 `.githooks` 的人工项）
+
+```
+$ git add services/aicore/src/aicore/api/tasks.py services/aicore/src/aicore/service/task/query.py services/aicore/tests/api/test_task_poll.py
+$ git diff --cached --check ; if ($LASTEXITCODE -ne 0) { throw }
+（无输出）
+$ git diff --cached --name-only
+services/aicore/src/aicore/api/tasks.py
+services/aicore/src/aicore/service/task/query.py
+services/aicore/tests/api/test_task_poll.py
+$ git commit --no-verify -F <临时消息文件>
+[feature/aicore-ocr-k01 6fd77d0] fix(aicore): 修复轮收口 Task 7 评审发现（I-1/I-2/M-1 + 文档行号与措辞）
+ 3 files changed, 915 insertions(+), 59 deletions(-)
+```
+
+**一处过程如实登记**：第一次 `git commit -m` 用了 PowerShell here-string，
+多行消息被 PowerShell 拆成多个参数交给 git（`error: pathspec '→' did not match…`），
+提交**没有发生**（`git log` 仍是 `6cf4516`）；改用"消息写进临时文件 + `git commit -F`"成功，
+临时文件随即删除。这条不影响仓库状态，但**据实记下**以免外部看到失败输出时误判。
