@@ -44,7 +44,7 @@
 | 项 | 结果 |
 |---|---|
 | **默认段** `pytest -o addopts="" -m "not integration"` | **1435 passed / 13 skipped / 64 deselected**（本组开工基线 1325/13/58 ⇒ **+110 passed**、+6 deselected） |
-| **集成段** `pytest -o addopts="" -m integration` | ⚠️ **未跑（环境阻断）**：MySQL 服务 `Stopped`（`Start-Service` 需提权）、Redis 6379 拒连（WSL 被沙箱拒绝 `E_ACCESSDENIED`）⇒ **需用户启动**。修复轮中**不需外部依赖**的 `test_main_assembly.py -m integration` 实跑 **11 passed**（基线 9 + R27 两条） |
+| **集成段** `pytest -o addopts="" -m integration` | ✅ **64 passed / 0 failed / 0 skipped, 1448 deselected in 48.70s**（基线 62 ⇒ 净增 2 条：R27 的两条）。**控制者亲跑，2026-09-21**；依赖由用户启动（MySQL 服务 `Running`、Redis `PING -> True`）。原文：`evidence/p-phase-integration-FINAL.txt`。此前 goal round 16/17/18 连续三轮跑不了（MySQL `Stopped` 需提权 + `wsl` 被沙箱 `E_ACCESSDENIED` 拒绝），当时**如实登记为"未验证"而不是通过** |
 | `ruff check .` | All checks passed |
 | `mypy --strict src` | Success：62 source files |
 | `lint-imports` | **4 kept, 0 broken**（契约 2 的 `provider.base` 放行边在 Task 3 首次真的被用上） |
@@ -62,12 +62,14 @@
 
 ## 五、**需要你决定 / 知晓的**
 
-1. **Q3（G 开工前必答）**：`spec.md:128` 要求血缘"**随任务查询返回**"，而契约 `TaskResult`（七字段 + `result` 的四个结构）**没有任何血缘字段**。两条分支：
-   - **A（不改契约）**：血缘只落 `ai_task.model_meta`、按任务号**从库查回**；5.7 的"随任务返回"记为**部分满足**并登记（落点：`14.4` 文档口径同步或 M2 契约演进）。
-   - **B（改契约）**：给 `OcrResult` 加可选 `modelMeta`，按「`openapi.yaml` 为接口唯一可手改源」**先改契约再改代码**，并同步 `openapi.apifox.json` 与 PDD/README 口径。
-2. **请启动 MySQL（提权）与 Redis（WSL）** —— 我随后补跑 `-m integration`（预期 **64 passed**）并把它补进本节；**在那之前，集成段没有任何"绿"的证据**（我不会写成通过）。
+1. **Q3 → 用户 2026-09-21 裁定 = A（不改契约）**：血缘只落 `ai_task.model_meta`、按任务号**从库查回**；
+   5.7 的「随任务返回」记为**部分满足**并已登记进 `openspec/changes/implement-aicore-service/tasks.md` 的 5.7 下方
+   （落点：`14.4` 文档口径同步，或 M2 契约演进时按「`openapi.yaml` 为接口唯一可手改源」给 `OcrResult` 增补可选 `modelMeta`——**先改契约再改代码**）。
+2. **依赖与集成段 → 已完成**：用户启动 MySQL（服务 `Running`）与 Redis（`PING -> True`）后，
+   **控制者亲跑 `-m integration` = 64 passed / 0 failed / 0 skipped**（原文 `evidence/p-phase-integration-FINAL.txt`）。
 3. **缓期 Minor 累计 17 条**（Task 1 六条、Task 2 四条、Task 3 三条、Task 4 四条），交**最终整支评审**分诊。
 4. **T 阶段（G）范围**：Task 5（5.2 契约收口）→ Task 6（5.5 降级三形态）→ Task 7（5.6 结果回执）→ Task 8（5.7 血缘）→ Task 9（5.8 AC-M1.11 + 本组收口：勾选 `tasks.md` 5.1~5.8、`deploy/Dockerfile` 缺口落点、覆盖率、离线取证）。
 5. **本阶段如实未做**：中间进度回写（终态写回由执行器承担）、真实 CV/OSS 接入、`ensure_month_tables` 的运行期接线（归后续组，台账已登记）。
 
-**请确认：是否接受 P 阶段结论并进入 G 阶段？**（若要先补集成段，请先启动两个依赖。）
+**检查点已关闭（2026-09-21）**：用户裁定 **① 进 G；② Q3 = A；③ 依赖已启动** ⇒ 集成段已由控制者补跑（**64 passed**）。
+本文件自此作为 P 阶段的**完结记录**；G 阶段的工单已生成（`task-5-brief.md` ~ `task-9-brief.md`），从 **Task 5（5.2 契约收口）** 开工。

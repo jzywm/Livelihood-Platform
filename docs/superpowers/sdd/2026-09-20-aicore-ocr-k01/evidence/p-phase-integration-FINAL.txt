@@ -1,0 +1,23 @@
+# P 阶段集成段门禁原文（控制者亲跑，2026-09-21）
+
+```
+命令：& .\.venv\Scripts\python.exe -m pytest -o addopts="" -m integration -q -p no:cacheprovider
+工作目录：D:\progrom\.worktrees\aicore-architecture\services\aicore
+环境：MySQL 服务 Running（用户启动）· Redis PING -> True（用户启动）
+```
+
+原始输出（`-q` 模式下的全文就是这两行）：
+
+```
+................................................................         [100%]
+64 passed, 1448 deselected in 48.70s
+```
+
+结论：**集成段 64 passed / 0 failed / 0 skipped**（基线 62 ⇒ 净增 2 条：R27 的两条）。
+
+为什么这一段此前一直缺：goal round 16/17/18 期间 MySQL 服务 `Stopped`（`Start-Service` 需提权）且 Redis 拒绝连接
+（`wsl` 命令被沙箱拒绝 `E_ACCESSDENIED`）⇒ **控制者无法自行恢复依赖**，故当时如实登记为"未验证"而**不是**通过。
+用户于 2026-09-21 启动两者后，本文件即该段门禁的原文。
+
+⚠️ 注意：本目录里的 `task3-t3-default-INTERMEDIATE-1420-NOT-final.txt` 是**中间修订**的默认段输出（1420 passed），
+**不是**终态；默认段终态为 `1435 passed / 13 skipped / 64 deselected`（由控制者与独立复审者双重复跑确认）。
