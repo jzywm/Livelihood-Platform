@@ -855,3 +855,51 @@ git diff --name-only 3012262 8ae557d                 → 仅 task-2-report.md
 
 ⇒ **固定动作的措辞再收紧**：符号核对不只看「名字存不存在 / 签名对不对」，还要看
 **「判据的触发条件在当前替身与通道上能不能真的造出来」**——前三次核对抓的是名字与签名，这次抓的是**可构造性**。
+
+---
+
+## Task 5（`POST /aicore/ocr` 契约收口，`tasks.md` 5.2）· G 阶段第 1 个任务
+
+- **实现** `398d91f`（新建 `tests/api/test_ocr_contract.py` **14 条**，+487）+ 报告 `21211a1`（+152）；
+  **Step 3 结论：无缺口** ⇒ **未改 `openapi.yaml`、未改 `src/`**（当时的判断）。
+- **门禁**：默认段 **1449 passed / 13 skipped / 64 deselected**（基线 1435 + 14）；**集成段 64 passed（真跑——依赖已由用户启动）**；
+  ruff / mypy(62) / lint-imports(4 kept, 0 broken) 全绿。
+- **判别力**：**4 个生产变异探针全部命中**（`DocType` 加成员 / `OcrRequest` 加 `region` / `TaskAccepted` 加 `note` /
+  `submit.py` 载荷把 `scene` 置 `None`），探针用完即删、`src/` 已还原。
+- **14 条判据覆盖**：`OcrRequest` 键集合 == 契约 `properties`；**`DocType`/`OcrScene` 枚举逐值 == 独立枚举 schema**（派发时我特别点出的易漏点）；
+  受理回执键集合 + `taskId` pattern + `status`；`scene` 三值 + 缺省 `null` 真的落库（**ORM 与裸 SQL 双路径**）。
+- **如实登记的偏离（我认）**：**未改** `test_ocr_submit.py`——工单 Files 列了它，但该文件 `:402`/`:444` 已在覆盖
+  "幂等键路径与新载荷的一致性"；判据落在新文件更清楚，且不动那个 977 行的文件风险更低。
+
+### R31 · 契约成功码 `'200'` → `'202'`（**以实现为准，把遗留的漂移收掉**）
+
+**问题**（Task 5 实现者提出；根因是**我的工件遗留**）：契约 `openapi.yaml` 该 path 写 `'200'`，而实现回 **`202`**。
+`202` 是 Task 4.5 时**控制者裁定**的结果，依据三条：① `spec.md:30` 逐字「系统**立即返回**任务号与受理状态（`PROCESSING`）」+
+`tasks.md` 4.5「**提交即写** `ai_task` 返回 `taskId`」⇒ 语义是**受理（Accepted）**；② RFC 9110 的 `202 Accepted` 定义逐字吻合；
+③ `200` 会与"轮询已有结果"（`GET /aicore/tasks/{taskId}`）混同。**当时只改代码、没改契约**，于是留下文本滞后。
+
+**裁定：改契约，以 `202` 为准。** 落地（修复轮 1，`d5a5a02`）：
+- `openapi.yaml` 的 `'200'` → `'202'`（`description` **原文保留**）+ 12 行注释写明 R31 三条依据**与 apifox 缺口**；
+- `api/ocr.py` **只改 docstring**（把"契约曾滞后"这件事记在代码侧）；
+- **新增判据** `test_declared_success_response_matches_the_route`（`test_ocr_contract.py:454`）：
+  **现读契约该 path 的唯一 2xx == 装配后 `app` 上真 `APIRoute.status_code`**（递归下钻 `include_router` 包装层、必须 `type is int`），
+  **双向探针各红一次**（契约改回 `200` / 路由改 `200`）。
+  ⇒ 这条判据把"**契约与实现口径漂移**"变成**机械可判**——本组反复出现的正是这一类（4.3 的码、4.10 的口径、5.1 的 `MANUAL_REVIEW`）。
+- **门禁（修复后）**：默认段 **1451 passed / 13 skipped / 64 deselected**；集成段 **64 passed**；三条静态门禁全绿。
+
+**新登记的缺口（无生成器）**：**仓库内没有任何 apifox 生成脚本**——`services/*/docs/openapi.apifox.json` 共 **14 份**都是
+**Apifox 外部工具**的产物，且仓库明写"自动生成，禁止手改"（`services/aicore/docs/README.md:89`）。
+⇒ 改契约后 **apifox 产物与契约存在差异，待下次在 Apifox 里重生成时同步**；已在 `openapi.yaml` 该处注释与报告中登记，
+**MUST NOT 手改那份 JSON**。
+
+### Task 5 的两条担忧（处置）
+
+1. **`/aicore/vision/reviews` 同型**（契约 `:180` 一带也写 `'200'`、`description` 同为「受理成功，返回任务号（异步处理）」）：
+   那是 **M2 未实现**的接口 ⇒ 本轮按 path 收口的判据覆盖不到。
+   **处置**：登记为**已知**；**M2 落地该接口时必须把判据从"一条"扩成"每个已实现 path 一条"**。
+2. **只比键集合、不比类型/边界**：**维持现状**——契约对该字段只声明 `type: string`、**没有 `minLength`** ⇒"空串不拒"是
+   **契约允许**的行为；收紧属**改契约**，不在本任务。已登记为**已知边界**（"契约静默 ⇒ 不擅自收紧"）。
+
+**另记（纪律生效的实证）**：实现者自报**提交门真的拦下了它自己的一次失误**——报告尾部多一个空行，
+`git diff --cached --check` 报 `new blank line at EOF`，它修掉后才提交。⇒ **R8「检查必须当门」第一次由实现者在无人提醒下执行到位**
+（此前都是控制者自己在犯这个错）。
