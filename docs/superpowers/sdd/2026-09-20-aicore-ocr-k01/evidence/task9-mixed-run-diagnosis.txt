@@ -1,0 +1,39 @@
+﻿# 混跑（不加 -m）红灯的根因诊断（Task 9 收口，2026-09-21）
+
+命令（工作目录 = services/aicore，解释器 = services/aicore/.venv/Scripts/python.exe，PYTHONUTF8=1）：
+```
+python -c "import logging; from logging.config import fileConfig; from alembic.config import Config;
+cfg=Config('alembic.ini');
+print('before:', logging.getLogger('aicore').disabled, logging.getLogger('aicore.core.config').disabled);
+fileConfig(cfg.config_file_name);
+print('after fileConfig:', logging.getLogger('aicore').disabled, logging.getLogger('aicore.core.config').disabled);
+logging.getLogger('aicore').setLevel(logging.DEBUG);
+print('after setLevel:', logging.getLogger('aicore').disabled, 'isEnabledFor(WARNING)=', logging.getLogger('aicore.core.config').isEnabledFor(logging.WARNING))"
+```
+
+原始输出：
+```
+before: False False
+after fileConfig: True True
+after setLevel: True isEnabledFor(WARNING)= False
+```
+
+定位过程（三条，均为**顺序单跑**）：
+```
+① 全量混跑                -> 32 failed, 1549 passed, 13 skipped
+② 全量混跑 --ignore=新文件 -> 32 failed, 1545 passed, 13 skipped   （同样 32 条 ⇒ 与 Task 9 的改动无关）
+③ 逐文件配对（repository 的 9 个文件 × test_logging.py::test_stdlib_record_...）：
+   test_migration.py -> 1 failed 20 passed   ← 唯一能把后续日志判据带红的一个
+   其余 8 个文件       -> 全绿
+```
+
+结论：
+  fileConfig() 的默认 disable_existing_loggers=True 把 **所有** 未出现在 alembic.ini [loggers] 里的既有
+  日志器（含 aicore / aicore.core.config / ...）置为 disabled=True；而 core/logging.py 的 configure_logging
+  只 setLevel + 换 root 处理器，**不清 disabled 标志** ⇒ 同一进程内此后 aicore.* 的记录一条都进不了
+  caplog / capsys ⇒ 32 条「捕获为空」的红。
+  触发点：deploy/sql/migration/env.py:60 的 fileConfig(config.config_file_name)（tests/repository/test_migration.py 会真的跑它）。
+
+一行修法（**本轮未修**，理由见 task-9-report.md 的「未做项」）：
+  fileConfig(config.config_file_name, disable_existing_loggers=False)
+验证配方：改后重跑「全量混跑」应 1583 passed / 0 failed（默认段 1515 + 集成段 68）。

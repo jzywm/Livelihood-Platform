@@ -46,7 +46,7 @@ $ git diff --shortstat 59a4671 8c2b865
 | `tests/unit/test_task_repo_lineage.py` | **新增**（13 用例） |
 | `tests/unit/test_habit_lineage.py` | **新增**（12 用例） |
 | `tests/api/test_ocr_pipeline.py` | **追加**（+2 用例） |
-| `tests/api/test_task_poll.py` | **改**（R39 折进：净 +1 `def`、收集数 34→36） |
+| `tests/api/test_task_poll.py` | **改**（R39 折进：净 +1 `def`、收集数 34→36）<br>**🔴 更正（Task 9 收口，R40-4 / `review-task-8.md` 的 M-5）**：实测 `def` 数 **34→35**、收集数 **35→36**；「参数化扩了一档」不成立（`@pytest.mark.parametrize("error_code", ["4003","5002"])` 在 `59a4671` 与 HEAD **各一条、前后未变**）。原始数字保留不删，便于追溯当时措辞。 |
 
 ---
 
@@ -127,6 +127,31 @@ FAILED tests/api/test_ocr_pipeline.py::test_the_lineage_merge_semantics_self_pro
 ——它们钉的是"习惯计算不写 `ai_task`"，那是**当前时点就成立**的性质，本来就不该红；
 它们的判别力另用**真变异探针**证过，见 §4.3）。
 
+> **🔴 更正（Task 9 收口，R40-4 / 裁定 R41 / `review-task-8.md` 的 I-1）：上面那段「13 failed」清单
+> 本轮**撤回**——它在本文档给出的配方下**不可复现**。**
+>
+> 原始内容（上面 §2.2 全文，含那张 13 条的 `FAILED` 清单）**保留不删**，便于追溯当时措辞；
+> 但**MUST NOT** 再把它当作"每条判据各自会红"的证据。理由与替代证据：
+>
+> 1. **不可复现**：评审者按 §2.2 的配方（三个文件 + `-k "not desensitize_timeout"`）实测得到
+>    **`18 failed, 24 passed, 2 deselected`**；按 §2.3 的配方（两个文件）实测得到
+>    **`18 failed, 12 passed, 2 deselected`**。两条命令的文件集合不同却声称**同一份清单**
+>    ⇒ §2.2 与 §2.3 **互不自洽**（`review-task-8.md` 的 Q7/I-1 逐字记录）。
+> 2. **为什么会多出 5 条**：探针把三个生产符号打成 `NotImplementedError` 之后，
+>    **既有的管道用例**（`tests/api/test_ocr_pipeline.py` 里不经血缘、但会走到那些符号的那些）
+>    也会被牵连变红 ⇒ "13 条"这个数字本身就不是"新用例各自红一次"的计数。
+> 3. **同一声张已由评审者用真变异在另外 4 条独立路径上证到**（`review-task-8.md` 第 1 节 +
+>    Q4 + Q6）：冻结代码不受影响，故**代码不回退**（R41 的裁定）。
+> 4. **本任务（Task 9）补上的可复现替代证据**（原始输出见 `evidence/`）：
+>    - `tests/api/test_ocr_pipeline.py::test_the_lineage_key_set_criterion_discriminates`
+>      ——真源码**内存变异**（`_merge_model_meta` 多写一个键）跑真链路 ⇒ 端到端血缘判据**必红在键集合**那一条；
+>    - `tests/api/test_ocr_pipeline.py::test_the_lineage_merge_semantics_self_proof`
+>      ——真源码内存变异（去掉"剔除 `thresholds`"）⇒ 必红在"第二段覆盖了第一段"；
+>    - `tests/unit/test_task_repo_lineage.py::test_the_merge_semantics_self_proof`
+>      ——同一份判据的阳性对照 + 变异体判红。
+>
+> 这些自证都是**常驻**的（不是一次性探针），故"证据只在报告里、事后无法复核"这条缺口到此闭合。
+
 **⚠ 临时探针的去向**：三个文件里的 `NotImplementedError` 探针**全部删除**（实现落地时被真代码替换），
 `_zz_probe_task8.py` / `_zz_splice*.py` / `_zz_enum_probe.py` 等临时脚本
 **全部删除**。核验命令与输出：
@@ -161,6 +186,19 @@ $ git status --porcelain     # 提交 1 之前
 # 期望：13 failed（与本报告 §2.2 的清单逐字一致）
 ```
 
+> **🔴 更正（Task 9 收口，R40-4 / `review-task-8.md` 的 I-1）：上面这段"可复现配方"**作废**。**
+>
+> 原句保留不删。两条事实：
+>
+> 1. **它复现不出 §2.2 的清单**：评审者照跑得到 `18 failed, 12 passed, 2 deselected`
+>    （不是 13 failed）；照 §2.2 的三文件配方得到 `18 failed, 24 passed, 2 deselected`。
+>    §2.3 比 §2.2 少一个文件（缺 `tests/unit/test_habit_lineage.py`）却称"与本报告 §2.2 的清单
+>    逐字一致"——**这句话本身就不成立**。
+> 2. **该配方还要求临时改 3 个生产文件**，与本组后来的纪律冲突
+>    （本会话固定口径：变异一律**内存编译**，MUST NOT「改 `src/` + `finally` 还原」——
+>    那条路一旦被打断就把变异体留在工作树里）。故本任务**不再提供**这类配方，
+>    替代证据改为**常驻的内存变异自证**（见 §2.2 更正块的第 4 条与 §4.x）。
+
 ---
 
 ## 3. 实现要点（为什么是这个形状）
@@ -178,6 +216,17 @@ $ git status --porcelain     # 提交 1 之前
   ⇒ `confidence.thresholds_snapshot_of` 读不到值
   ⇒ `_needs_manual_review` 走 R25 的「快照缺失 ⇒ 转人工 + WARNING」分支
   ⇒ **既有 Task 5 判据变红**（`test_handler_carries_the_frozen_snapshot_into_the_judgment`）。
+
+> **🔴 就地更正（Task 9 收口，R40-4 / `review-task-8.md` 的 M-2）**：
+> 上面最后半句**不成立** —— 实测（真变异：去掉 `identity_meta.pop(...)`）那条
+> `test_handler_carries_the_frozen_snapshot_into_the_judgment` **仍然通过**，
+> 它**不在**那 3 条红里：该用例只经 `_load_payload` **读回**快照，**不走写回路径**
+> （`review-task-8.md` 的 M-2 逐字复核）。
+>
+> 原句保留不删，便于追溯当时措辞。**正确的论据是**：既有 Task 5 判据**不会**红
+> ⇒ **本任务必须自带端到端判据**（`test_pipeline_writes_the_channel_identity_back_into_the_task_row`
+> 与它的自证）——否则"剔除 `thresholds`"这件事今天**没有任何安全网**。
+> 这也解释了为什么 §2.2 那张 13 条的清单不可信：它的"因果"叙述与真实红的机制对不上。
 
 **正确语义（逐字依文档）**：`service/task/confidence.py:133-135`——`confidence_thresholds`
 是快照键名的**唯一**产出点（受理期把 `Settings` 的两个值冻进 `ai_task.model_meta.thresholds`），
@@ -365,7 +414,7 @@ FAILED tests/unit/test_habit_lineage.py::test_no_habit_module_mentions_the_task_
 | **报告更正** `validity` 枚举档的机制说法错了 | 见 §7.2（**裸 SQL 实测插得进去**；真正拦截在**读回时的 SQLAlchemy Enum 结果处理器**） | 测试文件注释（3 处措辞）+ `task-7-report.md` | 探针原始输出见 §7.2 |
 | **报告更正** `:1846` 引用不存在的用例名 | 改为真名 `test_values_that_only_pydantic_can_reject_return_500_5000_over_http`（该用例随后被合并，见下一条） | `test_a_result_row_that_violates_the_contract_fails_loudly` 的 docstring | — |
 | **报告更正** I-1 的阳性对照**未喂判据本体** | 阳性对照补喂 `_assert_processing_result_is_empty({"result": production_result})` | `test_the_processing_state_gate_discriminates` 第 ② 段 | 上一版只断言"真实现返回 None"，**那句断言与被测判据无关** |
-| **报告更正** 两条 M-2 HTTP 用例剥 docstring 后 **18 条语句逐字相同** | **合并为一条**并说明是"**两层**而非两档" | `test_the_out_of_range_confidence_is_rejected_by_pydantic_over_http` | 原两条名字与"哪些内容被保留"逐字写在新 docstring 里 |
+| **报告更正** 两条 M-2 HTTP 用例剥 docstring 后 **18 条语句逐字相同** | **合并为一条**并说明是"**两层**而非两档" | `test_the_out_of_range_confidence_is_rejected_by_pydantic_over_http` | 原两条名字与"哪些内容被保留"逐字写在新 docstring 里。**🔴 Task 9 更正（N-2）**：「18 条语句」的口径错了——**剥掉 docstring 后单个函数体是 8 条顶层语句**（AST 计 10 条 `stmt`），18 是两条之和；见 §7.5 的更正块 |
 
 ---
 
@@ -382,6 +431,11 @@ $ & .\.venv\Scripts\python.exe -m pytest -o addopts="" -m "not integration" -q
 > 与基线 **1482 passed / 13 skipped / 64 deselected** 相比：**+28 passed**
 > （13 新文件 + 12 新文件 + 2 新管道 + 1 净增 `def`；`test_failed_task_reports_error_code_as_a_string`
 > 的参数化两档并入 ⇒ 收集数 34→36）。
+>
+> **🔴 就地更正（Task 9 收口，R40-4 / M-5）**：括号里的收集数口径错了——
+> `test_failed_task_reports_error_code_as_a_string` 的参数化是 `["4003","5002"]` 两档，
+> **前后都在**（不是"本轮并入"）；`test_task_poll.py` 的收集数是 **35→36**、`def` 是 **34→35**。
+> 原句保留不删，详见 §7.5 与 §R8 的更正块。
 
 ### 5.2 集成段
 
@@ -552,6 +606,30 @@ Core 写失败：StatementError: (builtins.LookupError) 'ALSO_BAD' is not among 
 见 §4.5 与 §6.2。合并后的用例名：
 `test_the_out_of_range_confidence_is_rejected_by_pydantic_over_http`。
 
+> **🔴 就地更正（Task 9 收口，R40-4 / `review-task-8.md` 的 N-2）**：标题里的「**18 条语句**」
+> 计数口径错了——**剥掉 docstring 后，单个函数体是 8 条顶层语句**（AST 口径 **10** 条 `stmt` 节点），
+> `18` 是**两条之和**（也就是本条标题想表达的那个数，但读起来像是"每一条有 18 条"）。
+> 原句保留不删；正确的说法是「两条用例剥离 docstring 后**函数体逐字相同（各 8 条顶层语句）**」。
+> 合并的**决定**不受影响（理由与 §6.2 一致）。
+>
+> 本轮的实测（命令与原始输出见 `task-9-report.md` 与 `evidence/`）：
+>
+> ```
+> $ python -c "import ast,pathlib; t=ast.parse(pathlib.Path('tests/api/test_task_poll.py')
+>     .read_text(encoding='utf-8')); n=[x for x in ast.walk(t) if isinstance(x,ast.FunctionDef)
+>     and x.name=='test_the_out_of_range_confidence_is_rejected_by_pydantic_over_http'][0];
+>     print(len(n.body), sum(1 for x in ast.walk(n) if isinstance(x,ast.stmt)))"
+> 9 11        # 9 = 含 docstring 的顶层语句；11 = 含 docstring 的 stmt 总数
+> ```
+
+### 7.6 另外三条报告侧 Nit 的更正（Task 9 收口 / `review-task-8.md` 的 N-1 / N-3 / N-4）
+
+| Nit | 原文的写法 | 更正后的事实与本轮处置 |
+|---|---|---|
+| **N-1** | §4.5 描述 M-1 的判据本体要求 `errorCode`「必须是 `str`」 | 那一句 `assert isinstance(data["errorCode"], str)` 排在相等断言**之后**，而 `expected_ok` 的注解是 `str | None` ⇒ 它**恒真**（无判别力）。本轮**不改**（把它提到前面会改变既有自证 `:901` 的判红条款，属"改既有判据"），已在代码里就地登记理由（见 `test_task_poll.py` 的 `_assert_error_code_follows_the_contract`） |
+| **N-3** | §4.2 / §4.1 把 `test_the_second_segment_merges_into_the_row_without_losing_the_first` 说成"第二段合并进库里的那一行" | 它实际是**调用方传入已合并的那份**再写回；`_merge_model_meta` 本身由同文件自证的阳性对照覆盖。本轮**不改**用例名（改名会牵动 `review`/台账里的引用），如实登记 |
+| **N-4** | §4.1 把 `test_the_update_statement_targets_exactly_one_row` 记为"WHERE 只用主键" | 原判据是 `compiled.count("task_id") >= 2`——**太弱**（`WHERE task_id = :t AND status = 'PROCESSING'` 也满足，那已经不是"一行级更新"）。本轮**已收紧**：切出 `WHERE` 子句，断言等值条件**恰好一个**且不含 `status`/`account_id` |
+
 ---
 
 ## 8. 未做项（如实登记，MUST NOT 被读成"已经做了"）
@@ -605,6 +683,25 @@ Core 写失败：StatementError: (builtins.LookupError) 'ALSO_BAD' is not among 
 （`"ai_task"` 与 `"_202607"` 是两个常量）；运行时那条能盖住它，但今天它跑的是空壳。
 ⇒ 第 10 组落地时**必须**把驱动改成"对真路由发真请求"（前提断言会强制这件事，见 §4.3）。
 
+> **🔴 就地更正（Task 9 收口，R40-4 / `review-task-8.md` 的 M-4）：上面这个**例子**写错了，
+> 真实盲区比它写的**更大**。** 原句保留不删。
+>
+> 评审者实测（`review-task-8.md` 的 M-4）：
+>
+> | 形态 | 实测 |
+> |---|---|
+> | `text("insert into " + "ai_task" + "_202607")`（本报告原举例） | **会红**——字面量 `"ai_task"` 本身就命中前缀，静态判据看得见 |
+> | `text("insert into " + "ai_" + "task" + "_202607")`（**拆前缀**） | **12 条全绿**（真盲区） |
+>
+> 且"运行时那条能盖住它"**也不成立**：运行时 driver 只 import
+> `aicore.service.habit` 与 `aicore.service.habit.engine` 两个模块名，
+> **包内新增的兄弟模块根本不在覆盖范围内**（探针在场时运行时判据仍绿）。
+>
+> ⇒ 结论改为：**拆前缀形态 + 未被 driver 触达的新模块，静态与运行时两条都盖不住**；
+> 第 10 组 MUST 把 driver 改成"**包内全模块 import + 对真路由发真请求**"，
+> 而不是只改"对真路由发真请求"这一半。落点由 `test_habit_summarize_lineage_is_not_written_to_ai_task`
+> 的前提断言（`_habit_source_was_implemented()`）强制。
+
 ### R6 `MANUAL_REVIEW` 在 M1 **无触发者**
 
 新增的判据靠 `_set_task_columns` 手工造该档；生产代码里没有任何路径写这个状态
@@ -626,6 +723,19 @@ Core 写失败：StatementError: (builtins.LookupError) 'ALSO_BAD' is not among 
 被合并掉的那一条不是"删判据"，而是"同一份断言不再写两遍"（§4.5）。
 若复核认为**保留两条**更好（例如为了在报告里分别引用），可原样恢复——
 但那时两条会再次各自演化，**这正是被合并的理由**。
+
+> **🔴 就地更正（Task 9 收口，R40-4 / `review-task-8.md` 的 M-5）：上面这一行的**数字与成因**
+> 都错了。** 原句保留不删。本轮**实测**（命令与原始输出见 `task-9-report.md`）：
+>
+> ```
+> def 数            @59a4671 = 34   →   @HEAD = 35
+> @pytest.mark.parametrize  @59a4671 = 1 条（["4003","5002"]） → @HEAD = 1 条（同一条，未变）
+> 收集数            @59a4671 = 35（34 + 参数化多出 1） → @HEAD = 36
+> ```
+>
+> ⇒ 正确口径是 `def 34→35`、**收集数 35→36**，增量**全部来自那一个净增的 `def`**；
+> 「收集数 34→36」与「参数化扩了一档」**都不成立**。
+> （本格是"判据总数下降 1"的论证：数字错了会让控制者按错的口径对账——评审者的原话。）
 
 ### R9 `_assert_error_code_follows_the_contract` 的 `expected_ok=None` 语义
 
