@@ -36,6 +36,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 from logging.config import fileConfig
 from typing import Final
@@ -54,10 +55,62 @@ from aicore.repository.sharding import SHARDED_TABLES, ensure_month_tables
 # 下面的 `context.is_offline_mode()` / `context.configure()` 都由它转发。
 config = context.config
 
+def _apply_migration_logging(config_file_name: str) -> None:
+    """给 Alembic 配日志，但 MUST NOT 接管宿主进程的日志（全支终审 R42 的根因修法）。
+
+    ## 裸调 `fileConfig` 的两处破坏（实测，不是推演）
+
+    终审实测：不加 `-m` 的混跑 `32 failed / 1551 passed`，受害者全是 `caplog` 类用例。
+    在 pytest 进程内加载本文件
+    （`tests/repository/test_migration.py::test_autogenerate_converges_on_upgraded_db`
+    经 `alembic.command.revision()` 加载 `env.py`）时，裸 `fileConfig` 有两处破坏：
+
+    1. **`disable_existing_loggers` 默认 `True`** —— 把调用那一刻已存在的 `aicore.*` 日志器
+       逐个置 `disabled = True`（`alembic.ini` 的 `[loggers]` 只声明 `root` / `sqlalchemy`
+       / `alembic`）。`disabled` 是**只增不减**的进程级状态，
+       `core/logging.py::configure_logging` 原先也不清它 ⇒ 迁移用例跑过之后，
+       同一次会话里后续所有 `caplog` 用例集体收不到记录。
+       **修法**：显式传 `disable_existing_loggers=False`。
+    2. **`fileConfig` 会 `root.handlers[:] = []` 再装上 ini 里声明的那几个** —— 这一处
+       **`disable_existing_loggers=False` 管不到**（那个开关管的是"日志器对象"，不是"处理器列表"）。
+       被清掉的正是 pytest logging 插件挂在 root 上的 `LogCaptureHandler`：实测迁移之后
+       `root.handlers` 由 `[_LiveLoggingNullHandler, _FileHandler, LogCaptureHandler, ...]`
+       变成只剩 `[StreamHandler]`，**`caplog.records` 从此恒为空**（与 `disabled` 无关）。
+       **修法**：把进程原有的 root 处理器存下来，配完再并回去。
+
+    ## 为什么这不是"为测试改生产代码"
+
+    - 本文件的**唯一**入口是 `alembic` 加载 `env.py`（CLI 或 `alembic.command.*`），语义是
+      "给这次迁移配日志"，它**从来不是**"本进程的日志由我负责"的声明；
+    - 真实 `alembic upgrade head` 进程里 root 一开始没有任何处理器（`fileConfig` 前的快照为空），
+      故这两步在**生产路径上是恒等变换**——`upgrade head` 的输出逐字不变；
+    - 修复后宿主进程的日志配置在本文件被加载之后依然**逐字可用**：这是**测试隔离**要求的性质
+      ——**谁先跑，不再决定后面的日志是否可用**（与 `core/logging.py` 复原 `disabled` 同取向）。
+
+    ## 为什么只并回"不存在的"
+
+    `fileConfig` 的处理器列表会被它自己重建；`logging` 对重复调用是幂等的，但与**别人已装的**
+    处理器并存时并不去重 ⇒ 若无条件并回，同一行日志会被渲染两遍（`caplog` 也是双份）。
+    故这里只补 `fileConfig` 丢掉的那些，顺序保持"原有在前"，Alembic 自己的
+    `INFO [alembic...]` 输出排在后面、不受影响。
+
+    与 `tests/conftest.py:400-402`「顺序是硬要求」的关系：那条要求说的是**应用**的 lifespan 顺序；
+    本函数让它不再被"迁移用例恰好先跑"这类**无关顺序**影响。
+    """
+    root = logging.getLogger()
+    handlers_before = list(root.handlers)
+    try:
+        fileConfig(config_file_name, disable_existing_loggers=False)
+    finally:
+        for handler in handlers_before:
+            if handler not in root.handlers:
+                root.addHandler(handler)
+
+
 if config.config_file_name is not None:
     # 读 alembic.ini 里的 `[loggers]`：不配置日志时 `upgrade head` 一行都不打，
-    # 运维无法从输出判断"跑没跑、跑到哪个版本"。
-    fileConfig(config.config_file_name)
+    # 运维无法从输出判断"跑没跑、跑到哪个版本"。**但不能裸调 `fileConfig`**，见上面的函数。
+    _apply_migration_logging(config.config_file_name)
 
 #: 迁移的**唯一结构来源**（spec §5.5：从元数据生成，不手写第二份 DDL）。
 #: 注意它含 9 张表（模型侧是逻辑名），三张分片表由下面的 `include_object` 排除。

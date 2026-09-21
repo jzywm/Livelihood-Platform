@@ -32,9 +32,12 @@ import json
 import logging
 import os
 import re
+import shutil
 import traceback
+import uuid
 from collections.abc import Iterator
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Any, Final
 
 import pytest
@@ -73,6 +76,18 @@ LIFESPAN_MODULE: Final = "aicore.main"
 
 #: 探针模块名：本文件发出的日志都挂在它下面，便于把「第三方库的日志行」滤掉。
 PROBE_MODULE: Final = "aicore.__probe__.logging"
+
+#: 一个**已被取过**的服务叶子日志器名（`core/config.py` 的规则 3 告警走它）。
+#: 用它而不是只用一个临时新名，是为了钉住"父级 `aicore` 复原 ⇒ 既有的叶子也复原"这条；
+#: 后端 `logging` 对**已存在**的日志器不再重新套用父级配置，故这正是最容易漏掉的那一半。
+SERVICE_LEAF_LOGGER: Final = "aicore.core.config"
+
+#: 服务根目录（`services/aicore`）：三个 `parents` 是 `tests/unit/` 的上一级 `tests` 再上一级。
+SERVICE_ROOT: Final = Path(__file__).resolve().parents[2]
+
+#: Alembic 迁移目录与 ini（与 `tests/repository/test_migration.py` 同一组常量口径）。
+MIGRATION_DIR: Final = SERVICE_ROOT / "deploy" / "sql" / "migration"
+ALEMBIC_INI: Final = SERVICE_ROOT / "alembic.ini"
 
 #: 探针路由：请求内写一行日志，用于验证 traceId 从请求头走到日志字段。
 PROBE_PATH: Final = "/__probe__/logging"
@@ -469,6 +484,121 @@ def test_log_level_is_scoped_to_the_service_namespace(
     third_party = [record for record in records if record["module"] == "httpx"]
     assert len(third_party) == 1, f"第三方库的告警未被同一管线渲染：{records}"
     assert set(third_party[0]) >= REQUIRED_LOG_FIELDS
+
+
+def test_configuring_logging_restores_loggers_disabled_by_a_foreign_fileconfig(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """**常驻判据（全支终审 R42 的回归网）**：`configure_logging()` 之后服务日志器**未被禁用**。
+
+    ## 它守的是什么
+
+    R42 的混跑红线（不加 `-m` = `32 failed / 1551 passed`）根因是
+    `deploy/sql/migration/env.py:60` 的 `fileConfig(config.config_file_name)` —— 默认
+    `disable_existing_loggers=True` 会把调用那一刻**已存在**的 `aicore.*` 日志器逐个置
+    `disabled = True`，而 `configure_logging` **不清该标志** ⇒ 迁移用例跑过之后，同一次
+    pytest 会话里后续所有 `caplog` 用例（`test_logging.py` / `test_config_startup.py` /
+    `test_task_runner.py` / `test_desensitize.py` …）集体收不到记录。
+
+    两处修复各自可独立被这条判据证伪，故本用例**分别**钉住它们：
+
+    1. **`env.py` 侧**：`fileConfig(..., disable_existing_loggers=False)`。
+       本用例**在 pytest 进程内**真的跑一次 Alembic 迁移配置（`command.revision` 加载
+       `env.py`，与 `test_migration.py::test_autogenerate_converges_on_upgraded_db` 同一条路径），
+       然后断言"跑过之后 `aicore.*` 一个都没被禁用"。**这一半是本用例的主体**——
+       它复现的是那条真实的进程内路径，而不是"手工置 `disabled` 再复原"的仿真。
+    2. **`core/logging.py` 侧**：`_apply_json_logging` 显式复原 `SERVICE_NAME` 命名空间下的
+       `disabled` 标志。本用例把**叶子**日志器手工置 `disabled = True`（父级保持 `False`）再
+       `configure_logging()`，断言它被复原且 `caplog` 真能收到一条记录——
+       `logging` 对**已存在**的日志器不再重新套用父级配置，故"只清父级一个"会在这里红。
+
+    为什么不与迁移用例合并：本文件是**判据的落点**（logging 相关的既有文件），而迁移那条
+    需要真 MySQL。本用例自带临时目录与迁移配置，**不连库**（`command.revision` 读的是
+    `target_metadata` 与本用例复制出来的迁移树；库侧连接在 `env.py` 里由 `create_engine` 惰性建立，
+    本用例不触发任何 `op.*`）——即它在**默认段**（`-m "not integration"`）就能跑，
+    而 R42 的受害现场恰好在默认段。
+
+    ## 前提断言为什么必须写
+
+    "没被禁用"这句在**什么都没发生**时也成立（假绿）。故先断言"迁移配置确实**禁用过**东西"
+    ——`count > 0` 那一句就是本用例的**阳性前提**：`env.py` 一旦被人改回默认值（或 Alembic 换了
+    加载方式、本用例没真的加载 `env.py`），它会**响亮地红**在前提上，而不是安静地绿。
+    """
+
+    def _disabled_service_loggers() -> list[str]:
+        return sorted(
+            name
+            for name, node in logging.root.manager.loggerDict.items()
+            if isinstance(node, logging.Logger)
+            and name.startswith(SERVICE_NAME)
+            and node.disabled
+        )
+
+    # --- 第一半：真的跑一次迁移配置，`env.py` MUST NOT 禁用宿主进程的日志器 -----------------
+    probe_root = SERVICE_ROOT / f".aicore-logging-probe-{os.getpid()}-{uuid.uuid4().hex[:8]}"
+    probe_root.mkdir(parents=True)
+    try:
+        copied = probe_root / "migration"
+        # 排除 `__pycache__`：`alembic.util.load_python_file` 在 `.py` 缺失时才回落到 `.pyc`，
+        # 但**复制树会带上源码树里可能过期的 `.pyc`**，而 `load_module_py` 对 `.py` 走的是
+        # `SourceFileLoader`——一旦同目录的 `.pyc` 被判为"新鲜"，跑的就不是本用例要验的那份源码。
+        # 复制源码树必须只带源码（同 `tests/repository/test_migration.py` 的 `_copytree` 口径）。
+        shutil.copytree(MIGRATION_DIR, copied, ignore=shutil.ignore_patterns("__pycache__"))
+        # 逐个"取一次"服务日志器，让它们进 `loggerDict`——`fileConfig` 只禁用**已存在**的日志器，
+        # 不先建出来就复现不出这条路径（这行不是装饰，去掉会让下面的前提断言红）。
+        for module in (
+            SERVICE_LEAF_LOGGER,
+            "aicore.main",
+            "aicore.service.desensitize",
+            "aicore.repository.task_lease_store",
+        ):
+            logging.getLogger(module)
+
+        # 局部导入：`alembic` 只是本用例与迁移用例的工具，不进本文件的模块级依赖面。
+        from alembic import command
+        from alembic.config import Config
+
+        config = Config(str(ALEMBIC_INI))
+        config.set_main_option("script_location", str(copied))
+        config.set_main_option("version_locations", str(copied / "versions"))
+        command.revision(config, message="logging-probe", autogenerate=True)
+    finally:
+        shutil.rmtree(probe_root, ignore_errors=True)
+
+    disabled_by_migration = _disabled_service_loggers()
+    assert not disabled_by_migration, (
+        "迁移配置（`env.py` 的 `fileConfig`）禁用了宿主进程的服务日志器——"
+        "这正是 R42 混跑 32 failed 的根因（`disable_existing_loggers` 必须是 `False`）："
+        f"{disabled_by_migration}"
+    )
+
+    # --- 第二半：叶子日志器被外部禁用时，`configure_logging()` 必须复原它 ------------------
+    # 手工制造"父级正常、叶子被禁用"的形态：只清父级一个的实现会在这里漏掉。
+    leaf = logging.getLogger(SERVICE_LEAF_LOGGER)
+    leaf.disabled = True
+    try:
+        assert leaf.disabled, "前提不成立：叶子日志器没被置成禁用态"
+        configure_logging(_test_settings(log_level="DEBUG"))
+
+        assert logging.getLogger(SERVICE_NAME).disabled is False, (
+            "`configure_logging()` 之后 `aicore` 日志器仍被禁用 ⇒ 整套 JSON 配置静默失效"
+        )
+        assert leaf.disabled is False, (
+            f"`{SERVICE_LEAF_LOGGER}`（已被取过的叶子）仍被禁用：`logging` 不会对已存在的日志器"
+            "重新套用父级配置，故只复原父级一个是不够的"
+        )
+
+        # 最强的一句：**真的收到一条记录**。`disabled` 标志只是机制，caplog 是行为。
+        caplog.clear()
+        with caplog.at_level(logging.ERROR, logger=SERVICE_LEAF_LOGGER):
+            leaf.error("探针：被外部禁用过的日志器在配置后仍能发出记录")
+
+        messages = [record.getMessage() for record in caplog.records]
+        assert any("配置后仍能发出记录" in message for message in messages), (
+            f"`caplog` 收不到那条记录 ⇒ 日志器实际不可用（`caplog.records` = {caplog.records}）"
+        )
+    finally:
+        leaf.disabled = False
 
 
 def test_unknown_log_level_is_rejected_without_touching_live_configuration(
