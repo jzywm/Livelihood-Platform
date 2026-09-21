@@ -1013,3 +1013,41 @@ git diff --name-only 3012262 8ae557d                 → 仅 task-2-report.md
   **B（最重要的回归风险）`_payload_is_unreadable` 有没有破坏 Task 3 建立的三分支互斥**（空字段集 / 全缺置信度 `4003` / `fields is None`）；
   **C 独立验证它抓的那个 bug 的前提**（M1 下 `needs_manual_review` 是否恒真）；D 我两条裁定仍可提异议；E 三条陷阱是否属实；
   F `4003`/`5002` 是否**分别**钉住；G 夹具与离线。
+
+### Task 6 独立评审（subagent `4dc1e0b4`）→ `review-task-6.md`（249 行）
+
+**Spec ✅ / 质量 Approved（0 Critical、0 Important、8 Minor）** ⇒ **Task 6 完成**。
+
+- **A 无第五条恒真假绿** ✅：两条自证都打在**真源码**（`inspect.getsource` + 锚点恰好 1 次 + `mutant is not target`），判据是**同一函数对象**，
+  带阳性对照 + "变异生效" + 阴性对照；期望里"要不要追加提示"是**硬编码 `True/True/False`**（**没用被测函数反算**）。
+  评审者还**独立复现**了报告 §4 的"旧形态 ⇒ 2 条判据变红"（旧形态在高置信格多出重传提示 ⇒ `suggestions == match.suggestions` 当场 False），失败消息文本与断言逐字一致。
+- **B（最重要的回归风险）未破坏** ✅：③ `fields is None` 与 ② 有字段全缺置信度**两段未改**；① 空字段集**产出逐字相同**（`fields_json=[]`、提示在末位）；
+  新增的 `if not fields: return True` 对**非空输入零变化**；Task 3 的 `test_ocr_pipeline.py` **17 passed**。
+- **C 前提成立** ✅：`ocr_match.py:207` 写死 `category_match=False` ⇒ M1 下"转人工"**恒真** ⇒ 提示挂在它上面**确实每次正常识别都被要求重拍**；修法正确，**不建议回退**。
+- **D 我两条裁定（R33）不提异议** ✅（`spec.md:54`"在适用时"站得住），只对**措辞**提建议（F3）。
+- **F `4003`/`5002` 分别钉住** ✅（各一条字面量断言 + 一条不相等断言；两条链路都断言**无 `ocr_result` 行**——比"result 为空"更强）。
+- **G 夹具与离线合规** ✅（真 `OcrTaskHandler` + 真 `TaskRunner(max_retries=0)` + `api_client`/`sandbox_engine`；生产类无"只为测试"入口；默认段离线；无 `sleep` 调用）。
+
+**8 条 Minor（缓期 → Task 9 收口清单）**：
+
+- `F1 ocr_service.py:634-636 新判据0（空⇒转人工）无直接判据，M1 被 :637-638 类目短路遮蔽（删掉它 test① 仍绿）`
+- `F2 :550-553 与 :646-653 最弱字段谓词逐字重复（工单本要求"不复制分级规则"）`
+- `F3 低置信档沿用"图像不可辨识，建议重新上传"，与"字段已识别出"不符、两档在 suggestions_json 不可分；:135-136 常量注释未同步`
+- `F4 报告称"_mutant_namespace 不支持跨函数变异"概括过头`
+- `F5 报告称"MANUAL_REVIEW_SUGGESTION 常量未保留"——该常量在 c66dbf3 从不存在（git grep 无输出）`
+- `F6 :547-549 快照缺失支无判据，且报告给的两处理由不成立`
+- `F7 test_ocr_degrade.py:574 docstring 承诺"库里确实多一行 PROCESSING"，用例体未断言 ai_task 行`
+- `F8 FAILED/error_code 落库不在本文件断言（由 `tests/integration/test_failure_codes_mysql.py` 覆盖，报告已登记，**仅登记不算缺陷**）`
+
+### R34 · **实现者的自述（含"如实登记"）也要被独立复核** —— R32 的第二次现形
+
+评审者把实现者三条"陷阱自述"**收窄了三处**：
+
+1. "`_mutant_namespace` **不支持跨函数变异**" ⇒ **概括过头**：**同一次**调用里跨函数变异**是有效的**（探针实测），
+   且 Task 3 的 `test_ocr_pipeline.py:1659-1684` 本来就靠它跑绿；准确说法是"**只变异下游不影响未被重新 `exec` 的上游**"（F4）。
+2. "`MANUAL_REVIEW_SUGGESTION` 常量未保留" ⇒ **该常量从未存在**（`git grep c66dbf3` 无输出）（F5）。
+3. "快照缺失支由**WARNING 兜底**" ⇒ **只是名义上的**：该路径在 M1 被**类目短路先返回、不打 WARNING**（与 R28 同源）（F6）。
+
+⇒ 与 **R32** 合并成一条固定口径：**本组奖励"把自我更正/如实登记写进报告"，但那些自述与任何主张一样是判据**——
+**MUST NOT 因为"它主动承认了"就默认它对**；R32 拦下了一个**被改错的正确结论**，R34 拦下了**三处被夸大的自述**。
+两轮都由**独立复审/评审的探针**挡下，这正是"接受标准 = 一条能判红的用例"在**评审方法论**上的推广。
