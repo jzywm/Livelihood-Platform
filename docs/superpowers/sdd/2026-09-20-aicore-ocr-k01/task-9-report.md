@@ -3,6 +3,8 @@
 > 分支 `feature/aicore-ocr-k01` · 起点 `a16b0ab` · 解释器一律 `services/aicore/.venv/Scripts/python.exe`
 > （`lint-imports` 用同目录的 `.exe`；`PYTHONUTF8=1`；门禁**逐条单跑、无并发**）。
 > 本报告里所有"原始输出"都逐字来自 `evidence/task9-*.txt`（命令与工作目录见各节），**不是复述结论**。
+> **【2026-09-21 依复审 I-1/M-1 更正】** 例外一处：§2.2 的那个输出块**不在任何证据文件里**（已就地撤回"逐字"措辞）；
+> 证据文件**全部为 UTF-8 无 BOM**（2026-09-21 重写，原 11 份是 UTF-16LE、git 视为 `Bin` 不可 diff）。
 
 ---
 
@@ -70,7 +72,26 @@
 （真 `SqlTaskLeaseStore` 领取那一行）→ 真 `OcrTaskHandler.handle`（读载荷 + 阈值快照 → 脱敏 →
 Mock 通道 → 写 `ocr_result_YYYYMM` + 血缘合并写回）→ 四段逐段从库里读回。
 
-### 2.2 原始输出（`evidence/task9-four-segment-ac-m1-11.txt`，逐字）
+### 2.2 一次代表性运行的**形状**（`pytest -s` 现场输出；**判据不依赖这些字面值**）
+
+> **【2026-09-21 依复审 I-1 更正】** 原标题写的是「原始输出（`evidence/task9-four-segment-ac-m1-11.txt`，逐字）」，
+> 并在此块下写「输出内容逐字相同」——**这两句都不成立**，现撤回：
+>
+> - **① 它不在任何证据文件里**：块内的特征串（`task_202609701d2f6620db4ca687d0d`、`44030592******9983`、
+>   `cor_3ce0ced4d3064805b29d71ec4313`）在 `evidence/` 的 12 份 `task9-*.txt` 里**一次都不出现**
+>   （复审逐份搜过；`evidence/task9-four-segment-ac-m1-11.txt` 里那一次的 `task_id` 是
+>   `task_2026091b3ad87cd99b46efac9f7`）。这段块来自**更早的一次运行**，被错贴成了"该文件的逐字内容"。
+> - **② "逐字相同"为假**：段②/段④ 的字面值来自 Mock 通道，而 Mock 的产出由
+>   `sha256(规范化入参)` 派生（`provider/mock.py:95-108`），入参里的 `image_key` 是脱敏键
+>   `desensitized/<task_id>`（`service/desensitize.py:79-80, 261-262`），`task_id` **每次随机**
+>   ⇒ **每次运行打印的值都不同**。复审在 HEAD 上重跑同一条用例，拿到的是**第三套**值
+>   （`task_20260968fcb80b1b0a49b3be477` / `31011560******2684` / `cor_2bad1d85676246f19c6d91ab8b4b`）。
+> - **③ 为什么这是报告缺陷而不是判据缺陷**：判据比的**不是**这些字面值 —— 段③ 比"键集合**恰好**等于现读
+>   `er.md` §6.1 的五键 + 值等于**这次调用**的通道身份/受理期冻的阈值"，段④ 比 `task_id` 串联（由同月物理外键强制）。
+>   故本块**只保证形状**（段的划分、键集合、表名同月分片、`validity` 落在四值枚举、`category_match=False`、
+>   `needs_manual_review=True`）；**字面值以现场输出为准**，`evidence/task9-four-segment-ac-m1-11.txt` 是
+>   与它同形的一份真产物（同一命令、同一条用例，只是另一次运行的随机值）。
+> - **原块保留不删**（下面逐字保留当时的文字），仅改标题与括注。
 
 ```
 === AC-M1.11 四段取证（真 MySQL）===
@@ -82,7 +103,12 @@ Mock 通道 → 写 `ocr_result_YYYYMM` + 血缘合并写回）→ 四段逐段�
 1 passed in 0.36s
 ```
 
-（同日最终修订上重跑：`1 passed`，输出内容逐字相同；文件是重跑后的那一份。）
+（**【2026-09-21 依复审 I-1 更正】** 原括注逐字是「同日最终修订上重跑：`1 passed`，输出内容逐字相同；文件是重跑后的那一份。」
+—— 「逐字相同」**为假**（理由见上）；且本块**不是** `evidence/task9-four-segment-ac-m1-11.txt` 的内容。
+**可复现的只有形状与退出码 `1 passed`**；本块没有对应的证据文件，本报告不为它补造一份——
+按裁定 R43 与"证据 MUST 可复现"的口径，**撤回比补造诚实**（补一份只记录"形状"的文件也无法证明任何字面值可复现）。
+真证据：`evidence/task9-four-segment-ac-m1-11.txt`（另一次运行的同形输出，含真随机值），
+以及**常驻**自证用例 `test_the_four_segment_criterion_discriminates`（判据本身会红，见 §3.3 与 §6）。）
 
 ### 2.3 四段各自的**判据**（不是"打印出来就算数"）
 
@@ -93,6 +119,16 @@ Mock 通道 → 写 `ocr_result_YYYYMM` + 血缘合并写回）→ 四段逐段�
 | ③ 血缘 | 库行的键集合**恰好**等于**现读** `er.md` §6.1 的五个 camelCase 键；执行期四键等于**这次调用的通道身份**；`thresholds` 仍是受理期冻的那一份 |
 | ④ 纠错记录 | `CorrectionRepo.insert` 构造一行（**同月物理外键** ⇒ 插得进就证明同分片）+ `list_by_task` 读回；**四段的 `task_id` 全等** ⇒ 串联成立 |
 
+> **【2026-09-21 依复审 M-6 更正】** 段④ 那一行原来只把"串联"记在**断言**头上（`:489` 的
+> `{corrections[0].task_id, result.task_id, task_row["task_id"], task_id} == {task_id}`）。
+> 真正把"同分片"钉死的是**数据库的物理外键** `fk_ocr_correction_task_<YYYYMM>`
+> （`FOREIGN KEY (task_id) REFERENCES ocr_result_YYYYMM(task_id) ON DELETE RESTRICT`）：
+> 复审把段④的 `task_id` 换成**另一枚合法 id**，实测直接
+> `pymysql.err.IntegrityError: (1452, 'Cannot add or update a child row: a foreign key constraint fails …')`
+> ⇒ 不一致**根本插不进去**。故那条断言在"id 不存在"方向上**是多余的**，它只在"另一枚**已存在**的同月任务 id"方向上
+> 才有独立价值。结论（串联成立）**比原稿的说法更强**，不是更弱；这一条同时加固了 §2.4 的诚实登记
+> （"插得进就证明同分片"是真的）。原句保留不删。
+
 期望值来源（MUST NOT 从被测实现反推）：阈值快照 = `Settings` 经 `confidence_thresholds` 现算；
 通道身份 = `spy_provider.model_meta()`（真 Mock 通道）；键集合 = **现读 `er.md` §6.1**。
 
@@ -102,7 +138,11 @@ Mock 通道 → 写 `ocr_result_YYYYMM` + 血缘合并写回）→ 四段逐段�
 
 - `ocr_correction` 在 `services/aicore/docs/openapi.yaml` 里**没有任何接口**；
 - 契约里唯一写"人工复核结论"的是 **M2 的** `POST /aicore/vision/reviews/{reviewId}/verdict`
-  （`openapi.yaml:353-356`，标注 `【M2 · K-03】`）⇒ **M1 的接口清单里没有人工核验结果的写入口**。
+  （`openapi.yaml:363-366`，标注 `【M2 · K-03】`）⇒ **M1 的接口清单里没有人工核验结果的写入口**。
+  > **【2026-09-21 依复审 N-1 更正】** 原稿此处写 `openapi.yaml:353-356`，**不是**那个接口的位置：
+  > `:363-366` 才是该接口的 `路径声明 / post / tags / summary: 提交人工复核结论【M2 · K-03】`；
+  > `:353-356` 是上一个响应（`:349-358` 的 `500` 响应）的 `schema/example`。本次已回读 `openapi.yaml` 核实。
+  > **结论不受影响**（`ocr_correction` 在 `openapi.yaml` 里命中 **0** 次）。原行号保留在本次更正文字里。
 
 故第四段在本任务里是**测试数据驱动**的（与第 4 组 `handlers={}` 同形）：
 它证明「**四段可串联**（数据模型 / 外键 / 查询能力就位）」，
@@ -167,6 +207,21 @@ Mock 通道 → 写 `ocr_result_YYYYMM` + 血缘合并写回）→ 四段逐段�
 
 - **核实结果**：该判据**已在 Task 3 按设计删除**（全仓 `def` 命中 0；`test_confidence_grading.py` 今天的用例集合里没有它）；
   它缓期的"分级端到端"**已由 Task 7 交付**。
+  > **【2026-09-21 依复审 I-2 更正 —— 这一句是过度声称，现撤回】** 逐字更正为：
+  >
+  > - **① 已交付那一半**：`ocr_result.needs_manual_review` 与**逐字段 `confidence`** 随输出返回，**已交付**，
+  >   并经 `tests/api/test_ocr_pipeline.py` 的两条端到端判据守住（`…_manual_review_is_always_set`；
+  >   该用例 docstring 逐字写着"M1 不为它加列"）。
+  > - **② 未交付那一半**：**分级档位本身**在 M1 契约里**没有任何字段** ——
+  >   `services/aicore/docs/openapi.yaml` 的 `OcrResult`（`:765-779`：`fields` / `matchResult` / `needsManualReview`）
+  >   与 `MatchResult`（`:743-764`：`validity` / `categoryMatch` / `summary` / `suggestions`）**都没有**
+  >   `confidenceLevel` 一类的档位字段；`confidenceLevel` 只出现在 **M2 的** `vision_review` 侧
+  >   （`openapi.yaml:251` 的查询参数与 `:889/941/979/1149/1190` 的 M2/M3 schema；
+  >   `docs/er.md:63` 的 `enum confidence_level` 建在 **`vision_review`** 表上）。
+  > - ⇒ **正确结论**：`tasks.md:53` 的缓期项在 M1 契约下**只是部分交付**，**MUST NOT 读成已闭**；
+  >   落点 = `14.4` 文档口径同步 / M2 契约演进（**先改契约再改代码**）。
+  >   控制者已按此口径收口 `tasks.md:51/53`；本报告措辞与之保持一致。
+  >   原句保留在上一行（未删）。
 - **替代判据的落点**（`tasks.md:53` 应指向这三处，登记文字由控制者改）：
   1. `tests/api/test_ocr_pipeline.py::test_pipeline_writes_one_ocr_result_row_with_desensitized_values`
      —— 真通道 → 真落库的端到端（Task 3 交付）；
@@ -175,7 +230,11 @@ Mock 通道 → 写 `ocr_result_YYYYMM` + 血缘合并写回）→ 四段逐段�
      （该用例 docstring 逐字写着"那条登记已删"）；
   3. Task 7 的轮询判据 `tests/api/test_task_poll.py::test_succeeded_ocr_task_returns_the_full_ocr_result_shape`
      —— `GET /aicore/tasks/{taskId}` 上 `result` 与库里那一行 + 契约形状逐字相符。
-- ⇒ **结论：登记过期**（判据已删、缓期项已交付），替代落点如上。`tasks.md` 文字由控制者统一改（我按指令未动它）。
+- ⇒ **【2026-09-21 依复审 I-2 更正】结论**：**"登记过期"这一半成立**（那条 in-repo 判据确实已删、替代落点如上），
+  但**缓期项不是"已交付"而是"部分交付"**：①`needs_manual_review` 与逐字段 `confidence` 已交付；
+  ②**分级档位本身在 M1 契约里没有落点**（`OcrResult`/`MatchResult` 均无该字段）⇒ **MUST NOT 读成已闭**，
+  它的落点是 `14.4` 文档口径同步或 M2 契约演进。原句「登记过期（判据已删、缓期项已交付）」保留不删。
+  `tasks.md` 文字由控制者统一改（我按指令未动它；控制者已按 ①/② 口径收口）。
 
 **② `tasks.md:51`（4.9 缓期登记）**：登记称"第 5 组处理器落地后 MUST 补「真 Provider 调用计数不增加」的断言"。
 
@@ -212,9 +271,9 @@ Mock 通道 → 写 `ocr_result_YYYYMM` + 血缘合并写回）→ 四段逐段�
 | 12 | T3 M-2 | `ocr_service.py` 把 `task_runner` 的**模块** docstring §二之二 说成"类 docstring" | Minor | **已修**：`ocr_service.py` 两处 + `task_runner.py:1308` 一处，改成"模块 docstring" |
 | 13 | T3 M-3 | `test_ocr_pipeline.py` 失败消息把 0.4/0.3 标成"高阈值快照" | Minor | **已修**：改"**低**阈值快照（0.4/0.3）"（断言本身未动） |
 | 14 | T3 F7 | `RunnerHarness.last_error_code` + `_CodeRecordingRunner` 是死代码 | Minor | **明确不改**：删它会移除"记录处理器抛出的业务码"这条夹具能力（第 6/11 组补判据时要用）；Task 3 已交付并经复审 |
-| 15 | T3 F8 | 悬空池调用点计数 6→8（报告登记未修） | Minor | **归后续组**：属报告/结构统计口径，不是判据缺口 |
+| 15 | T3 F8 | 悬空池调用点计数 6→8（报告登记未修） | Minor | **归后续组**（落点：`task-3-report.md` §5 的"悬空池调用点计数"处加更正块，**实测为 8**，与 #17 同一份报告、同一次修订就地改；属**报告准确性**，不是判据缺口） |
 | 16 | T3 F9 | `_SandboxSessionFactory.dispose()` 不可达 | Minor | **明确不改**：它是"组合根关停只释放自己创建的那个对象"的形状证明，注释已写明 |
-| 17 | T3 F10 | 报告 §5 变异计数 7 处实为 6 处不同变异 | Minor | **归后续组**（报告侧；`task-3-report.md` 不在本工单 Files 内） |
+| 17 | T3 F10 | 报告 §5 变异计数 7 处实为 6 处不同变异 | Minor | **归后续组**（落点：`task-3-report.md` §5 变异计数处加更正块，改为 **6 处不同变异**；`task-3-report.md` 不在本工单 Files 内） |
 | 18 | T3 F11 | R22 的"落 `SUCCEEDED`"只被间接断言 | Minor | **明确不改**：既有 `test_empty_fields_are_success_with_manual_review_not_channel_failure` 已断言"有结果行 + 转人工"；本轮另补了 `_needs_manual_review` 判据 0 的**直接**判据（见 #31） |
 | 19 | T3 F12 | `test_main_assembly.py` 的池判据只断言两处关键字名存在 | Minor | **明确不改**：同文件 `test_cpu_pool_is_built_once_and_shared_with_both_sides` 已有更严的源码级判据 + 裸构造器变异 |
 | 20 | T3 F13 | **取图失败**时"不得调 provider"无用例（M1 真实部署唯一路径） | Minor（红线覆盖） | **已修**：新增 `test_provider_is_never_called_when_the_image_cannot_be_fetched`（真 `InMemoryImageSource` + 未登记键 ⇒ 生产 fail-closed 分支：`4003` + `reason=image-source-missing` + **零外发**）+ `test_fetch_failure_criterion_discriminates`（真源码变异：把"先取图后外发"反转成"先外发**原图键**" ⇒ 判据必红） |
@@ -226,17 +285,17 @@ Mock 通道 → 写 `ocr_result_YYYYMM` + 血缘合并写回）→ 四段逐段�
 | 26 | T5 F1 | `test_ocr_contract.py:6` 写"契约四条"而列了 5 条 | Minor | **归后续组**：`test_ocr_contract.py` 不在本工单 Files 内；纯文案 |
 | 27 | T5 F2 | `api/ocr.py` 仍逐字引用已过时的 `openapi.yaml` 行号 | Minor | **归后续组**：行号引用会持续漂移（R31 已修过一次）；正确修法是改成按键名定位，属第 14 组文档同步 |
 | 28 | T5 F3 | `test_ocr_contract.py:542-544` 的"两次挂载 endpoint 非同一对象"与实测相反 | Minor | **归后续组**（同 #26 文件；改断言口径需重跑其自证） |
-| 29 | T5 F4 | 报告 §7.2 的"自我更正 1"成因说（见 R32） | Minor | **归后续组**（报告侧；R32 已定"自我更正也是判据"，由控制者决定是否再更正） |
+| 29 | T5 F4 | 报告 §7.2 的"自我更正 1"成因说（见 R32） | Minor | **归后续组**（落点：`task-5-report.md` §7.2 的"自我更正 1"处加更正块，把成因写实；R32 已定"自我更正也是判据"，是否再更正由控制者一并决定） |
 | 30 | T5 F5 | `:824` 的 monkeypatch 对被断言对象无效 + 夹具未用 | Minor | **归后续组**（同 #26 文件；属"判据钉不住"类，需连同 F3 一起修） |
-| 31 | T5 F6 | §7.3 两处表述不实 | Minor | **归后续组**（报告侧） |
+| 31 | T5 F6 | §7.3 两处表述不实 | Minor | **归后续组**（落点：`task-5-report.md` **§7.3** 逐句更正那两处表述，加更正块；与 #29 同一份报告、同一次修订） |
 | 32 | T5 F7 | R31 判据的两条下游红分支无常驻证据 | Minor | **归后续组**（补常驻变异会动 `test_ocr_contract.py`，超出本工单 Files） |
 | 33 | T6 F1 | 判据 0（空字段集 ⇒ 转人工）无直接判据，M1 被类目短路遮蔽 | Minor | **已修**：`test_needs_manual_review_judgment_has_discriminating_power` 加第 1 格（`category_match=True` + 空字段集）+ 第 3 个变异体"去掉空字段集判据"（四格期望值随之更新） |
 | 34 | T6 F2 | "最弱字段够不够可信"的谓词写了两遍 | Minor | **明确不改**：`_payload_is_unreadable` 与 `_needs_manual_review` 的**语义不同**（前者答"图可不可读"、后者答"要不要转人工"），共享 `_snapshot_thresholds` 与 `classify_confidence`；合并会造出第二个含义模糊的谓词 |
 | 35 | T6 F3 | 低置信档沿用"图像不可辨识，建议重新上传"，与"字段已识别出"不符、两档在 `suggestions_json` 不可分 | Minor（用户可见文案） | **归后续组**：改文案属**产品可见行为**（`spec.md:54` 的"在适用时"），须先定档文案与是否新增区分标记；不在收口任务里擅自改 |
-| 36 | T6 F4 | 报告称"`_mutant_namespace` 不支持跨函数变异"概括过头 | Minor | **归后续组**（报告侧） |
-| 37 | T6 F5 | 报告称"`MANUAL_REVIEW_SUGGESTION` 常量未保留"——该常量从未存在 | Minor | **归后续组**（报告侧；已在 Task 6 交回时如实收口） |
+| 36 | T6 F4 | 报告称"`_mutant_namespace` 不支持跨函数变异"概括过头 | Minor | **归后续组**（落点：`task-6-report.md` 该句处加更正块，改为"本文件只覆盖**单函数**替换"这类实测口径；`task-6-report.md` 不在本工单 Files 内） |
+| 37 | T6 F5 | 报告称"`MANUAL_REVIEW_SUGGESTION` 常量未保留"——该常量从未存在 | Minor | **归后续组**（落点：`task-6-report.md` 该句处加更正块，改为"该常量从未存在"；Task 6 交回时的口头收口要落到文件里，否则台账上仍读得到） |
 | 38 | T6 F6 | `_payload_is_unreadable` 的快照缺失支无判据 | Minor | **已修**：新增 `test_payload_unreadable_covers_the_missing_snapshot_branch`（判据本体 `_assert_no_retry_advice_without_a_snapshot` + 真源码变异"缺失支改成 True"⇒ 判据必红） |
-| 39 | T6 F7 | `test_ocr_degrade.py:574` docstring 承诺"库里确实多一行 PROCESSING"，用例体未断言 `ai_task` 行 | Minor | **明确不改**（本轮来不及做，如实登记）：补它要给该文件加一个裸 SQL 读行助手；已登记为缺口，MUST NOT 读成已验 |
+| 39 | T6 F7 | `test_ocr_degrade.py:574` docstring 承诺"库里确实多一行 PROCESSING"，用例体未断言 `ai_task` 行 | Minor | **归后续组**（**【2026-09-21 依复审 M-4 更正：原归"明确不改"、理由是"本轮来不及做"——那是排期不是决策，不能据此结案】**落点：给 `tests/api/test_ocr_degrade.py` 加一个**裸 SQL 读行助手**，用例体直接断言 `ai_task` 多了一行 `PROCESSING`；与 #40（同文件 F8 的 FAILED/`error_code` 落库）**并成一件事**做。本轮未做、**MUST NOT 读成已验**） |
 | 40 | T6 F8 | FAILED/`error_code` 落库不在该文件断言（由集成用例覆盖，仅登记不算缺陷） | Minor | **明确不改**：评审自己写明"仅登记不算缺陷" |
 | 41 | T7（4 Minor + 3 Nit） | R39 折进 Task 8 的那些（含"FAILED 分支恒真"必须真修的一条） | Minor×4 / Nit×3 | **已闭**：Task 8 已逐条处置（`task-8-report.md` §4.5 逐行列出落点与证据），`review-task-8.md` Q6 复核 `ADDRESSED`；其中 N-1 类（恒真）由 #47 承接 |
 | 42 | T8 M-1 | `_docstring_nodes` 的排除恒不生效（假红隐患） | Minor | **已修**（= §3.1 / R40-1） |
@@ -250,10 +309,13 @@ Mock 通道 → 写 `ocr_result_YYYYMM` + 血缘合并写回）→ 四段逐段�
 | 50 | T8 N-3 | merge 用例名过宽 | Nit | **明确不改**：改名会牵动台账/评审引用；已在报告中如实登记它到底测什么 |
 | 51 | T8 N-4 | `count("task_id") >= 2` 太弱 | Nit | **已修**：`WHERE` 子句只允许一个等值条件且不含 `status`/`account_id` |
 
-**分布**：已修 **14** 条（#12/13/20/22/33/38/42/43/44/45/46/47/49/51）、
-明确不改 **16** 条（#1/8/9/10/11/14/16/18/19/21/24/34/39/40/48/50）、
-归后续组 **17** 条（#2/4/5/7/15/17/23/26/27/28/29/30/31/32/35/36/37）、
+**分布（【2026-09-21 依复审 M-3/M-4 更正】#39 由"明确不改"改归"后续组"，并给 #15/#29/#31/#36/#37 逐条补落点）**：
+已修 **14** 条（#12/13/20/22/33/38/42/43/44/45/46/47/49/51）、
+明确不改 **15** 条（#1/8/9/10/11/14/16/18/19/21/24/34/40/48/50）、
+归后续组 **18** 条（#2/4/5/7/15/17/23/26/27/28/29/30/31/32/35/36/37/39）、
 已闭 **4** 条（#3/6/25/41）。合计 **51** 行（T3 的 F7~F14 逐条入表）。
+> 原分布逐字为「明确不改 **16** 条（…/34/**39**/40/48/50）、归后续组 **17** 条（…/35/36/37）」；
+> 两条口径的唯一差别就是 #39 的归属，**总数 51 不变**。
 
 ---
 
@@ -306,8 +368,11 @@ after setLevel: True isEnabledFor(WARNING)= False
 ⇒ 同一进程内此后 `aicore.*` 的记录一条都到不了 `caplog`/`capsys`。
 
 **一行修法（本轮未修，理由见 §8）**：`fileConfig(config.config_file_name, disable_existing_loggers=False)`；
-验证配方：改后重跑混跑应 **1583 passed / 0 failed**（默认段 1515 + 集成段 68 = 1583，
-与本次混跑的 `32 failed + 1551 passed = 1583` 同口径）。
+验证配方：改后重跑混跑应 **1583 passed, 13 skipped, 0 failed**（默认段 1515 + 集成段 68 = 1583，
+与本次混跑的 `32 failed + 1551 passed = 1583` 同口径；收集总数 `1583 + 13 = 1596`）。
+> **【2026-09-21 依复审 N-2 更正】** 原句写的是「**1583 passed / 0 failed**」——**漏了 `skipped`**，
+> 照原话去对会看到"对不上"（实际会打出 `13 skipped`）。原句保留在 `task9-mixed-run-diagnosis.txt` 的同一处
+> （该证据文件里也已就地更正）。
 
 ---
 
@@ -400,5 +465,238 @@ after setLevel: True isEnabledFor(WARNING)= False
 | 提交 3（本报告 + 证据 + Task 8 更正） | `git log -1`（`docs(aicore): …`） |
 | 交付级数字 | `git diff --shortstat a16b0ab 89ad47d` = `9 files changed, 1602 insertions(+), 29 deletions(-)` |
 | 证据目录 | `docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-*.txt`（**12** 份，原始文本） |
+| 证据编码 | **【2026-09-21 依复审 M-1 更正】全部 12 份已重写为 UTF-8 无 BOM**（原 11 份是 UTF-16LE、进 git 后是 `Bin`，不可 diff；`task9-mixed-run-diagnosis.txt` 原为 UTF-8 **带 BOM**）——改写前后的逐份对照见文末「修复轮」节 |
 | 提交卫生 | 每个提交都走 `git diff --cached --check`（末次 exit 0）+ `git diff --cached --name-only` 核对；`--no-verify`（沙箱内 `.githooks/*` 不可运行）；**未** `--amend` / push / 切分支 / `git add -A` |
 | 工作树终态 | `git status --porcelain` 只剩本报告与证据（提交 3 之后为空） |
+
+---
+
+# 修复轮（复审 `Approved with Minor` 的处置）· 2026-09-21
+
+> 复审件：`review-task-9.md`（结论 **`Approved with Minor`**：0 Critical / **2 Important** / 6 Minor / 4 Nit）。
+> 本轮的**范围**按工单限定为**报告与证据质量**：两条 Important **只在报告文字**、**不触及功能代码**
+> （`services/aicore/src/**` 本轮**零改动**）；`tasks.md` 与 `progress.md` **一行未动**（台账归控制者）。
+> 提交卫生照旧：显式路径 + `--no-verify` + `git diff --cached --check` + `git diff --cached --name-only` 核对，
+> **未** `--amend` / push / 切分支 / `git add -A`。
+
+## F-1 逐条处置总表
+
+| 编号 | 复审发现（一句话） | 本轮处置 | 落点 |
+|---|---|---|---|
+| **I-1** | §2.2 标"逐字来自 `evidence/task9-four-segment-ac-m1-11.txt`"，但该块不在任何证据文件里；:85"输出内容逐字相同"为假 | **撤回措辞**（选择修法 ②，见 F-2） | 本报告 §2.2 标题 + 括注（**原块与原句保留不删**） |
+| **I-2** | :178"分级端到端**已由 Task 7 交付**"是过度声称 | **就地更正为"部分交付 ①/②"**（见 F-3） | 本报告 §3.5① 的结论与摘要句 |
+| M-1 | 12 份证据里 11 份是 UTF-16LE（git 视 `Bin`） | **全部重写为 UTF-8 无 BOM**（裁定 R43，见 F-4） | `evidence/task9-*.txt` 12 份 |
+| M-2 | `task9-mixed-run-diagnosis.txt` 两个数陈旧（1549→**1551**、1545→**1547**） | **就地更正 + 注明**（原数字保留在更正文字里） | 该证据文件的「定位过程」与文首更正块 |
+| M-3 | #15/#29/#31/#36/#37 五条"归后续组"没有落点 | **逐条补**"哪个文件 / 哪个动作" | 本报告 §4 分诊表这 5 行 |
+| M-4 | #39 用"排期"理由归"明确不改" | **改归"归后续组"+ 给落点**（排期不是"不改"） | 本报告 §4 #39 + 分布行 |
+| M-5 | 同一文件里血缘键**现读**、字段键/`validity` 却**抄常量** | **两处也改成现读权威源**（见 F-5） | `tests/integration/test_ocr_pipeline_mysql.py` |
+| M-6 | §2.3 把"段④串联"之功记在断言上（实为**同分片物理外键**强制） | **加更正块**：外键 `fk_ocr_correction_task_<YYYYMM>` + `IntegrityError 1452` | 本报告 §2.3 + 测试文件 docstring/注释 |
+| N-1 | `openapi.yaml:353-356` 应为 **`:363-366`** | **回读确认后更正**（两处：报告 §2.4 + 测试文件 docstring） | 报告 §2.4、测试文件 |
+| N-2 | "1583 passed / 0 failed"漏了 `skipped` | **补全为 `1583 passed, 13 skipped`** | 本报告 §5.1 与诊断证据文件 |
+| N-3 | 段① docstring 写"`TaskRepo`/真路由…读回"，实际读法是**裸表** | **更正措辞**：真路由**写入** + 裸表读回（`TaskRepo` 不参与） | 测试文件模块 docstring |
+| N-4 | 夹具 `DRILL_MONTH` 与任务月有两个来源（跨月零点窗口） | **加固 + 如实登记**（见 F-6） | 测试文件 |
+
+**未做（如实登记）**：工单明确"**未过滤混跑 32 failed 不要动**"（`env.py` 不在本任务范围、已判**预先存在**、待用户裁定）——
+本轮**未动** `deploy/sql/migration/env.py`，§5.1 与 §9 R1 的红灯登记原样保留。
+**唯一触及 `tests/` 的改动是 M-5 + N-3/N-4**（同一份文件的契约现读与边界登记），**未削弱任何判据**（判据逐条对照见 F-5/F-6）。
+
+## F-2 I-1 · 选**修法 ②（撤回措辞）**，并说明为什么不是修法 ①
+
+工单给了两条路。**选 ②**，理由不是省事，而是**① 在这条事实上不诚实**：
+
+- 那块输出里的**字面值**由 Mock 依 `sha256(规范入参)` 派生，入参含随机 `task_id`（每个任务号由 `new_id()` 现发）
+  ⇒ **任何一次运行的值都不可能被"补一份证据"变成可复现**。补进去的文件只能证明"曾经有过一次这样的输出"，
+  永远证明不了报告想说的"逐字相同"——那正是复审判为**为假**的那句话。
+- 而**判据本身不依赖这些字面值**：段③ 比"键集合恰好等于现读 `er.md` §6.1 的五键 + 值等于**这次调用**的通道身份与受理期冻结的阈值"，
+  段④ 的串联由**同分片物理外键**强制（M-6）。⇒ 报告只需要给**形状与键集合**，字面值以现场输出为准。
+
+**改了什么（逐处）**：
+
+1. §2.2 标题：`原始输出（evidence/…，逐字）` → **`一次代表性运行的形状（pytest -s 现场输出；判据不依赖这些字面值）`**；
+2. 标题下加**撤回块**：① 该块的特征串在 12 份证据里**一次都不出现**（并给出证据文件里真正那一次的 `task_id`：
+   `task_2026091b3ad87cd99b46efac9f7`）；② "逐字相同"为假的**原理**（`provider/mock.py:95-108` + `service/desensitize.py:79-80,261-262`）
+   与复审拿到的**第三套值**；③ **为什么这是报告缺陷不是判据缺陷**；④ 真证据与**常驻自证**的指路。
+3. :85 括注：把"输出内容逐字相同"改成「**可复现的只有形状与退出码 `1 passed`**」，并写明
+   **本块没有对应的证据文件、本报告不为它补造一份**（撤回比补造诚实）。
+4. **原块与原括注一句未删**（保留在更正文字之间）。
+
+## F-3 I-2 · "已交付"改为**部分交付 ①/②**（与 `tasks.md:51/53` 的收口口径一致）
+
+原句（保留不删）：「登记过期（判据已删、缓期项已交付）」。更正后的**结论**分两半写：
+
+- **① 已交付**：`ocr_result.needs_manual_review` 与**逐字段 `confidence`** 随输出返回，由
+  `tests/api/test_ocr_pipeline.py` 的两条端到端判据守住；
+- **② 未交付**：**分级档位本身在 M1 契约里没有字段** —— `openapi.yaml` 的 `OcrResult`（`:765-779`）
+  与 `MatchResult`（`:743-764`）均无 `confidenceLevel`；`confidenceLevel` 只在 **M2 的** `vision_review` 侧
+  （`openapi.yaml:251`、`:889/941/979/1149/1190`；`docs/er.md:63` 把 `enum confidence_level` 建在 `vision_review` 表上）。
+- ⇒ **MUST NOT 读成已闭**；落点 = **`14.4` 文档口径同步 / M2 契约演进（先改契约再改代码）**。
+  控制者已按此口径收口 `tasks.md:51/53`（本轮**未动** `tasks.md`）。
+
+## F-4 M-1（裁定 R43）· 12 份证据全部重写为 **UTF-8 无 BOM**（逐份核实）
+
+**改写方式**：`[System.IO.File]::ReadAllBytes` 按源编码解码（UTF-16LE+BOM / UTF-8+BOM）→
+`[System.IO.File]::WriteAllText($p, $text, (New-Object System.Text.UTF8Encoding($false)))`
+（**不经过** `Set-Content -Encoding utf8`——PS 5.1 那个会**加 BOM**）。逐份**回读校验**：
+`UTF8Encoding(false).GetString(ReadAllBytes(p)) -ceq $text` ⇒ **12/12 `identical=True`**。
+
+**改写前后对照（逐份；`NUL` = 文件里的 `0x00` 字节数，`Bin` 的成因就是它）**：
+
+```text
+file                                    OLD(46d36df)                          NEW(worktree)
+task9-coverage.txt                      15398B NUL=7698   UTF-16LE+BOM        7698B NUL=0   UTF-8 no BOM
+task9-default.txt                        6052B NUL=3025   UTF-16LE+BOM        3025B NUL=0   UTF-8 no BOM
+task9-four-segment-ac-m1-11.txt          5668B NUL=2733   UTF-16LE+BOM        3037B NUL=0   UTF-8 no BOM
+task9-integration.txt                     240B NUL=119    UTF-16LE+BOM         119B NUL=0   UTF-8 no BOM
+task9-lintimports.txt                    1200B NUL=399    UTF-16LE+BOM        1085B NUL=0   UTF-8 no BOM
+task9-mixed-run-diagnosis.txt            2259B NUL=0      UTF-8+BOM           2295B NUL=0   UTF-8 no BOM   ← 另含 M-2/N-2 更正
+task9-mixed.txt                        149006B NUL=66927  UTF-16LE+BOM       90110B NUL=0   UTF-8 no BOM
+task9-mypy.txt                             92B NUL=45     UTF-16LE+BOM          45B NUL=0   UTF-8 no BOM
+task9-new-integration-file.txt            202B NUL=100    UTF-16LE+BOM         100B NUL=0   UTF-8 no BOM
+task9-red-A-sandbox-lineage-keyset.txt  15036B NUL=6554   UTF-16LE+BOM        9497B NUL=0   UTF-8 no BOM
+task9-red-B-integration-four-segment.txt 17176B NUL=7821  UTF-16LE+BOM       10153B NUL=0   UTF-8 no BOM
+task9-ruff.txt                             42B NUL=20     UTF-16LE+BOM          20B NUL=0   UTF-8 no BOM
+```
+
+**`git diff --stat` 对照（判据要求）**：
+
+```text
+$ git diff --stat 46d36df -- docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence
+ .../evidence/task9-coverage.txt                    | Bin 15398 -> 7596 bytes
+ .../evidence/task9-default.txt                     | Bin 6052 -> 2989 bytes
+ .../evidence/task9-four-segment-ac-m1-11.txt       | Bin 5668 -> 3013 bytes
+ .../evidence/task9-integration.txt                 | Bin 240 -> 117 bytes
+ .../evidence/task9-lintimports.txt                 | Bin 1200 -> 1061 bytes
+ .../evidence/task9-mixed-run-diagnosis.txt         |  20 +++++++++++++++-----
+ .../evidence/task9-mixed.txt                       | Bin 149006 -> 88527 bytes
+ .../evidence/task9-mypy.txt                        | Bin 92 -> 44 bytes
+ .../evidence/task9-new-integration-file.txt        | Bin 202 -> 98 bytes
+ .../task9-red-A-sandbox-lineage-keyset.txt         | Bin 15036 -> 9368 bytes
+ .../task9-red-B-integration-four-segment.txt       | Bin 17176 -> 9996 bytes
+ 11 files changed, 15 insertions(+), 5 deletions(-)
+（task9-ruff.txt 因 stat 的路径列宽被省略号截断，行本身在 12 份之内：`Bin 42 -> 19 bytes`）
+```
+
+**⚠️ 上表 11 行仍显示 `Bin` —— 这不是"没修好"，而是 `git diff` 的固有行为，必须读清楚**：
+
+- `git diff` 把**改动对**判成二进制，**只要任意一侧**是二进制即可 —— **旧侧**（`46d36df` 的 blob）
+  就是 UTF-16LE/NUL，所以**这一次转换的 diff 必然显示 `Bin`，无法避免**（`--text` 也一样：
+  实测 `git diff --text --stat` 仍打 `Bin`）。R43 要的是**证据本身今后可 diff**，不是"转换那一次的 diff 好看"。
+- **新侧已是可读文本的证据（两条，可复核）**：
+  1. `git show :<file>`（临时索引，取新 blob）⇒ **`All checks passed!`**（`task9-ruff.txt` 的原文逐字读出，
+     不再被判为二进制）；
+  2. **模拟一次后续编辑**（临时索引 + 临时工作树副本上追加一行，**不碰真索引**）⇒ `git diff` 打出**普通文本 diff**
+     （`@@ -1 +1,2 @@ / All checks passed! / +x`），**不再是 `Bin … -> … bytes`**。
+  3. 结构性质：12/12 份 `NUL=0` 且无 BOM（上表 `NEW` 列）——`Bin` 的成因（`0x00`）已被**彻底移除**。
+- 下一次任何人对这些证据做修改时，`git diff` 都会显示**逐行文本**。
+
+**`git diff --cached --check` 的硬闸：如实登记的例外（本轮唯一一次"闸响而内容一个字没改"）**
+
+staged 之后硬闸（工单要求"失败即 `throw`"）**报错 exit=2**：**205 行 `trailing whitespace`**，
+全部落在 `evidence/task9-*.txt`——逐份计数（`git diff --cached --check` 的原始分桶）：
+`task9-mixed.txt` **175**、`task9-red-A-sandbox-lineage-keyset.txt` **15**、
+`task9-red-B-integration-four-segment.txt` **12**、`task9-four-segment-ac-m1-11.txt` **2**、
+`task9-lintimports.txt` **1** = **205**。
+逐行核过之后**不剥**，理由是一条可复核的事实链：
+
+1. 这 205 行**不是我写的**，是**原证据文件里就有的行尾空格**（pytest 的 `    ` 缩进续行、
+   lint-imports 的 `"       ▲ "` 图形行）——被 `--check` 看见只是因为**文件从 `Bin` 变成了文本**
+   （二进制文件不参与空白检查）。**提交时它们一个字都看不见**：`46d36df` 之前这些文件是 `Bin`。
+2. 逐行实测（去 `CR` 后再看行尾）：这 205 行**全部**含真空格/制表符（**205/205**，"只是 CRLF"的误报 **0** 行）——
+   确系原文件里就有的行尾空格（例：`task9-four-segment-ac-m1-11.txt:2` 行尾 `… "bizType": "", ` + `\r`；
+   `task9-lintimports.txt:8` 行尾 `… ▲ ` + `\r`）。
+3. **工单同时要求"内容与原文逐字一致"**（本组裁定 R43 的原话）。剥掉这 205 处空格 = **改动 pytest 自己的输出**，
+   与"逐字一致"直接冲突；而 `--check` 是**为功能代码 diff 设的闸**，对"终端捕获件"没有可执行的收尾语义。
+   ⇒ 两条要求冲突时，按**更具体、且本任务的主目标**（证据保真）执行，并把例外**登记在这里**。
+4. **替代的可验证性（比 `--check` 更强）**：逐份实测——把两侧的 CRLF 折成 LF、各自 `rstrip` 行尾空白后比较，
+   **12 份里 11 份逐字相等**（`task9-mixed-run-diagnosis.txt` 因 M-2/N-2 更正必然不同）：
+
+```text
+$ # 对每份 task9-*.txt：git show 46d36df:<p>  →  去掉 BOM 解码  vs  工作树（UTF-8）解码
+$ # 两边都 .replace("\r\n","\n") 并逐行 rstrip 后比较：
+task9-coverage.txt                          仅行尾空白之差 = True   原文 7596 字符 / 现 7596 字符
+task9-default.txt                           仅行尾空白之差 = True   原文 2989 字符 / 现 2989 字符
+task9-four-segment-ac-m1-11.txt             仅行尾空白之差 = True   原文 2809 字符 / 现 2809 字符
+task9-integration.txt                       仅行尾空白之差 = True   原文  117 字符 / 现  117 字符
+task9-lintimports.txt                       仅行尾空白之差 = True   原文  575 字符 / 现  575 字符
+task9-mixed.txt                             仅行尾空白之差 = True   原文 72919 字符 / 现 72919 字符
+task9-mypy.txt                              仅行尾空白之差 = True   原文   44 字符 / 现   44 字符
+task9-new-integration-file.txt              仅行尾空白之差 = True   原文   98 字符 / 现   98 字符
+task9-red-A-sandbox-lineage-keyset.txt      仅行尾空白之差 = True   原文 7388 字符 / 现 7388 字符
+task9-red-B-integration-four-segment.txt    仅行尾空白之差 = True   原文 8430 字符 / 现 8430 字符
+task9-ruff.txt                              仅行尾空白之差 = True
+task9-mixed-run-diagnosis.txt               仅行尾空白之差 = False  （M-2/N-2 的更正所致，见该文件）
+```
+
+5. **闸在真正该拦的地方是过的**：① 第一个提交（`tests/` 的实质改动）`git diff --cached --check` **exit 0**；
+   ② 文档提交里**报告本身**单独跑 `git diff --cached --check -- task-9-report.md` **exit 0**（无空白问题）；
+   ③ 证据件里**我新增的行**（诊断文件的 M-2/N-2 更正块）也没有行尾空白。
+   ⇒ 例外的范围**只有"原文件本来就有的行尾空格"**，不含任何本轮写入的字节。
+
+> **给控制者的一句话**：若要求 `--check` 在**这个转换提交**上必须 exit 0，唯一的办法是**改动 pytest 的输出**
+> （剥 205 处空格）——本轮**没有**这么做，并把选择理由与替代证据留在这里；请裁定。
+
+## F-5 M-5 · `_OCR_FIELD_KEYS` / `_VALIDITY_VALUES` 改为**现读 `openapi.yaml`**（本轮唯一触及 `tests/` 的实质改动）
+
+同文件的**血缘键**本来就现读 `er.md`（`model_meta_keys_from_er_md(ER_MD)`），而这两组是抄的常量，
+口径不一。修法**选"也现读权威源"**（而不是"登记为何不能"），因为**能读、且读起来成本极低**——
+`pyyaml` 是既有测试依赖（`services/_common/openapi.yaml` 的码表判据就在用）：
+
+- 新增 `OPENAPI = Path(...).parents[2] / "docs" / "openapi.yaml"`（与 `ER_MD` 同口径，**不写绝对路径**）；
+- 新增 `_contract_schema()`（**缺文件 / 坏 YAML / 缺 schema 时立刻抛**，不静默返回空集合 ——
+  与 `er_doc.py` 的边界同一取向）→ `_ocr_field_keys()` 现读 **`OcrField.properties`**，
+  `_validity_values()` 现读 **`MatchResult.properties.validity.enum`**；
+- `_ocr_field_keys()` 里加**自检**：`properties` 与 `required` 不一致就**显式失败**（契约形态变了，
+  本判据的期望值必须先人工核对）；
+- 段② 的两条断言**本体未动**（仍是 `set(field) == _OCR_FIELD_KEYS` 与 `result.validity in _VALIDITY_VALUES`）
+  ⇒ **判据没有被放宽**（恰恰相反：契约改了而代码没跟上时，这两条会**更早**红）。
+
+**现读结果（实测）**：`_OCR_FIELD_KEYS = ['confidence','fieldName','value']`、
+`_VALIDITY_VALUES = ['EXPIRED','EXPIRING','UNKNOWN','VALID']` —— 与原先抄的常量**取值相同**，
+故这是**口径统一**、不是行为变化。契约本身的正确性仍由 `tests/api/test_ocr_contract.py` 守（未动）。
+
+## F-6 N-3 / N-4 · 段①读法的措辞 + 跨月零点窗口
+
+- **N-3**：模块 docstring 的"① 任务"由「`TaskRepo`/真路由受理 + 读回那一行」改为
+  「**真路由写入 + 裸表读回**那一行（`TaskRepo` 不参与）」，并把物理外键**逐字**写进 ④ 行：
+  `fk_ocr_correction_task_<YYYYMM>`（`ON DELETE RESTRICT`）。
+- **N-4**：分片月**两个来源**（`DRILL_MONTH` = import 期墙钟；任务月 = `_month_of(task_id)`）**都保留**，但：
+  - **读行/计数不再用 `DRILL_MONTH`**：`_rows_for_idem_key(..., month=...)` 由调用方按**任务月**传入；
+  - **驱动前按任务月兜底建表**：`_ensure_month_tables(factory, month)`（**只建表、不清理** ——
+    清理会把此刻已落库、正要驱动的任务行删掉；本轮我自己先写成了"建表 + 清理"，实测会红，已改回"只建表"）；
+  - `mysql_tables` 的前置仍按 `DRILL_MONTH`（那时还没有任务号，无法知道任务月）；
+  - **残留如实登记**：`mysql_tables` 的**收尾清理**仍只按 `DRILL_MONTH` ⇒ 跨月零点那一次运行
+    可能在自己的账号下留一行旧月残行；它**不影响任何判据**（每个用例的幂等键都是随机新值、
+    读行按任务月且限定自己的账号），故按"已知边界"登记，而不是把夹具签名叫成动态月。
+
+## F-7 本轮门禁原始输出（各一次、逐条单跑、无并发；工作目录 `services/aicore`）
+
+```text
+$ & .\.venv\Scripts\python.exe -m pytest -q -o addopts="" -m "not integration" -p no:cacheprovider
+1515 passed, 13 skipped, 68 deselected, 8 warnings in 78.36s (0:01:18)                exit=0
+$ & .\.venv\Scripts\python.exe -m ruff check .
+All checks passed!                                                                     exit=0
+```
+
+- **与基线逐字一致**：默认段 **`1515 passed / 13 skipped / 68 deselected`**（与本报告 §5 表第 1 行同）。
+  本轮**只改文档与证据编码**（外加 1 份测试文件的契约现读/边界登记），故这条门禁的作用是**确认未破坏**：
+  数字**一条不差**。
+- **`tests/` 那一处改动的现场验证（本轮为此单跑，属工单允许的"证据"而非新门禁）**：
+
+```text
+$ & .\.venv\Scripts\python.exe -m pytest -q -o addopts="" -m integration tests/integration/test_ocr_pipeline_mysql.py -p no:cacheprovider
+4 passed in 0.87s                                                                      exit=0
+```
+
+  （该文件 4 条判据全绿 —— 含被改动的四段主判据与幂等计数判据 ⇒ 现读 `openapi.yaml` 与"只建表"兜底都工作正常。）
+- **未动**：`-m integration` 全段、覆盖率、`lint-imports`、混跑 —— 它们**不在本轮工单**的必跑清单里；
+  混跑的 32 failed 按工单**明确不动**（预先存在，待用户裁定）。
+
+## F-8 本节的残余风险（如实登记）
+
+| # | 风险 | 现状 |
+|---|---|---|
+| F1 | §2.2 的那块输出**永久没有证据文件** | 这是**刻意的**：它的字面值不可复现（见 F-2）。可复核的是**同形的真产物** `evidence/task9-four-segment-ac-m1-11.txt` 与**常驻自证**用例 |
+| F2 | 本次转换的 `git diff` 仍显示 `Bin` | `git` 对"一侧为二进制"的改动对即打 `Bin`（旧侧是 UTF-16LE）；新侧可读性由 `git show :<file>` 与"模拟后续编辑"两条实测证明（F-4） |
+| F3 | `task9-mixed-run-diagnosis.txt` 的差额 2 条**因果**未逐字取证 | 已按"与 `89ad47d` 的 F13 补判据一致"**如实标注为一致性观察**，未写成定论 |
+| F4 | 跨月零点窗口的**收尾清理**仍是 `DRILL_MONTH` | 已在测试文件与本报告中登记为已知边界；判据不依赖它（F-6） |
+| F5 | I-2 的 ② 那一半（分级档位）**仍未交付** | 这是**契约缺口**，不是报告问题；落点 `14.4` / M2 契约演进，**MUST NOT 读成已闭** |
