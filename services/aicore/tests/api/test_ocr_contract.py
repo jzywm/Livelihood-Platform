@@ -3,13 +3,18 @@
 ## 它与 `test_ocr_submit.py` 的分工
 
 `test_ocr_submit.py` 验的是**行为**（幂等、落库、准入、月边界）；
-本文件只验**契约**三条，且每条的期望值都**现读 `docs/openapi.yaml`**：
+本文件只验**契约四条**，且每条的期望值都**现读 `docs/openapi.yaml`**：
 
 1. 请求模型 `OcrRequest` 的字段集合 == 契约 `OcrRequest.properties`（外加 `required ⊆ 字段`）；
 2. 两个**独立枚举 schema**（`DocType` / `OcrScene`）的取值域 == 实现里两个 `StrEnum` 的成员；
 3. 受理回执的键集合 == 契约 `TaskAccepted.properties`，且 `taskId` 命中契约 pattern、`status` 固定
    —— 这一步刻意**不 import `TaskAccepted`**（否则「回执形状」的期望值就取自被测对象自己了）；
-4. `scene` **被接受且落库**（v1.4 起进 `ai_task.input_json`，不是"校验后丢弃"）。
+4. `scene` **被接受且落库**（v1.4 起进 `ai_task.input_json`，不是"校验后丢弃"）；
+5. 契约声明的**成功响应码** == 装配后 app 上那条路由实际声明的 `status_code`
+   （修复轮 1 / R31 新增）。
+
+**判别力**：上述每条判据都配一条自证（在第 5、6 节），手法统一为「在同一份判据表达式上喂
+阳性对照 + 变异体」；其中两处变异**打在真源码上**（内存编译，文件从不被写）。
 
 ## 为什么契约里的枚举必须**单独**比对一次
 
@@ -36,6 +41,8 @@ from __future__ import annotations
 
 import json
 import re
+import sys
+import types
 from collections.abc import Iterable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -43,21 +50,32 @@ from typing import Any
 
 import pytest
 import yaml
-from fastapi import FastAPI
+from fastapi import APIRouter, FastAPI
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 from pydantic import create_model
 from sqlalchemy import Engine, MetaData, select, text
 from sqlalchemy.orm import Session
 
+from aicore.api import ocr as ocr_module
 from aicore.api.deps import ACCOUNT_ID_HEADER, get_now
-from aicore.api.ocr import IDEMPOTENCY_KEY_HEADER, DocType, OcrRequest, OcrScene
+from aicore.api.ocr import (
+    IDEMPOTENCY_KEY_HEADER,
+    DocType,
+    OcrRequest,
+    OcrScene,
+    submit_ocr,
+)
+from aicore.main import create_app
 from aicore.repository.base import physical_table
 from aicore.repository.models import AiTask
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 #: **接口契约的唯一可手改源**（`api/ocr.py` 模块 docstring 第 2 条）。
 OPENAPI = PROJECT_ROOT / "docs" / "openapi.yaml"
+#: 两个被变异/被直接驱动的**生产**源码（修复轮 2：把探针固化成常驻测试，锚点打在真文件上）。
+OCR_PY = PROJECT_ROOT / "src" / "aicore" / "api" / "ocr.py"
+SUBMIT_PY = PROJECT_ROOT / "src" / "aicore" / "service" / "task" / "submit.py"
 
 ACCOUNT_ID = "acc_ocr_contract"
 IMAGE_KEY = "cert/oss/2026/07/contract.jpg"
@@ -405,93 +423,170 @@ def _success_code_from_contract(path: str, method: str) -> int:
     return declared.pop()
 
 
-def _full_path(route: Any) -> str:
-    """在错误消息里显示"契约里写的那条路径"（前缀来自 include 上下文，取不到就用路由自己的）。"""
-    path = str(getattr(route, "path", route))
-    context = getattr(route, "include_context", None)
-    prefix = getattr(context, "prefix", "") or ""
-    return f"{prefix}{path}"
+def _effective_paths(app: FastAPI) -> set[str]:
+    """装配后 app **自己生成的** OpenAPI 里的有效路径集合（`/v2/…` 这类前缀已折叠进去）。
+
+    为什么用它而不是手拼前缀：`app.openapi()` 由 FastAPI 自己按**路由的实际挂载**渲染，
+    是"这个 app 到底暴露了哪些路径"的权威答案；手拼要看 `include_context` / `parent` 之类的
+    框架私有属性，双层 include 或改 prefix 时会静默算错——修复轮 2 之前这里正是栽在那上面。
+    """
+    return set(app.openapi()["paths"])
+
+
+def _all_routes(container: Any) -> list[Any]:
+    """递归收集所有真 `APIRoute`（`include_router` 的包装层下钻进去）。"""
+    found: list[Any] = []
+    for candidate in getattr(container, "routes", ()):
+        wrapper = getattr(candidate, "original_router", None)
+        if wrapper is not None:
+            found.extend(_all_routes(wrapper))
+        elif isinstance(candidate, APIRoute):
+            found.append(candidate)
+    return found
 
 
 def _app_route(app: FastAPI, path: str, method: str) -> Any:
-    """在**已经装配好的 app** 上按 (路径, 方法) 找路由对象（找不到即抛，绝不返回 None）。
+    """在**已经装配好的 app** 上取"有效路径为 `path` 的那条路由对象"（找不到即抛）。
 
-    为什么在 app 上递归找而不是直接读 `api/ocr.py::router.routes`：本判据要守的回归是
+    为什么在 app 上找而不是直接读 `api/ocr.py::router.routes`：本判据要守的回归是
     「**部署形态**里这条路由声明的成功码与契约不一致」——直接读模块级 router 会绕开
     "这条路由到底有没有被 `app.include_router` 挂进 app"（本仓库 L2 同型缺陷的形态）。
 
-    两跳结构：顶层是 `include_router` 的包装（**它没有 `path`/`methods`**，只有
-    `original_router` + `include_context`），下钻一层才是真的 `APIRoute`。按类型分派：
-    "是不是路由"用 `APIRoute` 判（那是公开类），"是不是包装"用 `original_router` 判。
+    **有效路径必须问 app 自己**：`route.path` 是**未折叠前缀**的相对形态（内层 router 上是
+    `/aicore/ocr`，而它可能被挂在 `/v2/inner` 下），手拼前缀要看框架私有属性、两层 include
+    就算错。`app.url_path_for(route.name)` 由 Starlette 按**实际挂载**反解，双层 include 也准
+    （修复轮 2 的 Important-1：修复轮 1 的手拼写法会假红/假绿各一条，见下面那条自证）。
     """
-    seen: list[str] = []
+    matches = [
+        r for r in _all_routes(app) if method in r.methods and app.url_path_for(r.name) == path
+    ]
+    assert len(matches) == 1, (
+        f"按有效路径 {method} {path} 在 app 上找到 {len(matches)} 条路由（要求恰好 1 条）；"
+        f"实际暴露的有效路径：{sorted(_effective_paths(app))}"
+    )
+    return matches[0]
 
-    def search(container: Any) -> Any:
-        for candidate in getattr(container, "routes", ()):
-            wrapper = getattr(candidate, "original_router", None)
-            if wrapper is not None:
-                found = search(wrapper)
-                if found is not None:
-                    return found
-                continue
-            if not isinstance(candidate, APIRoute):
-                continue
-            seen.append(f"{_full_path(candidate)}[{','.join(sorted(candidate.methods))}]")
-            if _full_path(candidate) == path and method in candidate.methods:
-                return candidate
-        return None
 
-    for top in app.routes:
-        if getattr(top, "original_router", None) is not None:
-            found = search(top.original_router)
-            if found is not None:
-                return found
-    raise AssertionError(
-        f"在已经装配好的 app 上找不到 {method} {path}；实际探到：{sorted(set(seen))}"
+def _assert_success_code_matches_the_contract(
+    app: FastAPI, declared_code: int, *, path: str = OCR_PATH, method: str = OCR_METHOD
+) -> None:
+    """**R31 判据本体**：契约声明的成功码 == 该 app 上那条路由实际声明的 `status_code`。
+
+    单独抽成函数，是为了让"把同一 router 换个前缀重挂"那条自证喂给**与真用例逐字相同**的
+    表达式（否则自证验的是另一份代码，会与真判据漂移）。`declared_code` 由调用方现读契约得到；
+    `path` / `method` 是给自证喂"另一条真实路径"用的口子（默认就是被收口的那条）。
+    """
+    declared = _effective_paths(app)
+    assert path in declared, (
+        f"契约声明的路径 {path} 不在装配后 app 的有效路径里：{sorted(declared)}——"
+        f"路由被挂到了别的前缀下（额外 prefix / 双层 include），此时「按契约键接受它」就是假绿"
+    )
+    route = _app_route(app, path, method)
+    status_code = route.status_code
+    assert type(status_code) is int, (
+        f"{method} {path} 路由的 status_code 应为整数，"
+        f"实际 {status_code!r}（{type(status_code).__name__}）——"
+        f"契约声明的是 {declared_code}，两者无法比对"
+    )
+    assert status_code == declared_code, (
+        f"{method} {path} 的成功码漂移了：契约声明 {declared_code}、"
+        f"路由实际 {status_code}——契约与实现必须逐字一致（R31：以实现的 202 为准，契约已同步）"
     )
 
 
 def test_declared_success_response_matches_the_route(app: FastAPI) -> None:
     """**R31 判据**：契约该 path 声明的成功码 == 路由对象实际声明的 `status_code`。
 
-    本轮修复轮 1 的起因正是缺了这条判据：`/aicore/ocr` 的契约成功码写着 `'200'`、
-    而实现从 Task 4.5 起就回 `202`（控制者裁定），两个任务没人发现——因为既有用例
-    只钉"实现回 202"这一半，**没有任何判据把契约文本与实现口径对起来**。
-    这条判据是机械的：谁把契约改回 `'200'`（或把实现的 `status_code` 改成 200），它立刻红。
+    修复轮 1 的起因正是缺了这条判据：`/aicore/ocr` 的契约成功码写着 `'200'`、而实现从 Task 4.5
+    起就回 `202`（控制者裁定），两个任务没人发现——因为既有用例只钉"实现回 202"这一半，
+    **没有任何判据把契约文本与实现口径对起来**。这条判据是机械的：谁把契约改回 `'200'`
+    （或把实现的 `status_code` 改成 200），它立刻红。
 
-    `status_code` 断言 `type(...) is int`：路由对象上它也可能是 `None`（表示"按各响应各自声明"）
-    或 `Response` 实例——那两种形态下本判据**没有可比的整数**，必须显式失败而不是被 `int()`
-    悄悄转换（例如把 `None` 变成 0）后给出一个误导的红因。
+    `app` 是**真组合根**（`conftest.py::app` → `create_app()`）：判据因此覆盖"路由有没有被挂进
+    app、挂在什么前缀下"这一层——换前缀重挂即红，见 `test_success_code_judge_is_not_fooled_…`。
     """
-    declared = _success_code_from_contract(OCR_PATH, OCR_METHOD)
-    route = _app_route(app, OCR_PATH, OCR_METHOD)
-
-    status_code = route.status_code
-    assert type(status_code) is int, (
-        f"{OCR_METHOD} {OCR_PATH} 路由的 status_code 应为整数，"
-        f"实际 {status_code!r}（{type(status_code).__name__}）——"
-        f"契约声明的是 {declared}，两者无法比对"
-    )
-    assert status_code == declared, (
-        f"{OCR_METHOD} {OCR_PATH} 的成功码漂移了：契约声明 {declared}、"
-        f"路由实际 {status_code}（{_full_path(route)}）——"
-        f"契约与实现必须逐字一致（R31：以实现的 202 为准，契约已同步）"
+    _assert_success_code_matches_the_contract(
+        app, _success_code_from_contract(OCR_PATH, OCR_METHOD)
     )
 
 
 def test_success_code_judge_finds_that_one_real_route(app: FastAPI) -> None:
-    """接线自证：路由解析器**真的按路径挑出了那一条**，而不是"随便挑一条 / 永远抛"。
+    """接线自证：路由解析器真的按**有效路径**挑出了那一条，且挑的是**那个端点**。
 
-    三条一起看：① 阳性——真路由找得到且路径正是 `/aicore/ocr`；② 阴性对照——不存在的路径
-    MUST 抛（证明解析器不是"给什么都返回第一个路由"）；③ 方法维度——比契约多设一个方法仍
-    找得到（说明方法匹配没写死成"只认某一个"）。
-    `_full_path` 的拼接也在这条上被验到（找到的路由完整路径必须逐字等于契约键）。
+    - 解析器返回的路由对象，端点必须**就是** `api/ocr.py::submit_ocr`
+      （不是"碰巧挂着 202 的别条路由"）；
+    - `app.url_path_for` 反解出的路径 == 契约键（有效路径这一层不是手拼的）；
+    - 方法维度的阴性对照：拿一个**没挂 POST** 的真实路径去问，MUST 抛
+      （证明解析器不是"给什么都返回第一条"）。
     """
     found = _app_route(app, OCR_PATH, OCR_METHOD)
-    assert _full_path(found) == OCR_PATH
-    with pytest.raises(AssertionError, match="找不到"):
-        _app_route(app, "/aicore/not-a-real-path", OCR_METHOD)
-    assert _app_route(app, OCR_PATH, "POST") is found
+    assert found.endpoint is submit_ocr, (
+        f"按 {OCR_PATH} 找到的路由端点不是 submit_ocr，而是 {found.endpoint!r}"
+    )
+    assert app.url_path_for(found.name) == OCR_PATH
+    with pytest.raises(AssertionError, match="恰好 1 条"):
+        _app_route(app, "/health", OCR_METHOD)
+
+
+def test_success_code_judge_is_not_fooled_by_a_re_mounted_router() -> None:
+    """**判别力自证**：把**同一个真 router** 换个挂法，判据必须报出差异（两条错路各一条）。
+
+    修复轮 2 评审点出：修复轮 1 的写法有两条错路，本用例把两条都钉住：
+
+    - **阳性对照**：真 `create_app()` 上判据绿（证明它不是"恒红"）；
+    - **① 额外前缀**（`extra_app`）**假绿**：`include_router(ocr.router, prefix="/v2")` 之后
+      有效路径里**同时**有 `/aicore/ocr` 与 `/v2/aicore/ocr`，修复轮 1 的写法只认相对 `path`
+      ⇒ 它照样返回那条路由的 202，"按契约键接受它"完全没验到前缀。本判据先问
+      `app.openapi()["paths"]`，契约键必须真的在有效路径里 ⇒ 必须红；
+    - **② 双层 include**（真外层 `APIRouter(prefix="/v2")` + 真内层 `APIRouter(prefix="/inner")`）
+      **假红**：这种挂法下 `app.routes` 里那一层是 `include_router` 的**包装对象**
+      （它**没有** `path`/`methods`，原 router 在 `original_router` 上），修复轮 1 的写法
+      只往下看了一层、拿不到真 `APIRoute` ⇒ 报"找不到路由"（探针实测：内层 router 的
+      `.routes` 里 `APIRoute` 数量为 0）。本判据递归下钻包装层 + 按**有效路径**
+      `/v2/inner/aicore/ocr` 定位 ⇒ 必须绿。
+    """
+    _assert_success_code_matches_the_contract(
+        create_app(), _success_code_from_contract(OCR_PATH, OCR_METHOD)
+    )
+
+    extra_app = create_app()
+    extra_app.include_router(ocr_module.router, prefix="/v2")
+    assert {OCR_PATH, f"/v2{OCR_PATH}"} <= _effective_paths(extra_app), (
+        f"前置条件不成立：额外前缀没有生效（有效路径 {sorted(_effective_paths(extra_app))}）"
+    )
+    with pytest.raises(AssertionError, match="有效路径"):
+        _assert_success_code_matches_the_contract(
+            extra_app, _success_code_from_contract(OCR_PATH, OCR_METHOD)
+        )
+
+    outer_router = APIRouter(prefix="/v2")
+    inner_router = APIRouter(prefix="/inner")
+    inner_router.include_router(ocr_module.router)
+    outer_router.include_router(inner_router)
+    layered_app = FastAPI()
+    layered_app.include_router(outer_router)
+
+    layered_path = f"/v2/inner{OCR_PATH}"
+    layered = _effective_paths(layered_app)
+    assert layered_path in layered, (
+        f"前置条件不成立：双层 include 没有生效，本自证验不到东西（有效路径 {sorted(layered)}）"
+    )
+    assert OCR_PATH not in layered, (
+        f"前置条件不成立：{OCR_PATH} 竟然也暴露在 {sorted(layered)} 里——"
+        f"那是另一种挂法，验不到双层场景"
+    )
+    assert list(inner_router.routes) and not any(
+        isinstance(candidate, APIRoute) for candidate in inner_router.routes
+    ), (
+        f"前置条件不成立：内层 router 的 .routes 里已经有真 APIRoute 了"
+        f"（{inner_router.routes!r}），"
+        f"「只往下看一层就拿不到路由」这条前提不复现——假红的成因已变，本自证需重写"
+    )
+    _assert_success_code_matches_the_contract(
+        layered_app,
+        _success_code_from_contract(OCR_PATH, OCR_METHOD),
+        path=layered_path,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -598,3 +693,116 @@ def test_the_orm_read_path_used_by_the_handler_also_sees_the_scene(
     assert json.loads(_load_input_json(sandbox_engine, data["taskId"]))["scene"] == scene, (
         "ORM 读出的 scene 与裸 SQL 读出的不是同一个值：两条读路径对不上"
     )
+
+
+# ---------------------------------------------------------------------------
+# 6. 生产变异 —— 把报告 §3(b) / §6.4 的一次性探针**固化成常驻测试**（Task 5 修复轮 2）
+#
+# ## 为什么必须固化（评审 Important-2）
+#
+# 修复轮 1 的 §3(b) 与 §6.4 记的是"临时改 `src/` 再还原"的一次性探针：报告里既没有脚本、
+# 也没有可复现命令与落盘输出，第三次跑不出来，读者无法复核。本组的 Task 2/3 早已给出正确形态
+# ——**判据抽成唯一一份函数 + 变异打在真源码上 + 阳性对照**（见 `test_ocr_submit.py` 的
+# `_mutant_submit_module` / `_assert_distinct_tasks`）。下面两条把其中**最有价值的两个变异**
+# 固化：① 生产代码多/少一个字段；② `scene` 被静默丢弃。每次门禁都会跑，不再依赖报告的可信度。
+#
+# ## 与"内存变异"的区别（§7 的一致性说明）
+#
+# 这两条**从不写文件**：把真源码读进来、在内存里替换一处、`compile` + `exec` 出一个临时模块，
+# 再把它接到被 monkeypatch 的引用上。修复轮 1 报告里 M1~M4 是**临时写文件**（跑完即还原），
+# 两者不是同一种手法——§7 已把口径统一；本节的常驻版本是**内存变异**。
+# ---------------------------------------------------------------------------
+#: 变异体模块名（临时挂进 `sys.modules`，供 `@dataclass` 解析自身；用完即删）。
+_MUTANT_MODULE = "dsh_mutant_ocr_contract"
+
+
+def _mutant_module(source_path: Path, anchor: str, replacement: str) -> Any:
+    """把 `source_path` 的源码在**内存里**改一处，编译成一个变异模块（**文件从不被写**）。
+
+    与 `test_ocr_submit.py::_mutant_submit_module` 同一取向（工单纪律：MUST NOT「改 `src/` +
+    `finally` 还原」——那条路一旦被打断就把变异体留在工作树里）。
+
+    锚点必须**恰好命中 1 次**：命中 0 次说明锚点漂了（变异没打上），命中多次说明改的位置不确定
+    ——两种都必须显式失败，MUST NOT 让它静默变成"什么都没变"。
+    """
+    source = source_path.read_text(encoding="utf-8")
+    count = source.count(anchor)
+    assert count == 1, (
+        f"变异锚点在 {source_path.name} 里出现 {count} 次（要求恰好 1 次）：{anchor!r}——"
+        f"锚点漂了就必须先修锚点，MUST NOT 让它静默变成'什么都没变'"
+    )
+    module = types.ModuleType(_MUTANT_MODULE)
+    module.__file__ = str(source_path)
+    code = compile(source.replace(anchor, replacement), str(source_path), "exec")
+    # 先挂 `sys.modules` 再 exec：模块里若有 `@dataclass`，它执行期会回查自己的模块。
+    previous = sys.modules.get(_MUTANT_MODULE)
+    sys.modules[_MUTANT_MODULE] = module
+    try:
+        exec(code, module.__dict__)
+    finally:
+        if previous is None:
+            del sys.modules[_MUTANT_MODULE]
+        else:
+            sys.modules[_MUTANT_MODULE] = previous
+    return module
+
+
+def test_extra_field_injected_into_the_real_request_model_is_caught(
+    api_client: TestClient, clock: _Clock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """**固化变异（真源码）**：`api/ocr.py` 的 `OcrRequest` 多一个字段 ⇒ 判据一必红。
+
+    判据本体是 `_assert_equal_member_sets`（与判据一**逐字同一份表达式**）。顺序是"先看它绿、
+    再看变异红"——阳性对照排除"恒红"：若判据对什么都红，这里第一步就红，本用例也红。
+    """
+    declared = _properties_of("OcrRequest")
+    _assert_equal_member_sets(OcrRequest.model_fields, declared, "阳性对照")
+
+    mutant = _mutant_module(
+        OCR_PY,
+        "    scene: str | None = None",
+        "    scene: str | None = None\n    region: str | None = None  # 变异注入的字段",
+    )
+    monkeypatch.setattr(ocr_module, "OcrRequest", mutant.OcrRequest)
+
+    assert "region" in mutant.OcrRequest.model_fields, (
+        "变异没有生效：注入的字段没进模型 ⇒ 本自证的前提不成立"
+    )
+    with pytest.raises(AssertionError, match="实现多出"):
+        _assert_equal_member_sets(mutant.OcrRequest.model_fields, declared, "注入后的模型")
+
+
+def test_scene_dropped_from_the_real_payload_is_caught(
+    api_client: TestClient, sandbox_engine: Engine, clock: _Clock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """**固化变异（真源码）**：`submit.py` 的载荷构造里 `scene` 被抹掉 ⇒ 判据三必红。
+
+    变异打在 `service/task/submit.py` 里**构造载荷那一行**（`input_payload={"imageKey": …,
+    "docType": doc_type, "scene": scene}`）——`scene` 的存在与否由源码决定，而这一行正是
+    "场景值有没有进库"的唯一开关，所以"丢 `scene`"这个退化只能在源码上复现，不在测试里伪造。
+
+    第二次提交用**新的显式幂等键 + 新 imageKey**：否则会命中幂等、拿回对照那一行，于是
+    "变异生效了吗"看起来永远是否（`_submit` 的 docstring 记了修复轮 1 的这次踩坑）。
+    """
+    scene = OcrScene.SUPERVISOR_REVIEW.value
+    control = _submit(api_client, scene=scene)
+    _assert_scene_is_persisted(sandbox_engine, control["taskId"], scene)
+
+    mutant = _mutant_module(
+        SUBMIT_PY,
+        '"docType": doc_type, "scene": scene}',
+        '"docType": doc_type, "scene": None}',
+    )
+    monkeypatch.setattr(ocr_module, "submit_ocr_task", mutant.submit_ocr_task)
+
+    mutated = _submit(
+        api_client,
+        scene=scene,
+        image_key=f"{IMAGE_KEY}.mutant",
+        idempotency_key="idem-contract-mutant",
+    )
+    assert mutated["taskId"] != control["taskId"], (
+        "变异后的提交拿到了对照那一行的任务号：幂等把两次合并了，本自证验不到东西"
+    )
+    with pytest.raises(AssertionError, match="载荷里的 scene"):
+        _assert_scene_is_persisted(sandbox_engine, mutated["taskId"], scene)

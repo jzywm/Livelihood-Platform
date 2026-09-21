@@ -248,3 +248,132 @@
 2. 本判据现读的是**契约文件**里该 path 的 `responses` 键集合；若将来有人把成功码写成 `default:`
    或 `2XX`，`_success_code_from_contract` 会以"恰好一个 2xx"的断言红——这是有意的（成功码必须定档），
    但会让那类"泛指写法"无法通过，需在此登记。
+
+---
+
+# §7 修复轮 2（评审 2 条 Important + 3 条 Minor）
+
+- **状态**：完成，全绿；工作树干净。
+- **commit**：`<本轮 commit>`。
+- **评审结论**：Spec ✅ / 质量 Approved，Critical 0；**无第四条恒真假绿**（4 条自证都带阳性对照、
+  判据本体与真用例是同一函数对象）。
+
+## §7.1 改动文件（`git diff --cached --numstat`）
+
+| 文件 | 改动 |
+|---|---|
+| `services/aicore/tests/api/test_ocr_contract.py` | Important-1：重写 `_app_route` / `_assert_success_code_matches_the_contract`（删掉错误的 `_full_path`）+ 新增 2 条用例（重挂自证、接线自证）；Important-2：新增 2 条常驻变异用例 + `_mutant_module` 助手；Minor-3：模块 docstring 的数目对齐并补第 5 条 |
+| `services/aicore/src/aicore/api/ocr.py` | **仅 docstring**（Minor-1）：契约来源不再写死行号（`L696-707` / `L774-786` 在 R31 之后已过时），改为按 schema 名字找 |
+| `services/aicore/tests/api/test_ocr_submit.py` | **仅 docstring + 一条断言消息**（Minor-2）：删掉"`openapi.yaml:62` 写的是 `'200'`"这句 R31 之后已为假的话，改为 R31 口径（该文件其余部分仍按原决定不动） |
+
+## §7.2 Important-1：判据自身的假红 / 假绿（已修 + 判红证据）
+
+**评审实测的两条错路**（我按"真源码 + 真挂法"复现，探针脚本 `%TEMP%\probe_important1.py`，**已删除、不入库**）：
+
+```text
+== 额外前缀 /v2 ==
+  有效路径: ['/aicore/ocr', '/aicore/tasks/{taskId}', '/health', '/v2/aicore/ocr']
+  旧写法结果: 找到路由 status_code = 202 => 判据会【绿】(假绿)
+== 双层 include /v2/inner ==
+  有效路径: ['/v2/inner/aicore/ocr']
+  旧写法结果: OLD: 找不到 POST /v2/inner/aicore/ocr => 判据会【红】但红因是找不到路由 (假红)
+  内层 router 的 route.path 实测: []
+```
+
+> **对 §6.3 的更正（重要）**：§6.3 把假红归因成"`route.path` 是未折叠前缀的**相对**形态"。
+> 本轮探针实测证明**这个归因不准**：双层 include 时内层 router 的 `.routes` 里**一个真 `APIRoute`
+> 都没有**（输出末行 `[]`，全是包装对象），旧写法"只往下看一层"根本拿不到路由对象 ⇒ 假红的**成因是
+> 遍历层数不足**，不是路径字符串拼接。§7.4 给出与旧章节的一致性说明；判据现按"递归下钻 + 有效路径"
+> 两条一起修，两种成因都已覆盖。
+
+**修法**（两条独立筛选，缺一不可）：
+
+1. **有效路径必须问 app 自己**：`app.openapi()["paths"]`（FastAPI 按实际挂载渲染）——
+   契约键不在里面即红（挡住"额外前缀"那种假绿）；
+2. **定位路由对象用** `app.url_path_for(route.name)` 反解出的有效路径 + **递归下钻**包装层
+   （`include_router` 的包装对象没有 `path`/`methods`，原 router 在 `original_router` 上）——
+   挡住"只下一层就报找不到"那种假红。
+
+**判红证据（常驻测试，每次门禁都跑）**：
+
+| 用例 | 阳性对照 | 判红（原始断言消息） |
+|---|---|---|
+| `test_success_code_judge_is_not_fooled_by_a_re_mounted_router` | 真 `create_app()` 上绿 | `pytest.raises(AssertionError, match="有效路径")`：`契约声明的路径 /aicore/ocr 不在装配后 app 的有效路径里：['/aicore/ocr', '/aicore/tasks/{taskId}', '/health', '/v2/aicore/ocr']——路由被挂到了别的前缀下…` |
+| 同上（双层 include 一侧） | 同上 | 判据在**有效路径** `/v2/inner/aicore/ocr` 上**绿**（旧写法在这里假红；实测内层 `APIRoute` 数 = 0 已写进前置条件断言，成因变了就红） |
+| `test_success_code_judge_finds_that_one_real_route` | — | 接线自证：解析出的路由端点**就是** `submit_ocr`；`url_path_for` 反解 == 契约键；`/health`（无 POST）MUST 抛 |
+
+## §7.3 Important-2：探针固化成常驻测试（+ 与旧描述的一致性）
+
+**做法（照本组 Task 2/3 的既有口径）**：判据本体抽成**唯一一份函数** + 变异**打在真源码**上 +
+阳性对照。新增两条常驻用例（第 6 节，`_mutant_module` 在**内存**里 `compile`+`exec`，**文件从不被写**）：
+
+| 常驻用例 | 变异（真源码，锚点必须恰好命中 1 次） | 判红 |
+|---|---|---|
+| `test_extra_field_injected_into_the_real_request_model_is_caught` | `api/ocr.py` 的 `    scene: str | None = None` → 追加 `    region: str | None = None` | `pytest.raises(AssertionError, match="实现多出")` |
+| `test_scene_dropped_from_the_real_payload_is_caught` | `service/task/submit.py` 的 `"docType": doc_type, "scene": scene}` → `…"scene": None}` | `pytest.raises(AssertionError, match="载荷里的 scene")`，且先断言变异后拿到的 `taskId` **不同于**对照（防幂等把两次合并） |
+
+两条都**先跑阳性对照**（真实现下判据绿）再跑变异；锚点命中数不是 1 就立刻抛（不让变异静默失效）。
+
+**与 §3(b) / §6.4 的一致性说明（评审第 2 点）**：
+
+- §3(b)（首轮）与 §6.4（修复轮 1）记的 M1~M4 是**一次性探针**：**临时改 `src/` 真文件 → 跑 → 立即整文件还原**
+  （§6.4 原文已写明"临时改文件"，§3(b) 原文只写了表、没写手法 ⇒ 两份描述**确实不一致**，评审指出的问题成立）；
+- 本轮**不再依赖那种手法**：M2/M4 两个最有价值的变异已固化成常驻测试，手法是**内存变异**（不写文件）；
+- 因此现在的口径是：**M2/M4 = 内存变异（常驻）**；**M1（枚举加成员）/ M3（回执加字段）仍是文档记录的
+  一次性探针**（同样以"临时改文件 + 还原"完成，未固化）；**契约侧的成功码变异 = 内存/临时改动两种都已覆盖**
+  （§6.4 的 A 探针 + §7.2 的重挂自证）。M1/M3 的未固化**已如实登记**（需要时可按 `_mutant_module` 同样固化）。
+
+## §7.4 Minor（按 R19 折进本批的三条，均已改）
+
+1. `api/ocr.py` 模块 docstring 的契约来源**不再写死行号**（原文 `L696-707` / `L774-786` 在 R31 改契约后已过时；
+   改成按 `components.schemas` 的名字找，并注明"写死就会随文档同步而过时"）。
+2. `tests/api/test_ocr_submit.py:149` 那句"`openapi.yaml:62` 写的是 `'200'`"**已删**（R31 之后是假话），
+   改成 R31 口径 + 指向新判据；断言消息里的"openapi 写 200 的差异已登记"同步改掉。
+3. `test_ocr_contract.py` 模块 docstring 的数目对齐：**四条 → 补成五条**（第 5 条即 R31 判据），
+   并加了一段"判别力"说明。
+4. **其余 Minor 一律缓期、未顺手修**：`maxLength: 32` 未纳入比对、`/aicore/vision/reviews` 同型问题等。
+
+## §7.5 命令与原始输出（门禁各一次、不并发，每条带 `timeoutMs`）
+
+| # | 命令 | 汇总行 |
+|---|---|---|
+| 定向 | `& $py -m pytest tests/api/test_ocr_contract.py -o addopts="" -m "not integration" -q` | `19 passed in 4.65s`（修复轮 1 为 16 ⇒ +3） |
+| api 段 | `& $py -m pytest tests/api -o addopts="" -m "not integration" -q` | `84 passed, 1 warning in 9.78s`（81 ⇒ +3） |
+| 门禁 1 | `& $py -m pytest -o addopts="" -m "not integration" -q` | `1454 passed, 13 skipped, 64 deselected, 1 warning in 64.04s`（1451 ⇒ +3） |
+| 门禁 2 | `& $py -m pytest -o addopts="" -m integration -q` | `64 passed, 1467 deselected in 28.64s` |
+| 门禁 3 | `& $py -m ruff check .` | `All checks passed!`（exit 0）；`ruff format --check` → `1 file already formatted` |
+| 门禁 4 | `& $py -m mypy --strict src` | `Success: no issues found in 62 source files` |
+| 门禁 5 | `& .\.venv\Scripts\lint-imports.exe` | `Contracts: 4 kept, 0 broken.` |
+
+**修好前的真实红（本轮）**：
+
+1. 换掉 `matches()` 初版后新判据红在 `_IncludedRouter` 上：
+   `AssertionError: POST /aicore/ocr 命中的是 _IncludedRouter 而不是路由对象：读不到 status_code`
+   ——根因：`_IncludedRouter.matches()` 对整棵子树就返回 `Match.FULL`，且它的命中 scope 是**空 dict**
+   （拿不到真路由）。故改成"递归收集真 `APIRoute` + 按 `url_path_for` 反解的有效路径匹配"。
+2. 变异锚点 `"    scene: str | None = None\n"` 在 CRLF 文件里**命中 0 次**（我用 `\n` 拼锚点，
+   而 `api/ocr.py` 是 CRLF）⇒ 常驻变异第一次跑就红在"锚点漂了"。已改成**不含换行**的锚点，
+   并在 `_mutant_module` 里保留"命中数必须为 1"的硬断言。
+3. 我一度在自证里断言"内层 router 的相对 `path` 是 `/aicore/ocr`"——探针实测为**空**
+   （内层 `.routes` 里没有真 `APIRoute`），该前置条件已按实测改正（见 §7.2 的更正）。
+
+## §7.6 偏离与未做
+
+1. 报告 §6.3 对假红成因的描述**已被本轮实测更正**（见 §7.2 引注）；§6.3 正文按"当时事实原样保留"，
+   更正写在 §7.2，避免两处都改造成"事后看起来一直对"。
+2. 固化的是 M2/M4 两个变异；M1/M3 仍是一次性探针记录（如实登记，理由见 §7.3）。
+3. 未做：`maxLength` 比对、`vision/reviews` 同型、把成功码判据推广到"每个已实现 path"——均按"缓期"处理。
+4. 纪律同前：`--amend` / push / 切分支 / `git add -A` / 子代理 / 新依赖**全未使用**；探针脚本用完即删
+   （`%TEMP%` 下，未入库）；`docs/superpowers/**` 只改本报告。
+
+## §7.7 新增担忧
+
+1. **判据依赖 `app.url_path_for(name)`，也就依赖路由 `name` 唯一**：FastAPI 由端点名自动生成 `name`，
+   目前 `/aicore/ocr` 的 `name` 是 `submit_ocr`（唯一）。若将来有人手写 `name=` 造成重名，
+   `url_path_for` 会抛或返回歧义结果——此时 `_app_route` 的"恰好 1 条"断言会先红，红因可读。
+2. **常驻变异是"内存编译真源码"**：它锚在**字符串**上（`"docType": doc_type, "scene": scene}`、
+   `    scene: str | None = None`）。源码换行风格或这行被重构，锚点会命中 0 次并**立刻红**（不会静默失效），
+   但需要维护者按新形态改锚点——这是刻意的取舍（宁可红，不要假绿）。
+2. 本判据现读的是**契约文件**里该 path 的 `responses` 键集合；若将来有人把成功码写成 `default:`
+   或 `2XX`，`_success_code_from_contract` 会以"恰好一个 2xx"的断言红——这是有意的（成功码必须定档），
+   但会让那类"泛指写法"无法通过，需在此登记。

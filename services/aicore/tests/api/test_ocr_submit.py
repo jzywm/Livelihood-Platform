@@ -146,14 +146,17 @@ def test_accepted_returns_202_with_the_task_accepted_contract(
 ) -> None:
     """第 9 条：受理返回 `202` + `TaskAccepted` 形状 + 信封 `code == 0`。
 
-    **同时**断言状态码与响应体契约：`openapi.yaml:62` 写的是 `'200'`，而工单按
-    `spec.md:30`「立即返回任务号与受理状态」的受理语义裁定用 `202`（已在 ledger 登记差异）。
-    两条一起断言，是为了让这个差异**显式可见**（谁改回 200，这里立刻红），而不是藏起来。
+    **同时**断言状态码与响应体契约：工单按 `spec.md:30`「立即返回任务号与受理状态」的受理语义
+    裁定用 `202`；控制者 R31（Task 5 修复轮 1）进一步裁定**以实现的 `202` 为准**，契约
+    `docs/openapi.yaml` 的成功响应已从 `'200'` 同步为 `'202'`（该处留有依据注释）。
+    两条一起断言，是为了让口径漂移**显式可见**（谁把任一侧改回 200，这里立刻红）；
+    契约与实现的一致性另有 `test_ocr_contract.py` 的
+    `test_declared_success_response_matches_the_route` 机械把守。
     """
     response = _post(api_client)
 
     assert response.status_code == 202, (
-        f"受理状态码应为 202 Accepted（工单裁定，openapi 写 200 的差异已登记），"
+        f"受理状态码应为 202 Accepted（R31 裁定；契约已同步为 '202'），"
         f"实际 {response.status_code}：{response.text[:200]}"
     )
     body = response.json()

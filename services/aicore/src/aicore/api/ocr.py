@@ -1,7 +1,8 @@
 """证照 OCR 提交（K-01）。Task 4.5。
 
-**契约来源**：`docs/openapi.yaml` 的 `/aicore/ocr`（L44-106）与 `OcrRequest`（L696-707）、
-`TaskAccepted`（L774-786）；业务码与状态码的映射由 `core/errors.py` 统一出口负责
+**契约来源**：`docs/openapi.yaml` 的 `/aicore/ocr` 与 `OcrRequest` / `TaskAccepted` /
+`DocType` / `OcrScene`（行号**不写死**——R31 修过一次契约，写死就会随文档同步而过时；
+按名字在 `components.schemas` 里找即可）；业务码与状态码的映射由 `core/errors.py` 统一出口负责
 （路由只抛业务异常，MUST NOT 自行拼装信封）。
 
 ## 四处口径，逐条说明理由
