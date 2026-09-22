@@ -195,6 +195,18 @@ ALL ASSERTIONS PASSED
 `_assert_response_code(response, declared, expected_code)`（907，**判据本体**）、
 `_get_task` / `_post_ocr`（两个最薄的发送口）。
 
+> **〔2026-09-22 依复审 Minor（M-1）就地更正——上面表格里的原句保留不删〕**
+> 表格第 3 行末的"并把 `'400'`/`'422'` 两档都现读出来**先证不是同一个键**"这句
+> **把守护力记错了对象**：为它服务的那两条断言（`:993` `declared_400 != declared_422`、
+> `:1004` `status_code != declared_422`）都是**恒真**的——`_declared_response_code()` 返回
+> `int(key)`（`'400'`→400、`'422'`→422）故永不相等；后一条又被上一行判据蕴含。两条已删除
+> （提交 ①，`test_ocr_contract.py` ±17 行，用例条数不变）。
+> **反向对照真正起作用的判别力来自 `_assert_response_code(response, declared_400, …)`**：
+> 它把观测到的**状态码**与**业务码同时钉在 `400` 档那一格**，两维各自可红
+> （我的退化自证：状态码维红在 `:916`、业务码维红在 `:921`；复审的三种退化 C/D/E 红落点同此）。
+> 原始输出见 `evidence/n3-m1-tautology-removal-probe.txt` 与本文第 ⑥ 节。
+> 依据：`.superpowers/sdd/2026-09-20-aicore-ocr-k01/re-review-n3.md` §② M-1。
+
 ### 2.2 期望值从哪来（逐项）
 
 | 期望量 | 来源 | 是否抄字面量 |
@@ -348,3 +360,111 @@ Contracts: 4 kept, 0 broken.
    本报告文件（`docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/n3-contract-codes-report.md`）
    以**工作区未跟踪文件**形态交付，由控制者决定是否随 `progress.md`/`tasks.md` 一并入库。
    提交后 `git status --porcelain` 的输出即：`?? docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/n3-contract-codes-report.md`。
+
+---
+
+## ⑥ 复审 Minor 的处置（2026-09-22）
+
+**范围**：只处置 `re-review-n3.md` 的 **M-1**（两条恒真断言 + 归因）；`src/`、`tasks.md`、`progress.md` 零改动。
+两个提交：① `test(aicore): 去掉反向对照里两条恒真断言（判别力仍来自状态码+业务码同钉 400 档）`、
+② `docs(aicore): 更正 N-3 报告的归因与用例计数口径`。
+
+### 6.1 删掉的是哪两条（`:993` / `:1004`）
+
+| 位置（修复前） | 原断言 | 为什么**恒真**（不可能失败） |
+|---|---|---|
+| `test_ocr_contract.py:993` | `assert declared_400 != declared_422` | `_declared_response_code()` 的返回是 `int(key)` ⇒ 恒为 `400 != 422` |
+| `test_ocr_contract.py:1004` | `assert response.status_code != declared_422` | 同循环上一行 `_assert_response_code(..., declared_400, …)` 已把 `status_code == 400` 钉死，本条被蕴含 |
+
+一并删去只为这两条服务的 `declared_422 = _declared_response_code(OCR_PATH, OCR_METHOD, "422")`
+（删掉两条断言后它成了未使用局部变量 ⇒ `ruff` **F841**）。**没有替换、也没有新增任何断言**：
+本对照的判别力本来就只由 `_assert_response_code` 提供（复审 §B.5 的三种退化 C/D/E 全部红在
+`:916`/`:921`，一次都没红在这两条上）——这正是 M-1 要撤回的那种"把功劳记在恒真断言上"。
+用例体剩余部分（与修复后真文件逐字一致）：
+
+```python
+    declared_400 = _declared_response_code(OCR_PATH, OCR_METHOD, "400")
+
+    cases = (
+        ({}, 1001),
+        ({"imageKey": IMAGE_KEY, "docType": "NOPE"}, 1003),
+    )
+    for payload, expected_code in cases:
+        _assert_response_code(_post_ocr(api_client, payload), declared_400, expected_code)
+```
+
+测试**条数不变**（该文件修复前后都是 23 条收集）；`'422'` 档本身仍由
+`test_declared_422_matches_a_parse_or_type_level_failure` 现读契约 `'422'` 键守着。
+
+### 6.2 我自己做的退化自证（复审已做 3 个，本组另做 2 个）
+
+**解释器（明确）**：`services\aicore\.venv\Scripts\python.exe`（platform win32 · Python **3.14.6** · pytest **9.1.1**）；
+`$env:PYTHONUTF8='1'`；`rc=1`。**探针**：一次性文件 `tests/api/test_zz_m1_probe_TEMP.py`（取证后**已删除**，
+`glob **/*zz_m1*` 无命中、`__pycache__` 里的 `.pyc` 也已删）。**手法**：直接调用**真用例函数**
+`test_the_interfaces_own_required_and_enum_rules_land_on_400_not_422`（不重抄断言），只把它的 `api_client`
+换成退化体；每个退化**先独立断言退化真的生效**（不经任何判据）。全程运行时构造/`monkeypatch`，**从不写 `src/`**。
+
+| 退化 | 形态（"把本接口自声明的必填/枚举交回 pydantic 路径"及其同族） | 变异生效（独立断言） | **红落点（点名哪一维）** |
+|---|---|---|---|
+| ① 必填/枚举**交回 pydantic** | 最小 app：`imageKey: str`（必填）+ `docType: DocType`（枚举注解）+ **真的** `register_exception_handlers` ⇒ `{}` 被框架渲染成 `422` | `HTTP 422 code=1001` | `test_ocr_contract.py:**916**`（`_assert_response_code` 的**状态码维**）：`assert 422 == 400` |
+| ② `400` 档内枚举码串档（对照维） | 真 app + `monkeypatch.setattr(aicore.api.ocr, "PARAM_VALUE_CODE", 1001)` ⇒ `docType=NOPE` 仍 `400`，但业务码串成 `1001` | `HTTP 400 code=1001` | `test_ocr_contract.py:**921**`（**业务码维**）：`assert 1001 == 1003` |
+
+**原始输出（节选；逐字原件——含 pytest 行尾空白——在 `evidence/n3-m1-tautology-removal-probe.txt`，
+R45 口径：`git diff --check` 的 location 行 100% 落在 `evidence/` 下）**：
+
+```
+collected 3 items
+tests\api\test_zz_m1_probe_TEMP.py POSITIVE CONTROL OK: 反向对照在真 app 上仍绿
+.DEGRADATION EFFECTIVE (必填/枚举交回 pydantic): HTTP 422 code=1001
+FDEGRADATION EFFECTIVE (枚举码 1003→1001，仍在 400 档): HTTP 400 code=1001
+_____ test_probe_1_degradation_required_and_enum_handed_back_to_pydantic ______
+tests\api\test_ocr_contract.py:916: in _assert_response_code
+    assert response.status_code == declared_status, (
+E   AssertionError: HTTP 状态码与契约声明不符：契约 400、实际 422——{"code":1001,"message":"参数缺失",...}
+E   assert 422 == 400
+____________ test_probe_2_degradation_enum_code_collapsed_to_1001 _____________
+tests\api\test_ocr_contract.py:921: in _assert_response_code
+    assert actual == expected_code, (
+E   AssertionError: 业务码应为 1003，实际 1001：{"code":1001,"message":"docType 取值非法...",...}
+E   assert 1001 == 1003
+FAILED tests/api/test_zz_m1_probe_TEMP.py::test_probe_1_degradation_required_and_enum_handed_back_to_pydantic
+FAILED tests/api/test_zz_m1_probe_TEMP.py::test_probe_2_degradation_enum_code_collapsed_to_1001
+========================= 2 failed, 1 passed in 0.68s =========================
+```
+
+**R38 三件套逐条**：
+
+| 段 | 证据 |
+|---|---|
+| 用例**被真正收集** | `collected 3 items` + 小结行 `2 failed, 1 passed in 0.68s` |
+| 是**断言失败**而非收集/导入错误 | 两处报错都是 `tests\api\test_ocr_contract.py:916: AssertionError` / `:921: AssertionError`（回溯进真判据函数体），无 import/collection error |
+| 解释器明确 | `services\aicore\.venv\Scripts\python.exe`（Python 3.14.6 / pytest 9.1.1），`rc=1` |
+
+⇒ **删掉两条恒真断言之后，反向对照照样能判红，且两维各自红在该红的那一条**：交回 pydantic 红在**状态码维**
+（`400` vs `422`），档内串码红在**业务码维**（`1003` vs `1001`）；阳性对照在真 app 上仍绿（不是恒红）。
+
+### 6.3 用例计数口径以实测为准更正
+
+- **实测（本机、本轮七项门禁）**：`tests/api/test_ocr_contract.py` **23**、`tests/api/test_ocr_degrade.py` **7**；
+  两者合跑 **`30 passed`**。本报告 §2.4 / §4 记的 contract **23 passed**（20 既有 + 3 新增）不变。
+- 题面里"`test_ocr_degrade.py` **原有 10 条**"这一错口径出自**派单工单**（不是本报告：本报告此前逐行核过，
+  **没有**写过 degrade 的条数），已由控制者提交 `36021cf` 在 `progress.md:1744-1745` 就地更正为"实测 7 条、
+  23 + 7 = 30"。此处按实测**补记**，免得同类口径再被读错：**degrade = 7、contract + degrade = 30**。
+
+### 6.4 本轮七项门禁原始输出（各跑一次、不并发）
+
+| # | 命令（cwd `services/aicore`） | 原始输出（末行） | 会话基线 | 结论 |
+|---|---|---|---|---|
+| 1 | `.\.venv\Scripts\python.exe -m pytest tests/api/test_ocr_contract.py` | `23 passed in 7.80s` | 23 | ✅ `rc=0` |
+| 2 | `.\.venv\Scripts\python.exe -m pytest tests/api/test_ocr_degrade.py` | `7 passed in 0.30s` | 7 | ✅ `rc=0` |
+| 3 | `.\.venv\Scripts\python.exe -m pytest` | `1523 passed, 13 skipped, 68 deselected, 8 warnings in 80.94s (0:01:20)` | 1523 / 13 / 68 | ✅ `rc=0` |
+| 4 | `.\.venv\Scripts\python.exe -m pytest -m integration` | `68 passed, 1536 deselected in 37.23s` | 68 passed | ✅ `rc=0` |
+| 5 | `.\.venv\Scripts\python.exe -m ruff check .` | `All checks passed!` | 全过 | ✅ `rc=0` |
+| 6 | `.\.venv\Scripts\python.exe -m mypy --strict src` | `Success: no issues found in 62 source files` | 62 文件 | ✅ `rc=0` |
+| 7 | `.\.venv\Scripts\lint-imports.exe` | `Analyzed 62 files, 124 dependencies.` / `Contracts: 4 kept, 0 broken.` | 4 kept / 0 broken | ✅ `rc=0` |
+
+### 6.5 顺带登记（不改原句）
+
+- §5 第 6 条"**报告本身未提交**…以工作区未跟踪文件形态交付"**已过时**：本报告自 `55dc868` 起已入库，
+  本轮 ② 号提交又在其上追加本节；原句保留，事实以本节为准。
+- 本轮**未**处置 M-2（§1.2 的 `+36` 算术）与 M-3~M-5 等其它 Minor：不在本工单范围内，仍由控制者裁。
