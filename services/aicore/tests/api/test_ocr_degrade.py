@@ -342,7 +342,10 @@ def _assert_warning_relation(codes: Mapping[str, str]) -> None:
     参数收的是 `标签 → 终码字符串`（而不是两行数据库记录）：这样"终码从哪读"与
     "两码是否可分辨"分开——自证可以把**变异体产生的那份映射**喂给同一份判据。
 
-    `4003` = 「等到了失败」（`openapi.yaml:204`），`5002` = 「没等到响应 / 熔断」（`:208`）；
+    `4003` = 「等到了失败」、`5002` = 「没等到响应 / 熔断」——两条都在**公共契约**
+    `services/_common/openapi.yaml` 的 `ErrorCode` 枚举段（**不是**本服务 `docs/openapi.yaml`）。
+    2026-09-21 写明确：此处原文是裸的 `openapi.yaml:204`/`:208`，而仓库里有两个
+    `openapi.yaml`，裸写有歧义。
     `provider/errors.py` 的模块 docstring 逐字要求两者**计数与告警口径不同**，
     故"都写成同一个码"是可分辨性的直接丧失。
     """
