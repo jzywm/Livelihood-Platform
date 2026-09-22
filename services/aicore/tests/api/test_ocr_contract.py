@@ -989,7 +989,9 @@ def test_the_interfaces_own_required_and_enum_rules_land_on_400_not_422(
     两个期望码都是复审实测值，且分别对应 `api/ocr.py` 的 `require_image_key` /
     `require_doc_type` 抛出的 `PARAM_MISSING_CODE` / `PARAM_VALUE_CODE`。
 
-    **本条原先还有两条断言已按复审 Minor（M-1）删除**：`declared_400 != declared_422`
+    **本条原先还有两条断言已按复审 Minor（M-1）删除** —— **下面引号内为"已删除原文"**，
+    仅供追溯；`grep` 或 AST 扫描 MUST NOT 把它当成**活断言**（本组已因此误判过三次：
+    `/aicore/qa`、`没有声明 422`、以及本处两条断言字面）：`declared_400 != declared_422`
     与 `status_code != declared_422` —— 前者恒真（`_declared_response_code()` 返回
     `int(key)`，`'400'`→400、`'422'`→422，永不相等），后者又被前一条判据蕴含。恒真断言
     MUST NOT 冒充守护力：上面两档的判别力本来就只由 `_assert_response_code` 提供。`'422'`
