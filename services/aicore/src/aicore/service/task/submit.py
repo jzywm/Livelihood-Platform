@@ -13,7 +13,7 @@
 
 | 情形 | 取值 |
 |---|---|
-| 显式给了 `Idempotency-Key` | **原样使用**（`openapi.yaml` 的 `/aicore/ocr`「支持 `Idempotency-Key` 头」） |
+| 显式给了 `Idempotency-Key` | **原样使用**（`openapi.yaml` 逐字「支持 `Idempotency-Key` 头」） |
 | 没给（或缺省 / 纯空白） | `sha256("<image_key>\x00<doc_type>")` 的 hex 前 32 位 |
 
 派生分支的依据是 `er.md:290` 逐字「同 imageKey+docType 返回原任务号」。

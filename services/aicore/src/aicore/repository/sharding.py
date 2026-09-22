@@ -28,13 +28,13 @@ MUST NOT 读成「`created_at` 是全服务唯一的月份来源」——
 1. **`ai_task` 月表定位**：由 `task_id` **内嵌的创建月**给出（`core/idgen.py::task_month_of`）。
    `api/tasks.py` 的「单凭任务号即可定位月表」指的就是这一条（v1.3 跨月轮询口径）；
 2. **`ocr_result` / `ocr_correction` 月表路由**：由**该任务行的 `created_at`** 算，
-   并与 `task_id` 内嵌创建月**交叉断言**（不一致 ⇒ 脏数据 ⇒ 显式失败 `5000`，`service/task/query.py`）；
+   并与 `task_id` 内嵌创建月**交叉断言**（不一致 ⇒ 脏数据 ⇒ 显式失败 `5000`，`query.py`）；
 3. **本模块**：`shard_month_of` **只收 datetime**，调用方 MUST 传入该任务的 `created_at`；
    本模块 MUST NOT 从 `task_id` 解析月份（见 `shard_month_of` 的 docstring）。
 
 **被撤回的措辞（留痕，原句不删）**：v1.5 提交曾把 S5 条目改写成
 「分片月**只从业务时间列算**（`created_at` 是唯一计算来源）；`task_id` 内嵌月**仅用于交叉断言**」——
-该措辞与 `er.md` §5.4 及 `query.py` 的 `ai_task` 定位实现**相反**（只有读成上面第 3 条「本模块内部口径」
+该措辞与 `er.md` §5.4 及 `query.py` 的 `ai_task` 定位实现**相反**（只有读成上面第 3 条口径
 才成立），复审 I-2 判为**本次新引入的冲突**，故恢复原句并按 1 / 2 / 3 限定作用域。
 
 **时区口径（`er.md` §6 绪：UTC 存储）**：`shard_month_of` 对 aware datetime 先
