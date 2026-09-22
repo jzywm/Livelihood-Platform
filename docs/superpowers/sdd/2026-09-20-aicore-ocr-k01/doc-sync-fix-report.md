@@ -25,7 +25,12 @@ PS> git status --porcelain
 |---|---|---|
 | ① | `e2c39183ab26323c0ef38365f6bf6a64a9e4d397` | `docs(aicore):` C-1 / I-3 / M-1 / M-2 / M-3 / M-4 / N-2（`er.md` / `openapi.yaml` / DDL / PDD / README） |
 | ② | `643148000fdb7d670a8dc45435024553674b2caf` | `docs(aicore):` I-1 / I-2（`src/aicore` 行号→符号；`sharding.py` S5） |
-| ③ | `095af652ce68fe5c8542654489904480f25a64c8` | `docs(aicore):` 收尾——门禁 4 的 ruff E501 收口（6 处超宽行，**见 §7 偏差登记**） |
+| ③ | `095af652ce68fe5c8542654489904480f25a64c8` | `docs(aicore):` 收尾——门禁 4 的 ruff E501 收口（6 处超宽行，**见 §7 偏差登记 D-1**） |
+| ④ | `017fe3c05f2148fb8eb7ae8cf6503b2f289e8275` | `docs(aicore):` 本报告（新增 `docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/doc-sync-fix-report.md`） |
+| ⑤ | `254aa4826917a06b85d7b3678ed961b9cb410266` | `docs(aicore):` 报告勘误（§2.2 内部交叉引用编号、§6.3 的 openapi 新增行数 +8→+7） |
+| ⑥ | （= 本表所在提交，`git log -1`） | `docs(aicore):` 报告提交清单补记——只把 ④ / ⑤ / ⑥ 登记进本表，不改任何修复内容与判据 |
+
+> 工单要求「**两个提交**」（① = 文档层、② = `src/aicore` 层），已按此切分；③（门禁 ④ 的直接修复）、④（本报告）、⑤ / ⑥（报告自身勘误与清单补记）是**追加的收尾/交付物提交**，逐条在 §7 与上表登记。**未使用 `--amend` / `reset` / `rebase`**（工单明令禁止）。
 
 | 编号 | 复审定级 | 处置 | 结论 |
 |---|---|---|---|
