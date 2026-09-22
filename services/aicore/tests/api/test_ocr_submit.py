@@ -384,7 +384,8 @@ def test_invalid_doc_type_and_missing_image_key_are_400_not_422(
     """第 16 条：`docType` 非枚举 → `400` + `1003`；`imageKey` 缺失 → `400` + `1001`。
 
     **为什么强调不是 422**：FastAPI 的 pydantic 校验路径会把这两类失败渲染成 HTTP 422，
-    而本接口在 `openapi.yaml:73-74` 只声明了 `'400'`。工单裁定本接口自己声明的必填与枚举
+    而本接口在 `openapi.yaml` 的 `/aicore/ocr` 响应段把必填/枚举收在 `'400'` 档（`'422'`
+    只收解析/类型层失败）。工单裁定本接口自己声明的必填与枚举
     走**业务路径**（400 + 平台信封），故 `api/ocr.py` 用 `require_*` 显式判定；
     这条用例把「422 不出现」正面钉住（改回 pydantic 枚举会立刻红）。
     """

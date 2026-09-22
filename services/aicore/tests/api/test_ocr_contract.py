@@ -353,9 +353,9 @@ def test_the_document_we_read_really_carries_the_declared_values() -> None:
     它挡的是「解析器只读回半个文档」这一类退化——那样的解析器会让上面每一条判据都变成
     "空集合 == 空集合"的假绿。这里的三个 `DocType` 成员与三个 `OcrScene` 成员是
     **工单 §2 表格逐字给出的定档值**（控制者已核死的独立事实源），不是从实现读来的：
-    `openapi.yaml:695` / `:700` 逐字如此。判据本体是"包含"而非"相等"——相等那一半
-    已由上面按现读契约比对实现的两条负责；若哪天**两者同时漂移**（契约与实现一起改成
-    四个值），本模块的键/值比对会一起绿，故这里多钉一条"契约文件里那几行还在"。
+    `openapi.yaml` 的 `DocType` / `OcrScene` 的 `enum` 逐字如此。判据本体是"包含"而非"相等"
+    ——相等那一半已由上面按现读契约比对实现的两条负责；若哪天**两者同时漂移**（契约与实现
+    一起改成四个值），本模块的键/值比对会一起绿，故这里多钉一条"契约文件里那几行还在"。
     """
     assert _enum_values_of("DocType") >= {"BUSINESS_LICENSE", "PERMIT", "INSPECTION_REPORT"}
     assert _enum_values_of("OcrScene") >= {

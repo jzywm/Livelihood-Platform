@@ -118,7 +118,7 @@ def parse_openapi_schema_names(openapi_text: str) -> frozenset[str]:
 
 
 def parse_task_result_one_of(openapi_text: str) -> frozenset[str]:
-    """现读 `TaskResult.result` 的 `oneOf` 里引用的结构名（openapi.yaml:805-811）。"""
+    """现读 `TaskResult.result` 的 `oneOf` 里引用的结构名（`openapi.yaml` 的同一处）。"""
     document = yaml.safe_load(openapi_text)
     task_result = document["components"]["schemas"]["TaskResult"]
     one_of = task_result["properties"]["result"]["oneOf"]
@@ -419,7 +419,7 @@ def test_result_schemas_exist_in_openapi_components() -> None:
 
 
 def test_task_result_one_of_covers_declared_result_schemas() -> None:
-    """`TaskResult.result` 的 `oneOf`（openapi.yaml:805-811）与注册表声明的结果结构**互等**。
+    """`TaskResult.result` 的 `oneOf`（`openapi.yaml`）与注册表声明的结果结构**互等**。
 
     两边都是现读（左：openapi.yaml；右：REGISTRY），故它同时能抓到两个方向的漂移：
     注册表声明了 openapi 里没有的结构，或 openapi 的 `result` 漏了某个已注册类型的结果结构。

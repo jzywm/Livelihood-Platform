@@ -12,7 +12,7 @@
 | | 任务血缘（Task 8 本体的那一半） | 习惯计算血缘（本模块钉的那一半） |
 |---|---|---|
 | 落点 | `ai_task.model_meta`（**库列**） | 习惯计算回执的 `modelMeta`（**响应字段**） |
-| 契约 | `er.md` §6.1 L331 的五键 | `openapi.yaml:1629-1632`（`additionalProperties: true`） |
+| 契约 | `er.md` §6.1 L331 的五键 | `openapi.yaml` 的 `modelMeta`（`additionalProperties: true`） |
 | 记什么 | 通道 / 供应商 / 版本号 / 阈值快照 | 算法版本 / 窗口天数 / 最小样本量 |
 | 谁存储 | 本服务（任务表） | **PROFILE**（`profile_habit` / `profile_habit_factor`） |
 

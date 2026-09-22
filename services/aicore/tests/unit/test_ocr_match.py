@@ -371,7 +371,7 @@ def test_category_match_is_honestly_false_and_says_why(doc_type: str) -> None:
 def test_a_scope_field_in_the_payload_does_not_fabricate_a_category_match() -> None:
     """Q2-A 的判别核心：**字段里就有**经营范围时，`category_match` 仍必须是 `False`。
 
-    契约的 `OcrRequest`（`openapi.yaml:702-713`）没有「申报类目」入参，M1 无从比对；
+    契约的 `components.schemas.OcrRequest`（`openapi.yaml`）没有「申报类目」入参，M1 无从比对；
     「拿证照上的经营范围自己和自己比」「按 `doc_type` 猜一个类目」都属于**冒充比对结果**
     （工单 MUST NOT），任何这类自造规则都会让本用例变红。
     """

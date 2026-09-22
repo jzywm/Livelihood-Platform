@@ -22,7 +22,7 @@
 
 `tasks.md:6.1` 的缺口登记已定档：`ocr_correction` 在 `services/aicore/docs/openapi.yaml`
 里**没有任何接口**，契约里唯一写"人工复核结论"的是 **M2 的**
-`POST /aicore/vision/reviews/{reviewId}/verdict`（`openapi.yaml:363-366`；
+`POST /aicore/vision/reviews/{reviewId}/verdict`（`openapi.yaml` 的该 path 响应段；
 2026-09-21 依复审 N-1 更正，原引 `:353-356` 是上一个响应的 `schema/example`）
 ⇒ **M1 的接口清单里没有人工核验结果的写入口**。
 

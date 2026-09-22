@@ -453,7 +453,7 @@ def _insert_task_row(
     仍与 `at` 一致——`load_owned_task` 用 `task_id` 定位月表，两者必须对得上，
     否则查的根本不是这张表）。**默认值仍是 7 月表**，既有用例的语义不变。
 
-    终态行**顺带写 `finished_at`**（`finished_at` 只在终态有值，`openapi.yaml:845`）：
+    终态行**顺带写 `finished_at`**（`openapi.yaml` 的 `TaskResult.finishedAt` 只在终态有值）：
     留 `null` 会让"终态 + `result` 为 `None`"这类断言在**库里根本没有做完整**的行上通过，
     那样判据就与"实现有没有把结果读出来"脱钩了。
     """
@@ -503,7 +503,7 @@ def test_processing_task_polls_with_empty_result(
 ) -> None:
     """第 18 条：`PROCESSING` 任务轮询 → `200` + `result` / `errorCode` / `finishedAt` 全空。
 
-    `openapi.yaml:830` 逐字「PROCESSING 时为空，FAILED 时为空」；
+    `openapi.yaml` 的 `TaskResult.result` 逐字「PROCESSING 时为空，FAILED 时为空」；
     `progress` 此时是 `0`（提交时写的就是 0），`createdAt` 是受理时刻的 UTC ISO 8601。
 
     ## 判别力（修复轮 I-1）：**同月结果行是刻意写进去的**
@@ -624,8 +624,8 @@ def test_succeeded_ocr_task_returns_the_full_ocr_result_shape(
 ) -> None:
     """第 19 条（Task 7 改写）：`SUCCEEDED` 的 OCR 任务 → `result` 是**完整的 `OcrResult`**。
 
-    `openapi.yaml:830` 逐字「`PROCESSING` 时为空，`FAILED` 时为空」——反过来说
-    `SUCCEEDED` 时**必须**有结果；`OcrResult.required: [fields, matchResult]`（L767）。
+    `openapi.yaml` 的 `TaskResult.result` 逐字「`PROCESSING` 时为空，`FAILED` 时为空」——
+    反过来说 `SUCCEEDED` 时**必须**有结果；`OcrResult.required: [fields, matchResult]`。
 
     ## 这条用例此前断言的恰好相反（改写理由）
 
@@ -656,7 +656,7 @@ def test_succeeded_ocr_task_returns_the_full_ocr_result_shape(
     assert data["progress"] == 100
     assert data["finishedAt"] == FINISHED_AT_ISO
     assert data["errorCode"] is None, (
-        "SUCCEEDED 不得带 errorCode（openapi.yaml:836-839 逐字「FAILED 时的业务码」）"
+        "SUCCEEDED 不得带 errorCode（`openapi.yaml` 的 `TaskResult` 逐字「FAILED 时的业务码」）"
     )
 
     _assert_result_matches_persisted_row(
@@ -672,7 +672,7 @@ def test_a_succeeded_task_without_a_result_row_returns_a_null_result(
 
     这条守的是"读结果"这一步的失败形态：`OcrRepo.get_by_id` 对不存在的行返回 `None`
     （`repository/base.py` 的 `_select_one`：不存在是正常结果），而 `result` 在
-    `TaskResult.required` **之外**（`openapi.yaml:810`）。故实现 MUST NOT 把
+    `TaskResult.required` **之外**（`openapi.yaml` 的 `required` 列表里没有它）。故实现 MUST NOT 把
     "结果页还没落库"报成 5xx——那会让前端把可重试的轮询读成服务故障。
     """
     task_id = _submit(api_client)
@@ -718,15 +718,15 @@ def _assert_error_code_follows_the_contract(
 
     - **非 `FAILED` 且不传 `expected_ok`** ⇒ 要求 `errorCode is None`（M-1 的主判据）；
     - **传了 `expected_ok`**（只该在 `FAILED` 上用）⇒ 要求 `errorCode` 恰好等于它，
-      且**必须是 `str`**（`openapi.yaml:836` 的 `type: string`；`er.md` §6.1 L294 的列是
+      且**必须是 `str`**（`openapi.yaml` 的 `TaskResult.errorCode`；`er.md` §6.1 L294 的列是
       `varchar(16)`）——把数字渲染成 `4003` 是契约违规。
 
-    契约依据：`openapi.yaml:836-839` 逐字「`errorCode`：**FAILED 时**的业务码」。
+    契约依据：`openapi.yaml` 的 `TaskResult.errorCode` 逐字「**FAILED 时**的业务码」。
     """
     if expected_ok is None:
         assert data["errorCode"] is None, (
             f"非 FAILED 回执透出了 `errorCode={data['errorCode']!r}`——契约只把它挂在"
-            f"`FAILED` 上（openapi.yaml:836-839 逐字「FAILED 时的业务码」）；"
+            f"`FAILED` 上（`openapi.yaml` 的 `TaskResult.errorCode` 逐字「FAILED 时的业务码」）；"
             f"库列在重排/成功之后**刻意不清**（`task_lease_store.requeue` 的 docstring），"
             f"故「透出库列」与「按状态收口」在脏行上必然分得出来"
         )
@@ -740,10 +740,10 @@ def _assert_error_code_follows_the_contract(
     # 收益只是诊断文案。故本轮不改，登记在 5.8 的 Minor 分诊表里（理由即本段）。
     assert data["errorCode"] == expected_ok, (
         f"`errorCode` 与库里的列值不符（收到 {data['errorCode']!r}，期望 {expected_ok!r}）——"
-        f"FAILED 档必须把业务码如实透出（openapi.yaml:836-839）"
+        f"FAILED 档必须把业务码如实透出（`openapi.yaml` 的 `TaskResult.errorCode`）"
     )
     assert isinstance(data["errorCode"], str), (
-        f"`errorCode` 必须是字符串（openapi.yaml:836 `type: string`），"
+        f"`errorCode` 必须是字符串（`openapi.yaml` 的 `TaskResult.errorCode`），"
         f"该档收到 {expected_ok!r} 的 {type(data['errorCode']).__name__}"
     )
 
@@ -940,7 +940,7 @@ def _assert_failed_task_reports_error_code(
     # 期望值不再从被测数据里现取——上一版那样写对 FAILED 是恒真的，见判据本体的 docstring）。
     _assert_error_code_follows_the_contract(data, expected_ok=error_code)
     assert data["finishedAt"] == FINISHED_AT_ISO
-    assert data["result"] is None, "FAILED 时 result 为空（openapi.yaml:830）"
+    assert data["result"] is None, "FAILED 时 result 为空（`openapi.yaml` 的 `TaskResult.result`）"
 
 
 @pytest.mark.parametrize("error_code", ["4003", "5002"])
@@ -951,15 +951,15 @@ def test_failed_task_reports_error_code_as_a_string(
 
     ## 为什么两档都要跑（`4003` 与 `5002`）
 
-    `openapi.yaml:836` 逐字 `type: string`（`example: "4003"`），而它上游的
+    `openapi.yaml` 的 `TaskResult.errorCode` 逐字 `type: string`（`example: "4003"`），而它上游的
     `er.md` §6.1 L294 是 `varchar(16)`；验收句点名的那两个码正是
     **`4003`（通道失败已转人工）** 与 **`5002`（依赖超时）**。
     两档同时覆盖是为了挡住一种"看起来对"的实现：把 `errorCode` 按**数字**渲染
     （`int(row.error_code)`）——只测一档时，若那一档恰好被某种格式化路径"兜"对了，
     判据仍会绿；两档都在 ⇒ 判据读的是**列值本身**的形状，而不是某一个具体码。
 
-    `result` 仍为 `None`（`openapi.yaml:830` 逐字「`FAILED` 时为空」）：即使库里恰好留了
-    一行结果，失败任务也 MUST NOT 把它返回——"有结论"与"任务成功"是两件事。
+    `result` 仍为 `None`（`openapi.yaml` 的 `TaskResult.result` 逐字「`FAILED` 时为空」）：
+    即使库里恰好留了一行结果，失败任务也 MUST NOT 把它返回——"有结论"与"任务成功"是两件事。
     """
     _assert_failed_task_reports_error_code(api_client, sandbox_engine, error_code=error_code)
 
@@ -973,8 +973,8 @@ def test_manual_review_carries_no_error_code_but_has_finished_at(
     ## 为什么这一档此前没有专属判据（以及为什么现在补上）
 
     M-1 的收口比 `finishedAt` 的 `is_terminal` **更窄**：只有 `FAILED` 带 `errorCode`，
-    `MANUAL_REVIEW` 按契约也不带（`openapi.yaml:836-839` 逐字「FAILED 时的业务码」，
-    而 `:845-848` 的 `finishedAt` 是「SUCCEEDED/FAILED/**MANUAL_REVIEW** 时」）。
+    `MANUAL_REVIEW` 按契约也不带（`openapi.yaml` 的 `TaskResult.errorCode` 逐字「FAILED
+    时的业务码」），而 `TaskResult.finishedAt` 是「SUCCEEDED/FAILED/**MANUAL_REVIEW** 时」）。
     上一轮报告把它登记成"改了行为但没有直接判据"——`MANUAL_REVIEW` 在 M1 **无触发者**
     （`tests/structural/test_no_manual_review_writes.py` 机械守着"没有代码写这个状态"），
     故当时没有现成的造法。
@@ -986,8 +986,9 @@ def test_manual_review_carries_no_error_code_but_has_finished_at(
 
     ## 契约原文
 
-    - `errorCode`：`openapi.yaml:836-839`「FAILED 时」⇒ `MANUAL_REVIEW` 上 MUST 为 `None`；
-    - `finishedAt`：`openapi.yaml:845-848`「SUCCEEDED/FAILED/MANUAL_REVIEW 时」
+    - `errorCode`：`openapi.yaml` 的 `TaskResult.errorCode`「FAILED 时」
+      ⇒ `MANUAL_REVIEW` 上 MUST 为 `None`；
+    - `finishedAt`：`openapi.yaml` 的 `TaskResult.finishedAt`「SUCCEEDED/FAILED/MANUAL_REVIEW 时」
       ⇒ 该档 MUST 有值（与 `errorCode` **相反**）。
     """
     task_id = _submit(api_client)
@@ -1009,7 +1010,7 @@ def test_manual_review_carries_no_error_code_but_has_finished_at(
     _assert_error_code_follows_the_contract(data)
     # `finishedAt`：这一档**必须**有值（`is_terminal` 的闸门比 `errorCode` 宽）。
     assert data["finishedAt"] == FINISHED_AT_ISO, (
-        f"`MANUAL_REVIEW` 时 `finishedAt` MUST 有值（openapi.yaml:845-848 逐字"
+        f"`MANUAL_REVIEW` 时 `finishedAt` MUST 有值（`openapi.yaml` 的 `TaskResult.finishedAt` 逐字"
         f"「SUCCEEDED/FAILED/MANUAL_REVIEW 时」），实际 {data['finishedAt']!r}——"
         f"它与 `errorCode` 的闸门**宽窄不同**，把两者写成同一个判据就会在这里红"
     )
@@ -1020,7 +1021,7 @@ def test_manual_review_carries_no_error_code_but_has_finished_at(
 def test_unknown_task_id_is_404_with_code_3006(
     api_client: TestClient, clock: _Clock
 ) -> None:
-    """第 21 条：不存在的 `taskId` → `404` + `3006`（`openapi.yaml:156-157`）。
+    """第 21 条：不存在的 `taskId` → `404` + `3006`（`openapi.yaml` 的 `'404'` 档）。
 
     任务号用 `new_id("task", at=...)` 现造：形态合法（前缀 + 月份 + 32 位）但库里必然没有，
     故「404」不是靠畸形输入换来的。
@@ -1946,8 +1947,7 @@ def test_a_result_row_that_violates_the_contract_fails_loudly(
 ) -> None:
     """**坏数据 MUST 显式失败**：结果行里的字段缺 `confidence` ⇒ `5000`，MUST NOT 静默透出。
 
-    `openapi.yaml` 的 `OcrField.required` 是 `[fieldName, value, confidence]`
-    （`openapi.yaml:726-727`），
+    `openapi.yaml` 的 `OcrField.required` 是 `[fieldName, value, confidence]`，
     而 `provider/results.py` 的口径是「`confidence` 为 `None` 就**剔除该字段**，
     MUST NOT 补 0」。故一行缺置信度的字段**只可能来自脏数据**：实现必须让它炸成内部错误，
     MUST NOT 补一个默认值（那是造假数据），也 MUST NOT 把不合契约的对象原样发给前端
@@ -2034,7 +2034,7 @@ _PYDANTIC_ONLY_BROKEN: dict[str, dict[str, Any]] = {
 #: HTTP 响应路径上真的生效"，而 `le=1` 最容易写错的方向是**把边界本身也拒掉**
 #: （`lt=1` / `le=0.99` / 手写 `> 1` 判反）。取 `1.0` 同时钉住两件事：
 #: ① 界内值 MUST NOT 被拒（链路是通的，不是靠某个 5xx 蒙对）；
-#: ② 上界是**闭区间**（契约 `openapi.yaml:736-742` 写的是 `maximum: 1`，含端点）。
+#: ② 上界是**闭区间**（`openapi.yaml` 的 `OcrField.confidence` 写的是 `maximum: 1`，含端点）。
 #: 取值刻意与 `JULY_RESULT` 的 `0.98` / `0.91` **逐字不同**，避免"响应其实来自别处"也能绿。
 IN_BOUNDS_RESULT: dict[str, Any] = {
     **JULY_RESULT,
@@ -2635,7 +2635,7 @@ def _assert_processing_result_is_empty(data: dict[str, Any]) -> None:
     `test_processing_task_polls_with_empty_result` 与本自证调的都是它。
     """
     assert data["result"] is None, (
-        "`PROCESSING` 时 result 为空（openapi.yaml:830 逐字）——"
+        "`PROCESSING` 时 result 为空（`openapi.yaml` 的 `TaskResult.result` 逐字）——"
         "注意库里**有**一行合法结果：按状态判空的实现才过得了这一条"
     )
 

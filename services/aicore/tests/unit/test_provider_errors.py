@@ -95,8 +95,8 @@ def test_message_comes_from_the_platform_default_table(
 
     依据：`core/errors.py` 的 `AiCoreError.__init__` 在 `message is None` 时取
     `DEFAULT_MESSAGES[code]`。本层刻意不传 `message`，保证用户文案与平台口径逐字一致
-    （`services/aicore/docs/openapi.yaml:101` 的 4003 文案是「OCR 通道失败，已转人工核验」，
-    属**路由层**的覆盖，不是本层的职责）。
+    （`services/aicore/docs/openapi.yaml` 的 `POST /aicore/ocr` `'502'` 档示例逐字
+    「OCR 通道失败，已转人工核验」，那属**路由层**的覆盖，不是本层的职责）。
     """
     from aicore.core.errors import DEFAULT_MESSAGES
 

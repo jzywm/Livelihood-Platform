@@ -581,7 +581,7 @@ def test_load_model_meta_reads_the_lineage_back_by_task_id(
 
     ## 它为什么是"只读入口"而不是"响应字段"（裁定 Q3-A）
 
-    `tasks.md:76-82` 登记：契约 `TaskResult`（`openapi.yaml:808-849`）**没有任何血缘字段**，
+    `tasks.md:76-82` 登记：契约 `TaskResult`（`openapi.yaml`）**没有任何血缘字段**，
     裁定**不改契约** ⇒ 「并随任务查询返回」记为**部分满足**；M1 的落地形态是
     「血缘写进 `ai_task.model_meta` + 按任务号从库查回」。本函数就是那个"查回"的入口，
     且**只有它**——`api/tasks.py` 的响应模型一行都不改（该文件由

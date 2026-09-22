@@ -249,7 +249,7 @@ async def test_vision_provider_returns_markers_only() -> None:
     assert len(markers) == len(labels)
     assert [marker["label"] for marker in markers] == labels
     for marker in markers:
-        # 键名对齐 openapi.yaml:945-992 的 VisionMarker；level 取自 ConfidenceLevel。
+        # 键名对齐 `openapi.yaml` 的 `VisionMarker`；level 取自 ConfidenceLevel。
         assert set(marker) == {"label", "level", "confidence", "bbox"}
         assert marker["level"] in {"HIGH", "MEDIUM", "LOW"}
 
@@ -263,7 +263,7 @@ async def test_vision_without_labels_returns_empty_markers() -> None:
 
 
 async def test_ocr_provider_returns_fields_only() -> None:
-    """OCR 通道只填 `fields`，键名与 `openapi.yaml:708-726` 的 `OcrField` 一致。"""
+    """OCR 通道只填 `fields`，键名与 `openapi.yaml` 的 `OcrField` 一致。"""
     result = await MockOcrProvider().recognize(
         image_key="cert/oss/2026/01/abc123.jpg", doc_type="BUSINESS_LICENSE", timeout_s=1.0
     )
@@ -695,7 +695,7 @@ async def test_all_channel_outputs_contain_no_long_digit_run() -> None:
 
 
 async def test_all_confidences_are_within_contract_domain() -> None:
-    """所有 `confidence` ∈ [0, 1] 或 `None`（`openapi.yaml:723-724` 的 min/max）。"""
+    """所有 `confidence` ∈ [0, 1] 或 `None`（`openapi.yaml` 的 `OcrField.confidence` min/max）。"""
     text = await MockTextProvider().complete(prompt="p", payload={}, timeout_s=1.0)
     vision = await MockVisionProvider().analyze(
         image_key="k", labels=["疑似过期", "卫生问题"], timeout_s=1.0
