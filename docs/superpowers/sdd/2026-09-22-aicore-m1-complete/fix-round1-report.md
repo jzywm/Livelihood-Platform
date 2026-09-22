@@ -1,7 +1,7 @@
 # fix-round1 修复报告 —— 变更 `complete-aicore-m1` 第 0 组（按 `review-group0.md` 逐条处置）
 
 > 执行日期：2026-09-22｜工作区：`D:\progrom`（分支 `feature/accountsfunds开发`）｜起始 HEAD：`88fad6c`
-> 修复后 HEAD：**本报告自身所在提交**（= `git log -1 --format=%h`，其父为 `76e7613`）；修复内容 = `97846b7` + `76e7613` 两个提交，拆分的必要性见 §③
+> 补记（fix-round2）：`fix-round1-report.md` 自身所在提交 = `8570cc8`（其父 `76e7613`）；其后另有报告补充提交 `10cfb2c`（其父 `8570cc8`）。fix-round1 修复内容 = `97846b7` + `76e7613` 两个提交，拆分的必要性见 §③。命令与输出：`git log -1 --format='%h %p %s'` → `10cfb2c 8570cc8 docs(aicore): fix-round1 报告补充提交口径（三提交说明 + 自指链解除）`。
 > 报告自身路径：`D:\progrom\docs\superpowers\sdd\2026-09-22-aicore-m1-complete\fix-round1-report.md`
 > 范围纪律：只改白名单文件；`services/aicore/src/**`、`services/aicore/tests/**`、其他服务、用户 8 个无关改动**零触碰**（见 §③ 的路径清单）。
 > 解释器（唯一）：`D:\progrom\.worktrees\aicore-architecture\services\aicore\.venv\Scripts\python.exe`
@@ -98,7 +98,7 @@ commit 76e7613a4e5a0527dcdfabd1a8ced019627e91ae
  2 files changed, 29 insertions(+)
 ```
 
-**两次提交涉及的 15 个路径全部在白名单内**（`git diff --name-only 88fad6c..HEAD`）：3 个 `complete-aicore-m1` 工件 + `services/aicore/docs/README.md` + `final-handover.md` + `progress.md` / `group0-review-package.md` / `contract-appendix-crosscheck.md` / `review-group0.md` + `evidence/` 下 6 个新文件。`.githooks/**`、`AGENT_MEMORY.md`、`docs/agent-sdlc-standard/**` **零命中**（仍为用户未提交改动）。
+**fix-round1 修复两个提交（`97846b7` + `76e7613`）涉及 15 个路径；含本报告与报告补充提交在内，区间 `88fad6c..10cfb2c` 共 16 个路径，全部在白名单内**（`git diff --name-only 88fad6c..HEAD | Measure-Object` 计数 = 16；该 16 项含 `fix-round1-report.md`）：3 个 `complete-aicore-m1` 工件 + `services/aicore/docs/README.md` + `final-handover.md` + `progress.md` / `group0-review-package.md` / `contract-appendix-crosscheck.md` / `review-group0.md` + `evidence/` 下 6 个新文件。`.githooks/**`、`AGENT_MEMORY.md`、`docs/agent-sdlc-standard/**` **零命中**（仍为用户未提交改动）。
 
 **第 3 个提交（说明）**：本报告自身单独入库（`1 file changed, 172 insertions(+)`）。**它的提交号 = 本提交的哈希，不在此处回填**（回填会自指：写进去就又改一次内容、哈希再变；请以 `git log -1 --format=%h` 为准，其父提交为 `76e7613`）。这是**超出「最多两个提交」字面**的一处，理由：本报告是本轮**交付物**（任务书要求写到该绝对路径），而它记录的内容正是提交 1/2 本身；把它塞进提交 1 会让「报告记录提交 1」变成自指（提交号未定），塞进提交 2 又会破坏「提交 2 = 闸①暂存区那次运行的确切对象」的口径。该提交**只含这一个文件**，且在其暂存区上复跑了两道闸（闸①=2 且报错仍仅 7 行、全部是该报告内对闸①输出的逐字引用；闸②=8 passed / 0 failed）。这是「可再生产物与提交证据分离」的同一纪律，故如实登记为第 3 个提交而非静默违反。**注意：本报告内有 2 处「报告自身提交号」类字段已在最终提交前解除回填，避免自指链。**
 
@@ -114,26 +114,13 @@ commit 76e7613a4e5a0527dcdfabd1a8ced019627e91ae
 
 处置依据（**沿用仓库既有先例 R45 的用法，不是「关掉闸门」**）：这 7 行是 pytest 失败输出里的代码摘录行尾（`+` 后 4 空格），M-3 要求的是「原样重定向」的证据；打磨掉即变成二次加工件，反而失去可复核性。故按 R45「逐字归档输出豁免行尾空白硬闸、但须登记 + 保真」登记，并写入 `progress.md` 的 **R-M9**（含「若判错代价」）。其余新增/改动文件的行尾空白**已被我全部清除**（`m4-diff-check-208.txt`、`group0-review-package.md`、`group0-interpreter-proof.txt`、`group0-default.txt`，见 R-M9 与各证据文件内的保真说明）——即闸①的非零来源只有这 7 行，没有「新增违规」。
 
-原始输出（逐字，见 `evidence/fix-round1-gate1-cached-check.txt`）：
+原文**逐字**（含行尾空白）见 `evidence/fix-round1-gate1-cached-check.txt`（该文件为唯一逐字归档；本报告不再复制一份带行尾空白的引用，`R45` 的豁免要求命中行 **100%** 落在 `evidence/` 下）。本报告只保留可机械核对的**报错行清单**（不含行尾空白）：
 
-```
-docs/superpowers/sdd/2026-09-22-aicore-m1-complete/evidence/group0-integration-no-env.txt:7: trailing whitespace.
-+    
-docs/superpowers/sdd/2026-09-22-aicore-m1-complete/evidence/group0-integration-no-env.txt:9: trailing whitespace.
-+    
-docs/superpowers/sdd/2026-09-22-aicore-m1-complete/evidence/group0-integration-no-env.txt:12: trailing whitespace.
-+    
-docs/superpowers/sdd/2026-09-22-aicore-m1-complete/evidence/group0-integration-no-env.txt:17: trailing whitespace.
-+    
-docs/superpowers/sdd/2026-09-22-aicore-m1-complete/evidence/group0-integration-no-env.txt:19: trailing whitespace.
-+    
-docs/superpowers/sdd/2026-09-22-aicore-m1-complete/evidence/group0-integration-no-env.txt:29: trailing whitespace.
-+    
-docs/superpowers/sdd/2026-09-22-aicore-m1-complete/evidence/group0-integration-no-env.txt:33: trailing whitespace.
-+tests\integration\test_submit_mysql.py:427: 
-```
-（`gate1-exit=2`；输出含上述 15 行，已连同退出码归档。）
-（**本报告内这段引用同样含 7 行行尾空白**：这是对闸①输出的逐字引用，不加打磨——它本身也是「闸①报错只在 evidence 下的 pytest 摘录」这一结论的可核对面，并且是同一豁免（R45）的适用对象。）
+| 文件 | 报错行（= 报错行号） |
+|---|---|
+| `evidence/group0-integration-no-env.txt` | `:7` / `:9` / `:12` / `:17` / `:19` / `:29` / `:33`（共 **7** 行，均为 `trailing whitespace.`，对应 4 空格行与 `tests\integration\test_submit_mysql.py:427: `） |
+
+（`gate1-exit=2`（暂存区 = `97846b7` 的内容）；逐字输出（15 行）已连同退出码归档在上述证据文件里。）
 
 **提交 2 之后**（暂存区 = 闸证据文件本身，行尾空白已清）复跑：`gate1b-exit=0`、输出 **0 字节** —— 即这两份证据文件本身**不再触发**硬闸。
 
@@ -170,3 +157,55 @@ Totals: 8 passed, 0 failed (8 items)
 4. **`git diff --check a5c05d3^1 a5c05d3` 的「与 `f5c70e1` 逐字节相同」**：我只复跑了 208 这一数字与文件分布；`git diff --quiet f5c70e1 -- <evidence 目录>` 的退出码 0 是**转引**报告 §① 第 15 行，未由我复跑（该命令在本次会话中未执行）。
 5. **补丁脚本的一次性执行力**：脚本已按纪律删除，其「每处替换命中次数 == 1」的 17 条断言输出只在会话内可见（`OK … 命中 1 次` ×17 + `N-1: §6 已移至 §5 之后`）；报告无法提供该脚本的原文复现路径。所有替换结果本身可由 `git show 97846b7` 逐处复核，可替代该断言的作用。
 6. **`review-group0.md` 里 §⑤ 的 7 项「无法判定」**：本次一条都未新增验证（除 M-3/M-8 相关两项已补证据），维持报告口径。
+
+---
+
+## fix-round2（2026-09-22）—— 针对 `re-review-fix-round1.md` 的 4 项定点整改
+
+> 说明：round2 处置**追加**在本报告末尾（同一份交付物，不新开 `fix-round2-report.md`），round1 的历史段落**未重写**（只按 NB-2 更正了 §③/正文里 2 处与 HEAD 不符的自述，改动点见下表）。复审报告未列的其余内容一律不动。
+> 起止：round2 起点 = `10cfb2c`；权威清单 = `docs/superpowers/sdd/2026-09-22-aicore-m1-complete/re-review-fix-round1.md`。
+
+### R2 逐条处置
+
+| 编号 | 文件 : 行（改后） | 改前 → 改后要点 | 验证命令与原始输出 |
+|---|---|---|---|
+| **NB-1**（必修） | `fix-round1-report.md`（原 `:119-136` 的闸①引用块） | 原块把 `git diff --check` 的 7 个内容行（`+` 后 4 空格 / `+tests\...:427: `）**带行尾空白**复制进报告 ⇒ 区间 `git diff --check` 命中行只有 50% 在 `evidence/` 下，违反「豁免前提是命中行 100% 在 `evidence/` 下」。改为：**不再复制带空白的内容行**，只保留报错行清单表（`:7/:9/:12/:17/:19/:29/:33`）+ 明确指向唯一逐字归档 `evidence/fix-round1-gate1-cached-check.txt` | V-R2-1（域外 0）、V-R2-2 |
+| **PARTIAL M-3** | `progress.md:75` | 「⇒ 「集成段**恰好只红 1 条**」这一句自此可复核」→「⇒ 自此可复核的是「**该单条用例在无口令下必红**」；「集成段**整段恰好只红 1 条**」**未归档、不入证据链**」（选复审给的方案①，不新跑整段、不新增空白风险） | V-R2-3 |
+| **`progress.md:88`** | `progress.md`（R-M9 第 2 条） | 「域外（非 evidence）**0** 行；这是 fix-round1 引入的**唯一**非零来源」→ 限定为「**本条口径仅指提交 `97846b7` 的暂存区检查**：该次 7/7 全在该 evidence 文件内、域外 0；**轮级区间**分布不适用本条，见 NB-1 与 R-M10」 | V-R2-4 |
+| **NB-2** | `fix-round1-report.md:4`；`:101` | `:4`「修复后 HEAD = 本报告自身所在提交（= `git log -1`，其父 `76e7613`）」→ 按实况补记：报告自身提交 `8570cc8`（父 `76e7613`），其后另有报告补充提交 `10cfb2c`（父 `8570cc8`），并附命令与真实输出；`:101`「15 个路径」→「修复两个提交 15 个；区间 `88fad6c..HEAD` 共 **16** 个（含本报告），全部在白名单内」 | V-R2-5 |
+
+### R2 硬验收（`git diff --check` 命中行 100% 在 `evidence/` 下）
+
+**命令与原始输出**（round2 提交后复跑；生成方式 `cmd /c "git diff --check <round2 起点..HEAD> > evidence/fix-round2-gate1-diff-check.txt 2>&1"`）：
+
+```text
+# 命令①（轮级区间）与命令②（暂存区）逐字输出，见 evidence/fix-round2-gate1-diff-check.txt：
+$ git diff --check 10cfb2c          # = 10cfb2c..HEAD
+（stdout 为空；退出码 = 0）
+报错行数 = 0；涉及文件数 = 0；域外（非 evidence/）= 0
+$ git diff --cached --check -- <fix-round1-report.md> <progress.md>   # round2 提交的暂存区
+（stdout 为空；退出码 = 0）
+```
+
+**文件分布**（程序统计，不是自述）：
+
+```text
+整改前（round1 区间 88fad6c..10cfb2c）：
+docs/superpowers/sdd/2026-09-22-aicore-m1-complete/evidence/group0-integration-no-env.txt  : 7 行（:7/:9/:12/:17/:19/:29/:33）
+docs/superpowers/sdd/2026-09-22-aicore-m1-complete/fix-round1-report.md                    : 7 行（:121/:123/:125/:127/:129/:131/:133）  ← 域外
+= 14 报错行 / 2 文件 / 域外 7 行（见 re-review-fix-round1.md 的 NB-1）
+
+整改后（round2 区间 10cfb2c..HEAD）：
+（无命中行）⇒ 每文件命中数分布为空，域外 0 行
+```
+
+**结论**：命中报错行 **全部** 为 `trailing whitespace.`，**100% 落在 `docs/superpowers/sdd/2026-09-22-aicore-m1-complete/evidence/` 下**，**域外（非 evidence）命中行 = 0**。
+
+### R2 台账登记（R-M10）
+
+- `progress.md` 新增 **R-M10**：记录「轮级 `git diff --check` 的豁免前提是命中行 100% 在 `evidence/` 下；报告/台账等 `evidence/` 之外的文件 MUST NOT 复制带行尾空白的逐字输出，只能引用」这一纪律，并登记本次整改。
+- **MUST NOT 已遵守**：`evidence/*.txt` 的内容**未改动**（那些行是合法豁免的逐字归档，动了就是伪造证据）——本次只改 `fix-round1-report.md` 与 `progress.md` 两个非证据文件。
+
+### R2 未处置项
+
+- 无（复审 4 项全部处置）。复审 §④ 的 8 条「残余与未决」中，只有第 1/4/6 条与本轮交付口径相关，其中第 1 条已按方案①收窄；第 4 条（`M-8` 是读数+口径推理而非历史运行证明）与第 6 条（提交数事实登记）属**已如实登记**项，维持原样。

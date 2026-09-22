@@ -1,0 +1,20 @@
+# fix-round2 硬验收：轮级空白闸 git diff --check 10cfb2c..HEAD（NB-1 整改后）
+# 命令①（轮级区间）：git diff --check 10cfb2c        [= 10cfb2c..HEAD，工作副本相对 round2 起点]
+#   退出码 = 0
+#   报错行数 = 0；涉及文件数 = 0；域外（非 evidence/）= 0
+# 命令②（暂存区，即 round2 提交内容）：git diff --cached --check -- <本报告> <progress.md>
+#   退出码 = 0；输出 = ''
+#   报错行数 = 0；域外 = 0
+# 结论：两条命令退出码均为 0，命中行 = 0 ⇒ 域外命中数 = 0（无任何行尾空白命中，自然 100% 满足「命中行在 evidence/ 下」）
+#   —— 与整改前对照：round1 区间 88fad6c..10cfb2c 为 14 报错行 / 域外 7 行（见 re-review-fix-round1.md 的 NB-1）。
+# 命令① 原始 stdout（逐字，0 字节；为空即为无命中）
+(空)
+# 命令① stderr（仅 core.autocrlf 的 LF→CRLF 提示，非空白错误；逐字）
+warning: in the working copy of '.githooks/README.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.githooks/commit-msg', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.githooks/pre-commit', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'AGENT_MEMORY.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/agent-sdlc-standard/checklists/PR评审Checklist.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/agent-sdlc-standard/docs/01-开发与Git规范.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/agent-sdlc-standard/docs/03-评审与合并规范.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/agent-sdlc-standard/docs/06-Agent治理与操作SOP.md', LF will be replaced by CRLF the next time Git touches it
