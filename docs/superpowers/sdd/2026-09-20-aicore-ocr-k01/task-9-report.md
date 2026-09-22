@@ -1011,3 +1011,241 @@ return out
 | 4 | **T5 E-1 的 `maxLength`** | **未做**（`test_ocr_contract.py` 不在本工单 Files 内）；已给落点与"为何当前无判别力损失"（`pattern` 蕴含长度） |
 | 5 | **#4 的实际动作** | **撤出 `14.4`**——`er.md:4` 引的是上游文档真实版本、当前准确，不需要动作。**这是本轮唯一"取消一个落点"的更正** |
 | 6 | **#2 / #5 的落点改指 `14.2`** | `14.2` 是**未开工**任务（`tasks.md:243` 为 `- [ ]`）⇒ 落点可执行；但它本身也是 M1 收口之外的收口项，**不构成本组的交付承诺** |
+
+---
+
+## F-10 全支终审修复轮（env.py / I-1 / 分诊表）
+
+> 本节由**接续实施者**在**被中断的修复轮**之后收尾落账。前半（`env.py` 的 R42 根因修复、
+> I-1 判据假绿修复与阳性对照、R43 证据重编码、分诊表更正）由前序提交完成，**本节不重做它们**；
+> 本节只做三件事：**① 逐项核验「报告里说 → 改动里做到没有」；② 把门禁电池补跑完并给原始输出；
+> ③ 把「已提交但没有被验收」的遗留暴露出来**。写作口径照本组惯例：**原内容保留不删**，
+> 更正处注明日期与依据。
+
+### F-10.1 本节涉及的提交 SHA
+
+| 角色 | SHA | 内容 |
+|---|---|---|
+| 起点 HEAD | `c89184c` | 控制者的 §12 第 4/5 项（R42 计数口径 30→32、I-2 区间口径）+ `tasks.md` 5.8 登记（**不在本轮**，MUST NOT 重写） |
+| 起点前一个提交 | `f1d6175` | I-1 判据假绿修复（lifespan 二次运行覆盖沙盒）+ 阳性对照；R43 补完 7 份 UTF-16LE 证据 |
+| 前序修复 | `1e3894d` | `deploy/sql/migration/env.py::_apply_migration_logging()`（`disable_existing_loggers=False` + 并回原有 root 处理器）、`src/aicore/core/logging.py::_reenable_service_loggers()`、`tests/unit/test_logging.py` 常驻判据 |
+| **本轮①** | `34bf78f` | `docs(aicore): 分诊表更正与漏项补报（终审 M-2/M-3/M-4/M-9/M-10/M-12/M-13）` —— 只含 `task-9-report.md` |
+| **本轮②** | `7e1097a` | `docs(aicore): 就地更正两处已过期的注释（终审 M-3 的 T3 F6）` —— 只含那两个测试文件（**零删除行**，22 行全在 docstring 里） |
+| **本轮③** | `6859238` | `test(aicore): R42 常驻判据自足化（改走 Alembic 离线加载 env.py，去掉默认段对真 MySQL 的依赖）+ 两半变异自证；并修 f1d6175 遗留的两处注释超长（E501，零语义）` |
+| **本提交④** | 本文件所在 docs 提交（`git log -1 --name-only` 即只含 `task-9-report.md`） | 本节落账 |
+
+`1e3894d` / `f1d6175` **MUST NOT 重写、MUST NOT `--amend`**（硬约束），本轮对它们的唯一处置是
+**③ 里那两处超长注释的零语义折行**（见 F-10.7）。
+
+### F-10.2 交付级 diff（含 `--numstat` 与 `--shortstat`）
+
+```powershell
+$ git diff --shortstat f1d6175..6859238
+ 7 files changed, 637 insertions(+), 82 deletions(-)
+
+$ git diff --numstat f1d6175..6859238
+36      7       docs/.../progress.md                                      <- 控制者 c89184c（不在本轮）
+311     0       docs/.../task-9-report.md                                 <- 本轮①
+13      0       openspec/changes/implement-aicore-service/tasks.md        <- 控制者 c89184c（不在本轮）
+10      0       services/aicore/tests/api/test_ocr_submit.py               <- 本轮②
+4       2       services/aicore/tests/api/test_task_poll.py                <- 本轮③（只折行两句注释）
+12      0       services/aicore/tests/integration/test_failure_codes_mysql.py  <- 本轮②
+251     73      services/aicore/tests/unit/test_logging.py                 <- 本轮③
+```
+
+逐提交 `git show --numstat`：
+
+```powershell
+$ git show --numstat --format='%h %s' 34bf78f
+34bf78f docs(aicore): 分诊表更正与漏项补报（终审 M-2/M-3/M-4/M-9/M-10/M-12/M-13）
+311     0       docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/task-9-report.md
+
+$ git show --numstat --format='%h %s' 7e1097a
+7e1097a docs(aicore): 就地更正两处已过期的注释（终审 M-3 的 T3 F6）
+10      0       services/aicore/tests/api/test_ocr_submit.py
+12      0       services/aicore/tests/integration/test_failure_codes_mysql.py
+
+$ git show --numstat --format='%h %s' 6859238
+6859238 test(aicore): R42 常驻判据自足化（…）+ 两半变异自证；并修 f1d6175 遗留的两处注释超长（E501，零语义）
+4       2       services/aicore/tests/api/test_task_poll.py
+251     73      services/aicore/tests/unit/test_logging.py
+```
+
+`f1d6175..④`（把本节所在的 docs 提交算进来）= **7 files changed, 875 insertions(+), 82 deletions(-)**
+——即 ③ 的 `637` 加上**本节自身的 `+238/−0`**（④ 只追加 `task-9-report.md` 的 F-10，`git show --numstat ④` 可直接复核；④ 不改任何代码/判据）。
+**注**：交付 diff 里的 `progress.md` / `tasks.md` 两行是**控制者 `c89184c`** 的内容，本轮的
+3 个提交**一行都没碰**它们（MUST NOT 改，见硬约束）。
+
+### F-10.3 门禁电池（原始输出；逐条单跑、无并发、带超时）
+
+解释器（**唯一**，七条门禁全部用它）：`D:\progrom\.worktrees\aicore-architecture\services\aicore\.venv\Scripts\python.exe`
+工作目录：`services\aicore`（F-10.2 的 git 命令在 worktree 根 `D:\progrom\.worktrees\aicore-architecture`）；
+`PYTHONUTF8=1`；每条命令都加 `-p no:cacheprovider`。
+
+| # | 命令 | 结果（原始汇总行） | exit |
+|---|---|---|---|
+| 1 | `python -m pytest -q -o addopts="" -m "not integration" -p no:cacheprovider` | `1519 passed, 13 skipped, 68 deselected, 8 warnings in 79.07s (0:01:19)` | **0** |
+| 2 | `python -m pytest -q -o addopts="" -m integration -p no:cacheprovider` | `68 passed, 1532 deselected in 33.96s` | **0** |
+| 3 | `python -m pytest -q -o addopts="" -p no:cacheprovider`（**混跑**，不加 `-m`） | `1587 passed, 13 skipped, 8 warnings in 112.58s (0:01:52)`，`FAILED` 行数 **0** | **0** |
+| 4 | `python -m ruff check .` | `All checks passed!` | **0** |
+| 5 | `python -m mypy --strict src` | `Success: no issues found in 62 source files` | **0** |
+| 6 | `.venv\Scripts\lint-imports.exe` | `Analyzed 62 files, 124 dependencies.` + `Contracts: 4 kept, 0 broken.`（四条契约逐条 `KEPT`） | **0** |
+| 7 | `python -m pytest --cov --cov-report=term-missing -p no:cacheprovider` | `TOTAL 3110 101 97%` + `Required test coverage of 80.0% reached. Total coverage: 96.75%` + `1519 passed, 13 skipped, 68 deselected, 8 warnings in 82.36s (0:01:22)` | **0** |
+
+**基线对齐**：默认段基线 `1515 passed` ⇒ 本轮 `1519`（`+1` = 前序 `1e3894d` 的常驻判据、
+`+1` = 前序 `f1d6175` 的 I-1 阳性对照、`+2` = 本轮③新增的两条**变异自证**）；集成段回到基线
+**`68 passed`**；覆盖率 基线 `96.74%` ⇒ `96.75%`；`ruff` / `mypy`（62 文件）/ `lint-imports`
+（4 kept）均与基线一致。
+
+#### F-10.3.1 「环境不可用」的过程记录（**已作废，保留原始输出**）
+
+2026-09-22 上午首次开跑时，本机 MySQL / Redis **均不在运行**，导致门禁 1/2/3/7 不可复现：
+
+```powershell
+$ Get-Service MySQL            -> Status = Stopped（StartType = Automatic）
+$ Start-Service MySQL          -> "Cannot open MySQL service on computer '.'."（非管理员，拒绝）
+$ Test-NetConnection 127.0.0.1 -Port 3306  -> False
+$ Test-NetConnection 127.0.0.1 -Port 6379  -> False
+
+$ python -m pytest -q -o addopts="" -m "not integration" -p no:cacheprovider
+1 failed, 1516 passed, 13 skipped, 68 deselected, 8 warnings in 91.17s (0:01:31)     # exit 1
+FAILED tests/unit/test_logging.py::test_configuring_logging_restores_loggers_disabled_by_a_foreign_fileconfig
+E   ConnectionRefusedError: [WinError 10061] 由于目标计算机积极拒绝，无法连接。
+tests\conftest.py:302: ConnectionRefusedError            # pymysql -> sqlalchemy -> 127.0.0.1:3306
+
+$ python -m pytest -q -o addopts="" -m integration -p no:cacheprovider
+4 failed, 19 passed, 45 skipped, 1530 deselected in 203.68s (0:03:23)                # exit 1
+FAILED tests/integration/test_lease_redis.py::test_attempt_counter_semantics_match_the_in_memory_store
+FAILED tests/integration/test_lease_redis.py::test_both_implementations_truncate_defer_to_whole_milliseconds
+FAILED tests/integration/test_lease_redis.py::test_both_implementations_do_not_defer_below_one_millisecond[0.0001]
+FAILED tests/integration/test_lease_redis.py::test_both_implementations_do_not_defer_below_one_millisecond[0.0009]
+E   redis.exceptions.ConnectionError: Error 22 connecting to 127.0.0.1:6379. 远程计算机拒绝网络连接。
+```
+
+**用户手工启动服务后已复现**（控制者用真实 TCP 连接复核：`mysql(3306) = True`、`redis(6379) = True`、
+`Get-Service MySQL -> Running`），F-10.3 的七条门禁即**恢复后**的结果。
+⇒ 上表这段**不是**代码缺陷的判据，它是「**当时环境不可用**」的过程记录；**它同时暴露了 F-10.7 的那条真缺陷**
+（默认段的一条判据依赖真 MySQL）。
+
+**一条就地更正（2026-09-22）**：本次开跑时我曾据
+`Test-Path services\aicore\.env -> False` 判定「`.env` 丢失」，**这是错的**——那条命令**没给 `workdir`**，
+相对路径落到了主检出 `D:\progrom`（而非 worktree `D:\progrom\.worktrees\aicore-architecture`），
+查的是**另一棵树**。`.env` 在 worktree 里**存在**（控制者以绝对路径实测 `True`）。
+⇒ 教训与 R36 同族：**相对路径 + 错误的 cwd 会静默地查错树**，本组凡"用相对路径取证"的命令
+MUST 同时给出 `workdir`（本节 F-10.2 / F-10.3 的命令都在 `services\aicore` 或 worktree 根下执行，已逐条注明）。
+
+#### F-10.3.2 阴性对照：判据**不再需要真库**（本轮③的直接验收）
+
+把 MySQL / Redis 端点指到一个**必然拒绝**的端口（任何连接尝试都会立刻 `ConnectionRefused`）：
+
+```powershell
+$ $env:DSH_IT_MYSQL_PORT='1'; $env:DSH_IT_REDIS_PORT='1'
+$ python -m pytest -q -o addopts="" -m "not integration" -p no:cacheprovider tests/unit/test_logging.py `
+    -k "env_py_guard or configuring_logging_restores"
+3 passed, 50 deselected in 0.46s          # exit 0
+```
+
+⇒ 判据 + 两条变异自证在**没有 MySQL / 没有 Redis** 的环境里同样绿（修复前同样的场景会红在
+`ConnectionRefused [WinError 10061]`，见 F-10.3.1）。
+
+#### F-10.3.3 R48 的两半变异自证（原始输出，阳性对照不红）
+
+支配方式：把 `env.py::_apply_migration_logging` 的**两处破坏各自**摘掉一次（逐字锚点 + "锚点恰好
+命中 1 次"自检），喂给**同一份判据函数** `_assert_env_load_kept_host_logging()`：
+
+```text
+[未变异（阳性对照）] => 判据绿（PASS）
+[变异① 摘掉 disable_existing_loggers=False] => 判据红（FAILED）：加载 `env.py` 时禁用了宿主进程的服务日志器——这正是 R42 混跑 32 failed 的根因（`disable_existing_loggers` 必须是 `False`）：['aicore.core.config', 'aicore.core.errors', 'aicore.core.task_runner', 'aicore.main', 'aicore.provider._http', 'aicore.provider.cloud_ocr', 'aicore.provider.cloud_vision', 'aicore.provider.deepseek', 'aicore.provider.selector', 'aicore.repository.session', 'aicore.repository.task_lease_store', 'aicore.service.desensitize', 'aicore.service.ocr_service', 'aicore.service.task.submit']
+[变异② 摘掉『并回原有 root 处理器』] => 判据红（FAILED）：`fileConfig` 把进程原有的 root 处理器清掉了、且没并回来——这一处`disable_existing_loggers=False` 管不到（那个开关只管日志器对象），故必须有`finally`里那次并回。当前 root.handlers = [<StreamHandler <stderr> (NOTSET)>]
+```
+
+对应到 pytest（**用例被真正收集**、**是断言失败**、**解释器同 F-10.3**，按 R38 三件套）：
+
+```powershell
+$ python -m pytest -q -o addopts="" -m "not integration" -p no:cacheprovider tests/unit/test_logging.py `
+    -k "env_py_guard or configuring_logging_restores"
+...                                                                      [100%]
+3 passed, 50 deselected in 0.45s          # exit 0
+```
+
+⇒ **两半分别判红、阳性对照不红**；两处破坏**各自**有判据钉住（不再是"摘掉第二半也全绿"）。
+
+### F-10.4 混跑（R42）改前 / 改后对照
+
+| 时点 | 来源 | 原始汇总行 |
+|---|---|---|
+| **改前**（2026-09-21 21:00:07） | scratch `.fix-before-mixed.txt`（149,006 B，本轮读完留档后**已删除**） | `32 failed, 1551 passed, 13 skipped, 8 warnings in 121.74s (0:02:01)` |
+| **改后**（2026-09-21 21:09:12） | scratch `.fix-after-mixed.txt`（6,186 B，同上**已删除**） | `1584 passed, 13 skipped, 8 warnings in 110.86s (0:01:50)` |
+| **本轮重跑**（2026-09-22，最终树 = ③） | 门禁 3 的原始输出（上表逐字抄录） | `1587 passed, 13 skipped, 8 warnings in 112.58s (0:01:52)`，`FAILED` **0** |
+
+**计数对齐**（三组互不矛盾）：
+
+- 改前：`32 + 1551 + 13 = 1596` 条参与；**32 条 FAILED 全是"`caplog` 收不到记录"**（清单见 scratch 文件，
+  与 §5.1 的根因诊断逐项相符）；
+- 改后：`1584 + 13 = 1597`（**+1** = 前序 `1e3894d` 新增的常驻判据本身也进来了），`0 failed`；
+- 本轮：`1587 + 13 = 1600`（`+2` = 本轮③ 新增的两条变异自证，`+1` = 前序 `f1d6175` 的 I-1 阳性对照
+  是在上面那次 scratch 之后才提交的），`0 failed`。
+
+⇒ **核心验收达成：`32 failed ⇒ 0 failed`**（混跑段不再有假红），且这条修复由 F-10.3.3 的两半变异
+自证与 F-10.3.2 的**阴性对照**共同钉住。两个 scratch 探针文件**用完即删**，交付树里不留。
+
+### F-10.5 §12 各条归属与状态（5 条最小修改集 / 展开 7 个 finding + §3 四条登记）
+
+`whole-branch-review.md` §12 共 **5 条**，其中第 3 条捆了 **M-2/M-3/M-4** 三个 finding；另附 §3 的
+四个"登记类"Minor。逐项如下：
+
+| §12 | 内容 | 归属（谁做） | 状态 |
+|---|---|---|---|
+| **1** | **[I-1]** 修 `test_task_poll.py:2146` 第二客户端 + 补**界内 `confidence` ⇒ `200`** 阳性对照 | 前序 **`f1d6175`** | **完成**（不在本轮范围；本轮未改一行） |
+| **2** | **[M-1]** 重编码 `evidence/task9-ruff.txt`（+ 决定 6 份 `task3-*` 的去留/豁免登记） | 前序 **`f1d6175`**（R43 补完 7 份 UTF-16LE） | **完成**（不在本轮范围）。附带：本轮修掉 `f1d6175` **遗留**的 2 处 E501（见 F-10.7） |
+| **3a** | **[M-2]** 分诊表 #2 / #5 的落点指向**已收口**的第 3 组 ⇒ 不可执行 | **本轮①**（`34bf78f`，F-9.1） | **完成**：#2 / #5 改指 **`14.2`**（唯一未开工的红线自检任务），并写明"结构性缺口 / 可低成本补、M1 不修" |
+| **3b** | **[M-3]** 分诊表**漏报**两条（T3 F6 两句过期注释、T5 E-1 的 `maxLength: 32` 未比对） | **本轮①+②**（`34bf78f` + `7e1097a`，F-9.4） | **完成**：T3 F6 **就地更正**（②，原句保留、零断言改动）；T5 E-1 **如实登记为缺口**并给落点（①）。**口径说明**见 F-10.6 第 1/2 行 |
+| **3c** | **[M-4]** #4/#27 的 `14.4` 落点要么扩范围要么改指；#39 解掉与 #40 的矛盾；#41 行尾 `#47`→`#48` | **本轮①**（`34bf78f`，F-9.1/F-9.2/F-9.3） | **完成**：#4 改判「**无需动作**」（撤出 `14.4`）；#27 **保留 `14.4` 但改明策略**为"按键名定位、不再更新行号"；#39 **切断与 #40 的承接关系**（独立做，`#40` 维持"明确不改"）；#41 交叉引用更正为 **`#48`** |
+| **4** | **[M-11]** `progress.md` / `tasks.md` 的 R42 措辞更正（基线 30 + 本组新增 2 条 = 32） | **控制者** `c89184c` | **完成**（**不在本轮**；本轮 MUST NOT 改 `tasks.md` / `progress.md`，实测未改） |
+| **5** | **[I-2]** 更正"第 5 组区间"口径（`580e340..b6a8d96`） | **控制者** `c89184c` | **完成**（**不在本轮**） |
+| §3 附 | **[M-9]** `query.py` 侧多写字段键判据看不到 | **本轮①**（F-9.6） | **登记完成**：给出 3 行"出口自检"补丁与落点；**未做**（`src/` 在授权范围外） |
+| §3 附 | **[M-10]** 三处"同一规则两处实现"（→ §5 清单第 3~5 条） | **本轮①**（F-9.5 ①~④ **+ 本轮补的 ⑤**） | **登记完成**。⑤ 是接续时补的：终审 M-10 的自述落点是 **§5 第 3~5 条**，而原文只登记了 §5 第 2/5 条与 M-12 ⇒ 已补一张三行表把 §5 第 3/4/5 条**逐条收口**（含 grep 原文） |
+| §3 附 | **[M-12]** `Validity` 四值两份独立声明 | **本轮①**（F-9.5③） | **登记完成**：落点 = `api/tasks.py` 改为 import type alias（一行）；**未做**（`src/` 外） |
+| §3 附 | **[M-13]** 更宽区间有 4 个提交把报告混进代码提交 | **本轮①**（F-9.7） | **登记完成**：4 个 SHA 逐个列明；**不追改**历史，本轮起按"报告单独提交"执行（①②③④ 即为该口径的实例） |
+
+### F-10.6 逐项核验：「报告里说 → 改动里做到没有」
+
+| # | 报告（§12 / §3）要求 | 改动里实际做到 | 判定 |
+|---|---|---|---|
+| 1 | §12-3：**补 T3 F6 与 T5 E-1 两行** | 两条都**有处置**，但形态是 **`§F-9.4` 的"补报小节" + `§4` 表头的指向块**，**不是往 51 行表体里插两行**；报告里明确写了"该表行数因此仍是 51，但覆盖的 finding 数增加 2 条" | **实质完成，口径有差异**（理由见下一行）。**不重写**（改写别人的成品会丢掉已做的推理） |
+| 2 | 同上：为什么不插行 | 插行会**同时推翻**三处已成立的口径：`§4` 表尾分布（已修 14 / 明确不改 15 / 归后续组 18 / 已闭 4 = **51**）、F-9.2 的"分布不变"、§8.1 的"抽查 20/51 行" | **接受现形态**：两条 finding 的可执行性（有落点、有处置、有证据）已达成；插行只改计数、不改结论。留待控制者裁定是否要改插行 |
+| 3 | §12-3：**#2/#5 改落点** | F-9.1：`#2` → `14.2`（附"为何 M1 不修"：全仓无老月表、列序差异不影响读写）；`#5` → `14.2` 同组，并**纠正了原判断的成本**（`probe_tmp` 夹具已存在） | **做到** |
+| 4 | §12-3：**#4/#27 的 `14.4` 落点要么扩范围要么改指** | `#4` → **撤出 `14.4`、判"无需动作"**（`er.md:4` 引的是上游真实版本、当前准确）；`#27` → 保留 `14.4`、改明策略为"按键名定位" | **做到**（选的是"改指"，并给了可核理由） |
+| 5 | §12-3：**#39 解掉与 #40 的矛盾** | F-9.2：选"`#39` 独立做"，明确 `#39` 与 `#40` 是**两件事**（`PROCESSING` 行 vs `FAILED`/`error_code` 列），**切断承接关系** | **做到** |
+| 6 | §12-3：**#41 行尾 `#47`→`#48`** | F-9.3：逐字更正，并说明 `#47` 是 `model_meta` 键集合、真正承接恒真项的是 `#48` | **做到** |
+| 7 | §3 **M-9/M-10/M-12/M-13 登记** | F-9.6（M-9，含补丁与落点）/ F-9.5（M-10、M-12）/ F-9.7（M-13，4 个 SHA） | **做到**；其中 M-10 的"§5 第 3~5 条"指向由**本轮补的 ⑤** 收口 |
+| 8 | §12-1 / §12-2（I-1、M-1） | 已在 `f1d6175`；本轮**只**修它遗留的 2 处 E501（折行注释） | **做到**（未重做已完成部分） |
+| 9 | §12-4 / §12-5（M-11、I-2） | 控制者 `c89184c`；本轮未碰 `progress.md` / `tasks.md` | **做到**（不在范围） |
+
+**判定结论：§12 中属于本轮的项（第 3 条全部 + §3 四条登记）全部覆盖，无遗漏**；
+唯一"口径差异"是第 1 行（**补报小节 ≠ 往表里插两行**），理由与影响已在第 2 行写明，
+留待控制者裁定是否需要改成插行（本轮**不擅自改**已提交的成品）。
+
+### F-10.7 本轮新增的问题与修复：R42 判据"假自足"（**未验收提交的遗留**）
+
+**定性（按控制者 2026-09-22 的裁定）**：这不是"环境问题"，而是**「已提交 ≠ 已验收」**——
+`1e3894d` / `f1d6175` 是在**门禁电池没跑完**的情况下提交的，故其中至少有两处缺陷没被发现，
+本轮接续者**补跑门禁后暴露出来**：
+
+| 遗留 | 证据 | 处置 |
+|---|---|---|
+| **A. 默认段新增了对真 MySQL 的依赖** | `1e3894d` 新增的 `tests/unit/test_logging.py::test_configuring_logging_restores_loggers_disabled_by_a_foreign_fileconfig` 用 `command.revision(..., autogenerate=True)` 驱动 ⇒ **autogenerate 必须先连库**；其 docstring 却声称"**不连库**……默认段就能跑"。MySQL 一停，**默认段**立刻红（F-10.3.1 的原始输出） | **本轮③**：改为 **Alembic 离线加载**（`command.upgrade(cfg, <基线 revision>, sql=True)`，`env.py::run_migrations_offline()` 只渲染 SQL、不建连接），**保留"真加载 `env.py`"这条成因路径**；判据本体抽成 `_assert_env_load_kept_host_logging()` 四条断言；**并补上原版缺的第二处判据**（哨兵 root 处理器仍在）+ **两条变异自证**。**不 skip、不 mock 处理器**（否则等于判据可静默不跑） |
+| **B. `ruff check .` 红：两处注释超长** | `tests/api/test_task_poll.py:2122`（103 > 100）、`:2181`（102 > 100），`git blame` 两行**都出自 `f1d6175`** | **本轮③**：**只重新折行注释**（4 增 2 删、零语义、不动断言），提交信息里单列该项 |
+
+两处的**验收证据**分别是 F-10.3.3（R48 两半变异 + 阳性对照）与 F-10.3 门禁 4（`All checks passed!`，exit 0）。
+
+### F-10.8 残余与未做项（如实登记，不假装闭）
+
+| # | 项 | 现状 |
+|---|---|---|
+| 1 | **M-9 的 `query.py` 出口自检** | **未做**（`src/` 授权外）；已给可复制的 3 行补丁与落点 |
+| 2 | **M-10 / M-12 的跨层收敛**（`core/` datetime 归一、`core/contract.py` 常量、`Validity` 改 import） | **未做**；落点与"该谁改"已在 F-9.5 逐条登记 |
+| 3 | **T5 E-1 的 `maxLength: 32` 比对** | **未做**（`test_ocr_contract.py` 不在本工单 Files 内）；已给落点与"为何当前无判别力损失"（`pattern` 蕴含长度） |
+| 4 | **`1e3894d` / `f1d6175` 的其余内容是否还有未验收项** | 本轮已跑完七条门禁（全绿）；**不能断言"再无别的"**——只可以说"**当前门禁清单**下没有红" |
+| 5 | **两个 scratch 探针文件** | 数字已留档（F-10.4）后**已删除**；收工 `git status --porcelain` 只剩已提交内容 |
+| 6 | **§12 第 1/2/4/5 项** | 不在本轮（`f1d6175` 与 `c89184c` 已完成），本轮未重做、未 `--amend` |
