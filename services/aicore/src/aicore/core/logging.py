@@ -443,6 +443,10 @@ def _reenable_service_loggers() -> int:
     `logging.root.manager.loggerDict` 里，且 `logging` 对**已存在**的日志器**不再重新套用父级配置**
     （`Manager.getLogger` 的 `_fixupParents` 只在建节点时跑），故父级 `disabled=False` 传不下去。
     处理器与级别是两件事、`disabled` 又是第三件，这里补的正是第三件。
+
+    **返回的个数是会话相关量，不是固定事实**（全支终审复审 Nit-4）：它取决于调用那一刻
+    `loggerDict` 里**已存在**哪些服务日志器（父级 `aicore`、测试里的探针日志器是否已建），
+    同一份代码实测 14~16。故断言 MUST NOT 钉死这个数（现有判据只用集合差与 `match` 前缀）。
     """
     restored = 0
     for name, node in list(logging.root.manager.loggerDict.items()):

@@ -55,15 +55,16 @@ from aicore.repository.sharding import SHARDED_TABLES, ensure_month_tables
 # 下面的 `context.is_offline_mode()` / `context.configure()` 都由它转发。
 config = context.config
 
+
 def _apply_migration_logging(config_file_name: str) -> None:
     """给 Alembic 配日志，但 MUST NOT 接管宿主进程的日志（全支终审 R42 的根因修法）。
 
-    ## 裸调 `fileConfig` 的两处破坏（实测，不是推演）
+    ## 裸调 `fileConfig` 的三处破坏（实测，不是推演）
 
     终审实测：不加 `-m` 的混跑 `32 failed / 1551 passed`，受害者全是 `caplog` 类用例。
     在 pytest 进程内加载本文件
     （`tests/repository/test_migration.py::test_autogenerate_converges_on_upgraded_db`
-    经 `alembic.command.revision()` 加载 `env.py`）时，裸 `fileConfig` 有两处破坏：
+    经 `alembic.command.revision()` 加载 `env.py`）时，裸 `fileConfig` 有三处破坏：
 
     1. **`disable_existing_loggers` 默认 `True`** —— 把调用那一刻已存在的 `aicore.*` 日志器
        逐个置 `disabled = True`（`alembic.ini` 的 `[loggers]` 只声明 `root` / `sqlalchemy`
@@ -77,34 +78,74 @@ def _apply_migration_logging(config_file_name: str) -> None:
        `root.handlers` 由 `[_LiveLoggingNullHandler, _FileHandler, LogCaptureHandler, ...]`
        变成只剩 `[StreamHandler]`，**`caplog.records` 从此恒为空**（与 `disabled` 无关）。
        **修法**：把进程原有的 root 处理器存下来，配完再并回去。
+    3. **`fileConfig` 还会把 `root.level` 压成 ini 里 `[logger_root] level`（`WARNING`）** —— 它与
+       处理器**同源，却是另一个维度**：处理器列表决定"记录渲染到哪里"，`root.level` 决定
+       "**继承 root 级别的**日志器要不要生成记录"（`Logger.isEnabledFor` 走 `getEffectiveLevel()`；
+       而 `callHandlers` **不查级别**，只查处理器自己的级别）。只并回处理器时，宿主 `root` 低于
+       `WARNING` 的日志被**静默吞掉**：实测 `root.level` `DEBUG(10) → WARNING(30)`、
+       探针日志器有效级别 `10 → 30`，`.info()` 记录**根本发不出去**、到不了任何 root 处理器。
+       **修法**：把 `root.level` 与处理器一并快照/复原（全支终审 R51 的第③处）。
+
+    ## `fileConfig` 对宿主 `root` 的**全部可观测状态**（R51：逐项复原或登记"为何不复原"）
+
+    实测口径：真 `alembic.ini`、`disable_existing_loggers=False`、root 上先挂一个哨兵处理器、
+    `root.level = DEBUG`、`manager.disable = 0`（本仓没有 `logging.disable()` 调用点）：
+
+    - `root.handlers`：被 `root.handlers[:] = []` 摘掉、换上 ini 的 `StreamHandler`
+      ⇒ **复原**（第②处：把丢掉的并回）；
+    - `root.level`：`10 (DEBUG) → 30 (WARNING)`（依 `[logger_root] level`）
+      ⇒ **复原**（第③处：`root.setLevel(level_before)`）；
+    - 已存在日志器的 `disabled`：只有 `disable_existing_loggers=True` 时才被逐个置位，
+      本文件传 `False` ⇒ **一个都不置** ⇒ 无须复原（常驻判据另有一条钉住它没被改回 `True`）；
+    - `root.manager.disable`：`0 → 0`（`fileConfig` 不碰 `logging.disable()` 这个进程级总闸）
+      ⇒ **不复原**：没有任何状态被改动；
+    - `root.disabled` / `root.propagate` / `root.filters`：`False / True / []` 前后逐字相同
+      ⇒ **不复原**：`fileConfig` 不碰这三项（`disable_existing_loggers` 只遍历 `loggerDict`，
+      root 不在其中）；
+    - `logging._handlerList` / `logging._handlers`：`_clearExistingHandlers()` 先把进程原有处理器
+      **flush + close**、再从弱引用表里摘掉（实测 `_handlerList` `2 → 1`、哨兵 `_closed` 变 `True`）
+      ⇒ **登记不复原**：`close()` 不可逆，替宿主重建处理器等于替它换对象。残余只有一条——
+      它们不再参与进程退出时 `logging.shutdown()` 的收尾（实测被并回的处理器**输出照旧**：
+      `StreamHandler.emit` 不看 `_closed`，追加模式的 `FileHandler.emit` 会自行重开文件）。
 
     ## 为什么这不是"为测试改生产代码"
 
     - 本文件的**唯一**入口是 `alembic` 加载 `env.py`（CLI 或 `alembic.command.*`），语义是
       "给这次迁移配日志"，它**从来不是**"本进程的日志由我负责"的声明；
     - 真实 `alembic upgrade head` 进程里 root 一开始没有任何处理器（`fileConfig` 前的快照为空），
-      故这两步在**生产路径上是恒等变换**——`upgrade head` 的输出逐字不变；
-    - 修复后宿主进程的日志配置在本文件被加载之后依然**逐字可用**：这是**测试隔离**要求的性质
+      故这三步在**生产路径上是恒等变换**——`upgrade head` 的输出逐字不变；
+    - 修复后宿主进程的日志在本文件被加载之后依然可用：这是**测试隔离**要求的性质
       ——**谁先跑，不再决定后面的日志是否可用**（与 `core/logging.py` 复原 `disabled` 同取向）。
+    - **就地更正（R51）**：本句原文写的是"日志配置……依然**逐字可用**"，那是**过度声称**——
+      逐项复原的是 `handlers` / `level` / 已存在日志器的 `disabled` 三项（见上一节的清单），
+      而 `_clearExistingHandlers()` 对原有处理器的 `close()` 不可逆，是已显式登记的残余。
 
     ## 为什么只并回"不存在的"
 
     `fileConfig` 的处理器列表会被它自己重建；`logging` 对重复调用是幂等的，但与**别人已装的**
     处理器并存时并不去重 ⇒ 若无条件并回，同一行日志会被渲染两遍（`caplog` 也是双份）。
-    故这里只补 `fileConfig` 丢掉的那些，顺序保持"原有在前"，Alembic 自己的
-    `INFO [alembic...]` 输出排在后面、不受影响。
+    故这里只补 `fileConfig` 丢掉的那些。并回用 `root.addHandler()`（**追加**），故最终顺序是
+    `[fileConfig 装上的, 宿主原有的…]`——**宿主处理器排在最后**，Alembic 自己的
+    `INFO [alembic...]` 由**第一个**（`fileConfig` 装上的）处理器先渲染。
+    **就地更正（2026-09-22，全支终审复审 Nit-3）**：原文写的是"顺序保持'原有在前'"，与实测相反
+    （实测 `order=['StreamHandler', 'Rec']`）；功能影响仅限同流输出的交错顺序。
 
     与 `tests/conftest.py:400-402`「顺序是硬要求」的关系：那条要求说的是**应用**的 lifespan 顺序；
     本函数让它不再被"迁移用例恰好先跑"这类**无关顺序**影响。
     """
     root = logging.getLogger()
     handlers_before = list(root.handlers)
+    # 第③处（R51）：`root.level` 与处理器同源、却是**另一个维度**——它决定"继承 root 级别的
+    # 日志器要不要生成记录"，故 MUST 与处理器一起快照/复原；只复原处理器会静默吞掉宿主低于
+    # `WARNING` 的日志（实测 DEBUG→WARNING）。逐项清单见上面的 docstring。
+    level_before = root.level
     try:
         fileConfig(config_file_name, disable_existing_loggers=False)
     finally:
         for handler in handlers_before:
             if handler not in root.handlers:
                 root.addHandler(handler)
+        root.setLevel(level_before)
 
 
 if config.config_file_name is not None:

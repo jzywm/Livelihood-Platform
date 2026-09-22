@@ -511,10 +511,27 @@ ENV_MERGE_BACK_MUTATION: Final = (
     "            if handler not in root.handlers:\n"
     "                pass  # 变异：去掉『并回原有 root 处理器』这一半\n"
 )
+#: R51 第③处（`root.level`）的变异锚点：摘掉 `root.setLevel(level_before)` 这一行。
+ENV_ROOT_LEVEL_ANCHOR: Final = "        root.setLevel(level_before)\n"
+ENV_ROOT_LEVEL_MUTATION: Final = "        pass  # 变异：去掉『复原 root.level』这一半\n"
+
+#: R51 判据用的探针日志器：名字**不含点** ⇒ 父级只有 root，有效级别**只**由 `root.level` 决定。
+#: 用 `aicore.*` 这类带父级的名字时，有效级别可能被别的用例留在父级上 ⇒ 判据失去判别力。
+ENV_ROOT_LEVEL_PROBE_LOGGER: Final = "__aicore_env_load_probe__"
+
+#: 这条记录**必须是 INFO**：`WARNING` 级下 `.info()` 会被 `isEnabledFor` 短路，
+#: 故它才对「`root.level` 被压成 `WARNING` 且没复原」有判别力（`.error()` 在 `WARNING`
+#: 级下本来就通得过 ⇒ 对第③处零判别力，复审实测）。
+ENV_ROOT_LEVEL_PROBE_MESSAGE: Final = "探针：env.py 加载后 root 低于 WARNING 的记录仍发得出去"
 
 
 def _service_loggers_disabled() -> list[str]:
-    """当前被置 `disabled = True` 的服务日志器名（R42 第一处破坏的观测量）。"""
+    """当前被置 `disabled = True` 的服务日志器名（R42 第一处破坏的观测量）。
+
+    **个数是会话相关量**（实测 14~16）：列表成员取决于当时 `loggerDict` 里已存在哪些服务
+    日志器（父级 `aicore`、本文件的探针日志器是否已建）。故判据只用集合差、MUST NOT 钉死个数
+    （全支终审复审 Nit-4）。
+    """
     return sorted(
         name
         for name, node in logging.root.manager.loggerDict.items()
@@ -557,14 +574,26 @@ def env_probe_tree() -> Iterator[Callable[[tuple[str, str] | None], Path]]:
 
     **为什么不用 `tmp_path`**（与 `tests/repository/test_migration.py::probe_tmp` 同一处已登记的
     偏离）：`tmp_path` 建在系统临时目录、工作区之外，本机沙箱下夹具 setup 就 `PermissionError`；
-    故用 `SERVICE_ROOT / ".aicore-logging-probe-<pid>-<uuid>"`（进程唯一、随用例销毁、
+    故用 `SERVICE_ROOT / "probe-aicore-logging-<pid>-<uuid>"`（进程唯一、随用例销毁、
     MUST NOT 落在 `versions/`）。
+
+    **目录名以 `probe-` 开头是为了命中既有 `.gitignore`**（`services/aicore/.gitignore:22` 的
+    `probe-*/`，实测 `git check-ignore -v` exit 0）：原名的 `.aicore-logging-probe-*` **不被忽略**
+    （`git check-ignore` exit 1），一旦清理失败就直接污染"`git status --porcelain` 为空"这条
+    交付不变量（全支终审复审 Minor-2 实测泄漏 3 个）。
+
+    **登记 MUST 排在 `copytree` 之前**：变异锚点被重构掉时 `assert source.count(old) == 1` 会在
+    `copytree` 之后抛错，若等变异成功再 `created.append(root)`，`finally` 就永远看不到这个目录
+    ⇒ 目录残留（同上，Minor-2）。这里与 `test_migration.py:465-470` 的"先建目录、直接进
+    `try/finally`"取同一取向。
     """
     created: list[Path] = []
 
     def _make(mutate: tuple[str, str] | None = None) -> Path:
-        root = SERVICE_ROOT / f".aicore-logging-probe-{os.getpid()}-{uuid.uuid4().hex[:8]}"
+        root = SERVICE_ROOT / f"probe-aicore-logging-{os.getpid()}-{uuid.uuid4().hex[:8]}"
         copied = root / "migration"
+        # 先登记、再复制：失败（含锚点自检失败）也 MUST 被 `finally` 清理。
+        created.append(root)
         # 排除 `__pycache__`：`alembic.util.load_python_file` 在 `.py` 缺失时才回落到 `.pyc`，
         # 而复制树会带上源码树里可能过期的 `.pyc`（同 `test_migration.py::_copytree` 口径）。
         shutil.copytree(MIGRATION_DIR, copied, ignore=shutil.ignore_patterns("__pycache__"))
@@ -576,7 +605,6 @@ def env_probe_tree() -> Iterator[Callable[[tuple[str, str] | None], Path]]:
                 f"变异锚点在 `env.py` 里命中 {source.count(old)} 次（应为 1）：{old!r}"
             )
             env_py.write_text(source.replace(old, new), encoding="utf-8")
-        created.append(root)
         return copied
 
     try:
@@ -587,18 +615,26 @@ def env_probe_tree() -> Iterator[Callable[[tuple[str, str] | None], Path]]:
 
 
 def _assert_env_load_kept_host_logging(copied: Path, caplog: pytest.LogCaptureFixture) -> None:
-    """**R42 判据本体**：Alembic 加载 `env.py` 之后，宿主进程的日志 MUST 逐字可用。
+    """**R42 + R51 判据本体**：Alembic 加载 `env.py` 之后，宿主进程的日志 MUST 可用。
 
-    四条，缺一不可：
+    五条，缺一不可：
 
-    1. **阳性前提**：`alembic.ini` 的 `[logger_alembic] level = INFO` 已生效 ⇒ 那次
-       `fileConfig` **真的跑过**。没有它，「没被破坏」在「压根没加载」时也成立（假绿入口）；
+    1. **阳性前提**（**本次调用的 delta**）：`alembic.ini` 的 `[logger_alembic] level = INFO`
+       在**这一次加载**里生效 ⇒ 那次 `fileConfig` **真的跑过**。没有它，「没被破坏」在
+       「压根没加载」时也成立（假绿入口）。判据先把该级别置成 `WARNING`（既不是 `NOTSET`
+       也不是 `INFO`），它**只可能**被本次 `fileConfig` 改回 `INFO` ⇒ 前提是**局部的**，
+       不再能被同会话里更早的一次 `fileConfig` 预满足（全支终审复审 Minor-3）；
     2. **没有被禁用** ⇒ 第一处破坏（`disable_existing_loggers=False`）已修；
     3. **原有 root 处理器仍在** ⇒ 第二处破坏（『并回原有 root 处理器』）已修
        —— `disable_existing_loggers=False` **管不到**它（那个开关管日志器对象，不管处理器列表）；
-    4. **行为面**：`caplog` 真收得到一条记录（机制之外的最强那句）。
+    4. **行为面**：`root` 被置 `DEBUG` 之后发一条 `.info()`，它 MUST 到达 root 上的**哨兵处理器**
+       ⇒ 第③处破坏（`root.level` 被压成 `WARNING` 且没复原）已修。
+       探针用**继承 root 级别**的日志器、发 **`INFO`**：`.error()` 在 `WARNING` 级下本来就通得过，
+       对第③处**零判别力**（复审实测：`root.level` `DEBUG→WARNING` 后 `INFO` 记录发不出去）；
+    5. **`caplog` 面**（R42 的受害现场）：`caplog` 同样真收得到那条记录。
 
-    抽成函数是为了让两条变异自证把**同一份判据**喂给变异体（R48：两半必须能**分别**判红）。
+    抽成函数是为了让三条变异自证把**同一份判据**喂给变异体
+    （R48 + R51：三处破坏必须能**分别**判红）。
     """
     root = logging.getLogger()
     # 这行不是装饰：`fileConfig` 只禁用**已存在**的日志器，不先建出来就复现不出那条路径。
@@ -610,15 +646,35 @@ def _assert_env_load_kept_host_logging(copied: Path, caplog: pytest.LogCaptureFi
     ):
         logging.getLogger(module)
 
-    sentinel = logging.StreamHandler(io.StringIO())
+    sentinel_stream = io.StringIO()
+    sentinel = logging.StreamHandler(sentinel_stream)
     root.addHandler(sentinel)
+    # 第③处的**注入**（R51）：先把 root 置到 `DEBUG`——不这么做，`fileConfig` 压下来的
+    # `WARNING` 与 stdlib 默认值同值、看不出来，且 `.error()` 探针在 `WARNING` 下照旧通过。
+    level_before = root.level
+    root.setLevel(logging.DEBUG)
+    probe = logging.getLogger(ENV_ROOT_LEVEL_PROBE_LOGGER)
+    probe_level_before = probe.level
+    probe.setLevel(logging.NOTSET)
+    # 阳性前提（Minor-3）的注入：`WARNING` 既不是 `NOTSET` 也不是 `INFO` ⇒ 只有本次
+    # `fileConfig` 能把它改成 `INFO`。用"进程全局的 `== INFO`"时，混跑会话里
+    # `tests/repository/test_migration.py` 先加载过 `env.py`，本判据**不加载也全绿**（实测）。
+    alembic_logger = logging.getLogger("alembic")
+    alembic_level_before = alembic_logger.level
+    alembic_logger.setLevel(logging.WARNING)
     already_disabled = set(_service_loggers_disabled())
     try:
+        assert probe.getEffectiveLevel() == logging.DEBUG, (
+            "前提不成立：探针日志器的有效级别不是 root 的 `DEBUG`（="
+            f"{logging.getLevelName(probe.getEffectiveLevel())}）⇒ 第 4 条测不到 `root.level`"
+        )
         _load_env_py_offline(copied)
 
-        assert logging.getLogger("alembic").level == logging.INFO, (
-            "阳性前提不成立：`alembic.ini` 的 `[logger_alembic] level = INFO` 没生效 ⇒ 这一次"
-            "根本没跑过 `fileConfig`，下面那句『没被破坏』是空的"
+        assert alembic_logger.level == logging.INFO, (
+            "阳性前提不成立：`alembic.ini` 的 `[logger_alembic] level = INFO` 没在**这一次加载**"
+            "里生效（本判据加载前置成 `WARNING`，现在仍是 "
+            f"{logging.getLevelName(alembic_logger.level)}）"
+            " ⇒ 这一次根本没跑过 `fileConfig`，下面那句『没被破坏』是空的"
         )
         newly_disabled = [
             name for name in _service_loggers_disabled() if name not in already_disabled
@@ -634,28 +690,39 @@ def _assert_env_load_kept_host_logging(copied: Path, caplog: pytest.LogCaptureFi
         )
 
         caplog.clear()
-        logging.getLogger(SERVICE_LEAF_LOGGER).error("探针：env.py 加载之后宿主日志仍可用")
+        probe.info(ENV_ROOT_LEVEL_PROBE_MESSAGE)
+        rendered = sentinel_stream.getvalue()
+        assert ENV_ROOT_LEVEL_PROBE_MESSAGE in rendered, (
+            "`fileConfig` 依 `[logger_root] level` 把 `root.level` 压成 `WARNING` 且没复原 ⇒ "
+            "继承 root 级别的日志器发出的 `INFO` 记录根本发不出去（到不了 root 上的任何处理器）"
+            "——这正是 R51 的第③处：宿主低于 `WARNING` 的日志被静默吞掉。"
+            f"当前 root.level = {logging.getLevelName(root.level)}（应为 DEBUG）、"
+            f"哨兵处理器收到的文本 = {rendered!r}"
+        )
         assert any(
-            "env.py 加载之后宿主日志仍可用" in record.getMessage() for record in caplog.records
+            ENV_ROOT_LEVEL_PROBE_MESSAGE in record.getMessage() for record in caplog.records
         ), (
-            "`caplog` 收不到加载之后发出的记录 ⇒ 宿主日志实际不可用"
+            "`caplog` 收不到加载之后发出的 `INFO` 记录 ⇒ 宿主日志实际不可用"
             f"（`caplog.records` = {caplog.records}）"
         )
     finally:
-        # 变异体会把 `disabled` 留在进程里（那正是 R42 的形态）——本文件是**同一进程**跑一整个
-        # 套件，故判据自己负责把状态收回去，不让两条变异自证污染后面的用例。
+        # 变异体会把 `disabled` / `root.level` 留在进程里（那正是 R42 / R51 的形态）——本文件是
+        # **同一进程**跑一整个套件，故判据自己负责把状态收回去，不让三条变异自证污染后面的用例。
         for name in _service_loggers_disabled():
             logging.getLogger(name).disabled = False
         if sentinel in root.handlers:
             root.removeHandler(sentinel)
         sentinel.close()
+        root.setLevel(level_before)
+        probe.setLevel(probe_level_before)
+        alembic_logger.setLevel(alembic_level_before)
 
 
 def test_configuring_logging_restores_loggers_disabled_by_a_foreign_fileconfig(
     env_probe_tree: Callable[[tuple[str, str] | None], Path],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """**常驻判据（全支终审 R42 的回归网）**：Alembic 加载 `env.py` 之后，宿主日志**逐字可用**。
+    """**常驻判据（全支终审 R42 的回归网）**：Alembic 加载 `env.py` 之后，宿主日志仍可用。
 
     ## 它守的是什么
 
@@ -668,16 +735,20 @@ def test_configuring_logging_restores_loggers_disabled_by_a_foreign_fileconfig(
     （`test_logging.py` / `test_config_startup.py` / `test_task_runner.py` /
     `test_desensitize.py` …）集体收不到记录。
 
-    两处破坏各自可独立被证伪，故本用例**分别**钉住它们。判据本体抽在
-    `_assert_env_load_kept_host_logging` 里（两条断言一一对应两处破坏，外加一条行为面与
-    一条阳性前提），这里只负责驱动：
+    三处破坏各自可独立被证伪，故本用例**分别**钉住它们。判据本体抽在
+    `_assert_env_load_kept_host_logging` 里（三条断言一一对应三处破坏，外加一条阳性前提与
+    一条 `caplog` 面），这里只负责驱动：
 
     1. **`env.py` 第一处**：`fileConfig(..., disable_existing_loggers=False)` ⇒ 断言
        「跑过之后 `aicore.*` 一个都没被**新**禁用」；
     2. **`env.py` 第二处**：「把进程原有的 root 处理器存下来、配完再并回去」⇒ 断言
        「`fileConfig` 之前就在 root 上的哨兵处理器**仍在**」。**第 ① 处修法管不到这一处**
        （那个开关管的是日志器对象，不是处理器列表），故第 ② 条断言不可省；
-    3. **`core/logging.py` 侧**：`_apply_json_logging` 显式复原 `SERVICE_NAME` 命名空间下的
+    3. **`env.py` 第三处**（全支终审 R51）：`fileConfig` 依 `[logger_root] level` 把
+       `root.level` 压成 `WARNING` ⇒ 断言「先把 root 置 `DEBUG`、再发的 `INFO` 记录**真的到达**
+       root 上的哨兵处理器」。**探针必须是 `INFO`**：`.error()` 在 `WARNING` 级下本来就通得过，
+       对第③处零判别力（复审实测 `root.level` `DEBUG→WARNING`、`INFO` 记录发不出去）；
+    4. **`core/logging.py` 侧**：`_apply_json_logging` 显式复原 `SERVICE_NAME` 命名空间下的
        `disabled` 标志。本用例把**叶子**日志器手工置 `disabled = True`（父级保持 `False`）再
        `configure_logging()`，断言它被复原且 `caplog` 真能收到一条记录——
        `logging` 对**已存在**的日志器不再重新套用父级配置，故"只清父级一个"会在这里红。
@@ -696,6 +767,12 @@ def test_configuring_logging_restores_loggers_disabled_by_a_foreign_fileconfig(
     `disabled`），并新增两条**变异自证**（两半各摘一次，见本文件末尾两条
     `test_env_py_guard_discriminates_*`）。
 
+    ## 就地更正（2026-09-22，全支终审复审 R51 / Minor-1）
+
+    第③处（`root.level`）当时**既未修也未钉住**（R48 的标准没贯彻到底），故本轮：① `env.py`
+    把 `root.level` 与处理器一并快照/复原；② 判据加了上面第 3 条；③ 另加**第三条变异自证**
+    （摘掉 `root.setLevel(level_before)` ⇒ 必红），使三半**各自**成立。
+
     ## 为什么必须与"迁移用例"分开
 
     本文件是**判据的落点**（logging 相关的既有文件）；而 `test_migration.py` 的
@@ -706,13 +783,20 @@ def test_configuring_logging_restores_loggers_disabled_by_a_foreign_fileconfig(
     ## 阳性前提为什么必须写
 
     「没被破坏」这句在**什么都没发生**时也成立（假绿）。故判据本体先断言
-    「`alembic.ini` 的 `[logger_alembic] level = INFO` 已生效」——那只能来自那次 `fileConfig`；
-    `env.py` 一旦不再被加载（或 Alembic 换了加载方式），它会**响亮地红**在前提上。
+    「`alembic.ini` 的 `[logger_alembic] level = INFO` 在**这一次加载**里生效」。
+    **就地更正（全支终审复审 Minor-3）**：原句是「已生效」+「`env.py` 一旦不再被加载
+    （或 Alembic 换了加载方式），它会**响亮地红**在前提上」；那是**过度声称**——那条前提是
+    **进程全局**的（`logging.getLogger("alembic").level == INFO`），混跑会话里
+    `tests/repository/test_migration.py` 先加载过 `env.py`，本判据**自己没加载**也会全绿
+    （实测：单跑 `1 failed`（`assert 0 == 20`）；先跑 `test_migration.py` 的同一会话 `2 passed`）。
+    现在改成**本次调用的 delta**：判据先把该级别置成 `WARNING`（既非 `NOTSET` 也非 `INFO`），
+    只有**本次** `fileConfig` 能把它改回 `INFO` ⇒ 「不再被加载」这条入口**在任何会话形态下**
+    都会响亮地红在前提上。
     另一半阳性前提由**变异自证 ①** 给出：摘掉 `disable_existing_loggers=False` 之后，
     "被禁用"那条断言**必红** ⇒ 证明它确实看得见那条路径。
     """
 
-    # --- 第一半（`env.py` 侧）：真的加载一次 `env.py`，两处破坏的判据都在判据本体里 -------
+    # --- 第一半（`env.py` 侧）：真的加载一次 `env.py`，三处破坏的判据都在判据本体里 -------
     _assert_env_load_kept_host_logging(env_probe_tree(), caplog)
 
     # --- 第二半：叶子日志器被外部禁用时，`configure_logging()` 必须复原它 ------------------
@@ -776,6 +860,28 @@ def test_env_py_guard_discriminates_on_the_root_handler_merge(
     """
     copied = env_probe_tree((ENV_MERGE_BACK_ANCHOR, ENV_MERGE_BACK_MUTATION))
     with pytest.raises(AssertionError, match="原有的 root 处理器"):
+        _assert_env_load_kept_host_logging(copied, caplog)
+
+
+def test_env_py_guard_discriminates_on_the_root_level_restore(
+    env_probe_tree: Callable[[tuple[str, str] | None], Path],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """**R51 变异自证 ③**：摘掉『复原 `root.level`』⇒ 同一份判据**必红**在级别那一条。
+
+    第三处破坏与处理器**同源却不同维度**：`root.handlers` 管"记录渲染到哪里"，`root.level`
+    管"继承 root 级别的日志器要不要生成记录"。故它必须由**第三条**断言钉住——只做变异 ①/② 时，
+    `root.level` 被压成 `WARNING` 这一处**没有任何判据**，删掉 `root.setLevel(level_before)`
+    全套仍然绿（复审实测：判据当时只发 `.error()`，在 `WARNING` 级下本来就通得过）。
+
+    红点必须是「`INFO` 记录到不了 root 上的哨兵处理器」那一条（消息里同时给出
+    `root.level` 的当前值）；若红在别处（锚点自检、阳性前提、"被禁用"、"处理器"），
+    说明变异没打在判据上，本用例也会跟着红（`match` 兜住）。
+
+    阳性对照：同变异 ① / ② 那条（未变异的树 MUST 绿）。
+    """
+    copied = env_probe_tree((ENV_ROOT_LEVEL_ANCHOR, ENV_ROOT_LEVEL_MUTATION))
+    with pytest.raises(AssertionError, match=r"root\.level"):
         _assert_env_load_kept_host_logging(copied, caplog)
 
 
