@@ -1653,3 +1653,63 @@ OpenAPI 3.0.3 的**语义级**合规仍无校验器。
 **偏差登记**：为满足"提交即门禁"（**禁用 `--amend`**），本轮实为 **6 个提交**（工单要求 2 个 + ruff E501 收口 1 个 +
 报告与勘误 3 个）——根因是 **ruff 的 E501 按显示宽度计算（CJK 记 2 列）**，实现者按 `len()` 自测漏判；**未改写历史**。
 另有 1 处 `tests/` docstring 因 I-2 新增 17 行而失效，被**同步符号化**（不修就是自造过期引用）。
+
+---
+
+## `tests/` 行号引用符号化 + N-3 响应码判据 —— `3521c13` / `2667622`（＋控制者的 docstring 收尾）
+
+**背景**：上节登记的"`src/` 之外同类行号引用"（`tests/` 约 40 处）与 **N-3**（新增 400/422 无机械判据）。
+用户选 **方案 B**（`tests/` 符号化 + N-3 判据）。
+
+**① `tests/` 符号化（`3521c13`，11 个 `tests/**` 文件）**
+`openapi.yaml:<数字>` **40 处 → 符号化 36、保留 4**；`L<数字>` 36 行/39 次命中中**只有 1 处**指向本服务 openapi
+（`test_task_poll.py` 的 `L767` = `OcrResult.required`）已符号化，其余指向 `er.md`/PDD/`design.md`/《高并发》**全保留**；
+`er.md` 的引用**一处未动**（其行数未变、未失效）。
+**判为 `_common` 的 4 处依据**（控制者已独立复核）：3 处同行写全 `services/_common/openapi.yaml:208`；
+第 4 处 `test_ocr_degrade.py` 的裸 `openapi.yaml:204`/`:208` —— `_common` 的 204/208 逐字是
+`- 4003 # 大模型 / 视觉 API 失败` / `- 5002 # 依赖超时 / 熔断`（**错误码枚举段**），
+而本服务同号行是 502 的 **example 块**、内容无关 ⇒ 判定成立。
+**机械断言（控制者复跑）**：`tests/` 里 `openapi.yaml:<数字>` 只剩 **4 处、全部指向 `_common`**；
+"唯一文档 token 是 `openapi.yaml`"的 `L` 行数 = **0**。
+**注意**：目标行号**不是按位移反推**的——`:702-713` / `:708-726` / `:853-857` 的位移量分别 `+46` / `+52` / `+60`
+（登记年代不同）⇒ 40 处一律**按句意逐条判定**。
+
+**② N-3 三条判据（`2667622`，`tests/api/test_ocr_contract.py`）**
+`test_declared_400_matches_a_malformed_task_id`、`test_declared_422_matches_a_parse_or_type_level_failure`、
+反向对照 `test_the_interfaces_own_required_and_enum_rules_land_on_400_not_422`。
+期望状态码经 `_declared_response_code()` **现读** `openapi.yaml` 的 `'400'`/`'422'` 键（键缺即显式失败），
+**只断 `status_code` 与 `code`**（不碰易漂的 `message`）；业务码注明出自具体 `ParamError` 站点（非从响应反推）。
+**反向对照**先断言两档**不是同一个键**，再逐档断言观测值落在 `'400'`（`body={}`⇒`1001`；`docType=NOPE`⇒`1003`）——
+没有它，"一律 4xx 就算过"的退化也能让前两条绿。
+**变异自证三段**：阳性对照 passed；变异 A/B 各有**独立的"变异真的生效"断言**；
+**红落点彼此不同** —— A 红在**业务码**断言（`assert 1002 == 1003`）、B 红在**状态码**断言（`assert 400 == 422`），
+各只红在自己守的那一维，且均为 `AssertionError`（非收集/导入错误）。
+
+**控制者的收尾（本轮控制者自己做的，按 R53）**
+契约补声明后，`src/aicore/api/ocr.py` 的 docstring 原文「……**没有**声明 `422`；……两条口径不能同时成立」**已为假**
+⇒ 就地更正为「契约与实现**两档一致**」（`400` = 本模块业务路径；`422` = 框架解析/类型层），**原句保留在更正块里**；
+另把 `test_ocr_degrade.py` 那处**裸** `openapi.yaml:204`/`:208` 写明确为 **`_common` 的 `ErrorCode` 枚举段**
+（仓库里有两个 `openapi.yaml`，裸写有歧义）。
+**R53 证据**（探针，用完即删）：`api/ocr.py` **AST（去 docstring ＋归一行号）identical: True** 且
+**bytecode identical: True**；`test_ocr_degrade.py` 去 docstring 后 AST identical: True ⇒ **零可执行语句改动**。
+**方法教训**：证明"只改文档"必须**去 docstring 且归一行号**再比 —— 我第一版比"原始源码"的字节码
+（docstring 是常量 ⇒ 必然不等）、第二版忘了归一行号（文件新增 2 行 ⇒ 后续函数 `co_linetable` 变化 ⇒ 必然不等）
+⇒ **两次"不等"都是方法错，不是改动错**（记此以免下次误判）。
+
+**门禁（控制者自跑）**：默认段 **`1523 passed / 13 skipped / 68 deselected`**（基线 1520 ＋ 新增 3 条判据）、
+集成段 `68 passed`、`test_ocr_contract.py` ＋ `test_ocr_degrade.py` **`30 passed`**、`ruff` 全过
+（**首跑红过 2 条 E501，均为 CJK 显示宽度类**，按宽度重排后过）。
+
+**残余 / 登记（MUST NOT 读成已验）**：变异自证是**一次性探针**（按工单"给 `N failed` 证据"取证后删除），
+**未固化成常驻判别力用例**（若要按该文件既有形态固化，是独立且更大的改动）；
+`er.md` 的行号引用**未逐条内容复核**（依据"行数未变"推定未失效）；`openapi.apifox.json` 的 drift 仍在
+（R31 禁手改，契约内已就地登记）。**该轮改了判据 ⇒ 按 R53 的边界，MUST NOT 用控制者抽查代替独立评审。**
+
+**R45 的一次实战应用（控制者）**：提交台账时 `git diff --cached --check` **按设计拦下了提交**——
+`n3-contract-codes-report.md` 里有 **2 处行尾空白**，位于它**逐字引用**的 pytest 输出中
+（`…probe_TEMP2.py:42: ` / `:61: `，pytest 的位置行以空格结尾）。
+按 **R45**，逐字归档输出的豁免条件是"location 行 **100%** 落在 `evidence/` 下"，**报告正文不在其列**
+⇒ **不能剥离**（剥离即篡改引用）；正确做法 = 把**逐字原件（含原始行尾空白）**落到
+`evidence/n3-mutation-probe-output.txt`，报告正文改为"**行尾空白已去除的节选 ＋ 指向原件**"。
+⇒ **规则补强**：报告/台账里若**逐字**引用命令输出，MUST 把该块落到 `evidence/` 下并在正文指向它；
+正文自身 MUST NOT 携带行尾空白（否则硬闸会（正确地）拦下提交）。

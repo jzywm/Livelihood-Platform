@@ -1,0 +1,36 @@
+# N-3 变异自证 —— 逐字原始输出
+
+- **日期**：2026-09-21
+- **探针**：`tests/api/test_zz_n3_mutation_probe_TEMP2.py`（**一次性探针，取证后已删除**）
+- **命令**（工作目录 `services/aicore`）：
+  `& .\.venv\Scripts\python.exe -m pytest tests/api/test_zz_n3_mutation_probe_TEMP2.py -v -s -p no:cacheprovider`
+- **解释器 / 工具**：`services/aicore/.venv/Scripts/python.exe`（platform win32 · Python 3.14.6 · pytest-9.1.1）；`rc=1`
+- **为什么单独成文件**：本块是**逐字**原始输出，pytest 的位置行以**空格结尾**；
+  按本组 **R45**，逐字归档的命令输出**豁免"行尾空白"硬闸**，但豁免条件是
+  "`git diff --check` 的 location 行 **100%** 落在 `evidence/` 下" ⇒ 故原件放这里，
+  报告 `n3-contract-codes-report.md` 正文只放**行尾空白已去除**的节选并指向本文件。
+- **保真说明**：除本文件头这几行说明外，下面的输出**逐字**照抄，**未剥除任何行尾空白**。
+
+```
+collected 3 items
+tests\api\test_zz_n3_mutation_probe_TEMP2.py POSITIVE CONTROL OK: 两条判据未变异时均绿
+.MUTATION A EFFECTIVE: HTTP 400, code=1002
+FMUTATION B EFFECTIVE: HTTP 400, code=1002
+_____________ test_probe_1_mutation_1003_to_1002_reds_criterion_1 _____________
+tests\api\test_zz_n3_mutation_probe_TEMP2.py:42: 
+tests\api\test_ocr_contract.py:952: in test_declared_400_matches_a_malformed_task_id
+    _assert_response_code(response, declared_400, 1003)
+tests\api\test_ocr_contract.py:921: AssertionError
+E       AssertionError: 业务码应为 1003，实际 1002：{"code":1002,"message":"变异：1003→1002","data":null,"traceId":"4810ddcfa0326c73","timestamp":"2026-09-22T06:41:30.605042Z"}
+E       assert 1002 == 1003
+______________ test_probe_2_mutation_422_to_400_reds_criterion_2 ______________
+tests\api\test_zz_n3_mutation_probe_TEMP2.py:61: 
+tests\api\test_ocr_contract.py:973: in test_declared_422_matches_a_parse_or_type_level_failure
+    _assert_response_code(response, declared_422, 1002)
+tests\api\test_ocr_contract.py:916: AssertionError
+E       AssertionError: HTTP 状态码与契约声明不符：契约 422、实际 400——{"code":1002,"message":"参数格式错误","data":null,"traceId":"cb6a298a38fc6b85","timestamp":"2026-09-22T06:41:30.890800Z"}
+E       assert 400 == 422
+FAILED tests/api/test_zz_n3_mutation_probe_TEMP2.py::test_probe_1_mutation_1003_to_1002_reds_criterion_1
+FAILED tests/api/test_zz_n3_mutation_probe_TEMP2.py::test_probe_2_mutation_422_to_400_reds_criterion_2
+========================= 2 failed, 1 passed in 0.87s =========================
+```
