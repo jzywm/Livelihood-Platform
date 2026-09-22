@@ -1,0 +1,40 @@
+........................................................................ [  4%]
+........................................................................ [  9%]
+........................................................................ [ 14%]
+........................................................................ [ 18%]
+........................................................................ [ 23%]
+..................................................................ssssss [ 28%]
+sssss................................................................... [ 32%]
+........................................................................ [ 37%]
+........................................................................ [ 42%]
+..................................................................s..... [ 46%]
+........................................................................ [ 51%]
+........................................................................ [ 56%]
+........................................................................ [ 60%]
+........................................................................ [ 65%]
+........................................................................ [ 70%]
+........................................................................ [ 74%]
+...........................................s............................ [ 79%]
+........................................................................ [ 84%]
+........................................................................ [ 88%]
+........................................................................ [ 93%]
+........................................................................ [ 98%]
+..............................                                           [100%]
+============================== warnings summary ===============================
+tests/api/test_task_poll.py::test_poll_finds_a_task_created_in_an_earlier_month
+tests/api/test_task_poll.py::test_cross_account_with_a_broken_result_row_is_still_403
+tests/api/test_task_poll.py::test_a_dirty_row_whose_task_id_and_created_at_disagree_fails_loudly
+tests/api/test_task_poll.py::test_a_task_type_without_a_result_table_returns_a_null_result
+tests/api/test_task_poll.py::test_pydantic_is_the_layer_that_rejects_the_out_of_range_confidence
+tests/api/test_task_poll.py::test_the_out_of_range_confidence_is_rejected_by_pydantic_over_http
+tests/api/test_task_poll.py::test_read_order_discriminates_before_ownership
+tests/api/test_task_poll.py::test_read_order_discriminates_before_ownership
+  D:\progrom\.worktrees\aicore-architecture\services\aicore\.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: DeprecationWarning: The default datetime adapter is deprecated as of Python 3.12; see the sqlite3 documentation for suggested replacement recipes
+    cursor.execute(statement, parameters)
+
+..\..\.worktrees\aicore-architecture\services\aicore\.venv\Lib\site-packages\_pytest\cacheprovider.py:469
+  D:\progrom\.worktrees\aicore-architecture\services\aicore\.venv\Lib\site-packages\_pytest\cacheprovider.py:469: PytestCacheWarning: could not create cache path D:\progrom\services\aicore\.pytest_cache\v\cache\nodeids: [WinError 5] 拒绝访问。: 'D:\\progrom\\services\\aicore\\pytest-cache-files-ags7s00o'
+    config.cache.set("cache/nodeids", sorted(self.cached_nodeids))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1529 passed, 13 skipped, 68 deselected, 9 warnings in 86.58s (0:01:26)
