@@ -201,6 +201,22 @@ docs/superpowers/sdd/2026-09-22-aicore-m1-complete/fix-round1-report.md         
 
 **结论**：命中报错行 **全部** 为 `trailing whitespace.`，**100% 落在 `docs/superpowers/sdd/2026-09-22-aicore-m1-complete/evidence/` 下**，**域外（非 evidence）命中行 = 0**。
 
+**按复审原口径复跑整个修复轮**（`git diff --check 88fad6c 3688fdb`，即 round2 提交后的 HEAD）：
+
+```text
+退出码 = 2（有空白错误即为 2）
+原始输出行 = 14 = 报错行 7 + 内容行 7
+涉及文件 = 1；域外（非 evidence/）= 0
+    7  docs/superpowers/sdd/2026-09-22-aicore-m1-complete/evidence/group0-integration-no-env.txt
+（整改前同一口径：14 报错行 / 2 文件 / 域外 7 行 —— 见 re-review-fix-round1.md 的 NB-1）
+```
+
+⇒ 复审 NB-1 的硬验收达成：**域外命中数 = 0**，且这是**唯一**的命中文件（`evidence/` 下的逐字 pytest 归档，内容未改动）。
+
+**round2 提交号 = `3688fdb`**（其父 `10cfb2c`；`3 files changed, 88 insertions(+), 23 deletions(-)`：`fix-round1-report.md` / `progress.md` / 新增 `evidence/fix-round2-gate1-diff-check.txt`）。其暂存区两道闸：`git diff --cached --check`（本轮 3 文件）退出码 **0**；`openspec validate --all --strict` → `Totals: 8 passed, 0 failed (8 items)`。该提交**之后**的工作副本复跑 `git diff --check 10cfb2c` 退出码 **0** —— 即 round2 提交未引入任何空白命中。
+
+> 自指说明：本节的「整改后」数字在 `3688fdb` 上测得并随之固化；本节文字**不含**对本节所在提交自身哈希的引用（避免 round1 的 NB-2 同类问题再次出现）。
+
 ### R2 台账登记（R-M10）
 
 - `progress.md` 新增 **R-M10**：记录「轮级 `git diff --check` 的豁免前提是命中行 100% 在 `evidence/` 下；报告/台账等 `evidence/` 之外的文件 MUST NOT 复制带行尾空白的逐字输出，只能引用」这一纪律，并登记本次整改。
