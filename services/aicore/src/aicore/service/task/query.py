@@ -30,7 +30,7 @@
 
 ## 结果行（`ocr_result`）为什么也在这里映射（Task 7 / tasks.md 5.6）
 
-轮询回执的 `result` 要按 `ai_task.type` 取对应结果结构（`openapi.yaml:830`）。取行这一步
+轮询回执的 `result` 要按 `ai_task.type` 取对应结果结构（`TaskResult.result`）。取行这一步
 **只能落在 service**：`.importlinter` 契约 1 禁止 `api` import `repository`，
 而 `OcrRepo` 在 repository 层。故本模块多一个公开入口 `load_task_result(...)`：
 它把结果行映射成**契约形状的映射**（camelCase 键，与 `openapi.yaml` 的
@@ -225,7 +225,7 @@ def load_model_meta(
     ## 为什么是"只读入口"而不是"响应字段"（裁定 **Q3-A**，`tasks.md:76-82` 已登记）
 
     验收句（`tasks.md:75`）的后半句是「血缘 …**并随任务查询返回**」。契约
-    `TaskResult`（`openapi.yaml:808-849`）**没有任何血缘字段**，控制者 2026-09-21 裁定
+    `TaskResult`（`openapi.yaml` 的同名 schema）**没有任何血缘字段**，控制者 2026-09-21 裁定
     **不改契约** ⇒ 「并随任务查询返回」记为**部分满足**；M1 的落地形态是
 
     > 血缘写入 `ai_task.model_meta` + **按任务号从库查回**。
@@ -300,7 +300,7 @@ def load_task_result(session: Session, snapshot: TaskSnapshot) -> Mapping[str, A
 
     ## 什么时候返回 `None`
 
-    - **非终态（`PROCESSING`）**：`openapi.yaml:830` 逐字「PROCESSING 时为空」——
+    - **非终态（`PROCESSING`）**：`TaskResult.result` 逐字「PROCESSING 时为空」——
       此时结果页还没写；
     - **`FAILED`**：同上逐字「FAILED 时为空」——失败任务 MUST NOT 带结论
       （"有结论"≠"任务成功"）；

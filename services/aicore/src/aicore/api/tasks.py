@@ -1,7 +1,7 @@
 """任务查询回执（K-02）。Task 4.5。
 
-**契约来源**：`docs/openapi.yaml` 的 `/aicore/tasks/{taskId}` 与 `TaskResult`
-（L808-849）；归属口径来自 `spec.md:23-35`（仅本人可查、跨账号 `2002`）。
+**契约来源**：`docs/openapi.yaml` 的 `/aicore/tasks/{taskId}` 与 `TaskResult`；
+归属口径来自 `spec.md:23-35`（仅本人可查、跨账号 `2002`）。
 
 ## 本模块只做三件事（取行与越权判定都不在这里）
 
@@ -42,7 +42,7 @@
 `implemented=False` 的预留位，M1 既没有结果表也没有处理器，故 `load_task_result`
 对它们一律返回 `None`（`result: null`）。本模块**没有**为它们造占位结构：
 `openapi.yaml` 的 `result` 是四路 `oneOf`，凭空给一个空对象比给 `null` 更容易被前端
-当成"有结论"（`openapi.yaml:830` 的口径是"没有结果就是空"）。这三个类型的形状落地时，
+当成"有结论"（`TaskResult.result` 的口径是"没有结果就是空"）。这三个类型的形状落地时，
 要同时改 `load_task_result` 的映射与这里的结果模型并**现读契约**（见
 `tests/api/test_task_poll.py::test_succeeded_ocr_task_returns_the_full_ocr_result_shape`
 对 `OcrResult` properties 的比对）。
@@ -179,19 +179,19 @@ class OcrResult(BaseModel):
 
 
 class TaskResult(BaseModel):
-    """轮询回执（`openapi.yaml:808-849`）。字段名 MUST 保持 camelCase。
+    """轮询回执（`openapi.yaml` 的 `TaskResult`）。字段名 MUST 保持 camelCase。
 
     三处逐字口径：
 
-    - `progress` 是 `0~100` 的整数（L822-828）；
-    - `errorCode` 是 **string**（L836-839）——不是数字。`er.md` §6.1 L294 的
+    - `progress` 是 `0~100` 的整数（`TaskResult.progress`）；
+    - `errorCode` 是 **string**（`TaskResult.errorCode`）——不是数字。`er.md` §6.1 L294 的
       `error_code varchar(16)` 也是字符串列，两层一致才不会出现 `4003` / `"4003"` 两种形状，
       且**只在 `FAILED` 上出现**（见 `_to_result`）；
-    - `result` 是 `oneOf` 四个结果结构（L829-835），且「`PROCESSING` 时为空，
+    - `result` 是 `oneOf` 四个结果结构（`TaskResult.result`），且「`PROCESSING` 时为空，
       `FAILED` 时为空」。Task 7（tasks.md 5.6）落地了 `OCR` 那一支；
       另外三支是 `implemented=False` 的预留位，M1 一律回 `null`（见模块 docstring 的已知边界）。
 
-    必填集合逐字对齐 L810 的 `required: [taskId, type, status, createdAt]`：
+    必填集合逐字对齐 `TaskResult` 的 `required: [taskId, type, status, createdAt]`：
     其余四个字段在 schema 里是可选的，故在模型里给默认值——契约的可选性是形状的一部分，
     把它们写成必填会与 openapi 的 `required` 列表对不上。
     """
@@ -205,9 +205,9 @@ class TaskResult(BaseModel):
     # 实测 `SerializeAsAny[OcrResult] | None` 与 `OcrResult | None` 的 JSON schema 逐字相同。
     # 与 `None` 联合：openapi 的 `oneOf` 里 `result` 本就是**可选**字段（不在 `required` 里），
     # `PROCESSING` / `FAILED` / 三个预留类型都回 `null`——空值不是"缺字段"，
-    # 它是契约明写的取值之一（`openapi.yaml:830` 逐字）。
+    # 它是契约明写的取值之一（`TaskResult.result` 逐字）。
     result: OcrResult | None = None
-    # `errorCode` **只在 `FAILED` 时有值**（`openapi.yaml:836-839` 逐字「FAILED 时的业务码」）。
+    # `errorCode` **只在 `FAILED` 时有值**（`TaskResult.errorCode` 逐字「FAILED 时的业务码」）。
     # 库列不清空是**刻意的**（`task_lease_store.py::requeue` 的 docstring：重排保留上一次的码，
     # 运维靠「一行 PROCESSING 但 error_code=4003」认出"失败过一次、正在重试"），
     # 故「尝试失败 → 重排 → 重试成功」那行是 `status=SUCCEEDED` + **陈旧** `error_code='4003'`
@@ -296,20 +296,20 @@ def _load_in_session(
 def _to_result(loaded: LoadedTask) -> TaskResult:
     """快照 + 结果映射 → 回执模型（时间转 UTC ISO 8601）。
 
-    `finishedAt` **只在终态有值**（`openapi.yaml:845` 逐字「完成时间
+    `finishedAt` **只在终态有值**（`TaskResult.finishedAt` 逐字「完成时间
     （SUCCEEDED/FAILED/MANUAL_REVIEW 时）」）：库列在非终态就是 NULL，
     这里再按状态校一次是为了挡住「非终态却写了 `finished_at`」这种脏数据被原样透出——
     那会让前端把「还在跑」的任务渲染成「已完成」。
     终态判定转发 `service/task/state.py::is_terminal`（领域规则只有一处实现，
     MUST NOT 在这里重写一份 `status in {...}`）。
 
-    `errorCode` **只在 `FAILED` 时有值**（`openapi.yaml:836-839` 逐字「FAILED 时的业务码」）：
+    `errorCode` **只在 `FAILED` 时有值**（`TaskResult.errorCode` 逐字「FAILED 时的业务码」）：
     与 `finishedAt` 同一取向但更窄——`MANUAL_REVIEW` 按契约也不该带它，
     而库列在重排/成功之后**刻意不清**（见 `TaskResult` 的字段注释），
     故这里按状态收口，MUST NOT 无条件透出 `snapshot.error_code`。
     这里取值用的是 `state.py` 的常量（`FAILED`），不是字面量：状态语义仍只有一处实现。
 
-    `result` 由 **service 给出的契约形状映射**渲染（`openapi.yaml:830`）：
+    `result` 由 **service 给出的契约形状映射**渲染（`TaskResult.result`）：
     `load_task_result` 已经把库里的列名翻成契约名（`fields` / `matchResult` /
     `needsManualReview`）并把 `tinyint(1)` 收成 `bool`，故这里用 `OcrResult.model_validate`
     **只做收口校验**，MUST NOT 再映射一遍（两处映射必然漂移，而漂移的表现是

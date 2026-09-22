@@ -11,7 +11,7 @@
 **现读 `er.md` 那一行**、从中解析出三元组再与本模块逐项比对——期望值 MUST NOT 抄成常量
 （第 3 组 `<= MAX_ID_LENGTH` 假绿的教训：把权威表述抄进测试，测试就只剩「抄得对不对」）。
 
-状态取值与 `docs/openapi.yaml` 的 `TaskStatus` 枚举（L769-773）逐字一致；
+状态取值与 `docs/openapi.yaml` 的 `TaskStatus` 枚举逐字一致；
 落库列是 `ai_task.status`（`er.md` §6.1 L292，MySQL 原生 enum，库侧也会拒非法值）。
 
 ## 三条 MUST NOT（每条都对应一种真实事故）

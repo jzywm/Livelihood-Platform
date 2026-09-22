@@ -17,11 +17,25 @@
   → `require_shard_key`、`MissingShardKeyError`
 - **S4** 禁止跨分片 JOIN / 聚合 / 事务
   → `assert_single_shard`、`CrossShardOperationError`
-- **S5** 分片月**只从业务时间列算**（`created_at` 是唯一计算来源）；
-  `task_id` 内嵌月**仅用于交叉断言**
+- **S5** 只认业务字段 `created_at` / `task_id` 所在月，不依赖内嵌时间戳
   → `shard_month_of`（只收 datetime）
 - **S6** 异步任务结果表同分片，1:1 查询不跨分片
   → `SHARDED_TABLE_ORDER` 的同月同后缀
+
+**S5 的作用域（2026-09-21 复审 I-2 澄清）**：S5 说的「业务字段」在三处落点**不同**，
+MUST NOT 读成「`created_at` 是全服务唯一的月份来源」——
+
+1. **`ai_task` 月表定位**：由 `task_id` **内嵌的创建月**给出（`core/idgen.py::task_month_of`）。
+   `api/tasks.py` 的「单凭任务号即可定位月表」指的就是这一条（v1.3 跨月轮询口径）；
+2. **`ocr_result` / `ocr_correction` 月表路由**：由**该任务行的 `created_at`** 算，
+   并与 `task_id` 内嵌创建月**交叉断言**（不一致 ⇒ 脏数据 ⇒ 显式失败 `5000`，`service/task/query.py`）；
+3. **本模块**：`shard_month_of` **只收 datetime**，调用方 MUST 传入该任务的 `created_at`；
+   本模块 MUST NOT 从 `task_id` 解析月份（见 `shard_month_of` 的 docstring）。
+
+**被撤回的措辞（留痕，原句不删）**：v1.5 提交曾把 S5 条目改写成
+「分片月**只从业务时间列算**（`created_at` 是唯一计算来源）；`task_id` 内嵌月**仅用于交叉断言**」——
+该措辞与 `er.md` §5.4 及 `query.py` 的 `ai_task` 定位实现**相反**（只有读成上面第 3 条「本模块内部口径」
+才成立），复审 I-2 判为**本次新引入的冲突**，故恢复原句并按 1 / 2 / 3 限定作用域。
 
 **时区口径（`er.md` §6 绪：UTC 存储）**：`shard_month_of` 对 aware datetime 先
 `astimezone(UTC)` 再取 `%Y%m`；naive datetime **直接抛 `ParamError`**，MUST NOT 猜它是
@@ -35,8 +49,9 @@ UTC 还是本地时间——「本地 `2026-01-01 00:00`」若被当成 UTC 就�
 **口径更正（2026-09-21，全支终审 M-6）**：本节此前写「`task_id` 是『`task_` 前缀 + UUID』，
 **不含任何内嵌时间戳**（`er.md` §5.4 L248）」——那是 **v1.2 时代的旧口径，与现行设计相反**。
 `er.md` §5.4 **v1.3** 起 `task_id` **自描述创建月**（`task_` + 创建月 `YYYYMM` + UUID hex，
-总长恒 32）。即便如此，本节结论**不变**：`created_at` 仍是**唯一计算来源**，
-`task_id` 的内嵌月归 `service` 层做**交叉断言**（两者不一致 ⇒ 脏数据 ⇒ 显式失败 `5000`）。
+总长恒 32）。即便如此，**本模块**结论**不变**：结果表路由仍只从 `created_at` 算（`ai_task` 的
+定位月来自 `task_id` 内嵌月，见上方「S5 的作用域」1）；`task_id` 的内嵌月归 `service` 层做
+**交叉断言**（两者不一致 ⇒ 脏数据 ⇒ 显式失败 `5000`）。
 两条来源若都能算月份，就等于给「静默跨月错片」留了第二个入口。
 
 **渲染只有一份实现**：`render_shard_template` / `render_fixed_table_ddl` 是 `{table}` /
@@ -287,9 +302,11 @@ def shard_month_of(created_at: datetime, *, field: str = "created_at") -> str:
     收字符串等于给「随手传个 `2026-01-15` 也能过」留一个模糊入口。需要「已知月份」的
     调用方走 `physical_table_name(logical, at="202601")`。
 
-    **`task_id` 不参与算月（S5）**：`task_id` 是 `task_` + UUID，不含时间戳；
-    `ocr_result` / `ocr_correction` 的月份由**该任务**的 `created_at` 决定，
-    调用方传入即可——本函数不去猜、也不解析 `task_id`。
+    **`task_id` 不参与算月（S5）**：`task_id` 自 v1.3 起**自描述创建月**，但那属 `service` 层的
+    定位 / 交叉断言口径（见模块 docstring「S5 的作用域」1 / 2）；本函数**只收 `created_at`**，
+    不去猜、也不解析 `task_id`——`ocr_result` / `ocr_correction` 的月份由**该任务**的
+    `created_at` 决定，调用方传入即可。
+    （旧句保留：`task_id` 是 `task_` + UUID，**不含时间戳**——v1.2 口径，与 v1.3 相反。）
 
     **naive datetime 直接抛 `ParamError(1002)`**：`er.md` §6 绪定的是 UTC 存储，naive 值
     既可能是 UTC 也可能是本地时间，两种解释差一个时区；猜错就是静默跨月错片，

@@ -94,7 +94,7 @@ from aicore.service.task.registry import TaskPolicy, assert_submittable
 from aicore.service.task.state import PROCESSING
 from aicore.service.task.submit import SubmitOutcome, submit_ocr_task
 
-#: 幂等键请求头（`openapi.yaml:54` 逐字「支持 `Idempotency-Key` 头」）。
+#: 幂等键请求头（`openapi.yaml` 的 `/aicore/ocr` 逐字「支持 `Idempotency-Key` 头」）。
 #: 只属于本路由的请求契约，故常量落在这里（账号头的常量归 `api/deps.py`，那是跨路由的装配点）。
 IDEMPOTENCY_KEY_HEADER: Final = "Idempotency-Key"
 
@@ -163,7 +163,7 @@ class TaskAccepted(BaseModel):
     `status` 的取值域是**单元素**枚举 `[PROCESSING]`（不是 `TaskStatus` 四值）：
     受理回执说的是「已受理」，不是任务当前状态。故**幂等命中一个已 `SUCCEEDED` 的任务**时，
     本回执仍回 `PROCESSING` —— 这是 openapi 定档的形状，调用方要拿状态就去轮询
-    `GET /aicore/tasks/{taskId}`（`openapi.yaml:52` 逐字「前端轮询 … 取结果」）。
+    `GET /aicore/tasks/{taskId}`（`openapi.yaml` 的 `/aicore/ocr` 逐字「前端轮询 … 取结果」）。
     """
 
     taskId: str  # noqa: N815

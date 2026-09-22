@@ -392,7 +392,7 @@ def _shard_of(task_row: dict[str, Any]) -> ShardKey:
     """从**库行**算分片键：MySQL 的 `DATETIME(3)` 读回来是 naive，按 `er.md` §6 补 UTC。
 
     **为什么要补而不是直接传**：`ShardKey` 明确拒绝 naive datetime
-    （`sharding.py:302`：猜时区会静默跨月错片）。本文件读的是**真库**的行，
+    （`sharding.py::shard_month_of` 的 naive 分支：猜时区会静默跨月错片）。本文件读的是**真库**的行，
     而 `er.md` §6 的通用约定逐字是「UTC 存储」⇒ 补上 UTC 是**读回侧的既定口径**，不是猜。
     """
     created_at = task_row["created_at"]
