@@ -1,44 +1,67 @@
 """证照 OCR 提交（K-01）。Task 4.5。
 
-**契约来源**：`docs/openapi.yaml` 的 `/aicore/ocr`（L44-106）与 `OcrRequest`（L696-707）、
-`TaskAccepted`（L774-786）；业务码与状态码的映射由 `core/errors.py` 统一出口负责
+**契约来源**：`docs/openapi.yaml` 的 `/aicore/ocr` 与 `OcrRequest` / `TaskAccepted` /
+`DocType` / `OcrScene`（行号**不写死**——R31 修过一次契约，写死就会随文档同步而过时；
+按名字在 `components.schemas` 里找即可）；业务码与状态码的映射由 `core/errors.py` 统一出口负责
 （路由只抛业务异常，MUST NOT 自行拼装信封）。
 
 ## 四处口径，逐条说明理由
 
-### 1. HTTP `202`（而不是 openapi 里写的 `'200'`）
+### 1. HTTP `202`（**Task 5 修复轮 1 / R31 起，契约已同步为 `'202'`**）
 
 控制者裁定，已在 ledger 登记：`spec.md:30` 逐字「系统**立即返回**任务号与受理状态
 （`PROCESSING`）」、`tasks.md` 4.5 逐字「**提交即写** `ai_task` 返回 `taskId`」，
-语义是**受理**（Accepted）；`openapi.yaml:63` 自己就写着「受理成功，返回任务号（异步处理）」。
+语义是**受理**（Accepted）；`openapi.yaml` 该响应自己就写着「受理成功，返回任务号（异步处理）」。
 RFC 9110 的 `202 Accepted` 定义即「请求已被接受处理，但处理尚未完成」，与本接口逐字一致；
 `200` 会与「轮询已有结果」的语义混同。
-**风险已被告知**：若前端契约测试按 `200` 断言会红，故用例**同时**断言「状态码是 202」
-与「响应体是 `TaskAccepted` 契约」，让该差异显式可见而不是被藏起来。
+
+**契约侧的滞后已在本轮修掉**：`openapi.yaml` 的 `/aicore/ocr` 成功响应此前写 `'200'`
+（Task 4.5 只改了实现），R31 裁定以实现的 `202` 为准，本文档已同步，并在该响应处留了
+YAML 注释记依据。两条判据把这件事钉死（任一改动都会立刻红）：
+
+- `tests/api/test_ocr_submit.py` 的受理用例（同时断言「状态码是 `202`」与「响应体是
+  `TaskAccepted` 契约」）；
+- `tests/api/test_ocr_contract.py::test_declared_success_response_matches_the_route`
+  （**现读**契约该 path 的成功码 == 路由对象的 `status_code`）——它才是"契约与实现口径
+  漂移"的机械判据，本轮之前正是缺了它才让文本滞后了三个任务。
 
 ### 2. 本接口自己声明的「必填 / 枚举」走**业务路径**（`400` + `1001`/`1003`），不走框架校验
 
-本接口在 `openapi.yaml:73-74` 声明的是 `'400'`（`BadRequest`），**没有**声明 `422`；
-而 FastAPI 的 pydantic 校验路径会把「缺必填 / 枚举非法」渲染成 **HTTP 422**
-（`core/errors.py` 的 `VALIDATION_HTTP_STATUS`，第 2 组定档、既有用例钉住，本任务 MUST NOT 改）。
-两条口径不能同时成立，故本模块把**本接口自己声明的规则**（`imageKey`/`docType` 必填、
-两个枚举的取值域）收回到业务异常路径：`ParamError(1001/1003)` → `400`，
-响应体仍是平台信封。**如实登记的边界**：请求体不是 JSON 对象、字段类型不是字符串这类
-**解析/类型层**失败仍由框架渲染（`422` + `1002`/`1001`）——那是平台全局行为，
-不属本接口能改的范围；本模块只保证本接口声明的必填与枚举不出现 422
-（用例 `test_invalid_doc_type_and_missing_image_key_are_400_not_422` 正面钉住）。
+本接口在 `openapi.yaml` 的 `/aicore/ocr` 响应段声明**两档**：`'400'`（`BadRequest`——本接口自己声明的
+必填/枚举违规）与 `'422'`（解析/类型层失败——由 FastAPI 的 pydantic 校验路径渲染，
+`core/errors.py` 的 `VALIDATION_HTTP_STATUS`，第 2 组定档、既有用例钉住，本任务 MUST NOT 改）。
+**两档的分工是本模块刻意划的**：本模块把**本接口自己声明的规则**（`imageKey`/`docType` 必填、
+两个枚举的取值域）收回到业务异常路径：`ParamError(1001/1003)` → `400`，响应体仍是平台信封；
+只有**请求体不是 JSON 对象、字段类型不是字符串**这类**解析/类型层**失败才落到 `422` + `1002`/`1001`
+（那是平台全局行为，不属本接口能改的范围）。故「本接口声明的必填与枚举**不出现 422**」这条边界
+依然成立（用例 `test_invalid_doc_type_and_missing_image_key_are_400_not_422` 正面钉住）。
+
+**口径更正（2026-09-21，全支终审 M-5 的后果）**：本段原文写
+「本接口在 `openapi.yaml` 的 `/aicore/ocr` 响应段声明的是 `'400'`（`BadRequest`），
+**没有**声明 `422`；……两条口径不能同时成立」——**该判断在 `'422'` 被补声明后已不成立**
+（原文的"没有声明"当时是事实，但结论"不能同时成立"是**契约缺声明**导致的假冲突）。
+现状：**契约与实现两档一致**（`400` = 本模块业务路径；`422` = 框架解析/类型层），
+本模块的行为**未变**。
 
 代价是 `OcrRequest` 的字段注解是 `str | None`（不是 `DocType` 枚举），故 FastAPI 自动生成的
 `/openapi.json` 对这几个字段只显示 `string`。**契约权威仍是 `docs/openapi.yaml`**
 （本项目口径：它是「唯一可手改源」），运行期取值域由下面的 `DocType` / `OcrScene`
 两个 `StrEnum` 单点判定。
 
-### 3. `scene` 只校验、不落库
+### 3. `scene` 校验后**进载荷**（v1.4 起；此前是"校验后丢弃"）
 
-`er.md` §6.1 的 `ai_task` **没有** `scene` 列，`ocr_result` 也没有；本任务 MUST NOT 为它新增列
-（会撞 Task 3.6 的三源比对——`er.md` ↔ DDL ↔ `models.py`）。故 `scene` 经枚举校验后**即丢弃**，
-既不进 `ai_task` 也不传给编排（提交编排不消费它）。这是**如实登记的丢弃**，
-不是「透传到某个下游」——本任务没有那个下游。
+`scene` 经 `OcrScene` 枚举校验（非法 → `1003`），然后**逐字进 `ai_task.input_json`**——
+与 `imageKey` / `docType` 一起构成异步处理器唯一能拿到的入参（执行器只给处理器
+`ClaimedTask`：`task_id`/`type`/`account_id`/`created_at`；见 `er.md` §7.1 的「入参载荷」条）。
+
+**这里记一次口径变更，免得后来者按旧注释理解**：在此之前 `er.md` §6.1 的 `ai_task`
+**没有**入参列，故本模块当时的口径是「`scene` 经枚举校验后**即丢弃**、不落库」——
+那条口径在当时是对的（没有列可落），但它随 `input_json` 落地**作废**。
+现状是：`scene` **不单独成列**（表里只有 `input_json` 这一个 JSON 列），
+而是作为载荷的一个键落库；`MUST NOT` 为它新增独立列。
+
+载荷里 `scene` 缺省（未提交该字段）时值为 `None`，**键仍在**——见
+`service/task/submit.py::submit_ocr_task` 的 docstring（键在不在是"载荷完不完整"的信号）。
 
 ### 4. 同步数据库访问下线程池
 
@@ -76,7 +99,7 @@ from aicore.service.task.registry import TaskPolicy, assert_submittable
 from aicore.service.task.state import PROCESSING
 from aicore.service.task.submit import SubmitOutcome, submit_ocr_task
 
-#: 幂等键请求头（`openapi.yaml:54` 逐字「支持 `Idempotency-Key` 头」）。
+#: 幂等键请求头（`openapi.yaml` 的 `/aicore/ocr` 逐字「支持 `Idempotency-Key` 头」）。
 #: 只属于本路由的请求契约，故常量落在这里（账号头的常量归 `api/deps.py`，那是跨路由的装配点）。
 IDEMPOTENCY_KEY_HEADER: Final = "Idempotency-Key"
 
@@ -96,7 +119,7 @@ _ACCEPTED_STATUS: Final[Literal["PROCESSING"]] = PROCESSING
 
 
 class DocType(StrEnum):
-    """证照类型（`openapi.yaml` 的 `DocType`，L686-690，三个取值逐字一致）。
+    """证照类型（`openapi.yaml` 的 `DocType`，取值逐字一致；**不写行号**，见模块 docstring）。
 
     它是本接口 `docType` 的**唯一**取值域：路由用 `DocType(value)` 判定，
     MUST NOT 在别处再写一份字符串清单（多一份就会漂移成「接口收得进、编排认不出」）。
@@ -108,9 +131,11 @@ class DocType(StrEnum):
 
 
 class OcrScene(StrEnum):
-    """OCR 应用场景（`openapi.yaml` 的 `OcrScene`，L691-695）。
+    """OCR 应用场景（`openapi.yaml` 的 `OcrScene`；**不写行号**）。
 
-    取值只用于**校验**：见模块 docstring 第 3 条——`ai_task` 没有该列，本任务不落库。
+    取值的两个用途：① 本路由按它做**枚举校验**（非法 → `1003`）；
+    ② 校验后的值**逐字进 `ai_task.input_json.scene`**（v1.4 起）——
+    见模块 docstring 第 3 条（含"此前是校验后丢弃"这次口径变更的记录）。
     """
 
     MERCHANT_ONBOARDING = "MERCHANT_ONBOARDING"
@@ -119,7 +144,7 @@ class OcrScene(StrEnum):
 
 
 class OcrRequest(BaseModel):
-    """`POST /aicore/ocr` 请求体形状（`openapi.yaml:696-707`）。字段名 MUST 保持 camelCase。
+    """`POST /aicore/ocr` 请求体形状（`openapi.yaml` 的 `OcrRequest`）。字段名 MUST 保持 camelCase。
 
     必填 `imageKey` / `docType`（与 openapi 的 `required: [imageKey, docType]` 一致）、
     可选 `scene`。三个字段**都由本模块的方法显式判定**，而不是交给 pydantic 的枚举/必填——
@@ -138,12 +163,12 @@ class OcrRequest(BaseModel):
 
 
 class TaskAccepted(BaseModel):
-    """受理回执（`openapi.yaml:774-786`）：`taskId` + 固定 `PROCESSING`。
+    """受理回执（`openapi.yaml` 的 `TaskAccepted`）：`taskId` + 固定 `PROCESSING`。
 
     `status` 的取值域是**单元素**枚举 `[PROCESSING]`（不是 `TaskStatus` 四值）：
     受理回执说的是「已受理」，不是任务当前状态。故**幂等命中一个已 `SUCCEEDED` 的任务**时，
     本回执仍回 `PROCESSING` —— 这是 openapi 定档的形状，调用方要拿状态就去轮询
-    `GET /aicore/tasks/{taskId}`（`openapi.yaml:52` 逐字「前端轮询 … 取结果」）。
+    `GET /aicore/tasks/{taskId}`（`openapi.yaml` 的 `/aicore/ocr` 逐字「前端轮询 … 取结果」）。
     """
 
     taskId: str  # noqa: N815
@@ -185,17 +210,22 @@ def require_doc_type(payload: OcrRequest) -> DocType:
         ) from None
 
 
-def validate_scene(payload: OcrRequest) -> None:
-    """`scene` 可选，但给了就必须是枚举值（非法 → `1003`）；**校验通过即丢弃**。
+def validate_scene(payload: OcrRequest) -> str | None:
+    """`scene` 可选，但给了就必须是枚举值（非法 → `1003`）；返回**校验后的值**。
 
-    丢弃的理由见模块 docstring 第 3 条：`ai_task` / `ocr_result` 都没有该列，
-    本任务 MUST NOT 为它新增列（三源比对会红）。所以这里是「收下并检查、然后不带走」，
-    而不是「透传给下游」——没有下游可传。
+    返回值的用途：把 `scene` 一路交到 `submit_ocr_task`，最终逐字进
+    `ai_task.input_json.scene`（v1.4 起；此前这里是"校验通过即丢弃"，
+    当时 `ai_task` 没有入参列——口径变更的记录见模块 docstring 第 3 条）。
+
+    **返回值取自 `OcrScene(...)` 的成员、而不是原样回传 `payload.scene`**：
+    两者今天等价（枚举取值就是那几个字符串），但"校验"与"取值"取自**同一个表达式**
+    才谈得上"校验过的值"，否则将来枚举加了别名或规范化，这里会静默放行未规范化的输入。
+    `None` 表示没给（可选字段），用于载荷里写 `None`——**不是**"校验失败"。
     """
     if payload.scene is None:
-        return
+        return None
     try:
-        OcrScene(payload.scene)
+        return OcrScene(payload.scene).value
     except ValueError:
         raise ParamError(
             f"scene 取值非法：只能是 {[member.value for member in OcrScene]} 之一",
@@ -233,6 +263,10 @@ async def submit_ocr(
     幂等：`Idempotency-Key` 头显式给了就用它，否则由 `imageKey` + `docType` 派生
     （`er.md:290`「同 imageKey+docType 返回原任务号」）。命中时返回**原任务号**且库行数不增。
 
+    入参载荷：`imageKey` / `docType` / `scene` 三个键**逐字**（camelCase）进
+    `ai_task.input_json`（v1.4）——执行器只给处理器 `ClaimedTask`，
+    本列是第 5 组的处理器知道"处理什么"的唯一来源。
+
     准入：落库**之前**先过 `assert_submittable`，拿到策略再交给编排——
     任务类型的唯一来源是注册表（`design.md:194`），本端点只声明「提交哪一类」。
     若 `SUBMITTED_TASK_TYPE` 被改成未注册或 M1 未实现的类型，请求会在**受理处**被拒
@@ -240,7 +274,7 @@ async def submit_ocr(
     """
     image_key = require_image_key(payload)
     doc_type = require_doc_type(payload)
-    validate_scene(payload)
+    scene = validate_scene(payload)
     # 准入判定：未注册 / M1 未实现 → ParamError(1003)（HTTP 400），落在落库之前。
     # 传出的策略也带回类型，故「类型从哪来」在这条路径上只有一个答案。
     policy: TaskPolicy = assert_submittable(SUBMITTED_TASK_TYPE)
@@ -250,6 +284,7 @@ async def submit_ocr(
         account_id=account_id,
         image_key=image_key,
         doc_type=doc_type.value,
+        scene=scene,
         idem_key=idempotency_key,
         now=now,
         policy=policy,
@@ -267,6 +302,7 @@ def _submit_in_session(
     account_id: str,
     image_key: str,
     doc_type: str,
+    scene: str | None,
     idem_key: str | None,
     now: datetime,
     policy: TaskPolicy,
@@ -286,6 +322,7 @@ def _submit_in_session(
             account_id=account_id,
             image_key=image_key,
             doc_type=doc_type,
+            scene=scene,
             idem_key=idem_key,
             now=now,
             policy=policy,

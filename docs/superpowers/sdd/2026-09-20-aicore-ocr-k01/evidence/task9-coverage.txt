@@ -1,0 +1,102 @@
+........................................................................ [  4%]
+........................................................................ [  9%]
+........................................................................ [ 14%]
+........................................................................ [ 18%]
+........................................................................ [ 23%]
+........................................................sssssssssss..... [ 28%]
+........................................................................ [ 32%]
+........................................................................ [ 37%]
+........................................................................ [ 42%]
+........................................................s............... [ 47%]
+........................................................................ [ 51%]
+........................................................................ [ 56%]
+........................................................................ [ 61%]
+........................................................................ [ 65%]
+........................................................................ [ 70%]
+........................................................................ [ 75%]
+.............................s.......................................... [ 80%]
+........................................................................ [ 84%]
+........................................................................ [ 89%]
+........................................................................ [ 94%]
+........................................................................ [ 98%]
+................                                                         [100%]
+============================== warnings summary ===============================
+tests/api/test_task_poll.py::test_poll_finds_a_task_created_in_an_earlier_month
+tests/api/test_task_poll.py::test_cross_account_with_a_broken_result_row_is_still_403
+tests/api/test_task_poll.py::test_a_dirty_row_whose_task_id_and_created_at_disagree_fails_loudly
+tests/api/test_task_poll.py::test_a_task_type_without_a_result_table_returns_a_null_result
+tests/api/test_task_poll.py::test_pydantic_is_the_layer_that_rejects_the_out_of_range_confidence
+tests/api/test_task_poll.py::test_the_out_of_range_confidence_is_rejected_by_pydantic_over_http
+tests/api/test_task_poll.py::test_read_order_discriminates_before_ownership
+tests/api/test_task_poll.py::test_read_order_discriminates_before_ownership
+  D:\progrom\.worktrees\aicore-architecture\services\aicore\.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: DeprecationWarning: The default datetime adapter is deprecated as of Python 3.12; see the sqlite3 documentation for suggested replacement recipes
+    cursor.execute(statement, parameters)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=============================== tests coverage ================================
+_______________ coverage: platform win32, python 3.14.6-final-0 _______________
+
+Name                                        Stmts   Miss  Cover   Missing
+-------------------------------------------------------------------------
+src\aicore\__init__.py                          1      0   100%
+src\aicore\api\__init__.py                      0      0   100%
+src\aicore\api\deps.py                         22      1    95%   159
+src\aicore\api\habit.py                         0      0   100%
+src\aicore\api\health.py                        7      0   100%
+src\aicore\api\ocr.py                          64      1    98%   197
+src\aicore\api\tasks.py                        60      0   100%
+src\aicore\core\__init__.py                     0      0   100%
+src\aicore\core\budget.py                       0      0   100%
+src\aicore\core\config.py                     171      0   100%
+src\aicore\core\envelope.py                    30      0   100%
+src\aicore\core\errors.py                     117      0   100%
+src\aicore\core\idgen.py                       49      0   100%
+src\aicore\core\lease.py                      200     34    83%   169, 465, 467-468, 758, 763, 773-787, 795-801, 805-810, 814, 826-832, 844-848
+src\aicore\core\logging.py                    121      0   100%
+src\aicore\core\ratelimit.py                    0      0   100%
+src\aicore\core\security.py                     0      0   100%
+src\aicore\core\task_runner.py                290     16    94%   371, 443, 452, 466, 584, 674, 724, 944, 950-951, 1097, 1246, 1249, 1339-1343
+src\aicore\core\trace.py                       82      0   100%
+src\aicore\port\__init__.py                     0      0   100%
+src\aicore\port\cred.py                         0      0   100%
+src\aicore\port\dash.py                         0      0   100%
+src\aicore\port\events.py                       0      0   100%
+src\aicore\provider\__init__.py                 0      0   100%
+src\aicore\provider\_http.py                   32      0   100%
+src\aicore\provider\base.py                    26      0   100%
+src\aicore\provider\errors.py                  24      0   100%
+src\aicore\provider\guard.py                  129      1    99%   386
+src\aicore\provider\mock.py                   154      4    97%   296-299, 556
+src\aicore\provider\results.py                 47      1    98%   187
+src\aicore\provider\selector.py                68      0   100%
+src\aicore\repository\__init__.py               0      0   100%
+src\aicore\repository\base.py                  83      0   100%
+src\aicore\repository\correction_repo.py       19      0   100%
+src\aicore\repository\models.py               122      0   100%
+src\aicore\repository\ocr_repo.py              17      0   100%
+src\aicore\repository\schema.py               260     16    94%   261, 265, 301, 334, 390, 402, 468, 492-508, 527
+src\aicore\repository\session.py               79      0   100%
+src\aicore\repository\sharding.py             105      3    97%   149, 155, 157
+src\aicore\repository\task_lease_store.py      66      2    97%   319, 387
+src\aicore\repository\task_repo.py             50      1    98%   117
+src\aicore\repository\verdict_repo.py          35      0   100%
+src\aicore\service\__init__.py                  0      0   100%
+src\aicore\service\accuracy.py                  0      0   100%
+src\aicore\service\desensitize.py             119      6    95%   184, 190, 193-194, 224-225
+src\aicore\service\habit\__init__.py            0      0   100%
+src\aicore\service\habit\decay.py               0      0   100%
+src\aicore\service\habit\engine.py              0      0   100%
+src\aicore\service\habit\evidence.py            0      0   100%
+src\aicore\service\ocr_match.py                45      0   100%
+src\aicore\service\ocr_service.py             137      7    95%   376, 387, 395, 401, 535, 641-642
+src\aicore\service\task\__init__.py             0      0   100%
+src\aicore\service\task\confidence.py          42      0   100%
+src\aicore\service\task\query.py              100      5    95%   269-270, 375-378, 415
+src\aicore\service\task\registry.py            38      0   100%
+src\aicore\service\task\state.py               23      0   100%
+src\aicore\service\task\submit.py              66      3    95%   145, 348-352
+src\aicore\service\verdict.py                   0      0   100%
+-------------------------------------------------------------------------
+TOTAL                                        3100    101    97%
+Required test coverage of 80.0% reached. Total coverage: 96.74%
+1515 passed, 13 skipped, 68 deselected, 8 warnings in 79.42s (0:01:19)

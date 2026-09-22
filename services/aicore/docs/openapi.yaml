@@ -63,7 +63,17 @@ paths:
             schema:
               $ref: '#/components/schemas/OcrRequest'
       responses:
-        '200':
+        # **R31 裁定（2026-09-21，Task 5 修复轮 1）：`202` 是权威口径**，依据三条——
+        # ① `spec.md:30` 逐字「系统**立即返回**任务号与受理状态（`PROCESSING`）」+
+        #    `tasks.md` 4.5「**提交即写** `ai_task` 返回 `taskId`」⇒ 语义是**受理**（Accepted）；
+        # ② RFC 9110 的 `202 Accepted` 定义逐字「请求已被接受处理，但处理尚未完成」；
+        # ③ `200` 会与「轮询已有结果」的语义混同（结果在 `GET /aicore/tasks/{taskId}`）。
+        # Task 4.5 当时只改了实现（`api/ocr.py` 的 `status_code=202`），本文档滞后到本轮才同步。
+        # 判据：`tests/api/test_ocr_contract.py::test_declared_success_response_matches_the_route`
+        # 现读本处与路由对象的 `status_code` 逐字比对（改回 `'200'` 立刻红）。
+        # **已知缺口**：`docs/openapi.apifox.json` 是 Apifox 外部工具生成的产物、仓库内没有生成脚本，
+        # 它对 `/aicore/ocr` 的成功码仍写着 `200`——**待下次重生成时同步**（MUST NOT 手改该文件）。
+        '202':
           description: 受理成功，返回任务号（异步处理）
           content:
             application/json:
@@ -76,6 +86,25 @@ paths:
                         $ref: '#/components/schemas/TaskAccepted'
         '400':
           $ref: '../../_common/openapi.yaml#/components/responses/BadRequest'
+        '422':
+          # **apifox drift 登记（2026-09-21，复审 M-2）**：`docs/openapi.apifox.json` 是 Apifox 外部
+          # 工具生成的产物（仓库内无生成脚本），它对 `/aicore/ocr` 的 responses 实为
+          # `[200,400,401,403,429,502]`——既缺本档 `422`、也缺 R31 的 `202`。
+          # **本档同样待下次重生成时同步；MUST NOT 手改该产物（与上面 R31 注记同一口径）。**
+          description: |
+            请求**解析/类型层**失败（框架渲染，`code=1002`/`1001`）。**本接口自己声明的必填与枚举不走这一档**——
+            它们被收回到业务异常路径（`400` + `1001`/`1003`，见 `api/ocr.py` 模块 docstring 第 2 条）。
+            （2026-09-21 补声明：此前契约漏了本档，而实现自第 2 组起就会返回它——全支终审 M-5。）
+          content:
+            application/json:
+              schema:
+                $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+              example:
+                code: 1002
+                message: 参数格式错误
+                data: null
+                traceId: 3f2a1b9c8d7e6f50
+                timestamp: '2026-01-15T10:30:00Z'
         '401':
           $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
         '403':
@@ -243,6 +272,23 @@ paths:
                     properties:
                       data:
                         $ref: '#/components/schemas/TaskResult'
+        '400':
+          # **apifox drift 登记（2026-09-21，复审 M-2）**：产物 `docs/openapi.apifox.json` 对
+          # `GET /aicore/tasks/{taskId}` 的 responses 实为 `[200,401,403,404]`——缺本档 `400`。
+          # **本档同样待下次重生成时同步；MUST NOT 手改该产物（与 `POST /aicore/ocr` 处 R31 注记同一口径）。**
+          description: |
+            路径参数非法（`taskId` 形态不合法 ⇒ `ParamError(1003)` ⇒ HTTP 400）。
+            （2026-09-21 补声明：实现自 Task 4.5 起就会返回它，契约此前漏了本档——全支终审 M-5。）
+          content:
+            application/json:
+              schema:
+                $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+              example:
+                code: 1003
+                message: 枚举或范围非法
+                data: null
+                traceId: 3f2a1b9c8d7e6f50
+                timestamp: '2026-01-15T10:30:00Z'
         '401':
           $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
         '403':

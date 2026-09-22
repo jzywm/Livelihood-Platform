@@ -1,0 +1,21 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.6, pytest-9.1.1, pluggy-1.6.0
+rootdir: D:\progrom\.worktrees\aicore-architecture\services\aicore
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.15.1, asyncio-1.4.0, cov-7.1.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 1494 items / 1433 deselected / 61 selected
+
+tests\integration\test_failure_codes_mysql.py ....                       [  6%]
+tests\integration\test_lease_redis.py ................                   [ 32%]
+tests\integration\test_main_assembly.py ........                         [ 45%]
+tests\integration\test_runner_redis.py ........                          [ 59%]
+tests\integration\test_submit_mysql.py .....                             [ 67%]
+tests\repository\test_apply_ddl_mysql.py .....                           [ 75%]
+tests\repository\test_migration.py ......                                [ 85%]
+tests\repository\test_repos.py ....                                      [ 91%]
+tests\repository\test_session.py ..                                      [ 95%]
+tests\repository\test_sharding.py ...                                    [100%]
+
+==================== 61 passed, 1433 deselected in 51.38s =====================

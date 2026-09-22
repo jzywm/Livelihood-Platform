@@ -1,0 +1,74 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.6, pytest-9.1.1, pluggy-1.6.0
+rootdir: D:\progrom\.worktrees\aicore-architecture\services\aicore
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.15.1, asyncio-1.4.0, cov-7.1.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 1494 items / 61 deselected / 1433 selected
+
+tests\api\test_confidence_grading.py ....                                [  0%]
+tests\api\test_deps.py .....                                             [  0%]
+tests\api\test_health.py ...                                             [  0%]
+tests\api\test_ocr_pipeline.py .......                                   [  1%]
+tests\api\test_ocr_submit.py .....................                       [  2%]
+tests\api\test_task_poll.py ...............                              [  3%]
+tests\repository\test_ddl_matches_er.py ................................ [  6%]
+.............................                                            [  8%]
+tests\repository\test_migration.py ..............                        [  9%]
+tests\repository\test_repos.py ......................................    [ 11%]
+tests\repository\test_schema.py ....................................     [ 14%]
+tests\repository\test_schema_consistency.py ..........                   [ 14%]
+tests\repository\test_session.py .......................                 [ 16%]
+tests\repository\test_sharding.py ...................................... [ 19%]
+..................................                                       [ 21%]
+tests\repository\test_task_lease_store.py .....                          [ 21%]
+tests\structural\test_layering.py ........                               [ 22%]
+tests\structural\test_no_manual_review_writes.py ..                      [ 22%]
+tests\structural\test_pytest_config.py ...                               [ 22%]
+tests\structural\test_sleep_exemption_counts.py .                        [ 22%]
+tests\structural\test_source_guards.py ........................sssssssss [ 25%]
+ss......................................                                 [ 27%]
+tests\unit\test_confidence.py ...............                            [ 29%]
+tests\unit\test_config.py .............................................. [ 32%]
+...................................................                      [ 35%]
+tests\unit\test_config_startup.py ...................................    [ 38%]
+tests\unit\test_cpu_pool.py ..........                                   [ 38%]
+tests\unit\test_desensitize.py .......................................   [ 41%]
+tests\unit\test_envelope.py .......................................s.... [ 44%]
+.                                                                        [ 44%]
+tests\unit\test_errors.py .............................................. [ 48%]
+................................................                         [ 51%]
+tests\unit\test_idgen.py ...................................             [ 53%]
+tests\unit\test_lease.py ..............................                  [ 55%]
+tests\unit\test_logging.py ............................................. [ 59%]
+.....                                                                    [ 59%]
+tests\unit\test_models.py .............................................. [ 62%]
+........................................................................ [ 67%]
+........................................................................ [ 72%]
+.......                                                                  [ 73%]
+tests\unit\test_ocr_match.py .......................................     [ 75%]
+tests\unit\test_provider_base_contract.py .............s................ [ 77%]
+.                                                                        [ 78%]
+tests\unit\test_provider_errors.py ...........                           [ 78%]
+tests\unit\test_provider_guard.py ...............................        [ 80%]
+tests\unit\test_provider_mock.py ....................................... [ 83%]
+.........                                                                [ 84%]
+tests\unit\test_provider_real.py ....................................... [ 87%]
+............                                                             [ 87%]
+tests\unit\test_provider_results.py .....................                [ 89%]
+tests\unit\test_provider_selector.py ................................... [ 91%]
+                                                                         [ 91%]
+tests\unit\test_task_registry.py .............................           [ 93%]
+tests\unit\test_task_runner.py ......................................... [ 96%]
+............                                                             [ 97%]
+tests\unit\test_task_state.py .........                                  [ 98%]
+tests\unit\test_trace.py ...........................                     [100%]
+
+============================== warnings summary ===============================
+tests/api/test_task_poll.py::test_poll_finds_a_task_created_in_an_earlier_month
+  D:\progrom\.worktrees\aicore-architecture\services\aicore\.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: DeprecationWarning: The default datetime adapter is deprecated as of Python 3.12; see the sqlite3 documentation for suggested replacement recipes
+    cursor.execute(statement, parameters)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+==== 1420 passed, 13 skipped, 61 deselected, 1 warning in 68.21s (0:01:08) ====

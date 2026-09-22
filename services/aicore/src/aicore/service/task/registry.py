@@ -43,14 +43,21 @@ design.md:190-192 对三个未实现类型只写「**预留注册位**」，**�
 导入探测，M1 就会得到一个假的「注册表与实现不一致」。故预留位用**显式的非模块哨兵**
 `<reserved>` 标出「此处尚无位置」，让「已登记但无处理器」一眼可辨。
 
-## 超时口径：借来的值，如实标注
+## 超时口径：已实现类型**独立定档**，预留位仍在借用
 
-`timeout_s` 取 `Settings.ai_call_timeout_s`（Task 4.3；字段出处见 `core/config.py:360-368`，
-默认 5.0s）。这是**从调用级超时借用**的值，不是独立定档的任务超时：`ai_call_timeout_s` 是
-**单次模型调用**的超时，而任务级超时理论上应 ≥ 一次调用（含重试）—— 但 `design.md` 与
-`er.md` 都**没有给任务级超时数值**。凭空造一个「任务级超时」数字等于自造第三口径
-（违反自约束 C2/C7）；借用一个**有出处**的值并显式标注它是借用，比造一个没出处的值诚实。
-**风险已登记**：Task 4.7 实现执行器时若发现借用值不合适，需要回来改这里。
+`timeout_s` 的**权威取值一律经 `get_policy` 现读 `Settings`**，按任务类型取不同字段
+（映射见 `_TIMEOUT_FIELD_BY_TYPE`）：
+
+- **`OCR`（M1 唯一已实现类型）取 `Settings.ocr_task_timeout_s`**（裁定 **R26**，Task 3 修复轮）。
+  此前它与预留位一样借用 `Settings.ai_call_timeout_s`（单次模型调用超时，默认 5.0s），
+  并在本文件逐字登记过「风险已登记：实现执行器时若发现借用值不合适，需要回来改这里」——
+  **现在正是那一刻**：通道最坏预算（`provider/guard.py`：`provider_max_retries + 1` 次尝试
+  × 单次上界 + 指数退避，默认 ≈ 61s）远大于 5.0s，于是任务级超时会先于通道超时触发，
+  把可分辨的「通道失败（`4003`）」掩盖成「任务超时（`5002`）」，`tasks.md` 4.11 因此失义。
+  该登记至此**收口**：OCR 不再借用，改取独立定档的字段。
+- **三个预留位继续借用 `Settings.ai_call_timeout_s`**：它们的 `implemented=False`、
+  处理器位置是 `<reserved>`，M1 既跑不到、也没有独立口径可定档。借用一个**有出处**的值
+  并显式标注它是借用，仍然比凭空造一个没出处的数字诚实（与 4.6 的原裁定一致）。
 
 由该口径派生出两条读法，两者都 MUST 遵守：
 
@@ -100,7 +107,9 @@ class TaskPolicy:
     implemented: bool  # M1 是否已实现
 
 
-#: 注册表**行内** `timeout_s` 的快照值：配置默认值（**不是**硬编码数字，也**不是**导入期读环境）。
+#: `REGISTRY` 行内 `timeout_s` 的**借用值**快照：配置默认值（**不是**硬编码数字，
+#: 也**不是**导入期读环境）。它只服务**预留位**（`implemented=False`）——M1 唯一已实现
+#: 类型 `OCR` 取独立定档的 `Settings.ocr_task_timeout_s`（`_OCR_TASK_TIMEOUT_S`，裁定 R26）。
 #:
 #: 为什么不是 `get_settings().ai_call_timeout_s`：那会让「import 本模块」变成一次配置解析，
 #: 配置写错时将在 **import 期**抛 `ValidationError`，绕过 `core/config.py` 的启动期
@@ -115,6 +124,28 @@ class TaskPolicy:
 #: 故直接读表只应用于结构断言（键集合 / 结果结构 / 可否重试 / 是否已实现）；
 #: **取超时一律走 `get_policy`**——它每次现读 `Settings`，见模块 docstring 的「超时口径」。
 _BORROWED_TIMEOUT_S: Final[float] = float(Settings.model_fields["ai_call_timeout_s"].default)
+
+#: `OCR` 行内 `timeout_s` 的**独立定档值**快照：`Settings.ocr_task_timeout_s` 的配置默认值。
+#:
+#: 与 `_BORROWED_TIMEOUT_S` 同一种取法（从模型字段元数据读默认，不写第二处数字），
+#: 但语义不同：这是**已实现类型自己的**任务级超时，不再是从调用级超时借来的值（裁定 R26）。
+_OCR_TASK_TIMEOUT_S: Final[float] = float(
+    Settings.model_fields["ocr_task_timeout_s"].default
+)
+
+#: 任务类型 → **任务级超时的配置字段名**（`get_policy` 现读它）。
+#:
+#: 只有**已实现**类型在这里登记：M1 只有 `OCR`，它取独立定档的 `ocr_task_timeout_s`。
+#: 未登记的类型（三个预留位）继续借用 `_DEFAULT_TIMEOUT_FIELD`。这张表因此同时是
+#: 「哪些类型已有独立口径」的唯一出处——`tests/unit/test_task_registry.py` 断言它的键集合
+#: **恰好**等于 `implemented=True` 的那些类型，于是「新实现一个类型却忘了给它定超时」
+#: 会当场变红，而不是静默继续借用调用级超时。
+_TIMEOUT_FIELD_BY_TYPE: Final[Mapping[str, str]] = MappingProxyType(
+    {"OCR": "ocr_task_timeout_s"}
+)
+
+#: 未登记独立字段的类型（预留位）借用的配置字段。
+_DEFAULT_TIMEOUT_FIELD: Final = "ai_call_timeout_s"
 
 #: 预留注册位的 `handler_ref` 哨兵：**显式表示「此处尚无处理器位置」**（见模块 docstring）。
 #: 取值刻意不是合法模块名（含 `<` `>`），使「预留」与「已实现」在日志与断言输出里一眼可辨。
@@ -132,7 +163,7 @@ REGISTRY: Final[Mapping[str, TaskPolicy]] = MappingProxyType(
         "OCR": TaskPolicy(
             task_type="OCR",
             result_schema="OcrResult",
-            timeout_s=_BORROWED_TIMEOUT_S,
+            timeout_s=_OCR_TASK_TIMEOUT_S,
             retryable=True,
             handler_ref="service.ocr_service",
             implemented=True,
@@ -165,23 +196,28 @@ REGISTRY: Final[Mapping[str, TaskPolicy]] = MappingProxyType(
 )
 
 
-def _resolve_timeout_s(settings: Settings | None) -> float:
+def _resolve_timeout_s(task_type: str, settings: Settings | None) -> float:
     """现读超时口径：显式注入的 `Settings` 优先，否则取进程内唯一配置。
+
+    **按任务类型取字段**（映射见 `_TIMEOUT_FIELD_BY_TYPE`）：`OCR` 取独立定档的
+    `ocr_task_timeout_s`（裁定 R26），预留位继续借用 `ai_call_timeout_s`。
 
     **每次调用都读**（`get_settings()` 本身有 `lru_cache`，故这是"读缓存"而非"每次重建"）：
     把结果缓到模块级常量里会让「改配置 → 重启」之外的任何标定手段失效，
     而 `core/config.py:356-359` 明确这几项护栏参数是"要从配置侧能调"的。
     """
     resolved = get_settings() if settings is None else settings
-    return resolved.ai_call_timeout_s
+    field = _TIMEOUT_FIELD_BY_TYPE.get(task_type, _DEFAULT_TIMEOUT_FIELD)
+    return float(getattr(resolved, field))
 
 
 def get_policy(task_type: str, *, settings: Settings | None = None) -> TaskPolicy:
     """取某任务类型的策略；**未注册类型显式失败**，不回落默认策略。
 
     `settings` 是**超时口径的注入点**（keyword-only，默认 `None` = 现读进程配置）：
-    任务级超时是借来的值（见模块 docstring），Task 4.7 的执行器要按部署形态复核/标定它，
-    测试要能证明"这个值确实随配置变、不是被冻结的常量"——两条都要求可注入。
+    已实现类型（`OCR`）取独立定档的 `ocr_task_timeout_s`，预留位仍是借来的
+    `ai_call_timeout_s`（见模块 docstring 的「超时口径」）。执行器与测试都要能
+    证明"这个值确实随配置变、不是被冻结的常量"——故必须可注入。
 
     失败口径（`design.md:194`「未注册的类型必须显式失败（而非静默忽略），避免告警丢失」）：
 
@@ -201,8 +237,9 @@ def get_policy(task_type: str, *, settings: Settings | None = None) -> TaskPolic
             f"未注册类型必须显式失败而非静默忽略，否则告警会丢失（design.md:194）",
             code=PARAM_VALUE_CODE,
         )
-    # 用行声明 + **现读**的超时：行里那份 timeout_s 只是配置默认值快照（见 _BORROWED_TIMEOUT_S）。
-    return replace(REGISTRY[task_type], timeout_s=_resolve_timeout_s(settings))
+    # 用行声明 + **现读**的超时：行里那份 timeout_s 只是配置默认值快照（见 `_BORROWED_TIMEOUT_S`
+    # 与 `_OCR_TASK_TIMEOUT_S`），且**按任务类型**取字段（OCR 独立定档，预留位借用）。
+    return replace(REGISTRY[task_type], timeout_s=_resolve_timeout_s(task_type, settings))
 
 
 def registered_types() -> frozenset[str]:

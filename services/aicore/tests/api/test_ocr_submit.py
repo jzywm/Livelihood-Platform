@@ -30,13 +30,16 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from httpx import Response
-from sqlalchemy import Engine, text
+from sqlalchemy import Engine, MetaData, select, text
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 from aicore.api.deps import ACCOUNT_ID_HEADER, get_now
 from aicore.api.ocr import IDEMPOTENCY_KEY_HEADER, SUBMITTED_TASK_TYPE, TaskAccepted
 from aicore.core.lease import InMemoryLockStore
 from aicore.core.task_runner import ClaimedTask, RunnerConfig, TaskRunner
+from aicore.repository.base import physical_table
+from aicore.repository.models import AiTask
 from aicore.repository.task_lease_store import SqlTaskLeaseStore
 from aicore.repository.task_repo import TaskRepo
 from aicore.service.task.registry import REGISTRY, assert_submittable
@@ -93,7 +96,12 @@ def _post(
     scene: str | None = None,
     idempotency_key: str | None = None,
 ) -> Response:
-    """发一次提交。**缺省即"字段/头不出现"**（不是送空串），三态才分得清。"""
+    """发一次提交。**缺省即"字段/头不出现"**（不是送空串），三态才分得清。
+
+    `idempotency_key` 不只是为了测幂等：**"非法参数不得落行"这类断言必须带一个新的显式键**，
+    否则第二次提交会因同 `imageKey`+`docType` 命中幂等而"行数不变"——
+    那条断言看起来绿了，实际什么都没验到。
+    """
     payload: dict[str, Any] = {}
     if image_key is not None:
         payload["imageKey"] = image_key
@@ -138,14 +146,17 @@ def test_accepted_returns_202_with_the_task_accepted_contract(
 ) -> None:
     """第 9 条：受理返回 `202` + `TaskAccepted` 形状 + 信封 `code == 0`。
 
-    **同时**断言状态码与响应体契约：`openapi.yaml:62` 写的是 `'200'`，而工单按
-    `spec.md:30`「立即返回任务号与受理状态」的受理语义裁定用 `202`（已在 ledger 登记差异）。
-    两条一起断言，是为了让这个差异**显式可见**（谁改回 200，这里立刻红），而不是藏起来。
+    **同时**断言状态码与响应体契约：工单按 `spec.md:30`「立即返回任务号与受理状态」的受理语义
+    裁定用 `202`；控制者 R31（Task 5 修复轮 1）进一步裁定**以实现的 `202` 为准**，契约
+    `docs/openapi.yaml` 的成功响应已从 `'200'` 同步为 `'202'`（该处留有依据注释）。
+    两条一起断言，是为了让口径漂移**显式可见**（谁把任一侧改回 200，这里立刻红）；
+    契约与实现的一致性另有 `test_ocr_contract.py` 的
+    `test_declared_success_response_matches_the_route` 机械把守。
     """
     response = _post(api_client)
 
     assert response.status_code == 202, (
-        f"受理状态码应为 202 Accepted（工单裁定，openapi 写 200 的差异已登记），"
+        f"受理状态码应为 202 Accepted（R31 裁定；契约已同步为 '202'），"
         f"实际 {response.status_code}：{response.text[:200]}"
     )
     body = response.json()
@@ -373,7 +384,8 @@ def test_invalid_doc_type_and_missing_image_key_are_400_not_422(
     """第 16 条：`docType` 非枚举 → `400` + `1003`；`imageKey` 缺失 → `400` + `1001`。
 
     **为什么强调不是 422**：FastAPI 的 pydantic 校验路径会把这两类失败渲染成 HTTP 422，
-    而本接口在 `openapi.yaml:73-74` 只声明了 `'400'`。工单裁定本接口自己声明的必填与枚举
+    而本接口在 `openapi.yaml` 的 `/aicore/ocr` 响应段把必填/枚举收在 `'400'` 档（`'422'`
+    只收解析/类型层失败）。工单裁定本接口自己声明的必填与枚举
     走**业务路径**（400 + 平台信封），故 `api/ocr.py` 用 `require_*` 显式判定；
     这条用例把「422 不出现」正面钉住（改回 pydantic 枚举会立刻红）。
     """
@@ -391,29 +403,102 @@ def test_invalid_doc_type_and_missing_image_key_are_400_not_422(
     assert _task_rows(sandbox_engine) == [], "参数不合法的请求 MUST NOT 落任务行"
 
 
-def test_scene_is_validated_but_never_persisted(
+def test_scene_is_validated_and_persisted_inside_the_payload(
     api_client: TestClient, sandbox_engine: Engine, clock: _Clock
 ) -> None:
-    """第 16 条的延伸：`scene` 合法值放行、非法值 `1003`，且**始终不落库**。
+    """第 16 条的延伸：`scene` 合法值放行、非法值 `1003`，且**落在 `input_json` 里**。
 
-    依据：`er.md` §6.1 的 `ai_task` 没有 `scene` 列，`ocr_result` 也没有，
-    本任务 MUST NOT 为它新增列（会撞 Task 3.6 的三源比对）。故「列清单里没有 scene」
-    是设计事实，而不是遗漏——这条断言把它变成可核对的证据。
+    ## 本用例在 v1.4 改了口径（改前是 `test_scene_is_validated_but_never_persisted`）
+
+    改前 `ai_task` **没有**入参列，故当时的口径是「`scene` 校验后即丢弃」，用例正面钉的是
+    「列清单里没有 scene」。v1.4 增了 `input_json`（`er.md` §6.1/§7.1）后，丢弃口径作废：
+    载荷里的 `scene` 必须与请求逐字一致——执行器只给处理器 `ClaimedTask`，
+    不落载荷第 5 组就不知道"用什么场景"。
+
+    ## 两条断言仍然保留（它们是**没变**的那半）
+
+    - `"scene" not in row`：**仍然成立**——`scene` 不是独立列，本变更 MUST NOT 为它加列
+      （唯一的列是 `input_json`；多一列会撞三源比对）。这正是"从丢弃改为进载荷"的边界：
+      进载荷 ≠ 加列。
+    - 非法值 → `400` + `1003` 且不落行：枚举校验 MUST 保留（载荷落的是**校验过**的值）。
+
+    非法分支用一条**新的显式幂等键**发第二次：不带键时同 `imageKey`+`docType` 会命中幂等、
+    行数不变，于是"不得落行"这条断言会**因为幂等**成立而不是因为校验拦住了——
+    那是假绿（`_post` 的 docstring 也点了这件事）。
     """
     accepted = _post(api_client, scene="SUPERVISOR_REVIEW")
-    assert accepted.status_code == 202
+    assert accepted.status_code == 202, f"合法 scene 应放行：{accepted.text[:200]}"
     row = _task_rows(sandbox_engine)[0]
-    assert "scene" not in row, f"ai_task 不应有 scene 列（er.md §6.1），实际列：{sorted(row)}"
+    assert "scene" not in row, (
+        f"ai_task 不应有 scene 独立列（er.md §6.1：唯一的入参列是 input_json），"
+        f"实际列：{sorted(row)}"
+    )
+    assert json.loads(row["input_json"])["scene"] == "SUPERVISOR_REVIEW", (
+        f"scene 应逐字进 input_json 载荷，实际 {row['input_json']!r}"
+    )
 
-    rejected = _post(api_client, scene="BOGUS_SCENE")
+    rejected = _post(api_client, scene="BOGUS_SCENE", idempotency_key="idem-bogus-scene")
     assert rejected.status_code == 400
     assert rejected.json()["code"] == 1003
-    assert len(_task_rows(sandbox_engine)) == 1, "非法 scene 的请求不得落行"
+    assert len(_task_rows(sandbox_engine)) == 1, (
+        "非法 scene 的请求不得落行（用新幂等键发，排除幂等命中导致的'行数不变'假绿）"
+    )
+
+
+def test_submitted_payload_is_persisted_so_the_handler_can_read_it(
+    api_client: TestClient, sandbox_engine: Engine, clock: _Clock
+) -> None:
+    """受理必须把「要处理什么」落库（Task 1 / Q1-A：`ai_task.input_json`）。
+
+    处理器经 `ClaimedTask` 只拿得到 `task_id`/`type`/`account_id`/`created_at`
+    （`core/task_runner.py` 的 `ClaimedTask`），若受理不落载荷，第 5 组的处理器
+    无从知道 `imageKey`/`docType`/`scene` —— 这条用例就是那个前置的守备。
+
+    **两个键名逐字断言**（`imageKey` / `docType`，camelCase）：载荷键名跟的是**接口契约**
+    （`openapi.yaml` 的 `OcrRequest`），不是 Python 侧的 snake_case 习惯。写成
+    `image_key` 会让第 5 组按 `payload["imageKey"]` 读时拿到 `None`（又一份静默失败）。
+
+    **`input_json` 只经 ORM 读回**（不像本文件其余用例那样走裸 SQL）：它要验的正是
+    「载荷能不能被**处理器**读出来」，而处理器读的也是 ORM 映射；走裸 SQL 还会撞上
+    「JSON 列在裸读下是字符串」那件事（本文件的 `_model_meta_of` 就是为它存在的），
+    会把「类型对不对」这个真实关切淹进"要不要 `json.loads`"里。
+
+    **物理表名必须显式指定**（`AiTask.__table__.to_metadata(..., name=physical_table(...))`）：
+    `AiTask` 的逻辑名是 `ai_task`，而库里只有 `ai_task_YYYYMM`（分片靠 `repository/sharding.py`
+    现算，元数据里 MUST NOT 出现物理名）。直接 `select(AiTask)` 会去查一张**不存在**的逻辑表
+    ——本用例第一次跑就是那么红的（`no such table: ai_task`）。
+    """
+    response = api_client.post(
+        "/aicore/ocr",
+        json={
+            "imageKey": "cert/oss/2026/07/abc123.jpg",
+            "docType": "BUSINESS_LICENSE",
+            "scene": "MERCHANT_ONBOARDING",
+        },
+        headers={ACCOUNT_ID_HEADER: ACCOUNT_ID},
+    )
+    assert response.status_code == 202, f"受理失败：{response.text[:200]}"
+    task_id = response.json()["data"]["taskId"]
+
+    physical = AiTask.__table__.to_metadata(MetaData(), name=physical_table("ai_task", "202607"))
+    with Session(sandbox_engine) as session:
+        row = session.execute(
+            select(physical).where(physical.c.task_id == task_id)
+        ).mappings().one()
+
+    assert row["input_json"] == {
+        "imageKey": "cert/oss/2026/07/abc123.jpg",
+        "docType": "BUSINESS_LICENSE",
+        "scene": "MERCHANT_ONBOARDING",
+    }
+    assert set(row["input_json"]) == {"imageKey", "docType", "scene"}, (
+        f"载荷只允许契约那三个键（MUST NOT 含图像内容/别的内部字段）："
+        f"{sorted(row['input_json'])}"
+    )
 
 
 @pytest.mark.parametrize(
-    ("task_type", "expect_in_message"),
-    [
+    ("task_type", "expect_in_message"),    [
         ("VISION_REVIEW", "M1 未实现"),
         ("NOT_A_REGISTERED_TYPE", "未注册"),
     ],
@@ -519,6 +604,16 @@ async def test_duplicate_submit_yields_one_claimable_task_and_one_handler_call(
     字面判据是"Provider 调用次数不增加"，但 M1 的受理路径**根本不调 Provider**
     （`main.py` 注的是 `handlers={}`、`service/ocr_service.py` 还是空壳）⇒ 字面判据没有落点。
     等价且可测的形态（照工单执行）：计数 handler 的 `TaskRunner` + 三件事一起断言——
+
+    > **就地更正（2026-09-21，全支终审 M-3 的漏项 T3 F6）**：上面那句「`main.py` 注的是
+    > `handlers={}`、`service/ocr_service.py` 还是空壳」**自第 5 组 Task 3 起已不再为真** ——
+    > 组合根现在注入真 `OcrTaskHandler`，`service/ocr_service.py` 也已是完整实现。
+    > **原句保留不删**（它是"本用例为何选等价形态"的当时理由，删掉这段推理就读不懂了）。
+    > 当下口径：字面判据「真 Provider 调用计数不增加」**已经补上**，落点是
+    > `tests/integration/test_ocr_pipeline_mysql.py`（`tasks.md` 4.9 的收口登记，含生产
+    > `handle` 重复外发 ⇒ `assert 2 == 1` 的变异自证）；本用例仍是那条**离线**等价形态，
+    > 两条并存、分工不同（本用例不连库、不连通道，能在默认段跑）。
+    > 这条更正**不改任何断言**，只修一句已过期的说明。
 
     1. `ai_task` 只多一行；
     2. 第二次返回**原 `taskId`**；
@@ -886,6 +981,7 @@ def test_none_idem_key_conflict_is_not_absorbed(
             account_id=ACCOUNT_ID,
             image_key=IMAGE_KEY,
             doc_type=DOC_TYPE,
+            scene=None,
             idem_key="idem-explicit-ignored",
             now=JULY,
             policy=assert_submittable(SUBMITTED_TASK_TYPE),

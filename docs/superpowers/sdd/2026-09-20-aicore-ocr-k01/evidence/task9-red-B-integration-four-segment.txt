@@ -1,0 +1,157 @@
+F                                                                        [100%]
+================================== FAILURES ===================================
+_______________ test_ocr_task_is_traceable_across_four_segments _______________
+
+ocr_client = <starlette.testclient.TestClient object at 0x00000223E9A056A0>
+mysql_tables = <aicore.repository.session.EngineFactory object at 0x00000223E9A06BA0>
+
+    async def test_ocr_task_is_traceable_across_four_segments(
+        ocr_client: TestClient, mysql_tables: EngineFactory
+    ) -> None:
+        """**AC-M1.11**：一次完整 OCR 任务，四段（任务 → 结果 → 血缘 → 纠错记录）可串联。
+    
+        链路（每一步都是**真**的）：受理（真路由 → 真 MySQL）→ 执行器（真 `execute`）→
+        处理器（真 `handle`：读载荷 → 脱敏 → Mock 通道 → 落库 + 血缘写回）。
+    
+        前提先立（否则这条判据可能在测别的东西）：
+    
+        1. 受理期**确实**冻结了阈值快照 —— 期望值从提交接口的**同一个来源**
+           （现场 `Settings` 经 `confidence_thresholds`）现算，不从被测实现反推；
+        2. 执行期那次调用的通道身份来自**真 Mock 通道的 `model_meta()`**（`spy_provider` 透传）；
+        3. 血缘的键集合来自**现读 `er.md` §6.1**（`tests/support/er_doc.py`），不是手抄的常量。
+    
+        第四段的边界见模块 docstring（M1 无人工核验写入口 ⇒ 测试数据驱动，MUST NOT 读成闭环）。
+        """
+        settings = ocr_client.app.state.settings
+        frozen = {
+            MODEL_META_THRESHOLDS_KEY: confidence_thresholds(
+                high=float(settings.confidence_high),
+                medium=float(settings.confidence_medium),
+            )
+        }
+        provider = SpyOcrProvider(MockOcrProvider())
+        identity = provider.model_meta()
+        documented_keys = set(model_meta_keys_from_er_md(ER_MD))
+        handler = _make_handler(
+            factory=mysql_tables,
+            settings=settings,
+            provider=provider,
+            source=_new_source(),
+            sink=InProcessImageSink(),
+        )
+    
+        task_id = _submit(ocr_client, idempotency_key=f"it-trace-{uuid.uuid4().hex}")
+        await _drive_one_round(mysql_tables, handler, task_id=task_id)
+    
+>       facts = _assert_four_segments_are_chained(
+            mysql_tables,
+            task_id,
+            frozen=frozen,
+            identity=identity,
+            documented_keys=documented_keys,
+        )
+
+tests\integration\test_ocr_pipeline_mysql.py:569: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+factory = <aicore.repository.session.EngineFactory object at 0x00000223E9A06BA0>
+task_id = 'task_202609b75eabc0e6f3470ba1e27'
+frozen = {'thresholds': {'high': 0.9, 'medium': 0.7}}
+identity = {'channel': 'OCR', 'provider': 'mock', 'modelVersion': 'mock-ocr-v1', 'promptVersion': 'mock-prompt-v1', ...}
+documented_keys = {'channel', 'extraKey', 'modelVersion', 'promptVersion', 'provider', 'thresholds'}
+
+    def _assert_four_segments_are_chained(
+        factory: EngineFactory,
+        task_id: str,
+        *,
+        frozen: dict[str, Any],
+        identity: dict[str, Any],
+        documented_keys: set[str],
+    ) -> dict[str, Any]:
+        """**AC-M1.11 的判据本体**：四段由 `task_id` 串起来，各段都从**库里**读回。
+    
+        每一条断言的消息都以 `段①/②/③/④` 开头——判别力自证要靠这个标记证明
+        "红在该红的那一段上"（而不是别的断言先炸）。
+    
+        返回读到的四段事实（供用例打印成取证记录）。
+        """
+        # ---- 段① 任务 ----
+        task_row = _task_row(factory, task_id)
+        assert task_row["type"] == "OCR", f"段① 任务类型不是 OCR：{task_row['type']!r}"
+        assert task_row["status"] == "SUCCEEDED", (
+            f"段① 任务没有走到终态（status={task_row['status']!r}、"
+            f"error_code={task_row['error_code']!r}）：执行那一段没跑通"
+        )
+        assert task_row["progress"] == 100 and task_row["finished_at"] is not None, (
+            f"段① 终态应带 progress=100 与 finished_at：{task_row}"
+        )
+        assert task_row["input_json"] == {
+            "imageKey": IMAGE_KEY,
+            "docType": DOC_TYPE,
+            "scene": SCENE,
+        }, f"段① 受理载荷与请求不一致：{task_row['input_json']!r}"
+        assert task_row["model_meta"] is not None, "段① 受理期没有冻结阈值快照"
+        assert task_row["model_meta"].get(MODEL_META_THRESHOLDS_KEY) == frozen[
+            MODEL_META_THRESHOLDS_KEY
+        ], (
+            f"段① 阈值快照不是受理期冻的那一份："
+            f"{task_row['model_meta'].get(MODEL_META_THRESHOLDS_KEY)!r} != "
+            f"{frozen[MODEL_META_THRESHOLDS_KEY]!r}"
+        )
+        shard = _shard_of(task_row)
+        assert shard.month == _month_of(task_id), (
+            f"段① 分片月与任务号内嵌的月份不一致：{shard.month} != {_month_of(task_id)}"
+        )
+    
+        # ---- 段② 结果（同月同分片，走生产读路径） ----
+        result = _result_row(factory, task_id)
+        assert result is not None, (
+            f"段② `ocr_result_{shard.month}` 里没有 {task_id} 的结果行："
+            f"处理器没有写回，或写到了别的月表（分片月只能来自 task.created_at）"
+        )
+        assert result.fields_json, (
+            f"段② `fields_json` 不能为空（契约 required）：{result.fields_json!r}"
+        )
+        for field in result.fields_json:
+            assert set(field) == _OCR_FIELD_KEYS, (
+                f"段② 字段键集合不是契约的 {sorted(_OCR_FIELD_KEYS)}：{field!r}"
+                f"（键名是跨服务契约，逐字取自 openapi 的 OcrField）"
+            )
+        assert result.validity in _VALIDITY_VALUES, (
+            f"段② `validity` 不在契约枚举里：{result.validity!r}"
+        )
+        # Q2-A：M1 拿不到申报类目 ⇒ `category_match` 诚实降级为假（不是"比对后不匹配"）。
+        assert result.category_match in (False, 0), (
+            f"段② `category_match` 应为假（Q2-A 的诚实降级）：{result.category_match!r}"
+        )
+        assert result.needs_manual_review in (True, False, 0, 1), (
+            f"段② `needs_manual_review` 不是布尔列：{result.needs_manual_review!r}"
+        )
+    
+        # ---- 段③ 血缘（库行上的键集合**恰好**等于 er.md §6.1，现读） ----
+        model_meta = task_row["model_meta"]
+>       assert set(model_meta) == documented_keys, (
+            f"段③ `ai_task.model_meta` 的键集合是 {sorted(model_meta)}，"
+            f"而 er.md §6.1 记的是 {sorted(documented_keys)}——键集合必须**恰好**相等"
+        )
+E       AssertionError: 段③ `ai_task.model_meta` 的键集合是 ['channel', 'modelVersion', 'promptVersion', 'provider', 'thresholds']，而 er.md §6.1 记的是 ['channel', 'extraKey', 'modelVersion', 'promptVersion', 'provider', 'thresholds']——键集合必须**恰好**相等
+E       assert {'channel', '... 'thresholds'} == {'channel', '... 'thresholds'}
+E         
+E         Extra items in the right set:
+E         'extraKey'
+E         Use -v to get more diff
+
+tests\integration\test_ocr_pipeline_mysql.py:449: AssertionError
+---------------------------- Captured stderr setup ----------------------------
+{"time": "2026-09-21T12:07:13.856842Z", "level": "INFO", "app": "aicore", "service": "aicore", "module": "aicore.repository.session", "traceId": "8f4d4f4317b34304", "traceIdSource": "generated", "spanId": "", "uid": "", "bizType": "", "opCode": "", "code": 0, "message": "[\u81ea\u68c0] \u4f1a\u8bdd\u5f15\u64ce\u5df2\u88c5\u914d\uff1awrite=mysql+pymysql://aicore_dev@127.0.0.1:3306/aicore_test?charset=utf8mb4 read=mysql+pymysql://aicore_dev@127.0.0.1:3306/aicore_test?charset=utf8mb4\uff08\u53ea\u8bfb\u5730\u5740\uff1a\u5df2\u914d\u7f6e\u72ec\u7acb\u4ece\u5e93\u5730\u5740\uff09"}
+----------------------------- Captured log setup ------------------------------
+WARNING  aicore.core.config:config.py:640 [告警：env-mock] env=test 使用 mock 通道：模型能力为模拟实现，仅供开发与自测；生产（env=prod）会直接拒绝该组合
+WARNING  aicore.core.config:config.py:640 [告警：env-mock] env=test 使用 mock 通道：模型能力为模拟实现，仅供开发与自测；生产（env=prod）会直接拒绝该组合
+INFO     aicore.repository.session:session.py:197 [自检] 会话引擎已装配：write=mysql+pymysql://aicore_dev@127.0.0.1:3306/aicore_test?charset=utf8mb4 read=mysql+pymysql://aicore_dev@127.0.0.1:3306/aicore_test?charset=utf8mb4（只读地址：已配置独立从库地址）
+---------------------------- Captured stderr call -----------------------------
+{"time": "2026-09-21T12:07:13.885952Z", "level": "WARNING", "app": "aicore", "service": "aicore", "module": "aicore.core.config", "traceId": "143f254820b43df5", "traceIdSource": "generated", "spanId": "", "uid": "", "bizType": "", "opCode": "", "code": 0, "message": "[\u544a\u8b66\uff1aenv-mock] env=test \u4f7f\u7528 mock \u901a\u9053\uff1a\u6a21\u578b\u80fd\u529b\u4e3a\u6a21\u62df\u5b9e\u73b0\uff0c\u4ec5\u4f9b\u5f00\u53d1\u4e0e\u81ea\u6d4b\uff1b\u751f\u4ea7\uff08env=prod\uff09\u4f1a\u76f4\u63a5\u62d2\u7edd\u8be5\u7ec4\u5408"}
+------------------------------ Captured log call ------------------------------
+WARNING  aicore.core.config:config.py:640 [告警：env-mock] env=test 使用 mock 通道：模型能力为模拟实现，仅供开发与自测；生产（env=prod）会直接拒绝该组合
+=========================== short test summary info ===========================
+FAILED tests/integration/test_ocr_pipeline_mysql.py::test_ocr_task_is_traceable_across_four_segments
+1 failed in 0.37s

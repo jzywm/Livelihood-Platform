@@ -1,0 +1,14 @@
+F                                                                        [100%]
+================================== FAILURES ===================================
+E   AssertionError: 通道没给 `fields` 载荷却被当成成功处理了：不合契约的返回被静默降级成「转人工」——那会让『通道实现没按契约返回』永远不可见
+    assert None is not None
+---------------------------- Captured stderr setup ----------------------------
+{"time": "2026-09-20T13:52:23.273641Z", "level": "WARNING", "app": "aicore", "service": "aicore", "module": "aicore.core.config", "traceId": "77686f029670c378", "traceIdSource": "generated", "spanId": "", "uid": "", "bizType": "", "opCode": "", "code": 0, "message": "[\u544a\u8b66\uff1aenv-mock] env=test \u4f7f\u7528 mock \u901a\u9053\uff1a\u6a21\u578b\u80fd\u529b\u4e3a\u6a21\u62df\u5b9e\u73b0\uff0c\u4ec5\u4f9b\u5f00\u53d1\u4e0e\u81ea\u6d4b\uff1b\u751f\u4ea7\uff08env=prod\uff09\u4f1a\u76f4\u63a5\u62d2\u7edd\u8be5\u7ec4\u5408"}
+{"time": "2026-09-20T13:52:23.351788Z", "level": "INFO", "app": "aicore", "service": "aicore", "module": "aicore.repository.session", "traceId": "77686f029670c378", "traceIdSource": "generated", "spanId": "", "uid": "", "bizType": "", "opCode": "", "code": 0, "message": "[\u81ea\u68c0] \u4f1a\u8bdd\u5f15\u64ce\u5df2\u88c5\u914d\uff1awrite=mysql+pymysql://test_user@127.0.0.1:3306/aicore_test?charset=utf8mb4 read=mysql+pymysql://test_user@127.0.0.1:3306/aicore_test?charset=utf8mb4\uff08\u53ea\u8bfb\u5730\u5740\uff1a\u5df2\u914d\u7f6e\u72ec\u7acb\u4ece\u5e93\u5730\u5740\uff09"}
+----------------------------- Captured log setup ------------------------------
+WARNING  aicore.core.config:config.py:623 [告警：env-mock] env=test 使用 mock 通道：模型能力为模拟实现，仅供开发与自测；生产（env=prod）会直接拒绝该组合
+INFO     aicore.repository.session:session.py:197 [自检] 会话引擎已装配：write=mysql+pymysql://test_user@127.0.0.1:3306/aicore_test?charset=utf8mb4 read=mysql+pymysql://test_user@127.0.0.1:3306/aicore_test?charset=utf8mb4（只读地址：已配置独立从库地址）
+D:\progrom\.worktrees\aicore-architecture\services\aicore\tests\api\test_ocr_pipeline.py:684: AssertionError: 通道没给 `fields` 载荷却被当成成功处理了：不合契约的返回被静默降级成「转人工」——那会让『通道实现没按契约返回』永远不可见
+=========================== short test summary info ===========================
+FAILED tests/api/test_ocr_pipeline.py::test_success_without_fields_payload_fails_the_contract
+1 failed in 0.40s

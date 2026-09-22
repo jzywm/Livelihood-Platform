@@ -417,6 +417,47 @@ def _assemble_handler(shared: Sequence[Processor], level: int) -> _JsonStreamHan
     return handler
 
 
+def _reenable_service_loggers() -> int:
+    """清掉服务命名空间下**已被别人禁用**的日志器，返回被复原的个数。
+
+    ## 为什么需要它（全支终审 R42 的根因之二）
+
+    `logging.config.fileConfig()` 的默认 `disable_existing_loggers=True` 会把**调用那一刻已存在**
+    的、且不在该 ini 的 `[loggers]` 里的日志器逐个置 `disabled = True`。`disabled` 是**进程级**
+    状态、只增不减：一旦被置上，**任何**后续 `getLogger(...).info(...)` 都在 `isEnabledFor`
+    之前就被 `if self.disabled: return` 短路——`caplog`、处理器、级别全部形同虚设。
+
+    本服务自己不会这么干（`deploy/sql/migration/env.py` 已显式传
+    `disable_existing_loggers=False`），但**本函数只对"我这套配置装配完就是可用的"负责，
+    不对"之前没人动过全局状态"作假设**：宿主进程（测试会话、嵌入本服务的运维脚本、第三方库）
+    里任何一次 `fileConfig` / 手工 `logger.disabled = True` 都会让 `configure_logging()`
+    之后**看起来配好了、实际一个字都不输出**。这类故障的表现是"日志静默消失"，与"没配"完全同形
+    ——故这里显式复原，让**谁先跑**不再决定后面的日志是否可用。
+
+    只动 `SERVICE_NAME` 命名空间下的日志器：`aicore` 是本服务的包名，这个前缀下的日志器在
+    alembic.ini 里必然没有声明（那份 ini 只声明 `root` / `sqlalchemy` / `alembic`），而第三方库
+    （`httpx` / `sqlalchemy` …）的 `disabled` 标志**不归本服务管**，动了就是替别人改状态。
+
+    不能只清 `logging.getLogger(SERVICE_NAME).disabled` 一个：被 `fileConfig` 禁用并**已被取过**
+    的叶子日志器（`aicore.core.config` / `aicore.service.desensitize` …）会留在
+    `logging.root.manager.loggerDict` 里，且 `logging` 对**已存在**的日志器**不再重新套用父级配置**
+    （`Manager.getLogger` 的 `_fixupParents` 只在建节点时跑），故父级 `disabled=False` 传不下去。
+    处理器与级别是两件事、`disabled` 又是第三件，这里补的正是第三件。
+
+    **返回的个数是会话相关量，不是固定事实**（全支终审复审 Nit-4）：它取决于调用那一刻
+    `loggerDict` 里**已存在**哪些服务日志器（父级 `aicore`、测试里的探针日志器是否已建），
+    同一份代码实测 14~16。故断言 MUST NOT 钉死这个数（现有判据只用集合差与 `match` 前缀）。
+    """
+    restored = 0
+    for name, node in list(logging.root.manager.loggerDict.items()):
+        if not isinstance(node, logging.Logger) or not name.startswith(SERVICE_NAME):
+            continue
+        if node.disabled:
+            node.disabled = False
+            restored += 1
+    return restored
+
+
 def _apply_json_logging(app: str, level: int) -> None:
     """装配 JSON 日志的**完整**动作：structlog 全局配置 + root 处理器 + 服务命名空间级别。
 
@@ -426,7 +467,10 @@ def _apply_json_logging(app: str, level: int) -> None:
     ① 「先摘旧的、再挂新的」是可重复配置的关键：否则每行日志会被渲染多份
        （「引导 + 正式」「正式 + 正式」都会踩到）；
     ② 级别设在服务命名空间上、**不动 root**（见 `configure_logging` 的 docstring）；
-    ③ 全程**不读任何配置**，因此可以在 `get_settings()` 之前调用（引导配置正是这么用的）。
+    ③ 全程**不读任何配置**，因此可以在 `get_settings()` 之前调用（引导配置正是这么用的）；
+    ④ **复原被外部禁用的服务日志器**（`_reenable_service_loggers`）——引导配置也要做：
+       它才是"进程第一行日志"的保障，若此时 `aicore` 已被置 `disabled`，引导配置会**静默失效**，
+       而那正是「进程第一行日志不是 JSON」之外更糟的一种：**第一行日志根本不存在**。
     """
     shared = _shared_processors(app)
 
@@ -444,6 +488,9 @@ def _apply_json_logging(app: str, level: int) -> None:
 
     root = logging.getLogger()
     root.addHandler(handler)
+    # 复原必须排在 `setLevel` **之前或之后都行**，但 MUST 在本函数里（与"让配置生效"同一处，
+    # 免得出现"配置成功了但日志器仍是禁用态"的半生效状态）。
+    _reenable_service_loggers()
     # SERVICE_NAME 同时是包名，即本服务全部日志器的命名空间（业务代码按 `__name__` 取日志器）。
     logging.getLogger(SERVICE_NAME).setLevel(level)
 

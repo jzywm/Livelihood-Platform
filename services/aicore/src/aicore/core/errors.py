@@ -387,9 +387,32 @@ class ChannelFailureError(AiCoreError):
     """大模型 / 视觉 API 失败（`4003`，HTTP 502）：**等到响应但响应是失败**。
 
     与 `DependencyTimeoutError` 严格区分：两者计数与告警口径不同。
+
+    **`reason`（Task 2 / 裁定 R14 追加）**：同码不同因时的**日志侧判别依据**，
+    如 `redaction-declaration-missing` / `image-undecodable`。它与 `provider/errors.py` 的
+    `ProviderError.reason` **同一语义**——那边管通道调用的成因，这边管**本服务自己**抛 `4003`
+    的场景（今天的唯一一处是 `service/desensitize.py` 的脱敏前置阶段）。
+
+    三条硬约束（追加式改动，MUST NOT 破例）：
+
+    1. **仅关键字 + 默认 `None`**：既有调用方一个都不必改，行为逐字不变；
+    2. **MUST NOT 进用户可见文案**：`message` 仍是平台文案（缺省取 `DEFAULT_MESSAGES[4003]`，
+       调用方覆盖时也 MUST NOT 把 `reason` 拼进去）。可分辨性由结构化字段承担，
+       而不是靠"把内部细节送到前端"——信封会原样把 `message` 交给用户。
+    3. **MUST NOT 改码值与既有消息**：`code` 恒为 `4003`，`tests/unit/test_errors.py`
+       的码 ↔ HTTP 映射断言不受影响。
+
+    为什么加在 `core/errors.py` 而不是让 service 用 `provider/errors.py` 的 `ProviderError`：
+    `.importlinter` 契约 2 把整包 `aicore.provider` 对 `service` 禁止（只放行 `provider.base`），
+    故 service 层**拿不到** `ProviderError`；而"失败原因可分辨"是日志与排障的硬要求，
+    与"这个 `4003` 是从哪一层抛的"无关。
     """
 
     code: int = CHANNEL_FAILURE_CODE
+
+    def __init__(self, message: str | None = None, *, reason: str | None = None) -> None:
+        super().__init__(message)
+        self.reason: str | None = reason
 
 
 class DependencyTimeoutError(AiCoreError):

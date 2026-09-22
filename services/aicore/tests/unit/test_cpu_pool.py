@@ -26,11 +26,16 @@ from __future__ import annotations
 import ast
 import asyncio
 import inspect
+import io
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
+
+from PIL import Image
+from PIL.PngImagePlugin import PngInfo
 
 from aicore.core.lease import InMemoryLockStore
 from aicore.core.task_runner import (
@@ -41,11 +46,36 @@ from aicore.core.task_runner import (
     cpu_pool,
     run_cpu_bound,
 )
+from aicore.service.desensitize import (
+    DeclaredRegionDetector,
+    Desensitized,
+    InProcessImageSink,
+    desensitize,
+)
 from aicore.service.task.registry import REGISTRY
 
 TASK_TYPE = "OCR"
 #: `core/task_runner.py` 的路径（M3 的"无阻塞调用"判据要读它的源码）。
 RUNNER_PATH = Path(__file__).resolve().parents[2] / "src" / "aicore" / "core" / "task_runner.py"
+
+#: 第 26 条的脱敏用例要用一个**真实形状**的 task_id（`task_` + `YYYYMM` + 25 位 hex，总长 32）：
+#: 它会被拼进 sink 的键（`desensitized/<task_id>`），字面量写出比调用生成器更确定。
+OCR_TASK_ID = "task_202607" + "d" * 21
+
+
+def _png_with_declared_regions(declaration: str) -> bytes:
+    """造一张带**已声明**敏感区域的 20×20 真 PNG（第 26 条的输入）。
+
+    与 `tests/unit/test_desensitize.py` 的造图助手同形状、同约定（`tEXt` 块），但**各写一份**：
+    跨文件 import 测试助手会让两个文件的夹具互相牵制（改一处动两处），而这里要的只有
+    "一张 20×20、声明了 `face:2,2,5,5` 的 PNG"这一点点东西。
+    """
+    image = Image.new("RGB", (20, 20), "white")
+    pnginfo = PngInfo()
+    pnginfo.add_text("aicore_redactions", declaration)
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG", pnginfo=pnginfo)
+    return buffer.getvalue()
 
 
 class _ThreadReporter:
@@ -198,6 +228,66 @@ async def test_criteria_discriminate_against_a_direct_call() -> None:
     assert order == ["cpu", "timer"], (
         f"直调版本的完成顺序是 {order}（期望 ['cpu', 'timer']）："
         f"第 23 条在变异体上仍会通过，说明它没有判别力"
+    )
+
+
+# ---------------------------------------------------------------------------
+# 26. 脱敏阶段（Task 2）走 CPU 池：工单 Step 5 的判据
+# ---------------------------------------------------------------------------
+async def test_desensitize_can_be_carried_by_run_cpu_bound() -> None:
+    """`desensitize` 可被 `run_cpu_bound` 承载，且**真的在工作线程里执行**。
+
+    工单 Step 5 逐字：「本任务提供 `run_in_executor` 边界所需的**纯同步**函数（`desensitize`
+    本身）；调用点落在 Task 3 的处理器里……本步只补一条判据」。故本用例**不接线**，
+    只证明三件事：
+
+    1. 它能在 CPU 池里跑出结果（形状对、像素真被遮盖）——纯同步、不依赖事件循环；
+    2. `threading.get_ident()` 与事件循环线程**不同**（`design.md:200-206`：一次脱敏卡在
+       协程里会让同实例所有任务变慢，表现为「并发不高但 P95 爆表」）；
+    3. **判别力自证**：同一个函数直接调用时 ident **等于**事件循环线程——
+       否则第 2 条可能只是"这次碰巧在线程里"的假象（本组已被抓到三处假绿）。
+
+    ## 为什么不用 `Settings.desensitize_timeout_s` 做这里的等待上界
+
+    用例里写 `wait_for(..., timeout=配置值)` 只能证明"3 秒内跑完"，而它一旦真跑超 3 秒
+    就是**假红**（慢机器上必然发生）；而这个旋钮真正要守的行为——"超时 ⇒ `4003`"——归
+    既有的超时判据（那条用 `asyncio.sleep` 造超时，不占工作线程）。本文件是"线程边界"专项，
+    不在这里再判一次超时语义（避免造出会假红的第二套口径）。
+    """
+    loop_thread = threading.get_ident()
+    raw = _png_with_declared_regions("face:2,2,5,5")
+    sink = InProcessImageSink()
+    seen: list[int] = []
+
+    def _run(task_id: str) -> tuple[Desensitized, int, str]:
+        """零参可调用形态（`run_cpu_bound` 要的签名），由 `functools.partial` 绑定入参。"""
+        seen.append(threading.get_ident())
+        result = desensitize(
+            raw, task_id=task_id, detector=DeclaredRegionDetector(), sink=sink
+        )
+        return result, threading.get_ident(), threading.current_thread().name
+
+    pool = cpu_pool(max_workers=1)
+    try:
+        result, ident, name = await run_cpu_bound(partial(_run, OCR_TASK_ID), executor=pool)
+    finally:
+        pool.shutdown(wait=False)
+
+    assert seen == [ident], f"执行线程不是被测函数自己报告的那个：{seen} vs {ident}"
+    assert ident != loop_thread, "脱敏跑在事件循环线程里：一次脱敏会卡住整个服务"
+    assert name.startswith(CPU_THREAD_PREFIX), f"线程名 {name!r} 不属于专用 CPU 池"
+
+    assert result.regions == 1
+    out = Image.open(io.BytesIO(sink.fetch(image_key=result.image_key)))
+    assert out.getpixel((4, 4)) == (0, 0, 0), "在线程里跑完之后，遮盖没有真的落进 sink"
+    assert out.getpixel((15, 15)) == (255, 255, 255)
+
+    # 判别力自证：直调版本的 ident 必须**等于**事件循环线程（否则第 2 条判据无判别力）。
+    seen.clear()
+    naive_ident = _run(OCR_TASK_ID)[1]
+    assert naive_ident == loop_thread, (
+        "直调版本竟然不在事件循环线程里：自证的前提不成立，"
+        "「脱敏在线程里执行」这条判据未被证明"
     )
 
 

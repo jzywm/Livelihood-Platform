@@ -49,6 +49,7 @@ import yaml
 from aicore.core.config import Settings, get_settings
 from aicore.core.errors import PARAM_VALUE_CODE, ParamError
 from aicore.service.task.registry import (
+    _TIMEOUT_FIELD_BY_TYPE,
     REGISTRY,
     TaskPolicy,
     assert_submittable,
@@ -117,7 +118,7 @@ def parse_openapi_schema_names(openapi_text: str) -> frozenset[str]:
 
 
 def parse_task_result_one_of(openapi_text: str) -> frozenset[str]:
-    """现读 `TaskResult.result` 的 `oneOf` 里引用的结构名（openapi.yaml:805-811）。"""
+    """现读 `TaskResult.result` 的 `oneOf` 里引用的结构名（`openapi.yaml` 的同一处）。"""
     document = yaml.safe_load(openapi_text)
     task_result = document["components"]["schemas"]["TaskResult"]
     one_of = task_result["properties"]["result"]["oneOf"]
@@ -418,7 +419,7 @@ def test_result_schemas_exist_in_openapi_components() -> None:
 
 
 def test_task_result_one_of_covers_declared_result_schemas() -> None:
-    """`TaskResult.result` 的 `oneOf`（openapi.yaml:805-811）与注册表声明的结果结构**互等**。
+    """`TaskResult.result` 的 `oneOf`（`openapi.yaml`）与注册表声明的结果结构**互等**。
 
     两边都是现读（左：openapi.yaml；右：REGISTRY），故它同时能抓到两个方向的漂移：
     注册表声明了 openapi 里没有的结构，或 openapi 的 `result` 漏了某个已注册类型的结果结构。
@@ -450,7 +451,12 @@ def test_openapi_schema_parser_is_discriminating() -> None:
 
 @pytest.mark.parametrize("task_type", sorted(REGISTRY))
 def test_get_policy_returns_the_registered_policy(task_type: str) -> None:
-    """§4.4 `get_policy` 对四个已注册类型各返回对应策略（非超时字段逐条等于表项）。"""
+    """§4.4 `get_policy` 对四个已注册类型各返回对应策略（非超时字段逐条等于表项）。
+
+    `timeout_s` **按类型分别断言**（Task 3 修复轮 1 / 裁定 R26）：已实现类型取独立定档的
+    `ocr_task_timeout_s`，预留位仍借用 `ai_call_timeout_s`——逐条见
+    `test_timeout_s_is_read_live_from_settings_not_a_frozen_constant`。
+    """
     policy = get_policy(task_type)
     declared = REGISTRY[task_type]
     assert policy.task_type == task_type
@@ -458,7 +464,8 @@ def test_get_policy_returns_the_registered_policy(task_type: str) -> None:
     assert policy.retryable is declared.retryable
     assert policy.implemented is declared.implemented
     assert policy.handler_ref == declared.handler_ref
-    assert policy.timeout_s == get_settings().ai_call_timeout_s
+    expected_field = _TIMEOUT_FIELD_BY_TYPE.get(task_type, "ai_call_timeout_s")
+    assert policy.timeout_s == getattr(get_settings(), expected_field)
 
 
 @pytest.mark.parametrize("task_type", ["NOPE", "ocr", "vision_review"])
@@ -557,9 +564,12 @@ def test_registered_types_equals_registry_keys() -> None:
 def test_timeout_s_is_read_live_from_settings_not_a_frozen_constant() -> None:
     """§4.11 `timeout_s` 从 `Settings` **现读**，不是被冻结的模块常量。
 
-    `timeout_s` 是**从调用级超时借用**的值，不是独立定档的任务超时（出处与取舍见
-    `registry.py` 模块 docstring：任务级超时理论上应 ≥ 一次调用（含重试），但 design.md
-    与 er.md 都没给该数值，故借用一个有出处的值并显式标注它是借用）。
+    ## Task 3 修复轮 1（裁定 R26）后的口径
+
+    - **`OCR`（M1 唯一已实现类型）取独立定档的 `ocr_task_timeout_s`**：它自己的任务级
+      超时，不再是从单次调用超时借来的值（借用值默认 5.0s < 通道最坏预算 ≈ 61s ⇒
+      会先于通道失败触发，把可分辨的 `4003` 掩盖成 `5002`）；
+    - **三个预留位继续借用 `ai_call_timeout_s`**：它们没有处理器、没有独立口径可定档。
 
     判别力：两个注入值刻意不同（`X1 != X2`）。若 `timeout_s` 是冻结常量，两次取值必然相同，
     而同一个值不可能同时等于 `X1` 与 `X2`——故这组断言不可能恒真。
@@ -569,17 +579,55 @@ def test_timeout_s_is_read_live_from_settings_not_a_frozen_constant() -> None:
     second_value = default + 3.75
     assert first_value != second_value
 
-    first = get_policy("OCR", settings=Settings(ai_call_timeout_s=first_value))
-    second = get_policy("OCR", settings=Settings(ai_call_timeout_s=second_value))
-    assert first.timeout_s == first_value
-    assert second.timeout_s == second_value
-    assert first.timeout_s != second.timeout_s
+    ocr_default = float(Settings.model_fields["ocr_task_timeout_s"].default)
+    ocr_first = ocr_default + 11.0
+    ocr_second = ocr_default + 22.0
+    assert ocr_first != ocr_second
 
-    # 默认路径（不注入）同样现读进程配置，而不是回落到行内快照
-    assert get_policy("OCR").timeout_s == get_settings().ai_call_timeout_s
-    for task_type in sorted(REGISTRY):
+    # ① 已实现类型：现读 `ocr_task_timeout_s`
+    first = get_policy("OCR", settings=Settings(ocr_task_timeout_s=ocr_first))
+    second = get_policy("OCR", settings=Settings(ocr_task_timeout_s=ocr_second))
+    assert first.timeout_s == ocr_first
+    assert second.timeout_s == ocr_second
+    assert first.timeout_s != second.timeout_s
+    assert get_policy("OCR").timeout_s == get_settings().ocr_task_timeout_s
+
+    # ② 预留位：仍借用 `ai_call_timeout_s`，且同样**现读**
+    reserved = sorted(name for name, policy in REGISTRY.items() if not policy.implemented)
+    assert len(reserved) == 3, f"预留注册位应有 3 个，实际 {reserved}"
+    for task_type in reserved:
         injected = Settings(ai_call_timeout_s=first_value)
         assert get_policy(task_type, settings=injected).timeout_s == first_value
+        changed = Settings(ai_call_timeout_s=second_value)
+        assert get_policy(task_type, settings=changed).timeout_s == second_value
+
+
+def test_every_implemented_type_has_its_own_task_timeout_field() -> None:
+    """**裁定 R26 的收口判据**：已实现类型必须各有独立定档的任务级超时字段。
+
+    这张表（`_TIMEOUT_FIELD_BY_TYPE`）是"哪些类型已经有独立口径"的唯一出处：
+    新实现一个类型却忘了给它定超时，就会静默继续借用**调用级**超时（默认 5.0s < 通道
+    最坏预算）——那正是本轮修掉的那个失效形态。故本判据要求两边**恰好相等**：
+
+    - 键集合 == `implemented=True` 的类型集合；
+    - 每个键指向的字段确实存在于 `Settings`（拼错字段名会在这里红，而不是运行期
+      `getattr` 抛 `AttributeError`）。
+    """
+    implemented = {name for name, policy in REGISTRY.items() if policy.implemented}
+    assert set(_TIMEOUT_FIELD_BY_TYPE) == implemented, (
+        f"独立超时字段表与已实现类型不一致：表里 {sorted(_TIMEOUT_FIELD_BY_TYPE)}、"
+        f"已实现 {sorted(implemented)}——新实现的类型必须显式定档自己的任务级超时"
+    )
+    for task_type, field_name in _TIMEOUT_FIELD_BY_TYPE.items():
+        assert field_name in Settings.model_fields, (
+            f"{task_type} 指向的配置字段 {field_name!r} 不存在于 Settings："
+            f"现读时会 AttributeError（而那是运行期才炸的）"
+        )
+        declared = float(Settings.model_fields[field_name].default)
+        assert REGISTRY[task_type].timeout_s == declared, (
+            f"行内快照 {REGISTRY[task_type].timeout_s} 与字段默认值 {declared} 不一致："
+            f"行内值必须从字段元数据读默认（MUST NOT 写第二处数字）"
+        )
 
 
 # ---------------------------------------------------------------------------

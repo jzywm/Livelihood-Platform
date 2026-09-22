@@ -11,8 +11,8 @@
 不是「实现写错」，而是**契约与权威文档漂移**：
 
 - `er.md` §6.1 L295 规定 `model_meta` 的 5 个键名是 camelCase；
-- `openapi.yaml:708-726` 规定 `OcrField` 的键名是 `fieldName` / `value` / `confidence`；
-- `openapi.yaml:853-857` 规定 `ConfidenceLevel` 只有 HIGH / MEDIUM / LOW。
+- `openapi.yaml` 的 `OcrField` 规定键名是 `fieldName` / `value` / `confidence`；
+- `openapi.yaml` 的 `ConfidenceLevel` 规定只有 HIGH / MEDIUM / LOW。
 
 三处都是**跨服务契约**——改名不会让任何一条现有用例变红（没人拿文档来比），
 却会让落库的 JSON 与前端契约分叉。故本文件**从文档现读现比**，而不是把期望值抄成常量。
@@ -209,7 +209,7 @@ def test_ocr_field_uses_the_openapi_field_names() -> None:
 
     同时覆盖 `required: [fieldName, value, confidence]`：三个字段都必须能在
     **不传任何可选参数**的前提下出现（`confidence` 可为 `None`，但键要在）。
-    出处：`services/aicore/docs/openapi.yaml:708-726`。
+    出处：`services/aicore/docs/openapi.yaml` 的 `OcrField`。
 
     **P 阶段独立评审 N7 的修正**：初版这里只做 `name in body` 的**子串包含**检查——
     于是把 `required:` 那行整行删掉、或把 `confidence` 从 required 里拿掉，

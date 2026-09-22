@@ -13,7 +13,7 @@
 
 | 情形 | 取值 |
 |---|---|
-| 显式给了 `Idempotency-Key` | **原样使用**（`openapi.yaml:54`「支持 `Idempotency-Key` 头」） |
+| 显式给了 `Idempotency-Key` | **原样使用**（`openapi.yaml` 逐字「支持 `Idempotency-Key` 头」） |
 | 没给（或缺省 / 纯空白） | `sha256("<image_key>\x00<doc_type>")` 的 hex 前 32 位 |
 
 派生分支的依据是 `er.md:290` 逐字「同 imageKey+docType 返回原任务号」。
@@ -64,7 +64,7 @@ import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Final
+from typing import Any, Final
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -159,6 +159,7 @@ def new_task(
     idem_key: str | None,
     now: datetime,
     thresholds: Mapping[str, float],
+    input_payload: Mapping[str, Any],
 ) -> AiTask:
     """按 `er.md` §6.1 L284-298 **逐列**造一条新任务（不落库）。
 
@@ -175,6 +176,19 @@ def new_task(
     | `error_code` / `finished_at` | `None`（终态才有值） | §6.1 L294 / L298 |
     | `model_meta` | **只放阈值快照** `{"thresholds": {...}}`（见下） | §6.1 L295 + `spec.md:128` |
     | `is_eval_sample` | `False`：固定评估集样本由取样流程标记，不在提交期决定 | §6.1 L296 |
+    | `input_json` | 传入的 `input_payload`（**按值拷一份**，见下） | §6.1 L290 v1.4 + §7.1 |
+
+    ## `input_json` 是「处理器唯一能拿到的入参」（v1.4）
+
+    执行器把任务交给处理器时只带 `ClaimedTask`（`task_id`/`type`/`account_id`/`created_at`），
+    故**不落本列，第 5 组的处理器就无从知道「处理什么」**（`er.md` §7.1 的「入参载荷」条）。
+    载荷的键名（`imageKey`/`docType`/`scene`）由**受理处**按契约逐字拼好——
+    本函数不做键名映射、也不认识这三个字段：它只负责"把调用方给的载荷原样落库"，
+    这样「载荷长什么样」这件事只有一处定义（`api/ocr.py`），不会在两层各拼一半。
+
+    **按值拷一份**（`dict(input_payload)`）：`AiTask` 要活到 `insert` 之后（写后立即读还要
+    按主键查回），持有调用方那个 Mapping 的引用意味着调用方事后的改动会**悄悄改写**待落库的
+    载荷。拷贝的代价是一次浅拷贝，收益是"落库的值"与"构造时的值"是同一件事。
 
     ## `model_meta` 在**提交期**就写阈值快照（Task 4.10）
 
@@ -197,6 +211,7 @@ def new_task(
         task_id=new_id("task", at=now),
         account_id=account_id,
         idem_key=idem_key,
+        input_json=dict(input_payload),
         type=task_type,
         status=PROCESSING,
         progress=0,
@@ -214,6 +229,7 @@ def submit_ocr_task(
     account_id: str,
     image_key: str,
     doc_type: str,
+    scene: str | None,
     idem_key: str | None,
     now: datetime,
     policy: TaskPolicy,
@@ -235,6 +251,22 @@ def submit_ocr_task(
     `idem_key` 形参是**显式的头值**（未给为 `None`）；生效键由 `compute_idem_key` 在内部派生
     ——派生规则属 service 关切，api 层只负责把请求头原样带进来，MUST NOT 在路由里重写一遍
     （`image_key` / `doc_type` 也因此不是摆设：它们正是派生分支的输入）。
+
+    ## 入参载荷逐字落 `input_json`（v1.4，Q1-A）
+
+    本函数是**载荷的唯一构造处**：`{imageKey, docType, scene}` 三个键名**逐字**取自
+    `openapi.yaml` 的 `OcrRequest`（camelCase），值就是本次提交的三个入参。为什么必须落这一列、
+    以及为什么键名不能改写成 snake_case，见 `new_task` 的 docstring（执行器只给处理器
+    `ClaimedTask`，本列是"处理什么"的唯一来源；键名漂移会让处理器静默读到 `None`）。
+
+    幂等命中时**不写**（`created=False`，既有行一列都不动）：`input_json` 是"**首次**提交的
+    入参"快照，与 `model_meta.thresholds` 同性质。第二次提交即便换了 `scene`，返回的也是
+    原任务、原载荷——`spec.md:39-40` 要的正是「返回原任务号，不新建任务、不重复调用模型」，
+    而"改一列"同样属于对既有任务的改动。
+
+    `scene` **可选**（`openapi.yaml` 的 `OcrRequest` 里它不是必填）：`None` 时载荷里
+    `scene` 键的值就是 `None`，**键仍然在**——删掉这个键会让"没给 scene"与"载荷残缺"
+    两种形态在库里长得一样，而处理器只需要读一个值。
 
     `policy` 是**已过准入判定**的任务类型策略（受理处调 `assert_submittable` 的返回值）：
     本函数不重复判定，只取 `policy.task_type` 落库。把「准入」与「使用」分成两步，
@@ -289,6 +321,9 @@ def submit_ocr_task(
         idem_key=effective_key,
         now=now,
         thresholds=thresholds,
+        # 键名逐字取自 `openapi.yaml` 的 `OcrRequest`（camelCase）：契约名字进库，
+        # 处理器按同一个名字读回（见本函数 docstring 的「入参载荷」一节）。
+        input_payload={"imageKey": image_key, "docType": doc_type, "scene": scene},
     )
     try:
         repo.insert(session, task)

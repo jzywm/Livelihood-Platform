@@ -50,11 +50,17 @@ from pathlib import Path
 from typing import Final
 
 import pytest
-from sqlalchemy import create_engine, inspect
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.engine import URL, Connection, Engine
 
 from aicore.repository.schema import SERVICE_ROOT, diff, from_information_schema
-from aicore.repository.sharding import FIXED_TABLES, SHARDED_TABLE_ORDER, SHARDED_TABLES
+from aicore.repository.sharding import (
+    FIXED_TABLES,
+    SHARDED_TABLE_ORDER,
+    SHARDED_TABLES,
+    ensure_month_tables,
+    physical_table_name,
+)
 
 #: 迁移目录与配置文件（路径只有这两处定义，其余用例都从这里取）。
 MIGRATION_DIR: Final[Path] = SERVICE_ROOT / "deploy" / "sql" / "migration"
@@ -73,12 +79,28 @@ EXPECTED_BASELINE_TABLES: Final[tuple[str, ...]] = (
     "vision_qa_log",
 )
 
+#: 基线 revision id（Task 3.5 生成）。**它一旦改名，生产库 `alembic_version` 里的记录
+#: 就再也对不上**，故这里显式钉住，而不是靠"目录里只有一个文件"这种间接证据。
+BASELINE_REVISION: Final[str] = "2523574bd75d"
+
+#: Task 1 的新迁移（`ai_task.input_json` 幂等加列）。按文件名认，避免"取目录里第 N 个文件"。
+ADD_INPUT_JSON_MIGRATION: Final[Path] = VERSIONS_DIR / "6f1c9a4d2b70_add_ai_task_input_json.py"
+
+#: 该迁移要补的列名与类型（逐字对齐 `er.md` §6.1 v1.4 与 DDL 模板）。
+INPUT_JSON_COLUMN: Final[str] = "input_json"
+INPUT_JSON_TYPE: Final[str] = "json"
+
 #: 本用例的演练库（MUST 是 `aicore_test`；产品库 `aicore` 全程不碰）。
 DRILL_DATABASE: Final[str] = "aicore_test"
 
 #: 分片演练月：**年份与 `test_apply_ddl_mysql.py` 的 2099 错开**，避免两个文件
 #: 在同一进程里共用同一个月份、互相把对方的分片表删掉；月份按进程号取（1~12）。
 DRILL_MONTH: Final[str] = f"2098{os.getpid() % 12 + 1:02d}"
+
+#: Task 1 的迁移用例（给**已有**月表补 `input_json`）专用的演练月：**刻意用 2097 年**，
+#: 与 `DRILL_MONTH`（2098）和 `test_apply_ddl_mysql.py` 的 2099 都不重叠——
+#: 那条用例会 `ALTER TABLE ... DROP COLUMN` 再交给迁移补回来，绝不能打在共享月份上。
+MIGRATION_MONTH: Final[str] = "209701"
 
 #: 降级守卫用例的目标库名：**故意用不存在的库**，这样即使守卫失效，
 #: 最坏结果也只是"连不上库"而不是"把产品库的表删了"。
@@ -146,17 +168,63 @@ def test_alembic_ini_is_ascii_only() -> None:
     assert not data.startswith(b"\xef\xbb\xbf"), "alembic.ini MUST NOT 带 BOM"
 
 
-def test_versions_dir_has_exactly_one_baseline_revision() -> None:
-    """`versions/` 下**恰好 1 条**迁移，且它是根版本（`down_revision is None`）。"""
+def test_versions_dir_is_a_linear_chain_with_exactly_one_root() -> None:
+    """`versions/` 里的 revision 必须是一条**线性链**，且恰好一个根版本。
+
+    ## 本用例在 Task 1 改了口径（改前是 `..._exactly_one_baseline_revision`）
+
+    改前它断言 `len(files) == 1`——那条断言把"恰好一条基线迁移"钉成了不变量，
+    而**任何**后续迁移都会让它变红。Task 1 增 `ai_task.input_json` 需要一条新迁移
+    （已有月表要幂等加列），于是旧断言必须换成**它真正想守的东西**：
+
+    - 结构真正想守的是「revision 串成一条链、没有孤儿/分叉/环」——`down_revision`
+      写错（拼错的 id、指向不存在的版本、两个版本指向同一个父亲）会让
+      `alembic upgrade head` 要么报错、要么**静默少跑一个版本**；
+    - "基线还在"这件事由**显式常量** `BASELINE_REVISION` 与 `baseline` 文件名钉住，
+      不靠"目录里只有一个文件"这种随时会过期的间接证据。
+
+    **判别力没降级**：旧断言能抓的（少文件、多文件）在这里分别由
+    「根版本必须存在且唯一」与「每个 revision 都必须被链走到」抓住；
+    旧断言抓不到的（两个版本互为前提的环路、`down_revision` 指向不存在的 id）现在也抓得住。
+    """
     files = sorted(VERSIONS_DIR.glob("*.py"))
-    assert len(files) == 1, f"versions/ 下应恰好 1 条基线迁移，实际 {[f.name for f in files]}"
-    baseline = files[0]
-    assert "baseline" in baseline.name, baseline.name
-    tree = ast.parse(baseline.read_text(encoding="utf-8"))
-    revision = _module_constant(tree, "revision")
-    down_revision = _module_constant(tree, "down_revision")
-    assert isinstance(revision, str) and revision, f"revision 必须是非空字符串：{revision!r}"
-    assert down_revision is None, f"基线必须是根版本（down_revision 为 None）：{down_revision!r}"
+    assert len(files) >= 1, "versions/ 下至少要有一条迁移"
+    revisions = [_revision_id(path) for path in files]
+    assert len(revisions) == len(set(revisions)), f"revision id 有重复：{revisions}"
+
+    chain = _revision_chain(files)
+    revision = _revision_id(_baseline_path())
+    assert revision == BASELINE_REVISION, (
+        f"基线 revision 应为 {BASELINE_REVISION}，实际 {revision}——"
+        f"它一旦改名，生产库 alembic_version 里的记录就再也对不上"
+    )
+    roots = [name for name, previous in chain.items() if previous is None]
+    assert roots == [BASELINE_REVISION], (
+        f"根版本应恰好是基线 {BASELINE_REVISION}，实际 {roots}"
+    )
+    assert len(chain) == len(files), f"版本文件与 revision 数量不符：{sorted(chain)}"
+
+
+def test_every_revision_is_reachable_from_the_root() -> None:
+    """链的完整性：从根出发能走到**每一个** revision（否则某个版本永远不会被执行）。"""
+    chain = _revision_chain(sorted(VERSIONS_DIR.glob("*.py")))
+    children: dict[str | None, list[str]] = {}
+    for name, previous in chain.items():
+        children.setdefault(previous, []).append(name)
+    assert all(len(branch) == 1 for branch in children.values()), (
+        f"链出现了分叉（同一个父亲有多个孩子）：{children}"
+    )
+
+    reached: list[str] = []
+    current: str | None = BASELINE_REVISION
+    while current is not None:
+        assert current not in reached, f"链里出现环：{[*reached, current]}"
+        reached.append(current)
+        next_nodes = children.get(current, [])
+        current = next_nodes[0] if next_nodes else None
+    assert sorted(reached) == sorted(chain), (
+        f"从根走不到的版本（永远不会被执行）：{sorted(set(chain) - set(reached))}"
+    )
 
 
 def test_env_py_takes_target_metadata_from_base() -> None:
@@ -257,6 +325,84 @@ def test_baseline_creates_exactly_the_six_fixed_tables() -> None:
     )
     assert not created & set(SHARDED_TABLES), f"基线里 MUST NOT 有分片表：{sorted(created)}"
     assert all("_2" not in name for name in created), "基线里 MUST NOT 出现带月份的物理表名"
+
+
+def test_add_input_json_migration_is_idempotent_by_design() -> None:
+    """Task 1 的新迁移：**先查 `information_schema` 再 `ADD COLUMN`**，且不含破坏性 DDL。
+
+    ## 它守的是什么
+
+    这一列要加在**已经存在**的 `ai_task_YYYYMM` 上（月表不进迁移，物理名依赖月份），
+    而 MySQL 的 `ADD COLUMN` **没有** `IF NOT EXISTS`。所以"幂等"这件事**只能靠先查后加**：
+
+    - 少了 `information_schema` 那次查询 ⇒ 第二次 `upgrade head` 会以
+      `ERROR 1060 Duplicate column name` 失败（`alembic upgrade head` 可以安全复跑
+      是本项目的既有口径，由 `test_upgrade_on_empty_namespace_then_second_upgrade_is_noop` 钉住）；
+    - `upgrade()` 里出现 `drop_*` ⇒ 违反 `er.md` §5.6 的 expand-migrate-contract
+      （演进禁破坏性 DDL）。
+
+    ## 为什么用 AST 而不是子串
+
+    子串能被注释骗过（本文件自己的 docstring 里就写着 `ADD COLUMN` 与
+    `ERROR 1060 Duplicate column name`）。AST 只认**真正的调用与名字**。
+    同时断言"确实有 `op.add_column`"（正向要求）：只断言"不含 drop"的话，
+    一个 `pass` 的迁移也能过。
+    """
+    assert ADD_INPUT_JSON_MIGRATION.is_file(), f"缺少 {ADD_INPUT_JSON_MIGRATION.name}"
+    tree = ast.parse(ADD_INPUT_JSON_MIGRATION.read_text(encoding="utf-8"))
+    upgrade = _function(tree, "upgrade")
+    _function(tree, "downgrade")  # 正向：缺函数 MUST 失败（不能只有纸面能力）
+
+    calls = _op_attributes(upgrade)
+    destructive = sorted(name for name in calls if name.startswith("drop"))
+    assert not destructive, f"upgrade() 里出现了破坏性操作（er.md §5.6）：{destructive}"
+    assert "add_column" in calls, f"upgrade() 里没有 op.add_column：{sorted(set(calls))}"
+
+    # 查 `information_schema.columns` 这件事必须真的发生（SQL 字面量里要有它），
+    # 且 `upgrade()` **真的调用了**那个查它的助手——两半缺一不可：
+    # 只查"文件里有这句 SQL"的话，一个定义了却从不调用的助手也能让断言变绿。
+    module_texts = [
+        node.value
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Constant) and isinstance(node.value, str)
+    ]
+    assert any("information_schema.columns" in sql for sql in module_texts), (
+        f"迁移里没有查 information_schema.columns 的语句（幂等就无从谈起）：{module_texts}"
+    )
+    called = {
+        node.func.id
+        for node in ast.walk(upgrade)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+    }
+    assert {"_user_tables", "_has_input_json"} <= called, (
+        f"upgrade() 没有调用「先查后加」的两个助手，幂等的判据不在执行路径上：{sorted(called)}"
+    )
+
+    # 列名与类型逐字对齐 er.md §6.1 v1.4（模型侧由 test_models / 三源比对守住，
+    # 这里守的是"迁移加的正是那一列、且类型是 json"，而不是顺手加了别的东西）。
+    #
+    # **为什么看 `sa.Column(...)` 而不是 `op.add_column(...)` 的第一个实参**：
+    # 表名是**运行期**从 information_schema 查出来的变量，不是字符串字面量，
+    # AST 里根本取不到字面量（那样这条断言会恒为空集）。列名则走
+    # `_module_string_constant` 把 `INPUT_JSON_COLUMN` 这类**模块级名字**解回它的值——
+    # 常量被改名不是重点，"它等于什么"才是。
+    added: set[str] = set()
+    for node in ast.walk(upgrade):
+        if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
+            continue
+        if node.func.attr != "Column" or not node.args:
+            continue
+        first = node.args[0]
+        if isinstance(first, ast.Constant) and isinstance(first.value, str):
+            added.add(first.value)
+        elif isinstance(first, ast.Name):
+            resolved = _module_string_constant(tree, first.id)
+            if resolved is not None:
+                added.add(resolved)
+    assert added == {INPUT_JSON_COLUMN}, f"迁移构造的列名异常：{sorted(added)}"
+    assert "sa.JSON()" in ADD_INPUT_JSON_MIGRATION.read_text(encoding="utf-8"), (
+        f"迁移没有构造 JSON 类型的列（er.md §6.1 v1.4 定的是 {INPUT_JSON_TYPE}）"
+    )
 
 
 def test_migration_readme_documents_shard_and_new_migration() -> None:
@@ -422,9 +568,113 @@ def test_autogenerate_converges_on_upgraded_db(probe_tmp: Path) -> None:
         "库与模型已经一致，探针迁移里 MUST NOT 有任何 op.* 调用，实际："
         f"{sorted(set(calls))}\n生成物：{generated[0]}"
     )
-    # 真实交付目录不受影响：仍然恰好 1 条基线迁移。
-    assert len(sorted(VERSIONS_DIR.glob("*.py"))) == 1, "临时产物泄漏进了 versions/"
+    # 真实交付目录不受影响：可执行迁移恰好是"基线 + Task 1 的加列迁移"两条。
+    delivery = sorted(path.name for path in VERSIONS_DIR.glob("*.py"))
+    assert delivery == sorted([_baseline_path().name, ADD_INPUT_JSON_MIGRATION.name]), (
+        f"临时产物泄漏进了 versions/（或交付清单少了迁移）：{delivery}"
+    )
     engine.dispose()
+
+
+@pytest.mark.integration
+def test_input_json_migration_adds_the_column_to_an_existing_month_table() -> None:
+    """Task 1 的迁移在**真库**上给已有月表补列，且**重复跑是 no-op**。
+
+    ## 为什么必须单独造一张老月表（不能用 `DRILL_MONTH`）
+
+    `upgrade head` 之前的 `-x shard_month=` 钩子建出的月表**已经带** `input_json`
+    （模板被本任务改过），故那条路径验不了"给老表补列"。本用例因此显式走三步：
+
+    1. 用 **baseline 的路径**（`sharding.ensure_month_tables` 渲染的是**当前**模板，
+       所以这里手动删列）把表造成"老形态"：建表 + **删掉 `input_json`**；
+    2. `alembic upgrade head`（`alembic_version` 先回到基线，模拟"库里是旧版本"）；
+    3. 断言列**真的被补上**，且类型是 `json`、允许为 NULL。
+
+    删列只发生在**本用例自建的月表**上（`MIGRATION_MONTH`，与 `DRILL_MONTH`、
+    `test_apply_ddl_mysql.py` 的 2099 都不重叠），收尾无论成败都删表，
+    **MUST NOT** 碰 `aicore_test` 里别人的月表、更不碰 `aicore` 产品库。
+
+    ## 重复跑是 no-op（幂等的真判据）
+
+    第二次 `upgrade head` 必须是**退出码 0**：`ADD COLUMN` 没有 `IF NOT EXISTS`，
+    没先查 `information_schema` 的实现会在第二次撞 `ERROR 1060 Duplicate column name`。
+    故"再跑一次仍然成功、且列定义没被改坏"就是幂等成立的正面证据——
+    这条判据的可观测形式是**退出码 + 列形状**，而不是"实现里写了 if"。
+    """
+    engine = _drill_engine()
+    month_table = physical_table_name("ai_task", MIGRATION_MONTH)
+    try:
+        # 前置：清干净（上一次跑挂了可能留下）并按**当前模板**建表，再删列造成"老形态"。
+        _drop_shard_tables(engine, MIGRATION_MONTH)
+        with engine.begin() as conn:
+            ensure_month_tables(conn, MIGRATION_MONTH)
+            # 造出"老形态"：当前模板已含该列，故显式删掉它。
+            conn.exec_driver_sql(f"ALTER TABLE `{month_table}` DROP COLUMN `{INPUT_JSON_COLUMN}`")
+        assert not _has_input_json_column(engine, month_table), (
+            "前置不成立：老月表上仍然有该列（那下面的绿就是假的）"
+        )
+
+        # 把 alembic_version 钉回基线，模拟"库里是旧版本、待升级"。
+        with engine.begin() as conn:
+            conn.exec_driver_sql("DELETE FROM `alembic_version`")
+            conn.exec_driver_sql(
+                f"INSERT INTO `alembic_version` (version_num) VALUES ('{BASELINE_REVISION}')"
+            )
+
+        first = _run_alembic("upgrade", "head")
+        assert first.returncode == 0, _failure("升级到 head 失败", first)
+        assert _has_input_json_column(engine, month_table), (
+            f"迁移跑完了，但 `{month_table}.{INPUT_JSON_COLUMN}` 仍然不存在"
+            f"（本迁移的目标就是给**已有的**月表补这一列）：\n{first.stdout}"
+        )
+
+        # 列的形状逐项对齐 er.md §6.1 v1.4：json + 允许 NULL。
+        with engine.connect() as conn:
+            shape = conn.execute(
+                text(
+                    "SELECT data_type, is_nullable FROM information_schema.columns "
+                    "WHERE table_schema = DATABASE() AND table_name = :table "
+                    "AND column_name = :column"
+                ),
+                {"table": month_table, "column": INPUT_JSON_COLUMN},
+            ).one()
+        assert shape[0].lower() == INPUT_JSON_TYPE, f"列类型应为 json，实际 {shape[0]!r}"
+        assert shape[1] == "YES", f"列应允许 NULL（er.md §6.1：空=YES），实际 {shape[1]!r}"
+
+        # 幂等：把版本**钉回基线**，于是 Alembic 会**真的再执行一遍**本迁移
+        # （不钉回去的话 `${head}` 已经等于 head，Alembic 什么都不跑，这条断言就空了）。
+        # 列已在表上：没先查 information_schema 的实现会在这一跑撞 ERROR 1060 而退出码非 0。
+        with engine.begin() as conn:
+            conn.exec_driver_sql(
+                f"UPDATE `alembic_version` SET version_num = '{BASELINE_REVISION}'"
+            )
+        second = _run_alembic("upgrade", "head")
+        assert second.returncode == 0, _failure("重跑本迁移失败（幂等不成立）", second)
+        assert _has_input_json_column(engine, month_table)
+    finally:
+        _drop_shard_tables(engine, MIGRATION_MONTH)
+        engine.dispose()
+
+
+def _has_input_json_column(engine: Engine, table: str) -> bool:
+    """`information_schema.columns` 里这张表有没有 `input_json`（唯一事实源）。
+
+    表可能**不存在**（还没建）：那种情况下 `information_schema.columns` 查出来就是 0 行，
+    且两个数据库方言都不会报错——故这里不需要额外"先查表在不在"。
+    """
+    try:
+        with engine.connect() as conn:
+            count = conn.execute(
+                text(
+                    "SELECT COUNT(*) FROM information_schema.columns "
+                    "WHERE table_schema = DATABASE() AND table_name = :table "
+                    "AND column_name = :column"
+                ),
+                {"table": table, "column": INPUT_JSON_COLUMN},
+            ).scalar_one()
+    except Exception:  # pragma: no cover - 只在库不可达时走到
+        return False
+    return bool(count)
 
 
 @pytest.mark.integration
@@ -615,9 +865,48 @@ def _copytree(src: Path, dest: Path) -> None:
 
 
 def _baseline_tree() -> ast.Module:
-    files = sorted(VERSIONS_DIR.glob("*.py"))
-    assert len(files) == 1, f"versions/ 下应恰好 1 条基线迁移，实际 {[f.name for f in files]}"
-    return ast.parse(files[0].read_text(encoding="utf-8"))
+    return ast.parse(_baseline_path().read_text(encoding="utf-8"))
+
+
+def _baseline_path() -> Path:
+    """基线迁移文件（按文件名认，不靠"目录里只有一个文件"）。"""
+    matches = sorted(VERSIONS_DIR.glob("*_baseline_*.py"))
+    assert len(matches) == 1, f"应恰好有一个基线迁移文件，实际 {[p.name for p in matches]}"
+    return matches[0]
+
+
+def _revision_id(path: Path) -> str:
+    """某迁移文件里 `revision` 的取值（非空字符串）。"""
+    value = _module_constant(ast.parse(path.read_text(encoding="utf-8")), "revision")
+    assert isinstance(value, str) and value, f"{path.name} 的 revision 必须是非空字符串"
+    return value
+
+
+def _revision_chain(files: list[Path]) -> dict[str, str | None]:
+    """`{revision: down_revision}`（全部版本文件；`down_revision` 允许 `None`）。
+
+    **自检**（防"解析塌了导致链看起来是空的"）：解出的条目数必须等于文件数，
+    且每个 `down_revision`（非 `None` 时）都必须指向本目录里真实存在的某个 revision。
+    没有后一条的话，一个拼错的 `down_revision` 会让 Alembic 在 upgrade 时报
+    "Can't locate revision"——而那要到连库跑迁移时才暴露。
+    """
+    chain: dict[str, str | None] = {}
+    for path in files:
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        name = _module_constant(tree, "revision")
+        assert isinstance(name, str) and name, f"{path.name} 的 revision 必须是非空字符串"
+        assert name not in chain, f"{path.name} 与别的文件用了同一个 revision id：{name}"
+        previous = _module_constant(tree, "down_revision")
+        assert previous is None or isinstance(previous, str), (
+            f"{path.name} 的 down_revision 只能是字符串或 None，实际 {previous!r}"
+        )
+        chain[name] = previous
+    for name, previous in chain.items():
+        assert previous is None or previous in chain, (
+            f"{name} 的 down_revision 指向不存在的版本 {previous!r}："
+            f"alembic upgrade 会以 Can't locate revision 失败"
+        )
+    return chain
 
 
 def _function(tree: ast.Module, name: str) -> ast.FunctionDef:
@@ -657,6 +946,20 @@ def _literal(node: ast.expr) -> object:
     if isinstance(node, ast.List):
         return [_literal(element) for element in node.elts]
     return None
+
+
+def _module_string_constant(tree: ast.Module, name: str) -> str | None:
+    """模块级 `NAME: str = "..."` 的取值；不是字符串常量就返回 `None`。
+
+    存在的理由：迁移里 `sa.Column(INPUT_JSON_COLUMN, ...)` 的第一个实参是**名字**而不是
+    字面量，AST 里只能取到 `ast.Name`。断言"列名等于 `input_json`"就得把这个名字解回它的值
+    ——否则那条断言只能退化成"文件里出现过 input_json 这个字符串"（注释也能骗过它）。
+    """
+    try:
+        value = _module_constant(tree, name)
+    except AssertionError:
+        return None
+    return value if isinstance(value, str) else None
 
 
 def _op_attributes(node: ast.AST) -> list[str]:

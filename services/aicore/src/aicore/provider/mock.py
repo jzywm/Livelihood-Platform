@@ -35,7 +35,7 @@ CI 上两个不同的 runner 比对评估集产物，都会得到不同的「确
   Task 4.10 判成 `LOW` 并误触人工复核）。本模块产出的置信度统一收在 `[0.70, 0.99]`：
   既不越界，也不去踩分级边界，避免 Mock 的产物让 4.10 的边界用例假通过。
 - 值 MUST **已脱敏**：`er.md` §6.2 逐字要求 `fields_json` 的 `value` 是「识别值（脱敏输出）」，
-  `openapi.yaml:719` 的示例是 `911301********1234`。Mock 是 dev/test 的默认通道，
+  `openapi.yaml` 的 `OcrField.value` 示例是 `911301********1234`。Mock 是 dev/test 的默认通道，
   它的输出会被写进 `ocr_result.fields_json`、进日志、进评估集——今天用假明文，
   明天就会有人把「反正只是 Mock」的样本导进评估集。故本模块的所有字段值都是
   **中间打星号**的形态，MUST NOT 出现 15 位以上连续数字。
@@ -189,7 +189,7 @@ class MockScript:
 # ---------------------------------------------------------------------------
 # OCR 字段模板
 #
-# 字段名取自 `openapi.yaml:714` 的说明（「统一社会信用代码/名称/法定代表人/有效期至/
+# 字段名取自 `openapi.yaml` 的 `OcrField.fieldName`（「统一社会信用代码/名称/法定代表人/有效期至/
 # 经营范围等」）与 `DocType` 枚举（`BUSINESS_LICENSE` / 许可证 / 检测报告）。
 # 值一律是**脱敏形态**，见 `_masked_value`。
 # ---------------------------------------------------------------------------
@@ -256,7 +256,7 @@ _TEXT_TEMPLATES: tuple[str, ...] = (
 def _masked_value(field_name: str, digest: str) -> str:
     """按字段名生成一个**已脱敏**的确定性值。
 
-    形态对齐 `openapi.yaml:719` 的 `911301********1234`：**首尾可见、中间打星号**。
+    同 `openapi.yaml` 的 `OcrField.value` 示例 `911301********1234`：**首尾可见、中间打星号**。
     星号段是刻意保留的——它是「这是脱敏输出」在数据里的可核标记；把整个值换成
     `***` 会让「脱敏了」与「识别失败」在库表里长得一样。
 
@@ -462,7 +462,7 @@ class MockVisionProvider(_MockProviderBase):
     ) -> ProviderResult:
         """按 `labels` 检测标记。载荷只填 `markers`，`text` / `fields` 恒为 `None`。
 
-        **每个 `label` 产出一条 marker**（键名对齐 `openapi.yaml:945-992` 的
+        **每个 `label` 产出一条 marker**（键名对齐 `openapi.yaml` 的
         `VisionMarker`：`label` / `level` / `confidence` / `bbox`）。条数由入参决定
         而不是常量：调用方断言「传 3 个标签拿到 3 条标记」才有意义。
 
@@ -530,13 +530,13 @@ class MockOcrProvider(_MockProviderBase):
         )
 
 
-#: 置信度分级名（`openapi.yaml:853-857` 的 `ConfidenceLevel`）。
+#: 置信度分级名（`openapi.yaml` 的 `ConfidenceLevel`）。
 #: 分级阈值（高 ≥0.9 / 中 0.7~0.9 / 低 <0.7）的**唯一权威**在 Task 4.10，
 #: 本模块只按它把 marker 的 `level` 标注出来，MUST NOT 另立一套阈值表。
 _CONFIDENCE_LEVELS: tuple[str, ...] = ("LOW", "MEDIUM", "HIGH")
 
 #: 分级边界（含下界）：`HIGH` 的下界与 `MEDIUM` 的下界。
-#: 与 `openapi.yaml:855` 的「高 ≥0.9 / 中 0.7~0.9 / 低 <0.7」逐字对应。
+#: 与 `openapi.yaml` 的 `ConfidenceLevel`「高 ≥0.9 / 中 0.7~0.9 / 低 <0.7」逐字对应。
 _HIGH_MIN: float = 0.9
 _MEDIUM_MIN: float = 0.7
 

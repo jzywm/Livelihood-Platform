@@ -1,0 +1,129 @@
+F                                                                        [100%]
+================================== FAILURES ===================================
+______ test_pipeline_writes_the_channel_identity_back_into_the_task_row _______
+
+api_client = <starlette.testclient.TestClient object at 0x000002592B977620>
+sandbox_engine = Engine(sqlite://)
+clock = <tests.api.test_ocr_pipeline._FakeClock object at 0x000002592BC95940>
+handler_runner = <tests.conftest.RunnerHarness object at 0x000002592BC97E00>
+spy_provider = <tests.conftest.SpyOcrProvider object at 0x000002592BC974D0>
+
+    async def test_pipeline_writes_the_channel_identity_back_into_the_task_row(
+        api_client: TestClient,
+        sandbox_engine: Engine,
+        clock: _FakeClock,
+        handler_runner: RunnerHarness,
+        spy_provider: SpyOcrProvider,
+    ) -> None:
+        """端到端：受理 → 执行器 → 处理器 → 通道 → 血缘合并写回 `ai_task.model_meta`。
+    
+        ## 正例先立三段前提（否则这条判据可能在测别的东西）
+    
+        ① 受理期**确实**冻结了阈值快照（`submit.py:219`；判据从提交接口的同一个来源现算期望值）；
+        ② `_load_payload` 在执行期**读得回**那一份（R25 的读回接缝；也说明它还没被写坏）；
+        ③ 执行期那段血缘的期望值来自**受理时选中的那个通道实现**（`spy_provider` 透传真 Mock），
+           不是从被测的合并代码反推。
+    
+        ## 为什么必读"库里的那一行"而不是处理器的返回值
+    
+        `handle()` 的契约返回 `None`（唯一副作用是写一行 `ocr_result`），故"血缘有没有写回"
+        只能从**库里的行**看。裸 SQL 读回还顺带排掉了"用被测仓储的读路径验被测仓储的写路径"
+        这种自证形态。
+        """
+        frozen_settings = api_client.app.state.settings
+        #: 受理期冻进 `ai_task.model_meta` 的那一份（`submit.py:219` 的形态：**只有** `thresholds`）。
+        frozen: dict[str, Any] = {
+            MODEL_META_THRESHOLDS_KEY: confidence_thresholds(
+                high=float(frozen_settings.confidence_high),
+                medium=float(frozen_settings.confidence_medium),
+            )
+        }
+        #: 执行期期望的通道身份：从**受理时选中的那个通道实现**现取（不是手抄的常量）。
+        identity = spy_provider.model_meta()
+        assert identity.get(MODEL_META_THRESHOLDS_KEY) == {}, (
+            f"通道实现给出的 `thresholds` 是 {identity.get(MODEL_META_THRESHOLDS_KEY)!r}，"
+            f"期望空 dict（provider/cloud_ocr.py:45：阈值所有者是受理期）——"
+            f"本条判据要挡的正是这个空 dict 覆盖受理期快照"
+        )
+    
+        task_id = _submit(api_client, image_key=IMAGE_KEY_OK)
+    
+        # ① 前提：受理期冻结了阈值快照（形态 = 只有 `thresholds` 一个键）。
+        before = _task_model_meta(sandbox_engine, task_id)
+        assert before == frozen, (
+            f"受理期写入的 `model_meta` 是 {before!r}，期望 {frozen!r}（只有阈值快照一份）："
+            f"受理与执行**分两段**写的前提不成立"
+        )
+    
+        # ② 前提：执行期读得回那一份（R25 的读回接缝）。
+        handler = handler_runner.inner._handlers["OCR"]
+        _assert_loaded_frozen_snapshot(
+            handler._load_payload(task_id, SHARD_JULY),
+            frozen=frozen[MODEL_META_THRESHOLDS_KEY],
+        )
+    
+        await handler_runner.run_one(now=JULY)
+    
+        # ③ 执行期那一段真的写回了库里的那一行，且第一段仍在。
+>       _assert_lineage_has_both_segments(
+            _task_model_meta(sandbox_engine, task_id), frozen=frozen, identity=identity
+        )
+
+tests\api\test_ocr_pipeline.py:2216: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+model_meta = {'thresholds': {'high': 0.9, 'medium': 0.7}, 'channel': 'OCR', 'provider': 'mock', 'modelVersion': 'mock-ocr-v1', ...}
+frozen = {'thresholds': {'high': 0.9, 'medium': 0.7}}
+identity = {'channel': 'OCR', 'provider': 'mock', 'modelVersion': 'mock-ocr-v1', 'promptVersion': 'mock-prompt-v1', ...}
+
+    def _assert_lineage_has_both_segments(
+        model_meta: Any, *, frozen: Mapping[str, Any], identity: Mapping[str, Any]
+    ) -> None:
+        """**判据本体**：库里那一行同时含受理期快照与执行期通道身份（`er.md` §6.1 L331）。
+    
+        两个期望值都由调用方给出，且都**不是**从被测的那段合并代码反推的：
+    
+        - `frozen`：受理期冻结的那一份 `model_meta`（`submit.py:219` 写入的形态，
+          键是 `MODEL_META_THRESHOLDS_KEY`）；用例从**提交接口的同一个来源**（现场 `Settings`
+          经 `confidence_thresholds`）现算；
+        - `identity`：执行期那次调用的通道身份（`er.md` §6.1 的五个键，其中 `thresholds`
+          是通道实现给出的空 dict）；用例从**受理时选中的那个通道实现**现取。
+    
+        ## 键集合也在这里判（Task 9 收口 / Task 8 的 M-6）
+    
+        逐键比对只保证"该有的键都对"，**保证不了键集合恰好**：多写一个键
+        （哪怕是 snake_case 的 `model_version`）在逐键比对上**照样全绿**，
+        而 `er.md` §6.1 的 `model_meta` 是**跨服务契约**（多一个键=前端拿到没约定的字段）。
+        故这里加一条**恰好相等**的断言，期望值**从 `er.md` §6.1 现读**
+        （`tests/support/er_doc.model_meta_keys_from_er_md`）——不是从被测实现反推、
+        也不是测试里手抄的常量（抄常量等于把"文档写对了"验两遍）。
+        判别力自证见 `test_the_lineage_key_set_criterion_discriminates`。
+        """
+        assert isinstance(model_meta, Mapping), (
+            f"`ai_task.model_meta` 不是 JSON 对象（收到 {type(model_meta).__name__}）："
+            f"er.md:331 规定它记 `{{channel, provider, modelVersion, promptVersion, thresholds}}`"
+        )
+        documented_keys = set(model_meta_keys_from_er_md(ER_MD))
+>       assert set(model_meta) == documented_keys, (
+            f"`ai_task.model_meta` 的键集合是 {sorted(model_meta)}，"
+            f"而 er.md §6.1 记的是 {sorted(documented_keys)}——键集合必须**恰好**相等："
+            f"多一个键（例如把内部字段或 snake_case 别名写进血缘）会让前端拿到契约外的字段；"
+            f"少一个键（例如执行期漏写 `modelVersion`）会让血缘不可追溯"
+        )
+E       AssertionError: `ai_task.model_meta` 的键集合是 ['channel', 'modelVersion', 'promptVersion', 'provider', 'thresholds']，而 er.md §6.1 记的是 ['channel', 'extraKey', 'modelVersion', 'promptVersion', 'provider', 'thresholds']——键集合必须**恰好**相等：多一个键（例如把内部字段或 snake_case 别名写进血缘）会让前端拿到契约外的字段；少一个键（例如执行期漏写 `modelVersion`）会让血缘不可追溯
+E       assert {'channel', '... 'thresholds'} == {'channel', '... 'thresholds'}
+E         
+E         Extra items in the right set:
+E         'extraKey'
+E         Use -v to get more diff
+
+tests\api\test_ocr_pipeline.py:2136: AssertionError
+---------------------------- Captured stderr setup ----------------------------
+{"time": "2026-09-21T12:07:11.966558Z", "level": "WARNING", "app": "aicore", "service": "aicore", "module": "aicore.core.config", "traceId": "3fa30aa37ffac22e", "traceIdSource": "generated", "spanId": "", "uid": "", "bizType": "", "opCode": "", "code": 0, "message": "[\u544a\u8b66\uff1aenv-mock] env=test \u4f7f\u7528 mock \u901a\u9053\uff1a\u6a21\u578b\u80fd\u529b\u4e3a\u6a21\u62df\u5b9e\u73b0\uff0c\u4ec5\u4f9b\u5f00\u53d1\u4e0e\u81ea\u6d4b\uff1b\u751f\u4ea7\uff08env=prod\uff09\u4f1a\u76f4\u63a5\u62d2\u7edd\u8be5\u7ec4\u5408"}
+{"time": "2026-09-21T12:07:11.998621Z", "level": "INFO", "app": "aicore", "service": "aicore", "module": "aicore.repository.session", "traceId": "3fa30aa37ffac22e", "traceIdSource": "generated", "spanId": "", "uid": "", "bizType": "", "opCode": "", "code": 0, "message": "[\u81ea\u68c0] \u4f1a\u8bdd\u5f15\u64ce\u5df2\u88c5\u914d\uff1awrite=mysql+pymysql://test_user@127.0.0.1:3306/aicore_test?charset=utf8mb4 read=mysql+pymysql://test_user@127.0.0.1:3306/aicore_test?charset=utf8mb4\uff08\u53ea\u8bfb\u5730\u5740\uff1a\u5df2\u914d\u7f6e\u72ec\u7acb\u4ece\u5e93\u5730\u5740\uff09"}
+----------------------------- Captured log setup ------------------------------
+WARNING  aicore.core.config:config.py:640 [告警：env-mock] env=test 使用 mock 通道：模型能力为模拟实现，仅供开发与自测；生产（env=prod）会直接拒绝该组合
+INFO     aicore.repository.session:session.py:197 [自检] 会话引擎已装配：write=mysql+pymysql://test_user@127.0.0.1:3306/aicore_test?charset=utf8mb4 read=mysql+pymysql://test_user@127.0.0.1:3306/aicore_test?charset=utf8mb4（只读地址：已配置独立从库地址）
+=========================== short test summary info ===========================
+FAILED tests/api/test_ocr_pipeline.py::test_pipeline_writes_the_channel_identity_back_into_the_task_row
+1 failed in 0.31s

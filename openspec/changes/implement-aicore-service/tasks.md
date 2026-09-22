@@ -1,8 +1,9 @@
 # Tasks: implement-aicore-service
 
 > 实施顺序依据 design.md「Migration Plan」；每个任务的验收方式写在任务描述中。
-> 规范依据：`specs/ai-core-service/spec.md`；接口唯一可手改源：`services/aicore/docs/openapi.yaml` v1.2.0；库表唯一可手改源：`services/aicore/docs/er.md` v1.3。
+> 规范依据：`specs/ai-core-service/spec.md`；接口唯一可手改源：`services/aicore/docs/openapi.yaml` v1.2.0；库表唯一可手改源：`services/aicore/docs/er.md` v1.5。
 > 任务数变更（2026-09-20）：原 86 条，用户选定方案 (a) 后**新增 `14.6`（`deploy/Dockerfile`）⇒ 现 87 条**；同时 `6.1` / `8.1` 两处「缺口登记（待裁定）」已改为**裁定结论**。这两项均为**清单维护**，不代表任何新任务已完成。
+> 事实来源对齐（2026-09-22，第 0 组）：契约基线已与 `feature/aicore-ocr-k01` 的文档口径**合流为唯一版本**——`openapi.yaml` 取 **v1.2.0**（含 `POST /aicore/ocr/tasks/{taskId}/corrections`）并保留第 5 组补的 `400` / `422` 两档声明；`er.md` 取 **v1.5**。第 6~14 组（实为 50 条）转由变更 `complete-aicore-m1` 承接。
 > 合规标记约定：涉及 R-05/C8（AI 只标记不决策）与 R-07（画像不杀熟）的任务，在描述中已显式标注，实现时须在代码注释中同步标注，不得默认略过（`openspec/config.yaml` operations.apply）。
 > 架构依据：design.md「工程结构与模块契约」「接口分类与任务契约」「异步并发与任务执行器内核」「数据层落地」「跨服务出向端口与事件适配」「横切关注点」「测试架构与离线策略」七章；第 1~3 组为架构地基，先于业务组交付（design.md Migration Plan 注）。
 
@@ -25,7 +26,7 @@
 
 ## 3. 数据层与分表路由
 
-- [x] 3.1 编写库表 DDL（独立库 `aicore`，MySQL 8，9 表：`ai_task` / `ocr_result` / `ocr_correction` / `vision_review` / `vision_marker` / `review_verdict` / `kitchen_anomaly` / `risk_predict_result` / `vision_qa_log`，字段与类型严格对齐 `er.md` v1.2 §6 数据字典）；验证：DDL 在空库执行成功、与 `er.md` 字段清单逐列比对无缺项
+- [x] 3.1 编写库表 DDL（独立库 `aicore`，MySQL 8，9 表：`ai_task` / `ocr_result` / `ocr_correction` / `vision_review` / `vision_marker` / `review_verdict` / `kitchen_anomaly` / `risk_predict_result` / `vision_qa_log`，字段与类型严格对齐 `er.md` v1.5 §6 数据字典）；验证：DDL 在空库执行成功、与 `er.md` 字段清单逐列比对无缺项
 - [x] 3.2 实现 SQLAlchemy 2.x 声明式模型（`Mapped[]` 风格、mypy 友好，字段与类型对齐 `er.md` §6）；验证：模型元数据导出字段与 `er.md` 数据字典比对一致、mypy 检查通过
 - [x] 3.3 落地按月分表路由（`repository/sharding.py`：按 `(account_id, created_at)` 计算物理表名 `ai_task_YYYYMM` / `ocr_result_YYYYMM` / `ocr_correction_YYYYMM`；写入前幂等确保当月物理表存在；查询 MUST 携带分片键下推）；验证：跨月写入路由用例、跨月边界查询用例通过，且断言无跨分片 JOIN / 聚合 / 事务（`er.md` §5.3）
 - [x] 3.4 实现会话管理与连接池（同步会话 + 线程池；写会话与只读会话来分离；池大小从配置读取不写死）；验证：会话生命周期用例通过、只读查询走只读会话来例通过、池大小随配置变化
@@ -39,7 +40,7 @@
 - [x] 4.1 实现 Provider Protocol 抽象（`provider/base.py`：TextProvider / VisionProvider / OcrProvider 三个结构子类型、统一入参与返回结构含置信度与血缘字段）；验证：Protocol 契约用例通过，且不依赖任何具体供应商 SDK
 - [x] 4.2 实现 Mock Provider（`provider/mock.py`：确定性输出、可注入延迟与故障，供离线测试与降级演练）；验证：Mock 下 OCR 与文本调用用例通过，全程无网络依赖（断网可跑）
 - [x] 4.3 实现真实 Provider 骨架与通道护栏（DeepSeek 文本 / 云视觉 / 云 OCR 的客户端封装与超时、重试、熔断，密钥经 KMS 或环境变量；**外部模型 HTTP 调用只允许出现在 `provider/` 包内**）；验证：以假密钥走通「构造请求—超时—熔断—返回 4003」链路用例，不发出真实计费调用；结构性断言 `httpx` 模型调用仅在 provider 包内
-  - **口径更正（2026-09-20 复核；原句保留不删，便于追溯当时措辞）**：本行「超时—熔断—返回 `4003`」与 `4.11`「依赖超时 `5002`」及 `specs/ai-core-service/spec.md:227`（「依赖调用超时 → `5002`」）冲突。**权威口径以后两处为准，代码也是这么实现的**：**超时 / 熔断终码 = `5002`**；`4003` 只留给「等到了失败」（通道确实返回失败）。依据：`services/_common/openapi.yaml:208`（`5002 # 依赖超时 / 熔断`）、`services/aicore/docs/er.md:26`（`error_code`：`4003` 通道失败转人工 / `5002` 依赖超时）。`spec.md` 是权威源且本身写对，MUST NOT 为此改 `spec.md`。
+  - **口径更正（2026-09-20 复核；原句保留不删，便于追溯当时措辞）**：本行「超时—熔断—返回 `4003`」与 `4.11`「依赖超时 `5002`」及 `specs/ai-core-service/spec.md:227`（「依赖调用超时 → `5002`」）冲突。**权威口径以后两处为准，代码也是这么实现的**：**超时 / 熔断终码 = `5002`**；`4003` 只留给「等到了失败」（通道确实返回失败）。依据：`services/_common/openapi.yaml` 的 `ErrorCode` 枚举（`5002 # 依赖超时 / 熔断`；**2026-09-21 去行号**——原写 `:208`，该号仍正确，但行号是必然腐坏的一类）、`services/aicore/docs/er.md:26`（`error_code`：`4003` 通道失败转人工 / `5002` 依赖超时）。`spec.md` 是权威源且本身写对，MUST NOT 为此改 `spec.md`。
 - [x] 4.4 实现 Provider 选择器（`provider/selector.py`，按配置选择通道，与 2.2 的启动校验衔接）；验证：三种环境下的选择结果用例通过、选择逻辑不读取业务参数
 - [x] 4.5 实现任务提交与状态机（提交即写 `ai_task` 返回 `taskId`；状态机 `PROCESSING → SUCCEEDED / FAILED / MANUAL_REVIEW`；进度回写）；验证：受理返回任务号、进度可查、状态转移非法路径被拒三类用例通过
 - [x] 4.6 实现任务类型策略注册表（`service/task/registry.py`：`OCR` 注册到 `ocr_service`，`VISION_REVIEW` / `KITCHEN_ANOMALY` / `RISK_PREDICT` 预留注册位并声明结果结构、超时、是否可重试；**未注册类型必须显式失败而非静默忽略**）；验证：注册与查询用例通过、未注册类型显式失败用例通过、新增类型不改 `task_runner`（结构性断言）
@@ -53,21 +54,133 @@
 - [x] 4.10 实现置信度分级（高 ≥0.9 / 中 0.7~0.9 / 低 <0.7，阈值可配并留痕）；验证：三类边界值（0.899 / 0.9 / 0.7）分级用例通过，阈值变更记录可查
   - **缓期登记**：「分级结果 MUST 随 AI 输出一并返回」（`specs/ai-core-service/spec.md:58`）的**端到端**（真通道 → 真落库 → 轮询返回分级）缓期至**第 5 组 K-01**（`5.6` 结果回执落地后）。仓库内已有**会自己过期**的 in-repo 判据把它挂住：`tests/api/test_confidence_grading.py::test_m1_has_no_ocr_handler_so_grading_is_not_end_to_end_yet`——今天断言 `main.py` 仍是 `handlers={}`；第 5 组注入真处理器后该用例**自动变红**，提示补两条端到端断言（① `ocr_result.needs_manual_review`、② 分级随输出返回）。
   - **口径说明（本行措辞宽于权威文档，按权威文档执行）**：本行「阈值变更记录可查」按 `spec.md:58`（「阈值 MUST 可按运营数据调整并**留痕**」）与 `er.md:27`（`model_meta` 含**阈值快照**）执行 ⇒ 实现为**每任务当次阈值快照**（`ai_task.model_meta.thresholds`）；**MUST NOT** 为此新增「配置变更日志」机制——它不是任何权威文档要求的交付物。
+  - **第 5 组收口（2026-09-21，控制者据独立评审 `review-task-9.md` 的结论落笔；上面两条原句保留不删）**：
+    **① `4.9` 的「真 Provider 调用计数不增加」断言：已补。** 技术判据落在
+    `tests/integration/test_ocr_pipeline_mysql.py:589`，计数断言在 `:626` / `:646` / `:661`，
+    期望值是**规格级常量 `0` / `1`**（不是从实现反推）。独立评审自造变异「生产 `handle` 内部重复外发」
+    ⇒ `1 failed` @ `:646` `assert 2 == 1` ⇒ **该判据能判红**（4.9 缓期的"等价形态弱一步"至此收口）。
+    **② `4.10` 的缓期登记：原"会自己过期"的判据确已过期。** `test_m1_has_no_ocr_handler_so_grading_is_not_end_to_end_yet`
+    由 `cc6eb74`（第 5 组 Task 3）**按设计删除**（全仓 `def` 为 0，只剩注释引用）；替代落点三个都在且都跑绿：
+    `tests/api/test_ocr_pipeline.py` 的两条端到端判据（`test_low_confidence_field_turns_into_manual_review_end_to_end`、
+    `test_output_carries_confidence_and_manual_review_is_always_set`）+ Task 7 的轮询回执判据。
+    **③ 但该缓期项只是「部分交付」，MUST NOT 读成已闭**：「分级结果 MUST 随 AI 输出一并返回」（`spec.md:58`）中
+    ① `needsManualReview` 与**逐字段 `confidence`** 已交付并经端到端判据守住；② **分级档位本身**在
+    `openapi.yaml` 的 `OcrResult`（`:765-779`）与 `MatchResult`（`:743-764`）里**没有任何字段**——
+    `confidence_level` 属 **M2** 的 `vision_review`（`er.md:63`）⇒ 记为**部分满足**，
+    落点仍为 `14.4` 文档口径同步或 M2 契约演进（**先改契约再改代码**）。
+    本缺口在 `tasks.md` 别处**没有**登记，故在此显式记明（据评审 I-2 落笔）。
 - [x] 4.11 实现通道失败降级与异常区分（通道失败 `4003` 转人工复核队列、依赖超时 `5002`，两者不混用且分别计数；降级状态可观测、不阻塞核心业务）；验证：`4003` 与 `5002` 分别断言用例通过，降级期间业务接口仍可正常受理新任务
   - **缓期登记**：「**分别计数**」的指标侧（→ Prometheus counter）缓期至**第 11 组**（本文件 `11.3` 暴露 Prometheus 指标）；本阶段只保证**事实源可分组**：`ai_task` 里 `WHERE status='FAILED' GROUP BY error_code` 能把 `4003` / `5002` 分开数（用例 `tests/integration/test_failure_codes_mysql.py`）。
   - **缓期理由（仓库内确无判据，如实登记）**：目前**没有**任何 in-repo 判据把「按码计数」挂到指标端点——`tests/unit/test_envelope.py:501` 只管 `/metrics` 的**端点存在性**（且会自过期），**不管**按码计数；故第 11 组落地 `11.3` 时 MUST 补「两类码分别 +1」的断言。
 
 ## 5. 证照 OCR 自动核验（K-01）
 
-- [ ] 5.1 实现图像脱敏前置阶段（人脸 / 车牌检测后不可逆处理，产出脱敏后对象；**脱敏失败或超时即拒绝外发**，任务转 `MANUAL_REVIEW` + `4003`，不得放行原图）【R-03/R-05】；验证：正常脱敏用例、脱敏超时拒绝用例、以及「脱敏失败时 Provider 未被调用」的断言用例全部通过
+- [x] 5.1 实现图像脱敏前置阶段（人脸 / 车牌检测后不可逆处理，产出脱敏后对象；**脱敏失败或超时即拒绝外发**，任务转 `MANUAL_REVIEW` + `4003`，不得放行原图）【R-03/R-05】；验证：正常脱敏用例、脱敏超时拒绝用例、以及「脱敏失败时 Provider 未被调用」的断言用例全部通过
   - **口径更正（2026-09-20，按既有裁定执行；原句保留不删，便于追溯当时措辞）**：本行「任务转 `MANUAL_REVIEW` + `4003`」与用户 2026-09-20 裁定 **(a)** 冲突，**以裁定 (a) 为准**：M1 的失败终态**只有 `FAILED`**，`4003` 是它的 `error_code`（「已转人工」是 `4003` 这个码**自带的语义**，`er.md:26`/`:329` 两处都把 `error_code` 定义为 FAILED 业务码），「人工复核队列」= 运维按 `WHERE status='FAILED' AND error_code='4003'` 的查询视图；`MANUAL_REVIEW` 作为第四态保留在枚举与状态机里、**M1 无触发者**（守 `tests/structural/test_no_manual_review_writes.py`，该判据 Task 4.11 建立）。故 5.1 的落地形态是：脱敏失败/超时 → **拒绝外发** + 任务置 `FAILED` + `error_code='4003'`；**MUST NOT** 写 `MANUAL_REVIEW`。（⑤ `needsManualReview=true` 见 5.5，那是**响应字段**，与本条的状态口径是两件事。）
-- [ ] 5.2 实现 `POST /aicore/ocr` 提交接口（按 `openapi.yaml` v1.2.0 契约：入参 `imageKey` / `docType` / `scene`，出参 `TaskAccepted`；支持 `Idempotency-Key` 头）；验证：契约字段与 `openapi.yaml` 逐项比对一致、OpenAPI 响应结构校验用例通过
-- [ ] 5.3 实现 OCR 字段提取与结构化结果（`fields[]` 含 `fieldName` / `value`（脱敏输出）/ `confidence`）；验证：Mock 样本下三类证照（营业执照 / 许可证 / 检测报告）字段提取用例通过，且输出值已脱敏
-- [ ] 5.4 实现有效期与经营类目比对（`validity` ∈ `VALID` / `EXPIRING` / `EXPIRED` / `UNKNOWN`，`categoryMatch`、一句话结论 `summary` 与人工核验提示 `suggestions`）；验证：有效期内 / 临期 / 已过期 / 无有效期字段 / 类目不符五类用例通过
-- [ ] 5.5 实现识别失败与图像模糊的转人工路径（`needsManualReview=true` 或任务降级，提示重传，**预审流程不因 OCR 失败而阻塞**）；验证：通道失败、图像模糊两类用例通过，且入驻预审调用方收到明确的降级信号
-- [ ] 5.6 实现 `GET /aicore/tasks/{taskId}` 结果回执（按 `type` 返回 `OcrResult`；`PROCESSING` 时 `result` 为空；`FAILED` 时返回 `errorCode`）；验证：三种状态各自的响应结构用例通过，字段与 `openapi.yaml` 的 `TaskResult` 一致
-- [ ] 5.7 实现模型与 Prompt 血缘留痕（`ai_task.model_meta` 记录通道 / 供应商 / `modelVersion` / `promptVersion` / 阈值快照，并随任务查询返回；**与习惯计算的 `modelMeta` 区分**——后者记算法版本 / 窗口天数 / 最小样本量 / 阈值快照，不写 `ai_task`）；验证：任务血缘写入与查询用例通过、习惯计算血缘不写 `ai_task` 的断言通过、字段与 `er.md` §6.1 一致
-- [ ] 5.8 验收 AC-M1.11「OCR 结果可追溯」：任务可追溯至所用通道 / 模型版本 / Prompt 版本 / 阈值快照，且能回溯到纠错留痕；验证：以一次完整 OCR 任务取证（任务 → 结果 → 血缘 → 纠错记录）四段可串联
+- [x] 5.2 实现 `POST /aicore/ocr` 提交接口（按 `openapi.yaml` v1.2.0 契约：入参 `imageKey` / `docType` / `scene`，出参 `TaskAccepted`；支持 `Idempotency-Key` 头）；验证：契约字段与 `openapi.yaml` 逐项比对一致、OpenAPI 响应结构校验用例通过
+- [x] 5.3 实现 OCR 字段提取与结构化结果（`fields[]` 含 `fieldName` / `value`（脱敏输出）/ `confidence`）；验证：Mock 样本下三类证照（营业执照 / 许可证 / 检测报告）字段提取用例通过，且输出值已脱敏
+- [x] 5.4 实现有效期与经营类目比对（`validity` ∈ `VALID` / `EXPIRING` / `EXPIRED` / `UNKNOWN`，`categoryMatch`、一句话结论 `summary` 与人工核验提示 `suggestions`）；验证：有效期内 / 临期 / 已过期 / 无有效期字段 / 类目不符五类用例通过
+  - **口径登记（Q2-A 用户裁定 + 控制者 R23，2026-09-20）**：`categoryMatch` 在 M1 **恒 `false`** —— 契约的 `OcrRequest`
+    （契约 `openapi.yaml` 的 `OcrRequest`）**没有**「申报类目」入参，无法做真比对；M1 按**诚实降级**执行（`false` +
+    `suggestions` **恒追加**一条「缺少申报类目，类目比对已转人工」+ `needsManualReview=true`），**MUST NOT** 用任何自造规则
+    （如按 `docType` 猜类目）冒充比对。**缓期登记**：真类目比对归 **M2**（届时或由 CRED 侧提供申报范围，
+    或按「`openapi.yaml` 为接口唯一可手改源」给 `OcrRequest` 增补入参）。
+    **另注**（独立评审 2026-09-20 指出）：本行措辞里的「类目不符」与实现规则表的五档**不是同一套划分** ——
+    M1 的「类目不符」= **恒降级**，不是「比对后判定不匹配」。
+- [x] 5.5 实现识别失败与图像模糊的转人工路径（`needsManualReview=true` 或任务降级，提示重传，**预审流程不因 OCR 失败而阻塞**）；验证：通道失败、图像模糊两类用例通过，且入驻预审调用方收到明确的降级信号
+- [x] 5.6 实现 `GET /aicore/tasks/{taskId}` 结果回执（按 `type` 返回 `OcrResult`；`PROCESSING` 时 `result` 为空；`FAILED` 时返回 `errorCode`）；验证：三种状态各自的响应结构用例通过，字段与 `openapi.yaml` 的 `TaskResult` 一致
+  - **交付与评审（2026-09-21）**：`6b3ebc8` + `015fd03`（交付级 `56ca576..015fd03` = `4 files, +1317/−84`）⇒
+    独立评审 `Changes requested`（0 Critical / 2 Important / 5 Minor / 4 Nit，`review-task-7.md`）
+    ⇒ 修复轮 `6fd77d0`（`3 files, +915/−59`）+ `82839a7`（文档）⇒ 限定范围复审 **`Approved with Minor`**
+    （0 Critical / 0 Important / 4 Minor / 3 Nit，`re-review-task-7.md`）。
+  - **两条 Important**：① `PROCESSING` 判据**恒真假绿**（本会话第 5 次）——它喂的任务没有结果行，
+    分不清"按状态判空"与"反正查不到"；② 「先判归属、再读结果」这条不变量**零判据**
+    （控制者主张 F 经评审**实证成立**：忠实反转读取顺序后，"跨账号 + 违约结果行"由 `403/2002` 变 `500/5000`，
+    服务端文案把"结果行缺 `confidence`"告诉了非持有人）。两条均已修并各有常驻变异自证。
+  - **M-1 由控制者依"可达性"从 Minor 升为 Important 并真修（本任务唯一功能代码改动）**：
+    `repository/task_lease_store.py` 的 `requeue` 逐字**不清 `error_code`**、
+    `repository/task_repo.py:74-75` 只在非 `None` 时才进 UPDATE 列清单 ⇒「尝试失败 → 重排 → 重试成功」的行
+    = `SUCCEEDED` + 陈旧 `error_code='4003'`，原先被 `api/tasks.py::_to_result` **无条件**透出
+    ⇒ 违反 `openapi.yaml` 的 `TaskResult.errorCode`（「`errorCode`：FAILED 时的业务码」；**2026-09-21 去行号**——原写 `:836-839`，现为 `:872-875`）与既有判据文案「SUCCEEDED 不得带 errorCode」。
+    现改为**只在 `status == FAILED` 时**给出（`errorCode: null` 这一既有约定未动，也未引入 `response_model_exclude_none`）。
+  - **控制者的独立证据（不采信实现者自述）**：① 把 `_to_result` 的结果渲染回滚为 `result=None` ⇒
+    `test_succeeded_ocr_task_returns_the_full_ocr_result_shape` **`1 failed`**（断言「`result` 与那一行不符：收到 None」）
+    ⇒ 该判据**今天确实能变红**（补上了实现者"Step 2 确认红无原始留档"的缺口）；
+    ② 默认段门禁自跑 `1482 passed / 13 skipped / 64 deselected`（与自报逐字一致）；
+    ③ 交付提交 `6fd77d0` **只含** `services/aicore/{src,tests}`，无 `docs/superpowers/**`。
+  - **残余风险（如实登记）**：逃出中间件的 `pydantic.ValidationError` 与 service 的 `AiCoreError` 对外
+    **同码（500/5000）不同文案**——复审实测**不泄露**内部结构与取值（**traceback 只进服务端日志**，
+    而 `openapi.yaml` 各接口的 `'500'` 响应描述恰好只要求"堆栈只进日志不进响应体"；**2026-09-21 去行号**——原写 `:158-159`，该处随本组多次插入已位移）⇒ **定级不高于 Nit**；
+    `MANUAL_REVIEW` 的 `errorCode` 收口**只有代码、无专属用例**（该态 M1 无触发者）；
+    **4 Minor + 3 Nit 折进 Task 8 一并处置（裁定 R39）**。
+- [x] 5.7 实现模型与 Prompt 血缘留痕（`ai_task.model_meta` 记录通道 / 供应商 / `modelVersion` / `promptVersion` / 阈值快照，并随任务查询返回；**与习惯计算的 `modelMeta` 区分**——后者记算法版本 / 窗口天数 / 最小样本量 / 阈值快照，不写 `ai_task`）；验证：任务血缘写入与查询用例通过、习惯计算血缘不写 `ai_task` 的断言通过、字段与 `er.md` §6.1 一致
+  - **口径登记（Q3 = A，用户 2026-09-21 裁定）**：本条括号内的「**并随任务查询返回**」与**契约冲突**——
+    `spec.md:128` 要求「血缘信息 MUST 可**随任务查询返回**」，而 `services/aicore/docs/openapi.yaml` 的 `TaskResult`
+    （**8 个属性**：4 必填 `taskId`/`type`/`status`/`createdAt` + 4 可选 `progress`/`result`/`errorCode`/`finishedAt`；`result` 另含四个结构）**没有任何血缘字段**。用户裁定 **A：不改契约** ⇒ 落地形态是
+    **血缘写入 `ai_task.model_meta` + 按任务号从库查回**（本条验证句「任务血缘写入与**查询**用例通过」按此满足），
+    「随任务返回」记为**部分满足**并登记在此。
+    **落点**：`14.4` 文档口径同步，或 M2 契约演进时按「`openapi.yaml` 为接口唯一可手改源」给 `OcrResult`
+    增补可选 `modelMeta`（**先改契约再改代码**）。**MUST NOT** 在 M1 私自加响应字段。
+  - **交付与评审（2026-09-21）**：`8c2b865`（`7 files, +1942/−122`，全在 `services/aicore/{src,tests}`）+
+    `99f38ee`（报告）。独立评审 **`Approved with Minor`**（0 Critical / **1 Important** / 6 Minor / 4 Nit，
+    `review-task-8.md`）。**验收三项均经独立验证**：① `model_meta` 键集合**恰好** 5 个 camelCase
+    （`channel` / `provider` / `modelVersion` / `promptVersion` / `thresholds`，无 snake_case；
+    另有 `tests/unit/test_provider_results.py:108` **现读 `er.md` §6.1** 守着）；② **习惯计算血缘不写 `ai_task`**
+    的 12 条判据能判红（真违规探针 ⇒ `2 failed`；弄瞎尺子 ⇒ `1 failed`）；③ `update_model_meta` **只更新一列**
+    有三重证明（编译 SQL `SET COLUMNS: ['model_meta']`、AST `.values(model_meta=…)`、
+    `task_repo` 的三列构造器未被改宽），生产调用点唯一。
+  - **🔴 勘误（控制者派单前核出，已写入计划「勘误 · Task 8」）**：计划原文的合并式
+    `{**existing_thresholds_snapshot, **provider_identity_meta}` **是错的**——`ProviderIdentity.as_model_meta()`
+    （`provider/results.py:118-132`）**无条件**带 `"thresholds": {}`（通道不拥有它；`cloud_ocr.py:45` 逐字
+    「`thresholds` 取空 dict：**阈值所有者是 Task 4.10**」）⇒ 照抄会用 `{}` **覆盖**受理期冻结的 `{"high","medium"}`
+    ⇒ `thresholds_snapshot_of` 读不到值 ⇒ 打爆 Task 5 既有判据。落地为**执行期剔除该键**
+    （`ocr_service.py:585 identity_meta.pop(MODEL_META_THRESHOLDS_KEY, None)`，键名从 `confidence` 导入）。
+    **证据**：去掉该行 ⇒ 默认段 **`3 failed`**（控制者与评审者各自独立复现，三条用例名一字不差）。
+  - **本轮发现的判据缺口（折进 5.8 收口，裁定 R40）**：① `tests/unit/test_habit_lineage.py:321` 的 docstring 排除
+    **恒不生效**（`_docstring_nodes` 存 `id()` 而比对用**节点对象** ⇒ 恒 `False`），docstring 提到 `ai_task` 即**假红**；
+    ② `tests/api/test_task_poll.py:1958` 仍引用**已不存在**的用例名（全仓 `def` 为 0）；
+    ③ 端到端血缘判据**未校验 `model_meta` 的键集合**；④ 两条自证的"③同一判据判红"段在**真源码变异下不可达**
+    （只在内存变异路径执行）——**裁定：如实登记该边界，不改代码**（真源码变异下最强的那一格是**端到端判据**，
+    它确实红了）。
+  - **报告证据链缺陷（Important，纯文档）**：报告 §2.2 的「13 failed」**不可复现**（按其 §2.3 配方实测
+    `18 failed, 24 passed`，且 §2.3 比 §2.2 **少一个文件**却称同一清单 ⇒ 自相矛盾）；R1 证据强度不足。
+    **但同一声张已由评审者用真变异独立证到（另 4 条路径）⇒ 代码不回退**；报告更正折进 5.8 收口。
+  - **残余风险（如实登记）**：`update_model_meta` 是**整列替换**、合并归调用方（未来多写入者有"最后写赢"风险，
+    今天无该场景）；裸 SQL 读回 JSON 是字符串（判据已显式 `json.loads`）；习惯计算的**静态**判据对动态拼表名有盲区
+    （**真盲区是拆前缀** `"ai_" + "task"`，实测 12 条全绿；第 10 组落地时前提断言会强制改驱动方式）；
+    `expected_ok=None` 对「FAILED + NULL 码」不拦（既有用例不走该档）。
+- [x] 5.8 验收 AC-M1.11「OCR 结果可追溯」：任务可追溯至所用通道 / 模型版本 / Prompt 版本 / 阈值快照，且能回溯到纠错留痕；验证：以一次完整 OCR 任务取证（任务 → 结果 → 血缘 → 纠错记录）四段可串联
+  - **交付与评审（2026-09-21）**：`5d13c1b` + `89ad47d` + `46d36df`（交付级 `a16b0ab..89ad47d` = `9 files, +1602/−29`，
+    全在 `services/aicore/**`）。独立评审 **`Approved with Minor`**（0 Critical / 2 Important / 6 Minor / 4 Nit，
+    `review-task-9.md`）。**AC-M1.11 判定为「真链条」**：四段同一次任务、`task_id` 全等、物理表同月 `*_202609`；
+    段②走**生产读路径** `OcrRepo.get_by_id(shard=…)`；血缘键**现读 `er.md` §6.1**（正则在全 `er.md` 恰好命中 1 次 @L331
+    ⇒ 5 个 camelCase 键，解析失败显式抛错）；段④是**唯一**测试侧写入（不可避免，三处已登记）。
+    原始输出：`evidence/task9-four-segment-ac-m1-11.txt`。
+  - **第四段如实登记**：M1 **无人工核验结果的生产写入口**（`ocr_correction` 在 `openapi.yaml` 命中 **0** 次；
+    唯一写口是 **M2** 的 `POST /aicore/vision/reviews/{reviewId}/verdict`）⇒ **只证"四段可串联"，未闭环**，
+    MUST NOT 读成"已端到端验过"（同第 4 组 `handlers={}` 的形态）。
+  - **判据判别力（评审自造四个变异）**：剔 `provider` 键 ⇒ 真库 `1 failed`；生产源码多写 `model_version` ⇒ `1 failed`；
+    段④换 `task_id` ⇒ **外键 `IntegrityError 1452`**（同分片由**物理外键**强制，比报告所述更强）；
+    生产 `handle` 重复外发 ⇒ `1 failed`（`assert 2 == 1`）。
+  - **覆盖率**：**96.74%**（`fail_under=80`），评审核实**无水分**（`omit`/`fail_under` 仅见于骨架提交 `37aa77b`，
+    `exclude_lines` 从未存在；被 omit 的 4 个文件另有 1075 行 `test_provider_real.py` 覆盖）。
+  - **残余与红线**：`deploy/Dockerfile` 在 aicore **不存在**（仅 acc/gateway 有）⇒ 按 `tasks.md:11` 归"第 14 组前补"；
+    **未过滤混跑 32 failed 属预先存在的测试隔离缺陷**（`env.py:60` 的 `fileConfig` 默认
+    `disable_existing_loggers=True`），已由控制者与评审者**两道独立证据**证明与本组无关
+    ⇒ 修法一行、**待用户裁定**（详见 `progress.md` R42）。
+    - **【2026-09-21 更正（全支终审 §8.2 实测 + 用户裁定"现在修"）】**：上面"32 failed 属预先存在"的说法
+      **不准确**。真组基点 `580e340` = **`30 failed / 1353 passed`**，修复前 = **`32 failed / 1551 passed`**，
+      FAILED 差集**恰为第 5 组新增的 2 条 caplog 判据**（`tests/unit/test_desensitize.py` 的两条）
+      ⇒ 正确口径 =「**根因预先存在（基线 30 failed）+ 本组新增 2 条受害者（30 → 32）**」。
+      （"两道独立证据"里的第一道用的基线 `a16b0ab` **已含本组 Task 1~8**，只够证明"不是 Task 9 引入的"；
+      且原文引的 `git log 56ca576..HEAD` 是**错误区间**，见 `progress.md` **R47**。）
+      **已修**：`1e3894d`（`deploy/sql/migration/env.py` 的 `_apply_migration_logging()` 显式
+      `disable_existing_loggers=False` + 并回原有 root 处理器；`core/logging.py` 的
+      `_reenable_service_loggers()` 清 `aicore.*` 叶子的 `disabled`；`tests/unit/test_logging.py` 新增常驻判据）。
+      **验收**：混跑改前 `32 failed` → 改后 **`1584 passed / 13 skipped`（0 failed）**。
+      **根因是两处、缺一不可**（见 `progress.md` **R48**）：除 `disabled` 标志外，`fileConfig` 还会
+      `root.handlers[:] = []` 把 pytest 的 `LogCaptureHandler` 清掉 —— 后者 `disable_existing_loggers=False`
+      **管不到**。该修复**尚未经门禁电池与独立评审**。
 
 ## 6. 准确率闭环与合规护栏
 

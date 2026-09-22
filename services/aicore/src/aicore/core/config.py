@@ -396,6 +396,36 @@ class Settings(BaseSettings):
     circuit_cooldown_s: float = Field(default=10.0, gt=0)
     """熔断打开后的半开探测间隔（秒）。出处同上一字段（:316「半开探测间隔 10s ★」）。"""
 
+    desensitize_timeout_s: float = Field(default=3.0, gt=0)
+    """图像脱敏前置阶段（计划 5.1）的等待上界（秒）。
+
+    **文档未规定数字** ⇒ 登记为**可标定项**（与上面四项护栏同档：有默认值、可覆盖）。
+    取值依据：脱敏是**本地 CPU 活**（解码 + 遮盖 + 重绘），量级与 `ai_call_timeout_s`（5.0）
+    同档但更短——它不含任何网络往返，只是本地像素操作。
+
+    **本字段不是"本阶段自己判超时"**：`service/desensitize.py::desensitize` 是纯同步函数，
+    超时由调用方（Task 3 的处理器）把它交给 `run_cpu_bound` 时作为等待上界使用；
+    裁定 R2：超时与失败的终码同为 `4003`（与 4.3 的「通道超时 = `5002`」不冲突——
+    那条管通道调用，本阶段是本地前置，超时瞬间没有依赖调用发生）。
+    """
+
+    ocr_task_timeout_s: float = Field(default=90.0, gt=0)
+    """OCR 任务的**任务级**超时（秒）——`OcrTaskHandler.timeout_s()` 的唯一取值来源。
+
+    出处：控制者裁定 **R26**（Task 3 修复轮）。此前任务级超时是从**单次调用**超时
+    `ai_call_timeout_s` 借来的 `max(5.0, 3.0) = 5.0s`（`service/task/registry.py` 的
+    「超时口径」一节逐字登记过这笔借用），而通道的**最坏预算**（`provider/guard.py`：
+    `provider_max_retries + 1` 次尝试 × 单次上界 + 指数退避合计）默认已 ≈ 61s ⇒
+    任务级超时**先于**通道超时触发，把可分辨的「通道失败（`4003`）」变成「任务超时
+    （`5002`）」；`tasks.md` 4.11「按 `error_code` 分别计数」的全部意义就在二者的可分辨性上。
+
+    取值口径：MUST 严格大于「通道最坏预算 + `desensitize_timeout_s`」。该约束由
+    `tests/api/test_ocr_pipeline.py` 的判据**从 `provider/guard.py` 现算**并断言
+    （MUST NOT 在本文件里再抄一份预算数字——同一个数字两处出处必然漂移）。
+    默认值 90.0 的依据见 R26：≥ 61s（通道最坏）+ 3s（脱敏上界）+ 余量。
+    与其余护栏同档：**有默认值、可覆盖、可标定**（★）。
+    """
+
     # ---- 内部凭据与配额 / 预算护栏（阈值类必填）----
     internal_token: str = Field(min_length=1)
     daily_quota_per_account: int = Field(ge=1)
@@ -424,6 +454,22 @@ class Settings(BaseSettings):
 
     小于本值 ⇒ `LOW`；`confidence is None` ⇒ **不判级**且转人工兜底
     （控制者裁定，见 `service/task/confidence.py` 的模块 docstring §二）。
+    """
+
+    # ---- 证照有效期预警阈值（计划 5.4 / Task 4；裁定 R4）----
+    cert_expiring_days: int = Field(default=30, ge=0)
+    """证照「即将到期」（`EXPIRING`）的预警窗口（天），`service/ocr_match.py` 的唯一阈值来源。
+
+    判定口径（`service/ocr_match.py` 的规则表）：`today + 本值 <= 到期日` ⇒ `VALID`；
+    `today <= 到期日 < today + 本值` ⇒ `EXPIRING`；`到期日 < today` ⇒ `EXPIRED`。
+
+    **为什么有默认值**：30 天是裁定 R4 的定档初值，与 `circuit_error_ratio` 那一档同性质
+    （平台已定初值 + 可配/可标定）。契约 `example` 与 `er.md` 注释里的「90 天」是
+    **示例文本、非规范**，MUST NOT 作为阈值来源。
+
+    **为什么是 `ge=0` 而不是 `ge=1`**：0 是合法配置——预警带为空，证照只判
+    `VALID` / `EXPIRED` 两档（等价于关掉提前预警，而到期日当天仍算有效）。
+    负值无意义（预警带为负），故在字段级拒绝，绝不带着它去比对。
     """
 
     # ---- MySQL 派生属性（读写分离的地址口径；本组成组放置，见各属性 docstring）----

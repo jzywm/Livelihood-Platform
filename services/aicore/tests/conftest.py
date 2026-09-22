@@ -11,6 +11,7 @@ import socket
 import uuid
 from collections.abc import AsyncIterator, Iterator
 from contextlib import contextmanager
+from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -151,7 +152,12 @@ for _key, _value in _INTEGRATION_REDIS_DEFAULTS.items():
     os.environ.setdefault(_key, _value)
 
 # 必须在上面注入之后导入：pytest 导入本模块时即完成注入，测试模块随后才 import aicore。
+from aicore.core.errors import AiCoreError  # noqa: E402
+from aicore.core.lease import InMemoryLockStore  # noqa: E402
+from aicore.core.task_runner import ClaimedTask, RunnerConfig, TaskRunner  # noqa: E402
 from aicore.main import create_app  # noqa: E402
+from aicore.repository.task_lease_store import SqlTaskLeaseStore  # noqa: E402
+from aicore.service.task.registry import REGISTRY  # noqa: E402
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
@@ -367,6 +373,15 @@ class _SandboxSessionFactory:
         with Session(self._engine) as session:
             yield session
 
+    def dispose(self) -> None:
+        """释放引擎：**由组合根在关停期对"自己装配的那个对象"调用**（`main.py` 的关停块）。
+
+        与 `EngineFactory.dispose()` 同名同义。实现为空是因为**引擎的生命周期归本夹具**：
+        `sandbox_engine` 夹具在 `finally` 里 `engine.dispose()`（与组合根"谁创建谁释放"
+        同一条口径）。若写成 `self._engine.dispose()`，关停期会把夹具还没读完的内存库
+        提前关掉，表现为"用例尾部随机关闭"。
+        """
+
 
 @pytest.fixture
 def sandbox_engine() -> Iterator[Engine]:
@@ -392,6 +407,267 @@ def api_client(sandbox_engine: Engine) -> Iterator[TestClient]:
     with TestClient(app) as client:
         app.state.engine_factory = _SandboxSessionFactory(sandbox_engine)
         yield client
+
+
+# ---------------------------------------------------------------------------
+# 处理器用例的口子：`handler_runner` + `spy_provider`（第 5 组 Task 3）
+#
+# ## 为什么必须另起一个夹具，而不是复用 `api_client`
+#
+# `main.py:133` 的判据是 `settings.env != "test"` 才装配执行器——**`env=test` 下
+# 组合根里根本没有执行器**（默认段 MUST NOT 连 Redis，见 `design.md:282`）。
+# 故「受理 → 执行器 → 处理器 → 落库」这条链路在接口用例里**不会被自动驱动**：
+# 受理走 `api_client`，执行那一段必须由用例自己手推一轮。
+#
+# 本夹具就是那个「手推一轮」：**真实的 `TaskRunner`**（`store` = 真 `SqlTaskLeaseStore`
+# 指向沙盒引擎、`locks` = `InMemoryLockStore`、`policies` = 真注册表），
+# 处理器由调用方注入**真实现**。`run_one()` 里的三步等价于 `run_forever` 的一轮：
+#
+# 1. `store.list_claimable(limit=1, now=task.created_at)` —— **显式传 `now`**：
+#    沙盒只建了 `2026-07` / `2026-08` 两张月表，而执行器的墙钟是今天
+#    （`TaskRunner` 刻意**没有** `clock` 形参，理由见 `task_runner.py:515-529`），
+#    直接用 `run_once()` 会去扫一张不存在的月表。故 `now` 取**那个任务自己的
+#    `created_at`**——分片月的唯一来源就是它（`ShardKey` 口径），不是"凑一个能跑的值"；
+# 2. `locks.acquire(...)` —— 真租约（内存实现，不碰 Redis）；取不到即断言失败，
+#    MUST NOT 静默跳过（跳过会让用例变成"什么都没跑"的假绿）；
+# 3. `runner.execute(...)` —— 真执行：`begin_attempt` / 心跳 / 任务级超时 / 失败分流
+#    全都真的在跑。于是「处理器抛 4003」这件事真的会走到执行器的失败分流上。
+#
+# **异常不上抛**：`execute` 按契约把处理器抛出的 `AiCoreError` 分流成终态，
+# 不重新抛出；故夹具把异常记在 `last_ai_core_error` 上供断言，
+# 并把 `error_code` 以**字符串**形态记在 `last_error_code` 上
+# （`ai_task.error_code` 列是 `String(16)`，`mark_failed` 传的就是字符串——
+#  用 `"4003"` 断言与落库口径逐字一致，比 `4003` 少一层"数字还是字符串"的歧义）。
+#
+# ## 为什么替身只做 `spy_provider`，不做 sink / source / detector
+#
+# 后三者**已有生产的进程内替身**（`service/desensitize.py` 的 `InMemoryImageSource` /
+# `InProcessImageSink` / `DeclaredRegionDetector`，M1 的登记缺口的正是它们），
+# 用例直接实例化即可，不需要 conftest 再包一层。
+# `spy_provider` 不同：它要的是「**调用记录**」，而生产 Mock 只暴露 `call_count`
+# （计数拿不到"用的是哪个 imageKey、docType"这两个断言对象）。
+# **MUST NOT** 为测试给生产类加"可替换引擎"入口（工单 §Step 3 逐字），故 spy 写在测试侧。
+# ---------------------------------------------------------------------------
+
+
+class RunnerHarness:
+    """可在测试里手动驱动一轮的**真**执行器（见上方注释块的三步与两条口径）。
+
+    `run_one(now=...)` 的 `now` 由**用例**给：它必须落在沙盒建了 `ocr_result_YYYYMM`
+    的那个月（`2026-07`），而用例正是"把时钟钉进那个月"的人（`get_now` 的替身）。
+    沙盒的 `2026-07` / `2026-08` 与执行器的墙钟（今天）不一致是**沙盒的缩水**，
+    不是被测行为——故这个形参是"把测试现场对齐"，不是"给生产逻辑开后门"
+    （`TaskRunner` 本身仍然没有 `clock` 形参，A9 的裁定未被触碰）。
+    """
+
+    def __init__(self, *, runner: TaskRunner, store: Any, locks: Any) -> None:
+        self._runner = runner
+        self._store = store
+        self._locks = locks
+
+    @property
+    def inner(self) -> TaskRunner:
+        """夹具持有的真执行器（排障用：夹具的行为等价于 `run_forever` 的一轮）。
+
+        **F4（Task 3 修复轮 1）之后用例不再用它断言池的归属**：上一版断言
+        `handler_pool.received == [handler_runner.inner.executor]`，那是"测试自证、恒真"
+        （两侧都是夹具自己传的实参）。池归属改由**执行期的事实**判——
+        `tests/api/test_ocr_pipeline.py::_CpuThreadProbe` 记录脱敏那一步的
+        `threading.current_thread().name`，断言它带 `CPU_THREAD_PREFIX`。
+        """
+        return self._runner
+
+    @property
+    def last_error_code(self) -> str | None:
+        """最近一次驱动里处理器抛出的**业务码字符串**（`None` = 没抛 / 没失败）。
+
+        形态是 `str`（`"4003"`）而不是 `int`：`ai_task.error_code` 列是 `String(16)`，
+        执行器写回时也是 `str(code)`（`task_runner.py::_handle_failure`），
+        字符串口径与落库口径逐字一致，少一层"数字还是字符串"的歧义。
+
+        取值来源：记录版执行器 `_CodeRecordingRunner.failure`（见那个类的 docstring）。
+        """
+        failure = _CodeRecordingRunner.failure
+        return None if failure is None else str(failure.code)
+
+    async def run_one(self, *, now: datetime) -> None:
+        """领一轮并执行（无任务即断言失败——静默跳过会让用例变成假绿）。"""
+        claimable = self._store.list_claimable(limit=1, now=now)
+        assert claimable, (
+            f"沙盒里没有可领取的任务（窗口 now={now.isoformat()}）：受理那一步没落行，"
+            f"或用例给的 `now` 与沙盒建表的月份不一致"
+        )
+        task = claimable[0]
+        claim = await self._locks.acquire(task.task_id, lease_ms=self._runner.config.lease_ms)
+        assert claim is not None, f"租约取不到（{task.task_id}）：本夹具无法继续驱动"
+        # 处理器抛出的业务码由 `handler_runner` 夹具装的记录版执行器捕获（见该夹具）。
+        await self._runner.execute(task, claim=claim)
+
+
+class _CodeRecordingRunner(TaskRunner):
+    """记录「处理器抛出的业务码」的真执行器（**只加记录，不改被测行为**）。
+
+    ## 为什么记录点必须在这里，而不是在处理器外面包一层
+
+    工单 §Step 3 要的断言是 `handler_runner.last_error_code == "4003"`，而
+    `execute` 的契约是「处理器失败 → 分流成终态，**不重新抛出**」
+    （`task_runner.py:632-669`），故外面那一层**拿不到异常对象**。
+
+    唯一同时满足"记到真值"与"处理器仍是真实现"的位置，是执行器把
+    `handler_task.result()` 的异常取出来的那一处。故覆盖 `execute`：
+    交给 `super()` 跑完（行为逐字不变），事后把处理器代理上的
+    `last_exception`（**处理器自己抛出并捕获的那个对象**）抄到本执行器的实例上。
+
+    **这条记录的语义边界（如实登记）**：它证明的是「处理器抛了 4003」，
+    **不**证明「执行器把它落成了 FAILED + `error_code='4003'`」——后者的判据在
+    `tests/unit/test_task_runner.py` 与 `test_task_lease_store.py`，本条用例不重复。
+
+    `handler.last_exception` 是**用例侧处理器代理**（`tests/api/test_ocr_pipeline.py`
+    的 `_RecordingHandler`）暴露的属性，不是生产类的测试后门：生产 `OcrTaskHandler`
+    里没有任何"给测试看"的字段，`getattr(..., None)` 对没有该属性的处理器是**空操作**
+    （例如别的用例注入的计数处理器），故它不会假装"记到了"什么。
+    """
+
+    #: 最近一次 `execute` 里处理器抛出的业务异常（`None` = 成功、或被兜底改写）。
+    failure: AiCoreError | None = None
+
+    def reset(self) -> None:
+        """逐用例清空记录（模块级可变状态必须逐用例清，否则断言会读到上一轮的残留值）。"""
+        type(self).failure = None
+
+    async def execute(self, claimed: ClaimedTask, *, claim: Any = None) -> None:
+        self.reset()
+        await super().execute(claimed, claim=claim)
+        failure = getattr(self._handlers.get(claimed.task_type), "last_exception", None)
+        if isinstance(failure, AiCoreError):
+            type(self).failure = failure
+
+
+#: 夹具建的 CPU 池线程数。取一个小值即可：本夹具一个用例只驱动一轮，池容量不是判据；
+#: **它的作用恰恰是"处理器必须把脱敏活交到注入的池里"**——处理器若自己另建一个池，
+#: 用例就能从线程名（`cpu_pool` 的 `CPU_THREAD_PREFIX`）看出来。
+_HARNESS_POOL_WORKERS = 2
+
+
+class SpyOcrProvider:
+    """记录 `recognize` 入参的 OCR 通道替身（**其余逐字委托**给被包住的真实现）。
+
+    ## 为什么只能靠"记录"来判定"Provider 被调用了没有"
+
+    `provider/base.py` 的通道没有统一的可观测面（生产 Mock 只有 `call_count`），
+    而工单 §Step 1 的第二条用例要断言的正是「**脱敏失败时 Provider 未被调用**」
+    ——那是合规红线 D4 / R-03 的验收句。故这里把入参记下来：
+    `calls == []` 就是"一次都没发出去"的直接证据，`calls == [该 imageKey]`
+    就是"发出去了、而且用的是脱敏后的键"。
+
+    `name` / `model_version` / `prompt_version` / `model_meta` 用 `__getattr__`
+    **透传**给被包住的真实现：替身只是加了一层记录，MUST NOT 变成"另一份通道实现"
+    （另一份实现会让"血缘字段对不对"这件事没人验）。
+    """
+
+    def __init__(self, inner: Any) -> None:
+        self._inner = inner
+        #: 每次 `recognize` 的入参快照（`image_key` / `doc_type` / `timeout_s`）。
+        self.calls: list[dict[str, Any]] = []
+
+    def __getattr__(self, item: str) -> Any:
+        return getattr(self._inner, item)
+
+    async def recognize(
+        self, *, image_key: str, doc_type: str, timeout_s: float
+    ) -> Any:
+        """记一次调用再原样委托（**不 catch、不改写返回值**）。"""
+        self.calls.append(
+            {"image_key": image_key, "doc_type": doc_type, "timeout_s": timeout_s}
+        )
+        return await self._inner.recognize(
+            image_key=image_key, doc_type=doc_type, timeout_s=timeout_s
+        )
+
+
+@pytest.fixture
+async def handler_runner(
+    api_client: Any,
+    build_handler: Any,
+    spy_provider: Any,
+) -> AsyncIterator[RunnerHarness]:
+    """把**真处理器**放进一个可在测试里手动驱动一轮的真执行器。
+
+    三个依赖的来源与理由：
+
+    - `api_client`：要的是它**已经跑过 lifespan** 的 app——`app.state.settings`
+      与 `app.state.engine_factory`（沙盒替身）都在那里。夹具顺序由 pytest 保证；
+    - `spy_provider`：被执行器驱动的是**同一个** provider 实例，故用例对它的
+      `calls` 断言与处理器真正发出的调用是**同一份事实**。用两个实例会让
+      "调用记录"与"实际调用"变成两件事（那是本组抓过的"自证断言对象是测试自己"的形态）；
+    - `build_handler`：**由测试文件注入的构造器**（一个 `Callable[..., TaskHandler]`）。
+      conftest 不 import 测试模块的处理器工厂，测试模块也不 import conftest 的夹具体，
+      方向是单向的：conftest 只知道"给我一个处理器，我把它装进真执行器"。
+      于是**被测的是产线那条 `handle()`**，不是夹具里另写的一份等价物。
+
+    ## 池的归属（与组合根同一条口径）
+
+    池**先由执行器自建**（`executor` 缺省即 `cpu_pool(config.concurrency_limit)`），
+    再取出来交给处理器：`runner.executor` 是公开属性（`task_runner.py:551`）。
+    于是"执行器与处理器共用同一个池"这件事在夹具里就是**同一个对象**，
+    而释放走 `runner.aclose()`（自建的池由它释放）——
+    既不用手改私有标志（`_owned_executor`），也不必在夹具里再写一份关停顺序
+    （组合根那条由 `test_main_assembly.py` 守）。
+
+    记录版执行器 `_CodeRecordingRunner` 与真执行器逐字同行为（只多一行抄写异常），
+    故 `last_error_code` 记的是处理器**真正抛出**的业务码。
+    """
+    factory = api_client.app.state.engine_factory
+    store = SqlTaskLeaseStore(factory)
+    locks = InMemoryLockStore()
+    runner = _CodeRecordingRunner(
+        store=store,
+        locks=locks,
+        handlers={},
+        policies=dict(REGISTRY),
+        config=RunnerConfig(
+            lease_ms=30_000,
+            max_retries=3,
+            concurrency_limit=_HARNESS_POOL_WORKERS,
+        ),
+    )
+    # 处理器与执行器共用**同一个**池对象（两个池会让"这次脱敏跑在哪个池里"失去可判定性）。
+    # 先建执行器再填处理器：`handlers` 的构造参数**必须**在这里是空的，因为处理器要拿到
+    # `runner.executor` 那个**由执行器自己建的**池（`cpu_pool(config.concurrency_limit)`）
+    # 才能构造——在夹具里另调一次 `cpu_pool(...)` 会造出两个池，
+    # 于是「处理器用的是哪个池」既不是执行器那个、也不可判定（工单 §Step 3 逐字禁止）。
+    # 故这一处是**刻意的**私有赋值：`TaskRunner` 没有"构造后注册处理器"的公开方法
+    # （生产上不需要：组合根在构造时就注好了），为一次性测试装配给它加一个方法
+    # 等于给生产类开一个只为用例存在的入口，工单明确禁止。
+    runner._handlers["OCR"] = build_handler(spy_provider, runner.executor)
+    try:
+        yield RunnerHarness(runner=runner, store=store, locks=locks)
+    finally:
+        await runner.aclose()
+
+
+@pytest.fixture
+def spy_provider(api_client: Any) -> Iterator[Any]:
+    """记录 `recognize` 调用的 OCR 通道替身（**包住生产 Mock**，不是另写一个实现）。
+
+    包装而不是另写：另写一个"只记录、随便返回点东西"的替身会让被测路径失去
+    `provider=mock` 的真实产出（字段名、置信度区间、脱敏值形态全都不一样），
+    于是"字段映射对不对"这件事就没人验了。故这里只拦一次调用、记下入参，
+    其余逐字委托给**真 Mock**（它也是 `select_providers(mock)` 选出来的那个实现）。
+
+    `select_providers` 是**组合根那条真实的选路**（本任务要接上的那根线）：
+    替身不在选路之外自造，而是把选路的结果包一层，故用例同时证明
+    「`provider=mock` 真的选出 OCR 通道」与「处理器用的就是它」。
+    """
+    from aicore.provider.selector import select_providers
+
+    settings = api_client.app.state.settings
+    providers = select_providers(settings)
+    assert providers.ocr is not None, (
+        "provider=mock 的部署应选出 OCR 通道（selector 的第一行）："
+        "选不出来则本夹具无法构造，也说明选择矩阵被判据否证"
+    )
+    yield SpyOcrProvider(providers.ocr)
 
 
 # ---------------------------------------------------------------------------

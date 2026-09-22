@@ -30,7 +30,12 @@
   **没有真实 OCR 执行** ⇒ `ocr_result.needs_manual_review` 与"随 AI 输出返回分级"
   本阶段只能测到 **service 层**（`grade()`，见 `tests/unit/test_confidence.py`）。
   端到端登记为**第 5 组补**，**MUST NOT** 被读成"已端到端验过"；
-  该边界由 `test_m1_has_no_ocr_handler_so_grading_is_not_end_to_end_yet` 守着（到点会响）。
+  **该登记已由第 5 组 Task 3 收口**（Task 7 复核）：原判据
+  `test_m1_has_no_ocr_handler_so_grading_is_not_end_to_end_yet` 已按设计删除，
+  两条端到端判据落在驱动执行的那一侧
+  （`test_ocr_pipeline.py::test_low_confidence_field_turns_into_manual_review_end_to_end`
+  与 `::test_output_carries_confidence_and_manual_review_is_always_set`），
+  本文件末尾的条块注释记着落点与理由。
 - `confidence_level` 那个 enum 列在 `VISION_REVIEW` 表上（`er.md:63`），属 M2 的任务类型
   （`design.md:190`）⇒ M1 **没有为它加列**（加列会撞 Task 3.6 的三源比对）。
 """
@@ -310,25 +315,28 @@ def test_snapshot_guard_discriminates(
 
 
 # ---------------------------------------------------------------------------
-# M1 边界：端到端**没有**验（如实登记成一条会自己过期的判据）
+# 第 5 组 Task 3 补齐的两条端到端判据（那条"会自己过期"的登记到此作废）
+#
+# 本文件原先最后一条用例是
+# `test_m1_has_no_ocr_handler_so_grading_is_not_end_to_end_yet`：它读 `main.py` 源码
+# 断言 `handlers={}` **仍在**，并在第 5 组接线后变红，提示必须补：
+#   ① 端到端断言 `ocr_result.needs_manual_review`；
+#   ② 端到端断言分级随输出返回。
+# 本任务接线（`main.py` 的 `handlers={"OCR": ocr_handler}`）后它按设计变红，
+# 故把判据补到**驱动执行那一侧**的文件里并删掉那条登记：
+#
+#   ① `test_ocr_pipeline.py::test_low_confidence_field_turns_into_manual_review_end_to_end`
+#      —— 真的受理 → 真执行器 → 真处理器 → 真落库，读 `ocr_result.needs_manual_review`；
+#   ② `test_ocr_pipeline.py::test_output_carries_confidence_and_manual_review_is_always_set`
+#      —— 端到端断言 `confidence` 随输出返回（`fields_json` 每条字段都带它）。
+#      （两份文件的路径都是 `tests/api/`，上面两行只是相对本行的简写。）
+#
+# 两条判据放在那个文件里而不是这里：驱动"真的执行一轮"的夹具与助手都在那边，
+# 放到这里就要复制一份（复制出来的第二份迟早与第一份漂移）；而本文件的判据对象
+# （阈值快照）在**受理**阶段就写完了，与执行器无关，两者不必同处一文件。
+#
+# 关于 ② 在 M1 兑现到哪一步（如实登记，MUST NOT 被读成"分级字段已经在响应里"）：
+# `openapi.yaml` 的 `OcrResult` **没有**分级字段，`er.md:63` 的 `confidence_level`
+# 列在 M2 的 `VISION_REVIEW` 表上（M1 不为它加列——加列会撞 Task 3.6 的三源比对）。
+# 故"分级随输出返回"在 M1 = 「分级所依据的 `confidence` 随输出一并返回」。
 # ---------------------------------------------------------------------------
-def test_m1_has_no_ocr_handler_so_grading_is_not_end_to_end_yet() -> None:
-    """**M1 边界**：受理路径**没有** OCR 处理器 ⇒ 分级尚未端到端。
-
-    这条不是"测试一个不存在的东西"，而是把工单要求的**如实登记**变成一条**会自己过期**的判据：
-
-    - 今天：`main.py` 注的是 `handlers={}`（M1 的事实，Task 4.7 的 §2.8）⇒
-      "通道 → 落库 `needs_manual_review` → 轮询返回分级"这条端到端链路**不存在**；
-    - 第 5 组注入真实 OCR 处理器之后，这条会**自动变红**，提示必须补：
-      ① 端到端断言 `ocr_result.needs_manual_review`；② 端到端断言分级随输出返回。
-
-    这样"待第 5 组补"就不是报告里的一句注释，而是一个到点会响的提醒。
-    """
-    main_source = (Path(__file__).resolve().parents[2] / "src" / "aicore" / "main.py").read_text(
-        encoding="utf-8"
-    )
-    assert "handlers={}" in main_source, (
-        "main.py 不再注入空 handlers ⇒ M1 的 OCR 执行可能已经落地："
-        "请补两条端到端判据（① ocr_result.needs_manual_review ② 分级随输出返回），"
-        "并删掉本用例与报告里的『待第 5 组补』"
-    )

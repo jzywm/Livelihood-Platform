@@ -53,7 +53,7 @@ type Channel = Literal["TEXT", "VISION", "OCR"]
 #: 经 `get_args(Channel.__value__)` 断言。
 CHANNELS: frozenset[str] = frozenset({"TEXT", "VISION", "OCR"})
 
-#: 结构化字段单条。键名与 `openapi.yaml:708-726` 的 `OcrField` 逐字一致
+#: 结构化字段单条。键名与 `openapi.yaml` 的 `OcrField` 逐字一致
 #: （`fieldName` / `value` / `confidence`），以便本结构**原样**落 `ocr_result.fields_json`
 #: （`er.md` §6.2：「OcrField = {fieldName, value(脱敏), confidence(0~1)}」）。
 type FieldName = str
@@ -145,7 +145,7 @@ class ProviderResult:
     | OCR | `fields` | `tuple[OcrField, ...]` |
 
     VISION 的每个 marker 键名对齐 `openapi.yaml` 的 `VisionMarker`
-    （`label` / `level` / `confidence`，见 openapi.yaml:945-992）。
+    （`label` / `level` / `confidence`，见 `openapi.yaml` 的 `VisionMarker`）。
 
     **为什么用一个类承载三种载荷而不是三个类**：Task 4.1 要的是「统一返回结构」；
     三个类会让 `service` 层为取得 `identity` 而写三份分支（`isinstance` 链），

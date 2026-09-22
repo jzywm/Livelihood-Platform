@@ -1,0 +1,1583 @@
+........................................................................ [  4%]
+........................................................................ [  9%]
+........................................................................ [ 13%]
+........................................................................ [ 18%]
+.................................................................F...... [ 22%]
+........................................................................ [ 27%]
+....................................................sssssssssss......... [ 31%]
+........................................................................ [ 36%]
+........................................................................ [ 40%]
+....FF..........FFF...............F.........................F........... [ 45%]
+.......F............................................s................... [ 49%]
+...........................................F............................ [ 54%]
+F....................................................................... [ 58%]
+...............................F..FF..F................F..FFF........... [ 63%]
+........................................................................ [ 67%]
+........................................................................ [ 72%]
+........................................................................ [ 76%]
+.........................s.............................................. [ 81%]
+........................................................................ [ 85%]
+...............FF......................................................F [ 90%]
+F....................................................................... [ 94%]
+.................F.F......FFFFF.FF...................................... [ 99%]
+............                                                             [100%]
+================================== FAILURES ===================================
+_______________ test_read_target_is_visible_in_the_assembly_log _______________
+
+caplog = <_pytest.logging.LogCaptureFixture object at 0x000002243EC99590>
+
+    def test_read_target_is_visible_in_the_assembly_log(caplog: pytest.LogCaptureFixture) -> None:
+        """回落主库 MUST 在日志/自检里看得见（不许把"回落"伪装成"已分离"）。
+    
+        本机只有一个实例，回落是常态；这条日志就是运维判断"只读到底连哪里"的依据。
+        同时断言口令不进日志——日志是本模块唯一允许"输出配置"的地方。
+        """
+        caplog.set_level(logging.INFO, logger=session_module.__name__)
+        settings = _settings(mysql_readonly_host=None)
+        factory = EngineFactory(settings)
+        try:
+            lines = [
+                record.getMessage()
+                for record in caplog.records
+                if record.name == session_module.__name__
+            ]
+>           assert lines, "EngineFactory 装配时没有任何日志：只读目标无从核对"
+E           AssertionError: EngineFactory 装配时没有任何日志：只读目标无从核对
+E           assert []
+
+tests\repository\test_session.py:351: AssertionError
+____ test_dev_with_keyless_real_channel_is_allowed_but_warns[cloud_vision] ____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002243C4D1940>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x000002243F298B50>
+provider = 'cloud_vision'
+
+    @pytest.mark.parametrize("provider", ["cloud_vision", "cloud_ocr"])
+    def test_dev_with_keyless_real_channel_is_allowed_but_warns(
+        monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, provider: str
+    ) -> None:
+        """`cloud_*` 暂无密钥字段 → 非生产环境**不阻断**，但必须告警说明规则 2 覆盖不到它。
+    
+        为什么不凭空给这两个通道造密钥字段：本任务的范围是校验既有字段，新增字段等于假造接口
+        契约（字段名、是否必填、是否走另一套鉴权都还没定）。缺口不静默：靠告警与结构性用例
+        （见 test_every_real_provider_is_registered_in_a_channel_table）暴露。
+    
+        生产环境则**拒绝启动**，见 test_prod_with_keyless_real_channel_is_rejected。
+        """
+        caplog.set_level(logging.WARNING, logger=CONFIG_LOGGER)
+    
+        settings = build_settings(monkeypatch, env="dev", provider=provider)
+    
+        assert settings.provider == provider
+>       assert "[告警：provider-key-uncovered]" in caplog.text
+E       AssertionError: assert '[告警：provider-key-uncovered]' in ''
+E        +  where '' = <_pytest.logging.LogCaptureFixture object at 0x000002243F298B50>.text
+
+tests\unit\test_config_startup.py:177: AssertionError
+_____ test_dev_with_keyless_real_channel_is_allowed_but_warns[cloud_ocr] ______
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002243C47C520>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x000002243F56C230>
+provider = 'cloud_ocr'
+
+    @pytest.mark.parametrize("provider", ["cloud_vision", "cloud_ocr"])
+    def test_dev_with_keyless_real_channel_is_allowed_but_warns(
+        monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, provider: str
+    ) -> None:
+        """`cloud_*` 暂无密钥字段 → 非生产环境**不阻断**，但必须告警说明规则 2 覆盖不到它。
+    
+        为什么不凭空给这两个通道造密钥字段：本任务的范围是校验既有字段，新增字段等于假造接口
+        契约（字段名、是否必填、是否走另一套鉴权都还没定）。缺口不静默：靠告警与结构性用例
+        （见 test_every_real_provider_is_registered_in_a_channel_table）暴露。
+    
+        生产环境则**拒绝启动**，见 test_prod_with_keyless_real_channel_is_rejected。
+        """
+        caplog.set_level(logging.WARNING, logger=CONFIG_LOGGER)
+    
+        settings = build_settings(monkeypatch, env="dev", provider=provider)
+    
+        assert settings.provider == provider
+>       assert "[告警：provider-key-uncovered]" in caplog.text
+E       AssertionError: assert '[告警：provider-key-uncovered]' in ''
+E        +  where '' = <_pytest.logging.LogCaptureFixture object at 0x000002243F56C230>.text
+
+tests\unit\test_config_startup.py:177: AssertionError
+________________ test_mock_fallback_constructs_and_warns[dev] _________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002243C4F9B70>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x000002243F0AB890>
+env = 'dev'
+
+    @pytest.mark.parametrize("env", ["dev", "test"])
+    def test_mock_fallback_constructs_and_warns(
+        monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, env: str
+    ) -> None:
+        """dev / test + mock：**构造成功**（不 raise），并通过日志留痕。"""
+        caplog.set_level(logging.WARNING, logger=CONFIG_LOGGER)
+    
+        settings = build_settings(monkeypatch, env=env, provider="mock")
+    
+        assert settings.env == env
+        assert settings.provider == "mock"
+>       assert "[告警：env-mock]" in caplog.text
+E       AssertionError: assert '[告警：env-mock]' in ''
+E        +  where '' = <_pytest.logging.LogCaptureFixture object at 0x000002243F0AB890>.text
+
+tests\unit\test_config_startup.py:262: AssertionError
+________________ test_mock_fallback_constructs_and_warns[test] ________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002243C445E10>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x000002243E3D8BB0>
+env = 'test'
+
+    @pytest.mark.parametrize("env", ["dev", "test"])
+    def test_mock_fallback_constructs_and_warns(
+        monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, env: str
+    ) -> None:
+        """dev / test + mock：**构造成功**（不 raise），并通过日志留痕。"""
+        caplog.set_level(logging.WARNING, logger=CONFIG_LOGGER)
+    
+        settings = build_settings(monkeypatch, env=env, provider="mock")
+    
+        assert settings.env == env
+        assert settings.provider == "mock"
+>       assert "[告警：env-mock]" in caplog.text
+E       AssertionError: assert '[告警：env-mock]' in ''
+E        +  where '' = <_pytest.logging.LogCaptureFixture object at 0x000002243E3D8BB0>.text
+
+tests\unit\test_config_startup.py:262: AssertionError
+_________ test_mock_fallback_warning_is_assertable_via_log_not_stdout _________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002243C47E7B0>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x000002243E3DBD90>
+capsys = <_pytest.capture.CaptureFixture object at 0x000002243F14F4D0>
+
+    def test_mock_fallback_warning_is_assertable_via_log_not_stdout(
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """告警机制选 stdlib `logging`：可被 `caplog` 断言，且**不往 stdout 打印**。
+    
+        选它而不是 `warnings.warn` 的理由见 `config.py` 模块 docstring：告警面向运维、
+        属运行期事件，且 Task 2.6 的 structlog JSON 配置建在 stdlib logging 之上。
+        """
+        caplog.set_level(logging.WARNING, logger=CONFIG_LOGGER)
+    
+        build_settings(monkeypatch, env="dev", provider="mock")
+    
+>       assert "[告警：env-mock]" in caplog.text
+E       AssertionError: assert '[告警：env-mock]' in ''
+E        +  where '' = <_pytest.logging.LogCaptureFixture object at 0x000002243E3DBD90>.text
+
+tests\unit\test_config_startup.py:280: AssertionError
+___________ test_unregistered_real_channel_is_not_silently_accepted ___________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002243C446A50>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x000002243F2FA690>
+
+    def test_unregistered_real_channel_is_not_silently_accepted(
+        monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """未登记的真实通道走「显式告警」分支，而不是静默放行。
+    
+        用一个把 `provider` 枚举加宽的 Settings 子类模拟「新增通道但忘了登记」：
+        该分支在正常路径上不可达，却正是最需要被看见的缺口，故用子类把它钉住。
+        """
+    
+        class _FutureChannelSettings(Settings):
+            provider: Literal["mock", "deepseek", "cloud_vision", "cloud_ocr", "future_channel"]  # type: ignore[assignment]
+    
+        caplog.set_level(logging.WARNING, logger=CONFIG_LOGGER)
+        _apply_base_env(monkeypatch)
+    
+        settings = _FutureChannelSettings(_env_file=None, provider="future_channel")
+    
+        assert settings.provider == "future_channel"
+>       assert "[告警：provider-key-uncovered]" in caplog.text
+E       AssertionError: assert '[告警：provider-key-uncovered]' in ''
+E        +  where '' = <_pytest.logging.LogCaptureFixture object at 0x000002243F2FA690>.text
+
+tests\unit\test_config_startup.py:530: AssertionError
+__________________ test_criteria_accept_the_unmutated_source __________________
+
+caplog = <_pytest.logging.LogCaptureFixture object at 0x000002243E357380>
+
+    def test_criteria_accept_the_unmutated_source(caplog: pytest.LogCaptureFixture) -> None:
+        """**阳性对照**：未变异的真源码 MUST NOT 被任何判据拒绝。
+    
+        没有这条，上面那条可能因为"判据对真源码也红"而假绿（那种情况下它当然也"拒绝"变异体）。
+        它同时是"判据与真实现仍然对齐"的回归网：真源码一改、判据没跟上，这里立刻红。
+        """
+        for _criterion_id, (module_name, criterion) in _CRITERIA.items():
+>           criterion(importlib.import_module(module_name), caplog)
+
+tests\unit\test_desensitize.py:791: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\test_desensitize.py:728: in <lambda>
+    lambda module, caplog: _assert_failure_reasons_are_distinguishable(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+caplog = <_pytest.logging.LogCaptureFixture object at 0x000002243E357380>
+run = <function desensitize at 0x000002243BF32400>
+
+    def _assert_failure_reasons_are_distinguishable(
+        caplog: pytest.LogCaptureFixture, run: Callable[..., Desensitized]
+    ) -> None:
+        """裁定 R14：两种失败原因在**日志**与**异常**两层都可分辨，且用户可见 message 不带内部细节。
+    
+        判别依据是**结构化字段** `reason`（不是 `str(exc)` 的反推）；同时要求它也出现在日志正文里
+        （兜住"只按文本采集日志"的部署）。用户可见 `message` / `str(exc)` 一律是平台文案
+        （`DEFAULT_MESSAGES[4003]`），内部 reason 字符串 MUST NOT 出现其中。
+        """
+        cases: tuple[tuple[str, bytes], ...] = (
+            ("no-declaration", _png_with_declared_regions(None)),
+            ("undecodable", b"not-an-image"),
+        )
+        observed: list[tuple[str, ChannelFailureError]] = []
+        for label, payload in cases:
+            caplog.clear()
+            with caplog.at_level(logging.ERROR, logger=MODULE_LOGGER_NAME):
+                escaped = _run_capturing(
+                    run,
+                    raw_image=payload,
+                    task_id=TASK_ID,
+                    detector=DeclaredRegionDetector(),
+                    sink=InProcessImageSink(),
+                )
+            assert isinstance(escaped, ChannelFailureError), (
+                f"{label}：应当抛 ChannelFailureError，实际 {escaped!r}"
+            )
+            caught = escaped
+    
+            records = [
+                record
+                for record in caplog.records
+                if record.name == MODULE_LOGGER_NAME and record.levelno == logging.ERROR
+            ]
+>           assert len(records) == 1, f"{label}：失败应留下恰好一条 ERROR 记录，实际 {len(records)} 条"
+E           AssertionError: no-declaration：失败应留下恰好一条 ERROR 记录，实际 0 条
+E           assert 0 == 1
+E            +  where 0 = len([])
+
+tests\unit\test_desensitize.py:415: AssertionError
+__________________ test_failure_reasons_are_distinguishable ___________________
+
+caplog = <_pytest.logging.LogCaptureFixture object at 0x000002243C445E10>
+
+    def test_failure_reasons_are_distinguishable(caplog: pytest.LogCaptureFixture) -> None:
+        """`redaction-declaration-missing` 与 `image-undecodable` MUST 分得出来。
+    
+        判据（唯一一份）在 `_assert_failure_reasons_are_distinguishable`：日志层（结构化 `reason`
+        + 正文里也能读到）、异常层（`exc.reason`）、以及"用户可见 message MUST NOT 携带内部细节"
+        （`message` / `str(exc)` 都等于平台文案，且不含内部 reason 字符串）。
+        """
+>       _assert_failure_reasons_are_distinguishable(caplog, desensitize)
+
+tests\unit\test_desensitize.py:1088: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+caplog = <_pytest.logging.LogCaptureFixture object at 0x000002243C445E10>
+run = <function desensitize at 0x000002243BF32400>
+
+    def _assert_failure_reasons_are_distinguishable(
+        caplog: pytest.LogCaptureFixture, run: Callable[..., Desensitized]
+    ) -> None:
+        """裁定 R14：两种失败原因在**日志**与**异常**两层都可分辨，且用户可见 message 不带内部细节。
+    
+        判别依据是**结构化字段** `reason`（不是 `str(exc)` 的反推）；同时要求它也出现在日志正文里
+        （兜住"只按文本采集日志"的部署）。用户可见 `message` / `str(exc)` 一律是平台文案
+        （`DEFAULT_MESSAGES[4003]`），内部 reason 字符串 MUST NOT 出现其中。
+        """
+        cases: tuple[tuple[str, bytes], ...] = (
+            ("no-declaration", _png_with_declared_regions(None)),
+            ("undecodable", b"not-an-image"),
+        )
+        observed: list[tuple[str, ChannelFailureError]] = []
+        for label, payload in cases:
+            caplog.clear()
+            with caplog.at_level(logging.ERROR, logger=MODULE_LOGGER_NAME):
+                escaped = _run_capturing(
+                    run,
+                    raw_image=payload,
+                    task_id=TASK_ID,
+                    detector=DeclaredRegionDetector(),
+                    sink=InProcessImageSink(),
+                )
+            assert isinstance(escaped, ChannelFailureError), (
+                f"{label}：应当抛 ChannelFailureError，实际 {escaped!r}"
+            )
+            caught = escaped
+    
+            records = [
+                record
+                for record in caplog.records
+                if record.name == MODULE_LOGGER_NAME and record.levelno == logging.ERROR
+            ]
+>           assert len(records) == 1, f"{label}：失败应留下恰好一条 ERROR 记录，实际 {len(records)} 条"
+E           AssertionError: no-declaration：失败应留下恰好一条 ERROR 记录，实际 0 条
+E           assert 0 == 1
+E            +  where 0 = len([])
+
+tests\unit\test_desensitize.py:415: AssertionError
+_____________ test_validation_log_keeps_types_but_not_user_input ______________
+
+validation_client = <starlette.testclient.TestClient object at 0x00000224407A1260>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x00000224407F1400>
+
+    def test_validation_log_keeps_types_but_not_user_input(
+        validation_client: TestClient, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """日志只记 type/loc：pydantic error dict 里的 `input`（用户原值）MUST NOT 进日志。"""
+        with caplog.at_level(logging.INFO, logger="aicore.core.errors"):
+            response = validation_client.get(
+                "/__test__/validate?name=test_secret_value&limit=abc&mode=fast"
+            )
+    
+        assert response.status_code == 422
+        assert "test_secret_value" not in caplog.text
+        assert "test_secret_value" not in response.text
+>       assert "int_parsing" in caplog.text  # 可排障信息保留
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert 'int_parsing' in ''
+E        +  where '' = <_pytest.logging.LogCaptureFixture object at 0x00000224407F1400>.text
+
+tests\unit\test_errors.py:679: AssertionError
+________________ test_unexpected_exception_traceback_is_logged ________________
+
+error_client = <starlette.testclient.TestClient object at 0x0000022440807790>
+raising_route = <function raising_route.<locals>._register at 0x000002244082C670>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x00000224407F1EF0>
+
+    def test_unexpected_exception_traceback_is_logged(
+        error_client: TestClient,
+        raising_route: Callable[[BaseException], str],
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """堆栈必须进日志（只进日志）：ERROR 记录带完整 traceback，且指向真实抛出点。"""
+        path = raising_route(RuntimeError(UNEXPECTED_ERROR_MESSAGE))
+        with caplog.at_level(logging.ERROR, logger="aicore.core.errors"):
+            error_client.get(path, headers={TRACE_ID_HEADER: INJECTED_TRACE_ID})
+    
+        records = [
+            record
+            for record in caplog.records
+            if record.name == "aicore.core.errors" and record.levelno == logging.ERROR
+        ]
+>       assert len(records) == 1, "未预期异常没有留下 ERROR 日志"
+E       AssertionError: 未预期异常没有留下 ERROR 日志
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests\unit\test_errors.py:810: AssertionError
+______________ test_log_level_is_scoped_to_the_service_namespace ______________
+
+capsys = <_pytest.capture.CaptureFixture object at 0x00000224406D8470>
+
+    def test_log_level_is_scoped_to_the_service_namespace(
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """级别只落在 `aicore` 命名空间上，**不动 root**；第三方库的告警仍进同一 schema。
+    
+        这条是实测教训的固化：把 root 设成 INFO 之后，httpx 会把**完整请求 URL**（含 query 里的
+        用户输入）写成一条 INFO 日志，`test_errors.py` 里「用户原值不得进日志」的用例当场变红
+        ——即「顺手把第三方库的日志一起打开」本身就是一条泄漏面。
+    
+        处理器仍挂在 root 上：第三方库 WARNING 及以上的记录照样渲染成同一 schema（处理器与级别
+        是两件事）。
+        """
+        root = logging.getLogger()
+        root_level_before = root.level
+    
+        configure_logging(_test_settings(log_level="DEBUG"))
+    
+        assert root.level == root_level_before, "root 级别被改动：第三方库的日志会被顺手打开"
+        assert logging.getLogger(SERVICE_NAME).level == logging.DEBUG
+        get_logger(PROBE_MODULE).debug("探针：服务自身的 DEBUG 记录")
+        logging.getLogger("httpx").warning("[告警：探针] 第三方库的告警")
+    
+        records = _json_records(capsys.readouterr().err)
+    
+        assert [record["module"] for record in records if record["level"] == "DEBUG"] == [PROBE_MODULE]
+        third_party = [record for record in records if record["module"] == "httpx"]
+>       assert len(third_party) == 1, f"第三方库的告警未被同一管线渲染：{records}"
+E       AssertionError: 第三方库的告警未被同一管线渲染：[{'time': '2026-09-21T12:04:36.443304Z', 'level': 'DEBUG', 'app': 'aicore', 'service': 'aicore', 'module': 'aicore.__probe__.logging', 'traceId': 'b78c05d645bf16d7', 'traceIdSource': 'generated', 'spanId': '', 'uid': '', 'bizType': '', 'opCode': '', 'code': 0, 'message': '探针：服务自身的 DEBUG 记录'}]
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests\unit\test_logging.py:470: AssertionError
+---------------------------- Captured stderr call -----------------------------
+DEBUG [aicore.__probe__.logging] {'module': 'aicore.__probe__.logging', 'event': '探针：服务自身的 DEBUG 记录', 'level': 'DEBUG', 'traceId': 'b78c05d645bf16d7', 'traceIdSource': 'generated', 'app': 'aicore', 'service': 'aicore', 'uid': '', 'bizType': '', 'opCode': '', 'code': 0, 'spanId': '', 'time': '2026-09-21T12:04:36.443304Z'}
+------------------------------ Captured log call ------------------------------
+DEBUG    aicore.__probe__.logging:test_logging.py:463 {'module': 'aicore.__probe__.logging', 'event': '探针：服务自身的 DEBUG 记录', 'level': 'DEBUG', 'traceId': 'b78c05d645bf16d7', 'traceIdSource': 'generated', 'app': 'aicore', 'service': 'aicore', 'uid': '', 'bizType': '', 'opCode': '', 'code': 0, 'spanId': '', 'time': '2026-09-21T12:04:36.443304Z'}
+______________ test_stdlib_record_is_rendered_in_the_same_schema ______________
+
+capsys = <_pytest.capture.CaptureFixture object at 0x0000022440839E20>
+
+    def test_stdlib_record_is_rendered_in_the_same_schema(capsys: pytest.CaptureFixture[str]) -> None:
+        """`logging.getLogger(...).warning("%s", arg)` 与 structlog 记录**同一 schema**。
+    
+        这是「不换掉 stdlib 日志」的正面证据：既有代码（`core/config.py` 的告警）不必改一行，
+        就自动获得 JSON 输出与全部必含字段。
+        """
+        configure_logging(_test_settings())
+        logging.getLogger(CONFIG_MODULE).warning("[告警：探针] stdlib 记录：%s", "带位置参数")
+    
+        text = capsys.readouterr().err
+        records = _config_module_records(text)
+>       assert len(records) == 1, f"stdlib 记录应恰好一条：{records}"
+E       AssertionError: stdlib 记录应恰好一条：[]
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests\unit\test_logging.py:529: AssertionError
+_______________ test_rule_three_warning_still_surfaces_in_json ________________
+
+capsys = <_pytest.capture.CaptureFixture object at 0x00000224409B3A50>
+
+    def test_rule_three_warning_still_surfaces_in_json(capsys: pytest.CaptureFixture[str]) -> None:
+        """Task 2.2 规则 3 的告警（dev/test 降级 mock）必须仍然出现，且以 JSON 形式出现。
+    
+        Task 2.2 选了 stdlib `logging` 而非 `warnings.warn`，正是为了被本任务的 JSON 管线收编；
+        本用例把这条接线端到端钉住：构造 `dev + mock` 的 `Settings` 即触发告警，输出必须是
+        带全部必含字段的 JSON 行，而不是纯文本或 stderr 兜底。
+        """
+        configure_logging(_test_settings())
+    
+        _test_settings(env="dev", provider="mock")  # 构造即告警（规则 3），不阻断
+    
+        text = capsys.readouterr().err
+        records = _config_module_records(text)
+        warnings = [record for record in records if "[告警：env-mock]" in str(record["message"])]
+>       assert len(warnings) == 1, f"规则 3 告警未落进 JSON 输出：{records}"
+E       AssertionError: 规则 3 告警未落进 JSON 输出：[]
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests\unit\test_logging.py:555: AssertionError
+__________ test_request_trace_id_is_carried_into_stdlib_records_too ___________
+
+capsys = <_pytest.capture.CaptureFixture object at 0x000002244092D850>
+
+    def test_request_trace_id_is_carried_into_stdlib_records_too(
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """请求上下文里的 traceId 同样进 stdlib 记录（告警与业务日志串得起来）。"""
+        app = create_app()
+    
+        @app.get(PROBE_PATH, include_in_schema=False)
+        async def _probe() -> dict[str, str]:
+            logging.getLogger(CONFIG_MODULE).warning("[告警：探针] 请求内 stdlib 记录")
+            return {"ok": "1"}
+    
+        with TestClient(app) as client:
+            client.get(PROBE_PATH, headers={TRACE_ID_HEADER: INJECTED_TRACE_ID})
+    
+        records = _config_module_records(capsys.readouterr().err)
+        # 只取本用例自己写的那条：修复轮 1 起，lifespan 的引导配置让**读配置阶段的规则 3 告警**
+        # 也以 JSON 落在同一个模块（`test + mock` 是 conftest 的默认环境），故这里按消息来源收窄，
+        # 而不是断言「整个模块只有一行」——后者会把「规则 3 告警没进 JSON」这个缺陷当成前提。
+        own = [record for record in records if "[告警：探针]" in str(record["message"])]
+>       assert len(own) == 1, f"本用例的 stdlib 记录应恰好一条：{records}"
+E       AssertionError: 本用例的 stdlib 记录应恰好一条：[]
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests\unit\test_logging.py:622: AssertionError
+__________ test_bootstrap_default_level_does_not_silence_json_errors __________
+
+capsys = <_pytest.capture.CaptureFixture object at 0x000002244081C6D0>
+
+    def test_bootstrap_default_level_does_not_silence_json_errors(
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """引导默认级别 `INFO` 收得住告警与错误，且**不是**把级别设到 root 上。
+    
+        `INFO` 的取舍：引导阶段只有启动校验的告警会说话，`INFO` 足够、又不会把正常启动刷成噪音。
+        同时核对级别只落在服务命名空间——root 被调松会把第三方库的 INFO 一起打开（泄漏面）。
+        """
+        root = logging.getLogger()
+        root_level_before = root.level
+    
+        bootstrap_logging()
+    
+        assert root.level == root_level_before, "引导配置改动了 root 级别：第三方库日志会被顺手打开"
+        assert logging.getLogger(SERVICE_NAME).level == logging.INFO
+    
+        logging.getLogger(CONFIG_MODULE).warning("[告警：探针] 引导阶段的告警")
+>       assert len(_config_module_records(capsys.readouterr().err)) == 1
+E       AssertionError: assert 0 == 1
+E        +  where 0 = len([])
+E        +    where [] = _config_module_records('')
+E        +      where '' = CaptureResult(out='', err='').err
+E        +        where CaptureResult(out='', err='') = readouterr()
+E        +          where readouterr = <_pytest.capture.CaptureFixture object at 0x000002244081C6D0>.readouterr
+
+tests\unit\test_logging.py:905: AssertionError
+______ test_startup_first_emitted_line_is_json_with_every_mandated_field ______
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002243C3D0D70>
+capsys = <_pytest.capture.CaptureFixture object at 0x00000224409B35D0>
+
+    def test_startup_first_emitted_line_is_json_with_every_mandated_field(
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """**真实启动路径**下的第一行日志就是 JSON：规则 3 的告警不再落成纯文本（修复轮 1 的验收位）。
+    
+        走 `create_app()` + `TestClient`（真的进 lifespan，不是直接调处理器），环境配成
+        `dev + mock`——`Settings(...)` 构造瞬间就会发规则 3 的降级告警，**那正是修复前唯一
+        不合 schema 的那一行**。
+    
+        「首行是 JSON」由三步合起来证明：① 输出里**每一行**都可 `json.loads`（逐行解析，不是抽查）；
+        ② 第一行就是规则 3 的告警，且必含字段齐全；③ 首行的 `app` 取引导默认值（此刻还没读到配置），
+        后续行由正式配置的 `app_name` 覆盖——两段配置的差别只在取值，不在 schema。
+        """
+        for name in [name for name in os.environ if name.upper().startswith("AICORE_")]:
+            monkeypatch.delenv(name)
+        monkeypatch.setenv("AICORE_MYSQL_HOST", "127.0.0.1")
+        monkeypatch.setenv("AICORE_MYSQL_USER", "test_user")
+        monkeypatch.setenv("AICORE_MYSQL_PASSWORD", "test_password")
+        monkeypatch.setenv("AICORE_MYSQL_DATABASE", "aicore_test")
+        # Task 3.4 起连接池两项必填：本用例清空了全部 AICORE_* 再自己铺一套，
+        # 少这两行会让启动直接以「缺必填项」被拒，验不到本用例真正的目标（首行 JSON）。
+        monkeypatch.setenv("AICORE_MYSQL_POOL_SIZE", "5")
+        monkeypatch.setenv("AICORE_MYSQL_MAX_OVERFLOW", "10")
+        monkeypatch.setenv("AICORE_REDIS_HOST", "127.0.0.1")
+        monkeypatch.setenv("AICORE_PROVIDER", "mock")
+        monkeypatch.setenv("AICORE_ENV", "dev")  # 规则 3：dev + mock → 告警（不阻断）
+        monkeypatch.setenv("AICORE_INTERNAL_TOKEN", "test_internal_token")
+        monkeypatch.setenv("AICORE_DAILY_QUOTA_PER_ACCOUNT", "1000")
+        monkeypatch.setenv("AICORE_DAILY_BUDGET_TOTAL", "100000")
+        clear_settings_cache()
+    
+        with TestClient(_probe_app()) as client:
+            client.get(PROBE_PATH)
+    
+        text = capsys.readouterr().err
+        records = _assert_every_line_is_json(text)
+        assert records, "启动一条日志都没写（本用例会静默变绿，故显式失败）"
+    
+        first = records[0]
+>       assert "[告警：env-mock]" in str(first["message"]), f"规则 3 的告警不是第一行：{first}"
+E       AssertionError: 规则 3 的告警不是第一行：{'time': '2026-09-21T12:04:37.069577Z', 'level': 'INFO', 'app': 'aicore', 'service': 'aicore', 'module': 'aicore.__probe__.logging', 'traceId': '954087c6932e0904', 'traceIdSource': 'generated', 'spanId': '', 'uid': '', 'bizType': 'probe', 'opCode': 'logging.probe', 'code': 0, 'message': '探针：请求内日志'}
+E       assert '[告警：env-mock]' in '探针：请求内日志'
+E        +  where '探针：请求内日志' = str('探针：请求内日志')
+
+tests\unit\test_logging.py:989: AssertionError
+---------------------------- Captured stderr call -----------------------------
+INFO  [aicore.__probe__.logging] {'module': 'aicore.__probe__.logging', 'bizType': 'probe', 'opCode': 'logging.probe', 'code': 0, 'event': '探针：请求内日志', 'level': 'INFO', 'traceId': '954087c6932e0904', 'traceIdSource': 'generated', 'app': 'aicore', 'service': 'aicore', 'uid': '', 'spanId': '', 'time': '2026-09-21T12:04:37.069577Z'}
+------------------------------ Captured log call ------------------------------
+INFO     aicore.__probe__.logging:test_logging.py:144 {'module': 'aicore.__probe__.logging', 'bizType': 'probe', 'opCode': 'logging.probe', 'code': 0, 'event': '探针：请求内日志', 'level': 'INFO', 'traceId': '954087c6932e0904', 'traceIdSource': 'generated', 'app': 'aicore', 'service': 'aicore', 'uid': '', 'spanId': '', 'time': '2026-09-21T12:04:37.069577Z'}
+____________________ test_rejected_startup_still_logs_json ____________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002243C6C3A80>
+capsys = <_pytest.capture.CaptureFixture object at 0x00000224406FF9D0>
+
+    def test_rejected_startup_still_logs_json(
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """被**拒绝**的启动同样产出 JSON：阻断项清单以结构化 ERROR 行落进日志管线。
+    
+        uvicorn 的启动失败栈是框架的 stderr 明文输出，**不进**本服务的 JSON 管线；拒绝启动恰恰
+        是最该被采集器看见的事件，故 lifespan 在抛出前把阻断项清单写成一条结构化 ERROR 记录。
+        四条断言：① 异常类型仍是 `ConfigRejected`（不是裸 `ValidationError`）；② `from None` 仍成立；
+        ③ 输出里**每一行**都可解析成 JSON（逐行解析，不是抽查）；④ 那一条记录 schema 完整、
+        逐条列出阻断项，且不带口令哨兵。
+        """
+        monkeypatch.setenv("AICORE_ENV", "prod")
+        monkeypatch.setenv("AICORE_PROVIDER", "mock")  # 规则 1：prod + mock → 拒绝启动
+        monkeypatch.setenv("AICORE_MYSQL_PASSWORD", PASSWORD_SENTINEL)
+        clear_settings_cache()
+    
+        with pytest.raises(ConfigRejected) as excinfo, TestClient(_probe_app()):
+            pass  # pragma: no cover —— 启动即被拒，进不来
+    
+        text = capsys.readouterr().err
+        assert excinfo.value.__cause__ is None, "from None 未生效：拒绝路径会带出原始 ValidationError"
+        rendered = "".join(traceback.format_exception(excinfo.value))
+        assert PASSWORD_SENTINEL not in rendered, "异常链泄漏了口令"
+        assert PASSWORD_SENTINEL not in text, "拒绝日志泄漏了口令"
+    
+        records = _assert_every_line_is_json(text)
+>       assert len(records) == 1, f"拒绝启动应恰好写一条记录：{records}"
+E       AssertionError: 拒绝启动应恰好写一条记录：[]
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests\unit\test_logging.py:1028: AssertionError
+__________________ test_logging_survives_a_rejected_startup ___________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002243A3AB070>
+capsys = <_pytest.capture.CaptureFixture object at 0x000002244071FD50>
+
+    def test_logging_survives_a_rejected_startup(
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """拒绝启动之后，日志管线仍然可用：改成放行环境重启，第一行依旧是完整 schema 的 JSON。
+    
+        这条防的是「拒绝路径把全局日志配置搞坏」（半装状态、处理器被摘掉却没补上）：若引导配置
+        装到一半就异常退出，第二次启动的首行又会退回纯文本，而 §6 的用例只跑成功路径，抓不到。
+        """
+        monkeypatch.setenv("AICORE_ENV", "prod")
+        monkeypatch.setenv("AICORE_PROVIDER", "mock")
+        clear_settings_cache()
+        with pytest.raises(ConfigRejected), TestClient(_probe_app()):
+            pass  # pragma: no cover —— 启动即被拒，进不来
+        capsys.readouterr()  # 丢弃第一次的输出，下面只断言第二次
+    
+        monkeypatch.setenv("AICORE_ENV", "dev")  # 同一份配置改成放行组合
+        clear_settings_cache()
+    
+        with TestClient(_probe_app()) as client:
+            client.get(PROBE_PATH)
+    
+        records = _assert_every_line_is_json(capsys.readouterr().err)
+        assert records, "拒绝之后重新启动没有产生任何日志行"
+        first = records[0]
+>       assert "[告警：env-mock]" in str(first["message"]), f"第二轮的规则 3 告警不是首行：{first}"
+E       AssertionError: 第二轮的规则 3 告警不是首行：{'time': '2026-09-21T12:04:37.265883Z', 'level': 'INFO', 'app': 'aicore', 'service': 'aicore', 'module': 'aicore.__probe__.logging', 'traceId': 'af740ab826486a92', 'traceIdSource': 'generated', 'spanId': '', 'uid': '', 'bizType': 'probe', 'opCode': 'logging.probe', 'code': 0, 'message': '探针：请求内日志'}
+E       assert '[告警：env-mock]' in '探针：请求内日志'
+E        +  where '探针：请求内日志' = str('探针：请求内日志')
+
+tests\unit\test_logging.py:1064: AssertionError
+---------------------------- Captured stderr call -----------------------------
+INFO  [aicore.__probe__.logging] {'module': 'aicore.__probe__.logging', 'bizType': 'probe', 'opCode': 'logging.probe', 'code': 0, 'event': '探针：请求内日志', 'level': 'INFO', 'traceId': 'af740ab826486a92', 'traceIdSource': 'generated', 'app': 'aicore', 'service': 'aicore', 'uid': '', 'spanId': '', 'time': '2026-09-21T12:04:37.265883Z'}
+------------------------------ Captured log call ------------------------------
+INFO     aicore.__probe__.logging:test_logging.py:144 {'module': 'aicore.__probe__.logging', 'bizType': 'probe', 'opCode': 'logging.probe', 'code': 0, 'event': '探针：请求内日志', 'level': 'INFO', 'traceId': 'af740ab826486a92', 'traceIdSource': 'generated', 'app': 'aicore', 'service': 'aicore', 'uid': '', 'spanId': '', 'time': '2026-09-21T12:04:37.265883Z'}
+______ test_cloud_channel_compliance_gate_blocks_the_call[cloud_vision] _______
+
+case = ChannelCase(label='cloud_vision', module=<module 'aicore.provider.cloud_vision' from 'D:\\progrom\\.worktrees\\aicore-...ody=<function _assert_vision_body at 0x000002243C84A610>, assert_ok=<function _assert_vision_ok at 0x000002243C848E00>)
+harness = <function harness.<locals>._install at 0x0000022441135850>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x000002243C81C0C0>
+
+    @pytest.mark.parametrize("case", CLOUD_CASES, ids=CLOUD_IDS)
+    async def test_cloud_channel_compliance_gate_blocks_the_call(
+        case: ChannelCase,
+        harness: Callable[[Responder], _Harness],
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """合规未就绪：**handler 一次都没被调用**（计数 == 0）+ `4003` + WARNING 日志。
+    
+        这是本工单的核心负向证据（`spec.md:86`「未取得协议时系统 MUST NOT 调用该通道」、
+        `:95-96`「拒绝调用该通道并告警」）：
+        - `box.count == 0` → 请求根本没发出；
+        - `box.build_calls == 0` → 连客户端都没构造（「在构造请求之前检查」）；
+        - WARNING 日志 → 不是静默失败。
+        """
+        box = harness(_json_responder(case.ok_payload))
+        provider = case.build(_settings())
+    
+        with caplog.at_level(logging.WARNING), pytest.raises(ProviderChannelFailureError) as excinfo:
+            await case.invoke(provider, TIMEOUT_S)
+    
+        assert excinfo.value.reason == "compliance-missing"
+        assert excinfo.value.code == 4003
+        assert case.module.COMPLIANCE_READY is False, "云通道的出厂状态 MUST 是未就绪"
+        assert box.count == 0, "合规未就绪时 MUST NOT 发出任何请求"
+        assert box.build_calls == 0, "合规检查 MUST 在构造请求之前"
+        warnings = [
+            record.getMessage()
+            for record in caplog.records
+            if record.levelno == logging.WARNING and case.label in record.getMessage()
+        ]
+>       assert warnings, "合规拒绝 MUST 告警（spec.md:95-96），而不是静默失败"
+E       AssertionError: 合规拒绝 MUST 告警（spec.md:95-96），而不是静默失败
+E       assert []
+
+tests\unit\test_provider_real.py:883: AssertionError
+________ test_cloud_channel_compliance_gate_blocks_the_call[cloud_ocr] ________
+
+case = ChannelCase(label='cloud_ocr', module=<module 'aicore.provider.cloud_ocr' from 'D:\\progrom\\.worktrees\\aicore-archit...sert_body=<function _assert_ocr_body at 0x000002243C84A770>, assert_ok=<function _assert_ocr_ok at 0x000002243C84A350>)
+harness = <function harness.<locals>._install at 0x0000022441136350>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x0000022441263AF0>
+
+    @pytest.mark.parametrize("case", CLOUD_CASES, ids=CLOUD_IDS)
+    async def test_cloud_channel_compliance_gate_blocks_the_call(
+        case: ChannelCase,
+        harness: Callable[[Responder], _Harness],
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """合规未就绪：**handler 一次都没被调用**（计数 == 0）+ `4003` + WARNING 日志。
+    
+        这是本工单的核心负向证据（`spec.md:86`「未取得协议时系统 MUST NOT 调用该通道」、
+        `:95-96`「拒绝调用该通道并告警」）：
+        - `box.count == 0` → 请求根本没发出；
+        - `box.build_calls == 0` → 连客户端都没构造（「在构造请求之前检查」）；
+        - WARNING 日志 → 不是静默失败。
+        """
+        box = harness(_json_responder(case.ok_payload))
+        provider = case.build(_settings())
+    
+        with caplog.at_level(logging.WARNING), pytest.raises(ProviderChannelFailureError) as excinfo:
+            await case.invoke(provider, TIMEOUT_S)
+    
+        assert excinfo.value.reason == "compliance-missing"
+        assert excinfo.value.code == 4003
+        assert case.module.COMPLIANCE_READY is False, "云通道的出厂状态 MUST 是未就绪"
+        assert box.count == 0, "合规未就绪时 MUST NOT 发出任何请求"
+        assert box.build_calls == 0, "合规检查 MUST 在构造请求之前"
+        warnings = [
+            record.getMessage()
+            for record in caplog.records
+            if record.levelno == logging.WARNING and case.label in record.getMessage()
+        ]
+>       assert warnings, "合规拒绝 MUST 告警（spec.md:95-96），而不是静默失败"
+E       AssertionError: 合规拒绝 MUST 告警（spec.md:95-96），而不是静默失败
+E       assert []
+
+tests\unit\test_provider_real.py:883: AssertionError
+________________ test_non_prod_mock_is_allowed_and_warned[dev] ________________
+
+env = 'dev'
+caplog = <_pytest.logging.LogCaptureFixture object at 0x000002243C8C1320>
+
+    @pytest.mark.parametrize("env", ["dev", "test"])
+    def test_non_prod_mock_is_allowed_and_warned(
+        env: str, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """`dev` / `test` 降级 `mock` 是**放行 + 告警**（规则 3，不阻断）。
+    
+        告警由 `core/config.py` 发出（选择器不产生任何环境相关行为，故这里只顺带核对
+        「放行不是静默的」）。日志器名取自模块本身，避免与实现漂移。
+        """
+        with caplog.at_level("WARNING", logger=config_module.__name__):
+            settings = _settings(env=env, provider="mock")
+    
+        assert settings.provider == "mock"
+>       assert "[告警：env-mock]" in caplog.text, (
+            "非生产的 mock 降级必须留痕（规则 3：放行但告警，不是静默放行）"
+        )
+E       AssertionError: 非生产的 mock 降级必须留痕（规则 3：放行但告警，不是静默放行）
+E       assert '[告警：env-mock]' in ''
+E        +  where '' = <_pytest.logging.LogCaptureFixture object at 0x000002243C8C1320>.text
+
+tests\unit\test_provider_selector.py:414: AssertionError
+_______________ test_non_prod_mock_is_allowed_and_warned[test] ________________
+
+env = 'test'
+caplog = <_pytest.logging.LogCaptureFixture object at 0x00000224410BA660>
+
+    @pytest.mark.parametrize("env", ["dev", "test"])
+    def test_non_prod_mock_is_allowed_and_warned(
+        env: str, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """`dev` / `test` 降级 `mock` 是**放行 + 告警**（规则 3，不阻断）。
+    
+        告警由 `core/config.py` 发出（选择器不产生任何环境相关行为，故这里只顺带核对
+        「放行不是静默的」）。日志器名取自模块本身，避免与实现漂移。
+        """
+        with caplog.at_level("WARNING", logger=config_module.__name__):
+            settings = _settings(env=env, provider="mock")
+    
+        assert settings.provider == "mock"
+>       assert "[告警：env-mock]" in caplog.text, (
+            "非生产的 mock 降级必须留痕（规则 3：放行但告警，不是静默放行）"
+        )
+E       AssertionError: 非生产的 mock 降级必须留痕（规则 3：放行但告警，不是静默放行）
+E       assert '[告警：env-mock]' in ''
+E        +  where '' = <_pytest.logging.LogCaptureFixture object at 0x00000224410BA660>.text
+
+tests\unit\test_provider_selector.py:414: AssertionError
+________________ test_missing_handler_is_not_silently_skipped _________________
+
+caplog = <_pytest.logging.LogCaptureFixture object at 0x000002243C9219B0>
+
+    async def test_missing_handler_is_not_silently_skipped(caplog: pytest.LogCaptureFixture) -> None:
+        """21. `handlers={}` 时领到任务 → 记 ERROR + 按失败分流（`error_code == 5000`）。
+    
+        三段断言，缺一不可（工单 §3.2 第 21 条逐字）：
+    
+        1. **记了 ERROR**（`design.md:194`「避免告警丢失」）；
+        2. **确实写了终态**（不是只打日志）——这里 `max_retries=0`，故写的是 `FAILED`；
+        3. **没有异常逃逸**（执行器不因一个无法处理的任务崩掉整个循环）。
+        """
+        harness = Harness(
+            tasks=[_claimed("task-a")],
+            handlers={},  # M1 的现状（工单 §2.8）
+            config=RunnerConfig(lease_ms=LEASE_MS, max_retries=0, concurrency_limit=4),
+        )
+    
+        with caplog.at_level(logging.ERROR, logger="aicore.core.task_runner"):
+            # 不 try/except：MUST NOT 有异常逃逸——逃逸了本行就会红。
+            await harness.claim_and_execute("task-a")
+    
+>       assert "没有可用处理器" in caplog.text, f"没有记 ERROR 日志：{caplog.text!r}"
+E       AssertionError: 没有记 ERROR 日志：''
+E       assert '没有可用处理器' in ''
+E        +  where '' = <_pytest.logging.LogCaptureFixture object at 0x000002243C9219B0>.text
+
+tests\unit\test_task_runner.py:1516: AssertionError
+______________ test_dissolve_task_gives_up_after_a_bounded_wait _______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000022440F2BA10>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x0000022440F2B930>
+
+    async def test_dissolve_task_gives_up_after_a_bounded_wait(
+        monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """**F5**：处理器**吞掉取消**时，`_dissolve_task` 必须在**有界**时间内放手。
+    
+        复核者的实测（修复前）：租约 0.033s 就丢失，而 `execute` 到 **1.561s** 才返回，
+        **放弃之后仍发生 1 次付费调用**——即"主动放弃"被写成了"等它做完"。
+    
+        ## 场景（必须让 `execute` 走到"放弃"那一步）
+    
+        `renew_result=False` ⇒ 心跳首次续期即被拒 ⇒ 租约丢失 ⇒ 走 `_dissolve_task` 取消处理器。
+        处理器吞掉取消**永不结束**，故「它什么时候返回」只由那个上界决定——
+        这正是本判据的自变量（若处理器会自己结束，有界/无界就看不出差别）。
+    
+        ## 判据（三条，都是行为）
+    
+        ① `execute` 的返回时间 ≤ **一个** `CANCEL_WAIT_TIMEOUT_S`（**不是** 30s 的 `timeout_s`，
+        也**不是**两倍上界——见 `_assert_abandon_wait_is_bounded` 的 B1 说明）；
+        ② 超界时记一条 ERROR（放手**不静默**）；
+        ③ 处理器确实被取消过——否则本用例会退化成"什么都没发生"的平凡真。
+    
+        上界用 `monkeypatch` 调小到 0.2s，故本用例的墙钟成本是几百毫秒而不是 1 秒。
+    
+        ## 判别力自证（两条，打在同一场景的**两个不同接缝**上）
+    
+        - `test_f5_bound_guard_discriminates`：摘掉 `_dissolve_task` 里的 `wait_for`
+          （**无上限**那一档）；
+        - `test_b1_abandon_budget_guard_discriminates`：让 `finally` 那次调用**各等一整档**
+          （**B1**：串行 2×）。
+    
+        两条都不改场景（同一个吞掉取消的处理器、同一份 `renew_result=False`），
+        只改产品代码在该场景下的那一处行为。
+        """
+        bound_s = 0.2
+        monkeypatch.setattr("aicore.core.task_runner.CANCEL_WAIT_TIMEOUT_S", bound_s, raising=True)
+    
+        handler = _HangForeverHandler()
+        harness = Harness(
+            tasks=[_claimed("task-a")],
+            handlers={TASK_TYPE: handler},
+            handler=handler,
+            renew_result=False,  # 续期首次即被拒 = 租约丢失 ⇒ 必然走 _dissolve_task
+            config=RunnerConfig(
+                lease_ms=SHORT_LEASE_MS, max_retries=3, concurrency_limit=4, poll_interval_s=0.0
+            ),
+        )
+        claimed = await harness.runner.claim_once()
+        assert claimed is not None
+    
+        try:
+            started = time.monotonic()
+            with caplog.at_level(logging.ERROR, logger="aicore.core.task_runner"):
+                # 外层 `wait_for` 是**判据的一部分**：变异体在这里会撞上它并变成 TimeoutError，
+                # 而不是把整个套件挂死（"挂死"比"变红"贵一个数量级）。
+                await asyncio.wait_for(
+                    harness.runner.execute(claimed, claim=harness.locks.claim_of("task-a")),
+                    timeout=bound_s * 5,
+                )
+            elapsed = time.monotonic() - started
+    
+            assert handler.cancelled_once, "处理器没有被取消过：本用例的前提不成立"
+            _assert_abandon_wait_is_bounded(elapsed, bound_s=bound_s)
+>           assert "没有响应取消" in caplog.text, (
+                f"超界放手没有记 ERROR：{caplog.text!r}——静默放手会让运维无从发现"
+            )
+E           AssertionError: 超界放手没有记 ERROR：''——静默放手会让运维无从发现
+E           assert '没有响应取消' in ''
+E            +  where '' = <_pytest.logging.LogCaptureFixture object at 0x0000022440F2B930>.text
+
+tests\unit\test_task_runner.py:1746: AssertionError
+____ test_unusable_timeout_declaration_falls_back_and_still_times_out[nan] ____
+
+bad_value = nan, expected_error = '非有限值或 <= 0'
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000022440F2B770>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x0000022440F2BF50>
+
+    @pytest.mark.parametrize(
+        ("bad_value", "expected_error"),
+        [
+            (float("nan"), _REFUSED_VALUE_ERROR),
+            (float("inf"), _REFUSED_VALUE_ERROR),
+            (0.0, _REFUSED_VALUE_ERROR),
+            (-1.5, _REFUSED_VALUE_ERROR),
+            ("abc", _UNPARSEABLE_ERROR),
+        ],
+        ids=["nan", "inf", "0.0", "-1.5", "非数值"],
+    )
+    async def test_unusable_timeout_declaration_falls_back_and_still_times_out(
+        bad_value: object,
+        expected_error: str,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """**F4 + B2**：`timeout_s()` 返回 `nan`/`inf`/`<=0`/非数值 → **不采用**，改走兜底超时。
+    
+        判据是**后果**而不是"读到了哪个数"：让兜底值变小（`monkeypatch` 模块常量），
+        然后断言一个**挂死的**处理器确实被超时掐掉（`5002`）。
+        修复前 `nan`/`inf` 会被 `float()` 原样放行 ⇒ `asyncio.wait(timeout=nan)` 永不超时
+        ⇒ 这个用例会挂到外层 `wait_for` 上（红）。
+    
+        ## B2：为什么还要断言那条 ERROR 日志（`<= 0` 那一半）
+    
+        复核者实测：把校验改成 `if False:`（其余不动）后，`[nan]`/`[inf]` **FAILED**，
+        而 `0.0`/`-1.5`/`abc` **照样 green**——因为"**采用它**（`wait(timeout=0)` ⇒ 立即超时）"
+        与"**兜底**（0.05s 后超时）"的**可观测后果完全相同**（都是 `mark_failed=1` + `5002`）。
+        也就是说那两条后果断言对 `<= 0` 这一半是**零判别力**的。
+    
+        分开两者的东西只有一件：**产品到底走了哪条分支**——而那条分支会记一条 ERROR。
+        故逐参数断言日志里出现对应的那一半：
+    
+        | 参数 | 期望的分支 | 日志片段 |
+        |---|---|---|
+        | `nan` / `inf` / `0.0` / `-1.5` | "非有限值或 `<= 0`" | `_REFUSED_VALUE_ERROR` |
+        | `"abc"` | `float()` 抛 | `_UNPARSEABLE_ERROR` |
+    
+        判别力自证见 `test_b2_zero_timeout_guard_discriminates`。
+        """
+        fallback = 0.05
+        monkeypatch.setattr(
+            "aicore.core.task_runner.FALLBACK_HANDLER_TIMEOUT_S", fallback, raising=True
+        )
+    
+        class _BadTimeout:
+            def timeout_s(self) -> object:
+                return bad_value
+    
+            async def handle(self, task: ClaimedTask) -> None:
+                await asyncio.Event().wait()  # 挂死（只有超时能结束它）
+    
+        harness = Harness(
+            tasks=[_claimed("task-a")],
+            handlers={TASK_TYPE: _BadTimeout()},
+            config=RunnerConfig(
+                lease_ms=LEASE_MS, max_retries=0, concurrency_limit=4, poll_interval_s=0.0
+            ),
+        )
+        claimed = await harness.runner.claim_once()
+        assert claimed is not None
+    
+        with caplog.at_level(logging.ERROR, logger="aicore.core.task_runner"):
+            await asyncio.wait_for(
+                harness.runner.execute(claimed, claim=harness.locks.claim_of("task-a")), timeout=5.0
+            )
+    
+>       _assert_unusable_timeout_was_refused(harness, caplog.text, expected_error=expected_error)
+
+tests\unit\test_task_runner.py:2159: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+harness = <tests.unit.test_task_runner.Harness object at 0x000002244139E6D0>
+log_text = '', expected_error = '非有限值或 <= 0'
+
+    def _assert_unusable_timeout_was_refused(
+        harness: Harness, log_text: str, *, expected_error: str
+    ) -> None:
+        """**F4/B2 的判据本体**：不可用的声明 MUST 被拒（不采用）+ 走兜底失败分流。
+    
+        三条都必须有，且**只有第三条有判别力**：
+    
+        1. 任务被掐掉（`mark_failed == 1`）——`<= 0` 那一档"采用"也能满足它（立即超时）；
+        2. `error_code == 5002`——同上，两条分支都会写 5002；
+        3. **那条分支日志**——**唯一**能区分"采用"与"兜底"的可观测量（B2 的诊断）。
+    
+        抽成函数是为了让判别力自证把同一份判据喂给变异体。
+        """
+        assert harness.store.count("mark_failed") == 1, (
+            "任务没有被超时掐掉：该值被静默采用了（nan/inf 会关掉任务级超时；"
+            "<=0 会把正常任务全判超时）"
+        )
+        assert "error_code=5002" in harness.events, "兜底超时必须按 5002 走失败分流"
+>       assert expected_error in log_text, (
+            f"日志里没有 {expected_error!r}：产品**采用了**那个不可用的声明，而不是退到兜底——"
+            f"上面两条后果断言对 `<= 0` / 非数值那一半是**零判别力**的（B2），"
+            f"只有这一条能分开两者。实际日志：{log_text!r}"
+        )
+E       AssertionError: 日志里没有 '非有限值或 <= 0'：产品**采用了**那个不可用的声明，而不是退到兜底——上面两条后果断言对 `<= 0` / 非数值那一半是**零判别力**的（B2），只有这一条能分开两者。实际日志：''
+E       assert '非有限值或 <= 0' in ''
+
+tests\unit\test_task_runner.py:2180: AssertionError
+____ test_unusable_timeout_declaration_falls_back_and_still_times_out[inf] ____
+
+bad_value = inf, expected_error = '非有限值或 <= 0'
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002243C63ABA0>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x000002243C638050>
+
+    @pytest.mark.parametrize(
+        ("bad_value", "expected_error"),
+        [
+            (float("nan"), _REFUSED_VALUE_ERROR),
+            (float("inf"), _REFUSED_VALUE_ERROR),
+            (0.0, _REFUSED_VALUE_ERROR),
+            (-1.5, _REFUSED_VALUE_ERROR),
+            ("abc", _UNPARSEABLE_ERROR),
+        ],
+        ids=["nan", "inf", "0.0", "-1.5", "非数值"],
+    )
+    async def test_unusable_timeout_declaration_falls_back_and_still_times_out(
+        bad_value: object,
+        expected_error: str,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """**F4 + B2**：`timeout_s()` 返回 `nan`/`inf`/`<=0`/非数值 → **不采用**，改走兜底超时。
+    
+        判据是**后果**而不是"读到了哪个数"：让兜底值变小（`monkeypatch` 模块常量），
+        然后断言一个**挂死的**处理器确实被超时掐掉（`5002`）。
+        修复前 `nan`/`inf` 会被 `float()` 原样放行 ⇒ `asyncio.wait(timeout=nan)` 永不超时
+        ⇒ 这个用例会挂到外层 `wait_for` 上（红）。
+    
+        ## B2：为什么还要断言那条 ERROR 日志（`<= 0` 那一半）
+    
+        复核者实测：把校验改成 `if False:`（其余不动）后，`[nan]`/`[inf]` **FAILED**，
+        而 `0.0`/`-1.5`/`abc` **照样 green**——因为"**采用它**（`wait(timeout=0)` ⇒ 立即超时）"
+        与"**兜底**（0.05s 后超时）"的**可观测后果完全相同**（都是 `mark_failed=1` + `5002`）。
+        也就是说那两条后果断言对 `<= 0` 这一半是**零判别力**的。
+    
+        分开两者的东西只有一件：**产品到底走了哪条分支**——而那条分支会记一条 ERROR。
+        故逐参数断言日志里出现对应的那一半：
+    
+        | 参数 | 期望的分支 | 日志片段 |
+        |---|---|---|
+        | `nan` / `inf` / `0.0` / `-1.5` | "非有限值或 `<= 0`" | `_REFUSED_VALUE_ERROR` |
+        | `"abc"` | `float()` 抛 | `_UNPARSEABLE_ERROR` |
+    
+        判别力自证见 `test_b2_zero_timeout_guard_discriminates`。
+        """
+        fallback = 0.05
+        monkeypatch.setattr(
+            "aicore.core.task_runner.FALLBACK_HANDLER_TIMEOUT_S", fallback, raising=True
+        )
+    
+        class _BadTimeout:
+            def timeout_s(self) -> object:
+                return bad_value
+    
+            async def handle(self, task: ClaimedTask) -> None:
+                await asyncio.Event().wait()  # 挂死（只有超时能结束它）
+    
+        harness = Harness(
+            tasks=[_claimed("task-a")],
+            handlers={TASK_TYPE: _BadTimeout()},
+            config=RunnerConfig(
+                lease_ms=LEASE_MS, max_retries=0, concurrency_limit=4, poll_interval_s=0.0
+            ),
+        )
+        claimed = await harness.runner.claim_once()
+        assert claimed is not None
+    
+        with caplog.at_level(logging.ERROR, logger="aicore.core.task_runner"):
+            await asyncio.wait_for(
+                harness.runner.execute(claimed, claim=harness.locks.claim_of("task-a")), timeout=5.0
+            )
+    
+>       _assert_unusable_timeout_was_refused(harness, caplog.text, expected_error=expected_error)
+
+tests\unit\test_task_runner.py:2159: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+harness = <tests.unit.test_task_runner.Harness object at 0x000002244107FCD0>
+log_text = '', expected_error = '非有限值或 <= 0'
+
+    def _assert_unusable_timeout_was_refused(
+        harness: Harness, log_text: str, *, expected_error: str
+    ) -> None:
+        """**F4/B2 的判据本体**：不可用的声明 MUST 被拒（不采用）+ 走兜底失败分流。
+    
+        三条都必须有，且**只有第三条有判别力**：
+    
+        1. 任务被掐掉（`mark_failed == 1`）——`<= 0` 那一档"采用"也能满足它（立即超时）；
+        2. `error_code == 5002`——同上，两条分支都会写 5002；
+        3. **那条分支日志**——**唯一**能区分"采用"与"兜底"的可观测量（B2 的诊断）。
+    
+        抽成函数是为了让判别力自证把同一份判据喂给变异体。
+        """
+        assert harness.store.count("mark_failed") == 1, (
+            "任务没有被超时掐掉：该值被静默采用了（nan/inf 会关掉任务级超时；"
+            "<=0 会把正常任务全判超时）"
+        )
+        assert "error_code=5002" in harness.events, "兜底超时必须按 5002 走失败分流"
+>       assert expected_error in log_text, (
+            f"日志里没有 {expected_error!r}：产品**采用了**那个不可用的声明，而不是退到兜底——"
+            f"上面两条后果断言对 `<= 0` / 非数值那一半是**零判别力**的（B2），"
+            f"只有这一条能分开两者。实际日志：{log_text!r}"
+        )
+E       AssertionError: 日志里没有 '非有限值或 <= 0'：产品**采用了**那个不可用的声明，而不是退到兜底——上面两条后果断言对 `<= 0` / 非数值那一半是**零判别力**的（B2），只有这一条能分开两者。实际日志：''
+E       assert '非有限值或 <= 0' in ''
+
+tests\unit\test_task_runner.py:2180: AssertionError
+____ test_unusable_timeout_declaration_falls_back_and_still_times_out[0.0] ____
+
+bad_value = 0.0, expected_error = '非有限值或 <= 0'
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002243C63A9E0>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x00000224409270E0>
+
+    @pytest.mark.parametrize(
+        ("bad_value", "expected_error"),
+        [
+            (float("nan"), _REFUSED_VALUE_ERROR),
+            (float("inf"), _REFUSED_VALUE_ERROR),
+            (0.0, _REFUSED_VALUE_ERROR),
+            (-1.5, _REFUSED_VALUE_ERROR),
+            ("abc", _UNPARSEABLE_ERROR),
+        ],
+        ids=["nan", "inf", "0.0", "-1.5", "非数值"],
+    )
+    async def test_unusable_timeout_declaration_falls_back_and_still_times_out(
+        bad_value: object,
+        expected_error: str,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """**F4 + B2**：`timeout_s()` 返回 `nan`/`inf`/`<=0`/非数值 → **不采用**，改走兜底超时。
+    
+        判据是**后果**而不是"读到了哪个数"：让兜底值变小（`monkeypatch` 模块常量），
+        然后断言一个**挂死的**处理器确实被超时掐掉（`5002`）。
+        修复前 `nan`/`inf` 会被 `float()` 原样放行 ⇒ `asyncio.wait(timeout=nan)` 永不超时
+        ⇒ 这个用例会挂到外层 `wait_for` 上（红）。
+    
+        ## B2：为什么还要断言那条 ERROR 日志（`<= 0` 那一半）
+    
+        复核者实测：把校验改成 `if False:`（其余不动）后，`[nan]`/`[inf]` **FAILED**，
+        而 `0.0`/`-1.5`/`abc` **照样 green**——因为"**采用它**（`wait(timeout=0)` ⇒ 立即超时）"
+        与"**兜底**（0.05s 后超时）"的**可观测后果完全相同**（都是 `mark_failed=1` + `5002`）。
+        也就是说那两条后果断言对 `<= 0` 这一半是**零判别力**的。
+    
+        分开两者的东西只有一件：**产品到底走了哪条分支**——而那条分支会记一条 ERROR。
+        故逐参数断言日志里出现对应的那一半：
+    
+        | 参数 | 期望的分支 | 日志片段 |
+        |---|---|---|
+        | `nan` / `inf` / `0.0` / `-1.5` | "非有限值或 `<= 0`" | `_REFUSED_VALUE_ERROR` |
+        | `"abc"` | `float()` 抛 | `_UNPARSEABLE_ERROR` |
+    
+        判别力自证见 `test_b2_zero_timeout_guard_discriminates`。
+        """
+        fallback = 0.05
+        monkeypatch.setattr(
+            "aicore.core.task_runner.FALLBACK_HANDLER_TIMEOUT_S", fallback, raising=True
+        )
+    
+        class _BadTimeout:
+            def timeout_s(self) -> object:
+                return bad_value
+    
+            async def handle(self, task: ClaimedTask) -> None:
+                await asyncio.Event().wait()  # 挂死（只有超时能结束它）
+    
+        harness = Harness(
+            tasks=[_claimed("task-a")],
+            handlers={TASK_TYPE: _BadTimeout()},
+            config=RunnerConfig(
+                lease_ms=LEASE_MS, max_retries=0, concurrency_limit=4, poll_interval_s=0.0
+            ),
+        )
+        claimed = await harness.runner.claim_once()
+        assert claimed is not None
+    
+        with caplog.at_level(logging.ERROR, logger="aicore.core.task_runner"):
+            await asyncio.wait_for(
+                harness.runner.execute(claimed, claim=harness.locks.claim_of("task-a")), timeout=5.0
+            )
+    
+>       _assert_unusable_timeout_was_refused(harness, caplog.text, expected_error=expected_error)
+
+tests\unit\test_task_runner.py:2159: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+harness = <tests.unit.test_task_runner.Harness object at 0x000002244079AB50>
+log_text = '', expected_error = '非有限值或 <= 0'
+
+    def _assert_unusable_timeout_was_refused(
+        harness: Harness, log_text: str, *, expected_error: str
+    ) -> None:
+        """**F4/B2 的判据本体**：不可用的声明 MUST 被拒（不采用）+ 走兜底失败分流。
+    
+        三条都必须有，且**只有第三条有判别力**：
+    
+        1. 任务被掐掉（`mark_failed == 1`）——`<= 0` 那一档"采用"也能满足它（立即超时）；
+        2. `error_code == 5002`——同上，两条分支都会写 5002；
+        3. **那条分支日志**——**唯一**能区分"采用"与"兜底"的可观测量（B2 的诊断）。
+    
+        抽成函数是为了让判别力自证把同一份判据喂给变异体。
+        """
+        assert harness.store.count("mark_failed") == 1, (
+            "任务没有被超时掐掉：该值被静默采用了（nan/inf 会关掉任务级超时；"
+            "<=0 会把正常任务全判超时）"
+        )
+        assert "error_code=5002" in harness.events, "兜底超时必须按 5002 走失败分流"
+>       assert expected_error in log_text, (
+            f"日志里没有 {expected_error!r}：产品**采用了**那个不可用的声明，而不是退到兜底——"
+            f"上面两条后果断言对 `<= 0` / 非数值那一半是**零判别力**的（B2），"
+            f"只有这一条能分开两者。实际日志：{log_text!r}"
+        )
+E       AssertionError: 日志里没有 '非有限值或 <= 0'：产品**采用了**那个不可用的声明，而不是退到兜底——上面两条后果断言对 `<= 0` / 非数值那一半是**零判别力**的（B2），只有这一条能分开两者。实际日志：''
+E       assert '非有限值或 <= 0' in ''
+
+tests\unit\test_task_runner.py:2180: AssertionError
+___ test_unusable_timeout_declaration_falls_back_and_still_times_out[-1.5] ____
+
+bad_value = -1.5, expected_error = '非有限值或 <= 0'
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002243A3AA2E0>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x000002243A3ABB60>
+
+    @pytest.mark.parametrize(
+        ("bad_value", "expected_error"),
+        [
+            (float("nan"), _REFUSED_VALUE_ERROR),
+            (float("inf"), _REFUSED_VALUE_ERROR),
+            (0.0, _REFUSED_VALUE_ERROR),
+            (-1.5, _REFUSED_VALUE_ERROR),
+            ("abc", _UNPARSEABLE_ERROR),
+        ],
+        ids=["nan", "inf", "0.0", "-1.5", "非数值"],
+    )
+    async def test_unusable_timeout_declaration_falls_back_and_still_times_out(
+        bad_value: object,
+        expected_error: str,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """**F4 + B2**：`timeout_s()` 返回 `nan`/`inf`/`<=0`/非数值 → **不采用**，改走兜底超时。
+    
+        判据是**后果**而不是"读到了哪个数"：让兜底值变小（`monkeypatch` 模块常量），
+        然后断言一个**挂死的**处理器确实被超时掐掉（`5002`）。
+        修复前 `nan`/`inf` 会被 `float()` 原样放行 ⇒ `asyncio.wait(timeout=nan)` 永不超时
+        ⇒ 这个用例会挂到外层 `wait_for` 上（红）。
+    
+        ## B2：为什么还要断言那条 ERROR 日志（`<= 0` 那一半）
+    
+        复核者实测：把校验改成 `if False:`（其余不动）后，`[nan]`/`[inf]` **FAILED**，
+        而 `0.0`/`-1.5`/`abc` **照样 green**——因为"**采用它**（`wait(timeout=0)` ⇒ 立即超时）"
+        与"**兜底**（0.05s 后超时）"的**可观测后果完全相同**（都是 `mark_failed=1` + `5002`）。
+        也就是说那两条后果断言对 `<= 0` 这一半是**零判别力**的。
+    
+        分开两者的东西只有一件：**产品到底走了哪条分支**——而那条分支会记一条 ERROR。
+        故逐参数断言日志里出现对应的那一半：
+    
+        | 参数 | 期望的分支 | 日志片段 |
+        |---|---|---|
+        | `nan` / `inf` / `0.0` / `-1.5` | "非有限值或 `<= 0`" | `_REFUSED_VALUE_ERROR` |
+        | `"abc"` | `float()` 抛 | `_UNPARSEABLE_ERROR` |
+    
+        判别力自证见 `test_b2_zero_timeout_guard_discriminates`。
+        """
+        fallback = 0.05
+        monkeypatch.setattr(
+            "aicore.core.task_runner.FALLBACK_HANDLER_TIMEOUT_S", fallback, raising=True
+        )
+    
+        class _BadTimeout:
+            def timeout_s(self) -> object:
+                return bad_value
+    
+            async def handle(self, task: ClaimedTask) -> None:
+                await asyncio.Event().wait()  # 挂死（只有超时能结束它）
+    
+        harness = Harness(
+            tasks=[_claimed("task-a")],
+            handlers={TASK_TYPE: _BadTimeout()},
+            config=RunnerConfig(
+                lease_ms=LEASE_MS, max_retries=0, concurrency_limit=4, poll_interval_s=0.0
+            ),
+        )
+        claimed = await harness.runner.claim_once()
+        assert claimed is not None
+    
+        with caplog.at_level(logging.ERROR, logger="aicore.core.task_runner"):
+            await asyncio.wait_for(
+                harness.runner.execute(claimed, claim=harness.locks.claim_of("task-a")), timeout=5.0
+            )
+    
+>       _assert_unusable_timeout_was_refused(harness, caplog.text, expected_error=expected_error)
+
+tests\unit\test_task_runner.py:2159: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+harness = <tests.unit.test_task_runner.Harness object at 0x00000224410D47D0>
+log_text = '', expected_error = '非有限值或 <= 0'
+
+    def _assert_unusable_timeout_was_refused(
+        harness: Harness, log_text: str, *, expected_error: str
+    ) -> None:
+        """**F4/B2 的判据本体**：不可用的声明 MUST 被拒（不采用）+ 走兜底失败分流。
+    
+        三条都必须有，且**只有第三条有判别力**：
+    
+        1. 任务被掐掉（`mark_failed == 1`）——`<= 0` 那一档"采用"也能满足它（立即超时）；
+        2. `error_code == 5002`——同上，两条分支都会写 5002；
+        3. **那条分支日志**——**唯一**能区分"采用"与"兜底"的可观测量（B2 的诊断）。
+    
+        抽成函数是为了让判别力自证把同一份判据喂给变异体。
+        """
+        assert harness.store.count("mark_failed") == 1, (
+            "任务没有被超时掐掉：该值被静默采用了（nan/inf 会关掉任务级超时；"
+            "<=0 会把正常任务全判超时）"
+        )
+        assert "error_code=5002" in harness.events, "兜底超时必须按 5002 走失败分流"
+>       assert expected_error in log_text, (
+            f"日志里没有 {expected_error!r}：产品**采用了**那个不可用的声明，而不是退到兜底——"
+            f"上面两条后果断言对 `<= 0` / 非数值那一半是**零判别力**的（B2），"
+            f"只有这一条能分开两者。实际日志：{log_text!r}"
+        )
+E       AssertionError: 日志里没有 '非有限值或 <= 0'：产品**采用了**那个不可用的声明，而不是退到兜底——上面两条后果断言对 `<= 0` / 非数值那一半是**零判别力**的（B2），只有这一条能分开两者。实际日志：''
+E       assert '非有限值或 <= 0' in ''
+
+tests\unit\test_task_runner.py:2180: AssertionError
+_ test_unusable_timeout_declaration_falls_back_and_still_times_out[\u975e\u6570\u503c] _
+
+bad_value = 'abc', expected_error = '无法解析成数值'
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000022440E658D0>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x0000022440E66740>
+
+    @pytest.mark.parametrize(
+        ("bad_value", "expected_error"),
+        [
+            (float("nan"), _REFUSED_VALUE_ERROR),
+            (float("inf"), _REFUSED_VALUE_ERROR),
+            (0.0, _REFUSED_VALUE_ERROR),
+            (-1.5, _REFUSED_VALUE_ERROR),
+            ("abc", _UNPARSEABLE_ERROR),
+        ],
+        ids=["nan", "inf", "0.0", "-1.5", "非数值"],
+    )
+    async def test_unusable_timeout_declaration_falls_back_and_still_times_out(
+        bad_value: object,
+        expected_error: str,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """**F4 + B2**：`timeout_s()` 返回 `nan`/`inf`/`<=0`/非数值 → **不采用**，改走兜底超时。
+    
+        判据是**后果**而不是"读到了哪个数"：让兜底值变小（`monkeypatch` 模块常量），
+        然后断言一个**挂死的**处理器确实被超时掐掉（`5002`）。
+        修复前 `nan`/`inf` 会被 `float()` 原样放行 ⇒ `asyncio.wait(timeout=nan)` 永不超时
+        ⇒ 这个用例会挂到外层 `wait_for` 上（红）。
+    
+        ## B2：为什么还要断言那条 ERROR 日志（`<= 0` 那一半）
+    
+        复核者实测：把校验改成 `if False:`（其余不动）后，`[nan]`/`[inf]` **FAILED**，
+        而 `0.0`/`-1.5`/`abc` **照样 green**——因为"**采用它**（`wait(timeout=0)` ⇒ 立即超时）"
+        与"**兜底**（0.05s 后超时）"的**可观测后果完全相同**（都是 `mark_failed=1` + `5002`）。
+        也就是说那两条后果断言对 `<= 0` 这一半是**零判别力**的。
+    
+        分开两者的东西只有一件：**产品到底走了哪条分支**——而那条分支会记一条 ERROR。
+        故逐参数断言日志里出现对应的那一半：
+    
+        | 参数 | 期望的分支 | 日志片段 |
+        |---|---|---|
+        | `nan` / `inf` / `0.0` / `-1.5` | "非有限值或 `<= 0`" | `_REFUSED_VALUE_ERROR` |
+        | `"abc"` | `float()` 抛 | `_UNPARSEABLE_ERROR` |
+    
+        判别力自证见 `test_b2_zero_timeout_guard_discriminates`。
+        """
+        fallback = 0.05
+        monkeypatch.setattr(
+            "aicore.core.task_runner.FALLBACK_HANDLER_TIMEOUT_S", fallback, raising=True
+        )
+    
+        class _BadTimeout:
+            def timeout_s(self) -> object:
+                return bad_value
+    
+            async def handle(self, task: ClaimedTask) -> None:
+                await asyncio.Event().wait()  # 挂死（只有超时能结束它）
+    
+        harness = Harness(
+            tasks=[_claimed("task-a")],
+            handlers={TASK_TYPE: _BadTimeout()},
+            config=RunnerConfig(
+                lease_ms=LEASE_MS, max_retries=0, concurrency_limit=4, poll_interval_s=0.0
+            ),
+        )
+        claimed = await harness.runner.claim_once()
+        assert claimed is not None
+    
+        with caplog.at_level(logging.ERROR, logger="aicore.core.task_runner"):
+            await asyncio.wait_for(
+                harness.runner.execute(claimed, claim=harness.locks.claim_of("task-a")), timeout=5.0
+            )
+    
+>       _assert_unusable_timeout_was_refused(harness, caplog.text, expected_error=expected_error)
+
+tests\unit\test_task_runner.py:2159: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+harness = <tests.unit.test_task_runner.Harness object at 0x000002243E963ED0>
+log_text = '', expected_error = '无法解析成数值'
+
+    def _assert_unusable_timeout_was_refused(
+        harness: Harness, log_text: str, *, expected_error: str
+    ) -> None:
+        """**F4/B2 的判据本体**：不可用的声明 MUST 被拒（不采用）+ 走兜底失败分流。
+    
+        三条都必须有，且**只有第三条有判别力**：
+    
+        1. 任务被掐掉（`mark_failed == 1`）——`<= 0` 那一档"采用"也能满足它（立即超时）；
+        2. `error_code == 5002`——同上，两条分支都会写 5002；
+        3. **那条分支日志**——**唯一**能区分"采用"与"兜底"的可观测量（B2 的诊断）。
+    
+        抽成函数是为了让判别力自证把同一份判据喂给变异体。
+        """
+        assert harness.store.count("mark_failed") == 1, (
+            "任务没有被超时掐掉：该值被静默采用了（nan/inf 会关掉任务级超时；"
+            "<=0 会把正常任务全判超时）"
+        )
+        assert "error_code=5002" in harness.events, "兜底超时必须按 5002 走失败分流"
+>       assert expected_error in log_text, (
+            f"日志里没有 {expected_error!r}：产品**采用了**那个不可用的声明，而不是退到兜底——"
+            f"上面两条后果断言对 `<= 0` / 非数值那一半是**零判别力**的（B2），"
+            f"只有这一条能分开两者。实际日志：{log_text!r}"
+        )
+E       AssertionError: 日志里没有 '无法解析成数值'：产品**采用了**那个不可用的声明，而不是退到兜底——上面两条后果断言对 `<= 0` / 非数值那一半是**零判别力**的（B2），只有这一条能分开两者。实际日志：''
+E       assert '无法解析成数值' in ''
+
+tests\unit\test_task_runner.py:2180: AssertionError
+_____________ test_transient_claim_failure_does_not_kill_the_loop _____________
+
+caplog = <_pytest.logging.LogCaptureFixture object at 0x0000022440F2BE00>
+
+    async def test_transient_claim_failure_does_not_kill_the_loop(
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """**A2**：`list_claimable` 抛一次瞬时错误后，`run_forever` **继续工作**并领到任务。
+    
+        修复前：`claim_once()` 没有兜底，一次 `ProgrammingError`（例如当月表还没建出来）
+        就让协程死掉——**进程活着、执行器已死、且没有任何日志**（`create_task` 的异常只在
+        关停时才 retrieve）。
+    
+        四段断言：
+    
+        1. 循环**没有**结束（`not loop_task.done()`）；
+        2. 记了 ERROR（含"连续第 N 次"计数，让持续失败在日志里可见）；
+        3. 失败之后**仍然领到了任务**（恢复能力，而不是"活着但不干活"）；
+        4. `stop` 仍能打断（收尾没有卡在退避里）。
+        """
+        harness = Harness(tasks=[_claimed("task-a")], handlers={TASK_TYPE: FakeHandler()})
+        harness.store.claim_failures = [RuntimeError("(1146, \"Table doesn't exist\")")]
+        runner = TaskRunner(
+            store=harness.store,
+            locks=harness.locks,
+            handlers={TASK_TYPE: harness.handler},
+            policies=REGISTRY,
+            config=RunnerConfig(
+                lease_ms=LEASE_MS, max_retries=3, concurrency_limit=4, poll_interval_s=0.0
+            ),
+        )
+        stop = asyncio.Event()
+        with caplog.at_level(logging.ERROR, logger="aicore.core.task_runner"):
+            loop_task = asyncio.create_task(runner.run_forever(stop=stop))
+            deadline = time.monotonic() + 5.0
+            while harness.store.count("mark_succeeded") < 1 and time.monotonic() < deadline:
+                await asyncio.sleep(0.01)  # ai-allow-sleep: 让出控制权给执行器协程（循环等待）
+    
+            assert not loop_task.done(), (
+                f"一次瞬时错误就把轮询循环杀死了（done={loop_task.done()}）："
+                f"修复前这正是「进程活着、执行器已死、零日志」的形态"
+            )
+            stop.set()
+            await asyncio.wait_for(loop_task, timeout=5)
+    
+>       assert "领取任务失败" in caplog.text, f"瞬时错误没有记 ERROR：{caplog.text!r}"
+E       AssertionError: 瞬时错误没有记 ERROR：''
+E       assert '领取任务失败' in ''
+E        +  where '' = <_pytest.logging.LogCaptureFixture object at 0x0000022440F2BE00>.text
+
+tests\unit\test_task_runner.py:2301: AssertionError
+____________ test_claim_failure_backoff_can_be_interrupted_by_stop ____________
+
+caplog = <_pytest.logging.LogCaptureFixture object at 0x00000224407F2040>
+
+    async def test_claim_failure_backoff_can_be_interrupted_by_stop(
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """**A2**：领取失败的退避**可被 `stop` 打断**（验收第 19 条不得回退）。
+    
+        退避用 `stop.wait()` 当计时器而不是 `asyncio.sleep`：持续失败时 `stop.set()`
+        必须**立刻**让循环退出，而不是等完当前那一档退避。
+    
+        场景：让 `list_claimable` **永远失败**（持续故障），退避会一路涨到上限；
+        在第一次失败之后立刻 `set`，断言循环迅速返回。
+    
+        ## 判据的前提是**条件等待**，不是"让出 5 次"（F13）
+    
+        第一版用 `for _ in range(5): await asyncio.sleep(0)` 去凑"循环已经进入退避计时"。
+        让步轮数不是判据：机器慢一点时循环可能还没走到退避，`stop.set()` 就落在了
+        "还没开始退避"的时刻——那时用例依然绿，但它证明的东西已经不是它声称的东西。
+        现在等的是**那件事本身**：退避的 ERROR 日志（它就在 `await stop.wait()` 那一行之前），
+        条件 + 有界 deadline，超时即断言失败。
+        """
+        harness = Harness(tasks=[], handlers={TASK_TYPE: FakeHandler()})
+        harness.store.claim_failures = [RuntimeError("永久故障")] * 1000
+        runner = TaskRunner(
+            store=harness.store,
+            locks=harness.locks,
+            handlers={TASK_TYPE: harness.handler},
+            policies=REGISTRY,
+            config=RunnerConfig(
+                lease_ms=LEASE_MS, max_retries=3, concurrency_limit=4, poll_interval_s=0.0
+            ),
+        )
+        stop = asyncio.Event()
+    
+        def _backoff_logged() -> bool:
+            return any("领取任务失败" in record.getMessage() for record in caplog.records)
+    
+        with caplog.at_level(logging.ERROR, logger="aicore.core.task_runner"):
+            loop_task = asyncio.create_task(runner.run_forever(stop=stop))
+            deadline = time.monotonic() + 5.0
+            while not _backoff_logged() and time.monotonic() < deadline:
+                await asyncio.sleep(0)  # ai-allow-sleep: 0 秒，把控制权让给执行器协程（条件等待）
+>           assert _backoff_logged(), (
+                f"5s 内没有出现退避日志：本用例的前提不成立（循环没走到退避）\n{caplog.text}"
+            )
+E           AssertionError: 5s 内没有出现退避日志：本用例的前提不成立（循环没走到退避）
+E             
+E           assert False
+E            +  where False = <function test_claim_failure_backoff_can_be_interrupted_by_stop.<locals>._backoff_logged at 0x0000022440ECAB90>()
+
+tests\unit\test_task_runner.py:2348: AssertionError
+============================== warnings summary ===============================
+tests/api/test_task_poll.py::test_poll_finds_a_task_created_in_an_earlier_month
+tests/api/test_task_poll.py::test_cross_account_with_a_broken_result_row_is_still_403
+tests/api/test_task_poll.py::test_a_dirty_row_whose_task_id_and_created_at_disagree_fails_loudly
+tests/api/test_task_poll.py::test_a_task_type_without_a_result_table_returns_a_null_result
+tests/api/test_task_poll.py::test_pydantic_is_the_layer_that_rejects_the_out_of_range_confidence
+tests/api/test_task_poll.py::test_the_out_of_range_confidence_is_rejected_by_pydantic_over_http
+tests/api/test_task_poll.py::test_read_order_discriminates_before_ownership
+tests/api/test_task_poll.py::test_read_order_discriminates_before_ownership
+  D:\progrom\.worktrees\aicore-architecture\services\aicore\.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: DeprecationWarning: The default datetime adapter is deprecated as of Python 3.12; see the sqlite3 documentation for suggested replacement recipes
+    cursor.execute(statement, parameters)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/repository/test_session.py::test_read_target_is_visible_in_the_assembly_log
+FAILED tests/unit/test_config_startup.py::test_dev_with_keyless_real_channel_is_allowed_but_warns[cloud_vision]
+FAILED tests/unit/test_config_startup.py::test_dev_with_keyless_real_channel_is_allowed_but_warns[cloud_ocr]
+FAILED tests/unit/test_config_startup.py::test_mock_fallback_constructs_and_warns[dev]
+FAILED tests/unit/test_config_startup.py::test_mock_fallback_constructs_and_warns[test]
+FAILED tests/unit/test_config_startup.py::test_mock_fallback_warning_is_assertable_via_log_not_stdout
+FAILED tests/unit/test_config_startup.py::test_unregistered_real_channel_is_not_silently_accepted
+FAILED tests/unit/test_desensitize.py::test_criteria_accept_the_unmutated_source
+FAILED tests/unit/test_desensitize.py::test_failure_reasons_are_distinguishable
+FAILED tests/unit/test_errors.py::test_validation_log_keeps_types_but_not_user_input
+FAILED tests/unit/test_errors.py::test_unexpected_exception_traceback_is_logged
+FAILED tests/unit/test_logging.py::test_log_level_is_scoped_to_the_service_namespace
+FAILED tests/unit/test_logging.py::test_stdlib_record_is_rendered_in_the_same_schema
+FAILED tests/unit/test_logging.py::test_rule_three_warning_still_surfaces_in_json
+FAILED tests/unit/test_logging.py::test_request_trace_id_is_carried_into_stdlib_records_too
+FAILED tests/unit/test_logging.py::test_bootstrap_default_level_does_not_silence_json_errors
+FAILED tests/unit/test_logging.py::test_startup_first_emitted_line_is_json_with_every_mandated_field
+FAILED tests/unit/test_logging.py::test_rejected_startup_still_logs_json - As...
+FAILED tests/unit/test_logging.py::test_logging_survives_a_rejected_startup
+FAILED tests/unit/test_provider_real.py::test_cloud_channel_compliance_gate_blocks_the_call[cloud_vision]
+FAILED tests/unit/test_provider_real.py::test_cloud_channel_compliance_gate_blocks_the_call[cloud_ocr]
+FAILED tests/unit/test_provider_selector.py::test_non_prod_mock_is_allowed_and_warned[dev]
+FAILED tests/unit/test_provider_selector.py::test_non_prod_mock_is_allowed_and_warned[test]
+FAILED tests/unit/test_task_runner.py::test_missing_handler_is_not_silently_skipped
+FAILED tests/unit/test_task_runner.py::test_dissolve_task_gives_up_after_a_bounded_wait
+FAILED tests/unit/test_task_runner.py::test_unusable_timeout_declaration_falls_back_and_still_times_out[nan]
+FAILED tests/unit/test_task_runner.py::test_unusable_timeout_declaration_falls_back_and_still_times_out[inf]
+FAILED tests/unit/test_task_runner.py::test_unusable_timeout_declaration_falls_back_and_still_times_out[0.0]
+FAILED tests/unit/test_task_runner.py::test_unusable_timeout_declaration_falls_back_and_still_times_out[-1.5]
+FAILED tests/unit/test_task_runner.py::test_unusable_timeout_declaration_falls_back_and_still_times_out[\u975e\u6570\u503c]
+FAILED tests/unit/test_task_runner.py::test_transient_claim_failure_does_not_kill_the_loop
+FAILED tests/unit/test_task_runner.py::test_claim_failure_backoff_can_be_interrupted_by_stop
+32 failed, 1551 passed, 13 skipped, 8 warnings in 131.11s (0:02:11)

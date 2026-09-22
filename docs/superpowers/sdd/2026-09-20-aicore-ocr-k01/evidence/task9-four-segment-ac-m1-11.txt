@@ -1,0 +1,24 @@
+python.exe : {"time": "2026-09-21T12:07:02.112850Z", "level": "INFO", "app": "aicore", "service": "aicore", "module": "aicor
+e.repository.session", "traceId": "172579284197f062", "traceIdSource": "generated", "spanId": "", "uid": "", "bizType": "", 
+"opCode": "", "code": 0, "message": "[\u81ea\u68c0] \u4f1a\u8bdd\u5f15\u64ce\u5df2\u88c5\u914d\uff1awrite=mysql+pymysql://ai
+core_dev@127.0.0.1:3306/aicore_test?charset=utf8mb4 read=mysql+pymysql://aicore_dev@127.0.0.1:3306/aicore_test?charset=utf8m
+b4\uff08\u53ea\u8bfb\u5730\u5740\uff1a\u5df2\u914d\u7f6e\u72ec\u7acb\u4ece\u5e93\u5730\u5740\uff09"}
+At line:1 char:281
++ ... \evidence"; & .\.venv\Scripts\python.exe -m pytest tests/integration/ ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ({"time": "2026-...0\u5740\uff09"}:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+{"time": "2026-09-21T12:07:02.155946Z", "level": "WARNING", "app": "aicore", "service": "aicore", "module": "aicore.core.con
+fig", "traceId": "1e5d928d2cc98a4c", "traceIdSource": "generated", "spanId": "", "uid": "", "bizType": "", "opCode": "", "co
+de": 0, "message": "[\u544a\u8b66\uff1aenv-mock] env=test \u4f7f\u7528 mock \u901a\u9053\uff1a\u6a21\u578b\u80fd\u529b\u4e3a
+\u6a21\u62df\u5b9e\u73b0\uff0c\u4ec5\u4f9b\u5f00\u53d1\u4e0e\u81ea\u6d4b\uff1b\u751f\u4ea7\uff08env=prod\uff09\u4f1a\u76f4\u
+63a5\u62d2\u7edd\u8be5\u7ec4\u5408"}
+
+=== AC-M1.11 四段取证（真 MySQL）===
+段① 任务: {'task_id': 'task_2026091b3ad87cd99b46efac9f7', 'type': 'OCR', 'status': 'SUCCEEDED', 'progress': 100, 'physical_table': 'ai_task_202609'}
+段② 结果: {'task_id': 'task_2026091b3ad87cd99b46efac9f7', 'physical_table': 'ocr_result_202609', 'fields_json': [{'value': '31011504******0705', 'fieldName': '统一社会信用代码', 'confidence': 0.8891}, {'value': '示例市示例供应链有限公司', 'fieldName': '名称', 'confidence': 0.9763}, {'value': '李**', 'fieldName': '法定代表人', 'confidence': 0.8615}, {'value': '2028-01-02', 'fieldName': '有效期至', 'confidence': 0.8891}, {'value': '食品销售；日用百货零售（依法须经批准的项目除外）', 'fieldName': '经营范围', 'confidence': 0.9763}], 'validity': 'VALID', 'category_match': False, 'needs_manual_review': True, 'suggestions_json': ['缺少申报类目，类目比对已转人工']}
+段③ 血缘: {'model_meta': {'channel': 'OCR', 'provider': 'mock', 'thresholds': {'high': 0.9, 'medium': 0.7}, 'modelVersion': 'mock-ocr-v1', 'promptVersion': 'mock-prompt-v1'}, 'documented_keys': ['channel', 'modelVersion', 'promptVersion', 'provider', 'thresholds']}
+段④ 纠错记录: [{'correction_id': 'cor_59925244145140ec8940598e1ce6', 'task_id': 'task_2026091b3ad87cd99b46efac9f7', 'field_name': 'validUntil', 'ai_value': '31011504******0705', 'human_value': '2030-12-31', 'confidence': '0.72', 'corrected_by': '王*员', 'physical_table': 'ocr_correction_202609'}]
+.
+1 passed in 0.34s

@@ -1,0 +1,49 @@
+# 混跑（不加 -m）红灯的根因诊断（Task 9 收口，2026-09-21）
+#
+# 【2026-09-21 依复审 M-2/M-1 更正】本文件原为 UTF-8 **带 BOM**，现改为 UTF-8 **无 BOM**（裁定 R43：
+#   证据 MUST 是可 diff 的文本）。同处更正「定位过程」①② 两个通过了数：原记 1549 / 1545 是**陈的**
+#   （那一版是在本组判据补齐前跑的）——终态实测为 1551 / 1547，与 evidence/task9-mixed.txt 逐字一致，
+#   并由复审在 HEAD 上复跑复核（`32 failed, 1551 passed, 13 skipped`）。**实质主张（32 failed、与本组
+#   改动无关）不变**；本文件此行以下的原始文字保留不删。差额 2 条与"本组后补的 `F13` 判据对（`89ad47d`，
+#   +1 判据 / +1 条自证）"一致（见 task-9-report.md 的收口节；此因果未逐字取证，仅列一致性）。
+
+命令（工作目录 = services/aicore，解释器 = services/aicore/.venv/Scripts/python.exe，PYTHONUTF8=1）：
+```
+python -c "import logging; from logging.config import fileConfig; from alembic.config import Config;
+cfg=Config('alembic.ini');
+print('before:', logging.getLogger('aicore').disabled, logging.getLogger('aicore.core.config').disabled);
+fileConfig(cfg.config_file_name);
+print('after fileConfig:', logging.getLogger('aicore').disabled, logging.getLogger('aicore.core.config').disabled);
+logging.getLogger('aicore').setLevel(logging.DEBUG);
+print('after setLevel:', logging.getLogger('aicore').disabled, 'isEnabledFor(WARNING)=', logging.getLogger('aicore.core.config').isEnabledFor(logging.WARNING))"
+```
+
+原始输出：
+```
+before: False False
+after fileConfig: True True
+after setLevel: True isEnabledFor(WARNING)= False
+```
+
+定位过程（三条，均为**顺序单跑**）：
+```
+① 全量混跑                -> 32 failed, 1551 passed, 13 skipped   （原记 1549，2026-09-21 依复审更正）
+② 全量混跑 --ignore=新文件 -> 32 failed, 1547 passed, 13 skipped   （原记 1545，同上；同样 32 条 ⇒ 与 Task 9 的改动无关）
+③ 逐文件配对（repository 的 9 个文件 × test_logging.py::test_stdlib_record_...）：
+   test_migration.py -> 1 failed 20 passed   ← 唯一能把后续日志判据带红的一个
+   其余 8 个文件       -> 全绿
+```
+
+结论：
+  fileConfig() 的默认 disable_existing_loggers=True 把 **所有** 未出现在 alembic.ini [loggers] 里的既有
+  日志器（含 aicore / aicore.core.config / ...）置为 disabled=True；而 core/logging.py 的 configure_logging
+  只 setLevel + 换 root 处理器，**不清 disabled 标志** ⇒ 同一进程内此后 aicore.* 的记录一条都进不了
+  caplog / capsys ⇒ 32 条「捕获为空」的红。
+  触发点：deploy/sql/migration/env.py:60 的 fileConfig(config.config_file_name)（tests/repository/test_migration.py 会真的跑它）。
+
+一行修法（**本轮未修**，理由见 task-9-report.md 的「未做项」与收口节）：
+  fileConfig(config.config_file_name, disable_existing_loggers=False)
+验证配方：改后重跑「全量混跑」应 1583 passed, 13 skipped, 0 failed（默认段 1515 + 集成段 68 = 1583；
+收集总数 1583 + 13 = 1596）。
+【2026-09-21 依复审 N-2 更正】原句写「1583 passed / 0 failed」，**漏了 skipped**，逐字应为
+  「1583 passed, 13 skipped」（或明写 0 failed）。原句保留不删。

@@ -15,17 +15,23 @@
 --
 -- 分片（er.md §5.2）：分片键 account_id + created_at，物理表 ai_task_YYYYMM；
 --   热表保留 12 个月，超期热转冷 OSS（Parquet/压缩）。
--- 约束（er.md §7.1）：task_id 为业务号（`task_` 前缀 + UUID），Python 侧不参与雪花域。
+-- 约束（er.md §7.1）：task_id 为业务号（`task_` 前缀 + **创建月 YYYYMM** + UUID hex，**自描述分片月**，
+--   er.md §5.4 v1.3 起；总长恒 32），Python 侧不参与雪花域。
+-- 口径留痕（2026-09-21 复审 M-4，原句保留不删）：上面这条注释与 `error_code` 列的 COMMENT 都是**就地更正**，
+--   被替换的原句逐字留在这里，便于回溯（两处均为文字口径，无结构/行为变更）——
+--   旧（v1.2 口径，约束注释）：`-- 约束（er.md §7.1）：task_id 为业务号（`task_` 前缀 + UUID），Python 侧不参与雪花域。`
+--   旧（v1.0 口径，`error_code` 列 COMMENT）：`COMMENT 'FAILED 业务码：4003 通道失败已转人工 / 5002 依赖超时'`
 -- 库不在此文件内指定：由执行方以 `mysql -D <db>` 指定。
 
 CREATE TABLE IF NOT EXISTS `{table}` (
-    `task_id`        varchar(32)  NOT NULL                  COMMENT '任务号 task_ 前缀 + UUID，轮询 GET /aicore/tasks/{taskId}',
+    `task_id`        varchar(32)  NOT NULL                  COMMENT '任务号 task_ 前缀 + 创建月 YYYYMM + UUID hex（总长恒 32，自描述分片月），轮询 GET /aicore/tasks/{taskId}',
     `account_id`     varchar(32)  NOT NULL                  COMMENT '提交账号，分表键（与 created_at 组合）',
     `idem_key`       varchar(64)  NULL     DEFAULT NULL     COMMENT '幂等键；uk_idem(account_id, idem_key) NULL 豁免（同月表内唯一）',
+    `input_json`     json         NULL     DEFAULT NULL     COMMENT '提交入参载荷：{imageKey, docType, scene}；不含图像内容',
     `type`           enum('OCR','VISION_REVIEW','KITCHEN_ANOMALY','RISK_PREDICT') NOT NULL COMMENT '任务类型（K-02 统一队列）',
     `status`         enum('PROCESSING','SUCCEEDED','FAILED','MANUAL_REVIEW') NOT NULL DEFAULT 'PROCESSING' COMMENT '任务状态机',
     `progress`       int unsigned NOT NULL DEFAULT 0        COMMENT '进度百分比 0~100',
-    `error_code`     varchar(16)  NULL     DEFAULT NULL     COMMENT 'FAILED 业务码：4003 通道失败已转人工 / 5002 依赖超时',
+    `error_code`     varchar(16)  NULL     DEFAULT NULL     COMMENT 'FAILED 业务码（非穷举）：4003 通道失败已转人工 / 5002 依赖超时 / 1002 枚举或范围非法 / 3006 资源不存在 / 5000 内部错误',
     `model_meta`     json         NULL     DEFAULT NULL     COMMENT '模型/Prompt 血缘：{channel, provider, modelVersion, promptVersion, thresholds（high/medium）}',
     `is_eval_sample` tinyint(1)   NOT NULL DEFAULT 0        COMMENT '固定评估集样本标记：模型/Prompt/阈值改动前后的准确率回归基线',
     `created_at`     datetime(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '提交时间，分表键',
