@@ -2,11 +2,12 @@
 
 > 内容：**ER 图 + 分库分表方案 + 数据字典 + 表设计说明书**（§1 图 / §2 实体清单 / §3 设计约定 / §4 关系说明 / §5 分库分表 / §6 数据字典 / §7 表设计说明书）。
 > 依据文档：`docs/design/产品设计文档.md` v1.19（§5.12 / §6.4.13 / §8.3.1 / §4.4）、`docs/design/微服务边界与职责基准.md` v2.0（§2.12 / §3 / §4.5 / §4.16-C16）、
-> `docs/design/高并发架构演进设计.md` v1.0（§2.1~§2.6、§3 异步削峰、ADR-7）、`services/aicore/docs/openapi.yaml` v1.1.0（**唯一可手改源**）。
+> `docs/design/高并发架构演进设计.md` v1.0（§2.1~§2.6、§3 异步削峰、ADR-7）、`services/aicore/docs/openapi.yaml` v1.2.0（**唯一可手改源**）。
 > 数据域归属：**独立库 `aicore`**（自建，与主站库隔离，M1 起；服务自有库原则，边界基准 v2.0 §2.12）；权威数据（A-02 档案/信用分、A-08 预警）仍在 CRED/DASH，经内部接口事件回写（不复制权威数据）。
 > **技术选型（2026-09-16 定档）**：独立库 `aicore` 维持 **MySQL 8**（与全平台一致，**不引入 PostgreSQL**）；用户习惯与购买影响因素**不由本服务持有**——本服务仅提供 `POST /aicore/habit/summarize` **无状态计算**（只算不存、不建记忆表），权威存储归 PROFILE（`profile_habit` / `profile_habit_factor` / `behavior_daily_agg`，边界基准 v2.0 §2.11/§4.16-C16）；短期会话记忆归 Redis（ASSIST 30 分钟 TTL），与长期习惯分属两条数据线（PDD v1.19 §4.4）。
 > 口径：与 openapi.yaml 冲突时以 openapi.yaml 为准。
 > 版本：v1.3 · 2026-09-19（v1.0「不落业务库」口径；v1.1 按用户拍板方案 A 改为**独立库 `aicore`**；v1.2 新增 **AI 准确率提升闭环结构**——`ocr_correction`（人工复核纠错回流）、`ai_task.model_meta`（模型/Prompt 血缘）、`review_verdict.authority_written/authority_event_id`（C8 人工确认才可写权威数据 + 事件对账），共 9 表；并登记「习惯权重无状态计算、不落库」边界；**v1.3 将 `ai_task.task_id` 定为 `task_` + 创建月 `YYYYMM` + UUID hex（自描述分片月，总长恒 32）**——修掉「上月提交、次月轮询即 404」，详见 §5.4/§7.1）。
+> **文档同步（2026-09-20，无结构变更）**：`openapi.yaml` 升 v1.2.0，新增 M1 纠错写入口 `POST /aicore/ocr/tasks/{taskId}/corrections`，§7.3 接口映射已同步；**表结构、字段、索引、分表方案与「只增不改」口径均不变**（该入口恰好落实 §6.3/§7.3 既有约定，未新增列）。
 
 ## 1. ER 图（Mermaid）
 
@@ -492,7 +493,7 @@ erDiagram
 - **约束**：与 `ocr_result` 物理外键（`task_id`）；**只增不改**（纠错留痕不可篡改，保障评估集可信）；`field_name` 必须属于 `ocr_result.fields_json` 的字段集；人工修正值即该字段 ground truth。
 - **安全**：`ai_value` / `human_value` 均为**脱敏后**字段值（不存原始证件明文、不存图像）；`corrected_by` 脱敏（如 王\*员）。
 - **生命周期**：学习语料**长期保留**（跨月分表随任务分片，冷归档按需回捞）；与任务结果的 12 个月热表策略解耦——归档后仍可作为评估集语料读取；对账/审计按需。
-- **接口映射**：由人工核验流程写入（CRED 侧建档人工核验回传 / 监管端核验，走统一任务与核验接口）；统计出口供 `stat.ai_accuracy_stat` 聚合（无前端接口）。
+- **接口映射**（2026-09-20 更新，对齐 `openapi.yaml` v1.2.0）：**唯一写入口为 `POST /aicore/ocr/tasks/{taskId}/corrections`**（【M1 · K-01 / 准确率闭环】字段级人工核验纠错，一行一字段；**只增不改**，同一 `taskId` + `field_name` 已存在纠错行时报 `409` + `3007`；`ai_value` / `confidence` 由服务端从 `ocr_result.fields_json` 回填，`human_value` 由服务端脱敏后落库，请求体的 `comment` 经校验不落库——本表无该列）。统计出口供 `stat.ai_accuracy_stat` 聚合（**无查询类前端接口**）。**该入口于 v1.2.0 补入**：此前本表在本服务 openapi 中零接口，纠错回流只能用测试数据驱动（缺口登记见 tasks.md 6.1）。
 
 ### 7.4 vision_review（视觉合规审核记录，不分片）
 
@@ -579,4 +580,4 @@ erDiagram
 
 ---
 
-*文档结束 · 与 `services/aicore/docs/openapi.yaml`（唯一可手改源，v1.1.0）、《高并发架构演进设计》v1.0 §2/§3、《产品设计文档》v1.19 §5.12/§6.4.13/§4.4、《微服务边界与职责基准》v2.0 §2.12/§3/§4.16-C16 同步维护。*
+*文档结束 · 与 `services/aicore/docs/openapi.yaml`（唯一可手改源，v1.2.0）、《高并发架构演进设计》v1.0 §2/§3、《产品设计文档》v1.19 §5.12/§6.4.13/§4.4、《微服务边界与职责基准》v2.0 §2.12/§3/§4.16-C16 同步维护。*

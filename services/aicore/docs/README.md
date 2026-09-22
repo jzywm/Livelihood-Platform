@@ -84,7 +84,7 @@
 - 《产品需求文档》PRD §2 背景与目标、§3.4 红线、§5.13（K 组）、§7 非功能需求
 - 《产品设计文档》PDD v1.19 §2.4 模块与服务映射、§3 技术选型、§4.4 存储策略、§5.12 AI 能力中心、§6.4.13 接口清单、§7.9 大模型对话合规、§8 非功能设计
 - 《微服务边界与职责基准》v2.0 §2.12（本服务边界卡，含无状态计算职责）、§3（跨服务职责矩阵）、§4.16-C16（习惯归属决策）
-- 接口文档（**唯一可手改源**）：`services/aicore/docs/openapi.yaml` v1.1.0（OpenAPI 3.0.3，前端接口 10 个；异步任务 + 人工复核闭环；公共组件引用 `services/_common/openapi.yaml`，勿复制内联；服务端间接口 3 个见文末 x-external-interfaces 附录——直播帧识别、批量风险扫描、**习惯权重无状态计算 `/aicore/habit/summarize`**）
-- 数据库设计说明书（ER + 分库分表 + 数据字典 + 表设计）：`services/aicore/docs/er.md` v1.2（口径：独立库 `aicore` **9 表**——8 表 + **`ocr_correction`（纠错回流）**；服务自有库原则（边界基准 v2.0 §2.12）；权威数据经事件回写 CRED/DASH；含 §7.11 准确率提升闭环；对齐 openapi.yaml v1.1.0 与《高并发架构演进设计》v1.0 §2/§3）
+- 接口文档（**唯一可手改源**）：`services/aicore/docs/openapi.yaml` v1.2.0（OpenAPI 3.0.3，前端接口 11 个；异步任务 + 人工复核闭环；公共组件引用 `services/_common/openapi.yaml`，勿复制内联；服务端间接口 3 个见文末 x-external-interfaces 附录——直播帧识别、批量风险扫描、**习惯权重无状态计算 `/aicore/habit/summarize`**）。v1.2.0（2026-09-20）新增 M1 的字段级人工核验纠错写入口 `POST /aicore/ocr/tasks/{taskId}/corrections`（只增不改，重复纠错 `409` + `3007`；`humanValue` 服务端脱敏后落库），补上 `ocr_correction` 此前「有表无接口」的缺口
+- 数据库设计说明书（ER + 分库分表 + 数据字典 + 表设计）：`services/aicore/docs/er.md` v1.3（口径：独立库 `aicore` **9 表**——8 表 + **`ocr_correction`（纠错回流）**；服务自有库原则（边界基准 v2.0 §2.12）；权威数据经事件回写 CRED/DASH；含 §7.11 准确率提升闭环；对齐 openapi.yaml v1.2.0 与《高并发架构演进设计》v1.0 §2/§3）
 - Apifox 导入产物（**自动生成，禁止手改**）：`services/aicore/docs/openapi.apifox.json`
 - 流程时序：`docs/design/diagrams/13-AI视觉合规审核流程-K1.md`；需求专项：`docs/需求调研/核心成果/29-AI能力中心需求.md`

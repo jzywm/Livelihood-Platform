@@ -1,14 +1,15 @@
 # Tasks: implement-aicore-service
 
 > 实施顺序依据 design.md「Migration Plan」；每个任务的验收方式写在任务描述中。
-> 规范依据：`specs/ai-core-service/spec.md`；接口唯一可手改源：`services/aicore/docs/openapi.yaml` v1.1.0；库表唯一可手改源：`services/aicore/docs/er.md` v1.2。
+> 规范依据：`specs/ai-core-service/spec.md`；接口唯一可手改源：`services/aicore/docs/openapi.yaml` v1.2.0；库表唯一可手改源：`services/aicore/docs/er.md` v1.3。
+> 任务数变更（2026-09-20）：原 86 条，用户选定方案 (a) 后**新增 `14.6`（`deploy/Dockerfile`）⇒ 现 87 条**；同时 `6.1` / `8.1` 两处「缺口登记（待裁定）」已改为**裁定结论**。这两项均为**清单维护**，不代表任何新任务已完成。
 > 合规标记约定：涉及 R-05/C8（AI 只标记不决策）与 R-07（画像不杀熟）的任务，在描述中已显式标注，实现时须在代码注释中同步标注，不得默认略过（`openspec/config.yaml` operations.apply）。
 > 架构依据：design.md「工程结构与模块契约」「接口分类与任务契约」「异步并发与任务执行器内核」「数据层落地」「跨服务出向端口与事件适配」「横切关注点」「测试架构与离线策略」七章；第 1~3 组为架构地基，先于业务组交付（design.md Migration Plan 注）。
 
 ## 1. 工程骨架与分层契约
 
 - [x] 1.1 建立 `services/aicore/` Python 工程（Python 3.12 + FastAPI + Pydantic v2 + pydantic-settings + SQLAlchemy 2.x + redis-py + httpx + pytest）：`pyproject.toml`（含 ruff / mypy / pytest / import-linter / coverage 配置）、`src/aicore/` 与 `tests/` 骨架；验证：`pip install -e .` 成功、`python -c "import aicore"` 无错、`pytest` 可收集到测试目录
-  - **缺口登记（2026-09-20 盘点发现，未交付）**：`deploy/Dockerfile` 是 `design.md:116`（"多阶段构建、非 root、HEALTHCHECK"）与 `:321`（Migration Plan 步骤 1）、`proposal.md:9`/`:45` 明确列出的交付物，但本文件 **86 条任务无任何一条覆盖它** ⇒ 至今未交付，且**没有任何一次任务评审会检查它**（它落在任务清单之外）。落点：第 14 组收口前必须补（容器化载体是 13.x 端到端联调与部署的前置）。**MUST NOT** 读成本任务已完成 —— 本行只登记缺口；若要让它进任务清单，应作为**新任务**加入（86 → 87），不属本次登记范围。
+  - **缺口登记（2026-09-20 盘点发现，未交付）**：`deploy/Dockerfile` 是 `design.md:116`（"多阶段构建、非 root、HEALTHCHECK"）与 `:321`（Migration Plan 步骤 1）、`proposal.md:9`/`:45` 明确列出的交付物，但本文件 **86 条任务无任何一条覆盖它** ⇒ 至今未交付，且**没有任何一次任务评审会检查它**（它落在任务清单之外）。**已收口（2026-09-20）**：用户选定方案 (a)，已作为**新任务 `14.6`** 加入清单（**86 → 87 条**）；本行只留追溯，落点与依赖说明见 `14.6`。**MUST NOT** 读成本任务已完成。
 - [x] 1.2 按 design.md「目录与文件职责」建齐分层目录与占位模块（`core/` / `api/` / `service/` / `provider/` / `repository/` / `port/`，含 `main.py` 组合根）；验证：目录树与 design.md 清单逐项比对一致，各模块可被导入
 - [x] 1.3 落地分层依赖方向规则检查（design.md 6 条禁止项：`api` 不直连 `repository`/`provider`；`service` 只依赖 Provider Protocol 不依赖具体实现；`repository`/`provider` 不反向依赖 `service`；`core` 不依赖任何业务层；只有 `provider/` 可发起外部模型调用；`service/desensitize.py` 与 `service/verdict.py` 不得出现异常后继续执行的降级分支）；验证：故意引入一处违规导入，检查必须失败（阴性用例），移除后通过
 - [x] 1.4 建立 `main.py` 组合根与应用装配（生命周期钩子、路由挂载、依赖注入装配点——**唯一允许注入具体实现的位置**）；验证：应用可启动、`GET /health` 返回 200、重复装配不产生重复注册
@@ -60,7 +61,7 @@
 
 - [ ] 5.1 实现图像脱敏前置阶段（人脸 / 车牌检测后不可逆处理，产出脱敏后对象；**脱敏失败或超时即拒绝外发**，任务转 `MANUAL_REVIEW` + `4003`，不得放行原图）【R-03/R-05】；验证：正常脱敏用例、脱敏超时拒绝用例、以及「脱敏失败时 Provider 未被调用」的断言用例全部通过
   - **口径更正（2026-09-20，按既有裁定执行；原句保留不删，便于追溯当时措辞）**：本行「任务转 `MANUAL_REVIEW` + `4003`」与用户 2026-09-20 裁定 **(a)** 冲突，**以裁定 (a) 为准**：M1 的失败终态**只有 `FAILED`**，`4003` 是它的 `error_code`（「已转人工」是 `4003` 这个码**自带的语义**，`er.md:26`/`:329` 两处都把 `error_code` 定义为 FAILED 业务码），「人工复核队列」= 运维按 `WHERE status='FAILED' AND error_code='4003'` 的查询视图；`MANUAL_REVIEW` 作为第四态保留在枚举与状态机里、**M1 无触发者**（守 `tests/structural/test_no_manual_review_writes.py`，该判据 Task 4.11 建立）。故 5.1 的落地形态是：脱敏失败/超时 → **拒绝外发** + 任务置 `FAILED` + `error_code='4003'`；**MUST NOT** 写 `MANUAL_REVIEW`。（⑤ `needsManualReview=true` 见 5.5，那是**响应字段**，与本条的状态口径是两件事。）
-- [ ] 5.2 实现 `POST /aicore/ocr` 提交接口（按 `openapi.yaml` v1.1.0 契约：入参 `imageKey` / `docType` / `scene`，出参 `TaskAccepted`；支持 `Idempotency-Key` 头）；验证：契约字段与 `openapi.yaml` 逐项比对一致、OpenAPI 响应结构校验用例通过
+- [ ] 5.2 实现 `POST /aicore/ocr` 提交接口（按 `openapi.yaml` v1.2.0 契约：入参 `imageKey` / `docType` / `scene`，出参 `TaskAccepted`；支持 `Idempotency-Key` 头）；验证：契约字段与 `openapi.yaml` 逐项比对一致、OpenAPI 响应结构校验用例通过
 - [ ] 5.3 实现 OCR 字段提取与结构化结果（`fields[]` 含 `fieldName` / `value`（脱敏输出）/ `confidence`）；验证：Mock 样本下三类证照（营业执照 / 许可证 / 检测报告）字段提取用例通过，且输出值已脱敏
 - [ ] 5.4 实现有效期与经营类目比对（`validity` ∈ `VALID` / `EXPIRING` / `EXPIRED` / `UNKNOWN`，`categoryMatch`、一句话结论 `summary` 与人工核验提示 `suggestions`）；验证：有效期内 / 临期 / 已过期 / 无有效期字段 / 类目不符五类用例通过
 - [ ] 5.5 实现识别失败与图像模糊的转人工路径（`needsManualReview=true` 或任务降级，提示重传，**预审流程不因 OCR 失败而阻塞**）；验证：通道失败、图像模糊两类用例通过，且入驻预审调用方收到明确的降级信号
@@ -71,7 +72,7 @@
 ## 6. 准确率闭环与合规护栏
 
 - [ ] 6.1 实现纠错回流（人工核验纠正字段时写 `ocr_correction` **一行一字段**：AI 原值 / 人工真值（均脱敏）/ 当时置信度 / 核验人（脱敏）/ 时间）；验证：单次纠正多字段产生多行用例通过，断言语料中无原始证件图像与未脱敏值
-  - **缺口登记（2026-09-20 盘点发现，待裁定）**：本条要求「人工核验纠正字段时写 `ocr_correction`」，但 `ocr_correction` 在 `services/aicore/docs/openapi.yaml` 里**没有任何接口**（全文零匹配），而契约里唯一写「人工复核结论」的接口是 **M2 的** `POST /aicore/vision/reviews/{reviewId}/verdict`（`openapi.yaml:353-356`，标注 `【M2 · K-03】`）⇒ **M1 的接口清单里没有人工核验结果的写入口**。后果：本条的端到端在 M1 内**只能用测试数据驱动**（与第 4 组 `handlers={}` 同形）。落点：第 6 组开工前需裁定 —— ① 补一个 M1 写入口（按「`openapi.yaml` 为接口唯一可手改源」先改契约再改代码），或 ② 按「机制 + 结构性断言 + 测试驱动」验收并如实登记。
+  - **裁定结论（2026-09-20，用户选定方案 ①「先改 openapi.yaml 契约、补一个 M1 写入口」；原缺口登记保留于括号内便于追溯）**：本条的写入口已补入契约 —— `services/aicore/docs/openapi.yaml` 升 **v1.2.0**，在 `/aicore/ocr` 下新增 **`POST /aicore/ocr/tasks/{taskId}/corrections`**（【M1 · K-01 / 准确率闭环】），并新增 `CorrectionRequest` / `CorrectionField` / `CorrectionItem` / `CorrectionResult` 四个 schema。契约口径（用户 2026-09-20 拍板两项）：**① 只增不改** —— 同一 `taskId` + `fieldName` 已存在纠错行时返回 `409` + `3007`，**MUST NOT 覆盖**（落实 `er.md:492`）；**② 服务端脱敏** —— `humanValue` 由调用方传真值、**服务端脱敏后落库**，红线不外包给调用方（落实 `er.md:355`）。`aiValue` / `confidence` 由服务端按 `fieldName` 从 `ocr_result.fields_json` 回填（语料不可伪造）。`comment` 经长度校验后**不落库**（`ocr_correction` 无该列，新增列会使 Task 3.6 的三源比对变红）。⇒ 本条端到端从此**具备 M1 生产链路**，第 6 组落地时 MUST 用真接口写入、MUST NOT 再用测试数据直接插表。（原缺口登记：本条要求「人工核验纠正字段时写 `ocr_correction`」，但该表在 `openapi.yaml` 里没有任何接口，契约里唯一写「人工复核结论」的是 M2 的 `POST /aicore/vision/reviews/{reviewId}/verdict` ⇒ M1 无人工核验结果写入口。）
 - [ ] 6.2 实现按 label 与置信度分桶的准确率统计（字段级准确率、低置信误判分析；统计走只读会话/副本）；验证：分桶统计用例通过，桶边界与 `er.md` §7.11 口径一致
 - [ ] 6.3 实现固定评估集与变更前回归（`ai_task.is_eval_sample` 标记评估集样本；模型 / Prompt / 阈值变更前后跑同一评估集输出对比，**无对照不得上线**）；验证：评估集回归脚本可运行并产出前后对比，缺对照时流程被判失败用例通过
 - [ ] 6.4 实现未标记样本抽样复核（按 1%~5% 从**未被 AI 标记**的样本中随机抽样生成复核任务，用于发现漏检）；验证：抽样比例与来源用例通过（断言抽样样本均来自未标记集合），抽样任务可进入人工复核队列
@@ -88,7 +89,7 @@
 ## 8. C8 工程化强制（AI 只标记不决策）
 
 - [ ] 8.1 实现权威回写前置条件（**无人工复核结论则不存在任何回写入口**：回写路径以 `review_verdict` 存在人工结论行为前提，`authority_written` 默认 `false`）；验证：无人工结论时回写被拒用例通过，且断言 AI 产出路径中无直接写权威数据的代码调用【C8】
-  - **缺口登记（2026-09-20 盘点发现，待裁定；与 6.1 同源）**：本条的前置是「存在人工复核结论行（`review_verdict`）」，而 `review_verdict` 的唯一契约写入口是 **M2 的** `POST /aicore/vision/reviews/{reviewId}/verdict`（`openapi.yaml:356`）⇒ **第 8 组在 M1 内没有生产侧生产者**。落点：与 6.1 一并裁定 —— M1 只交付「机制 + 结构断言 + 测试驱动」，还是补 M1 入口。**MUST NOT** 把「有测试用例通过」读成「生产链路已被触发」。
+  - **裁定结论（2026-09-20，与 6.1 **不同源**，MUST NOT 混为一谈；原缺口登记保留于括号内便于追溯）**：本条的前置是「存在人工复核结论行（`review_verdict`）」，而 `review_verdict` 的唯一契约写入口是 **M2 的** `POST /aicore/vision/reviews/{reviewId}/verdict`（`openapi.yaml`【M2 · K-03】）——**6.1 补的 M1 写入口写的是 `ocr_correction`（准确率语料），不写 `review_verdict`，故对本条无解锁作用**。为 M1 补一个 verdict 写入口等于把 M2 的 K-03 视觉审核工作台搬进 M1，不成立。⇒ **M1 落地形态选定方案 (b)**：交付「**无条件即拒的回写守门**（无人工结论不得置位 `authority_written`）+ 结构性断言（AI 产出路径无权威回写调用）+ 测试驱动」；**`review_verdict` 的生产链路如实登记留 M2**，MUST NOT 把「用例通过」读成「生产链路已被触发」（与第 4 组 `handlers={}` 同一登记口径）。`review_verdict` 表、`authority_written` / `authority_event_id` 列在 M1 已建（Task 3.1），故 `8.2` 的「事件标识 + 幂等」M1 可交付、`8.4` 的「无处置出口」M1 可断言；**仅 `8.2` 的「人工复核确认后触发回写」这一半的端到端留 M2**。落点：第 8 组开工时按本结论执行，MUST NOT 因「无事可做」而跳过或伪造生产者。（原缺口登记：本条的前置是「存在人工复核结论行（`review_verdict`）」，而 `review_verdict` 的唯一契约写入口是 **M2 的** `POST /aicore/vision/reviews/{reviewId}/verdict` ⇒ 第 8 组在 M1 内没有生产侧生产者。）
 - [ ] 8.2 实现回写事件与幂等（回写成功写 `authority_written=true` / `authority_event_id` / `authority_written_at`，事件标识供消费方幂等处理）；验证：重复消费同一事件不产生二次写入用例通过
 - [ ] 8.3 断言回写只由「人工复核结论落地」触发（MUST NOT 由 AI 产出直接触发；`authority_written` 状态转移是唯一入口）；验证：结构性断言通过【C8】
 - [ ] 8.4 断言系统不自动执行执法 / 处罚 / 公示动作（AI 输出仅产生标记与建议，无任何自动处置出口）；验证：结构性断言 + 接口清单核对（AICORE 无处置类写接口）通过【C8】
@@ -102,7 +103,7 @@
 
 ## 10. 习惯与购买影响因素无状态计算
 
-- [ ] 10.1 实现 `POST /aicore/habit/summarize` 契约（按 `openapi.yaml` v1.1.0：入参 `accountId` / `periodStart` / `periodEnd` / `behaviorDailyAgg[]` 与可选 `sampleSource` / `windowDays` / `minSampleCount`；出参含 `habits[]` / `factors[]` / `isEmpty` / `sampleSource` / `windowDays` / `modelMeta` / `computedAt`）；验证：契约字段逐项比对用例与 OpenAPI 结构校验用例通过
+- [ ] 10.1 实现 `POST /aicore/habit/summarize` 契约（按 `openapi.yaml` v1.2.0：入参 `accountId` / `periodStart` / `periodEnd` / `behaviorDailyAgg[]` 与可选 `sampleSource` / `windowDays` / `minSampleCount`；出参含 `habits[]` / `factors[]` / `isEmpty` / `sampleSource` / `windowDays` / `modelMeta` / `computedAt`）；验证：契约字段逐项比对用例与 OpenAPI 结构校验用例通过
 - [ ] 10.2 实现该接口的同步语义（**不落 `ai_task`、无副作用、无进度语义**，与终端异步接口边界不混用，按 design.md「接口分类与任务契约」）；验证：调用后 `ai_task` 数据量不增长的断言用例通过、响应结构无任务字段用例通过
 - [ ] 10.3 实现内部 Token 鉴权（服务端间独立凭据，请求头 **`X-Internal-Token`**，**不接受终端用户令牌**；头名须与 `openapi.yaml` 的 securityScheme 一致）；验证：内部凭据通过、终端 JWT 被拒（业务码 `2001`）两类用例通过；并断言该路径未出现在面向终端的接口清单中
 - [ ] 10.4 实现计算纯函数（`service/habit/{engine,decay,evidence}.py`：滚动窗口 90 天可覆盖、时序衰减新证据权重高于旧证据；**无任何 IO 与写库路径**）；验证：纯函数用例通过（同输入同输出、无 IO），并对函数做「不调用 repository」的结构性断言
@@ -145,3 +146,5 @@
 - [ ] 14.3 提交前走 commit-check 门禁（本次改动含代码与配置，须完整过 D 组安全与 E 组测试检查）；验证：commit-check 各清单项全部通过，无阻断项
 - [ ] 14.4 文档口径同步：修正 PDD §6.4.13 与 `openapi.yaml` 不一致的路径（`/vision/review` → `/vision/reviews`、`/kitchen/anomaly` → `/kitchen/anomalies`）；AICORE README §3.2/§4.2 成本护栏状态由「登记待落地」改为「已落地」；SSOT §2.12 与 `services/profile` 侧引用同步为「接口已可用」；验证：三处文档改后全文检索无残留旧口径，`openspec validate --all --strict` 全绿
 - [ ] 14.5 记录 `AI_DEV_LOG/` 当日文件（按「需求/问题 → 方案/动作 → 产出物 → 验证」四要素，附复刻要点）；验证：日志文件含本次产出物清单与验证证据（覆盖率报告、端到端用例输出、红线自检记录、离线可跑取证）
+- [ ] 14.6 交付容器化载体 `services/aicore/deploy/Dockerfile`（多阶段构建、非 root 用户、`HEALTHCHECK` 指向 `GET /health`；**2026-09-20 补入清单，本变更由 86 条增至 87 条**）；验证：镜像可构建成功、容器以非 root 身份运行、`HEALTHCHECK` 生效（`docker inspect` 可见健康状态）、容器内 `GET /health` 返回 200
+  - **缺口登记（2026-09-20 盘点发现；用户 2026-09-20 选定方案 (a)「新增为清单第 87 条任务」）**：`deploy/Dockerfile` 是 `design.md:116`（「多阶段构建、非 root、HEALTHCHECK」）与 `:321`（Migration Plan 步骤 1）、`proposal.md:9`/`:45` 明确列出的交付物，但原 86 条任务**无任何一条覆盖它** ⇒ 至今未交付，且**没有任何一次任务评审会检查它**（它落在任务清单之外；同类服务的 `services/acc/deploy/Dockerfile` 与 `services/gateway/deploy/Dockerfile` 均已交付）。**落点**：第 13 组端到端联调与部署的**前置**，MUST 在 `13.3` 之前或同批交付。**归属说明**：本行放在第 14 组是**清单补登记**，不改变其依赖位置——它服务的是第 13 组，MUST NOT 按「第 14 组最后做」理解而推迟到端到端之后。

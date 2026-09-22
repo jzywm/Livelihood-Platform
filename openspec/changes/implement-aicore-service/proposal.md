@@ -43,7 +43,8 @@ AICORE 是平台 AI 能力的唯一底座，但 `services/aicore/` 当前**仅�
 ## Impact
 
 - **代码**：新增 `services/aicore/`（`pyproject.toml`、`src/aicore/**`、`tests/**`、`deploy/Dockerfile`、`deploy/sql/**`）；改动 `services/gateway/src/main/resources/application.yml`（放开 aicore 路由）与其路由/限流测试。
-- **接口**：实现 `services/aicore/docs/openapi.yaml` v1.1.0 中 M1 的 2 个前端接口（`POST /aicore/ocr`、`GET /aicore/tasks/{taskId}`）与 1 个服务端间接口（`POST /aicore/habit/summarize`）；**该文件为接口唯一可手改源**，实现期如需调整先改它再改代码。
+- **接口**：实现 `services/aicore/docs/openapi.yaml` v1.2.0 中 M1 的 3 个前端接口（`POST /aicore/ocr`、`GET /aicore/tasks/{taskId}`、`POST /aicore/ocr/tasks/{taskId}/corrections`）与 1 个服务端间接口（`POST /aicore/habit/summarize`）；**该文件为接口唯一可手改源**，实现期如需调整先改它再改代码。
+  - **契约推进（2026-09-20，用户裁定「先改 openapi.yaml 契约、补一个 M1 写入口」）**：原 v1.1.0 的 M1 接口清单**没有 `ocr_correction` 的写入接口**（唯一写「人工复核结论」的是 M2 的 `POST /aicore/vision/reviews/{reviewId}/verdict`），致使任务 `6.1` 的纠错回流在 M1 内只能用测试数据驱动。本次按既定流程先改契约（v1.1.0 → v1.2.0，新增上述纠错写入口，**只增不改** + **服务端脱敏**），代码实现随后按新契约交付；`8.1`（C8 权威回写）**不同源**——其生产者属 M2 的 K-03，M1 交付守门与断言、生产链路如实登记留 M2（详见 `tasks.md` 6.1 / 8.1 裁定结论）。
 - **数据**：新增独立库 `aicore`（MySQL 8，9 表，任务/结果类按月分表），对齐 `services/aicore/docs/er.md` v1.2（**库表唯一可手改源**）；不复制 CRED（A-02 档案 / 信用分）与 DASH（A-08 预警）的权威数据，仅经事件回写。
 - **文档**：修正 PDD §6.4.13 路径口径；AICORE README §3.2/§4.2 状态由「登记待落地」改为「已落地」；SSOT §2.12 与 `services/profile` 侧引用同步为「接口已可用」。
 - **外部依赖**：DeepSeek 开放平台（文本通道）、云视觉 API（视觉通道，需签数据合规协议）、Redis 7（域内配额与预算计数、任务租约）、OSS/MinIO（图像对象键）、MySQL 8（独立库 `aicore`，**同时是异步任务的事实源与队列载体**——不引入 RabbitMQ，理由见 `design.md` D2）。

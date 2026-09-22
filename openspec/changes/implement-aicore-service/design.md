@@ -5,6 +5,7 @@
 动机见 `proposal.md` - Why。本设计只记录影响实现方式的现状约束：
 
 - **现状**：`services/aicore/` 只有 4 份文档（README / `openapi.yaml` v1.1.0 / `er.md` v1.2 / apifox 产物），无任何代码。`er.md` v1.2 已定档 9 张表结构与分表口径，`openapi.yaml` v1.1.0 已定档 M1 的 2 个前端接口与 3 个服务端间接口（含习惯计算）。两者是本变更的**接口与库表唯一可手改源**，实现不得反向改文档来迁就代码。
+  - **版本推进（2026-09-20）**：`openapi.yaml` 已由 v1.1.0 升至 **v1.2.0**（新增 M1 纠错写入口 `POST /aicore/ocr/tasks/{taskId}/corrections`），`er.md` 已由 v1.2 升至 **v1.3**（`task_id` 自描述分片月）。本行括注的 v1.1.0 / v1.2 是**设计撰写当时**的版本快照，保留不删便于追溯；**实现一律以当前版本为准**（`tasks.md` 头部已同步为 v1.2.0）。
 - **调用方现状**：GATEWAY 已预留 `id: aicore` 路由（`uri: http://localhost:8083`、`Path=/api/v1/aicore/**`、`RewritePath=/api/v1/(?<segment>.*), /$\{segment}`、`metadata.timeout: 5000`）与 `Tier.AI`（10 次/分/账号），但路由处于注释状态；GATEWAY 只做网关级限流与鉴权，域级配额与成本预算属 AICORE 自身职责。PROFILE 侧已定档习惯计算调用链与三张表，等本服务提供接口。
 - **技术约束**：AI 侧固定 Python 3.12 + FastAPI（PDD §3）；关系库固定 MySQL 8 且**不引入其他关系库引擎**（config context、PDD §4.4）；ASSIST 是另一个 Python + FastAPI 服务，本服务的分层与 Provider 抽象将作为其参照，故本次分层要一次做对。
 - **红线约束**：R-05/C8（AI 只标记不决策）、R-03（数据分级授权）、R-07（画像不杀熟）在代码层需要**工程化强制**而非仅靠约定——这是本设计与普通微服务的最大差别。
