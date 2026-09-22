@@ -16,7 +16,7 @@
 7. `POST /aicore/ocr` 的 `'422'` 档真实可达（解析/类型层失败 ⇒ `422` + `1002`）
    —— 第 6、7 条是本轮（N-3）补的**响应码**判据，档位现读契约，不抄字面量。
 
-**判别力**：上述每条判据都配一条自证（在第 5、6 节），手法统一为「在同一份判据表达式上喂
+**判别力**：上述每条判据都配一条自证（在第 5、6、8 节），手法统一为「在同一份判据表达式上喂
 阳性对照 + 变异体」；其中两处变异**打在真源码上**（内存编译，文件从不被写）。
 
 ## 为什么契约里的枚举必须**单独**比对一次
@@ -69,6 +69,8 @@ from aicore.api.ocr import (
     OcrScene,
     submit_ocr,
 )
+from aicore.core import errors as errors_module
+from aicore.core.errors import PARAM_MISSING_CODE
 from aicore.main import create_app
 from aicore.repository.base import physical_table
 from aicore.repository.models import AiTask
@@ -885,18 +887,33 @@ TASKS_METHOD = "GET"
 MALFORMED_TASK_ID = "not-a-task-id"
 
 
-def _declared_response_code(path: str, method: str, key: str) -> int:
+def _declared_responses(document: dict[str, Any], path: str, method: str) -> dict[str, Any]:
+    """现读**给定文档**里该 path+method 的 `responses` 映射（不是映射即显式失败）。
+
+    `document` 走**形参**而不是就地读文件：第 8 节的两条判据（档位存在性、两档对象不同一）
+    都要能喂一份**内存变异后**的文档，故"文档"这一层必须可注入——与第 5 节把 `path` / `method`
+    留作自证口子同一取向。
+    """
+    responses = document["paths"][path][method.lower()]["responses"]
+    assert isinstance(responses, dict), (
+        f"契约 {method} {path} 的 responses 不是映射：{type(responses).__name__}"
+    )
+    return responses
+
+
+def _declared_response_code(
+    path: str, method: str, key: str, *, document: dict[str, Any] | None = None
+) -> int:
     """现读契约：该 path+method **确实声明了** `key` 这一档，返回它的整数值。
 
     N-3 两条判据比较的期望状态码**一律来自这里**，MUST NOT 抄字面量——抄字面量只能
     证明"实现回了某个码"，证明不了"契约声明的就是它"，而那正是这两档此前没人守的缺口。
     键不存在时**显式失败**：`'400'` / `'422'` 任一处从契约里消失都必须红，
     MUST NOT 退化成"观测到 4xx 就算过"。
+
+    `document` 是给自证喂**内存变异文档**的口子（缺省即现读文件，三个真用例的调用一字未改）。
     """
-    responses = _document()["paths"][path][method.lower()]["responses"]
-    assert isinstance(responses, dict), (
-        f"契约 {method} {path} 的 responses 不是映射：{type(responses).__name__}"
-    )
+    responses = _declared_responses(_document() if document is None else document, path, method)
     assert key in responses, (
         f"契约 {method} {path} **没有声明** '{key}' 这一档响应：实际声明 {sorted(responses)}"
         f"——档位不存在时本判据 MUST 显式失败，MUST NOT 退化成「观测到 4xx 就算过」"
@@ -1006,3 +1023,168 @@ def test_the_interfaces_own_required_and_enum_rules_land_on_400_not_422(
     )
     for payload, expected_code in cases:
         _assert_response_code(_post_ocr(api_client, payload), declared_400, expected_code)
+
+
+# ---------------------------------------------------------------------------
+# 8. M-1 残留：契约里 `'400'` 与 `'422'` 两档 MUST 是**两份不同的声明**（对象级不同一）
+#
+# 起因（`re-review-m1-tautology.md` 的残留 Minor m-1）：`_declared_response_code` 只保证两个键
+# **都存在**（缺键显式失败），没有任何判据保证它们是**两份不同的声明**。若有人用 YAML 锚点/别名
+# 把 `'422'` 指向 `'400'` 那一份（`&x` / `*x`），两档在解析后的文档里就只剩一份，反向对照所依赖的
+# 「两档各自独立声明」这一前提被悄悄抽掉——而当时**一条判据都不会红**（键还在，状态码仍是 400/422）。
+# 本节另把报告 §⑤ 第 3 条登记"未固化"的三条一次性变异自证**固化成常驻用例**（本节后半三条
+# `test_..._discriminates`）。
+# ---------------------------------------------------------------------------
+def _assert_the_two_tiers_are_two_declarations(document: dict[str, Any]) -> None:
+    """**M-1 残留判据本体**：`'400'` 与 `'422'` 两档在**解析后的文档**里是不同对象。
+
+    为什么这值得守（不是洁癖）：反向对照的语义是"本接口自声明的必填/枚举走 `'400'` 档、
+    MUST NOT 落到 `'422'` 档"——它默认两档是**两份独立的声明**。YAML 的锚点/别名（`&x` / `*x`）
+    会让 `'422'` 与 `'400'` 解析成**同一个 Python 对象**（PyYAML 对别名**不做深拷贝**），此时
+    "两档"在文档里只剩一份，"两档各自可达、语义不同"就变成一句空话；而键存在性判据
+    （`key in responses`）**完全看不出来**。故 `is not` 在这里是**可失败的**判据，不是形式比较。
+
+    两个键的**存在性**仍复用 `_declared_response_code`（缺键即显式失败）：本判据只管"是两份"。
+    """
+    _declared_response_code(OCR_PATH, OCR_METHOD, "400", document=document)
+    _declared_response_code(OCR_PATH, OCR_METHOD, "422", document=document)
+    responses = _declared_responses(document, OCR_PATH, OCR_METHOD)
+    assert responses["400"] is not responses["422"], (
+        f"契约 {OCR_METHOD} {OCR_PATH} 的 '400' 与 '422' 是**同一份对象**："
+        f"YAML 锚点/别名（`&x` / `*x`）会让两个键指向同一段声明，两档只剩一份，"
+        f"反向对照所依赖的「两档各自独立声明」这一前提已经不成立"
+    )
+
+
+#: 把 `'422'` 用 YAML **别名**指向 `'400'` 那份声明（真锚点语法；PyYAML 解析后是同一个对象）。
+_ALIASED_TIERS_YAML = """\
+paths:
+  /aicore/ocr:
+    post:
+      responses:
+        '400': &bad_request
+          description: 参数异常（本段被 '422' 用别名共用）
+        '422': *bad_request
+"""
+
+
+#: **反向对照的真用例函数**（自证直接调用它，不重抄断言——与报告 §6.2 的探针同一手法）。
+_reverse_control = test_the_interfaces_own_required_and_enum_rules_land_on_400_not_422
+
+
+def test_the_two_declared_tiers_are_two_distinct_declarations() -> None:
+    """**M-1 残留判据**：`openapi.yaml` 里 `'400'` 与 `'422'` 是两份不同的声明（`is not`）。
+
+    判据本体在 `_assert_the_two_tiers_are_two_declarations`，与下面那条自证**逐字同一份**。
+    这是 M-1 第一条建议（`responses["400"] is not responses["422"]`）的落地：被删除的
+    `declared_400 != declared_422` 比的是 `int`（`'400'`→400、`'422'`→422），**结构上**发现不了
+    "两个键指向同一段 YAML"这一类退化（见报告 §6.1 与 `re-review-m1-tautology.md` §Q3）。
+    """
+    _assert_the_two_tiers_are_two_declarations(_document())
+
+
+def test_the_two_tiers_comparison_discriminates() -> None:
+    """判别力自证：`'422'` 被锚点/别名**并进** `'400'` 那份声明 ⇒ 上面那条判据必红。
+
+    两个变异体：① 真 YAML 文本（证 PyYAML 的锚点/别名行为——`*bad_request` 就是 `&bad_request`
+    那个对象）；② **真契约的内存副本**（证在这份文档的实际形状下同样红，`'400'` 是 `$ref`、
+    `'422'` 是内联 `content`，两者被并成一份）。两个都先独立断言"两个键确实是同一个对象"，
+    再看判据红——否则"红了"可能只是因为文档缺键（那是另一条判据该管的事）。阳性对照在最后
+    反向复核一次：真文档上判据绿，证明它不是"恒红"。
+    """
+    anchored = yaml.safe_load(_ALIASED_TIERS_YAML)
+    anchored_responses = _declared_responses(anchored, OCR_PATH, OCR_METHOD)
+    assert anchored_responses["400"] is anchored_responses["422"], (
+        "变异没有生效：PyYAML 没把 `*bad_request` 解析成 `&bad_request` 那个对象"
+    )
+    with pytest.raises(AssertionError, match="同一份对象"):
+        _assert_the_two_tiers_are_two_declarations(anchored)
+
+    spec = _document()
+    responses = _declared_responses(spec, OCR_PATH, OCR_METHOD)
+    responses["422"] = responses["400"]
+    assert responses["422"] is responses["400"], "变异没有生效：内存副本里两档仍不是同一份"
+    with pytest.raises(AssertionError, match="同一份对象"):
+        _assert_the_two_tiers_are_two_declarations(spec)
+
+    _assert_the_two_tiers_are_two_declarations(_document())
+
+
+def test_reverse_control_discriminates_on_the_business_code_dimension(
+    api_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """**固化自证（业务码维）**：`PARAM_VALUE_CODE` 由 `1003` 改成 `1001` ⇒ 反向对照必红。
+
+    报告 §⑤ 第 3 条登记"未固化"的三条一次性探针之一（原探针形态见 §6.2 表格第 ② 行），
+    现按本文件既有的 `test_..._discriminates` 形态常驻。三段齐全：
+
+    1. **变异真的生效**（独立断言，不经任何判据）：`docType=NOPE` 仍回 `400` 档，
+       但业务码已被串成 `1001`；
+    2. **阳性对照**：变异前在真 app 上调**真用例函数** `_reverse_control` 是绿的（不是恒红）；
+    3. **红在该红的那一条断言上**：同一份真用例函数在变异后必红，且红在 `_assert_response_code`
+       的**业务码**那一半（`业务码应为 1003`），**状态码那一半没红**（依旧是 400）。
+    """
+    _reverse_control(api_client)
+
+    monkeypatch.setattr(ocr_module, "PARAM_VALUE_CODE", 1001)
+    probe = _post_ocr(api_client, {"imageKey": IMAGE_KEY, "docType": "NOPE"})
+    assert probe.status_code == 400, f"变异未生效（档位串了）：{probe.text[:160]}"
+    assert probe.json()["code"] == 1001, f"变异未生效（枚举码未串）：{probe.text[:160]}"
+
+    with pytest.raises(AssertionError, match="业务码应为 1003"):
+        _reverse_control(api_client)
+
+
+def test_reverse_control_discriminates_on_the_status_code_dimension(
+    api_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """**固化自证（状态码维）**：`1001` 档的 HTTP 映射由 `400` 改成 `422` ⇒ 必红在状态码断言。
+
+    "本接口自声明的必填/枚举**交回**框架校验路径"的等价形态之一（工单给的第二个口子）：
+    必填仍走 `ParamError(1001)` 的业务路径，但该档位被映射到 `422`。三段齐全：
+
+    1. **变异真的生效**（独立断言）：`body={}` 回来的是 `HTTP 422` + `code == 1001`；
+    2. **阳性对照**：变异前真 app 上 `_reverse_control` 绿；
+    3. **红在该红的那一条断言上**：红在 `_assert_response_code` 的**状态码**那一半
+       （`HTTP 状态码与契约声明不符`，`422 != 400`）——它排在业务码断言之前，故本维度的红
+       先落在状态码这一条上（该维度的语义就是"档位错了"）。
+    """
+    _reverse_control(api_client)
+
+    patched = dict(errors_module.HTTP_STATUS_BY_ERROR_CODE)
+    patched[PARAM_MISSING_CODE] = 422
+    monkeypatch.setattr(errors_module, "HTTP_STATUS_BY_ERROR_CODE", patched)
+    probe = _post_ocr(api_client, {})
+    assert probe.status_code == 422, f"变异未生效（档位没变）：{probe.text[:160]}"
+    assert probe.json()["code"] == PARAM_MISSING_CODE, (
+        f"变异未生效（业务码变了）：{probe.text[:160]}"
+    )
+
+    with pytest.raises(AssertionError, match="HTTP 状态码与契约声明不符"):
+        _reverse_control(api_client)
+
+
+def test_dropping_the_declared_422_tier_fails_explicitly(api_client: TestClient) -> None:
+    """**固化自证（`'422'` 档）**：契约的 `'422'` 键从文档里消失 ⇒ 本判据**显式失败**。
+
+    守的是 `_declared_response_code` docstring 里那句"档位不存在时本判据 MUST 显式失败，
+    MUST NOT 退化成「观测到 4xx 就算过」"。三段齐全：
+
+    1. **变异真的生效**（独立断言）：内存文档里 `'422'` 键确已不在；
+    2. **阳性对照**：**真用例** `test_declared_422_...` 在真文档上绿——它现读 `'422'` 键、
+       并走一次真请求（若这条 helper 对什么都红，那条真用例也红）；
+    3. **红在缺键那一条断言上**：`没有声明` 那半句（消息里会报出实际声明已只剩 `['400']`）。
+
+    变异只喂给 `_declared_response_code` 本身：真用例现读的是**文件**、没有文档注入点，
+    而本判据的比较对象就是这份文档 ⇒ 把变异文档喂给同一个 helper，是与真判据**逐字同一份**
+    表达式（同一个函数、同一处断言）。
+    """
+    test_declared_422_matches_a_parse_or_type_level_failure(api_client)
+
+    spec = _document()
+    responses = _declared_responses(spec, OCR_PATH, OCR_METHOD)
+    del responses["422"]
+    assert "422" not in responses, "变异没有生效：内存文档里 '422' 键仍在"
+
+    with pytest.raises(AssertionError, match="没有声明"):
+        _declared_response_code(OCR_PATH, OCR_METHOD, "422", document=spec)
