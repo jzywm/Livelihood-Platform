@@ -979,28 +979,28 @@ def test_the_interfaces_own_required_and_enum_rules_land_on_400_not_422(
     """**反向对照**：本接口自声明的必填/枚举走 `'400'` 档，MUST NOT 落到 `'422'` 档。
 
     没有这一条，"一律 4xx 就算过"的退化（把必填/枚举交回 pydantic ⇒ `422` + `1001`/`1003`）
-    也能让上面两条绿。这里把**两档**都从契约现读出来、先证明它们不是同一个键，
-    再逐档断言观测值落在 `'400'` 上：
+    也能让上面两条绿。本对照的判别力**全部**来自逐档的
+    `_assert_response_code(response, declared_400, …)`——它把观测到的**状态码**与**业务码
+    同时**钉在 `'400'` 档那一格上，两维各自可红：
 
-    - `body={}` ⇒ `1001`（缺 `imageKey`）；
-    - `docType=NOPE` ⇒ `1003`（非枚举值）。
+    - `body={}` ⇒ 状态码 `400` + `code == 1001`（缺 `imageKey`）；
+    - `docType=NOPE` ⇒ 状态码 `400` + `code == 1003`（非枚举值）。
 
     两个期望码都是复审实测值，且分别对应 `api/ocr.py` 的 `require_image_key` /
     `require_doc_type` 抛出的 `PARAM_MISSING_CODE` / `PARAM_VALUE_CODE`。
+
+    **本条原先还有两条断言已按复审 Minor（M-1）删除**：`declared_400 != declared_422`
+    与 `status_code != declared_422` —— 前者恒真（`_declared_response_code()` 返回
+    `int(key)`，`'400'`→400、`'422'`→422，永不相等），后者又被前一条判据蕴含。恒真断言
+    MUST NOT 冒充守护力：上面两档的判别力本来就只由 `_assert_response_code` 提供。`'422'`
+    档本身仍由 `test_declared_422_matches_a_parse_or_type_level_failure` 现读契约守着；
+    归因更正见 `n3-contract-codes-report.md` §2.1（复审 Minor 的处置）。
     """
     declared_400 = _declared_response_code(OCR_PATH, OCR_METHOD, "400")
-    declared_422 = _declared_response_code(OCR_PATH, OCR_METHOD, "422")
-    assert declared_400 != declared_422, (
-        f"契约把 `'400'` 与 `'422'` 声明成了同一个码（{declared_400}）：本对照失去意义"
-    )
 
     cases = (
-        ({}, 1001, "缺必填 imageKey"),
-        ({"imageKey": IMAGE_KEY, "docType": "NOPE"}, 1003, "docType 非枚举"),
+        ({}, 1001),
+        ({"imageKey": IMAGE_KEY, "docType": "NOPE"}, 1003),
     )
-    for payload, expected_code, why in cases:
-        response = _post_ocr(api_client, payload)
-        _assert_response_code(response, declared_400, expected_code)
-        assert response.status_code != declared_422, (
-            f"{why} 落到了 `'422'` 档：本接口自己声明的必填/枚举 MUST 走业务路径（400）"
-        )
+    for payload, expected_code in cases:
+        _assert_response_code(_post_ocr(api_client, payload), declared_400, expected_code)
