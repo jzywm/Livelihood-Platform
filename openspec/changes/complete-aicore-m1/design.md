@@ -53,7 +53,7 @@
 
 合并后 `services/aicore/docs/openapi.yaml` 的内容 MUST 逐项人工核对，**MUST NOT** 以「git 自动合并成功」作为契约正确的证据——自动合并是静默的，而两侧对同一文件改的是不同语义区域（一侧加接口、一侧加响应码声明）。
 
-复核口径：① `paths` 含 M1 三个前端接口（`/aicore/ocr`、`/aicore/tasks/{taskId}`、`/aicore/ocr/tasks/{taskId}/corrections`）；② 版本行与 `tasks.md`、`README.md` 的引用一致；③ `x-external-interfaces` 仍含 `/aicore/habit/summarize` 且 `X-Internal-Token` 在 `securitySchemes`；④ 两档响应码声明（业务路径 `400`、框架解析层 `422`）都在；⑤ 既有 `$ref` 全部可解析；⑥ 契约用例（`tests/api/test_ocr_contract.py`）全绿。
+复核口径：① `paths` 含 M1 三个前端接口（`/aicore/ocr`、`/aicore/tasks/{taskId}`、`/aicore/ocr/tasks/{taskId}/corrections`）；② 版本行与 `tasks.md`、`README.md` 的引用一致；③ `x-external-interfaces` 仍含 `/aicore/habit/summarize`；`X-Internal-Token` 在 `securitySchemes` 一项**按登记项处置**（2026-09-22 **R-M4**：与「补写进 `securitySchemes`」这句定档**同一措辞**——现行契约 `components` 只有 `schemas`、无 `securitySchemes`；全仓 15 个服务的 `openapi.yaml` 中全为 0，四个历史点（`2a9d6dd`/`1587e5c`/`4866f43`/`f5c70e1`）也全为 0 ⇒ **不是合并丢失，是从未落地**；本项 MUST NOT 被读成「已通过」，也 MUST NOT 因降级而删除——补 scheme 的裁定落在 `10.3` 的前置裁定）；④ 两档响应码声明（业务路径 `400`、框架解析层 `422`）都在；⑤ 既有 `$ref` 全部可解析；⑥ 契约用例（`tests/api/test_ocr_contract.py`）全绿。
 
 **为什么选「人工逐项 + 用例固化」而不是「只跑用例」**：用例只覆盖已写判据的部分，接口清单与版本引用这类一致性没有判据，必须显式核对。这也是 `services/aicore/docs/openapi.yaml` 作为接口唯一可手改源的必然要求。
 
@@ -140,4 +140,4 @@
 仍在开放、但不阻塞任务清单的问题：
 
 1. **`stat.ai_accuracy_stat` 是概念表还是实体表**：`er.md` 提到它，但 `deploy/sql/ddl/` 与 `repository/models.py` 均无此表。`6.2` 的统计结果需要落在某个载体上，实现前必须先确认该表是否存在；若不存在，按 D5 的同一原则处置（优先复用既有载体，不足只加列）。
-2. **OpenAPI 语义级校验器与 apifox 再生成工具缺失**：全仓无 OpenAPI 3.0.3 语义校验脚本（只做过 `$ref` 结构解析），`openapi.apifox.json` 的 drift 由 1 → 3 且**禁止手改**。需要外部工具或联网环境，本变更只登记，不引入新依赖。
+2. **OpenAPI 语义级校验器与 apifox 再生成工具缺失**：全仓无 OpenAPI 3.0.3 语义校验脚本（只做过 `$ref` 结构解析），`openapi.apifox.json` 的 drift 由 1 → 3 且**禁止手改**。就**已提交**内容而言仓内确无再生成脚本；但本机工作树有 `.dsh/regen-apifox.cjs`（`.dsh/` 被 `.gitignore` 忽略，故不入库）且 **node 可用**，dry-run 复核实测 `aicore: DIFF`（`len existing=422343 vs regenerated=428137`，差分处 `"200"` vs `"202"`）⇒ 「无法在本机消除」不成立，只是**不在本变更内消除**。消除口径见 `15.11` 的验收句（`--write` 后 dry-run 报 MATCH），产物本身仍**禁止手改**。

@@ -1,0 +1,432 @@
+# M-4 复核证据：git diff --check a5c05d3^1 a5c05d3
+# 命令：git diff --check a5c05d3^1 a5c05d3   （a5c05d3^1 = 4866f431de1e016dfcb10cbbe9d1f695e6a20883）
+# 退出码：2（git diff --check 有空白错误时退出码为 2，非 0 不代表命令失败）
+# 逐行归类（程序统计，不是转述）：
+#   报错行数 = 208（全部 trailing whitespace.）；涉及文件 = 7
+#   不在 docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/ 下的 = 0（域外 0）
+#      2  docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/n3-mutation-probe-output.txt
+#      1  docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task3-t3-lintimports.txt
+#      2  docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-four-segment-ac-m1-11.txt
+#      1  docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-lintimports.txt
+#    175  docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt
+#     15  docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-red-A-sandbox-lineage-keyset.txt
+#     12  docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-red-B-integration-four-segment.txt
+# 本文件保真说明（2026-09-22 fix-round1）：以下原始输出的**内容逐字保留**，仅去掉行尾空白
+#   （否则本证据文件自身会因“trailing whitespace”被 git diff --check 判红——即证据自污染）。
+# 以下为原始输出（内容逐字，行尾空白已去）
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/n3-mutation-probe-output.txt:20: trailing whitespace.
++tests\api\test_zz_n3_mutation_probe_TEMP2.py:42:
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/n3-mutation-probe-output.txt:27: trailing whitespace.
++tests\api\test_zz_n3_mutation_probe_TEMP2.py:61:
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task3-t3-lintimports.txt:8: trailing whitespace.
++  └──▶║║                    ▲
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-four-segment-ac-m1-11.txt:2: trailing whitespace.
++e.repository.session", "traceId": "172579284197f062", "traceIdSource": "generated", "spanId": "", "uid": "", "bizType": "",
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-four-segment-ac-m1-11.txt:11: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-lintimports.txt:8: trailing whitespace.
++  └──▶║║                    ▲
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:31: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:60: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:64: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:68: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:70: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:88: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:92: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:96: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:98: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:117: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:119: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:139: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:141: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:161: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:166: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:168: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:183: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:187: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:190: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:193: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:195: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:208: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:215: trailing whitespace.
++tests\unit\test_desensitize.py:791:
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:228: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:252: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:270: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:277: trailing whitespace.
++tests\unit\test_desensitize.py:1088:
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:287: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:311: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:336: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:361: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:381: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:385: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:391: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:393: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:398: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:400: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:419: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:425: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:440: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:446: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:448: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:467: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:472: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:475: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:495: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:501: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:503: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:506: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:527: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:531: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:553: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:556: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:560: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:582: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:593: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:596: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:602: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:620: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:630: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:633: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:636: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:663: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:672: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:675: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:704: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:713: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:716: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:742: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:748: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:768: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:774: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:790: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:792: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:802: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:806: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:822: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:825: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:827: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:831: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:833: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:838: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:840: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:842: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:847: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:853: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:866: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:877: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:912: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:917: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:919: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:924: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:927: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:932: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:939: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:943: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:946: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:956: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:961: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:964: trailing whitespace.
++tests\unit\test_task_runner.py:2159:
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:974: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:976: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:980: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1021: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1026: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1028: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1033: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1036: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1041: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1048: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1052: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1055: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1065: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1070: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1073: trailing whitespace.
++tests\unit\test_task_runner.py:2159:
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1083: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1085: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1089: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1130: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1135: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1137: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1142: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1145: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1150: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1157: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1161: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1164: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1174: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1179: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1182: trailing whitespace.
++tests\unit\test_task_runner.py:2159:
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1192: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1194: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1198: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1239: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1244: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1246: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1251: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1254: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1259: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1266: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1270: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1273: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1283: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1288: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1291: trailing whitespace.
++tests\unit\test_task_runner.py:2159:
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1301: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1303: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1307: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1348: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1353: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1355: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1360: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1363: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1368: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1375: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1379: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1382: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1392: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1397: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1400: trailing whitespace.
++tests\unit\test_task_runner.py:2159:
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1410: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1412: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1416: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1441: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1445: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1447: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1470: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1477: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1492: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1495: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1498: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1500: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1519: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1522: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-mixed.txt:1532: trailing whitespace.
++E
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-red-A-sandbox-lineage-keyset.txt:19: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-red-A-sandbox-lineage-keyset.txt:21: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-red-A-sandbox-lineage-keyset.txt:26: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-red-A-sandbox-lineage-keyset.txt:28: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-red-A-sandbox-lineage-keyset.txt:48: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-red-A-sandbox-lineage-keyset.txt:50: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-red-A-sandbox-lineage-keyset.txt:57: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-red-A-sandbox-lineage-keyset.txt:64: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-red-A-sandbox-lineage-keyset.txt:66: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-red-A-sandbox-lineage-keyset.txt:72: trailing whitespace.
++tests\api\test_ocr_pipeline.py:2216:
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-red-A-sandbox-lineage-keyset.txt:83: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-red-A-sandbox-lineage-keyset.txt:85: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-red-A-sandbox-lineage-keyset.txt:91: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-red-A-sandbox-lineage-keyset.txt:93: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-red-A-sandbox-lineage-keyset.txt:115: trailing whitespace.
++E
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-red-B-integration-four-segment.txt:12: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-red-B-integration-four-segment.txt:15: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-red-B-integration-four-segment.txt:17: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-red-B-integration-four-segment.txt:22: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-red-B-integration-four-segment.txt:42: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-red-B-integration-four-segment.txt:45: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-red-B-integration-four-segment.txt:54: trailing whitespace.
++tests\integration\test_ocr_pipeline_mysql.py:569:
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-red-B-integration-four-segment.txt:72: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-red-B-integration-four-segment.txt:75: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-red-B-integration-four-segment.txt:105: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-red-B-integration-four-segment.txt:130: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/evidence/task9-red-B-integration-four-segment.txt:139: trailing whitespace.
++E

@@ -72,6 +72,7 @@
 - A/B 对照：同一用例在 worktree 用同一解释器 **通过**（`.` 100%），主树 **红** ⇒ 与合并代码无关。
 - 处置：跑主树集成段时**从 worktree `.env` 取值注入环境变量**（不回显内容、不复制凭据文件），实测注入 15 字符后集成段 **68/68 通过**。落点：本台账 + 后续批次开工前须注入同一变量（`10.3`/`13.x` 的集成取证同样依赖）。
 - **若判错代价**：若后续误以为主树可直接跑集成段，会重复踩同一次 `KeyError`；已在台账写明注入方式。
+- **红运行原始输出已归档**：`evidence/group0-integration-no-env.txt`（不注入 `DSH_IT_MYSQL_PASSWORD` 跑该单条用例的原样重定向，末行 `1 failed, 2 warnings in 0.71s`，`KeyError: 'DSH_IT_MYSQL_PASSWORD'` 落在 `tests\conftest.py:847`）⇒ 「集成段**恰好只红 1 条**」这一句自此可复核（同一解释器、主树、无环境变量）。
 
 ### R-M7 —— `[System.IO.File]::*` 不随 `Set-Location`（踩坑记）
 .NET 文件 API 用进程的 `CurrentDirectory`，**不认 PowerShell 的 location**：`Set-Location D:\progrom\services\aicore` 后用相对路径 `[System.IO.File]::ReadAllLines('tests/...')` 会去 `D:\progrom\tests\...` 找。**处置**：台账/脚本/探针给 `.NET` 文件 API 一律传**绝对路径**。
@@ -80,6 +81,16 @@
 ① PS 5.1 的 `Tee-Object` 写的是 **UTF-16LE**，与「证据 MUST 可 diff 的 UTF-8」冲突（已就地转码为 UTF-8 无 BOM）；
 ② 原生命令经 `2>&1 |` 管道时**最后一行会被丢**——两次捕获都丢了 pytest 的汇总行（`N passed, ...`），而历史取证文件 `evidence/task9-default.txt` 末行正是该汇总行。
 **处置**：门禁取证一律走 `cmd /c "<py> -m pytest ... > <file> 2>&1"` 原样重定向，并**复核末行是汇总行**（不是"— Docs:"那句）。
+
+### R-M9 —— fix-round1（2026-09-22）的空白硬闸：7 行按 R45 豁免并登记（不关闸门）
+- 事实：`git diff --cached --check`（fix-round1 暂存区）退出码 **2**，报错行 **7**，**全部**落在
+  `docs/superpowers/sdd/2026-09-22-aicore-m1-complete/evidence/group0-integration-no-env.txt`（第 7/9/12/17/19/29/33 行，均为 `+` 后 4 空格的 pytest 代码摘录行尾）。
+- 处置：**逐字保留**（R45：逐字归档的输出不改写），按 R45 的用法登记为豁免——域外（非 evidence）**0** 行；这是 fix-round1 引入的**唯一**非零来源，不是新增违规。
+- 自证：本证据文件自身的行尾空白已去（否则证据会被自己的硬闸判红）；`m4-diff-check-208.txt` 同理（内容逐字、行尾空白已去，文件内已注明）。
+- **若判错代价**：若把该 7 行打磨成无行尾空白，则 M-3 的「原样重定向」证据变成二次加工件，反而失去可复核性。
+
+### R-M8 补 —— 被测树证明（fix-round1 / M-8）
+本约束的「跑门禁前先证明被测树」此前只有自述、没有取证行。现补落 `evidence/group0-interpreter-proof.txt`（解释器绝对路径 + `-c "import aicore;print(aicore.__file__)"` 真实回显 + 该次 `PYTHONPATH`），并在 `evidence/group0-default.txt` **顶部加 2 行显式标注**（标注不在原始 pytest 捕获内容之内，标注行以 `#` 开头并声明「以下为原始 pytest 捕获输出」）；`group0-integration.txt` 与 `group0-integration-no-env.txt` 同一解释器、同一主树。
 
 ### 0.6（完成）2026-09-22
 `openspec/changes/add-m1-core-capabilities/tasks.md`：在组 7 标题后插入**承接与口径更正**块（含 `7.1`~`7.7` 逐条指向 `complete-aicore-m1` 的任务号），并就地把三处过期口径改掉（`7.2`「失败转人工」→ `FAILED`+`4003`；`7.6`「429」→ 业务码 `2004`；`7.7` 契约 `v1.1.0`→`v1.2.0` 且注明在 `x-external-interfaces` 附录），另把 `7.4` 的 `er.md` 指针 v1.2→v1.5。复核：三处旧口径残留 **0**（`失败转人工` 剩 1 处是承接块里**显式标注的引用**，符合「引用被删原文须标注」）。

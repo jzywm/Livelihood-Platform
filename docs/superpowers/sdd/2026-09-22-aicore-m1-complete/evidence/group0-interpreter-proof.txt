@@ -1,0 +1,16 @@
+# 被测树证明（M-8，2026-09-22 fix-round1 补；下划线行是原样回显，其余以 # 开头的是说明）
+# 解释器：D:\progrom\.worktrees\aicore-architecture\services\aicore\.venv\Scripts\python.exe
+PS> $env:PYTHONPATH
+''
+PS> & D:\progrom\.worktrees\aicore-architecture\services\aicore\.venv\Scripts\python.exe -c "import aicore;print(aicore.__file__)"
+D:\progrom\.worktrees\aicore-architecture\services\aicore\src\aicore\__init__.py
+PS> $LASTEXITCODE = 0
+#
+# 读数口径（如实记录）：
+# ① 裸解释器 + 空 PYTHONPATH 直接 import aicore -> worktree 的 src（该 venv 里 aicore 以 editable 方式指向 worktree）。
+# ② 门禁跑的是主树：pytest 依 services/aicore/pyproject.toml:93 的 pythonpath = ["src"] 取路径，rootdir 也落在
+#    D:\progrom\services\aicore（见本目录 group0-default.txt 里的 rootdir 警告行）
+#    => 门禁运行中被测 aicore 树 = D:\progrom\services\aicore\src\aicore（合并后的主树）。
+# ③ 与主树等价的显式读数（PYTHONPATH 指向主树 src）：
+D:\progrom\services\aicore\src\aicore\__init__.py
+PS> $LASTEXITCODE = 0

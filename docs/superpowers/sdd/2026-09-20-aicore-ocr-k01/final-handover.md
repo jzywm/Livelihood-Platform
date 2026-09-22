@@ -65,28 +65,12 @@
 | 7 | 全支终审 T5 E-1 | `TaskAccepted.taskId` 的 `maxLength: 32` **从未被比对** | Minor | `test_ocr_contract.py` 加一条（**现读** openapi） |
 | 8 | ② 复审 M-2 | `n3-contract-codes-report.md` 等**历史报告**里的个别算术/措辞未逐条更正 | Nit | 按 **R54**：历史记录只登记映射表（本表即登记） |
 | 9 | ③④ 登记 | `tests/` 里指向 `er.md`/PDD/`design.md` 的**行号引用**（当前**未失效**，但同属"会腐坏"一类）；`docs/superpowers/**` 里的历史引用按 R54 用映射表读 | Minor | 与 `tests/` 下一次改动同批符号化 |
-| 10 | 多轮登记 | **OpenAPI 3.0.3 语义级合规无校验器**（全仓无脚本、未联网）⇒ 只做过结构校验（**43 处 `$ref` 全部可解析**） | 缺口 | 引入校验器后补跑 |
+| 10 | 多轮登记 | **OpenAPI 3.0.3 语义级合规无校验器**（全仓无脚本、未联网）⇒ 只做过结构校验（**43 → 160 处 `$ref` 全部可解析**；口径：**含跨文件 `$ref`**——旧口径 43 只计文件内 `$ref`，合并后实测为内部 55 / 跨文件 105 = **160**，见本节末第 3 条与 §6） | 缺口 | 引入校验器后补跑 |
 | 11 | R31 登记 | **apifox drift**：`openapi.apifox.json` 与契约不一致处由 1 → **3**（成功码 + 422 + 400） | 登记 | 用外部工具重生成（**禁手改**） |
 | 12 | 多轮登记 | **各轮的一次性变异探针**是否都已固化为常驻用例：仅 **N-3** 做过固化；`env.py` 三半已是常驻；**其余未逐轮复核** | Minor | 逐轮核一遍并补齐 |
 | 13 | `tasks.md:11` | `deploy/Dockerfile` 在 aicore **不存在**（仅 acc/gateway 有） | 登记 | 归"**第 14 组前补**" |
 | 14 | `tasks.md:8.x` | `/aicore/vision/reviews` 仍声明 `'200'`（**M2 的**） | 登记 | M2 落地时把判据改为"**每个已实现 path 一条**" |
 | 15 | ① 登记 | `ocr_correction` 在 M1 **无生产写入口**（AC-M1.11 第四段只能测试驱动） | 登记 | 见 `tasks.md:6.1` 缺口登记（M2 verdict 接口） |
-
----
-
-## 6. 【2026-09-22 更正】「冲突预演无冲突」的结论不完整
-
-本节由变更 `complete-aicore-m1` 第 0 组的 `0.7` 追加。原文 §1 的「**冲突预演** ✅ **无冲突**」只在**已提交 vs 已提交**层面成立：
-
-- 当时主树工作区有 **16 个已跟踪文件未提交**，其中 4 个分支也改过（`openspec/changes/implement-aicore-service/tasks.md`、`services/aicore/docs/{README.md,er.md,openapi.yaml}`）。
-- 把这些未提交改动并入预演（`git stash create` 造临时提交、**不改工作树**）后，`git merge-tree --write-tree` 给出 **3 处内容冲突 + 1 处静默自动合并**：
-  - `CONFLICT`：`openspec/changes/implement-aicore-service/tasks.md`（**4** 块）、`services/aicore/docs/README.md`（**1** 块）、`services/aicore/docs/er.md`（**1** 块）；
-  - `Auto-merging`：`services/aicore/docs/openapi.yaml`（**静默**——两侧改的是不同语义区域：一侧加接口、一侧加响应码声明）。
-- 真实合并已于 2026-09-22 完成，**合并提交 `a5c05d3`**（parents `4866f43` + `f5c70e1`）。三处冲突按 `docs/superpowers/sdd/2026-09-22-aicore-m1-complete/progress.md` 的 **R-M5** 逐块裁定（块 1 取并集 / 块 2 取分支侧 / 块 3、4 取目标侧的裁定结论）；`openapi.yaml` 的静默自动合并结果按 **0.3** 逐项复核：版本 **1.2.0**、`paths` **10** / operation **11**、三个 M1 前端接口齐、`POST /aicore/ocr` 的 `422` 与 `GET /aicore/tasks/{taskId}` 的 `400` 两档声明共存、`$ref` **160** 处（内部 55 / 跨文件 105）全部可解析。
-- 另更正：本文件 §4 遗留清单的**第 13 项**（`deploy/Dockerfile` 缺失）与**第 15 项**（`ocr_correction` 无 M1 生产写入口）已分别由 `14.6` 与 `0.3` + `6.1` 承接；**第 3、4、5、6、7、9、10、11、12、14 项**由 `complete-aicore-m1` 第 15 组逐项处置。
-- 附带一项实测更正：§4 第 10 项所述「OpenAPI 3.0.3 **语义级**合规无校验器」仍成立，但**结构级**已核到 `$ref` 全部可解析（160 处，0 处不可解析）。
-
-**教训**：合并前预演**必须包含未提交改动**；否则「无冲突」只是把风险推迟到真正合并的那一刻（`git stash create` 是只读手段，可安全用于该预演）。
 
 ---
 
@@ -101,3 +85,19 @@ git -C D:\progrom merge --abort   # 若不合并
 ```
 
 **注意**：`.worktrees/aicore-architecture` 内有本组**唯一**的 `.venv` ⇒ **MUST NOT 删该 worktree**。
+
+---
+
+## 6. 【2026-09-22 更正】「冲突预演无冲突」的结论不完整
+
+本节由变更 `complete-aicore-m1` 第 0 组的 `0.7` 追加。原文 §1 的「**冲突预演** ✅ **无冲突**」只在**已提交 vs 已提交**层面成立：
+
+- 当时主树工作区有 **16 个已跟踪文件未提交**，其中 4 个分支也改过（`openspec/changes/implement-aicore-service/tasks.md`、`services/aicore/docs/{README.md,er.md,openapi.yaml}`）。
+- 把这些未提交改动并入预演（`git stash create` 造临时提交、**不改工作树**）后，`git merge-tree --write-tree` 给出 **3 处内容冲突 + 1 处静默自动合并**：
+  - `CONFLICT`：`openspec/changes/implement-aicore-service/tasks.md`（**4** 块）、`services/aicore/docs/README.md`（**1** 块）、`services/aicore/docs/er.md`（**1** 块）；
+  - `Auto-merging`：`services/aicore/docs/openapi.yaml`（**静默**——两侧改的是不同语义区域：一侧加接口、一侧加响应码声明）。
+- 真实合并已于 2026-09-22 完成，**合并提交 `a5c05d3`**（parents `4866f43` + `f5c70e1`）。三处冲突按 `docs/superpowers/sdd/2026-09-22-aicore-m1-complete/progress.md` 的 **R-M5** 逐块裁定（块 1 取并集 / 块 2 取分支侧 / 块 3、4 取目标侧的裁定结论）；`openapi.yaml` 的静默自动合并结果按 **0.3** 逐项复核：版本 **1.2.0**、`paths` **10** / operation **11**、三个 M1 前端接口齐、`POST /aicore/ocr` 的 `422` 与 `GET /aicore/tasks/{taskId}` 的 `400` 两档声明共存、`$ref` **160** 处（内部 55 / 跨文件 105）全部可解析。
+- 另更正：本文件 §4 遗留清单的**第 13 项**（`deploy/Dockerfile` 缺失）与**第 15 项**（`ocr_correction` 无 M1 生产写入口）已分别由 `14.6` 与 `0.3` + `6.1` 承接；**第 1、2、8 项**由 `complete-aicore-m1` 第 15 组承接（`1` → `15.1`、`2` → `15.2`、`8` → `15.8`）；**第 3、4、5、6、7、9、10、11、12、14 项**由 `complete-aicore-m1` 第 15 组逐项处置（分别对应 `15.3`、`15.4`、`15.5`、`15.6`、`15.7`、`15.9`、`15.10`、`15.11`、`15.12`、`15.14`）。
+- 附带一项实测更正：§4 第 10 项所述「OpenAPI 3.0.3 **语义级**合规无校验器」仍成立，但**结构级**已核到 `$ref` 全部可解析（160 处，0 处不可解析）。
+
+**教训**：合并前预演**必须包含未提交改动**；否则「无冲突」只是把风险推迟到真正合并的那一刻（`git stash create` 是只读手段，可安全用于该预演）。

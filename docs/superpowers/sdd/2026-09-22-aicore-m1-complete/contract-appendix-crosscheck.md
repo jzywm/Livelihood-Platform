@@ -63,3 +63,4 @@
 - 10.1 的**出参**摘要漏了必填的 `accountId`（契约 required = `accountId`, `habits`, `factors`, `sampleSource`, `computedAt`） ⇒ 已在 10.1 补 `accountId`。
 - 10.1 只列一级字段，未列 `habits[]` / `factors[]` 的**元素必填项** ⇒ 以本表为准（登记，不改任务措辞）。
 - 契约出处已就地改为 **`x-external-interfaces` 附录**（原写「按 `openapi.yaml` v1.2.0」，会被读成在 `paths` 里）。
+- **`securitySchemes` 头名核对（0.4 后半）：实测无 scheme** —— `services/aicore/docs/openapi.yaml` 的 `components` 只有 `schemas`、无 `securitySchemes`；全仓 15 个服务的 `openapi.yaml` 中为 0，四个历史点（`2a9d6dd`/`1587e5c`/`4866f43`/`f5c70e1`）也全为 0；仅 `services/_common/openapi.yaml` 有 `bearerAuth`（终端 JWT）。⇒ 结论**同 R-M4**（`X-Internal-Token` 头名基线取 `.env.example` + `x-external-interfaces` 描述；是否补 scheme 由 `10.3` 前置裁定），**0.4 后半按登记项处置**，不按「已核对通过」处置。

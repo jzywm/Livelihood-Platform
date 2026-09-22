@@ -1,0 +1,59 @@
+F                                                                        [100%]
+================================== FAILURES ===================================
+_____________ test_primary_read_has_no_replica_to_compare_against _____________
+
+    def test_primary_read_has_no_replica_to_compare_against() -> None:
+        """**③**：`er.md:287` 的"写后立即读强制走主库"——**结构层已钉，端到端无从对照**。
+    
+        ## 为什么"端到端"这条在本机做不出来（如实登记，MUST NOT 编一个对照）
+    
+        `er.md:287` 要防的是「从从库读到了旧的（还没同步的）状态」。要**端到端**验证它，
+        前提是**存在一个会返回旧值的从库**。而本机：
+    
+        - 没有任何从库配置——`integration_settings()` 的 `mysql_readonly_host` **就是** `mysql_host`
+          （`repository/session.py` 在没有独立从库时回落到主库，并记一条 `[自检]` 日志说明
+          "只读到底连哪里"）；
+        - 故"从从库读到旧值"这个反例**造不出来**：无论代码走哪条会话入口，读到的都是主库。
+    
+        ⇒ 本用例**不造那个对照**，只做两件真能做的事：
+    
+        1. **结构层**（可机械检查）：`service/task/submit.py` **不自开会话**
+           （会话入口集合为空）⇒ 冲突后的回读只能用**调用方给的那个**会话，
+           而路由给的是 `write_session()`（主库）。这条与
+           `tests/api/test_task_poll.py::test_session_entries_match_the_declared_split` 同源，
+           这里在集成段再记一遍，让"这条没验"出现在集成报告里；
+        2. **把缺口的触发条件写死**：一旦本机真的配了独立从库，本用例**立刻变红**，
+           提示必须补一条真的对照用例（而不是让"无从对照"这句话无限期地留下来）。
+        """
+        from pathlib import Path
+    
+>       settings = integration_settings()
+                   ^^^^^^^^^^^^^^^^^^^^^^
+
+tests\integration\test_submit_mysql.py:427: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\conftest.py:847: in integration_settings
+    mysql_password=os.environ["DSH_IT_MYSQL_PASSWORD"],
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'ALLUSERSPROFILE': 'C:\\ProgramData', 'APPDATA': 'C:\\Users\\贾锐航\\AppData\\Roaming', 'CATALINA_HOME': 'D:\\so...T_CURRENT_TEST': 'tests/integration/test_submit_mysql.py::test_primary_read_has_no_replica_to_compare_against (call)'})
+key = 'DSH_IT_MYSQL_PASSWORD'
+
+>   ???
+E   KeyError: 'DSH_IT_MYSQL_PASSWORD'
+
+<frozen os>:709: KeyError
+============================== warnings summary ===============================
+..\..\.worktrees\aicore-architecture\services\aicore\.venv\Lib\site-packages\_pytest\cacheprovider.py:469
+  D:\progrom\.worktrees\aicore-architecture\services\aicore\.venv\Lib\site-packages\_pytest\cacheprovider.py:469: PytestCacheWarning: could not create cache path D:\progrom\services\aicore\.pytest_cache\v\cache\nodeids: [WinError 5] 拒绝访问。: 'D:\\progrom\\services\\aicore\\pytest-cache-files-z7gninz9'
+    config.cache.set("cache/nodeids", sorted(self.cached_nodeids))
+
+..\..\.worktrees\aicore-architecture\services\aicore\.venv\Lib\site-packages\_pytest\cacheprovider.py:423
+  D:\progrom\.worktrees\aicore-architecture\services\aicore\.venv\Lib\site-packages\_pytest\cacheprovider.py:423: PytestCacheWarning: could not create cache path D:\progrom\services\aicore\.pytest_cache\v\cache\lastfailed: [WinError 5] 拒绝访问。: 'D:\\progrom\\services\\aicore\\pytest-cache-files-f2xk42ja'
+    config.cache.set("cache/lastfailed", self.lastfailed)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/integration/test_submit_mysql.py::test_primary_read_has_no_replica_to_compare_against
+1 failed, 2 warnings in 0.71s
