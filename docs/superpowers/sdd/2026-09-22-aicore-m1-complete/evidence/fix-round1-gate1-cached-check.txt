@@ -1,0 +1,17 @@
+# fix-round1 门禁① 原始输出：git diff --cached --check（暂存区 = 提交 97846b7 的内容）
+# 退出码 = 2（有空白错误即 2）；报错行 = 7，全部落在 evidence/group0-integration-no-env.txt，域外 0
+# 本文件内容逐字保留，仅去掉行尾空白（否则证据自污染）；见 progress.md 的 R-M9
+docs/superpowers/sdd/2026-09-22-aicore-m1-complete/evidence/group0-integration-no-env.txt:7: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-22-aicore-m1-complete/evidence/group0-integration-no-env.txt:9: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-22-aicore-m1-complete/evidence/group0-integration-no-env.txt:12: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-22-aicore-m1-complete/evidence/group0-integration-no-env.txt:17: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-22-aicore-m1-complete/evidence/group0-integration-no-env.txt:19: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-22-aicore-m1-complete/evidence/group0-integration-no-env.txt:29: trailing whitespace.
++
+docs/superpowers/sdd/2026-09-22-aicore-m1-complete/evidence/group0-integration-no-env.txt:33: trailing whitespace.
++tests\integration\test_submit_mysql.py:427:

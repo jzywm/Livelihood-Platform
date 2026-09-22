@@ -1,0 +1,12 @@
+# fix-round1 门禁② 原始输出：openspec validate --all --strict
+# 退出码 = 0；Totals: 8 passed, 0 failed (8 items)
+- Validating...
+✓ change/add-m1-core-capabilities
+✓ change/add-refresh-token-rotation
+✓ change/complete-aicore-m1
+✓ change/fix-acc-transaction-boundary
+✓ change/implement-acc-service
+✓ change/implement-aicore-service
+✓ change/implement-gateway-service
+✓ change/merge-acc-final-review-fixes
+Totals: 8 passed, 0 failed (8 items)
