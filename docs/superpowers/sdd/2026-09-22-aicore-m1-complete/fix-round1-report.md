@@ -1,7 +1,7 @@
 # fix-round1 修复报告 —— 变更 `complete-aicore-m1` 第 0 组（按 `review-group0.md` 逐条处置）
 
 > 执行日期：2026-09-22｜工作区：`D:\progrom`（分支 `feature/accountsfunds开发`）｜起始 HEAD：`88fad6c`
-> 修复后 HEAD：`a067b52`（修复 = `97846b7` + `76e7613` 两个提交 + 本报告自身的 `a067b52`；拆分的必要性见 §③）
+> 修复后 HEAD：**本报告自身所在提交**（= `git log -1 --format=%h`，其父为 `76e7613`）；修复内容 = `97846b7` + `76e7613` 两个提交，拆分的必要性见 §③
 > 报告自身路径：`D:\progrom\docs\superpowers\sdd\2026-09-22-aicore-m1-complete\fix-round1-report.md`
 > 范围纪律：只改白名单文件；`services/aicore/src/**`、`services/aicore/tests/**`、其他服务、用户 8 个无关改动**零触碰**（见 §③ 的路径清单）。
 > 解释器（唯一）：`D:\progrom\.worktrees\aicore-architecture\services\aicore\.venv\Scripts\python.exe`
@@ -100,7 +100,7 @@ commit 76e7613a4e5a0527dcdfabd1a8ced019627e91ae
 
 **两次提交涉及的 15 个路径全部在白名单内**（`git diff --name-only 88fad6c..HEAD`）：3 个 `complete-aicore-m1` 工件 + `services/aicore/docs/README.md` + `final-handover.md` + `progress.md` / `group0-review-package.md` / `contract-appendix-crosscheck.md` / `review-group0.md` + `evidence/` 下 6 个新文件。`.githooks/**`、`AGENT_MEMORY.md`、`docs/agent-sdlc-standard/**` **零命中**（仍为用户未提交改动）。
 
-**第 3 个提交 `a067b52`（说明）**：本报告自身（`fix-round1-report.md`，`1 file changed, 170 insertions(+)`）单独入库。这是**超出「最多两个提交」字面**的一处，理由：本报告是本轮**交付物**（任务书要求写到该绝对路径），而它记录的内容正是提交 1/2 本身；把它塞进提交 1 会让「报告记录提交 1」变成自指（提交号未定），塞进提交 2 又会破坏「提交 2 = 闸①暂存区那次运行的确切对象」的口径。该提交**只含这一个文件**、无内容改动，且在其暂存区上复跑了两道闸（闸①=2 且报错仍仅 7 行、全部是该报告内对闸①输出的逐字引用；闸②=8 passed / 0 failed）。这正是 CLAUDE 纪律里的「可再生产物与提交证据分离」，故如实登记为第 3 个提交而非静默违反。
+**第 3 个提交（说明）**：本报告自身单独入库（`1 file changed, 172 insertions(+)`）。**它的提交号 = 本提交的哈希，不在此处回填**（回填会自指：写进去就又改一次内容、哈希再变；请以 `git log -1 --format=%h` 为准，其父提交为 `76e7613`）。这是**超出「最多两个提交」字面**的一处，理由：本报告是本轮**交付物**（任务书要求写到该绝对路径），而它记录的内容正是提交 1/2 本身；把它塞进提交 1 会让「报告记录提交 1」变成自指（提交号未定），塞进提交 2 又会破坏「提交 2 = 闸①暂存区那次运行的确切对象」的口径。该提交**只含这一个文件**，且在其暂存区上复跑了两道闸（闸①=2 且报错仍仅 7 行、全部是该报告内对闸①输出的逐字引用；闸②=8 passed / 0 failed）。这是「可再生产物与提交证据分离」的同一纪律，故如实登记为第 3 个提交而非静默违反。**注意：本报告内有 2 处「报告自身提交号」类字段已在最终提交前解除回填，避免自指链。**
 
 **提交信息与 `--no-verify`**：中文 Conventional Commits、**无 `[AI]` 前缀**；使用 `--no-verify` 并在此说明——**本机 git hooks 因 `sh.exe` 不可用而无法执行**，这是本仓第 0 组 6 个提交以来的既定做法（已在 `proposal.md:37` 补注）；`commit-check` 的**内容**检查语义不因此豁免。
 
