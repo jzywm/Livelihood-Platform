@@ -74,6 +74,22 @@
 
 ---
 
+## 6. 【2026-09-22 更正】「冲突预演无冲突」的结论不完整
+
+本节由变更 `complete-aicore-m1` 第 0 组的 `0.7` 追加。原文 §1 的「**冲突预演** ✅ **无冲突**」只在**已提交 vs 已提交**层面成立：
+
+- 当时主树工作区有 **16 个已跟踪文件未提交**，其中 4 个分支也改过（`openspec/changes/implement-aicore-service/tasks.md`、`services/aicore/docs/{README.md,er.md,openapi.yaml}`）。
+- 把这些未提交改动并入预演（`git stash create` 造临时提交、**不改工作树**）后，`git merge-tree --write-tree` 给出 **3 处内容冲突 + 1 处静默自动合并**：
+  - `CONFLICT`：`openspec/changes/implement-aicore-service/tasks.md`（**4** 块）、`services/aicore/docs/README.md`（**1** 块）、`services/aicore/docs/er.md`（**1** 块）；
+  - `Auto-merging`：`services/aicore/docs/openapi.yaml`（**静默**——两侧改的是不同语义区域：一侧加接口、一侧加响应码声明）。
+- 真实合并已于 2026-09-22 完成，**合并提交 `a5c05d3`**（parents `4866f43` + `f5c70e1`）。三处冲突按 `docs/superpowers/sdd/2026-09-22-aicore-m1-complete/progress.md` 的 **R-M5** 逐块裁定（块 1 取并集 / 块 2 取分支侧 / 块 3、4 取目标侧的裁定结论）；`openapi.yaml` 的静默自动合并结果按 **0.3** 逐项复核：版本 **1.2.0**、`paths` **10** / operation **11**、三个 M1 前端接口齐、`POST /aicore/ocr` 的 `422` 与 `GET /aicore/tasks/{taskId}` 的 `400` 两档声明共存、`$ref` **160** 处（内部 55 / 跨文件 105）全部可解析。
+- 另更正：本文件 §4 遗留清单的**第 13 项**（`deploy/Dockerfile` 缺失）与**第 15 项**（`ocr_correction` 无 M1 生产写入口）已分别由 `14.6` 与 `0.3` + `6.1` 承接；**第 3、4、5、6、7、9、10、11、12、14 项**由 `complete-aicore-m1` 第 15 组逐项处置。
+- 附带一项实测更正：§4 第 10 项所述「OpenAPI 3.0.3 **语义级**合规无校验器」仍成立，但**结构级**已核到 `$ref` 全部可解析（160 处，0 处不可解析）。
+
+**教训**：合并前预演**必须包含未提交改动**；否则「无冲突」只是把风险推迟到真正合并的那一刻（`git stash create` 是只读手段，可安全用于该预演）。
+
+---
+
 ## 5. 未执行的合并步骤（供参考，**按裁定未执行**）
 
 ```powershell

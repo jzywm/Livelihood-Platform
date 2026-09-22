@@ -184,6 +184,8 @@
 
 ## 6. 准确率闭环与合规护栏
 
+> **转承登记（2026-09-22，第 0 组 `0.5`）**：本组 `6.1`~`6.6` 共 **6** 条转由变更 `complete-aicore-m1` 承接（**沿用原编号**，本文件不再更新其勾选状态）；实现与验收口径以该变更的 `tasks.md` 第 6 组为准。
+
 - [ ] 6.1 实现纠错回流（人工核验纠正字段时写 `ocr_correction` **一行一字段**：AI 原值 / 人工真值（均脱敏）/ 当时置信度 / 核验人（脱敏）/ 时间）；验证：单次纠正多字段产生多行用例通过，断言语料中无原始证件图像与未脱敏值
   - **裁定结论（2026-09-20，用户选定方案 ①「先改 openapi.yaml 契约、补一个 M1 写入口」；原缺口登记保留于括号内便于追溯）**：本条的写入口已补入契约 —— `services/aicore/docs/openapi.yaml` 升 **v1.2.0**，在 `/aicore/ocr` 下新增 **`POST /aicore/ocr/tasks/{taskId}/corrections`**（【M1 · K-01 / 准确率闭环】），并新增 `CorrectionRequest` / `CorrectionField` / `CorrectionItem` / `CorrectionResult` 四个 schema。契约口径（用户 2026-09-20 拍板两项）：**① 只增不改** —— 同一 `taskId` + `fieldName` 已存在纠错行时返回 `409` + `3007`，**MUST NOT 覆盖**（落实 `er.md:492`）；**② 服务端脱敏** —— `humanValue` 由调用方传真值、**服务端脱敏后落库**，红线不外包给调用方（落实 `er.md:355`）。`aiValue` / `confidence` 由服务端按 `fieldName` 从 `ocr_result.fields_json` 回填（语料不可伪造）。`comment` 经长度校验后**不落库**（`ocr_correction` 无该列，新增列会使 Task 3.6 的三源比对变红）。⇒ 本条端到端从此**具备 M1 生产链路**，第 6 组落地时 MUST 用真接口写入、MUST NOT 再用测试数据直接插表。（原缺口登记：本条要求「人工核验纠正字段时写 `ocr_correction`」，但该表在 `openapi.yaml` 里没有任何接口，契约里唯一写「人工复核结论」的是 M2 的 `POST /aicore/vision/reviews/{reviewId}/verdict` ⇒ M1 无人工核验结果写入口。）
 - [ ] 6.2 实现按 label 与置信度分桶的准确率统计（字段级准确率、低置信误判分析；统计走只读会话/副本）；验证：分桶统计用例通过，桶边界与 `er.md` §7.11 口径一致
@@ -194,12 +196,16 @@
 
 ## 7. 跨服务出向端口与事件适配
 
+> **转承登记（2026-09-22，第 0 组 `0.5`）**：本组 `7.1`~`7.4` 共 **4** 条转由变更 `complete-aicore-m1` 承接（**沿用原编号**，本文件不再更新其勾选状态）；实现与验收口径以该变更的 `tasks.md` 第 7 组为准。
+
 - [ ] 7.1 定义出向端口 Protocol（`port/cred.py` 的 `CredPort.write_authority` 回写 CRED A-02 档案与信用分、`port/dash.py` 的 `DashPort.report_alert` 上报 DASH A-08 预警；载荷与幂等键 `authority_event_id` 按 design.md 端口表）；验证：Protocol 契约用例通过，`service/` 仅依赖 Protocol 的断言通过
 - [ ] 7.2 实现端口 fake 实现与组合根注入（测试用 fake，生产用 HTTP 实现；**M2 若切换消息队列只替换本层发送实现**）；验证：注入切换用例通过（同一 service 用例在 fake 与真实实现下跑同一套契约测试）、service 层不感知传输方式
 - [ ] 7.3 实现发送可靠性（指数退避重试；重试耗尽写死信记录并告警，**不静默丢弃**）；验证：重试退避用例、重试耗尽产生死信与告警用例通过
 - [ ] 7.4 实现每日对账（按 `authority_written=true` 与消费方回执比对，差异可发现、可补发、可告警）；验证：构造差异数据后对账任务能检出并告警的用例通过，补发路径幂等用例通过
 
 ## 8. C8 工程化强制（AI 只标记不决策）
+
+> **转承登记（2026-09-22，第 0 组 `0.5`）**：本组 `8.1`~`8.4` 共 **4** 条转由变更 `complete-aicore-m1` 承接（**沿用原编号**，本文件不再更新其勾选状态）；实现与验收口径以该变更的 `tasks.md` 第 8 组为准。
 
 - [ ] 8.1 实现权威回写前置条件（**无人工复核结论则不存在任何回写入口**：回写路径以 `review_verdict` 存在人工结论行为前提，`authority_written` 默认 `false`）；验证：无人工结论时回写被拒用例通过，且断言 AI 产出路径中无直接写权威数据的代码调用【C8】
   - **裁定结论（2026-09-20，与 6.1 **不同源**，MUST NOT 混为一谈；原缺口登记保留于括号内便于追溯）**：本条的前置是「存在人工复核结论行（`review_verdict`）」，而 `review_verdict` 的唯一契约写入口是 **M2 的** `POST /aicore/vision/reviews/{reviewId}/verdict`（`openapi.yaml`【M2 · K-03】）——**6.1 补的 M1 写入口写的是 `ocr_correction`（准确率语料），不写 `review_verdict`，故对本条无解锁作用**。为 M1 补一个 verdict 写入口等于把 M2 的 K-03 视觉审核工作台搬进 M1，不成立。⇒ **M1 落地形态选定方案 (b)**：交付「**无条件即拒的回写守门**（无人工结论不得置位 `authority_written`）+ 结构性断言（AI 产出路径无权威回写调用）+ 测试驱动」；**`review_verdict` 的生产链路如实登记留 M2**，MUST NOT 把「用例通过」读成「生产链路已被触发」（与第 4 组 `handlers={}` 同一登记口径）。`review_verdict` 表、`authority_written` / `authority_event_id` 列在 M1 已建（Task 3.1），故 `8.2` 的「事件标识 + 幂等」M1 可交付、`8.4` 的「无处置出口」M1 可断言；**仅 `8.2` 的「人工复核确认后触发回写」这一半的端到端留 M2**。落点：第 8 组开工时按本结论执行，MUST NOT 因「无事可做」而跳过或伪造生产者。（原缺口登记：本条的前置是「存在人工复核结论行（`review_verdict`）」，而 `review_verdict` 的唯一契约写入口是 **M2 的** `POST /aicore/vision/reviews/{reviewId}/verdict` ⇒ 第 8 组在 M1 内没有生产侧生产者。）
@@ -209,6 +215,8 @@
 
 ## 9. 成本三层护栏
 
+> **转承登记（2026-09-22，第 0 组 `0.5`）**：本组 `9.1`~`9.4` 共 **4** 条转由变更 `complete-aicore-m1` 承接（**沿用原编号**，本文件不再更新其勾选状态）；实现与验收口径以该变更的 `tasks.md` 第 9 组为准。
+
 - [ ] 9.1 实现单账号日配额（Redis 计数、超限返回业务码 `2004`（HTTP 状态码 429）、接近配额有可用量提示）；验证：配额边界用例通过（第 N 次通过、第 N+1 次 `2004`），跨日自动重置用例通过
 - [ ] 9.2 实现全局日预算（80% 告警不降级、100% 降级为人工复核路径并告警）；验证：80% / 100% 两个阈值行为用例通过，降级后不继续调用外部模型
 - [ ] 9.3 实现按调用方成本归因（记录调用方与用量，可按周期出账）；验证：多调用方混合流量下归因结果可核对用例通过
@@ -216,9 +224,11 @@
 
 ## 10. 习惯与购买影响因素无状态计算
 
-- [ ] 10.1 实现 `POST /aicore/habit/summarize` 契约（按 `openapi.yaml` v1.2.0：入参 `accountId` / `periodStart` / `periodEnd` / `behaviorDailyAgg[]` 与可选 `sampleSource` / `windowDays` / `minSampleCount`；出参含 `habits[]` / `factors[]` / `isEmpty` / `sampleSource` / `windowDays` / `modelMeta` / `computedAt`）；验证：契约字段逐项比对用例与 OpenAPI 结构校验用例通过
+> **转承登记（2026-09-22，第 0 组 `0.5`）**：本组 `10.1`~`10.13` 共 **13** 条转由变更 `complete-aicore-m1` 承接（**沿用原编号**，本文件不再更新其勾选状态）；实现与验收口径以该变更的 `tasks.md` 第 10 组为准。
+
+- [ ] 10.1 实现 `POST /aicore/habit/summarize` 契约（按 `openapi.yaml` v1.2.0 的 **`x-external-interfaces` 附录**——服务端间接口的规范位置，**不在 `paths`**：入参 `accountId` / `periodStart` / `periodEnd` / `behaviorDailyAgg[]` 与可选 `sampleSource` / `windowDays` / `minSampleCount`；出参含 `accountId` / `habits[]` / `factors[]` / `isEmpty` / `sampleSource` / `windowDays` / `modelMeta` / `computedAt`）；验证：契约字段逐项比对用例与 OpenAPI 结构校验用例通过
 - [ ] 10.2 实现该接口的同步语义（**不落 `ai_task`、无副作用、无进度语义**，与终端异步接口边界不混用，按 design.md「接口分类与任务契约」）；验证：调用后 `ai_task` 数据量不增长的断言用例通过、响应结构无任务字段用例通过
-- [ ] 10.3 实现内部 Token 鉴权（服务端间独立凭据，请求头 **`X-Internal-Token`**，**不接受终端用户令牌**；头名须与 `openapi.yaml` 的 securityScheme 一致）；验证：内部凭据通过、终端 JWT 被拒（业务码 `2001`）两类用例通过；并断言该路径未出现在面向终端的接口清单中
+- [ ] 10.3 实现内部 Token 鉴权（服务端间独立凭据，请求头 **`X-Internal-Token`**，**不接受终端用户令牌**；头名须与 `openapi.yaml` 的 securityScheme 一致）【**前置裁定（2026-09-22，R-M4）**：现行契约**没有** `securitySchemes` 段（全仓 15 个服务的 `openapi.yaml` 都没有；`services/_common/openapi.yaml:14` 只有终端 `bearerAuth`），故本条开工前 MUST 先裁定「在 aicore 契约补一个内部凭据 scheme」还是「以 `.env.example` + `x-external-interfaces` 的描述为准」，并**先改契约再改代码**】；验证：内部凭据通过、终端 JWT 被拒（业务码 `2001`）两类用例通过；并断言该路径未出现在面向终端的接口清单中
 - [ ] 10.4 实现计算纯函数（`service/habit/{engine,decay,evidence}.py`：滚动窗口 90 天可覆盖、时序衰减新证据权重高于旧证据；**无任何 IO 与写库路径**）；验证：纯函数用例通过（同输入同输出、无 IO），并对函数做「不调用 repository」的结构性断言
 - [ ] 10.5 实现六类习惯与十类因素码的权重计算与可解释证据（`CATEGORY_PREF` / `PRICE_BAND` / `TIME_WINDOW` / `FREQUENCY` / `SUPPLIER_TRUST` / `CHANNEL`；`PRICE` / `CREDIT` / `TRACE` / `REVIEW` / `DELIVERY` / `BRAND` / `PROMO` / `SPEC` / `FRESHNESS` / `CERT`；证据为可读说明且不含对话原文）；验证：枚举与 `openapi.yaml` 一致比对通过、每类习惯与因素至少一条计算用例通过、证据文本不含对话原文
 - [ ] 10.6 实现样本不足如实返回（低于 `minSampleCount`（默认 20）或入参为空 → `isEmpty=true` 与空数组，**不报错、不硬凑、不输出低置信度伪结论**）；验证：空数组、样本量 19、样本量 20 三类边界用例通过
@@ -232,12 +242,16 @@
 
 ## 11. 可观测性与健康检查
 
+> **转承登记（2026-09-22，第 0 组 `0.5`）**：本组 `11.1`~`11.4` 共 **4** 条转由变更 `complete-aicore-m1` 承接（**沿用原编号**，本文件不再更新其勾选状态）；实现与验收口径以该变更的 `tasks.md` 第 11 组为准。
+
 - [ ] 11.1 实现 `/health`（进程存活）与 `/health/ready`（依赖就绪：MySQL / Redis / Provider 可达性）分离；验证：依赖正常时就绪返回 200、断开依赖后就绪返回非 200 且存活仍为 200 的用例通过
 - [ ] 11.2 实现日志脱敏保障（**确保日志不含原始图像与未脱敏证件字段**）；验证：敏感信息泄露扫描用例通过（构造含证件号的输入，断言日志中不出现明文）
 - [ ] 11.3 暴露 Prometheus 指标（OCR 通过率、任务成功率、任务耗时分布、人工复核量 / 总调用量、配额与预算水位、**任务队列深度**）；验证：`/metrics` 端点可抓取、各指标在触发一次真实任务后数值按预期变化、队列深度指标随积压上升
 - [ ] 11.4 实现 traceId 联调验证（从 GATEWAY 注入的请求头接收并透传至下游调用与全部日志）；验证：一次请求的网关日志与本服务日志可按同一 traceId 串联（联调用例）
 
 ## 12. 测试架构与离线策略
+
+> **转承登记（2026-09-22，第 0 组 `0.5`）**：本组 `12.1`~`12.5` 共 **5** 条转由变更 `complete-aicore-m1` 承接（**沿用原编号**，本文件不再更新其勾选状态）；实现与验收口径以该变更的 `tasks.md` 第 12 组为准。
 
 - [ ] 12.1 建立测试夹具（`tests/conftest.py`：配置夹具按环境覆盖、fake provider、内存或轻量库会话、ASGI `httpx` 客户端、应用装配夹具；**测试内不出现任意 sleep，等待走可控时钟或轮询断言**）；验证：夹具可被各层测试复用、时间相关用例（跨月 / 租约 / 对账）稳定通过
 - [ ] 12.2 落地分层测试结构（纯函数单测 / 契约测试 / 仓储测试 / 接口测试四层与目录组织，对齐 design.md 测试分层表）；验证：四层各有实际用例且可分别执行
@@ -247,12 +261,16 @@
 
 ## 13. 网关接入与端到端
 
+> **转承登记（2026-09-22，第 0 组 `0.5`）**：本组 `13.1`~`13.4` 共 **4** 条转由变更 `complete-aicore-m1` 承接（**沿用原编号**，本文件不再更新其勾选状态）；实现与验收口径以该变更的 `tasks.md` 第 13 组为准。
+
 - [ ] 13.1 放开 GATEWAY `id: aicore` 路由（`/api/v1/aicore/**` → AICORE，`RewritePath` 去前缀，超时 5000ms）并补充路由用例；验证：`services/gateway` 路由测试通过、经网关访问 `POST /api/v1/aicore/ocr` 可正确去前缀落到 `/aicore/ocr`
 - [ ] 13.2 核对 AI 限流档位与内部调用计档（终端 `Tier.AI` 10 次/分/账号；习惯计算等内部调用不计入该档位，按调用方身份单独归因）；验证：终端调用触发业务码 `2004`（网关档位）的用例与内部调用不受该档位限制的用例同时通过
 - [ ] 13.3 端到端联调（网关 → AICORE → Provider(Mock) → MySQL，覆盖 OCR 提交与轮询、习惯计算、越权 2002、通道失败 4003 四条链路）；验证：四链路端到端用例通过并留存 traceId 串链证据
 - [ ] 13.4 实测 AI 类响应耗时（NFR：AI 类同步 P95 ≤3s，按异步任务设计）；验证：压测或批量调用记录 P95 数据，异步受理接口 P95 ≤3s，超标则记录瓶颈与整改项
 
 ## 14. 工程门禁与验收
+
+> **转承登记（2026-09-22，第 0 组 `0.5`）**：本组 `14.1`~`14.6` 共 **6** 条转由变更 `complete-aicore-m1` 承接（**沿用原编号**，本文件不再更新其勾选状态）；实现与验收口径以该变更的 `tasks.md` 第 14 组为准。
 
 - [ ] 14.1 单测覆盖率达标（`DEVELOPMENT_CONSTRAINTS.md` MUST：≥80%，按 design.md 覆盖率口径排除组合根与真实通道骨架）；验证：`pytest --cov` 报告覆盖率 ≥80%，排除项与 design.md 口径一致，报告归档
 - [ ] 14.2 红线合规自检清单逐项取证（R-03 图像脱敏前置、R-05 不回流第三方 + AI 只标记不决策、R-07 权重不进定价、C8 无人工结论不回写）；验证：四项各附用例名与执行输出，形成自检记录
