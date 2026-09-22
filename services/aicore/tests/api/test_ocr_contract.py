@@ -1035,14 +1035,47 @@ def test_the_interfaces_own_required_and_enum_rules_land_on_400_not_422(
 # 本节另把报告 §⑤ 第 3 条登记"未固化"的三条一次性变异自证**固化成常驻用例**（本节后半三条
 # `test_..._discriminates`）。
 # ---------------------------------------------------------------------------
+def _effective_declaration_identity(declaration: Any) -> tuple[str, Any]:
+    """**有效声明标识**：判断"两档是不是同一份声明"的比较键（`is not` 的推广）。
+
+    规则（本组唯一定档口径：两档各自取值，再比这一对是否相同）：
+
+    - **映射且含字符串 `$ref`** ⇒ `("$ref", <那个 `$ref` 字符串>)`：`$ref` 是**指向**，
+      两个 `$ref` 字符串相同即指向**同一个目标**——解析后哪怕是两个不同的 dict，
+      语义上仍是同一份声明（改一处即同时改两档）；
+    - **其余** ⇒ `("object", id(declaration))`：退回**对象同一性**（即原来的 `is not`），
+      挡 YAML 锚点/别名（`&x` / `*x`）把两个键解析成**同一个对象**。
+
+    `id()` 在这里只当**身份令牌**：被比的两个对象都还被 `responses` 持有（存活），
+    不存在"地址回收后复用"的歧义；`id(a) == id(b)` 与 `a is b` 在存活对象上等价。
+
+    **为什么对象分支 MUST 是同一性、MUST NOT 是值相等**：两份**各自独立**的内联声明即便内容
+    逐字相同，也仍是**两份**声明（改其中一份不会改到另一份）——值相等会把这种合法情形判红。
+    而两个 `$ref` 字符串相同则确实**不是**两份声明（同一目标）。把这两种情况分开处理，
+    正是本函数存在的理由（对象分支挡 ①、`$ref` 分支挡 ②）。
+    """
+    if isinstance(declaration, dict):
+        ref = declaration.get("$ref")
+        if isinstance(ref, str):
+            return ("$ref", ref)
+    return ("object", id(declaration))
+
+
 def _assert_the_two_tiers_are_two_declarations(document: dict[str, Any]) -> None:
-    """**M-1 残留判据本体**：`'400'` 与 `'422'` 两档在**解析后的文档**里是不同对象。
+    """**M-1 残留判据本体**：`'400'` 与 `'422'` 两档是**两份不同的声明**。
 
     为什么这值得守（不是洁癖）：反向对照的语义是"本接口自声明的必填/枚举走 `'400'` 档、
     MUST NOT 落到 `'422'` 档"——它默认两档是**两份独立的声明**。YAML 的锚点/别名（`&x` / `*x`）
     会让 `'422'` 与 `'400'` 解析成**同一个 Python 对象**（PyYAML 对别名**不做深拷贝**），此时
     "两档"在文档里只剩一份，"两档各自可达、语义不同"就变成一句空话；而键存在性判据
-    （`key in responses`）**完全看不出来**。故 `is not` 在这里是**可失败的**判据，不是形式比较。
+    （`key in responses`）**完全看不出来**。故这里的比较是**可失败的**判据，不是形式比较。
+
+    **比较对象（2026-09-22 起）**：`_effective_declaration_identity`（规则与理由见其 docstring）
+    ⇒ 本判据**同时**覆盖两种"两档只剩一份"的形态：
+    ① 同一对象（YAML 锚点/别名）；② 两边都是 `$ref` 且 `$ref` 字符串相同（不同的 dict、
+    同一目标）。两种形态各有常驻自证：① `..._comparison_discriminates`（真 YAML 别名 +
+    真契约内存副本）、② `..._discriminates_on_an_equivalent_ref`（独立 YAML 文本 +
+    真契约内存副本；后者本轮新增）。
 
     两个键的**存在性**仍复用 `_declared_response_code`（缺键即显式失败）：本判据只管"是两份"。
 
@@ -1051,14 +1084,36 @@ def _assert_the_two_tiers_are_two_declarations(document: dict[str, Any]) -> None
     写成**语义等价的 `$ref`**（如 `{'$ref': '…/responses/BadRequest'}`，与 `'400'` **值等**），
     两者在解析后是**不同的 dict** ⇒ `is not` **会通过**（判据不红）。要连那种形态一起挡，
     需比较"解引用后的目标"，属另一条判据的范围（**已登记、未做**，MUST NOT 读成已覆盖）。
+
+    > **[2026-09-22 就地更正——上面引号内原句保留不删]** 上段那句对"**两边都是 `$ref` 且
+    > `$ref` 字符串相同**"这一形态**已不成立**：本轮把比较换成"有效声明标识"后，该形态**必红**
+    > （常驻自证 `test_the_two_tiers_comparison_discriminates_on_an_equivalent_ref`，R38 现场
+    > 红灯证据见 `tiers-ref-criterion-report.md` §3）。依据：本组工单（补此形态）与
+    > `re-review-tiers-criteria.md` §C6（该边界当时**准确**、属"已登记、未做"）。
+    > **仍然未覆盖**的形态（MUST NOT 读成已覆盖）：① 一边 `$ref`、另一边把**目标内容**逐字
+    > 内联（要真解引用 `_common/openapi.yaml` 才认得出，属另一条判据）；② 把 `$ref` 包一层
+    > （如 `allOf: [{'$ref': …}]`）。注：两份**各自独立**但内容逐字相同的内联声明**不是**缺口
+    > ——那是两份声明（改一份不影响另一份），对象分支判绿是**正确**行为。
     """
     _declared_response_code(OCR_PATH, OCR_METHOD, "400", document=document)
     _declared_response_code(OCR_PATH, OCR_METHOD, "422", document=document)
     responses = _declared_responses(document, OCR_PATH, OCR_METHOD)
-    assert responses["400"] is not responses["422"], (
-        f"契约 {OCR_METHOD} {OCR_PATH} 的 '400' 与 '422' 是**同一份对象**："
-        f"YAML 锚点/别名（`&x` / `*x`）会让两个键指向同一段声明，两档只剩一份，"
-        f"反向对照所依赖的「两档各自独立声明」这一前提已经不成立"
+    bad_request = _effective_declaration_identity(responses["400"])
+    unprocessable = _effective_declaration_identity(responses["422"])
+    # 红因的措辞**先判对象同一性**：同一个对象本身就已经是"同一份声明"，不需要再看 `$ref`
+    # （真契约里 `'400'` 恰好就是 `$ref` 形态，故"同一对象 + 带 `$ref`"是真会发生的组合；
+    # 若措辞先按 `$ref` 分支走，读消息的人会以为是另一回事，老自证的 match 也会飘）。
+    detail = (
+        "两档是**同一份对象**（YAML 锚点/别名 `&x` / `*x` 会让两个键指向同一段声明）"
+        if responses["400"] is responses["422"]
+        else (
+            f"两档都指向**同一个 `$ref` 目标**（{bad_request[1]!r}）——"
+            f"解析后是两个不同的 dict，却指向同一份声明，改一处即同时改两档"
+        )
+    )
+    assert bad_request != unprocessable, (
+        f"契约 {OCR_METHOD} {OCR_PATH} 的 '400' 与 '422' 的**有效声明标识相同**："
+        f"{detail}；反向对照所依赖的「两档各自独立声明」这一前提已经不成立"
     )
 
 
@@ -1074,6 +1129,21 @@ paths:
 """
 
 
+#: 把 `'422'` 写成与 `'400'` **逐字相同的 `$ref`**：两份**不同的**映射、**同一个目标**
+#: （不是 YAML 别名——`yaml.safe_load` 既不解析 `$ref`、也不做跨键结构去重，故两个键是两个
+#: 不同的 dict，`is not` 会判绿）。这是判据 docstring 里那条「覆盖边界」点名的形态。
+_REF_EQUIVALENT_TIERS_YAML = """\
+paths:
+  /aicore/ocr:
+    post:
+      responses:
+        '400':
+          $ref: '../../_common/openapi.yaml#/components/responses/BadRequest'
+        '422':
+          $ref: '../../_common/openapi.yaml#/components/responses/BadRequest'
+"""
+
+
 #: **反向对照的真用例函数**（自证直接调用它，不重抄断言——与报告 §6.2 的探针同一手法）。
 _reverse_control = test_the_interfaces_own_required_and_enum_rules_land_on_400_not_422
 
@@ -1085,6 +1155,11 @@ def test_the_two_declared_tiers_are_two_distinct_declarations() -> None:
     这是 M-1 第一条建议（`responses["400"] is not responses["422"]`）的落地：被删除的
     `declared_400 != declared_422` 比的是 `int`（`'400'`→400、`'422'`→422），**结构上**发现不了
     "两个键指向同一段 YAML"这一类退化（见报告 §6.1 与 `re-review-m1-tautology.md` §Q3）。
+
+    > **[2026-09-22：`is not` 已推广为"有效声明标识"]** 上面那句里的 `is not` 现在指比较规则的
+    > **后一半**——判据本体改为：映射且含 `$ref` 比 `$ref` 目标、否则比对象同一性（`is not`）。
+    > 新覆盖的 `$ref` 等价形态与本条自证见下面新增的
+    > `test_the_two_tiers_comparison_discriminates_on_an_equivalent_ref`。原句保留不删。
     """
     _assert_the_two_tiers_are_two_declarations(_document())
 
@@ -1119,6 +1194,67 @@ def test_the_two_tiers_comparison_discriminates() -> None:
     assert reread["422"] is reread["400"], "变异没有落到文档上（或 helper 返回了副本）"
     with pytest.raises(AssertionError, match="同一份对象"):
         _assert_the_two_tiers_are_two_declarations(spec)
+
+    _assert_the_two_tiers_are_two_declarations(_document())
+
+
+def test_the_two_tiers_comparison_discriminates_on_an_equivalent_ref() -> None:
+    """判别力自证（**2026-09-22 新增形态**）：两档是**同一个 `$ref` 目标** ⇒ 上面那条必红。
+
+    这是判据 docstring 里原「覆盖边界」点名的形态：两个键在解析后是**不同的 dict**
+    （旧口径的 `is not` 判绿、看不见），却指向**同一个声明目标**——改一处即同时改两档，
+    语义上仍是同一份声明。三段齐全：
+
+    1. **变异真的生效**（强度如实标注，见下）；
+    2. **阳性对照**：真文档上判据绿（证明它不是"恒红"，也不是"见 `$ref` 就红"）；
+    3. **红在该红的那一条断言上**：`有效声明标识相同`。
+
+    **生效检查的强度（MUST NOT 读成"独立断言"）**：
+    ① 那份 `$ref` 等价文档是**独立 YAML 文本**（`_REF_EQUIVALENT_TIERS_YAML`），回读经生产
+    helper `_declared_responses` ⇒ 它验的是"PyYAML 把两段文本解析成了两个**不同**的 dict、
+    而 `$ref` 字符串相同"这一**解析事实**（若 PyYAML 做了跨键结构去重、或变异被写成别名，
+    本步即红）——它**不是**对被判据管辖的表达式下断言；
+    ② 真契约内存副本那一份是**赋值后回读**：**不是"独立断言"**（变异是本用例自己刚写进去的，
+    单独看不可失败，复审 m-1 的既有口径），它唯一能挡的是"helper 返回了副本"。
+    真正的把关是两处 `pytest.raises(..., match="有效声明标识相同")` 与末尾的阳性对照。
+
+    阴性对照（两档都是 `$ref` 但**目标不同**）也钉在这里：它证明新口径不是"只要出现 `$ref`
+    就红"。该对照的 `$ref` 目标**故意不存在**——本判据从不解引用（那正是仍然未覆盖的形态①），
+    这里指出的正是这一点。
+    """
+    equivalent = yaml.safe_load(_REF_EQUIVALENT_TIERS_YAML)
+    equivalent_responses = _declared_responses(equivalent, OCR_PATH, OCR_METHOD)
+    assert equivalent_responses["422"] is not equivalent_responses["400"], (
+        "变异形态不对：本形态要的是「两个**不同**的 dict、同一个 `$ref` 目标」——"
+        "两键若是同一个对象，那验的是锚点/别名形态（由 ..._comparison_discriminates 守）"
+    )
+    assert equivalent_responses["422"]["$ref"] == equivalent_responses["400"]["$ref"], (
+        "变异没有生效：两段的 `$ref` 字符串不同（或根本没解析出 `$ref`）"
+    )
+    with pytest.raises(AssertionError, match="有效声明标识相同"):
+        _assert_the_two_tiers_are_two_declarations(equivalent)
+
+    spec = _document()
+    responses = _declared_responses(spec, OCR_PATH, OCR_METHOD)
+    # 真契约里 `'400'` 本来就是 `$ref` 形态（这一步**现读**，不抄字面量）：把 `'422'` 换成
+    # **另一个**映射，`$ref` 字符串取 `'400'` 那一份 ⇒ 旧口径（`is not`）判绿、新口径判红。
+    responses["422"] = {"$ref": responses["400"]["$ref"]}
+    # 回读经生产 helper（能挡"helper 返回副本"）；**不是"独立断言"**——见 docstring ②。
+    reread = _declared_responses(spec, OCR_PATH, OCR_METHOD)
+    assert reread["400"] is not reread["422"], "变异没有落到文档上（或 helper 返回了副本）"
+    assert _effective_declaration_identity(reread["400"]) == _effective_declaration_identity(
+        reread["422"]
+    ), "变异没有落到文档上：两档的有效声明标识仍不同"
+    with pytest.raises(AssertionError, match="有效声明标识相同"):
+        _assert_the_two_tiers_are_two_declarations(spec)
+
+    # **阴性对照**：两档都是 `$ref` 但**目标不同** ⇒ 判据 MUST 绿。
+    distinct = _document()
+    distinct_responses = _declared_responses(distinct, OCR_PATH, OCR_METHOD)
+    distinct_responses["422"] = {"$ref": "#/components/responses/UnprocessableEntity"}
+    reread_distinct = _declared_responses(distinct, OCR_PATH, OCR_METHOD)
+    assert reread_distinct["422"] != reread_distinct["400"], "阴性对照没有生效"
+    _assert_the_two_tiers_are_two_declarations(distinct)
 
     _assert_the_two_tiers_are_two_declarations(_document())
 
