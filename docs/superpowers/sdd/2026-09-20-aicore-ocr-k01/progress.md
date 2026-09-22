@@ -1537,3 +1537,56 @@ MUST **先把 root 置 DEBUG 再发 `.info()`**，否则它对第③处的破坏
 **评审者未能验证（如实登记）**：① `1e3894d` 旧驱动在停库时的红灯原始形态（未复跑）；
 ② `f1d6175` 整棵树的 ruff 逐行红（只证两处超长 + 折行后全过）；③ 台账 32 条的**逐字** FAILED 清单；
 ④ 仓库外全新 checkout 复跑；⑤ F-10.2 所称两个 scratch 探针"用完即删"**不可复核**。
+
+---
+
+## 复审 Minor/Nit 的处置（最后一轮小修复）—— `ccec825` + `b912f5c`
+
+**R51 已闭环**：`_apply_migration_logging()` 现在**快照/复原 `root.level`**
+（原 `DEBUG(10) → WARNING(30)` 未复原 ⇒ 宿主低于 WARNING 的日志被静默吞）。
+并按 R51 **枚举该机制对宿主 root 的全部可观测状态**、逐项裁定（实测前后值）：
+`handlers`（**复原**）、`level`（**复原**）、已存在日志器的 `disabled`（入口即关，无须复原）、
+`manager.disable`（0→0，未被改，不复原）、`root.disabled` / `propagate` / `filters`（前后逐字相同，不复原）、
+**`logging._handlerList` / `_handlers`（`_clearExistingHandlers()` 会把原处理器 flush+close 且不可逆
+⇒ 显式登记"不复原"）**。docstring 的"宿主日志逐字可用"过度声称**已就地收窄**。
+
+**三半变异自证（各自红在**不同**的断言行，互不遮蔽）**：阳性对照 GREEN；
+[1] 摘 `disable_existing_loggers=False` ⇒ 红在 `tests/unit/test_logging.py:682`（被禁用清单）；
+[2] 摘"并回原有处理器" ⇒ 红在 `:686`（哨兵处理器仍在）；
+[3] 摘 `root.setLevel(level_before)` ⇒ 红在 `:695`（`INFO` 到不了哨兵、`root.level=WARNING`）。
+`-k "env_py_guard or configuring_logging_restores"` → `4 passed, 50 deselected`；
+**死端口自足性**：`DSH_IT_MYSQL_PORT=1 / DSH_IT_REDIS_PORT=1` → `4 passed`，**无 skip / xfail / 新 marker**。
+
+**Minor-2 已闭环**：探针登记提前到 `copytree` 之前，并改名 `probe-aicore-logging-*` 命中 `.gitignore:22` 的 `probe-*/`。
+验证方式是"**故意弄坏锚点让自证失败**"（`1 failed, 3 passed`）⇒ 跑完 `git status --porcelain` **无 `??` 探针目录**，
+且目录**真的被删**（不只是被忽略）；`git check-ignore -v` → `probe-*/` **exit 0**；env.py SHA256 还原一致。
+**Minor-3 已闭环**（选"强化前提"）：装载前把 `alembic` 级别置 `WARNING`，只有**本次** `fileConfig` 能改回 `INFO`；
+实测"旧全局前提已被预满足"时判据**仍红在前提上** ⇒ 混跑会话下的假绿入口关闭。
+**Nit**：Nit-2 修掉（补空行，ruff 仍全过）、Nit-3 更正（宿主处理器排在**最后**，实测 `order=['StreamHandler','Rec']`）、
+Nit-4 在代码注释与报告注明"**会话相关，实测 14~16**"、Nit-6 补齐 F-10.2 完整路径（数字逐字未动）、Nit-1 属登记类未动。
+
+**最终树七条门禁（`ccec825` / `b912f5c`；★ = 控制者独立复跑，共 6 条）**
+| 门禁 | 结果 |
+|---|---|
+| ★ 默认段 `-m "not integration"` | **`1520 passed / 13 skipped / 68 deselected`**（exit 0） |
+| ★ 集成段 `-m integration` | **`68 passed / 1533 deselected`**（exit 0，**回到基线**） |
+| ★ 混跑（不加 `-m`） | **`1588 passed / 13 skipped / 0 failed`**（exit 0）= 基线 1587 + 1 条新增判据 |
+| ★ `ruff check .` | `All checks passed!`（exit 0） |
+| ★ `mypy --strict src` | `62 source files` 无问题（exit 0） |
+| ★ `lint-imports.exe` | `4 kept, 0 broken`（exit 0） |
+| 覆盖率 | **`96.75%`**（`fail_under=80` 达标）——**实现者在同一树上的原始输出，控制者未独立复跑**（如实标注） |
+
+**环境阻塞 → 已复现（如实登记，过程保留）**：本轮先出现 **Redis 6379 不在运行**（WSL 实例被关，已知现象），
+门禁 2/3 一度 **`4 failed`**（全是 `tests/integration/test_lease_redis.py` 的连接拒绝）。
+实现者给出**计数对齐证明**只差 Redis（集成 `48+4+16=68`；混跑 `1568+4+29=1601=1600+1`）且**未放宽任何判据**；
+用户重启 Redis 后，**控制者在最终树上复跑：集成 `68 passed`、混跑 `1588 passed / 0 failed`** ⇒ 阻塞解除、结论成立。
+**残余风险（如实登记）**：`_clearExistingHandlers()` 的 `close()` 不可逆；`root.level` 是"设回快照值"
+（宿主在 `fileConfig` 期间**并发**改级别会被覆盖）；探针目录的忽略依赖 `.gitignore:22`
+（"清理提前"仍是第一道防线）。
+
+**§12 与本轮遗留的最终状态**：全支终审 §12 六项**全部结清**；复审 4 Minor + 6 Nit **全部处置**；
+**登记未做（已给落点，MUST NOT 读成已验）**：M-9 的 `query.py` 出口自检（涉及 `src/`）、M-10 / M-12 的跨层收敛、
+T5 E-1 的 `maxLength: 32` 比对（文件不在任何工单 Files 内）；若干**已有文档债**（`er.md` 的 `corrected_at` 路由口径、
+DDL `error_code` 列注释只举 `4003/5002`、`er.md:560` 的 `/aicore/qa` 应为 `/aicore/vision/qa`、
+`tasks.md:116-117`「七字段」实为 **8 个属性**、`tasks.md:4/:27` 引 `er.md` **v1.2** 实为 **v1.4**）——
+按 **`db-design` 规范**（七章结构 + 版本历史 + README/PDD 同步）须走一次专门的文档同步，**不在本组擅自改**。
