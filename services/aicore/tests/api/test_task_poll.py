@@ -2119,7 +2119,8 @@ def _probe_client(api_client: TestClient) -> TestClient:
     后果是那一版的 `500` **根本不是 pydantic 拒的**：请求走进 `load_owned_task` 就
     连不上真库、炸成 `pymysql.err.OperationalError (1045, "Access denied for user 'test_user'")`，
     再由兜底 `5000` 渲染成 `500`。于是**删掉它声称要守的 `Field(ge=0, le=1)` 也照样绿**
-    （终审实测 `1 passed`）；而在**凭证有效**的环境里它会反过来**假红**（真库里没有沙盒那行 ⇒ `404`）。
+    （终审实测 `1 passed`）；而在**凭证有效**的环境里它会反过来**假红**
+    （真库里没有沙盒那行 ⇒ `404`）。
 
     ## 为什么选"不进 `with`"而不是"进去之后重新注入沙盒工厂"
 
@@ -2178,7 +2179,8 @@ def test_the_out_of_range_confidence_is_rejected_by_pydantic_over_http(
 
     - 去掉 `OcrField.confidence` 的 `ge=0, le=1` ⇒ **本用例必红**（拿到 `200` 而不是 `500`）；
     - 配对的组件级判据 `test_pydantic_is_the_layer_that_rejects_the_out_of_range_confidence`
-      在同一变异下红在 `Failed: DID NOT RAISE ValidationError`（`tests/api/test_task_poll.py:2084`）。
+      在同一变异下红在 `Failed: DID NOT RAISE ValidationError`
+      （`tests/api/test_task_poll.py:2084`）。
       两条各自独立：组件级那条不经过 HTTP，本用例经过真路由。
 
     ## 为什么要另起一个 `TestClient(raise_server_exceptions=False)`
