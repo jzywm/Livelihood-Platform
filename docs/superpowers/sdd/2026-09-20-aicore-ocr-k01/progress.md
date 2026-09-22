@@ -1782,3 +1782,41 @@ OpenAPI 3.0.3 的**语义级**合规仍无校验器。
 （本轮已给该 docstring 加标注。）
 **控制者本轮的次要失误**：加标注的那一行自身触发了 ruff **`RUF002`（全角斜杠 `／`）**——
 **ruff 还有"全角字符"这一类**，与 `E501` 的显示宽度同属"非 ASCII 陷阱"，MUST 一并写进派单提醒。
+
+---
+
+## 契约两档「对象级不同一」判据 + 变异自证固化 —— `4c31fe7` / `172b313`
+
+**背景**：上节复审（`re-review-m1-tautology.md`）留的**唯一残留 Minor**：`_declared_response_code` 只保证
+`'400'`/`'422'` 两键**都存在**，**没有**判据保证它们是**两份不同的声明**；若有人用 YAML **锚点/别名**
+把 `'422'` 指向 `'400'`，两档在解析后的文档里只剩一份、反向对照的前提被悄悄抽掉，而**当时一条判据都不会红**。
+同时把 `n3-contract-codes-report.md` §5.3 登记"**未固化**"的三条**一次性**变异自证固化为**常驻**用例。
+
+**产出（`4c31fe7` + `172b313`）**：新增 **5 条常驻用例**（`test_ocr_contract.py` **23 → 28**）：
+`test_the_two_declared_tiers_are_two_distinct_declarations`（判据本体 `_assert_the_two_tiers_are_two_declarations`，
+`is not` 在 `:1052`）、`test_the_two_tiers_comparison_discriminates`（变异＝**YAML 锚点/别名**把 `'422'` 并进 `'400'`，
+**两种形态**：真 YAML 文本 + 真契约内存副本）、`test_reverse_control_discriminates_on_the_business_code_dimension`
+（`PARAM_VALUE_CODE 1003→1001` ⇒ 红在 `:938` **业务码维**）、
+`test_reverse_control_discriminates_on_the_status_code_dimension`（`HTTP_STATUS_BY_ERROR_CODE[1001]→422`
+⇒ 红在 `:933` **状态码维**）、`test_dropping_the_declared_422_tier_fails_explicitly`（内存文档 `del responses["422"]`
+⇒ 红在 `:917` **缺键显式失败**）。
+为让文档可注入，新增 helper `_declared_responses(document, path, method)` 并给 `_declared_response_code`
+加只读 `document=None` 口子——**三个真用例的调用一字未改**。
+
+**为什么 `is not` 在这里不是"形式比较"（控制者认可的理由）**：PyYAML 对锚点/别名**不做深拷贝**
+⇒ `'422': *bad_request` 解析后与 `'400'` 是**同一个 Python 对象**，此时"两档"在文档里只剩一份，
+而**键存在性判据（`key in responses`）完全看不出来** ⇒ `is not` 是**可失败**的判据。
+
+**验证（控制者自跑）**：契约 **`28 passed`**、默认段 **`1528 passed / 13 skipped / 68 deselected`**（基线 1523，**+5**）、
+集成段 `68 passed`、`ruff` 全过（**首跑红 2 条 E501，又是 CJK 显示宽度类**，按宽度重排后过、未加 noqa）、
+`mypy --strict src` 62 文件、`lint-imports` 4 kept / 0 broken。
+**R38 三件套（实现者，一次性探针取证后已删）**：`collected 6 items` / **`5 failed, 1 passed in 1.24s`** /
+五处回溯**全为** `test_ocr_contract.py` 的 `AssertionError`（`:1052` / `:1052` / `:938` / `:933` / `:917`），
+**无收集/导入错误**；解释器 `services\aicore\.venv\Scripts\python.exe`（Python 3.14.6 / pytest 9.1.1）。
+
+**登记未做（实现者如实给出的覆盖边界，MUST NOT 读成已验）**：
+1. **不用锚点、而写成语义等价 `$ref` 的 `'422'` 不在本判据覆盖内**——`'422': {$ref: '#/.../BadRequest'}`
+   与 `'400'` 各是**不同 dict** ⇒ `is not` 会通过，而两者语义其实同一份 ⇒ 本判据**只挡锚点/别名**这一形态；
+2. **缺键变异只能喂 helper**：真用例是"现读文件"、没有文档形参 ⇒「真用例在缺键文档下也会红」**未机械取证**；
+3. **按 R54 的登记**：`n3-contract-codes-report.md` §5.1 那条建议（"`src/aicore/api/ocr.py` docstring 过时…建议裁一轮 src 文档口径同步"）
+   **其实已由控制者的 `0870883` 处置**——报告属历史记录，按 R54 **只登记、不改写**（此两行为登记，供后续读者对账）。
