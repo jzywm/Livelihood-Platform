@@ -38,7 +38,7 @@
 - [x] 4.1 实现 Provider Protocol 抽象（`provider/base.py`：TextProvider / VisionProvider / OcrProvider 三个结构子类型、统一入参与返回结构含置信度与血缘字段）；验证：Protocol 契约用例通过，且不依赖任何具体供应商 SDK
 - [x] 4.2 实现 Mock Provider（`provider/mock.py`：确定性输出、可注入延迟与故障，供离线测试与降级演练）；验证：Mock 下 OCR 与文本调用用例通过，全程无网络依赖（断网可跑）
 - [x] 4.3 实现真实 Provider 骨架与通道护栏（DeepSeek 文本 / 云视觉 / 云 OCR 的客户端封装与超时、重试、熔断，密钥经 KMS 或环境变量；**外部模型 HTTP 调用只允许出现在 `provider/` 包内**）；验证：以假密钥走通「构造请求—超时—熔断—返回 4003」链路用例，不发出真实计费调用；结构性断言 `httpx` 模型调用仅在 provider 包内
-  - **口径更正（2026-09-20 复核；原句保留不删，便于追溯当时措辞）**：本行「超时—熔断—返回 `4003`」与 `4.11`「依赖超时 `5002`」及 `specs/ai-core-service/spec.md:227`（「依赖调用超时 → `5002`」）冲突。**权威口径以后两处为准，代码也是这么实现的**：**超时 / 熔断终码 = `5002`**；`4003` 只留给「等到了失败」（通道确实返回失败）。依据：`services/_common/openapi.yaml:208`（`5002 # 依赖超时 / 熔断`）、`services/aicore/docs/er.md:26`（`error_code`：`4003` 通道失败转人工 / `5002` 依赖超时）。`spec.md` 是权威源且本身写对，MUST NOT 为此改 `spec.md`。
+  - **口径更正（2026-09-20 复核；原句保留不删，便于追溯当时措辞）**：本行「超时—熔断—返回 `4003`」与 `4.11`「依赖超时 `5002`」及 `specs/ai-core-service/spec.md:227`（「依赖调用超时 → `5002`」）冲突。**权威口径以后两处为准，代码也是这么实现的**：**超时 / 熔断终码 = `5002`**；`4003` 只留给「等到了失败」（通道确实返回失败）。依据：`services/_common/openapi.yaml` 的 `ErrorCode` 枚举（`5002 # 依赖超时 / 熔断`；**2026-09-21 去行号**——原写 `:208`，该号仍正确，但行号是必然腐坏的一类）、`services/aicore/docs/er.md:26`（`error_code`：`4003` 通道失败转人工 / `5002` 依赖超时）。`spec.md` 是权威源且本身写对，MUST NOT 为此改 `spec.md`。
 - [x] 4.4 实现 Provider 选择器（`provider/selector.py`，按配置选择通道，与 2.2 的启动校验衔接）；验证：三种环境下的选择结果用例通过、选择逻辑不读取业务参数
 - [x] 4.5 实现任务提交与状态机（提交即写 `ai_task` 返回 `taskId`；状态机 `PROCESSING → SUCCEEDED / FAILED / MANUAL_REVIEW`；进度回写）；验证：受理返回任务号、进度可查、状态转移非法路径被拒三类用例通过
 - [x] 4.6 实现任务类型策略注册表（`service/task/registry.py`：`OCR` 注册到 `ocr_service`，`VISION_REVIEW` / `KITCHEN_ANOMALY` / `RISK_PREDICT` 预留注册位并声明结果结构、超时、是否可重试；**未注册类型必须显式失败而非静默忽略**）；验证：注册与查询用例通过、未注册类型显式失败用例通过、新增类型不改 `task_runner`（结构性断言）
@@ -99,7 +99,7 @@
     `repository/task_lease_store.py` 的 `requeue` 逐字**不清 `error_code`**、
     `repository/task_repo.py:74-75` 只在非 `None` 时才进 UPDATE 列清单 ⇒「尝试失败 → 重排 → 重试成功」的行
     = `SUCCEEDED` + 陈旧 `error_code='4003'`，原先被 `api/tasks.py::_to_result` **无条件**透出
-    ⇒ 违反 `openapi.yaml:836-839`（「`errorCode`：FAILED 时的业务码」）与既有判据文案「SUCCEEDED 不得带 errorCode」。
+    ⇒ 违反 `openapi.yaml` 的 `TaskResult.errorCode`（「`errorCode`：FAILED 时的业务码」；**2026-09-21 去行号**——原写 `:836-839`，现为 `:872-875`）与既有判据文案「SUCCEEDED 不得带 errorCode」。
     现改为**只在 `status == FAILED` 时**给出（`errorCode: null` 这一既有约定未动，也未引入 `response_model_exclude_none`）。
   - **控制者的独立证据（不采信实现者自述）**：① 把 `_to_result` 的结果渲染回滚为 `result=None` ⇒
     `test_succeeded_ocr_task_returns_the_full_ocr_result_shape` **`1 failed`**（断言「`result` 与那一行不符：收到 None」）
@@ -108,7 +108,7 @@
     ③ 交付提交 `6fd77d0` **只含** `services/aicore/{src,tests}`，无 `docs/superpowers/**`。
   - **残余风险（如实登记）**：逃出中间件的 `pydantic.ValidationError` 与 service 的 `AiCoreError` 对外
     **同码（500/5000）不同文案**——复审实测**不泄露**内部结构与取值（**traceback 只进服务端日志**，
-    而 `openapi.yaml:158-159` 恰好只要求"堆栈只进日志不进响应体"）⇒ **定级不高于 Nit**；
+    而 `openapi.yaml` 各接口的 `'500'` 响应描述恰好只要求"堆栈只进日志不进响应体"；**2026-09-21 去行号**——原写 `:158-159`，该处随本组多次插入已位移）⇒ **定级不高于 Nit**；
     `MANUAL_REVIEW` 的 `errorCode` 收口**只有代码、无专属用例**（该态 M1 无触发者）；
     **4 Minor + 3 Nit 折进 Task 8 一并处置（裁定 R39）**。
 - [x] 5.7 实现模型与 Prompt 血缘留痕（`ai_task.model_meta` 记录通道 / 供应商 / `modelVersion` / `promptVersion` / 阈值快照，并随任务查询返回；**与习惯计算的 `modelMeta` 区分**——后者记算法版本 / 窗口天数 / 最小样本量 / 阈值快照，不写 `ai_task`）；验证：任务血缘写入与查询用例通过、习惯计算血缘不写 `ai_task` 的断言通过、字段与 `er.md` §6.1 一致
@@ -183,7 +183,7 @@
 ## 6. 准确率闭环与合规护栏
 
 - [ ] 6.1 实现纠错回流（人工核验纠正字段时写 `ocr_correction` **一行一字段**：AI 原值 / 人工真值（均脱敏）/ 当时置信度 / 核验人（脱敏）/ 时间）；验证：单次纠正多字段产生多行用例通过，断言语料中无原始证件图像与未脱敏值
-  - **缺口登记（2026-09-20 盘点发现，待裁定）**：本条要求「人工核验纠正字段时写 `ocr_correction`」，但 `ocr_correction` 在 `services/aicore/docs/openapi.yaml` 里**没有任何接口**（全文零匹配），而契约里唯一写「人工复核结论」的接口是 **M2 的** `POST /aicore/vision/reviews/{reviewId}/verdict`（`openapi.yaml:353-356`，标注 `【M2 · K-03】`）⇒ **M1 的接口清单里没有人工核验结果的写入口**。后果：本条的端到端在 M1 内**只能用测试数据驱动**（与第 4 组 `handlers={}` 同形）。落点：第 6 组开工前需裁定 —— ① 补一个 M1 写入口（按「`openapi.yaml` 为接口唯一可手改源」先改契约再改代码），或 ② 按「机制 + 结构性断言 + 测试驱动」验收并如实登记。
+  - **缺口登记（2026-09-20 盘点发现，待裁定）**：本条要求「人工核验纠正字段时写 `ocr_correction`」，但 `ocr_correction` 在 `services/aicore/docs/openapi.yaml` 里**没有任何接口**（全文零匹配），而契约里唯一写「人工复核结论」的接口是 **M2 的** `POST /aicore/vision/reviews/{reviewId}/verdict`（`openapi.yaml` 的该 path（**2026-09-21 去行号**——原写 `:353-356`，现为 `:399`），标注 `【M2 · K-03】`）⇒ **M1 的接口清单里没有人工核验结果的写入口**。后果：本条的端到端在 M1 内**只能用测试数据驱动**（与第 4 组 `handlers={}` 同形）。落点：第 6 组开工前需裁定 —— ① 补一个 M1 写入口（按「`openapi.yaml` 为接口唯一可手改源」先改契约再改代码），或 ② 按「机制 + 结构性断言 + 测试驱动」验收并如实登记。
 - [ ] 6.2 实现按 label 与置信度分桶的准确率统计（字段级准确率、低置信误判分析；统计走只读会话/副本）；验证：分桶统计用例通过，桶边界与 `er.md` §7.11 口径一致
 - [ ] 6.3 实现固定评估集与变更前回归（`ai_task.is_eval_sample` 标记评估集样本；模型 / Prompt / 阈值变更前后跑同一评估集输出对比，**无对照不得上线**）；验证：评估集回归脚本可运行并产出前后对比，缺对照时流程被判失败用例通过
 - [ ] 6.4 实现未标记样本抽样复核（按 1%~5% 从**未被 AI 标记**的样本中随机抽样生成复核任务，用于发现漏检）；验证：抽样比例与来源用例通过（断言抽样样本均来自未标记集合），抽样任务可进入人工复核队列
@@ -200,7 +200,7 @@
 ## 8. C8 工程化强制（AI 只标记不决策）
 
 - [ ] 8.1 实现权威回写前置条件（**无人工复核结论则不存在任何回写入口**：回写路径以 `review_verdict` 存在人工结论行为前提，`authority_written` 默认 `false`）；验证：无人工结论时回写被拒用例通过，且断言 AI 产出路径中无直接写权威数据的代码调用【C8】
-  - **缺口登记（2026-09-20 盘点发现，待裁定；与 6.1 同源）**：本条的前置是「存在人工复核结论行（`review_verdict`）」，而 `review_verdict` 的唯一契约写入口是 **M2 的** `POST /aicore/vision/reviews/{reviewId}/verdict`（`openapi.yaml:356`）⇒ **第 8 组在 M1 内没有生产侧生产者**。落点：与 6.1 一并裁定 —— M1 只交付「机制 + 结构断言 + 测试驱动」，还是补 M1 入口。**MUST NOT** 把「有测试用例通过」读成「生产链路已被触发」。
+  - **缺口登记（2026-09-20 盘点发现，待裁定；与 6.1 同源）**：本条的前置是「存在人工复核结论行（`review_verdict`）」，而 `review_verdict` 的唯一契约写入口是 **M2 的** `POST /aicore/vision/reviews/{reviewId}/verdict`（`openapi.yaml` 的该 path；**2026-09-21 去行号**——原写 `:356`）⇒ **第 8 组在 M1 内没有生产侧生产者**。落点：与 6.1 一并裁定 —— M1 只交付「机制 + 结构断言 + 测试驱动」，还是补 M1 入口。**MUST NOT** 把「有测试用例通过」读成「生产链路已被触发」。
 - [ ] 8.2 实现回写事件与幂等（回写成功写 `authority_written=true` / `authority_event_id` / `authority_written_at`，事件标识供消费方幂等处理）；验证：重复消费同一事件不产生二次写入用例通过
 - [ ] 8.3 断言回写只由「人工复核结论落地」触发（MUST NOT 由 AI 产出直接触发；`authority_written` 状态转移是唯一入口）；验证：结构性断言通过【C8】
 - [ ] 8.4 断言系统不自动执行执法 / 处罚 / 公示动作（AI 输出仅产生标记与建议，无任何自动处置出口）；验证：结构性断言 + 接口清单核对（AICORE 无处置类写接口）通过【C8】
