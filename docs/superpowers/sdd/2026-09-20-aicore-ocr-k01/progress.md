@@ -1276,14 +1276,43 @@ I-1 阳性对照未喂判据本体。
 **根因**：`services/aicore/deploy/sql/migration/env.py:60` 的 `fileConfig(config.config_file_name)` 默认
 `disable_existing_loggers=True` 把 `aicore.*` 全部 `disabled`，而 `configure_logging` **不清该标志**
 ⇒ 迁移测试跑过之后，同一次 pytest 会话里后续所有日志捕获为空。
-**"预先存在"的两道独立证据**：① **控制者**：`git log 56ca576..HEAD -- deploy/sql/migration/env.py core/logging.py`
-**为空**（本组从未触碰；`env.py` 最后改动是组前提交 `d597768`）；② **评审者决定性 A/B**：仓库外用
-`git archive a16b0ab` 解出基线树跑同一条命令 ⇒ **同样 `32 failed / 1542 passed`、同一批 FAILED 清单**
-（`1542 + 9 = 1551`）。
+**"预先存在"的证据（三轮；**第三轮才是决定性的**——前两轮口径不足，见 R47 同族教训）**
+- ① **控制者**：`git log 580e340..b6a8d96 -- deploy/sql/migration/env.py src/aicore/core/logging.py` **为空**
+  （本组从未触碰；`env.py` 最后改动是组前提交 `d597768`）。
+  **⚠️ 本条原写作 `git log 56ca576..HEAD`** —— 那是**错误区间**（`56ca576` 是 Task 7 的基点，见 **R47**）；
+  按真区间重跑结论不变（仍为空），但原措辞 MUST NOT 再被引用。
+- ② **Task 9 评审者的 A/B**：仓库外 `git archive a16b0ab` 解出基线树跑同一条命令 ⇒ 同样 `32 failed / 1542 passed`。
+  **⚠️ 这个基线不足以支撑"非本组引入"** —— `a16b0ab` **已经包含本组 Task 1~8 的产物**，
+  它只证明了"**不是 Task 9 引入的**"。本条被当作"两道独立证据"之一使用，是**过度采信**。
+- ③ **全支终审的决定性 A/B（§8.2）**：用**真正的组基点** `580e340` ⇒ **`30 failed / 1353 passed`**
+  ⇒ 本组把 30 抬到 **32**，多出的 2 条**正是本组新增的 caplog 判据**
+  （`tests/unit/test_desensitize.py::test_criteria_accept_the_unmutated_source` 与
+  `::test_failure_reasons_are_distinguishable`），**无消失项**。
+
 **性质**：`env.py` 只在 **Alembic 迁移进程**里跑 ⇒ **生产无此问题**；这是**测试隔离 / 顺序依赖**缺陷，
-**不阻断**本次交付。**一行修法（未实施——`env.py` 不在第 5 组任何工单的 Files 内）**：
-`fileConfig(..., disable_existing_loggers=False)`；评审另建议 `configure_logging` 显式清 `disabled` 标志
-并配一条常驻判据。⇒ **待用户裁定**。
+**不阻断**交付。**正确计数口径 =「根因预先存在（基线 30 failed）+ 本组新增 2 条受害者（30 → 32）」**，
+MUST NOT 写成"32 failed 预先存在"。
+
+**修复（`1e3894d`，用户 2026-09-21 裁定"现在修"）**：
+`deploy/sql/migration/env.py` 新增 `_apply_migration_logging()`
+（显式 `disable_existing_loggers=False` + 保存/并回进程原有的 root 处理器）+
+`src/aicore/core/logging.py` 新增 `_reenable_service_loggers()`（清 `aicore.*` 叶子日志器的 `disabled`）+
+`tests/unit/test_logging.py` 新增常驻判据（**两半分别**钉住两处破坏，带阳性前提）。
+**验收**：不加 `-m` 的混跑 改前 **`32 failed / 1551 passed`** → 改后 **`1584 passed / 13 skipped`（0 failed）**；
+变异自证：去掉 `disable_existing_loggers=False` ⇒ 新判据 `1 failed`（断言列出 **15** 个被禁用的日志器）。
+**生产面**：真实 `alembic upgrade head` 进程里 root 起初**没有任何处理器** ⇒ 该函数在**生产路径上是恒等变换**
+（`upgrade head` 输出逐字不变），故不是"为测试改生产代码"。
+**⚠️ 该修复尚未经门禁电池与独立评审**（见本文件末尾的断点）。
+
+**R48 · 根因诊断 MUST 做到"缺一不可"的完整性**
+R42 原先（控制者与 Task 9 评审者）把根因写成**单点**："`fileConfig` 默认 `disable_existing_loggers=True`
+禁用 `aicore.*`"。修复者实测发现根因有**两处、缺一不可**：
+① 上述 `disabled` 标志；② **`fileConfig` 还会 `root.handlers[:] = []`** 再装上 `alembic.ini` 里声明的那几个处理器
+⇒ 把 pytest logging 插件挂在 root 上的 **`LogCaptureHandler` 一并清掉**，`caplog.records` 从此**恒空**
+——**这一处 `disable_existing_loggers=False` 管不到**（那个开关管的是"日志器对象"，不是"处理器列表"）。
+⇒ 规则：**根因若只解释了一部分现象，剩下的部分会被下一层掩盖**。诊断 MUST 给出
+"把已知解释逐个关掉后现象**是否仍然存在**"的验证，并让判据**分别**钉住每一处
+（本轮新判据正是"两半分别"）。与 R38、R41 同族：**"能解释"不等于"解释完了"。**
 
 **R43 · 证据文件必须是可 diff 的文本（编码缺陷，评审 Minor）**
 `evidence/task9-*.txt` 共 12 份，**11 份是 UTF-16LE**（git 视其为 `Bin`）⇒ "原始文本"**不可 diff、不可读**，

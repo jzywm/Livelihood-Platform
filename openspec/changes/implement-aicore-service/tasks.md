@@ -166,6 +166,19 @@
     **未过滤混跑 32 failed 属预先存在的测试隔离缺陷**（`env.py:60` 的 `fileConfig` 默认
     `disable_existing_loggers=True`），已由控制者与评审者**两道独立证据**证明与本组无关
     ⇒ 修法一行、**待用户裁定**（详见 `progress.md` R42）。
+    - **【2026-09-21 更正（全支终审 §8.2 实测 + 用户裁定"现在修"）】**：上面"32 failed 属预先存在"的说法
+      **不准确**。真组基点 `580e340` = **`30 failed / 1353 passed`**，修复前 = **`32 failed / 1551 passed`**，
+      FAILED 差集**恰为第 5 组新增的 2 条 caplog 判据**（`tests/unit/test_desensitize.py` 的两条）
+      ⇒ 正确口径 =「**根因预先存在（基线 30 failed）+ 本组新增 2 条受害者（30 → 32）**」。
+      （"两道独立证据"里的第一道用的基线 `a16b0ab` **已含本组 Task 1~8**，只够证明"不是 Task 9 引入的"；
+      且原文引的 `git log 56ca576..HEAD` 是**错误区间**，见 `progress.md` **R47**。）
+      **已修**：`1e3894d`（`deploy/sql/migration/env.py` 的 `_apply_migration_logging()` 显式
+      `disable_existing_loggers=False` + 并回原有 root 处理器；`core/logging.py` 的
+      `_reenable_service_loggers()` 清 `aicore.*` 叶子的 `disabled`；`tests/unit/test_logging.py` 新增常驻判据）。
+      **验收**：混跑改前 `32 failed` → 改后 **`1584 passed / 13 skipped`（0 failed）**。
+      **根因是两处、缺一不可**（见 `progress.md` **R48**）：除 `disabled` 标志外，`fileConfig` 还会
+      `root.handlers[:] = []` 把 pytest 的 `LogCaptureHandler` 清掉 —— 后者 `disable_existing_loggers=False`
+      **管不到**。该修复**尚未经门禁电池与独立评审**。
 
 ## 6. 准确率闭环与合规护栏
 
