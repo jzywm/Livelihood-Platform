@@ -4,10 +4,14 @@
 不跨分片）、§5.2/§5.3；`sharding.py` 的 S2/S5/S6（结果表随 `task_id` 同月、月份只从业务字段算）。
 
 **分片月从哪来（本模块的关键约束）**：`ocr_result` 的 DDL 里**没有自己的业务时间列**，
-而 `task_id` 是 `task_` + UUID、**不含任何内嵌时间戳**（er.md §5.4），故月份只能来自
-**该任务的 `created_at`**——`sharding.py` 的模块 docstring 明写「调用方 MUST 传入该任务的
-`created_at`」，且 MUST NOT 从 `task_id` 里解析月份。这就是 `insert` 多一个必填关键字
-`shard` 的原因（偏离项已登记在报告）。
+故月份只能来自**该任务的 `created_at`**——`sharding.py` 的模块 docstring 明写「调用方 MUST
+传入该任务的 `created_at`」，且本模块 MUST NOT 从 `task_id` 里解析月份。这就是 `insert`
+多一个必填关键字 `shard` 的原因（偏离项已登记在报告）。
+
+**口径更正（2026-09-21，全支终审 M-6）**：本节此前写「`task_id` 是 `task_` + UUID、
+**不含任何内嵌时间戳**（er.md §5.4）」——那是 **v1.2 时代的旧口径**；`er.md` §5.4 **v1.3** 起
+`task_id` **自描述创建月**（`task_` + `YYYYMM` + UUID hex，总长恒 32）。本模块**仍只认
+`created_at`**（内嵌月归 `service` 层交叉断言），故上面的约束不变，只是理由更准确。
 """
 
 from __future__ import annotations

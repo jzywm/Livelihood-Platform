@@ -27,7 +27,8 @@ YAML 注释记依据。两条判据把这件事钉死（任一改动都会立刻
 
 ### 2. 本接口自己声明的「必填 / 枚举」走**业务路径**（`400` + `1001`/`1003`），不走框架校验
 
-本接口在 `openapi.yaml:73-74` 声明的是 `'400'`（`BadRequest`），**没有**声明 `422`；
+本接口在 `openapi.yaml` 的 `/aicore/ocr` 响应段声明的是 `'400'`（`BadRequest`），
+**没有**声明 `422`；
 而 FastAPI 的 pydantic 校验路径会把「缺必填 / 枚举非法」渲染成 **HTTP 422**
 （`core/errors.py` 的 `VALIDATION_HTTP_STATUS`，第 2 组定档、既有用例钉住，本任务 MUST NOT 改）。
 两条口径不能同时成立，故本模块把**本接口自己声明的规则**（`imageKey`/`docType` 必填、
@@ -113,7 +114,7 @@ _ACCEPTED_STATUS: Final[Literal["PROCESSING"]] = PROCESSING
 
 
 class DocType(StrEnum):
-    """证照类型（`openapi.yaml` 的 `DocType`，L686-690，三个取值逐字一致）。
+    """证照类型（`openapi.yaml` 的 `DocType`，取值逐字一致；**不写行号**，见模块 docstring）。
 
     它是本接口 `docType` 的**唯一**取值域：路由用 `DocType(value)` 判定，
     MUST NOT 在别处再写一份字符串清单（多一份就会漂移成「接口收得进、编排认不出」）。
@@ -125,7 +126,7 @@ class DocType(StrEnum):
 
 
 class OcrScene(StrEnum):
-    """OCR 应用场景（`openapi.yaml` 的 `OcrScene`，L691-695）。
+    """OCR 应用场景（`openapi.yaml` 的 `OcrScene`；**不写行号**）。
 
     取值的两个用途：① 本路由按它做**枚举校验**（非法 → `1003`）；
     ② 校验后的值**逐字进 `ai_task.input_json.scene`**（v1.4 起）——
@@ -138,7 +139,7 @@ class OcrScene(StrEnum):
 
 
 class OcrRequest(BaseModel):
-    """`POST /aicore/ocr` 请求体形状（`openapi.yaml:696-707`）。字段名 MUST 保持 camelCase。
+    """`POST /aicore/ocr` 请求体形状（`openapi.yaml` 的 `OcrRequest`）。字段名 MUST 保持 camelCase。
 
     必填 `imageKey` / `docType`（与 openapi 的 `required: [imageKey, docType]` 一致）、
     可选 `scene`。三个字段**都由本模块的方法显式判定**，而不是交给 pydantic 的枚举/必填——
@@ -157,7 +158,7 @@ class OcrRequest(BaseModel):
 
 
 class TaskAccepted(BaseModel):
-    """受理回执（`openapi.yaml:774-786`）：`taskId` + 固定 `PROCESSING`。
+    """受理回执（`openapi.yaml` 的 `TaskAccepted`）：`taskId` + 固定 `PROCESSING`。
 
     `status` 的取值域是**单元素**枚举 `[PROCESSING]`（不是 `TaskStatus` 四值）：
     受理回执说的是「已受理」，不是任务当前状态。故**幂等命中一个已 `SUCCEEDED` 的任务**时，

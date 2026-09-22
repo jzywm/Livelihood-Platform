@@ -1,6 +1,6 @@
 """任务查询回执（K-02）。Task 4.5。
 
-**契约来源**：`docs/openapi.yaml` 的 `/aicore/tasks/{taskId}`（L117-159）与 `TaskResult`
+**契约来源**：`docs/openapi.yaml` 的 `/aicore/tasks/{taskId}` 与 `TaskResult`
 （L808-849）；归属口径来自 `spec.md:23-35`（仅本人可查、跨账号 `2002`）。
 
 ## 本模块只做三件事（取行与越权判定都不在这里）
@@ -75,7 +75,7 @@ from aicore.service.task.state import (
     is_terminal,
 )
 
-#: 任务类型取值域（`openapi.yaml` 的 `TaskType`，L764-768 逐字）。
+#: 任务类型取值域（`openapi.yaml` 的 `TaskType`，逐字）。
 #: 它是**响应模型**的枚举约束：`ai_task.type` 列在库里也是原生 enum，两层对得上，
 #: 才不至于把「库里没有的值」原样发给前端。**任务类型注册表**（哪个类型对应哪个处理器、
 #: 结果结构与超时）归 `service/task/registry.py`（Task 4.7），本类型别名只管 API 形状。
@@ -143,7 +143,14 @@ class OcrField(BaseModel):
 
 
 class MatchResult(BaseModel):
-    """`MatchResult`（`required: [validity, categoryMatch, summary]`）。"""
+    """`MatchResult`（`required: [validity, categoryMatch, summary]`）。
+
+    **口径登记（2026-09-21，全支终审 M-5）**：`suggestions` 的注解是 `list[str] | None`，
+    比契约**宽**（`openapi.yaml` 的 `MatchResult.suggestions` 为**非 nullable**）。
+    当前**不可达**——`service/ocr_match.py` 恒追加类目文案，`suggestions` 恒非空。
+    保留宽注解是为了让「service 未提供该键」这一形态在模型层**可见**（而不是被默认值掩盖）。
+    **MUST NOT** 据此认为本字段可以回 `null`（契约的非 nullable 性没有被放宽）。
+    """
 
     validity: Literal["VALID", "EXPIRING", "EXPIRED", "UNKNOWN"]
     categoryMatch: bool  # noqa: N815
@@ -158,6 +165,12 @@ class OcrResult(BaseModel):
     `tinyint(1)`）——转换在 **service**（`query.py::_require_bool`）**一处**完成，
     本模型只声明类型：两处各转一次必然漂移，而漂移的表现是
     `"needsManualReview": 1` 这种前端按 boolean 渲染会出错的形状。
+
+    **口径登记（2026-09-21，全支终审 M-5）**：本字段注解 `bool | None` 比契约**宽**
+    （`openapi.yaml` 的 `OcrResult.needsManualReview` 为**非 nullable**）。当前**不可达**——
+    `query.py::_require_bool` 拒绝非 `bool`。保留宽注解的理由同上
+    （让"service 未提供"在模型层可见）；
+    **MUST NOT** 据此认为可以回 `null`。
     """
 
     fields: list[OcrField]

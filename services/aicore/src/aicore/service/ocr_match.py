@@ -30,7 +30,7 @@
 
 ## 三、裁定 Q2-A：类目比对**诚实降级**（MUST NOT 冒充比对过）
 
-契约的 `OcrRequest`（`openapi.yaml:702-713`）**没有**「申报类目」入参 ⇒ M1 手里只有
+契约的 `OcrRequest`（`openapi.yaml` 的 `OcrRequest`）**没有**「申报类目」入参 ⇒ M1 手里只有
 证照自己识别出的 `经营范围` / `许可范围`，**没有**可比对的另一方。裁定：
 
 - `category_match` **恒 `False`**；

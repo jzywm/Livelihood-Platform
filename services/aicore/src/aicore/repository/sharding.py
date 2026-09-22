@@ -17,7 +17,8 @@
   → `require_shard_key`、`MissingShardKeyError`
 - **S4** 禁止跨分片 JOIN / 聚合 / 事务
   → `assert_single_shard`、`CrossShardOperationError`
-- **S5** 只认业务字段 `created_at` / `task_id` 所在月，不依赖内嵌时间戳
+- **S5** 分片月**只从业务时间列算**（`created_at` 是唯一计算来源）；
+  `task_id` 内嵌月**仅用于交叉断言**
   → `shard_month_of`（只收 datetime）
 - **S6** 异步任务结果表同分片，1:1 查询不跨分片
   → `SHARDED_TABLE_ORDER` 的同月同后缀
@@ -28,9 +29,15 @@ UTC 还是本地时间——「本地 `2026-01-01 00:00`」若被当成 UTC 就�
 `202512`，**猜错就是静默跨月错片**（比抛错危险得多）。
 
 **月份只从业务字段算（S5）**：`ocr_result` / `ocr_correction` 的月份由 `task_id` 对应任务的
-`created_at` 决定——`task_id` 是「`task_` 前缀 + UUID」，**不含任何内嵌时间戳**
-（`er.md` §5.4 L248），故调用方 MUST 传入该任务的 `created_at`；本模块 MUST NOT 尝试从
+`created_at` 决定——**调用方 MUST 传入该任务的 `created_at`**；本模块 MUST NOT 尝试从
 `task_id` 里解析月份。
+
+**口径更正（2026-09-21，全支终审 M-6）**：本节此前写「`task_id` 是『`task_` 前缀 + UUID』，
+**不含任何内嵌时间戳**（`er.md` §5.4 L248）」——那是 **v1.2 时代的旧口径，与现行设计相反**。
+`er.md` §5.4 **v1.3** 起 `task_id` **自描述创建月**（`task_` + 创建月 `YYYYMM` + UUID hex，
+总长恒 32）。即便如此，本节结论**不变**：`created_at` 仍是**唯一计算来源**，
+`task_id` 的内嵌月归 `service` 层做**交叉断言**（两者不一致 ⇒ 脏数据 ⇒ 显式失败 `5000`）。
+两条来源若都能算月份，就等于给「静默跨月错片」留了第二个入口。
 
 **渲染只有一份实现**：`render_shard_template` / `render_fixed_table_ddl` 是 `{table}` /
 `{month}` 占位符协议的**唯一实现处**，`scripts/apply_ddl.py`（Task 3.1 的建表脚本）改为
