@@ -317,6 +317,18 @@ Mock 通道 → 写 `ocr_result_YYYYMM` + 血缘合并写回）→ 四段逐段�
 > 原分布逐字为「明确不改 **16** 条（…/34/**39**/40/48/50）、归后续组 **17** 条（…/35/36/37）」；
 > 两条口径的唯一差别就是 #39 的归属，**总数 51 不变**。
 
+> **【2026-09-21 全支终审修复轮追加】本表有 5 行的落点被终审判为"不可执行 / 自相矛盾"，已更正——**
+> **以 §F-9 为准**（原处置文字一律保留不删，见上表）：
+> - **#2 / #5**：原「归后续组（**第 3 组**）」**不可执行**（`tasks.md:27-34` 的 `3.1`~`3.8` 全 `[x]`）
+>   ⇒ 改指 **`14.2`**（唯一未开工的红线合规自检取证任务）；**#4** 改判「**无需动作**」
+>   （`er.md:4` 引的是上游文档真实版本，当前准确；原指 `14.4`，而 `14.4` 正文不覆盖它）；
+>   **#27** 保留 `14.4` 但改明修正策略为「**按键名定位，不是再更新行号**」。
+> - **#39 与 #40 自相矛盾**（#39 要求与 #40 合并，而 #40 判"明确不改"）⇒ **切断承接关系**：
+>   #39 独立做（`test_ocr_degrade.py` 断言 `ai_task` 多一行 `PROCESSING`），#40 维持"明确不改"。
+> - **#41 行尾交叉引用错**：「N-1 类（恒真）由 **#47** 承接」⇒ 应为 **#48**（#47 是 `model_meta` 键集合）。
+> - **另补报 2 条本表遗漏项**（T3 F6 两句过期注释、T5 E-1 的 `maxLength: 32` 从未比对），
+>   见 §F-9.4。**该表行数因此仍是 51，但覆盖的 finding 数增加 2 条。**
+
 ---
 
 ## 5. 门禁原始输出（各一次，逐条单跑，无并发；均在交付修订 `89ad47d` 上）
@@ -700,3 +712,302 @@ $ & .\.venv\Scripts\python.exe -m pytest -q -o addopts="" -m integration tests/i
 | F3 | `task9-mixed-run-diagnosis.txt` 的差额 2 条**因果**未逐字取证 | 已按"与 `89ad47d` 的 F13 补判据一致"**如实标注为一致性观察**，未写成定论 |
 | F4 | 跨月零点窗口的**收尾清理**仍是 `DRILL_MONTH` | 已在测试文件与本报告中登记为已知边界；判据不依赖它（F-6） |
 | F5 | I-2 的 ② 那一半（分级档位）**仍未交付** | 这是**契约缺口**，不是报告问题；落点 `14.4` / M2 契约演进，**MUST NOT 读成已闭** |
+
+---
+
+## F-9 全支终审修复轮（2026-09-21）：分诊表更正、漏项补报、跨任务重复实现登记
+
+> 本节由**全支终审**（`whole-branch-review.md`）触发，只处理**登记与说明**类问题；
+> 功能修复（`env.py` 日志、I-1 判据）与证据重编码（R43）**不在本节**，它们各自有独立提交。
+> **本节不改任何判据**，所有更正都是"就地加更正块 + 原句保留不删"（沿用 R44 口径）。
+
+### F-9.1 分诊表落点更正（终审 M-2 / M-4）
+
+四项落点被终审判为**不可执行或自相矛盾**，逐条更正如下。**原处置文字一律保留**（见 §4 表体），
+本小节是**追加的权威落点**。
+
+| # | 原落点 | 为什么不可执行（终审实测） | **更正后的落点** |
+|---|---|---|---|
+| **#2** | 「**归后续组**（第 3 组）：改列序要真库迁移 + 需新判据」 | `tasks.md:27-34` 的 `3.1`~`3.8` **全为 `- [x]`** ⇒ 第 3 组已收口，全仓无"重开第 3 组"的任务 | **`14.2`**（`tasks.md:243`，唯一未开工的**红线合规自检取证**任务）：登记为「**结构性缺口，M1 不修**」——本缺陷只在"老月表 vs 新建月表列序不一致"时可见，而**全仓不存在老月表**（M1 首次上线，所有月表都由当前模板建出）；列序差异**不影响任何读写**（列按名绑定）。**须由 `14.2` 的取证记录承载"已知不一致 + 为何不阻断"** |
+| **#5** | 「**归后续组**（第 3 组）：补离线判据需造迁移夹具，属该组范围」 | 同上 | **`14.2` 同组**（与 #2 并成一件事）：两者都是"迁移筛选表达式的离线判据缺口"。夹具已存在——`tests/repository/test_migration.py` 的 `probe_tmp` 夹具（临时迁移树 + 真 SQLite/真 MySQL），**不需要新造夹具** ⇒ 成本比原判断低，登记为「**可低成本补，M1 未做**」 |
+| **#4** | 「**归后续组**（`14.4` 文档口径同步）：改 `er.md` 头部版本行须按 db-design 规范同步 README/PDD」 | `tasks.md:245` 的 `14.4` 正文只含 **PDD §6.4.13 路径 / AICORE README §3.2/§4.2 / SSOT §2.12** 三处，**不覆盖 `er.md` 头部版本行** | 「**明确不改（本组不修）**」，理由：`er.md:4` 引的 `docs/design/产品设计文档.md` **v1.19** 是**上游文档的真实版本**（不是过期引用），而 `er.md:9` 自己的版本行已是 **v1.4**、`openapi.yaml` 已同步为 v1.1.0 ⇒ 这一行**当前是准确的**，终审 M-3 列它是因为**报告侧**把它记成了待修。⇒ 落点改为「**无需动作**」，并撤出 `14.4` 的承接范围（`14.4` 不覆盖它，不应假装覆盖） |
+| **#27** | 「**归后续组**：…属第 14 组文档同步」 | 同上：`14.4` 只列了 PDD/README/SSOT 三处，未列 `api/ocr.py` 的行号引用 | **`14.4`（保留，但补明修正策略）**：`api/ocr.py` 的 docstring 属于"与 `openapi.yaml` 的一致性文字"，落进 `14.4` 是恰当的；**但正确修法不是"更新行号"**——该文件 `:3-5` 自己逐字写着「行号**不写死**」，同一文件却写死了 5 处已过期的行号（终审 Nit 4：`:30`→实 `:83-84`、`:116`→`:702-706`、`:128`→`:707-711`、`:141`→`:712-723`、`:160`→`:790-807`）。⇒ 落点写为「**改成按键名定位**（与 `:3-5` 的自述一致），不是再更新一次行号」；R31 已修过一次、现在又漂了，正是"更新行号"这条路线失效的证据 |
+
+### F-9.2 `#39` / `#40` 的自相矛盾（终审 M-4）
+
+**矛盾**：`#39`（`:298`）要求「与 **#40**（同文件 F8 的 FAILED/`error_code` 落库）**并成一件事**做」，
+而 `#40`（`:299`）的处置是「**明确不改**」⇒ **要合并的对象被判为不做**。
+
+**二选一（本节裁定）**：**选 `#39` 的"要做"，撤 `#40` 的"明确不改"的承接关系**。
+
+理由（逐条可核）：
+
+1. `#39` 是**判据本体缺口**——`tests/api/test_ocr_degrade.py:574` 的 docstring **承诺**"库里确实多一行
+   `PROCESSING`"，而用例体**从未断言 `ai_task` 行**。"docstring 承诺了、用例没做"是本组反复打的形态
+   （R32/R34：**自述也是判据**）；这与 `#40` 的"仅登记不算缺陷"**性质不同**；
+2. `#40` 的"明确不改"引用的是**评审自己的原话**「仅登记不算缺陷」（`review-task-6.md:228`）——
+   该结论**成立**，故 `#40` 本身**维持"明确不改"**；
+3. 但 `#39` 的落点**不应再过继给 `#40`**：`#39` 要的是"该文件自己断言 `ai_task` 行"，
+   与 `#40` 说的"FAILED/`error_code` 落库由集成用例覆盖"是**两件事**（前者是 `PROCESSING` 行、
+   后者是 `FAILED` + `error_code` 列）。
+4. ⇒ **更正**：`#39` 的落点改为「**独立一件事**：给 `tests/api/test_ocr_degrade.py` 加裸 SQL 读行助手，
+   用例体直接断言 `ai_task` 多一行 `PROCESSING`；**不再与 `#40` 合并**」。
+   `#40` 保持"明确不改"。两条各自成立，不再互相引用。
+
+**分布修正**：`#40` 仍在"明确不改"、`#39` 仍在"归后续组"⇒ **§4 表尾的分布（14 / 15 / 18 / 4）不变**，
+本次只切断两条之间的**承接关系**。
+
+### F-9.3 `#41` 行尾错交叉引用（终审 M-4）
+
+`#41`（`:300`）行尾写「其中 N-1 类（恒真）由 **#47** 承接」。**#47 是"`model_meta` 键集合"**
+（`:306`），**不是**恒真项。真正承接恒真项的是 **`#48`**（`:307`，`isinstance(..., str)` 恒真）。
+⇒ **更正为 `#48`**。（终审 M-4 的判定逐字一致。）
+
+### F-9.4 补报 2 条漏项（终审 M-3）
+
+分诊表**从未出现**这两条（表内 0 处置），而它们来源明确、至今未修。两条均已按"就地更正 / 登记缺口"处置。
+
+#### ① T3 F6 —— 两句**已过期**的注释（**本轮已就地更正**）
+
+| 文件:行 | 原句（**保留不删**） | 为何过期 |
+|---|---|---|
+| `tests/integration/test_failure_codes_mysql.py:369` | «M1 的受理路径**不调通道**（`handlers={}`，没有 OCR 执行）…» | 组合根第 5 组 Task 3 已注入**真** `OcrTaskHandler` |
+| `tests/api/test_ocr_submit.py:604` | «（`main.py` 注的是 `handlers={}`、`service/ocr_service.py` 还是空壳）⇒ 字面判据没有落点» | `main.py` 不再是 `handlers={}`；`ocr_service.py` 已是完整实现 |
+
+**处置**：两处各加「就地更正」块，**原句保留**，并注明当下的正确口径。
+**不改任何断言**（`ruff check` 对两文件全过）。第 2 处额外登记：字面判据「真 Provider 调用计数不增加」
+**已补**，落点 `tests/integration/test_ocr_pipeline_mysql.py`（`tasks.md` 4.9 收口登记），
+本用例仍是**离线等价形态**，两条并存、分工不同。
+
+#### ② T5 E-1 —— `maxLength: 32` **从未比对**（**如实登记为缺口**）
+
+**来源**：`review-task-5.md:132` / `:156`；`task-5-report.md:356` / `:394`、`re-review-task-5.md:257`
+三处均记"缓期、未做"，但**分诊表内 T5 只到 F7**，此条**一行都没有**。
+
+**实测复核（本轮自跑，2026-09-21）**：
+
+```
+$ Select-String -Path tests\api\test_ocr_contract.py -Pattern "maxLength"
+（0 命中）
+$ Select-String -Path docs\openapi.yaml -Pattern "maxLength"
+138: maxLength: 32          <- TaskAccepted.taskId（受理回执）
+801: maxLength: 32          <- TaskResult.taskId（轮询回执）
+```
+
+而 `tests/api/test_ocr_contract.py` 对 `TaskAccepted.taskId` 只有 **`pattern`** 断言
+（`:185-186`：`re.fullmatch(declared["properties"]["taskId"]["pattern"], task_id)`），
+**`maxLength: 32` 从未被读过** ⇒ 契约把长度写死 32、而判据只钉了形态，两者**可以静默漂移**。
+
+**为什么这仍然不算严重**：`pattern` 是 `^task_[0-9]{6}[0-9a-f]{21}$` ⇒ 长度被形态**蕴含**
+（`5 + 6 + 21 = 32`），故当前**没有**实际判别力损失；风险在"有人改 `pattern` 放宽长度、
+而 `maxLength` 没跟着改（或反之）"这类**契约内部不自洽**。
+
+**落点（缺口登记，本轮不修）**：`tests/api/test_ocr_contract.py` 的 `TaskAccepted` 判据处补一条
+`maxLength` 比对（读 `declared["properties"]["taskId"]["maxLength"]`，与 `len(task_id)` 比），
+**并与 `pattern` 蕴含的长度交叉断言**（`5 + 6 + 21 == 32` 现算，不抄字面量）——
+后者才是这条的真正价值：它同时守住"契约两个约束自洽"。
+**该文件不在 Task 9 工单 Files 内**，故按 T5 其余项的先例（#26/#28/#30/#32）归入同一批，不擅自改。
+
+### F-9.5 终审查出的 3 处"同一规则多实现"（终审 §"跨任务一致性"，**本轮全部登记、不改**）
+
+> 总口径：**都不致错**，且**都在本组 diff 之外或已显式登记**；本组取向是"一条规则一处实现"，
+> 故逐条给出**落点**与**为何现在不改 / 该谁改**。**本轮不动 `src/`**（终审也已确认 `src/` 零改动）。
+
+#### ① naive → UTC 归一 **3 处**
+
+```
+$ Select-String -Path src\aicore -Pattern "replace\(tzinfo=UTC\)"
+src\aicore\service\task\query.py:357          return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
+src\aicore\api\tasks.py:343                   normalized = value if value.tzinfo is not None else value.replace(tzinfo=UTC)
+src\aicore\repository\task_lease_store.py:430 created_at = created_at.replace(tzinfo=UTC)
+```
+
+**规则**：库里 naive `DATETIME` 的语义是 UTC。
+**为何现在不改**：`query.py:350-355` **自己就登记了**与 `_utc_iso` 的重复及其后果
+（"响应里的时间与分片月按不同时区解释"）⇒ 这是**已被承认的重复**，不是隐性漂移；
+`task_lease_store.py:415-426` 是**组前**实现（不在本组 diff）。
+**落点 / 该谁改**：唯一自然落点是 **`core/`**（datetime 归一是 core 层语义，且 `core` 不得依赖业务层，
+故 3 处可共同依赖它）——属**跨层收敛**，不是本组收口能定的；登记为"**组外债 + 收敛落点 `core/`**"。
+**风险**：低（三处逐字同规则；漂移方向是"时间偏移几小时"，会被 `_assert_shard_month_matches_task_id` 抓到）。
+
+#### ② `level is None or level is LOW` **3 处**
+
+```
+$ Select-String -Path src\aicore -Pattern "level is None or level is ConfidenceLevel.LOW"
+src\aicore\service\task\confidence.py:208     needs_manual_review=level is None or level is ConfidenceLevel.LOW,   # grade() 内
+src\aicore\service\ocr_service.py:685         return level is None or level is ConfidenceLevel.LOW                 # _payload_is_unreadable
+src\aicore\service\ocr_service.py:785         return level is None or level is ConfidenceLevel.LOW                 # _needs_manual_review
+```
+
+**`grade()` 是否真的没有生产调用方 —— 核实结论：确认没有**（与终审 §"跨任务一致性"一致）。
+
+```
+$ Select-String -Path src\aicore -Pattern "grade\("
+（0 命中；`grade` 仅在 confidence.py:79 的 __all__ 与 :186 的定义处出现）
+$ Select-String -Path tests -Pattern "grade\("
+tests\unit\test_confidence.py:169/186/187/263/265/333/340   （唯一调用方是测试）
+```
+
+⇒ **登记为"机制已就位、未接入"**，与 `tasks.md:48` 的 `run_cpu_bound`（`4.8` 缓期登记）**同形**：
+`grade()` 是一个**完整的、被导出的、有判据的**API，但**生产代码走的是 `classify_confidence`**
+（`ocr_service.py:684` / `:780`）+ 各自那一行谓词。
+**为何现在不改**：`#34`（T6 F2）已判"**明确不改**"并给了实质理由——`_payload_is_unreadable` 与
+`_needs_manual_review` 的**语义不同**（前者答"图可不可读"、后者答"要不要转人工"），
+把三处并成一个函数会造出"含义模糊的谓词"；**而 `grade()` 那一处是第三份**，收敛它需要先裁定
+"`grade()` 到底要不要接入生产"。
+**落点 / 该谁改**：① 若 M2 分级档位落地（`14.4` / M2 契约演进）时决定接入 `grade()`，
+则**同时**把两处谓词改为调它；② 若决定不接入，则**删 `grade()` 或把它的 docstring 标注为"未接入"**，
+否则它会持续被读成"生产在用的分级入口"。**该裁定落在 M2，不属本组**。
+**本轮动作**：**登记 + 给落点**，不动代码（避免与 `#34` 的"明确不改"打架）。
+
+#### ③ `Validity` 四值**两份独立声明**
+
+```
+$ Select-String -Path src\aicore -Pattern "VALID., .EXPIRING"
+src\aicore\service\ocr_match.py:100   type Validity = Literal["VALID", "EXPIRING", "EXPIRED", "UNKNOWN"]
+src\aicore\api\tasks.py:148           validity: Literal["VALID", "EXPIRING", "EXPIRED", "UNKNOWN"]
+```
+
+**为何现在不改**：漂移方向**响亮失败**（pydantic 报 `ValidationError` → `5000`），故终审定 Minor；
+且 `api → service` 是**允许方向**（六层契约只禁 `service → api`），可直接
+`from aicore.service.ocr_match import Validity` 收敛。
+**落点 / 该谁改**：`api/tasks.py` 的 `MatchResult.validity` 改为 import 该 type alias 即可
+（**一处、一行**）；**属下次动 `api/tasks.py` 时顺手做**，本轮为"零 `src/` 改动"不动它。
+
+#### ④ 附带：`_FIELD_NAME_KEY` 在 **两处**各定义一次（终审同段列出）
+
+```
+src\aicore\service\ocr_match.py:96   _FIELD_NAME_KEY: Final = "fieldName"
+src\aicore\service\task\query.py:104 _FIELD_NAME_KEY: Final = "fieldName"
+```
+
+**为何现在不改**：两者都在 **service 层内部**、都是同一字面量，且 `query.py:100-109` 的注释
+逐字写明"它们是跨服务契约名…集中一处才好审"⇒ 这是**按模块集中**、不是漂移；
+`query.py` 是**读侧**、`ocr_match.py` 是**写侧规则表**，两者不互相 import（`query.py:351` 的
+`MUST NOT 再翻译一次` 同一条取向）。
+**落点**：与 ③ 同批——若要收敛，正确落点是 **contract 常量模块**（例如 `core/contract.py`），
+而不是让 service 内部两个模块互相 import（那会造出**跨职责依赖**）。
+**风险**：极低（改一处忘另一处的表现是"键名拼错"，而两端各有判据现读 `openapi.yaml`）。
+
+#### ⑤ M-10 自述的指向（「§5 清单第 3~5 条」）**逐条收口**（2026-09-21 补记）
+
+终审 M-10 的原话是「三处『同一规则两处实现』（都不致错，但可机械消除）——**详见 §5 清单第 3~5 条**」，
+而上面 ①②③④ 落在的是 §5 的**第 2 条**（时间归一）、**第 5 条**（`needs_manual_review` 谓词）
+与 **M-12**（`Validity`）——**与 M-10 的指向不是同一组**。为免两条口径对不上，这里把 §5 第 3~5 条**逐条收口**：
+
+| §5 条 | 事项 | 本轮机械复核（原始输出见下） | 处置 |
+|---|---|---|---|
+| **第 3 条** | 阈值快照键名 `MODEL_META_THRESHOLDS_KEY` | `src` 内 8 处命中 = **7 处同一常量**（`:109` 定义、`:72` `__all__`、`:82`/`:121` import、`:219`/`:230`/`:586` 使用）+ **1 行 docstring**（`ocr_service.py:573`）；键名字面量在 `src` 内只剩 **1 处实现**（`provider/results.py:131`）+ 1 处定义点（`confidence.py:109`） | **登记为结构性重复，本轮不改**：终审同条已判「不算缺陷」。`provider` 层不得被 `service` import（契约 2 只放行 `provider.base`）⇒ `provider/results.py` **只能**写自己的键名；它被 `ocr_service.py:586` 的 `pop` + 端到端判据钉住。**落点**：随 `provider` 层收敛时一并看 |
+| **第 4 条** | 分片月来源（`ShardKey(...)` 调用点） | `src` 内 13 处命中 = **10 个真实调用点** + 3 处 docstring（`ocr_service.py:11`、`query.py:27`、`:129`） | **无需动作**：终审抽查 6 个调用点判「口径一致 ✅」；本轮把**全部 10 个**列出，终审未列的 3 个同语义——`task_repo.py:140`（`insert` 用**被写入的同一个** `created_at` 字段，`:133-138` 逐字写明"结构上不存在漂移"）、`task_lease_store.py:190`（**扫描哨兵月**=当前月，不是分片来源）、`query.py:381`（**交叉断言**本身）⇒ 与终审结论一致 |
+| **第 5 条** | `needs_manual_review` 谓词 3 份 | 见上一小节 **②** 的三处 grep（`confidence.py:208`、`ocr_service.py:685`、`:785`） | 与 ② 同一处置：**登记 + 落点 M2，本轮不改** |
+
+```powershell
+$ Get-ChildItem -Recurse -Filter *.py src\aicore | Select-String -Pattern 'MODEL_META_THRESHOLDS_KEY' | ...
+src\aicore\service\ocr_service.py:121: MODEL_META_THRESHOLDS_KEY,
+src\aicore\service\ocr_service.py:573: 快照的键名只有一处定义（`MODEL_META_THRESHOLDS_KEY`）。在这里手写一个字面量就等于
+src\aicore\service\ocr_service.py:586: identity_meta.pop(MODEL_META_THRESHOLDS_KEY, None)
+src\aicore\service\task\confidence.py:72: "MODEL_META_THRESHOLDS_KEY",
+src\aicore\service\task\confidence.py:109: MODEL_META_THRESHOLDS_KEY: Final = "thresholds"
+src\aicore\service\task\confidence.py:230: raw = model_meta.get(MODEL_META_THRESHOLDS_KEY)
+src\aicore\service\task\submit.py:82: from aicore.service.task.confidence import MODEL_META_THRESHOLDS_KEY
+src\aicore\service\task\submit.py:219: model_meta={MODEL_META_THRESHOLDS_KEY: dict(thresholds)},
+
+$ Get-ChildItem -Recurse -Filter *.py src\aicore | Select-String -Pattern '\"thresholds\"' | ...
+src\aicore\provider\results.py:131: "thresholds": dict(self.thresholds),        # ← src 内唯一实现侧字面量
+src\aicore\service\ocr_service.py:500: `"thresholds": {}`，合并前 MUST 剔除它，否则会把受理期冻的那一份覆盖成空。
+src\aicore\service\ocr_service.py:553: **含 `"thresholds": dict(self.thresholds)`**（`:131`）；而三个真实通道实现的 `_identity()`
+src\aicore\service\ocr_service.py:555: ⇒ 实际返回 `"thresholds": {}`。
+src\aicore\service\ocr_service.py:571: ## 键名从 `service/task/confidence` 导入（MUST NOT 手写 `"thresholds"`）
+src\aicore\service\task\confidence.py:109: MODEL_META_THRESHOLDS_KEY: Final = "thresholds"        # ← 唯一定义点
+src\aicore\service\task\submit.py:177: | `model_meta` | **只放阈值快照** `{"thresholds": {...}}`（见下） | §6.1 L295 + `spec.md:128` |
+
+$ Get-ChildItem -Recurse -Filter *.py src\aicore | Select-String -Pattern 'ShardKey\(' | ...
+src\aicore\repository\task_lease_store.py:190: return ShardKey(account_id=SCAN_ACCOUNT_SENTINEL, created_at=now).month
+src\aicore\repository\task_lease_store.py:305: shard = ShardKey(account_id=account_id, created_at=created_at)
+src\aicore\repository\task_lease_store.py:375: shard = ShardKey(account_id=account_id, created_at=created_at)
+src\aicore\repository\task_repo.py:140: key = ShardKey(account_id=entity.account_id, created_at=entity.created_at)
+src\aicore\service\ocr_service.py:11: | 1 | `ShardKey(account_id=task.account_id, created_at=task.created_at)` | —— |   # docstring
+src\aicore\service\ocr_service.py:264: shard = ShardKey(account_id=task.account_id, created_at=task.created_at)
+src\aicore\service\task\query.py:27: `ShardKey(account_id, created_at)`——分片键的两个分量都得由服务端认定的事实给出。  # docstring
+src\aicore\service\task\query.py:129: `ShardKey(account_id, created_at)` 要用——分片键的两个分量都必须由**服务端认定的**  # docstring
+src\aicore\service\task\query.py:211: shard=ShardKey(account_id=account_id, created_at=at),
+src\aicore\service\task\query.py:281: shard=ShardKey(account_id=account_id, created_at=at),
+src\aicore\service\task\query.py:329: shard = ShardKey(account_id=snapshot.account_id, created_at=_as_utc(snapshot.created_at))
+src\aicore\service\task\query.py:381: by_created_at = ShardKey(
+src\aicore\service\task\submit.py:306: shard = ShardKey(account_id=account_id, created_at=now)
+```
+
+### F-9.6 **判据盲区**：`query.py` 侧多写一个 `OcrField` 键，判据**看不到**（终审 M-9）
+
+**终审实测**（真源码变异：`query.py::_ocr_field_to_contract` 的元素多一个 `"extraKey": 1`）：
+
+```
+$ git diff --numstat -- services/aicore/src/aicore/service/task/query.py
+1	1	services/aicore/src/aicore/service/task/query.py
+$ <venv>\python.exe -m pytest "tests/api/test_task_poll.py::test_succeeded_ocr_task_returns_the_full_ocr_result_shape" -o addopts="" -m "not integration" -q
+1 passed in 0.93s                       # ← 判据仍绿
+SERVICE MAPPING fields[0] = {'fieldName': 'x', 'value': 'y', 'confidence': 0.5, 'extraKey': 1}
+AFTER pydantic          = {'fieldName': 'x', 'value': 'y', 'confidence': 0.5}
+```
+
+**定性**：**不是契约违规**——`api/tasks.py::OcrResult.model_validate` 是**收口点**，
+pydantic 默认丢弃契约外键 ⇒ **响应干净**，`src` 的设计是对的。
+问题是 `test_task_poll.py:594-596` 的 docstring **措辞过宽**（它声称"形状恰好相等：
+多一个字段说明实现把库里的列名漏了出去"），而它守的是**响应**、不是 **service 映射**
+⇒ 本组"多写一个键即红"的方法论在这条路径上**不成立**。
+
+**补强建议（低成本，具体到落点）**：**在 `query.py` 自己的出口加一条常驻自检**，
+而不是去改判据的措辞：
+
+```python
+# query.py::_ocr_field_to_contract 的 return 之前
+out = {_FIELD_NAME_KEY: item[_FIELD_NAME_KEY], "value": item["value"],
+       _CONFIDENCE_KEY: item[_CONFIDENCE_KEY]}
+if set(out) != _OCR_FIELD_REQUIRED:            # 读侧的唯一键集合常量（:114，现读契约 required）
+    raise AiCoreError(...)                     # 出口自检：读侧 MUST NOT 多写键
+return out
+```
+
+**为什么这是低成本且正确的**：① 只需 **1 个 `if` + 1 行 `raise`**，无需新夹具、无需造脏行；
+② 它复用**已经存在**的常量 `_OCR_FIELD_REQUIRED`（`:114`，逐字对应 `openapi.yaml` 的
+`OcrField.required`）——**不引入第二份契约口径**，故不与"一条规则一处实现"冲突；
+③ 它把判据从"响应层"**前移到 service 出口**，正是盲区所在那一层；
+④ 它**不改任何既有判据**，故不存在"削弱判据"的风险。
+
+**为何本轮不修**：本轮工单对 `src/` 的授权只到 `env.py`（①）与 `core/logging.py`（①），
+`query.py` 不在其内；且终审**明确只要求"给出低成本补强建议或明确登记不修的理由"**。
+⇒ 本节**给出建议 + 落点**，登记为「**可低成本补，本轮未做**」。
+**落点**：下次动 `service/task/query.py` 时一并加（或作为 `14.2` 红线自检的一个子项）。
+
+### F-9.7 **提交卫生**：更宽区间有 **4 个提交**把 task 报告混进代码提交（终审 M-13）
+
+**指定区间 `56ca576..b6a8d96` 的 7 个代码提交全部干净**（只含 `services/aicore/**`，与 `tasks.md:108` 一致）。
+**更宽区间**（真实组区间 `580e340..b6a8d96`）内有 **4 个**同时命中"代码路径 × `docs/superpowers` 路径"：
+
+| SHA | subject | 混进的报告 |
+|---|---|---|
+| `9d0209110e679354e176f9d28a3a4fe6d5d07de7` | `feat(aicore): 落地图像脱敏前置阶段（fail-closed，失败与超时同归 4003）` | `docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/task-2-report.md` |
+| `d5a5a029109fdcc1d8edb7a252d96059d6a432f7` | `fix(aicore): R31 契约成功码同步为 202 并新增契约-路由一致性判据` | `…/task-5-report.md` |
+| `be56a1b858944da694d635d3422f2e54bc6bef80` | `test(aicore): 修复轮 2 判据解析器改按有效路径 + 探针固化成常驻变异` | `…/task-5-report.md` |
+| `1f12d8cb5729d40b2366f408c5378f83adcf047c` | `test(aicore): 解析器改按各层挂载前缀累加 + 更正自证里两处错误前提` | `…/task-5-report.md` |
+
+（逐个实测：`9d02091` 代码侧 7 个文件 + 报告 1 个；`d5a5a02` 2 + 1；`be56a1b` 3 + 1；`1f12d8c` 1 + 1。
+代码侧路径为 `services/aicore/{src,tests,deploy}/**`。）
+
+**定性**：**Minor，登记不改**（历史提交无法在不改写历史的前提下修正，而本仓 MUST NOT `--amend`/push）。
+**为何仍要登记**：台账自己接受"报告是过程证据"（`progress.md` 的 Task 2 记录），
+但 Task 7/8/9 做到了"报告单独提交"⇒ **口径不一致**；且 3 个 Task 5 提交把**同一份**报告
+反复带进代码 diff（同一文件三次进入代码提交的 diff 面）。
+**落点**：本组收口已按 Task 7/8/9 的形态执行（修复轮的报告单独提交，见 `b6a8d96` 与本轮 `f1d6175`
+之后的 docs 提交）；**前期的 4 个提交不追改**，只登记。
+
+### F-9.8 本节自证与残余风险
+
+| # | 项 | 现状 |
+|---|---|---|
+| 1 | **两条"同规则多实现"的收敛** | **未做**（`core/contract.py` 与 `core/` 的 datetime 归一分属两个跨层收敛，需先裁定落点）；已登记落点与"该谁改" |
+| 2 | **`grade()` 是否接入生产** | **未裁定**（本轮只核实"无生产调用方"并登记为"机制已就位、未接入"）；裁定归 M2 |
+| 3 | **`query.py` 出口自检** | **未做**（`src/` 授权范围外）；已给可复制的 3 行补丁与落点 |
+| 4 | **T5 E-1 的 `maxLength`** | **未做**（`test_ocr_contract.py` 不在本工单 Files 内）；已给落点与"为何当前无判别力损失"（`pattern` 蕴含长度） |
+| 5 | **#4 的实际动作** | **撤出 `14.4`**——`er.md:4` 引的是上游文档真实版本、当前准确，不需要动作。**这是本轮唯一"取消一个落点"的更正** |
+| 6 | **#2 / #5 的落点改指 `14.2`** | `14.2` 是**未开工**任务（`tasks.md:243` 为 `- [ ]`）⇒ 落点可执行；但它本身也是 M1 收口之外的收口项，**不构成本组的交付承诺** |
