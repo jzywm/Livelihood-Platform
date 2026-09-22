@@ -349,6 +349,11 @@ Contracts: 4 kept, 0 broken.
    我用临时探针取证后删除。若控制者希望按本文件第 6 节的既有形态**固化成常驻判别力用例**
    （内存变异 + 阳性对照，每次门禁都跑），那是一条独立的、范围更大的改动，本轮**未做**。
    代价如实说明：这两条判据目前只有"真用例"，没有被门禁反复执行的变异自证。
+   - **〔2026-09-22 就地更新：本条已不再是现状——已固化为常驻判别力用例〕** 上面这段原句
+     **保留不删**（它记录的是当时一次性探针的形态）。事实以本节为准：新增三条常驻
+     `test_..._discriminates` 用例（业务码维 `:1113` / 状态码维 `:1138` / `'422'` 档缺键 `:1167`），
+     三条都三段齐全（变异生效独立断言 + 阳性对照 + 红在该红的断言上），每次门禁都跑；
+     R38 三件套与六项门禁原始输出见 **§7.2 / §7.3**。本轮**未**改 `src/`。
 4. **`L` 引用的 4 处"歧义残留"未动**：`tests/unit/test_provider_guard.py` 的
    `L260` / `L316` / `L317` 指向《高并发架构演进设计》，**该行上下文里没有写文档名**
    （文档名只在该文件第 44 行出现一次）。它们不指向本服务 openapi，故按"指向其他文档的保留不动"
@@ -468,3 +473,185 @@ FAILED tests/api/test_zz_m1_probe_TEMP.py::test_probe_2_degradation_enum_code_co
 - §5 第 6 条"**报告本身未提交**…以工作区未跟踪文件形态交付"**已过时**：本报告自 `55dc868` 起已入库，
   本轮 ② 号提交又在其上追加本节；原句保留，事实以本节为准。
 - 本轮**未**处置 M-2（§1.2 的 `+36` 算术）与 M-3~M-5 等其它 Minor：不在本工单范围内，仍由控制者裁。
+
+---
+
+## ⑦ 第二轮收尾：M-1 残留判据 + 把变异自证固化成常驻用例（2026-09-22）
+
+- **HEAD 自查**：开工 `git rev-parse HEAD` = `0b0db28ab082fdd0ba60debcceb28531ebb96fd1`（与工单一致）；
+  提交 ① = `4c31fe7`（`test(aicore): 补契约两档对象级不同一判据 + 把 N-3 的变异自证固化为常驻判别力用例`）；
+  提交 ② = 本报告所在的那一次 `docs(aicore)` 提交（**未** `--amend`、**未** push、**未**切分支）。
+- **改动面**：`services/aicore/tests/api/test_ocr_contract.py`（提交 ①，`1 file changed, 188 insertions(+), 6 deletions(-)`）
+  与本报告（提交 ②）。`src/`、`tasks.md`、`progress.md` **零改动**；临时探针已删除（§7.4）。
+- **解释器**：`services\aicore\.venv\Scripts\python.exe`（platform win32 · Python **3.14.6** · pytest **9.1.1**）；
+  `$env:PYTHONUTF8='1'`；门禁**一次只跑一个、不并发**。
+
+### 7.1 补上的判据：契约两档**对象级不同一**（M-1 残留 m-1）
+
+| 函数 | 行 | 守什么 | 红在哪一维 |
+|---|---|---|---|
+| `_assert_the_two_tiers_are_two_declarations(document)` | 1038 | **判据本体**：`'400'` 与 `'422'` 在解析后的文档里 MUST 是**不同对象**（`is not`）；两键存在性仍复用 `_declared_response_code` | `:1052` 的 `is not` 断言 |
+| `test_the_two_declared_tiers_are_two_distinct_declarations` | 1075 | 真 `openapi.yaml` 上该判据绿（接上真文档） | —（真文档实测绿） |
+| `test_the_two_tiers_comparison_discriminates` | 1086 | 自证：YAML 锚点/别名把 `'422'` 并进 `'400'` ⇒ 必红（**两个**变异体：真 YAML 文本 + 真契约的内存副本） | `:1052` 的对象不同一维 |
+
+**为什么这值得守**：反向对照（"本接口自声明的必填/枚举走 `'400'` 档、MUST NOT 落到 `'422'` 档"）
+默认两档是**两份独立的声明**。YAML 的锚点/别名（`&x` / `*x`）会让两个键解析成**同一个 Python 对象**
+（PyYAML 对别名**不做深拷贝**），此时"两档"在文档里只剩一份，反向对照的语义塌成一句空话——
+而**键存在性判据完全看不出来**（键还在、`int(key)` 仍是 400/422），被删掉的
+`declared_400 != declared_422` 比的是 `int`，同样发现不了。故 `is not` 在这里是**可失败的**判据
+（§7.2 的变异 1/2 实测），不是形式比较。
+
+**为此做的一处最小重构（判据本体可注入文档）**：新增 `_declared_responses(document, path, method)`
+（`:890`），并给 `_declared_response_code(...)` 加只读口子 `document: dict[str, Any] | None = None`
+（`:904`，缺省即现读文件）——**三个真用例的调用一字未改**。
+
+**行号漂移登记**（本报告前面的旧行号仍保留、不追改，事实以本节为准）：`§2.1` 表里的
+`936 / 955 / 976` 现为 `953 / 972 / 993`；`§6.1`/§③ 引用的 `:916`（状态码维）现为 `:933`、
+`:921`（业务码维）现为 `:938`、`_declared_response_code` 的缺键断言现为 `:917`。
+（`test_ocr_contract.py` 的模块 docstring 同步为"自证在第 5、6、8 节"。）
+
+### 7.2 把三条一次性变异自证固化成常驻用例（原 §⑤ 第 3 条）
+
+新增三条常驻自证（形态照本文件既有的 `test_..._discriminates`：判据本体抽成唯一一份函数 +
+变异打在运行期 + 阳性对照）：
+
+| 常驻用例 | 行 | 变异形态（**未写 `src/`、未改 `.env`**） | 红落点（点名哪一维） |
+|---|---|---|---|
+| `test_reverse_control_discriminates_on_the_business_code_dimension` | 1113 | `monkeypatch.setattr(aicore.api.ocr, "PARAM_VALUE_CODE", 1001)`（`1003` → `1001`，**档位仍 400**） | `:938` **业务码维** `assert 1001 == 1003`（`:933` 状态码维**没红**） |
+| `test_reverse_control_discriminates_on_the_status_code_dimension` | 1138 | `monkeypatch` 把 `HTTP_STATUS_BY_ERROR_CODE[1001]` 改成 `422`（必填仍走 `ParamError(1001)` 业务路径，档位串到 422） | `:933` **状态码维** `assert 422 == 400`（**未走到** `:938`） |
+| `test_dropping_the_declared_422_tier_fails_explicitly` | 1167 | 内存文档里 `del responses["422"]`（真用例 `test_declared_422_...` 作阳性对照） | `:917` `_declared_response_code` 的**缺键显式失败**（`没有声明` 那半句） |
+
+三条都**三段齐全**：① 独立断言"变异真的生效"（不经任何判据，直接看原始响应 / 原始文档）；
+② 阳性对照（变异前真 app / 真文档上判据绿）；③ 红在该红的那一条断言上（`pytest.raises(..., match=...)`
+把落点钉在那一句消息上）。三条用的都是**真用例函数本身**（`_reverse_control` = 反向对照那条真用例，
+`:1072` 的别名），不重抄断言。
+
+#### R38 三件套（原始输出）
+
+**探针**：一次性文件 `tests/api/test_zz_k01_probe_TEMP.py`（取证后**已删除**，见 §7.4）。它把上面各条
+**去掉 `pytest.raises` 外壳**重放一遍——常驻用例内部被 `pytest.raises` 捕获掉的红，在这里变成
+**真正的用例失败**，从而给出 `N failed` 小结行与"红在哪一行断言上"的原始回溯。手法与 §6.2 一致。
+
+命令（cwd `services/aicore`）：
+
+```
+.\.venv\Scripts\python.exe -m pytest tests/api/test_zz_k01_probe_TEMP.py -v -s -p no:cacheprovider --tb=short
+```
+
+（a）变异生效 + 阳性对照（探针的 `print` 行，**逐字**；JSON 日志行与 pytest 进度字符已剔除）：
+
+```
+POSITIVE CONTROL OK: 对象不同一判据绿、反向对照绿、'422' 档现读 = 422
+MUTATION 1 EFFECTIVE: YAML 别名把 '422' 与 '400' 解析成同一个对象
+MUTATION 2 EFFECTIVE: 真契约的内存副本里 '422' 已被并进 '400'
+MUTATION 3 EFFECTIVE: HTTP 400 code=1001
+MUTATION 4 EFFECTIVE: HTTP 422 code=1001
+MUTATION 5 EFFECTIVE: 内存文档里 '422' 键已被删除
+```
+
+（b）FAILURES 与小结行（**逐字**；`Captured log` 块以显式 `（Captured log 已省略）` 代替）：
+
+```
+collected 6 items
+
+================================== FAILURES ===================================
+_______ test_probe_1_aliased_tiers_yaml_reds_the_object_identity_judge ________
+tests\api\test_zz_k01_probe_TEMP.py:44: in test_probe_1_aliased_tiers_yaml_reds_the_object_identity_judge
+    _assert_the_two_tiers_are_two_declarations(anchored)
+tests\api\test_ocr_contract.py:1052: in _assert_the_two_tiers_are_two_declarations
+    assert responses["400"] is not responses["422"], (
+E   AssertionError: 契约 POST /aicore/ocr 的 '400' 与 '422' 是**同一份对象**：YAML 锚点/别名（`&x` / `*x`）会让两个键指向同一段声明，两档只剩一份，反向对照所依赖的「两档各自独立声明」这一前提已经不成立
+E   assert {'description': "参数异常（本段被 '422' 用别名共用）"} is not {'description': "参数异常（本段被 '422' 用别名共用）"}
+________ test_probe_2_aliased_tiers_in_the_real_document_red_the_judge ________
+tests\api\test_zz_k01_probe_TEMP.py:54: in test_probe_2_aliased_tiers_in_the_real_document_red_the_judge
+    _assert_the_two_tiers_are_two_declarations(spec)
+tests\api\test_ocr_contract.py:1052: in _assert_the_two_tiers_are_two_declarations
+    assert responses["400"] is not responses["422"], (
+E   AssertionError: 契约 POST /aicore/ocr 的 '400' 与 '422' 是**同一份对象**：YAML 锚点/别名（`&x` / `*x`）会让两个键指向同一段声明，两档只剩一份，反向对照所依赖的「两档各自独立声明」这一前提已经不成立
+E   assert {'$ref': '../../_common/openapi.yaml#/components/responses/BadRequest'} is not {'$ref': '../../_common/openapi.yaml#/components/responses/BadRequest'}
+____ test_probe_3_business_code_mutation_reds_the_business_code_assertion _____
+tests\api\test_zz_k01_probe_TEMP.py:64: in test_probe_3_business_code_mutation_reds_the_business_code_assertion
+    reverse_control(api_client)
+tests\api\test_ocr_contract.py:1025: in test_the_interfaces_own_required_and_enum_rules_land_on_400_not_422
+    _assert_response_code(_post_ocr(api_client, payload), declared_400, expected_code)
+tests\api\test_ocr_contract.py:938: in _assert_response_code
+    assert actual == expected_code, (
+E   AssertionError: 业务码应为 1003，实际 1001：{"code":1001,"message":"docType 取值非法：只能是 ['BUSINESS_LICENSE', 'PERMIT', 'INSPECTION_REPORT'] 之一","data":null,"traceId":"117709f478ef3560","timestamp":"2026-09-22T09:32:23.499148Z"}
+E   assert 1001 == 1003
+（Captured log 已省略）
+_____ test_probe_4_status_mapping_mutation_reds_the_status_code_assertion _____
+tests\api\test_zz_k01_probe_TEMP.py:76: in test_probe_4_status_mapping_mutation_reds_the_status_code_assertion
+    reverse_control(api_client)
+tests\api\test_ocr_contract.py:1025: in test_the_interfaces_own_required_and_enum_rules_land_on_400_not_422
+    _assert_response_code(_post_ocr(api_client, payload), declared_400, expected_code)
+tests\api\test_ocr_contract.py:933: in _assert_response_code
+    assert response.status_code == declared_status, (
+E   AssertionError: HTTP 状态码与契约声明不符：契约 400、实际 422——{"code":1001,"message":"缺少必填字段 imageKey（证照图像 OSS 对象键）","data":null,"traceId":"9739c4f0d5c870b7","timestamp":"2026-09-22T09:32:23.662412Z"}
+E   assert 422 == 400
+E    +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+（Captured log 已省略）
+__________ test_probe_5_missing_422_key_reds_the_existence_assertion __________
+tests\api\test_zz_k01_probe_TEMP.py:85: in test_probe_5_missing_422_key_reds_the_existence_assertion
+    _declared_response_code(OCR_PATH, OCR_METHOD, "422", document=spec)
+tests\api\test_ocr_contract.py:917: in _declared_response_code
+    assert key in responses, (
+E   AssertionError: 契约 POST /aicore/ocr **没有声明** '422' 这一档响应：实际声明 ['202', '400', '401', '403', '429', '500', '502', '504']——档位不存在时本判据 MUST 显式失败，MUST NOT 退化成「观测到 4xx 就算过」
+=========================== short test summary info ===========================
+FAILED tests/api/test_zz_k01_probe_TEMP.py::test_probe_1_aliased_tiers_yaml_reds_the_object_identity_judge
+FAILED tests/api/test_zz_k01_probe_TEMP.py::test_probe_2_aliased_tiers_in_the_real_document_red_the_judge
+FAILED tests/api/test_zz_k01_probe_TEMP.py::test_probe_3_business_code_mutation_reds_the_business_code_assertion
+FAILED tests/api/test_zz_k01_probe_TEMP.py::test_probe_4_status_mapping_mutation_reds_the_status_code_assertion
+FAILED tests/api/test_zz_k01_probe_TEMP.py::test_probe_5_missing_422_key_reds_the_existence_assertion
+========================= 5 failed, 1 passed in 1.24s =========================
+```
+
+**R38 三件套逐条**：
+
+| 段 | 证据 |
+|---|---|
+| 用例**被真正收集** | `collected 6 items` ＋ 小结行 `5 failed, 1 passed in 1.24s`（**阳性对照那一条是绿的**，证明各判据不是恒红） |
+| 是**断言失败**而非收集/导入错误 | 五处回溯全部落在 `tests\api\test_ocr_contract.py` 的 `AssertionError`：`:1052` / `:1052` / `:938` / `:933` / `:917`；无 import / collection error（`collected 6 items` 本身即证 import 成功） |
+| **明确解释器** | `services\aicore\.venv\Scripts\python.exe`（Python 3.14.6 / pytest 9.1.1），`rc=1` |
+
+**各维度的"只红该红的那一条"**：变异 3 红在 `:938`（业务码），状态码那一半 `:933` 未红；
+变异 4 红在 `:933`（状态码），业务码那一半 `:938` 未走到；变异 1/2 红在 `:1052`（对象不同一），
+键存在性那一半（`:917`）未红；变异 5 红在 `:917`（缺键显式失败）。
+**常驻形态下**同一份判据由 `pytest.raises(..., match=…)` 捕获 ⇒ 门禁里这三条是**绿的**
+（`tests/api/test_ocr_contract.py`：`collected 28 items` / `28 passed`，= 原 23 + 新 5）。
+
+### 7.3 六项门禁原始输出（各跑一次、不并发）
+
+| # | 命令（cwd `services/aicore`） | 原始输出（末行） | 会话基线 | rc |
+|---|---|---|---|---|
+| 1 | `.\.venv\Scripts\python.exe -m pytest tests/api/test_ocr_contract.py` | `28 passed in 12.20s` | 23 | ✅ `rc=0` |
+| 2 | `.\.venv\Scripts\python.exe -m pytest`（默认段 `-q -m "not integration"`） | `1528 passed, 13 skipped, 68 deselected, 8 warnings in 101.24s (0:01:41)` | 1523 / 13 / 68 | ✅ `rc=0` |
+| 3 | `.\.venv\Scripts\python.exe -m pytest -m integration` | `68 passed, 1541 deselected in 40.76s` | 68 passed | ✅ `rc=0` |
+| 4 | `.\.venv\Scripts\python.exe -m ruff check .` | `All checks passed!` | 全过 | ✅ `rc=0` |
+| 5 | `.\.venv\Scripts\python.exe -m mypy --strict src` | `Success: no issues found in 62 source files` | 62 文件 | ✅ `rc=0` |
+| 6 | `.\.venv\Scripts\lint-imports.exe` | `Analyzed 62 files, 124 dependencies.` / `Contracts: 4 kept, 0 broken.` | 4 kept / 0 broken | ✅ `rc=0` |
+| 附 | `.\.venv\Scripts\python.exe -m pytest tests/api/test_ocr_degrade.py` | `7 passed in 0.31s` | 7 | ✅ `rc=0` |
+
+- 计数口径：`28 = 23 + 5`（新增 5 条：1 条判据 + 4 条自证）；`1528 = 1523 + 5`；
+  集成段 deselected 由 `1536` 变 `1541`（同为 +5，新增用例均非 integration）；`ruff` / `mypy` / `lint-imports`
+  三项与基线逐字一致。
+- **首跑是否见红**：本轮 `ruff` 首跑红 2 条 `E501`（我新写的注释行与一行断言，同工单预警的"显示宽度"类），
+  按显示宽度重排后 `All checks passed!`；表里的数字即修好后的**唯一一次门禁跑**结果（**未**加任何 `noqa`、
+  **未**放宽任何判据）。另：`RUF002`（全角斜杠等）本轮零命中。
+
+### 7.4 复核纪律与未做 / 登记项
+
+1. **探针残留**：`tests/api/test_zz_k01_probe_TEMP.py` 与其 `__pycache__` 里的 `.pyc` **均已删除**
+   （`Get-ChildItem -Filter *zz_k01*` 在 `tests/` 下**无命中**）；提交前后 `git status --porcelain`
+   只出现预期的那一个受控文件（`M services/aicore/tests/api/test_ocr_contract.py`，随后入库）。
+2. **常驻自证的注入点限制（如实登记）**：`'422'` 档缺键那条变异**只能**喂给 `_declared_response_code`
+   本身——真用例 `test_declared_422_...` 现读的是**文件**、没有文档形参，故"该真用例在缺键文档下也红"
+   这一层**没有**机械取证（本轮为避免改既有用例签名而未做）。判据本体是同一个函数、同一处断言，
+   注入的文档正是它读的那份文档。
+3. **`$ref` 形态不在本判据覆盖内（登记）**：`yaml.safe_load` 不解析 `$ref`，两份逐字相同但各自写的
+   `$ref` 仍是**不同对象** ⇒ 若有人把 `'422'` 写成与 `'400'` 逐字相同的 `$ref`（而非用锚点），
+   本判据**不会红**。工单要守的是锚点/别名这一形态，未扩到"语义等价"（那需要解析 `$ref`，属另一件事）。
+4. **仍未动的既有登记**：§⑤ 第 1 条（`src/aicore/api/ocr.py` docstring 第 2 条已过时）与第 2 条
+   （`docs/openapi.apifox.json` 的 drift）本轮**仍未动**——前者 MUST NOT 改 `src/`、后者产物 MUST NOT 手改。
+5. **控制者所有的文件零改动**：`tasks.md` / `progress.md` **本轮未写一字**（本轮用例清单与门禁数字
+   只落在本报告 §7），由控制者决定是否落账。
+6. **其它 Minor 未处置**：M-2（§1.2 的 `+36` 算术）与 M-3~M-5 不在本工单范围内，未重新判定。
