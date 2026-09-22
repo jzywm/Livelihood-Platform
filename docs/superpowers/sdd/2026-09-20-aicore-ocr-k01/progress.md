@@ -1849,3 +1849,27 @@ OpenAPI 3.0.3 的**语义级**合规仍无校验器。
   ② **修复方向由独立复审自己指定**（非自创），且**只收紧不放松**（回读对象从"局部变量"改成"经生产 helper"，
   覆盖的是更真实的退化）；③ 有**可复现的机械验证**（五条新判据自带变异自证全绿 ＋ 契约 28 ＋ 默认段 1528 ＋ ruff 全过）。
   **若后续发现该改动引入实质问题，MUST 回到"派独立评审"。**
+
+**台账缺口与补齐（控制者自查发现，2026-09-21；`883f2f5`）**
+清点 `git ls-files 'docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/*review*'` 时发现**三份复审报告此前只在忽略暂存区、从未入库**：
+- `re-review-fix-round.md`（**52.6 KB**，Task 7 / 全支修复轮的复审）
+- `re-review-n3.md`（**36.6 KB**）
+- `re-review-tiers-criteria.md`（**19.6 KB**）
+
+⇒ **已补入台账**。**根因**：那三位评审者的 **cwd 落在 worktree**，报告写进了 `.superpowers/sdd/<slug>/`
+（**已忽略**），而控制者只在前两份（写进**主树** `D:\progrom\.superpowers\…` 的）时手工复制过
+⇒ **同一件事的两种路径我都踩过**。
+**另 4 份评审包**（`review-<base>..<head>.md`，合计约 **472 KB**）**按 R54 只登记、不再重复入库**——
+它们可由 `python .sdd-tools.py package docs/superpowers/plans/2026-09-20-aicore-ocr-k01.md <base> <head>`
+**从 git 历史逐字再生**：`56ca576..015fd03`、`59a4671..8c2b865`、`6cf4516..6fd77d0`、`a16b0ab..89ad47d`。
+
+**R56 · 评审者的产出路径 MUST 由派单写死；收工 MUST 用 `git ls-files` 清点"入库"而非"文件存在"**
+1. **派单时**：MUST 把产出文件的**绝对或工作树相对路径**写死在工单里（如
+   `D:\progrom\.worktrees\aicore-architecture\docs\superpowers\sdd\<slug>\<name>.md`），
+   **MUST NOT** 只给一个相对路径让子代理按自己的 cwd 解析（本组已两次因此把报告写进**已忽略**目录：
+   一次进主树 `.superpowers/`、一次进 worktree `.superpowers/`）。
+2. **收工时**：控制者 MUST 用 **`git ls-files <目录>` 清点"派单要求产出的文件是否真的**入库**"**，
+   **MUST NOT** 以满足于"文件存在"（存在 ≠ 入库；`git status --porcelain` 里 `??` 的**忽略**文件**根本不显示**，
+   这正是本次三份报告漏了整整一轮未被发现的原因）。
+3. 可**从 git 历史逐字再生**的产物（评审包 = 两 SHA 之间的 `git diff`）**不必重复入库**，
+   但 MUST 在台账登记其 `base..head` 以便再生。
