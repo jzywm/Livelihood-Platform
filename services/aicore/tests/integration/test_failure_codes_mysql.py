@@ -368,6 +368,18 @@ def test_channel_downtime_does_not_block_new_submissions(
 
     M1 的受理路径**不调通道**（`handlers={}`，没有 OCR 执行），故这条判据证明的是
     "**受理链路不被通道健康状态阻塞**"（它压根不查询通道状态）。
+
+    > **就地更正（2026-09-21，全支终审 M-3 的漏项 T3 F6）**：上面那句
+    > 「`handlers={}`，没有 OCR 执行」**自第 5 组 Task 3 起已不再为真** ——
+    > `src/aicore/main.py` 的组合根现在注入**真** `OcrTaskHandler`，
+    > 因此受理路径**已经会**驱动 OCR 执行。
+    > **原句保留不删**（它是 M1 阶段的真实登记，删掉就读不出当时的边界）。
+    > 正确的当下口径是：本用例**自身**只覆盖「受理链路不被通道健康状态阻塞」这一点
+    > （它提交后不推执行器，故与通道是否可用无关）；端到端形态
+    > 「真通道失败 ⇒ 任务 FAILED(4003) → 期间新单仍被受理」由
+    > `test_two_failure_codes_land_separately_on_the_real_db` + 本用例**共同**覆盖。
+    > 这条更正**不改任何断言**，只修一句已过期的说明。
+
     端到端形态（真通道失败 → 任务 FAILED(4003) → 期间新单仍被受理）由
     `test_two_failure_codes_land_separately_on_the_real_db` + 本用例**共同**覆盖：
     前者证明失败被正确分类，后者证明受理不受影响。

@@ -604,6 +604,16 @@ async def test_duplicate_submit_yields_one_claimable_task_and_one_handler_call(
     （`main.py` 注的是 `handlers={}`、`service/ocr_service.py` 还是空壳）⇒ 字面判据没有落点。
     等价且可测的形态（照工单执行）：计数 handler 的 `TaskRunner` + 三件事一起断言——
 
+    > **就地更正（2026-09-21，全支终审 M-3 的漏项 T3 F6）**：上面那句「`main.py` 注的是
+    > `handlers={}`、`service/ocr_service.py` 还是空壳」**自第 5 组 Task 3 起已不再为真** ——
+    > 组合根现在注入真 `OcrTaskHandler`，`service/ocr_service.py` 也已是完整实现。
+    > **原句保留不删**（它是"本用例为何选等价形态"的当时理由，删掉这段推理就读不懂了）。
+    > 当下口径：字面判据「真 Provider 调用计数不增加」**已经补上**，落点是
+    > `tests/integration/test_ocr_pipeline_mysql.py`（`tasks.md` 4.9 的收口登记，含生产
+    > `handle` 重复外发 ⇒ `assert 2 == 1` 的变异自证）；本用例仍是那条**离线**等价形态，
+    > 两条并存、分工不同（本用例不连库、不连通道，能在默认段跑）。
+    > 这条更正**不改任何断言**，只修一句已过期的说明。
+
     1. `ai_task` 只多一行；
     2. 第二次返回**原 `taskId`**；
     3. **可领取任务只有一条** ⇒ 执行器只会把它交给处理器一次 ⇒ 处理器**只被调用一次**。
