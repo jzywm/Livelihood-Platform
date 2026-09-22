@@ -1,7 +1,7 @@
 # Tasks: implement-aicore-service
 
 > 实施顺序依据 design.md「Migration Plan」；每个任务的验收方式写在任务描述中。
-> 规范依据：`specs/ai-core-service/spec.md`；接口唯一可手改源：`services/aicore/docs/openapi.yaml` v1.1.0；库表唯一可手改源：`services/aicore/docs/er.md` v1.2。
+> 规范依据：`specs/ai-core-service/spec.md`；接口唯一可手改源：`services/aicore/docs/openapi.yaml` v1.1.0；库表唯一可手改源：`services/aicore/docs/er.md` v1.5。
 > 合规标记约定：涉及 R-05/C8（AI 只标记不决策）与 R-07（画像不杀熟）的任务，在描述中已显式标注，实现时须在代码注释中同步标注，不得默认略过（`openspec/config.yaml` operations.apply）。
 > 架构依据：design.md「工程结构与模块契约」「接口分类与任务契约」「异步并发与任务执行器内核」「数据层落地」「跨服务出向端口与事件适配」「横切关注点」「测试架构与离线策略」七章；第 1~3 组为架构地基，先于业务组交付（design.md Migration Plan 注）。
 
@@ -24,7 +24,7 @@
 
 ## 3. 数据层与分表路由
 
-- [x] 3.1 编写库表 DDL（独立库 `aicore`，MySQL 8，9 表：`ai_task` / `ocr_result` / `ocr_correction` / `vision_review` / `vision_marker` / `review_verdict` / `kitchen_anomaly` / `risk_predict_result` / `vision_qa_log`，字段与类型严格对齐 `er.md` v1.2 §6 数据字典）；验证：DDL 在空库执行成功、与 `er.md` 字段清单逐列比对无缺项
+- [x] 3.1 编写库表 DDL（独立库 `aicore`，MySQL 8，9 表：`ai_task` / `ocr_result` / `ocr_correction` / `vision_review` / `vision_marker` / `review_verdict` / `kitchen_anomaly` / `risk_predict_result` / `vision_qa_log`，字段与类型严格对齐 `er.md` v1.5 §6 数据字典）；验证：DDL 在空库执行成功、与 `er.md` 字段清单逐列比对无缺项
 - [x] 3.2 实现 SQLAlchemy 2.x 声明式模型（`Mapped[]` 风格、mypy 友好，字段与类型对齐 `er.md` §6）；验证：模型元数据导出字段与 `er.md` 数据字典比对一致、mypy 检查通过
 - [x] 3.3 落地按月分表路由（`repository/sharding.py`：按 `(account_id, created_at)` 计算物理表名 `ai_task_YYYYMM` / `ocr_result_YYYYMM` / `ocr_correction_YYYYMM`；写入前幂等确保当月物理表存在；查询 MUST 携带分片键下推）；验证：跨月写入路由用例、跨月边界查询用例通过，且断言无跨分片 JOIN / 聚合 / 事务（`er.md` §5.3）
 - [x] 3.4 实现会话管理与连接池（同步会话 + 线程池；写会话与只读会话来分离；池大小从配置读取不写死）；验证：会话生命周期用例通过、只读查询走只读会话来例通过、池大小随配置变化
@@ -79,7 +79,7 @@
 - [x] 5.3 实现 OCR 字段提取与结构化结果（`fields[]` 含 `fieldName` / `value`（脱敏输出）/ `confidence`）；验证：Mock 样本下三类证照（营业执照 / 许可证 / 检测报告）字段提取用例通过，且输出值已脱敏
 - [x] 5.4 实现有效期与经营类目比对（`validity` ∈ `VALID` / `EXPIRING` / `EXPIRED` / `UNKNOWN`，`categoryMatch`、一句话结论 `summary` 与人工核验提示 `suggestions`）；验证：有效期内 / 临期 / 已过期 / 无有效期字段 / 类目不符五类用例通过
   - **口径登记（Q2-A 用户裁定 + 控制者 R23，2026-09-20）**：`categoryMatch` 在 M1 **恒 `false`** —— 契约的 `OcrRequest`
-    （`openapi.yaml:702-713`）**没有**「申报类目」入参，无法做真比对；M1 按**诚实降级**执行（`false` +
+    （契约 `openapi.yaml` 的 `OcrRequest`）**没有**「申报类目」入参，无法做真比对；M1 按**诚实降级**执行（`false` +
     `suggestions` **恒追加**一条「缺少申报类目，类目比对已转人工」+ `needsManualReview=true`），**MUST NOT** 用任何自造规则
     （如按 `docType` 猜类目）冒充比对。**缓期登记**：真类目比对归 **M2**（届时或由 CRED 侧提供申报范围，
     或按「`openapi.yaml` 为接口唯一可手改源」给 `OcrRequest` 增补入参）。
@@ -114,7 +114,7 @@
 - [x] 5.7 实现模型与 Prompt 血缘留痕（`ai_task.model_meta` 记录通道 / 供应商 / `modelVersion` / `promptVersion` / 阈值快照，并随任务查询返回；**与习惯计算的 `modelMeta` 区分**——后者记算法版本 / 窗口天数 / 最小样本量 / 阈值快照，不写 `ai_task`）；验证：任务血缘写入与查询用例通过、习惯计算血缘不写 `ai_task` 的断言通过、字段与 `er.md` §6.1 一致
   - **口径登记（Q3 = A，用户 2026-09-21 裁定）**：本条括号内的「**并随任务查询返回**」与**契约冲突**——
     `spec.md:128` 要求「血缘信息 MUST 可**随任务查询返回**」，而 `services/aicore/docs/openapi.yaml` 的 `TaskResult`
-    （七字段 + `result` 的四个结构）**没有任何血缘字段**。用户裁定 **A：不改契约** ⇒ 落地形态是
+    （**8 个属性**：4 必填 `taskId`/`type`/`status`/`createdAt` + 4 可选 `progress`/`result`/`errorCode`/`finishedAt`；`result` 另含四个结构）**没有任何血缘字段**。用户裁定 **A：不改契约** ⇒ 落地形态是
     **血缘写入 `ai_task.model_meta` + 按任务号从库查回**（本条验证句「任务血缘写入与**查询**用例通过」按此满足），
     「随任务返回」记为**部分满足**并登记在此。
     **落点**：`14.4` 文档口径同步，或 M2 契约演进时按「`openapi.yaml` 为接口唯一可手改源」给 `OcrResult`

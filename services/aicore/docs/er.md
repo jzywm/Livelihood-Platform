@@ -6,7 +6,7 @@
 > 数据域归属：**独立库 `aicore`**（自建，与主站库隔离，M1 起；服务自有库原则，边界基准 v2.0 §2.12）；权威数据（A-02 档案/信用分、A-08 预警）仍在 CRED/DASH，经内部接口事件回写（不复制权威数据）。
 > **技术选型（2026-09-16 定档）**：独立库 `aicore` 维持 **MySQL 8**（与全平台一致，**不引入 PostgreSQL**）；用户习惯与购买影响因素**不由本服务持有**——本服务仅提供 `POST /aicore/habit/summarize` **无状态计算**（只算不存、不建记忆表），权威存储归 PROFILE（`profile_habit` / `profile_habit_factor` / `behavior_daily_agg`，边界基准 v2.0 §2.11/§4.16-C16）；短期会话记忆归 Redis（ASSIST 30 分钟 TTL），与长期习惯分属两条数据线（PDD v1.19 §4.4）。
 > 口径：与 openapi.yaml 冲突时以 openapi.yaml 为准。
-> 版本：v1.4 · 2026-09-20（v1.0「不落业务库」口径；v1.1 按用户拍板方案 A 改为**独立库 `aicore`**；v1.2 新增 **AI 准确率提升闭环结构**——`ocr_correction`（人工复核纠错回流）、`ai_task.model_meta`（模型/Prompt 血缘）、`review_verdict.authority_written/authority_event_id`（C8 人工确认才可写权威数据 + 事件对账），共 9 表；并登记「习惯权重无状态计算、不落库」边界；**v1.3 将 `ai_task.task_id` 定为 `task_` + 创建月 `YYYYMM` + UUID hex（自描述分片月，总长恒 32）**——修掉「上月提交、次月轮询即 404」，详见 §5.4/§7.1；**v1.4 增 `ai_task.input_json`**——承载提交入参载荷 `{imageKey, docType, scene}`，让异步处理器拿到「处理什么」（`ClaimedTask` 只有 task_id/type/account_id/created_at）；`scene` 由「只校验不落库」改为进载荷，详见 §6.1/§7.1）。
+> 版本：v1.4 · 2026-09-20（v1.0「不落业务库」口径；v1.1 按用户拍板方案 A 改为**独立库 `aicore`**；v1.2 新增 **AI 准确率提升闭环结构**——`ocr_correction`（人工复核纠错回流）、`ai_task.model_meta`（模型/Prompt 血缘）、`review_verdict.authority_written/authority_event_id`（C8 人工确认才可写权威数据 + 事件对账），共 9 表；并登记「习惯权重无状态计算、不落库」边界；**v1.3 将 `ai_task.task_id` 定为 `task_` + 创建月 `YYYYMM` + UUID hex（自描述分片月，总长恒 32）**——修掉「上月提交、次月轮询即 404」，详见 §5.4/§7.1；**v1.4 增 `ai_task.input_json`**——承载提交入参载荷 `{imageKey, docType, scene}`，让异步处理器拿到「处理什么」（`ClaimedTask` 只有 task_id/type/account_id/created_at）；`scene` 由「只校验不落库」改为进载荷，详见 §6.1/§7.1）；**v1.5 文档口径修正（2026-09-21，全支终审 §3 的 M-5/M-6/M-7 与 §4 Nit；无表结构/字段变更）**——① `error_code` 改为**非穷举**表述并补 `1002/3006/5000`（ER 块与 §6.1 两处同步）；② `corrected_at` 的路由口径与 §4/§6.1 统一为「以 `task_id` 所在月为准」（原 ER 块写"同月分表路由键"，与 §6.1 **互斥**）；③ §5.4 关系说明改为与实现同源（路由键取 `created_at`，再与 `task_id` 内嵌月**交叉断言**）；④ §7.9 接口映射笔误 `/aicore/qa` → `/aicore/vision/qa`。
 
 ## 1. ER 图（Mermaid）
 
@@ -23,7 +23,7 @@ erDiagram
         enum type "任务类型:OCR/VISION_REVIEW/KITCHEN_ANOMALY/RISK_PREDICT"
         enum status "任务状态:PROCESSING/SUCCEEDED/FAILED/MANUAL_REVIEW"
         int progress "进度0-100"
-        varchar error_code "FAILED业务码:4003通道失败转人工/5002依赖超时"
+        varchar error_code "FAILED业务码(非穷举):4003通道失败转人工/5002依赖超时/1002枚举或范围非法/3006资源不存在/5000内部错误"
         json model_meta "模型/Prompt血缘:通道+供应商+modelVersion+promptVersion+阈值快照"
         boolean is_eval_sample "是否固定评估集样本,准确率回归基线"
         datetime created_at "提交时间UTC,分表键"
@@ -48,7 +48,7 @@ erDiagram
         varchar human_value "人工修正值,脱敏"
         decimal confidence "AI当时置信度,用于低置信误判分析"
         varchar corrected_by "核验人,脱敏如王*员"
-        datetime corrected_at "纠正时间,同月分表路由键"
+        datetime corrected_at "纠正时间(分表路由以task_id所在月为准)"
     }
 
     VISION_REVIEW {
@@ -237,7 +237,7 @@ erDiagram
 | 表 | 主键 | 生成方式 | 说明 |
 |---|---|---|---|
 | `ai_task.task_id` | varchar(32) 业务号 | **`task_` + `YYYYMM`（创建月）+ UUID hex** | 前端轮询凭据，**自描述分片月**（见下「为什么 task_id 带月份」） |
-| `ocr_result.task_id` | varchar(32)（= 任务号） | 由 `ai_task` 带入 | 同月分片路由凭据（月份直接从 `task_id` 得出，无需另查） |
+| `ocr_result.task_id` | varchar(32)（= 任务号） | 由 `ai_task` 带入 | 同月分片路由凭据：**路由键取该任务行的 `created_at`**（R5），并与 `task_id` 内嵌创建月**交叉断言**（不一致按脏数据**显式失败** `5000`，MUST NOT 静默回空结果） |
 | **`ocr_correction.correction_id`** | varchar(32) 业务号 | `cor_` 前缀 + UUID | 随任务同月分片（`task_id` 路由） |
 | `vision_review.review_id` / `vision_marker.marker_id` | varchar(32) 业务号 | `rev_` / `marker_` 前缀 + UUID | 工作台查询/复核凭据 |
 | `kitchen_anomaly.anomaly_id` | varchar(32) 业务号 | `kan_` 前缀 + UUID | 复核流凭据 |
@@ -327,7 +327,7 @@ erDiagram
 | type | enum('OCR','VISION_REVIEW','KITCHEN_ANOMALY','RISK_PREDICT') | NO | — | — | 任务类型（K-02 统一队列） |
 | status | enum('PROCESSING','SUCCEEDED','FAILED','MANUAL_REVIEW') | NO | — | PROCESSING | 任务状态机 |
 | progress | int UNSIGNED | NO | — | 0 | 进度百分比 0~100 |
-| error_code | varchar(16) | YES | — | NULL | FAILED 业务码：4003 通道失败已转人工 / 5002 依赖超时 |
+| error_code | varchar(16) | YES | — | NULL | FAILED 业务码（**非穷举**）：4003 通道失败已转人工 / 5002 依赖超时 / 1002 枚举或范围非法 / 3006 资源不存在 / 5000 内部错误；与 `openapi.yaml` 的 `TaskResult.errorCode`（「如…等」）口径一致 |
 | model_meta | JSON | YES | — | NULL | **模型/Prompt 血缘（2026-09-16 增）**：`{channel, provider, modelVersion, promptVersion, thresholds（high/medium）}`；满足 PRD §4「依据什么模型」可追溯 |
 | is_eval_sample | tinyint(1) | NO | — | 0 | **固定评估集样本标记（2026-09-16 增）**：模型/Prompt/阈值改动前后的准确率回归基线 |
 | created_at | datetime(3) | NO | — | CURRENT_TIMESTAMP(3) | 提交时间，**分表键** |
@@ -557,7 +557,7 @@ erDiagram
 - **约束**：`disclaimer` 前端必须展示；question ≤200 字；限流（AI 链路按账号强限）。
 - **安全**：图像服务端脱敏后送视觉模型；不落原始图像。
 - **生命周期**：审计留痕 ≥6 月。
-- **接口映射**：POST /aicore/qa。
+- **接口映射**：POST /aicore/vision/qa（契约 `openapi.yaml` 的 `/aicore/vision/qa`；v1.5 更正原文笔误 `/aicore/qa`）。
 
 ### 7.10 结论事件回写设计（跨服务，权威数据同步）
 

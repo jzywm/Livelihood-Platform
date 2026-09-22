@@ -82,6 +82,21 @@ paths:
                         $ref: '#/components/schemas/TaskAccepted'
         '400':
           $ref: '../../_common/openapi.yaml#/components/responses/BadRequest'
+        '422':
+          description: |
+            请求**解析/类型层**失败（框架渲染，`code=1002`/`1001`）。**本接口自己声明的必填与枚举不走这一档**——
+            它们被收回到业务异常路径（`400` + `1001`/`1003`，见 `api/ocr.py` 模块 docstring 第 2 条）。
+            （2026-09-21 补声明：此前契约漏了本档，而实现自第 2 组起就会返回它——全支终审 M-5。）
+          content:
+            application/json:
+              schema:
+                $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+              example:
+                code: 1002
+                message: 参数校验失败
+                data: null
+                traceId: 3f2a1b9c8d7e6f50
+                timestamp: '2026-01-15T10:30:00Z'
         '401':
           $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
         '403':
@@ -149,6 +164,20 @@ paths:
                     properties:
                       data:
                         $ref: '#/components/schemas/TaskResult'
+        '400':
+          description: |
+            路径参数非法（`taskId` 形态不合法 ⇒ `ParamError(1003)` ⇒ HTTP 400）。
+            （2026-09-21 补声明：实现自 Task 4.5 起就会返回它，契约此前漏了本档——全支终审 M-5。）
+          content:
+            application/json:
+              schema:
+                $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+              example:
+                code: 1003
+                message: 参数取值非法
+                data: null
+                traceId: 3f2a1b9c8d7e6f50
+                timestamp: '2026-01-15T10:30:00Z'
         '401':
           $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
         '403':
