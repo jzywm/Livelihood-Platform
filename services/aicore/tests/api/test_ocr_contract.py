@@ -1018,7 +1018,7 @@ def test_the_interfaces_own_required_and_enum_rules_land_on_400_not_422(
     declared_400 = _declared_response_code(OCR_PATH, OCR_METHOD, "400")
 
     cases = (
-        ({}, 1001),
+        ({}, PARAM_MISSING_CODE),
         ({"imageKey": IMAGE_KEY, "docType": "NOPE"}, 1003),
     )
     for payload, expected_code in cases:
@@ -1045,6 +1045,12 @@ def _assert_the_two_tiers_are_two_declarations(document: dict[str, Any]) -> None
     （`key in responses`）**完全看不出来**。故 `is not` 在这里是**可失败的**判据，不是形式比较。
 
     两个键的**存在性**仍复用 `_declared_response_code`（缺键即显式失败）：本判据只管"是两份"。
+
+    **覆盖边界（如实登记；复审 C6 已复核）**：本判据**只挡 YAML 锚点/别名**这一形态。
+    若有人把 `'422'`
+    写成**语义等价的 `$ref`**（如 `{'$ref': '…/responses/BadRequest'}`，与 `'400'` **值等**），
+    两者在解析后是**不同的 dict** ⇒ `is not` **会通过**（判据不红）。要连那种形态一起挡，
+    需比较"解引用后的目标"，属另一条判据的范围（**已登记、未做**，MUST NOT 读成已覆盖）。
     """
     _declared_response_code(OCR_PATH, OCR_METHOD, "400", document=document)
     _declared_response_code(OCR_PATH, OCR_METHOD, "422", document=document)
@@ -1088,9 +1094,11 @@ def test_the_two_tiers_comparison_discriminates() -> None:
 
     两个变异体：① 真 YAML 文本（证 PyYAML 的锚点/别名行为——`*bad_request` 就是 `&bad_request`
     那个对象）；② **真契约的内存副本**（证在这份文档的实际形状下同样红，`'400'` 是 `$ref`、
-    `'422'` 是内联 `content`，两者被并成一份）。两个都先独立断言"两个键确实是同一个对象"，
-    再看判据红——否则"红了"可能只是因为文档缺键（那是另一条判据该管的事）。阳性对照在最后
-    反向复核一次：真文档上判据绿，证明它不是"恒红"。
+    `'422'` 是内联 `content`，两者被并成一份）。两个都先**回读一次（经 helper）**
+    确认变异确实落到文档上
+    （**注意：这不是"独立断言"**——变异是本用例自己写进去的，单独看不可失败，见复审 m-1；
+    它能挡住的只是"helper 返回副本"这类退化），再看判据红——否则"红了"可能只是因为文档缺键
+    （那是另一条判据该管的事）。阳性对照在最后反向复核一次：真文档上判据绿，证明它不是"恒红"。
     """
     anchored = yaml.safe_load(_ALIASED_TIERS_YAML)
     anchored_responses = _declared_responses(anchored, OCR_PATH, OCR_METHOD)
@@ -1103,7 +1111,12 @@ def test_the_two_tiers_comparison_discriminates() -> None:
     spec = _document()
     responses = _declared_responses(spec, OCR_PATH, OCR_METHOD)
     responses["422"] = responses["400"]
-    assert responses["422"] is responses["400"], "变异没有生效：内存副本里两档仍不是同一份"
+    # 回读**经 helper 再走一遍**（而不是回读刚才那次赋值的局部变量）：这样它至少能挡住
+    # "`_declared_responses` 返回了副本、变异根本没落到文档上"这一类退化。但它**不是**
+    # "独立断言"——变异是本用例自己刚写进去的，单独看它**不可失败**（复审 m-1）。
+    # 真正的把关在下面的 `pytest.raises(..., match=...)` 与末尾的阳性对照。
+    reread = _declared_responses(spec, OCR_PATH, OCR_METHOD)
+    assert reread["422"] is reread["400"], "变异没有落到文档上（或 helper 返回了副本）"
     with pytest.raises(AssertionError, match="同一份对象"):
         _assert_the_two_tiers_are_two_declarations(spec)
 
@@ -1170,7 +1183,8 @@ def test_dropping_the_declared_422_tier_fails_explicitly(api_client: TestClient)
     守的是 `_declared_response_code` docstring 里那句"档位不存在时本判据 MUST 显式失败，
     MUST NOT 退化成「观测到 4xx 就算过」"。三段齐全：
 
-    1. **变异真的生效**（独立断言）：内存文档里 `'422'` 键确已不在；
+    1. **变异真的生效**（**回读经 helper**；**非"独立断言"**——删键是本用例刚做的，
+       单独看不可失败，见复审 m-1）：内存文档里 `'422'` 键确已不在；
     2. **阳性对照**：**真用例** `test_declared_422_...` 在真文档上绿——它现读 `'422'` 键、
        并走一次真请求（若这条 helper 对什么都红，那条真用例也红）；
     3. **红在缺键那一条断言上**：`没有声明` 那半句（消息里会报出实际声明已只剩 `['400']`）。
@@ -1184,7 +1198,11 @@ def test_dropping_the_declared_422_tier_fails_explicitly(api_client: TestClient)
     spec = _document()
     responses = _declared_responses(spec, OCR_PATH, OCR_METHOD)
     del responses["422"]
-    assert "422" not in responses, "变异没有生效：内存文档里 '422' 键仍在"
+    # 同 `..._two_tiers_comparison_discriminates`：回读经 helper 再走一遍
+    # （能挡住"helper 返回副本"），
+    # 但**不是**"独立断言"——删键是本用例刚做的，单独看它**不可失败**（复审 m-1）。
+    reread = _declared_responses(spec, OCR_PATH, OCR_METHOD)
+    assert "422" not in reread, "变异没有落到文档上（或 helper 返回了副本）"
 
     with pytest.raises(AssertionError, match="没有声明"):
         _declared_response_code(OCR_PATH, OCR_METHOD, "422", document=spec)
