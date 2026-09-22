@@ -3,7 +3,7 @@
 ## 它与 `test_ocr_submit.py` 的分工
 
 `test_ocr_submit.py` 验的是**行为**（幂等、落库、准入、月边界）；
-本文件只验**契约四条**，且每条的期望值都**现读 `docs/openapi.yaml`**：
+本文件只验**契约七条**，且每条的期望值都**现读 `docs/openapi.yaml`**：
 
 1. 请求模型 `OcrRequest` 的字段集合 == 契约 `OcrRequest.properties`（外加 `required ⊆ 字段`）；
 2. 两个**独立枚举 schema**（`DocType` / `OcrScene`）的取值域 == 实现里两个 `StrEnum` 的成员；
@@ -11,7 +11,10 @@
    —— 这一步刻意**不 import `TaskAccepted`**（否则「回执形状」的期望值就取自被测对象自己了）；
 4. `scene` **被接受且落库**（v1.4 起进 `ai_task.input_json`，不是"校验后丢弃"）；
 5. 契约声明的**成功响应码** == 装配后 app 上那条路由实际声明的 `status_code`
-   （修复轮 1 / R31 新增）。
+   （修复轮 1 / R31 新增）；
+6. `GET /aicore/tasks/{taskId}` 的 `'400'` 档真实可达（非法 `taskId` ⇒ `400` + `1003`）；
+7. `POST /aicore/ocr` 的 `'422'` 档真实可达（解析/类型层失败 ⇒ `422` + `1002`）
+   —— 第 6、7 条是本轮（N-3）补的**响应码**判据，档位现读契约，不抄字面量。
 
 **判别力**：上述每条判据都配一条自证（在第 5、6 节），手法统一为「在同一份判据表达式上喂
 阳性对照 + 变异体」；其中两处变异**打在真源码上**（内存编译，文件从不被写）。
@@ -864,3 +867,140 @@ def test_scene_dropped_from_the_real_payload_is_caught(
     )
     with pytest.raises(AssertionError, match="载荷里的 scene"):
         _assert_scene_is_persisted(sandbox_engine, mutated["taskId"], scene)
+
+
+# ---------------------------------------------------------------------------
+# 7. N-3：契约**补声明**的两档响应码（`GET /aicore/tasks/{taskId}` 的 `'400'`、
+#    `POST /aicore/ocr` 的 `'422'`）——档位真实可达，且与实现逐字相符
+#
+# 复审确认这两档可达、实现也相符，但**没有机械判据**守着：契约补声明若把档位写错
+# （例如 400 写成 422），或实现退回框架校验路径，当时**没有任何用例会红**。
+# 与第 5 节（成功码）同一手法：期望状态码**现读契约的键**，MUST NOT 抄字面量。
+# ---------------------------------------------------------------------------
+#: 被 N-3 ① 收口的另一条接口（② 与反向对照仍在 `OCR_PATH` 上）。
+TASKS_PATH = "/aicore/tasks/{taskId}"
+TASKS_METHOD = "GET"
+
+#: `taskId` 形态不合法的样例：解不出创建月 ⇒ `service/task/query.py` 抛 `ParamError(1003)`。
+MALFORMED_TASK_ID = "not-a-task-id"
+
+
+def _declared_response_code(path: str, method: str, key: str) -> int:
+    """现读契约：该 path+method **确实声明了** `key` 这一档，返回它的整数值。
+
+    N-3 两条判据比较的期望状态码**一律来自这里**，MUST NOT 抄字面量——抄字面量只能
+    证明"实现回了某个码"，证明不了"契约声明的就是它"，而那正是这两档此前没人守的缺口。
+    键不存在时**显式失败**：`'400'` / `'422'` 任一处从契约里消失都必须红，
+    MUST NOT 退化成"观测到 4xx 就算过"。
+    """
+    responses = _document()["paths"][path][method.lower()]["responses"]
+    assert isinstance(responses, dict), (
+        f"契约 {method} {path} 的 responses 不是映射：{type(responses).__name__}"
+    )
+    assert key in responses, (
+        f"契约 {method} {path} **没有声明** '{key}' 这一档响应：实际声明 {sorted(responses)}"
+        f"——档位不存在时本判据 MUST 显式失败，MUST NOT 退化成「观测到 4xx 就算过」"
+    )
+    return int(key)
+
+
+def _assert_response_code(response: Any, declared_status: int, expected_code: int) -> None:
+    """**N-3 判据本体**：观测状态码 == 现读契约声明的那一档，且业务码 == 期望值。
+
+    只断 `status_code` 与 `code` 两个稳定量：`message` 文案来自平台默认表、易漂，
+    而本判据要守的是"契约档位与实现口径对得上"，不是文案。
+
+    单独抽成函数（本文件的既有手法）：变异自证要喂给**与真用例逐字相同**的表达式，
+    否则自证验的是另一份代码，会与真判据漂移。
+    """
+    assert response.status_code == declared_status, (
+        f"HTTP 状态码与契约声明不符：契约 {declared_status}、实际 {response.status_code}"
+        f"——{response.text[:200]}"
+    )
+    actual = response.json()["code"]
+    assert actual == expected_code, (
+        f"业务码应为 {expected_code}，实际 {actual}：{response.text[:200]}"
+    )
+
+
+def _get_task(api_client: TestClient, task_id: str) -> Any:
+    """发一次真轮询（与 `test_task_poll.py::_get` 同一形态：同一账号头，不做别的包装）。"""
+    return api_client.get(f"/aicore/tasks/{task_id}", headers={ACCOUNT_ID_HEADER: ACCOUNT_ID})
+
+
+def _post_ocr(api_client: TestClient, payload: Any) -> Any:
+    """发一次真提交：只用于 N-3 的**失败**档，故不校验受理成功（与 `_submit` 的分工）。"""
+    return api_client.post("/aicore/ocr", json=payload, headers={ACCOUNT_ID_HEADER: ACCOUNT_ID})
+
+
+def test_declared_400_matches_a_malformed_task_id(api_client: TestClient) -> None:
+    """**N-3 ①**：非法 `taskId` ⇒ 契约 `'400'` 档 + `1003`（状态码现读，不抄字面量）。
+
+    这一档此前只有 `test_task_poll.py::test_poll_rejects_a_malformed_task_id` 断言
+    "实现回 `400`"——**没有**任何判据把契约文本里那一档与观测值对起来；而契约的 `'400'`
+    是 2026-09-21 才补声明的（复审 M-5），补声明当时若把档位写错（例如写成 `'422'`），
+    不会有任何用例红。本判据补的就是这一半。
+
+    期望值从哪来：状态码现读 `openapi.yaml` 该 path 的 `'400'` 键；业务码 `1003`
+    （枚举或范围非法）取自 `service/task/query.py::load_owned_task` 把
+    `task_month_of` 的 `ValueError` 转成 `ParamError(1003)` 的那一处，不是从响应反推的。
+    """
+    declared_400 = _declared_response_code(TASKS_PATH, TASKS_METHOD, "400")
+
+    response = _get_task(api_client, MALFORMED_TASK_ID)
+
+    _assert_response_code(response, declared_400, 1003)
+
+
+def test_declared_422_matches_a_parse_or_type_level_failure(api_client: TestClient) -> None:
+    """**N-3 ②**：解析/类型层失败 ⇒ 契约 `'422'` 档 + `1002`（状态码现读，不抄字面量）。
+
+    这一档此前**一条判据都没有**：契约 2026-09-21 补声明 `/aicore/ocr` 的 `'422'` 之后，
+    "它到底可不可达、可达时回的码对不对"没有任何机械证据（复审 N-3 点名的缺口）。
+
+    期望值从哪来：状态码现读 `openapi.yaml` 该 path 的 `'422'` 键；业务码 `1002`
+    （格式兜底档）取自 `core/errors.py::_validation_error_code`——`string_type` 既不在
+    缺失表也不在枚举/范围表里，故落兜底。
+
+    样例 `imageKey` 传**数字**：它只触发 pydantic 的类型校验（框架路径），
+    不会落到 `require_image_key` 的业务路径上；这样"422 这一档"与"400 那一档"
+    在同一个接口上被分得清清楚楚。
+    """
+    declared_422 = _declared_response_code(OCR_PATH, OCR_METHOD, "422")
+
+    response = _post_ocr(api_client, {"imageKey": 123, "docType": DOC_TYPE})
+
+    _assert_response_code(response, declared_422, 1002)
+
+
+def test_the_interfaces_own_required_and_enum_rules_land_on_400_not_422(
+    api_client: TestClient,
+) -> None:
+    """**反向对照**：本接口自声明的必填/枚举走 `'400'` 档，MUST NOT 落到 `'422'` 档。
+
+    没有这一条，"一律 4xx 就算过"的退化（把必填/枚举交回 pydantic ⇒ `422` + `1001`/`1003`）
+    也能让上面两条绿。这里把**两档**都从契约现读出来、先证明它们不是同一个键，
+    再逐档断言观测值落在 `'400'` 上：
+
+    - `body={}` ⇒ `1001`（缺 `imageKey`）；
+    - `docType=NOPE` ⇒ `1003`（非枚举值）。
+
+    两个期望码都是复审实测值，且分别对应 `api/ocr.py` 的 `require_image_key` /
+    `require_doc_type` 抛出的 `PARAM_MISSING_CODE` / `PARAM_VALUE_CODE`。
+    """
+    declared_400 = _declared_response_code(OCR_PATH, OCR_METHOD, "400")
+    declared_422 = _declared_response_code(OCR_PATH, OCR_METHOD, "422")
+    assert declared_400 != declared_422, (
+        f"契约把 `'400'` 与 `'422'` 声明成了同一个码（{declared_400}）：本对照失去意义"
+    )
+
+    cases = (
+        ({}, 1001, "缺必填 imageKey"),
+        ({"imageKey": IMAGE_KEY, "docType": "NOPE"}, 1003, "docType 非枚举"),
+    )
+    for payload, expected_code, why in cases:
+        response = _post_ocr(api_client, payload)
+        _assert_response_code(response, declared_400, expected_code)
+        assert response.status_code != declared_422, (
+            f"{why} 落到了 `'422'` 档：本接口自己声明的必填/枚举 MUST 走业务路径（400）"
+        )
