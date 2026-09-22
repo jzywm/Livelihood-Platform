@@ -71,7 +71,7 @@ PS> git diff -U0 d3ee1f5..095af65 -- services/aicore/docs/er.md | Select-String 
 
 **改法（按复审建议选符号化，不逐处改数字）**：把 `src/aicore` 里**指向本服务 `services/aicore/docs/openapi.yaml`** 的行号引用全部改为**符号引用**——`openapi.yaml:NNN` 与裸 `LNNN` 两种形态共 **27 处**（复审抽样到的 23 处 STALE + 复审映射表里的 2 处正确项 `:54` / `:52` + 复审未抽到的 `submit.py:16`）。符号在 aicore openapi 里各**只有一个定义点**（`TaskResult` / `TaskStatus` / `OcrField` / `VisionMarker` / `ConfidenceLevel` / `DocType` / `OcrScene` / `TaskAccepted`）。
 
-**不在本次面的引用一律未动**：指向 `services/_common/openapi.yaml` / `er.md` / `design.md` / `spec.md` / PDD / 《高并发》的行号引用全部保留（§2.2.3 的机械分类可见）。
+**不在本次面的引用一律未动**：指向 `services/_common/openapi.yaml` / `er.md` / `design.md` / `spec.md` / PDD / 《高并发》的行号引用全部保留（§2.2.2 的机械分类可见）。
 
 #### 2.2.1 符号化前后对照表（27 处，逐条）
 
@@ -401,7 +401,7 @@ Contracts: 4 kept, 0 broken.                                                [EXI
 ### 6.3 本组自引入的位移（已闭合 / 未闭合）
 
 - **已闭合**：`tests/integration/test_ocr_pipeline_mysql.py:395` 的 `sharding.py:302`（因 I-2 新增 17 行而失效）→ 已符号化。
-- **未闭合（登记）**：本次向 `openapi.yaml` 插入 8 行注释（M-2），使 §6.1 表里 `tests/` 与 `tasks.md` 的行号引用再位移 +8；因其本就已在「本轮范围外」名单中，未另行处理。
+- **未闭合（登记）**：本次向 `openapi.yaml` 插入 7 行注释（M-2：422 块 +4、400 块 +3；文件 1695 → 1702 行），使 §6.1 表里 `tests/` 与 `tasks.md` 的行号引用再位移 +7；因其本就已在「本轮范围外」名单中，未另行处理。
 
 ### 6.4 仍未机器验证的项（沿用复审结论）
 
