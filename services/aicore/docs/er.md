@@ -1,12 +1,12 @@
 # AI 能力中心服务（AICORE）数据库设计说明书
 
 > 内容：**ER 图 + 分库分表方案 + 数据字典 + 表设计说明书**（§1 图 / §2 实体清单 / §3 设计约定 / §4 关系说明 / §5 分库分表 / §6 数据字典 / §7 表设计说明书）。
-> 依据文档：`docs/design/产品设计文档.md` v1.19（§5.12 / §6.4.13 / §8.3.1 / §4.4）、`docs/design/微服务边界与职责基准.md` v2.0（§2.12 / §3 / §4.5 / §4.16-C16）、
+> 依据文档：`docs/design/产品设计文档.md` v1.21（§5.12 / §6.4.13 / §8.3.1 / §4.4）、`docs/design/微服务边界与职责基准.md` v2.0（§2.12 / §3 / §4.5 / §4.16-C16）、
 > `docs/design/高并发架构演进设计.md` v1.0（§2.1~§2.6、§3 异步削峰、ADR-7）、`services/aicore/docs/openapi.yaml` v1.1.0（**唯一可手改源**）。
 > 数据域归属：**独立库 `aicore`**（自建，与主站库隔离，M1 起；服务自有库原则，边界基准 v2.0 §2.12）；权威数据（A-02 档案/信用分、A-08 预警）仍在 CRED/DASH，经内部接口事件回写（不复制权威数据）。
 > **技术选型（2026-09-16 定档）**：独立库 `aicore` 维持 **MySQL 8**（与全平台一致，**不引入 PostgreSQL**）；用户习惯与购买影响因素**不由本服务持有**——本服务仅提供 `POST /aicore/habit/summarize` **无状态计算**（只算不存、不建记忆表），权威存储归 PROFILE（`profile_habit` / `profile_habit_factor` / `behavior_daily_agg`，边界基准 v2.0 §2.11/§4.16-C16）；短期会话记忆归 Redis（ASSIST 30 分钟 TTL），与长期习惯分属两条数据线（PDD v1.19 §4.4）。
 > 口径：与 openapi.yaml 冲突时以 openapi.yaml 为准。
-> 版本：v1.4 · 2026-09-20（v1.0「不落业务库」口径；v1.1 按用户拍板方案 A 改为**独立库 `aicore`**；v1.2 新增 **AI 准确率提升闭环结构**——`ocr_correction`（人工复核纠错回流）、`ai_task.model_meta`（模型/Prompt 血缘）、`review_verdict.authority_written/authority_event_id`（C8 人工确认才可写权威数据 + 事件对账），共 9 表；并登记「习惯权重无状态计算、不落库」边界；**v1.3 将 `ai_task.task_id` 定为 `task_` + 创建月 `YYYYMM` + UUID hex（自描述分片月，总长恒 32）**——修掉「上月提交、次月轮询即 404」，详见 §5.4/§7.1；**v1.4 增 `ai_task.input_json`**——承载提交入参载荷 `{imageKey, docType, scene}`，让异步处理器拿到「处理什么」（`ClaimedTask` 只有 task_id/type/account_id/created_at）；`scene` 由「只校验不落库」改为进载荷，详见 §6.1/§7.1）；**v1.5 文档口径修正（2026-09-21，全支终审 §3 的 M-5/M-6/M-7 与 §4 Nit；无表结构/字段变更）**——① `error_code` 改为**非穷举**表述并补 `1002/3006/5000`（ER 块与 §6.1 两处同步）；② `corrected_at` 的路由口径与 §4/§6.1 统一为「以 `task_id` 所在月为准」（原 ER 块写"同月分表路由键"，与 §6.1 **互斥**）；③ §5.4 关系说明改为与实现同源（路由键取 `created_at`，再与 `task_id` 内嵌月**交叉断言**）；④ §7.9 接口映射笔误 `/aicore/qa` → `/aicore/vision/qa`。
+> 版本：v1.5 · 2026-09-21（v1.0「不落业务库」口径；v1.1 按用户拍板方案 A 改为**独立库 `aicore`**；v1.2 新增 **AI 准确率提升闭环结构**——`ocr_correction`（人工复核纠错回流）、`ai_task.model_meta`（模型/Prompt 血缘）、`review_verdict.authority_written/authority_event_id`（C8 人工确认才可写权威数据 + 事件对账），共 9 表；并登记「习惯权重无状态计算、不落库」边界；**v1.3 将 `ai_task.task_id` 定为 `task_` + 创建月 `YYYYMM` + UUID hex（自描述分片月，总长恒 32）**——修掉「上月提交、次月轮询即 404」，详见 §5.4/§7.1；**v1.4 增 `ai_task.input_json`**——承载提交入参载荷 `{imageKey, docType, scene}`，让异步处理器拿到「处理什么」（`ClaimedTask` 只有 task_id/type/account_id/created_at）；`scene` 由「只校验不落库」改为进载荷，详见 §6.1/§7.1）；**v1.5 文档口径修正（2026-09-21，全支终审 §3 的 M-5/M-6/M-7 与 §4 Nit；无表结构/字段变更）**——① `error_code` 改为**非穷举**表述并补 `1002/3006/5000`（ER 块与 §6.1 两处同步）；② `corrected_at` 的路由口径与 §4/§6.1 统一为「路由键取该任务行的 `created_at`，并与 `task_id` 内嵌创建月**交叉断言**」（原 ER 块写"同月分表路由键"，与 §6.1 **互斥**；2026-09-21 复审 M-3 再统一——原文「以 `task_id` 所在月为准」表**来源**、与实现不符，原句已在 §1 ER 块 / §5.2 / §5.4 / §6.3 行内保留）；③ §5.4 关系说明改为与实现同源（路由键取 `created_at`，再与 `task_id` 内嵌月**交叉断言**）；④ §7.9 接口映射笔误 `/aicore/qa` → `/aicore/vision/qa`。
 
 ## 1. ER 图（Mermaid）
 
@@ -48,7 +48,7 @@ erDiagram
         varchar human_value "人工修正值,脱敏"
         decimal confidence "AI当时置信度,用于低置信误判分析"
         varchar corrected_by "核验人,脱敏如王*员"
-        datetime corrected_at "纠正时间(分表路由以task_id所在月为准)"
+        datetime corrected_at "纠正时间(分表路由取该任务行created_at,并与task_id内嵌创建月交叉断言,2026-09-21复审M-3更正,原句:以task_id所在月为准)"
     }
 
     VISION_REVIEW {
@@ -216,7 +216,7 @@ erDiagram
 |---|---|---|---|---|---|
 | `ai_task` | **按月分表（已定）** | `account_id` + `created_at` | `ai_task_YYYYMM` | >12 月热转冷 OSS（Parquet/压缩），保留热表 12 个月 | M1 起 |
 | `ocr_result` | 随任务**同月分表**（1:1 同分片） | 随 `task_id` 所在月 | `ocr_result_YYYYMM` | 同 `ai_task` | M1 起 |
-| **`ocr_correction`** | 随任务**同月分表**（1:N 同分片） | 随 `task_id` 所在月 | `ocr_correction_YYYYMM` | 同 `ai_task`（学习语料长期保留，见 §7.3） | M1 起 |
+| **`ocr_correction`** | 随任务**同月分表**（1:N 同分片） | 由 `task_id` 指向的任务行 `created_at` 算，与内嵌月**交叉断言**（2026-09-21 复审 M-3 更正；原句「随 `task_id` 所在月」保留） | `ocr_correction_YYYYMM` | 同 `ai_task`（学习语料长期保留，见 §7.3） | M1 起 |
 | `vision_review` | 暂不分片（阈值触发再分，TBD-11） | `merchant_id` + `created_at`（预留） | `vision_review` | ARCHIVED 后转审计检索；审计 ≥6 月 | M2 起 |
 | `vision_marker` / `review_verdict` | 不分片（与 vision_review 同库物理外键） | — | 同名 | 随 vision_review | M2 起 |
 | `kitchen_anomaly` | 暂不分片（阈值触发再分，TBD-11） | `merchant_id` + `detected_at`（预留） | `kitchen_anomaly` | 同 vision_review | M2 起 |
@@ -238,7 +238,7 @@ erDiagram
 |---|---|---|---|
 | `ai_task.task_id` | varchar(32) 业务号 | **`task_` + `YYYYMM`（创建月）+ UUID hex** | 前端轮询凭据，**自描述分片月**（见下「为什么 task_id 带月份」） |
 | `ocr_result.task_id` | varchar(32)（= 任务号） | 由 `ai_task` 带入 | 同月分片路由凭据：**路由键取该任务行的 `created_at`**（R5），并与 `task_id` 内嵌创建月**交叉断言**（不一致按脏数据**显式失败** `5000`，MUST NOT 静默回空结果） |
-| **`ocr_correction.correction_id`** | varchar(32) 业务号 | `cor_` 前缀 + UUID | 随任务同月分片（`task_id` 路由） |
+| **`ocr_correction.correction_id`** | varchar(32) 业务号 | `cor_` 前缀 + UUID | 随任务同月分片（同 `ocr_result`：路由键取该任务行 `created_at`，与 `task_id` 内嵌创建月**交叉断言**；2026-09-21 复审 M-3 更正，原句「`task_id` 路由」保留） |
 | `vision_review.review_id` / `vision_marker.marker_id` | varchar(32) 业务号 | `rev_` / `marker_` 前缀 + UUID | 工作台查询/复核凭据 |
 | `kitchen_anomaly.anomaly_id` | varchar(32) 业务号 | `kan_` 前缀 + UUID | 复核流凭据 |
 | `risk_predict_result.merchant_id` | varchar(32)（引用 CRED 域 ID） | 源服务生成，只读引用 | 不重新发号 |
@@ -356,7 +356,7 @@ erDiagram
 | human_value | varchar(255) | NO | — | — | 人工修正值（**脱敏**，作为该字段的 ground truth） |
 | confidence | decimal(3,2) | YES | — | NULL | AI 当时的置信度（用于分析「低置信是否真的错」与阈值调优） |
 | corrected_by | varchar(64) | NO | — | — | 核验人（脱敏展示，如 王\*员） |
-| corrected_at | datetime(3) | NO | — | CURRENT_TIMESTAMP(3) | 纠正时间（分表路由以 `task_id` 所在月为准） |
+| corrected_at | datetime(3) | NO | — | CURRENT_TIMESTAMP(3) | 纠正时间（分表路由取该任务行 `created_at`，与 `task_id` 内嵌创建月**交叉断言**；2026-09-21 复审 M-3 更正，原句「分表路由以 `task_id` 所在月为准」保留） |
 
 > 用途：驱动 ① 字段级准确率统计 ② 置信度阈值调优 ③ prompt/规则优化 ④ 固定评估集回归（`ai_task.is_eval_sample`）；**复核结果只用于平台自调优、不回流第三方模型训练**（R-05）；纠错语料为脱敏后的字段值，不含原始证件图像。
 

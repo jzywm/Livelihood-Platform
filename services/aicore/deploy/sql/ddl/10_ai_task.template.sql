@@ -17,6 +17,10 @@
 --   热表保留 12 个月，超期热转冷 OSS（Parquet/压缩）。
 -- 约束（er.md §7.1）：task_id 为业务号（`task_` 前缀 + **创建月 YYYYMM** + UUID hex，**自描述分片月**，
 --   er.md §5.4 v1.3 起；总长恒 32），Python 侧不参与雪花域。
+-- 口径留痕（2026-09-21 复审 M-4，原句保留不删）：上面这条注释与 `error_code` 列的 COMMENT 都是**就地更正**，
+--   被替换的原句逐字留在这里，便于回溯（两处均为文字口径，无结构/行为变更）——
+--   旧（v1.2 口径，约束注释）：`-- 约束（er.md §7.1）：task_id 为业务号（`task_` 前缀 + UUID），Python 侧不参与雪花域。`
+--   旧（v1.0 口径，`error_code` 列 COMMENT）：`COMMENT 'FAILED 业务码：4003 通道失败已转人工 / 5002 依赖超时'`
 -- 库不在此文件内指定：由执行方以 `mysql -D <db>` 指定。
 
 CREATE TABLE IF NOT EXISTS `{table}` (

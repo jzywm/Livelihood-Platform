@@ -83,6 +83,10 @@ paths:
         '400':
           $ref: '../../_common/openapi.yaml#/components/responses/BadRequest'
         '422':
+          # **apifox drift 登记（2026-09-21，复审 M-2）**：`docs/openapi.apifox.json` 是 Apifox 外部
+          # 工具生成的产物（仓库内无生成脚本），它对 `/aicore/ocr` 的 responses 实为
+          # `[200,400,401,403,429,502]`——既缺本档 `422`、也缺 R31 的 `202`。
+          # **本档同样待下次重生成时同步；MUST NOT 手改该产物（与上面 R31 注记同一口径）。**
           description: |
             请求**解析/类型层**失败（框架渲染，`code=1002`/`1001`）。**本接口自己声明的必填与枚举不走这一档**——
             它们被收回到业务异常路径（`400` + `1001`/`1003`，见 `api/ocr.py` 模块 docstring 第 2 条）。
@@ -93,7 +97,7 @@ paths:
                 $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
               example:
                 code: 1002
-                message: 参数校验失败
+                message: 参数格式错误
                 data: null
                 traceId: 3f2a1b9c8d7e6f50
                 timestamp: '2026-01-15T10:30:00Z'
@@ -165,6 +169,9 @@ paths:
                       data:
                         $ref: '#/components/schemas/TaskResult'
         '400':
+          # **apifox drift 登记（2026-09-21，复审 M-2）**：产物 `docs/openapi.apifox.json` 对
+          # `GET /aicore/tasks/{taskId}` 的 responses 实为 `[200,401,403,404]`——缺本档 `400`。
+          # **本档同样待下次重生成时同步；MUST NOT 手改该产物（与 `POST /aicore/ocr` 处 R31 注记同一口径）。**
           description: |
             路径参数非法（`taskId` 形态不合法 ⇒ `ParamError(1003)` ⇒ HTTP 400）。
             （2026-09-21 补声明：实现自 Task 4.5 起就会返回它，契约此前漏了本档——全支终审 M-5。）
@@ -174,7 +181,7 @@ paths:
                 $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
               example:
                 code: 1003
-                message: 参数取值非法
+                message: 枚举或范围非法
                 data: null
                 traceId: 3f2a1b9c8d7e6f50
                 timestamp: '2026-01-15T10:30:00Z'
