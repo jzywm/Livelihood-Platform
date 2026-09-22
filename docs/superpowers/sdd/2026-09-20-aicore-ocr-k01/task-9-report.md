@@ -1044,14 +1044,19 @@ $ git diff --shortstat f1d6175..6859238
  7 files changed, 637 insertions(+), 82 deletions(-)
 
 $ git diff --numstat f1d6175..6859238
-36      7       docs/.../progress.md                                      <- 控制者 c89184c（不在本轮）
-311     0       docs/.../task-9-report.md                                 <- 本轮①
-13      0       openspec/changes/implement-aicore-service/tasks.md        <- 控制者 c89184c（不在本轮）
-10      0       services/aicore/tests/api/test_ocr_submit.py               <- 本轮②
-4       2       services/aicore/tests/api/test_task_poll.py                <- 本轮③（只折行两句注释）
-12      0       services/aicore/tests/integration/test_failure_codes_mysql.py  <- 本轮②
-251     73      services/aicore/tests/unit/test_logging.py                 <- 本轮③
+36      7       docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/progress.md      <- 控制者 c89184c（不在本轮）
+311     0       docs/superpowers/sdd/2026-09-20-aicore-ocr-k01/task-9-report.md <- 本轮①
+13      0       openspec/changes/implement-aicore-service/tasks.md              <- 控制者 c89184c（不在本轮）
+10      0       services/aicore/tests/api/test_ocr_submit.py                    <- 本轮②
+4       2       services/aicore/tests/api/test_task_poll.py                     <- 本轮③（只折行两句注释）
+12      0       services/aicore/tests/integration/test_failure_codes_mysql.py   <- 本轮②
+251     73      services/aicore/tests/unit/test_logging.py                      <- 本轮③
 ```
+
+**就地更正（2026-09-22，全支终审复审 Nit-6）**：上面七行的**路径原本是缩写**（`docs/.../progress.md`
+这种），数字逐字正确但路径不可逐字复现 ⇒ 已按 `git diff --numstat f1d6175..6859238` 的原始
+输出**补齐为完整路径**（数字与 `--shortstat` 的 `7 files changed, 637 insertions(+), 82 deletions(-)`
+一字未动）。
 
 逐提交 `git show --numstat`：
 
@@ -1170,6 +1175,14 @@ $ python -m pytest -q -o addopts="" -m "not integration" -p no:cacheprovider tes
 
 ⇒ **两半分别判红、阳性对照不红**；两处破坏**各自**有判据钉住（不再是"摘掉第二半也全绿"）。
 
+**就地更正（2026-09-22，全支终审复审 Nit-4）**：上面变异①里那份被禁用日志器的清单
+（以及台账 `progress.md:1302` 的"15 个"、`progress.md:1440` 的"14 个"）**个数是会话相关量**，
+不是可复现事实——列表成员取决于当时 `logging.root.manager.loggerDict` 里**已存在**哪些服务
+日志器（父级 `aicore`、`tests/unit/test_logging.py` 的探针日志器是否已建），**同一份代码实测
+14~16**。判据本身只用**集合差**与 `match` 前缀、**不依赖**这个数，故结论不受影响；但把它写成
+固定数字是"对工件的陈述而未先固定标识"（R36/R47 同族）。`progress.md` 是**控制者所有**
+（本工单 MUST NOT 改），故那里的两处数字**未动**，在此登记。
+
 ### F-10.4 混跑（R42）改前 / 改后对照
 
 | 时点 | 来源 | 原始汇总行 |
@@ -1249,3 +1262,253 @@ $ python -m pytest -q -o addopts="" -m "not integration" -p no:cacheprovider tes
 | 4 | **`1e3894d` / `f1d6175` 的其余内容是否还有未验收项** | 本轮已跑完七条门禁（全绿）；**不能断言"再无别的"**——只可以说"**当前门禁清单**下没有红" |
 | 5 | **两个 scratch 探针文件** | 数字已留档（F-10.4）后**已删除**；收工 `git status --porcelain` 只剩已提交内容 |
 | 6 | **§12 第 1/2/4/5 项** | 不在本轮（`f1d6175` 与 `c89184c` 已完成），本轮未重做、未 `--amend` |
+
+---
+
+## F-11 复审 Minor / Nit 的处置（2026-09-22，最后一轮小修复）
+
+**范围**：`re-review-fix-round.md`（`Approved with Minor`）的 **Minor-1 / Minor-2 / Minor-3** 与
+**Nit-2 / Nit-3 / Nit-4 / Nit-6**。**不在本轮**：Minor-4（`progress.md` 的"§12 六项"）与 Nit-5
+（均落在 `progress.md`，**控制者所有**且已就地更正）；Nit-1 是"登记类"（判据由绝对改增量 ⇒ **变宽**、
+不涉及本轮三处破坏，且按 R32/R34 已在本报告登记）⇒ 本轮**不动判据**。
+
+**提交**：① `ccec825`（`deploy/sql/migration/env.py` + `src/aicore/core/logging.py` +
+`tests/unit/test_logging.py`）；② **本节所在的 docs 提交**（只追加本报告，不改任何代码/判据）。
+**硬约束遵守**：未 `--amend`、未 push、未切分支、未 `git add -A`；提交用**显式路径**，
+`git diff --cached --name-only` 逐字核对（① 只有上列 3 个文件）+ `--no-verify`，
+且提交前 `git diff --cached --check` **exit 0**（非绿即中止，不靠放宽换绿）；未改
+`tasks.md` / `progress.md`；**临时探针已全部删除**（收工 `git status --porcelain` 只剩本轮改动）。
+
+**R52 起点核对**：工单写 `HEAD = 762e8ec`；实测 `git rev-parse HEAD` =
+`762e8ece0fce066978938ccd1ee69a018f2c8bba`、分支 `feature/aicore-ocr-k01`、工作树起手**干净** ⇒ **一致**。
+
+### F-11.1 Minor-1（R51）：`root.level` 复原 + 该机制的**全部**可观测状态
+
+`env.py::_apply_migration_logging` 现在把 `root.level` 与处理器放在**同一处、同一取向**快照/复原：
+
+```python
+    root = logging.getLogger()
+    handlers_before = list(root.handlers)
+    level_before = root.level
+    try:
+        fileConfig(config_file_name, disable_existing_loggers=False)
+    finally:
+        for handler in handlers_before:
+            if handler not in root.handlers:
+                root.addHandler(handler)
+        root.setLevel(level_before)
+```
+
+R51 要求的"全部可观测状态"枚举（**实测**，真 `alembic.ini`、`disable_existing_loggers=False`、
+root 上先挂哨兵处理器、`root.level = DEBUG`、`manager.disable = 0`；已逐项写进函数 docstring）：
+
+```text
+BEFORE: {'root.level': 10, 'root.disabled': False, 'root.propagate': True, 'root.filters': [],
+         'manager.disable': 0, 'n_handlers': 1, 'handlerList_len': 2, 'handlers_map_len': 0,
+         'effective': 10}
+AFTER : {'root.level': 30, 'root.disabled': False, 'root.propagate': True, 'root.filters': [],
+         'manager.disable': 0, 'n_handlers': 1, 'handlerList_len': 1, 'handlers_map_len': 1,
+         'effective': 30}
+sentinel in root.handlers: False
+sentinel._closed: True                          # _clearExistingHandlers() 把原有处理器 flush+close 了
+restored root.level: 10    effective: 10
+sentinel stream: 'PROBE-INFO-AFTER-LOAD\n'      # close 过的处理器**输出照旧**
+emit worked: True
+```
+
+| 可观测状态 | 实测（前 → 后） | 本轮处置 |
+|---|---|---|
+| `root.handlers` | 哨兵被摘掉、换成 ini 的 `StreamHandler` | **复原**（第②处：丢掉的并回） |
+| `root.level` | `10 (DEBUG) → 30 (WARNING)` | **复原**（第③处：`root.setLevel(level_before)`） |
+| 已存在日志器的 `disabled` | 只有 `disable_existing_loggers=True` 时才置位；本文件传 `False` ⇒ 一个都不置 | **无须复原**（破坏在入口关掉；另有常驻判据钉住它没被改回 `True`） |
+| `root.manager.disable` | `0 → 0` | **不复原**：`fileConfig` 不碰 `logging.disable()` 的总闸，**没有状态被改动** |
+| `root.disabled` / `root.propagate` / `root.filters` | `False / True / []` 前后逐字相同 | **不复原**：三项都不被 `fileConfig` 触碰（`disable_existing` 只遍历 `loggerDict`，root 不在其中） |
+| `logging._handlerList` / `logging._handlers` | `_handlerList` `2 → 1`；哨兵 `_closed` `False → True`（`_clearExistingHandlers()` 先 flush + close） | **登记不复原**：`close()` 不可逆，重建对象等于替宿主换处理器；残余仅"不再参与进程退出时 `logging.shutdown()` 收尾" |
+
+**docstring 的过度声称已就地更正**：原句"修复后宿主进程的日志配置……依然**逐字可用**"改为
+"日志依然**可用**"，并写明逐项复原的是 `handlers` / `level` / `disabled` 三项、`close()` 是已登记残余
+（R44 同型：不让"逐字"这种绝对措辞覆盖没做到的部分）。
+
+### F-11.2 判据补强：让第③处**可判红**（原探针对它零判别力）
+
+`_assert_env_load_kept_host_logging()` 由**四**条改为**五**条，关键两处：
+
+1. **注入**：`root.setLevel(logging.DEBUG)`（并记 `level_before`，`finally` 复原）；
+2. **行为面探针**：用一个**名字不含点**的日志器 `__aicore_env_load_probe__`（父级只有 root ⇒
+   有效级别只由 `root.level` 决定；用 `aicore.*` 会被别的用例留在父级上的级别污染），
+   先断言其有效级别 `== DEBUG`（前提），装载后发 **`.info()`**，断言该记录
+   **真的到达 root 上的哨兵处理器**（`sentinel_stream.getvalue()`）——失败消息里同时给出
+   `root.level` 的当前值；`caplog` 面（R42 受害现场）保留，同样改用 `.info()`。
+
+**为什么必须改**：原探针发 `.error()`——它在 `WARNING` 级下**本来就通得过**，故"摘掉 `root.level`
+复原"时判据照旧全绿（复审实测，Minor-1）。
+
+### F-11.3 三半变异自证（R48 + R51：三处破坏**各自**有判据；阳性对照不红）
+
+交付里的三条 `test_env_py_guard_discriminates_*`（摘掉①`disable_existing_loggers=False`
+／②并回处理器／③`root.setLevel(level_before)`）喂给**同一份判据函数**：
+
+```powershell
+$ python.exe -m pytest -q -o addopts="" -m "not integration" -p no:cacheprovider tests/unit/test_logging.py `
+    -k "env_py_guard or configuring_logging_restores"
+4 passed, 50 deselected in 0.45s          # exit 0（阳性对照 + 三半变异自证）
+```
+
+**"红在该红的那条断言上"的逐条取证**（一次性探针打印失败帧，探针**已删除**）：
+
+```text
+=== [0] unmutated positive control => GREEN (PASS) ===
+=== [1] drop disable_existing_loggers=False => ASSERTION ERROR ===
+    red at: test_logging.py:682
+    message: 加载 `env.py` 时禁用了宿主进程的服务日志器——这正是 R42 混跑 32 failed 的根因
+             （`disable_existing_loggers` 必须是 `False`）：['aicore.core.config', 'aicore.core.errors',
+             'aicore.core.task_runner', 'aicore.main', … 'aicore.service.task.submit']
+=== [2] drop merge-back of the host root handlers => ASSERTION ERROR ===
+    red at: test_logging.py:686
+    message: `fileConfig` 把进程原有的 root 处理器清掉了、且没并回来——…当前 root.handlers =
+             [<StreamHandler <stderr> (NOTSET)>]
+=== [3] drop restore of root.level => ASSERTION ERROR ===
+    red at: test_logging.py:695
+    message: `fileConfig` 依 `[logger_root] level` 把 `root.level` 压成 `WARNING` 且没复原 ⇒ 继承 root
+             级别的日志器发出的 `INFO` 记录根本发不出去…当前 root.level = WARNING（应为 DEBUG）、
+             哨兵处理器收到的文本 = 'Context impl MySQLImpl.\nGenerating static SQL\n
+             Will assume non-transactional DDL.\nRunning upgrade  -> 2523574bd75d, baseline schema\n'
+```
+
+⇒ **三条断言一一对应三处破坏**、互不遮蔽：①红在"被禁用"、②红在"哨兵处理器仍在"、
+③红在"`INFO` 到不了哨兵"（③的失败文本里只有 Alembic 自己的记录，探针那条 `INFO` 从未生成）；
+未变异的阳性对照**绿**。R38 三件套齐（用例被真正收集 `4 passed, 50 deselected`／是**断言失败**而非
+收集错误／解释器 = `.venv\Scripts\python.exe`）。
+
+**自足性（不依赖真库）**：把端点指到必然拒绝的端口后**同一组判据**仍全绿（**无 skip / xfail / 新 marker**）：
+
+```powershell
+$ $env:DSH_IT_MYSQL_PORT='1'; $env:DSH_IT_REDIS_PORT='1'
+$ python.exe -m pytest -q -o addopts="" -m "not integration" -p no:cacheprovider tests/unit/test_logging.py `
+    -k "env_py_guard or configuring_logging_restores"
+4 passed, 50 deselected in 0.33s          # exit 0
+```
+
+### F-11.4 Minor-2：变异自证失败时探针目录**不再泄漏**（含"故意失败"的原始输出）
+
+两处修改（各一行）：① `created.append(root)` 提到 `shutil.copytree` **之前**（锚点自检失败也登记）；
+② 目录名 `.aicore-logging-probe-*` → `probe-aicore-logging-*`，命中既有
+`services/aicore/.gitignore:22` 的 `probe-*/`。
+
+**验证（故意让变异自证失败）**：在真 `env.py` 里把并回锚点改成
+`for handler in handlers_before :`（一个空格，零语义）⇒ ②号自证**必红在锚点自检**上：
+
+```powershell
+$ python.exe -m pytest -q -o addopts="" -m "not integration" -p no:cacheprovider tests/unit/test_logging.py `
+    -k "env_py_guard or configuring_logging_restores"
+E   AssertionError: 变异锚点在 `env.py` 里命中 0 次（应为 1）：'    finally:\n        for handler in
+    handlers_before:\n            if handler not in root.handlers:\n                root.addHandler(handler)\n'
+tests\unit\test_logging.py:604: AssertionError
+1 failed, 3 passed, 50 deselected in 0.48s          # exit 1
+$ git status --porcelain                            # ← 跑完后**无** `??` 探针目录
+ M services/aicore/deploy/sql/migration/env.py
+ M services/aicore/src/aicore/core/logging.py
+ M services/aicore/tests/unit/test_logging.py
+$ Get-ChildItem services\aicore -Directory -Force | ? { $_.Name -like '*logging-probe-*' }
+（无输出 ⇒ 目录**真的**被 `finally` 删掉了，不只是"被忽略"）
+$ New-Item -ItemType Directory services\aicore\probe-aicore-logging-verify   # 用真目录验证忽略规则
+$ git check-ignore -v services/aicore/probe-aicore-logging-verify
+services/aicore/.gitignore:22:probe-*/	services/aicore/probe-aicore-logging-verify     # exit 0
+$ git status --porcelain                            # 该目录存在时同样不出现 `??`
+（只有上列 3 个 ` M`）
+```
+
+⇒ **两层都成立**：清理提前（"失败也登记、必被清理"）**且**即使清理失效也命中 `.gitignore`
+（复审当时 `git check-ignore` 是 **exit 1**，现已 exit 0）。扰动已用备份还原，
+`env.py` 的 SHA256 前后一致（`0BB16CA3…5213`），扰动痕迹为零。
+
+### F-11.5 Minor-3：阳性前提改为**本次调用的 delta**（不再过度声称）
+
+**处置选择**：让前提**更强/更局部**（而不是只改 docstring）——判据装载前把
+`logging.getLogger("alembic").setLevel(logging.WARNING)`，只有**本次** `fileConfig`（依
+`[logger_alembic] level = INFO`）能把它改回 `INFO`；`finally` 还原原级别。
+
+**验证（复现复审的"预满足"场景）**：把判据调用的装载换成 no-op（= `env.py` 不再被加载），
+并**在同进程里先跑一次 `fileConfig`**（等价于"先跑 `tests/repository/test_migration.py`"），
+此时**旧前提（进程全局）已被预满足**：
+
+```text
+[probe] 旧前提（进程全局）此刻 = INFO
+[probe] 判据红在: 阳性前提不成立：`alembic.ini` 的 `[logger_alembic] level = INFO` 没在**这一次加载**
+        里生效（本判据加载前置成 `WARNING`，现在仍是 WARNING） ⇒ 这一次根本没跑过 `fileConfig`，
+        下面那句『没被破坏』是空的
+[probe] 结论：前提是本次调用的 delta ⇒ 预满足的进程全局状态不再能造出假绿
+```
+
+⇒ 复审实测的"混跑会话下**全绿**"这个假绿入口**已关闭**；docstring 里那句"`env.py` 一旦不再被加载
+（或 Alembic 换了加载方式），它会**响亮地红**在前提上"因此**成立**，并附上就地更正说明
+（原文在混跑会话下不成立）。探针**已删除**。
+
+### F-11.6 Nit 处置（逐条状态）
+
+| Nit | 状态 | 落点 |
+|---|---|---|
+| **Nit-2**（`env.py:57-58` 只有 1 个空行） | **已修**（补第二个空行，对齐本文件其他顶层 `def`）；`ruff check .` 仍全过 | `ccec825` |
+| **Nit-3**（"顺序保持'原有在前'"与实测相反） | **已就地更正**为"宿主处理器排在**最后**（`root.addHandler` 是追加），实测 `order=['StreamHandler','Rec']`"，并注明功能影响仅同流交错顺序 | `ccec825` |
+| **Nit-4**（"14 / 15 个被禁用日志器"是会话相关量） | **已改**：代码侧（`_reenable_service_loggers` docstring、`_service_loggers_disabled` docstring）注明"**个数随会话已建日志器而变，实测 14~16**、断言 MUST NOT 钉死个数"；报告侧见 F-10.3.3 的就地更正。**`progress.md:1302` / `:1440` 的数字未动**（控制者所有，本工单 MUST NOT 改）⇒ 在此登记 | `ccec825` + 本提交 |
+| **Nit-6**（F-10.2 的 `--numstat` 路径缩写） | **已就地更正**为 `git diff --numstat f1d6175..6859238` 的**完整路径**（数字逐字未动，附更正说明） | 本提交 |
+| Nit-1（判据由绝对改增量） | **本轮不动判据**（方向是变宽、不涉及三处破坏；已在复审报告与本报告登记） | — |
+| Nit-5（收尾节标题少列 `c89184c`） | 控制者已在 `progress.md` 就地更正 | 控制者 |
+
+### F-11.7 门禁电池（原始输出；逐条单跑、无并发、带超时）
+
+解释器（**唯一**，七条全部用它）：`D:\progrom\.worktrees\aicore-architecture\services\aicore\.venv\Scripts\python.exe`；
+工作目录 `services\aicore`（git 命令在 worktree 根）；`PYTHONUTF8=1`；每条都加 `-p no:cacheprovider`。
+
+| # | 命令 | 原始汇总行 | exit | 结论 |
+|---|---|---|---|---|
+| 1 | `python -m pytest -q -o addopts="" -m "not integration"` | `1520 passed, 13 skipped, 68 deselected, 8 warnings in 77.60s (0:01:17)` | **0** | **绿**（基线 1519 ⇒ +1 = 本轮新增的第三条变异自证） |
+| 2 | `python -m pytest -q -o addopts="" -m integration` | `4 failed, 48 passed, 16 skipped, 1533 deselected in 281.66s (0:04:41)` | **1** | **🔴 未绿——环境阻塞（Redis 6379 不在运行），非本轮代码** |
+| 3 | `python -m pytest -q -o addopts=""`（**混跑**） | `4 failed, 1568 passed, 29 skipped, 8 warnings in 355.31s (0:05:55)` | **1** | **🔴 未绿——同 4 条 Redis 用例，`FAILED` 行 0 条与本轮相关** |
+| 4 | `python -m ruff check .` | `All checks passed!` | **0** | **绿** |
+| 5 | `python -m mypy --strict src` | `Success: no issues found in 62 source files` | **0** | **绿** |
+| 6 | `.venv\Scripts\lint-imports.exe` | `Analyzed 62 files, 124 dependencies.` + `Contracts: 4 kept, 0 broken.` | **0** | **绿** |
+| 7 | `python -m pytest --cov --cov-report=term-missing` | `TOTAL 3110 101 97%` + `Required test coverage of 80.0% reached. Total coverage: 96.75%` + `1520 passed, 13 skipped, 68 deselected, 8 warnings in 81.95s (0:01:21)` | **0** | **绿**（与基线 96.75% 逐字一致） |
+
+**门禁 2 / 3 未绿的完整证据与环境判定（MUST NOT 读成"已绿"）**：
+
+```powershell
+$ Test-NetConnection 127.0.0.1 -Port 6379 -WarningAction SilentlyContinue
+6379: False                                   # MySQL 3306: True
+$ Get-Service | ? { $_.Name -match 'redis|mysql' }
+MySQL   Running                                # 没有任何 redis 服务
+$ Get-Process | ? { $_.ProcessName -match 'redis' }      # 无输出
+$ Get-Command redis-server                    # 不在 PATH；常见安装路径逐一 Test-Path 均为 False
+$ Get-Command docker                          # 无 docker ⇒ 无法以容器拉起
+
+FAILED tests/integration/test_lease_redis.py::test_attempt_counter_semantics_match_the_in_memory_store
+FAILED tests/integration/test_lease_redis.py::test_both_implementations_truncate_defer_to_whole_milliseconds
+FAILED tests/integration/test_lease_redis.py::test_both_implementations_do_not_defer_below_one_millisecond[0.0001]
+FAILED tests/integration/test_lease_redis.py::test_both_implementations_do_not_defer_below_one_millisecond[0.0009]
+E   redis.exceptions.ConnectionError: Error 22 connecting to 127.0.0.1:6379. 远程计算机拒绝网络连接。.
+    .venv\Lib\site-packages\redis\asyncio\connection.py:876: ConnectionError
+```
+
+- **这 4 条正是 F-10.3.1 已留档的"环境不可用"形态**（连库前的 socket 拒绝，测试名逐字相同）；
+  本轮 diff 只动 `env.py` 的日志恢复、`core/logging.py` 的一处 docstring 与 `tests/unit/test_logging.py`，
+  **不触碰 `test_lease_redis.py` 或其任何依赖**。
+- **计数对齐（证明差的只有 Redis）**：集成段基线 `68 passed` ⇒ 本轮 `48 passed + 4 failed + 16 skipped = 68`；
+  混跑基线 `1587 passed + 13 skipped = 1600` ⇒ 本轮 `1568 + 4 + 29 = 1601`（**+1 = 本轮新增的第三条变异自证**，
+  它落在默认段且为绿）。**没有任何一条非 Redis 用例由绿转红。**
+- **未做任何放宽**：没有加 `-m`、没有加 `skip` / `xfail` / 新 marker、没有改判据、没有把集成段排除出混跑。
+  拉起 Redis 后**原样重跑**门禁 2 / 3 即可（无需改代码）。
+
+### F-11.8 残余风险与未做项（如实登记）
+
+1. **门禁 2 / 3 未绿是环境阻塞**：本轮**不能**声称"七条全绿"；控制者拉起 Redis（6379）后 MUST
+   原样复跑这两条（预期 `68 passed` 与 `0 failed`）。
+2. **`_clearExistingHandlers()` 的 `close()` 不可逆**：已登记的残余——被并回的处理器仍能输出（实测），
+   只是不再参与进程退出时的 `logging.shutdown()` 收尾。要彻底闭环需替宿主重建处理器，代价大于收益。
+3. **`root.level` 复原是"设回原值"**：若宿主在 `fileConfig` 期间**并发**改了 root 级别，本轮会把它覆盖回
+   快照值（与处理器并回同一取向的已知边界）。
+4. **探针目录对 `.gitignore` 的依赖**：`probe-aicore-logging-*` 被忽略依赖
+   `services/aicore/.gitignore:22` 的 `probe-*/`；该规则若被删，Minor-2 的"清理提前"仍是第一道防线
+   （本轮已用"故意失败"实测目录真的被删）。
+5. **Nit-4 的旧数字仍在 `progress.md:1302` / `:1440`**（控制者所有，MUST NOT 改）——已在 F-10.3.3 登记。
+6. **本轮未验证项**：`1e3894d` / `f1d6175` 的其余内容仍只能说"**当前门禁清单**下无红"，不等于"再无别的"
+   （同 F-10.8 第 4 条）。
