@@ -1,7 +1,7 @@
 # fix-round1 修复报告 —— 变更 `complete-aicore-m1` 第 0 组（按 `review-group0.md` 逐条处置）
 
 > 执行日期：2026-09-22｜工作区：`D:\progrom`（分支 `feature/accountsfunds开发`）｜起始 HEAD：`88fad6c`
-> 补记（fix-round2）：`fix-round1-report.md` 自身所在提交 = `8570cc8`（其父 `76e7613`）；其后另有报告补充提交 `10cfb2c`（其父 `8570cc8`）。fix-round1 修复内容 = `97846b7` + `76e7613` 两个提交，拆分的必要性见 §③。命令与输出：`git log -1 --format='%h %p %s'` → `10cfb2c 8570cc8 docs(aicore): fix-round1 报告补充提交口径（三提交说明 + 自指链解除）`。
+> 补记（fix-round2）：`fix-round1-report.md` 自身所在提交 = `8570cc8`（其父 `76e7613`）；其后另有报告补充提交 `10cfb2c`（其父 `8570cc8`）。fix-round1 修复内容 = `97846b7` + `76e7613` 两个提交，拆分的必要性见 §③。命令与输出（**当时** HEAD = `10cfb2c` 的实测；HEAD 会随发布前移，此处只作历史记录）：`git log -1 --format='%h %p %s'` → `10cfb2c 8570cc8 docs(aicore): fix-round1 报告补充提交口径（三提交说明 + 自指链解除）`。
 > 报告自身路径：`D:\progrom\docs\superpowers\sdd\2026-09-22-aicore-m1-complete\fix-round1-report.md`
 > 范围纪律：只改白名单文件；`services/aicore/src/**`、`services/aicore/tests/**`、其他服务、用户 8 个无关改动**零触碰**（见 §③ 的路径清单）。
 > 解释器（唯一）：`D:\progrom\.worktrees\aicore-architecture\services\aicore\.venv\Scripts\python.exe`
@@ -98,7 +98,7 @@ commit 76e7613a4e5a0527dcdfabd1a8ced019627e91ae
  2 files changed, 29 insertions(+)
 ```
 
-**fix-round1 修复两个提交（`97846b7` + `76e7613`）涉及 15 个路径；含本报告与报告补充提交在内，区间 `88fad6c..10cfb2c` 共 16 个路径，全部在白名单内**（`git diff --name-only 88fad6c..HEAD | Measure-Object` 计数 = 16；该 16 项含 `fix-round1-report.md`）：3 个 `complete-aicore-m1` 工件 + `services/aicore/docs/README.md` + `final-handover.md` + `progress.md` / `group0-review-package.md` / `contract-appendix-crosscheck.md` / `review-group0.md` + `evidence/` 下 6 个新文件。`.githooks/**`、`AGENT_MEMORY.md`、`docs/agent-sdlc-standard/**` **零命中**（仍为用户未提交改动）。
+**fix-round1 修复两个提交（`97846b7` + `76e7613`）涉及 15 个路径；含本报告与报告补充提交在内，区间 `88fad6c..10cfb2c` 共 16 个路径，全部在白名单内**（`git diff --name-only 88fad6c..10cfb2c | Measure-Object` 计数 = 16；**不用 `..HEAD`**——它会前移；截至 `c97febf` 同一区间为 **17** 个路径；该 16 项含 `fix-round1-report.md`）：3 个 `complete-aicore-m1` 工件 + `services/aicore/docs/README.md` + `final-handover.md` + `progress.md` / `group0-review-package.md` / `contract-appendix-crosscheck.md` / `review-group0.md` + `evidence/` 下 6 个新文件。`.githooks/**`、`AGENT_MEMORY.md`、`docs/agent-sdlc-standard/**` **零命中**（仍为用户未提交改动）。
 
 **第 3 个提交（说明）**：本报告自身单独入库（`1 file changed, 172 insertions(+)`）。**它的提交号 = 本提交的哈希，不在此处回填**（回填会自指：写进去就又改一次内容、哈希再变；请以 `git log -1 --format=%h` 为准，其父提交为 `76e7613`）。这是**超出「最多两个提交」字面**的一处，理由：本报告是本轮**交付物**（任务书要求写到该绝对路径），而它记录的内容正是提交 1/2 本身；把它塞进提交 1 会让「报告记录提交 1」变成自指（提交号未定），塞进提交 2 又会破坏「提交 2 = 闸①暂存区那次运行的确切对象」的口径。该提交**只含这一个文件**，且在其暂存区上复跑了两道闸（闸①=2 且报错仍仅 7 行、全部是该报告内对闸①输出的逐字引用；闸②=8 passed / 0 failed）。这是「可再生产物与提交证据分离」的同一纪律，故如实登记为第 3 个提交而非静默违反。**注意：本报告内有 2 处「报告自身提交号」类字段已在最终提交前解除回填，避免自指链。**
 
@@ -172,7 +172,7 @@ Totals: 8 passed, 0 failed (8 items)
 | **NB-1**（必修） | `fix-round1-report.md`（原 `:119-136` 的闸①引用块） | 原块把 `git diff --check` 的 7 个内容行（`+` 后 4 空格 / `+tests\...:427: `）**带行尾空白**复制进报告 ⇒ 区间 `git diff --check` 命中行只有 50% 在 `evidence/` 下，违反「豁免前提是命中行 100% 在 `evidence/` 下」。改为：**不再复制带空白的内容行**，只保留报错行清单表（`:7/:9/:12/:17/:19/:29/:33`）+ 明确指向唯一逐字归档 `evidence/fix-round1-gate1-cached-check.txt` | `git diff --check 88fad6c 3688fdb` → 退出码 2、原始 14 行、报错行 **7**、涉及文件 **1**、**域外 0**（原文与分布见下「R2 硬验收」） |
 | **PARTIAL M-3** | `progress.md:75` | 「⇒ 「集成段**恰好只红 1 条**」这一句自此可复核」→「⇒ 自此可复核的是「**该单条用例在无口令下必红**」；「集成段**整段恰好只红 1 条**」**未归档、不入证据链**」（选复审给的方案①，不新跑整段、不新增空白风险） | 改后原句（逐字，`progress.md:75`）：`⇒ 自此可复核的是「**该单条用例在无口令下必红**」这一条（同一解释器、主树、无环境变量）；「集成段**整段恰好只红 1 条**」**未归档、不入证据链**（本条证据只覆盖单条运行，`1 failed` 不能推出整段红数）。` |
 | **`progress.md:88`** | `progress.md`（R-M9 第 2 条） | 「域外（非 evidence）**0** 行；这是 fix-round1 引入的**唯一**非零来源」→ 限定为「**本条口径仅指提交 `97846b7` 的暂存区检查**：该次 7/7 全在该 evidence 文件内、域外 0；**轮级区间**分布不适用本条，见 NB-1 与台账末条」 | `git diff --cached --check`（暂存区 = `97846b7` 内容，见 `evidence/fix-round1-gate1-cached-check.txt`）→ 退出码 2、报错 7 行、域外 0；同一台账新增 **R-M10** 登记轮级口径（`git diff --check 88fad6c 3688fdb` → 域外 **0**） |
-| **NB-2** | `fix-round1-report.md:4`；`:101` | `:4`「修复后 HEAD = 本报告自身所在提交（= `git log -1`，其父 `76e7613`）」→ 按实况补记：报告自身提交 `8570cc8`（父 `76e7613`），其后另有报告补充提交 `10cfb2c`（父 `8570cc8`），并附命令与真实输出；`:101`「15 个路径」→「修复两个提交 15 个；区间 `88fad6c..HEAD` 共 **16** 个（含本报告），全部在白名单内」 | `git log -1 --format='%h %p %s'` → `10cfb2c 8570cc8 docs(aicore): fix-round1 报告补充提交口径（三提交说明 + 自指链解除）`；`git diff --name-only 88fad6c..HEAD \| Measure-Object` → **16**（原文见报告 §③） |
+| **NB-2** | `fix-round1-report.md:4`；`:101` | `:4`「修复后 HEAD = 本报告自身所在提交（= `git log -1`，其父 `76e7613`）」→ 按实况补记：报告自身提交 `8570cc8`（父 `76e7613`），其后另有报告补充提交 `10cfb2c`（父 `8570cc8`），并附命令与真实输出；`:101`「15 个路径」→「修复两个提交 15 个；区间 `88fad6c..HEAD` 共 **16** 个（含本报告），全部在白名单内」 | `git log -1 --format='%h %p %s'` → `10cfb2c 8570cc8 docs(aicore): fix-round1 报告补充提交口径（三提交说明 + 自指链解除）`；`git diff --name-only 88fad6c..10cfb2c \| Measure-Object` → **16**（截至 `c97febf` 同一区间为 **17**；原文见报告 §③） |
 
 ### R2 硬验收（`git diff --check` 命中行 100% 在 `evidence/` 下）
 

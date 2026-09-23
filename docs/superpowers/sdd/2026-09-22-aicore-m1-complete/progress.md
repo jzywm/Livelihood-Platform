@@ -100,3 +100,34 @@
 - **本次违反与整改**：fix-round1 的报告在 §④ 复制了闸①输出的 7 个内容行（`+` 后 4 空格 / `+tests\...:427: `），使区间 `88fad6c..10cfb2c` 的 14 个命中行里 **7 行（50%）落在 `evidence/` 之外**（复审 `re-review-fix-round1.md` 的 **NB-1**）。fix-round2 已把该块改为「行号清单 + 指向唯一逐字归档」，并收窄 R-M9 第 2 条的「域外 0」口径（只指 `97846b7` 的暂存区检查）。
 - **同源收窄**：R-M6 的「集成段恰好只红 1 条…自此可复核」已收窄为「该**单条**用例在无口令下必红；整段红数未归档、不入证据链」（复审 M-3 的 PARTIAL 判定）。
 - **若判错代价**：若把「域外 0」继续按轮级读，则下一次同类修复会重复引入域外命中，豁免纪律形同失效。
+
+---
+
+## 停止点（2026-09-22，用户指示「停止当前所有任务」）
+
+- **分支 / HEAD**：`feature/accountsfunds开发` @ **`c97febf`**；工作树干净——只剩**用户自己的 8 个无关改动**（`.githooks/**`、`AGENT_MEMORY.md`、`docs/agent-sdlc-standard/**`）。**未 push**。
+- **第 0 组**：任务 `0.1`~`0.7` **全部完成并入库**（含合并提交 `a5c05d3`，共 10 个提交）。
+- **批次评审（R-M1）已跑完**：`review-group0.md` → 规格符合 **❌** / 质量 **`Changes requested`**，**0 Critical / 1 Important / 8 Minor / 3 Nit**（`I-1` = R-M4 的降级未回写到计划权威文件；另含 M-1 apifox 本机可再生、M-4 评审包事实句、M-5 0.6 措辞等）。
+- **修复循环状态（重要）**：
+  - **round1 已执行并复审完毕**：`fix-round1-report.md`；复审 `re-review-fix-round1.md` → **11 ADDRESSED / 0 NOT ADDRESSED / 1 PARTIAL（M-3）+ 2 条新破坏**（`NB-1` 空白闸域外 7 行、`NB-2` 自述 HEAD/路径数不符），质量 `Changes requested`。
+  - **round2 已执行**（`3688fdb` → `c2769f6` → `c97febf`，域外命中 **0**、`openspec validate` 8/0、`evidence/*.txt` 内容未动），**但其限定范围复审被用户中止、未产出判定**（`re-review-fix-round2.md` **不存在**）。
+  - ⇒ **恢复后的第一件事**：重派 round2 的限定范围复审（区间 `10cfb2c..c97febf`；硬验收 = `git diff --check 88fad6c..HEAD` 的命中行 **100% 在 `evidence/` 下、域外为 0**，且 `evidence/*.txt` 未被改动）。
+- **未入库的产出（2 个，均在 `docs/superpowers/sdd/2026-09-22-aicore-m1-complete/`）**：`re-review-fix-round1.md`（round1 复审报告）、`fix-round1-review-package.md`（round1 复审输入包）。收尾（N-3 同类要求）应把二者连同 round2 复审报告一并入库。
+- **未做的事**：新 worktree `feature/aicore-m1-complete` **未创建**；第 6~15 组（第 6~14 组 **50** 条 + 第 15 组遗留 **16** 条）**一条未开工**。
+- **建议的恢复顺序（勿跳步）**：
+  1. 重派 round2 限定范围复审；
+  2. 若 `Approved*` → 入库上述未跟踪产出 + round2 复审报告 → 销第 0 组（台账补 R-M10 完成行与「第 0 组 7/7」）；
+  3. 从 `c97febf` 建 worktree `feature/aicore-m1-complete`（**MUST NOT 删** `.worktrees/aicore-architecture`，那里有本仓唯一的 `.venv`）；
+  4. 开第 6 组：开工前先读 `services/aicore/docs/openapi.yaml` 的 `POST /aicore/ocr/tasks/{taskId}/corrections` 与 `er.md` §7.3，**契约/库表先改文档再改代码**；单任务 TDD（先红后绿）+ 独立评审 + 台账。
+- **环境必知（复跑门禁用）**：解释器 = `D:\progrom\.worktrees\aicore-architecture\services\aicore\.venv\Scripts\python.exe`；主树**无** `services/aicore/.env`（集成段需从 worktree `.env` 注入 `DSH_IT_MYSQL_PASSWORD`，**不回显、不复制凭据文件**）；`PYTHONPATH` 指向主树 `services\aicore\src`，并**先打印 `aicore.__file__` 证明被测树**；门禁取证走 `cmd /c "... > file 2>&1"`（别用 `Tee-Object`，别再叠加 `-q`）。
+
+---
+
+## 第 0 组收口（2026-09-22）
+
+- **评审链**：批次评审 `review-group0.md`（规格 ❌ / `Changes requested`，0 Critical / 1 Important / 8 Minor / 3 Nit）→ 修复轮 1（`97846b7` + `76e7613` + 报告 `8570cc8` / `10cfb2c`）→ 限定复审 `re-review-fix-round1.md`（11 ADDRESSED / 0 NOT ADDRESSED / 1 PARTIAL + 新破坏 `NB-1` / `NB-2`，`Changes requested`）→ 修复轮 2（`3688fdb` / `c2769f6` / `c97febf`）→ 限定复审 `re-review-fix-round2.md`（**12 ADDRESSED / 0 NOT ADDRESSED / 0 PARTIAL**，**域外空白命中 0**，质量 **`Approved with Minor`**）。
+- **第 0 组：7/7 完成**（`0.1`~`0.7`）；HEAD = `c97febf`；工作树干净（只剩用户自己的 8 个无关改动）。
+- **R-M11（唯一残留 Minor 的处置）**：复审残留 `NB-R2-1`——`fix-round1-report.md:4` / `:101` / `:175` 把 HEAD 相对命令冻结成会失效的字面值——**不开第 3 轮**，按复审者建议**并入本次收口提交**修掉（3 行文档，不改任何验收项，零功能 / 零证据风险）。**若判错代价**：这三行会与后续 HEAD 不一致——已改为固定区间 `88fad6c..10cfb2c`，并注明「截至 `c97febf` 为 17 个路径」。
+- **同批入库的未跟踪产出**：`re-review-fix-round1.md`、`re-review-fix-round2.md`、`fix-round1-review-package.md`。后者是**生成物**（diff 拼装包，可再生产物），入库时**去掉 14 行行尾空白**并在此逐字声明——与 `fix-round1-gate1-cached-check.txt` 的处置同一先例；它不是逐字证据。
+- **「停止点」节的状态**：该节记录的是停止当时的现场，其中「round2 复审未产出判定」**已被本节取代**（round2 复审于恢复后完成并给 `Approved with Minor`）；停止点的其余内容（环境必知、恢复顺序）仍然有效。
+- **下一步**：从 `c97febf` 建 worktree `feature/aicore-m1-complete`，开第 6 组；`6.1` 的两处前置裁定（`corrected_by` 取值来源、`Idempotency-Key` 的载体）按 2026-09-22 的契约 / 库表研读结论落到工单。
