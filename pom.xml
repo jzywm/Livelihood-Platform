@@ -17,7 +17,10 @@
     <module>services/acc</module>
     <module>services/gateway</module>
     <module>services/cred</module>
-    <!-- prod / trade / delivery / profile：目录内目前只有契约文档，骨架在 P2 建好后加入此处 -->
+    <module>services/prod</module>
+    <module>services/trade</module>
+    <module>services/delivery</module>
+    <module>services/profile</module>
   </modules>
 
   <properties>

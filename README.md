@@ -24,6 +24,6 @@ mvn -q verify                    # Java 侧（内嵌 MariaDB，无需先装库�
 
 ## 当前状态
 
-- 已迁移：gateway / acc / cred / aicore / assist / _common 六个可编译单元 + 两端代码。
-- 待建骨架：`prod` / `trade` / `delivery` / `profile`（目录内已有契约文档，`pom.xml` 与 `src` 在 P2 建）。
+- 已迁移：gateway / acc / cred / aicore / assist / _common；根 `pom.xml` 已登记 8 个模块。
+- 已建骨架：`prod` / `trade` / `delivery` / `profile`（`pom.xml` + 启动类 + `/health`，端口 8086/8087/8084/8088）；业务在 P2 按契约落地。
 - 文档入口：[docs/README.md](docs/README.md)；台账：[docs/90-文件清单.md](docs/90-文件清单.md)。
