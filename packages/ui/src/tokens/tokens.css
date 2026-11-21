@@ -1,0 +1,87 @@
+/*
+ * 自动生成,禁止手改:pnpm --filter @minsheng/ui gen:tokens
+ * 来源:packages/ui/src/tokens/tokens.ts(设计令牌唯一载体)
+ * 主色已于 2026-11-17 裁定为 #2E6BE6(依据 apps/docs/UI设计规范.md:43 与原型 :19)。
+ * 字体族 / 行高 / 阴影三组与圆角两档(tag / overlay)已于 2026-11-19 按 UI设计规范.md 落地;
+ * 仅「动效细化 / 图标风格 / 命名体系」仍待裁定 —— 见 apps/docs/02-设计令牌.md。
+ * 本文件只承载数值、不裁定冲突。
+ */
+
+:root {
+  /* §1 色彩(02:18-48) */
+  --color-primary: #2E6BE6;
+  --color-primary-hover: #356FE6;
+  --color-primary-active: #14479F;
+  --color-primary-bg: #EAF1FC;
+  --color-accent: #FF7A1E;
+  --color-accent-bg: #FFF0E5;
+  --color-success: #16A34A;
+  --color-warning: #D97706;
+  --color-error: #DC2626;
+  --color-info: #0EA5E9;
+  --color-success-bg: #E8F7F0;
+  --color-warning-bg: #FEF4E6;
+  --color-error-bg: #FDEBEC;
+  --color-info-bg: #EEF3FE;
+  --color-text: #1F2329;
+  --color-text-secondary: #4B5563;
+  --color-text-tertiary: #8B93A1;
+  --color-text-disabled: #C2C7CE;
+  --color-border: #E5E7EB;
+  --color-divider: #EDF0F3;
+  --color-bg-page: #F5F6F8;
+  --color-bg-container: #FFFFFF;
+  --color-text-on-primary: #FFFFFF;
+
+  /* §2.2 字号阶梯(02:69-77) */
+  --font-size-xs: 12px;
+  --font-size-sm: 13px;
+  --font-size-md: 14px;
+  --font-size-lg: 16px;
+  --font-size-xl: 18px;
+  --font-size-2xl: 20px;
+  --font-size-3xl: 24px;
+  --font-size-4xl: 28px;
+  --font-size-5xl: 32px;
+
+  /* §3.1 字体族(UI设计规范.md:121-127) */
+  --font-family-sans: "Alibaba PuHuiTi 3.0", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-family-numeric: Inter, system-ui, -apple-system, sans-serif;
+
+  /* §3.2 行高 · 与字号成对(UI设计规范.md:131-142) */
+  --line-height-display: 32px;
+  --line-height-h1: 28px;
+  --line-height-h2: 26px;
+  --line-height-h3: 24px;
+  --line-height-body: 22px;
+  --line-height-body-small: 20px;
+
+  /* §3 间距 · 8pt 栅格(02:94-102) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* §4 圆角(02:111-114) */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-tag: 6px;
+  --radius-overlay: 16px;
+  --radius-full: 999px;
+
+  /* §4.1 三级阴影 e1/e2/e3(UI设计规范.md:164) */
+  --shadow-e1: 0 1px 3px rgba(17,26,42,.06);
+  --shadow-e2: 0 4px 12px rgba(17,26,42,.10);
+  --shadow-e3: 0 8px 24px rgba(17,26,42,.14);
+
+  /* §6 动效(02:126-130)· shimmer 归属待裁定 */
+  --motion-shimmer-duration: 1.3s;
+  --motion-duration-fast: 150ms;
+  --motion-duration-base: 240ms;
+}

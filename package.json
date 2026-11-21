@@ -1,0 +1,40 @@
+{
+  "name": "minsheng-zhenxuan",
+  "version": "0.1.0",
+  "private": true,
+  "description": "民生甄选 · 民生综合服务平台 monorepo",
+  "packageManager": "pnpm@9.14.0",
+  "engines": {
+    "node": ">=24.8 <25",
+    "pnpm": "9.14.0"
+  },
+  "scripts": {
+    "dev:pc": "pnpm --filter @minsheng/pc dev",
+    "dev:pc:electron": "pnpm --filter @minsheng/pc electron:dev",
+    "build:pc": "pnpm --filter @minsheng/pc build",
+    "dev:mp": "pnpm --filter @minsheng/miniprogram dev:h5",
+    "dev:mp:weixin": "pnpm --filter @minsheng/miniprogram dev:mp-weixin",
+    "build:mp": "pnpm --filter @minsheng/miniprogram build:h5",
+    "build:mp:weixin": "pnpm --filter @minsheng/miniprogram build:mp-weixin",
+    "lint": "eslint --no-error-on-unmatched-pattern eslint.config.mjs vitest.config.ts apps/pc/src apps/pc/vitest.setup.ts apps/pc/vite.config.ts packages/*/src/**/*.{ts,tsx,js,mjs,cjs} scripts/**/*.mjs",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc -p apps/pc/tsconfig.json --noEmit --strict --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch && tsc -p packages/shared/tsconfig.json --noEmit --strict --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch && tsc -p packages/api-client/tsconfig.json --noEmit --strict --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch && tsc -p packages/ui/tsconfig.json --noEmit --strict --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@vitest/coverage-v8": "^2.1.9",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^9.1.2",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^15.15.0",
+    "jsdom": "^25.0.1",
+    "prettier": "^3.9.10",
+    "typescript": "^5.6.3",
+    "typescript-eslint": "^8.72.1",
+    "vitest": "^2.1.9"
+  }
+}

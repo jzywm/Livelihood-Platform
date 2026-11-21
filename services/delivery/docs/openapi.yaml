@@ -1,0 +1,3279 @@
+openapi: 3.0.3
+info:
+  title: 配送服务 DELIVERY · 接口文档
+  version: 1.2.0
+  description: |
+    配送服务（DELIVERY）前端接口文档。模块 L 组：L-01 配送下单与地址定位选点、L-02 订单状态机与全程跟踪、
+    L-03 商家接单与备货出餐、L-04 运营调度看板、L-05 运力管理、L-06 位置轨迹存证与异常预警、
+    L-07 车型与大件货物兼容、L-08 骑手端与实时位置共享（2026-09-11 新增，走规格书 §10 变更登记）。
+    口径对齐：PDD v1.0（基线）§5.15（本地配送服务，页面结构 11 页——消费端 3 / 经营端 1 / 运营端 4 / 骑手端 3）；
+    需求口径 PRD v2.3 §5.14（L 组，L-01~L-08）；边界依据 SSOT v1.6 §2.14。**PDD §6.4 无 DELIVERY 接口草案（SSOT C-01），
+    本文件按 11 页线框逐页映射设计。**
+    - 本文件 paths 仅含前端可调接口，可直接喂 packages/api-client 生成 TS 类型。
+    - 服务端间接口（支付确认回调等）见文末 x-external-interfaces 附录，前端勿调。
+    - 公共组件（Envelope / PageResult / 错误码 / 分页 / 鉴权）引用 ../../_common/openapi.yaml，勿复制内联。
+    - **契约优先级与修订规则（v1.2.0 起）**：`openapi.yaml` 是本服务对外接口形状的**唯一可手改源**（openapi 优先，
+      存储形状以 `er.md` 为准）；本版只做**增量修订**（additive）——保留既有 path、字段名、枚举值与状态名，
+      新增字段尽量 optional，破坏性改动必须单独标注并升版；`openapi.apifox.json` 由平台按 P-09 重导出，
+      **不手改**；`delivery.d.ts` 由本文件生成，同样不手改。
+    - 红线：复用 SETTLE 结算与 P-02 存证，**不重复建结算/存证体系**；不做北斗硬件对接（位置/轨迹复用手机 GPS，同 F-02）；
+      R-03 位置/轨迹分级授权（本人可见→授权可见→脱敏公示）、敏感个人信息加密存储（R-07）；
+      骑手实时位置**配送中订单买家可见、送达即切断**。
+    - 骑手端（D-01~D-03，`/rider`）为**移动优先页面**（uni-app H5/小程序），页面简洁原则：
+      一屏一个主操作、底部单一主按钮、大字大间距；导航经**地图开放平台**按车型唤起
+      （电动车=骑行、汽车=驾车），H5 内嵌地图兜底，地图 Key 由前端环境变量管理、不经服务端落库。
+    - 里程碑：本服务为 M2 交付（**骑手端 M2 交付、设计先行**，2026-09-11 由「骑手端后置」调整）；
+      全部接口为 M2 占位——里程碑交付前口径以评审为准。
+servers:
+  - url: https://api.example.com/api/v1
+    description: 生产（示例域名）
+  - url: http://localhost:8080/api/v1
+    description: 本地开发（Java）
+tags:
+  - name: order
+    description: 配送下单与订单跟踪（L-01/L-02，消费端）
+  - name: merchant
+    description: 商家接单与备货出餐（L-03，经营端）
+  - name: rider
+    description: 骑手端任务/接单/状态上报/位置心跳/车辆档案（L-07/L-08，骑手端 /rider）
+  - name: ops
+    description: 运营调度与运力管理（L-04/L-05/L-06，运营端 /ops）
+
+security:
+  - bearerAuth: []
+
+paths:
+  /delivery/quote:
+    post:
+      tags: [order]
+      summary: 配送费报价与范围校验【M2 · L-01 占位】
+      description: |
+        下单前报价（L-01，线框 S-29）：**校验配送范围**——超范围 deliverable=false 并显式提示「超出配送范围，
+        请更换地址」（前端禁用提交）；范围内返回配送费/预计送达分钟数。
+        地址经 GPS 定位/地图选点/常用地址三选一联动回填；位置数据最小化使用、脱敏存储（R-03/R-07）。
+        **取数与计价口径（X-08）**：取货点由 TRADE 商家配送档案提供
+        （`GET /trade/merchants/{merchantId}/delivery-profile`，`(待补充：接口尚不存在)`）；
+        商品价由 PROD `GET /prod/items/{itemId}` 取 `price`；金额由**服务端计算**（配送费 3km 内 6 元起步 + 大件加价），
+        **不接受客户端传金额/取货点**（本请求 schema 无金额/取货点字段）；依赖失败 → 下游超时 504 + 5002 / 熔断或无实例 503 + 5002 / 网关自身依赖不可用 503 + 5003。M2 占位。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteRequest'
+      responses:
+        '200':
+          description: 成功，返回可配送判定与报价（超范围 deliverable=false，非错误）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/QuoteResult'
+        '400':
+          $ref: '../../_common/openapi.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /delivery/orders:
+    post:
+      tags: [order]
+      summary: 配送下单【M2 · L-01 占位】
+      description: |
+        生成配送订单（L-01，线框 S-29）：校验配送范围（超范围 → 422 + 1003 拦截提示更换地址）、
+        计算配送费/预计送达；结算与退款复用 SETTLE（I-04 分账反向），本服务不重复建结算体系。
+        **取数与计价口径（X-08）**：取货点由 TRADE 商家配送档案提供
+        （`GET /trade/merchants/{merchantId}/delivery-profile`，`(待补充：接口尚不存在)`）；
+        商品价由 PROD `GET /prod/items/{itemId}` 取 `price`；`totalAmount = Σ(price × qty) + deliveryFee`，
+        金额由**服务端计算**，**不接受客户端传金额/取货点**（本请求 schema 无金额/取货点字段）；
+        依赖失败 → 下游超时 504 + 5002 / 熔断或无实例 503 + 5002 / 网关自身依赖不可用 503 + 5003。位置数据最小化、脱敏存储（R-03/R-07）。`Idempotency-Key` 必填。M2 占位。
+      parameters:
+        - $ref: '../../_common/openapi.yaml#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeliveryOrderCreateRequest'
+      responses:
+        '200':
+          description: 受理成功，返回配送单号与状态
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/OrderSubmitResult'
+        '400':
+          $ref: '../../_common/openapi.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '422':
+          description: |
+            业务规则拦截（code=1003）。`1003` 同时表示**枚举/范围非法，含配送范围非法**；
+            超出配送范围时提示更换地址（前端禁用提交）。
+          content:
+            application/json:
+              schema:
+                $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+              example:
+                code: 1003
+                message: 超出配送范围，请更换地址
+                data: null
+                traceId: 3f2a1b9c8d7e6f50
+                timestamp: '2026-01-15T10:30:00Z'
+        '409':
+          $ref: '../../_common/openapi.yaml#/components/responses/IdempotencyConflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    get:
+      tags: [order]
+      summary: 我的配送订单列表（线框 S-30）【M2 · L-02 占位】
+      description: |
+        消费端「我的配送订单」（S-30）：状态筛选 Tab + 订单列表（状态徽章+商家+金额+时间），分页；
+        仅本人可见（2002 拦截）。M2 占位。
+      parameters:
+        - $ref: '../../_common/openapi.yaml#/components/parameters/Page'
+        - $ref: '../../_common/openapi.yaml#/components/parameters/PageSize'
+        - name: status
+          in: query
+          required: false
+          description: 状态筛选
+          schema:
+            $ref: '#/components/schemas/DeliveryOrderStatus'
+      responses:
+        '200':
+          description: 成功，返回我的配送订单（分页）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/DeliveryOrderPage'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /delivery/orders/{orderId}:
+    get:
+      tags: [order]
+      summary: 配送订单详情 + 状态时间轴（线框 S-31）【M2 · L-02 占位】
+      description: |
+        订单详情（S-31）：状态时间轴 + 预计送达 + 操作区（催单/投诉/确认收货）；骑手实时位置与轨迹
+        走 GET /delivery/orders/{orderId}/track；仅当事方/运营可见（2002 拦截）。M2 占位。
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          description: 配送单号
+          schema:
+            type: string
+            example: D-2026090801
+      responses:
+        '200':
+          description: 成功，返回订单详情与时间轴
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/DeliveryOrderDetail'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: '../../_common/openapi.yaml#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /delivery/orders/{orderId}/track:
+    get:
+      tags: [order]
+      summary: 骑手位置与轨迹存证查询（线框 S-31 地图）【M2 · L-02/L-06 占位】
+      description: |
+        配送全程位置轨迹查询（S-31 地图 + L-06）：轨迹点时间戳 + 哈希存证（复用 P-02，只增不改）、
+        分段加载（README §4.2 轨迹抽稀 + 分段加载降低带宽，抽稀 10m / 每段 200 点★，2026-09-11 定档）；按 R-03 分级授权（本人可见→授权可见→脱敏）；
+        轨迹可出证供纠纷仲裁（复用 TICKET D-02/T-15 机制，本服务不建出证体系）。M2 占位。
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          description: 配送单号
+          schema:
+            type: string
+            example: D-2026090801
+        - name: cursor
+          in: query
+          required: false
+          description: 分段游标（上一页返回的 nextCursor；缺省从第一段开始）
+          schema:
+            type: string
+            example: c_20260908_1230_200
+        - name: limit
+          in: query
+          required: false
+          description: 每段轨迹点上限（默认 200，与轨迹抽稀 10m/段一致）
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 500
+            default: 200
+      responses:
+        '200':
+          description: 成功，返回轨迹点与存证哈希
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/TrackResult'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: '../../_common/openapi.yaml#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /delivery/orders/{orderId}/rider-location:
+    get:
+      tags: [order]
+      summary: 骑手实时位置（买家可见，配送中授权、送达即切断）【M2 · L-02/L-08 占位】
+      description: |
+        买家在 S-31 详情页查看骑手实时位置（L-08）：仅「配送中」状态可见（R-03 授权可见级——
+        下单买家本人可见、送达即切断、轨迹回放走 GET /delivery/orders/{orderId}/track）；
+        数据源为骑手端 POST /delivery/rider/location 心跳（Redis，30s~60s★）。
+        内容协商：默认返回一次性 JSON；请求头 `Accept: text/event-stream` 时返回 SSE 流——事件
+        `rider-location`（位置更新，data 同 JSON 的 data）、`heartbeat`（15s 心跳，无业务数据）、
+        `closed`（订单 `DELIVERED`/取消后发送并关闭流，客户端停止重连）；SSE 不可用时前端按 5s 短轮询兜底★（2026-09-11 定档）。
+        非本人订单/非配送中 → 2002/3007（`data.reason=LOCATION_NOT_VISIBLE`）。M2 占位。
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          description: 配送单号
+          schema:
+            type: string
+            example: D-2026090801
+        - name: Accept
+          in: header
+          required: false
+          description: 内容协商；`text/event-stream` 返回 SSE，缺省/`application/json` 返回一次性 JSON
+          schema:
+            type: string
+            example: text/event-stream
+      responses:
+        '200':
+          description: |
+            成功：默认 JSON（骑手当前位置与更新时间，配送中授权可见）；
+            请求头 `Accept: text/event-stream` 时返回 SSE 流（事件 rider-location / heartbeat / closed）。
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/RiderRealtimeLocation'
+            text/event-stream:
+              schema:
+                type: string
+                description: |
+                  SSE 文本流（`event:` + `data:` 行）：`rider-location` 的 data 为 RiderRealtimeLocation JSON；
+                  `heartbeat` 每 15s 一次；订单 `DELIVERED`/取消后发送 `closed` 并结束流。
+              example: |
+                event: rider-location
+                data: {"orderId":"D-2026090801","riderName":"王*傅","vehicleType":"E_BIKE","lng":114.511,"lat":38.042,"updatedAt":"2026-09-08T12:30:00Z"}
+                event: heartbeat
+                data: {}
+                event: closed
+                data: {"reason":"DELIVERED"}
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: '../../_common/openapi.yaml#/components/responses/NotFound'
+        '422':
+          description: 状态不允许（code=3007，`data.reason=LOCATION_NOT_VISIBLE`，非配送中状态不可见实时位置）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/DeliveryErrorDetail'
+              example:
+                code: 3007
+                message: 状态不允许该操作
+                data:
+                  reason: LOCATION_NOT_VISIBLE
+                traceId: 3f2a1b9c8d7e6f50
+                timestamp: '2026-01-15T10:30:00Z'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /delivery/orders/{orderId}/urge:
+    post:
+      tags: [order]
+      summary: 催单（消费者/运营共用）【M2 · L-02/L-04 占位】
+      description: |
+        消费者对配送中订单催单（S-30/S-31），运营端也可代催（O-02）；催单留痕审计（L-04 治理口径）；
+        非配送中状态 → 3007。M2 占位。
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          description: 配送单号
+          schema:
+            type: string
+            example: D-2026090801
+      responses:
+        '200':
+          description: 成功，催单已触达（留痕）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/UrgeResult'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '404':
+          $ref: '../../_common/openapi.yaml#/components/responses/NotFound'
+        '422':
+          description: 状态不允许（code=3007，`data.reason=STATUS_NOT_ALLOWED`，非配送中状态不可催单）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/DeliveryErrorDetail'
+              example:
+                code: 3007
+                message: 状态不允许该操作
+                data:
+                  reason: STATUS_NOT_ALLOWED
+                traceId: 3f2a1b9c8d7e6f50
+                timestamp: '2026-01-15T10:30:00Z'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /delivery/orders/{orderId}/confirm:
+    post:
+      tags: [order]
+      summary: 确认收货（已送达 → 已完成）【M2 · L-02 占位】
+      description: |
+        消费者确认收货（S-31 操作区）：已送达 → 已完成；仅消费者本人可确认（2002）；非已送达状态 → 3007。
+        M2 占位。
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          description: 配送单号
+          schema:
+            type: string
+            example: D-2026090801
+      responses:
+        '200':
+          description: 成功，订单已完成
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/ConfirmResult'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: '../../_common/openapi.yaml#/components/responses/NotFound'
+        '422':
+          description: 状态不允许（code=3007，`data.reason=STATUS_NOT_ALLOWED`，非已送达状态不可确认收货）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/DeliveryErrorDetail'
+              example:
+                code: 3007
+                message: 状态不允许该操作
+                data:
+                  reason: STATUS_NOT_ALLOWED
+                traceId: 3f2a1b9c8d7e6f50
+                timestamp: '2026-01-15T10:30:00Z'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /delivery/orders/{orderId}/refund:
+    get:
+      tags: [order]
+      summary: 退款进度查询（取消页轮询，数据源自 SETTLE）【M2 · L-02 占位】
+      description: |
+        取消后展示/轮询退款进度（X-13）：`data` 为退款对象，与 `CancelResult.refund` 同构；数据权威在 SETTLE
+        （I-04 分账反向），本服务只读透传、**不建退款体系**。投诉入口跳 TICKET（S-31，不新增 delivery 投诉接口）；
+        骑手收入速览由 SETTLE 收益接口提供，本服务**不建收益账**。仅下单人/运营可见（2002）；
+        无退款记录 → 404（3006）。M2 占位。
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          description: 配送单号
+          schema:
+            type: string
+            example: D-2026090801
+      responses:
+        '200':
+          description: 成功，返回退款进度（同 CancelResult.refund）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/RefundInfo'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: '../../_common/openapi.yaml#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /delivery/orders/merchant:
+    get:
+      tags: [merchant]
+      summary: 商户配送订单列表（线框 M-40）【M2 · L-03 占位】
+      description: |
+        经营端「配送订单管理」（M-40）：状态筛选 Tab + 订单列表（超时倒计时）+ 操作区
+        （接单/拒单/备货/出餐/转调度）；仅本商户可见（2002 拦截）。M2 占位。
+      parameters:
+        - $ref: '../../_common/openapi.yaml#/components/parameters/Page'
+        - $ref: '../../_common/openapi.yaml#/components/parameters/PageSize'
+        - name: status
+          in: query
+          required: false
+          description: 状态筛选
+          schema:
+            $ref: '#/components/schemas/DeliveryOrderStatus'
+      responses:
+        '200':
+          description: 成功，返回商户配送订单（分页）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/MerchantOrderPage'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /delivery/orders/{orderId}/accept:
+    post:
+      tags: [merchant]
+      summary: 商家接单（待接单 → 商户备货）【M2 · L-03 占位】
+      description: |
+        商户接单（M-40 操作区）：二次确认；超时未接自动拒单转运营调度并预警（系统动作）；
+        仅本商户可接（2002）；非待接单状态 → 3007。M2 占位。
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          description: 配送单号
+          schema:
+            type: string
+            example: D-2026090801
+      responses:
+        '200':
+          description: 成功，订单进入商户备货
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/AcceptResult'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: '../../_common/openapi.yaml#/components/responses/NotFound'
+        '422':
+          description: 状态不允许（code=3007，`data.reason=STATUS_NOT_ALLOWED`，非待接单状态）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/DeliveryErrorDetail'
+              example:
+                code: 3007
+                message: 状态不允许该操作
+                data:
+                  reason: STATUS_NOT_ALLOWED
+                traceId: 3f2a1b9c8d7e6f50
+                timestamp: '2026-01-15T10:30:00Z'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /delivery/orders/{orderId}/reject:
+    post:
+      tags: [merchant]
+      summary: 商家拒单（留痕计入信用）【M2 · L-03 占位】
+      description: |
+        商户拒单（M-40 操作区）：二次确认；**拒单原因留痕计入信用（A-07）**；仅本商户可拒（2002）；
+        非待接单状态 → 3007。M2 占位。
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          description: 配送单号
+          schema:
+            type: string
+            example: D-2026090801
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RejectRequest'
+      responses:
+        '200':
+          description: 成功，订单已拒单（原因留痕计信用）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/RejectResult'
+        '400':
+          $ref: '../../_common/openapi.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: '../../_common/openapi.yaml#/components/responses/NotFound'
+        '422':
+          description: 状态不允许（code=3007，`data.reason=STATUS_NOT_ALLOWED`，非待接单状态）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/DeliveryErrorDetail'
+              example:
+                code: 3007
+                message: 状态不允许该操作
+                data:
+                  reason: STATUS_NOT_ALLOWED
+                traceId: 3f2a1b9c8d7e6f50
+                timestamp: '2026-01-15T10:30:00Z'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /delivery/orders/{orderId}/progress:
+    post:
+      tags: [merchant]
+      summary: 备货/出餐状态上报【M2 · L-03 占位】
+      description: |
+        备货/出餐一键上报（M-40 操作区）：PREPARE 备货中（商户备货）、READY 出餐完成（待取货）；
+        仅本商户可上报（2002）；状态不允许 → 3007。M2 占位。
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          description: 配送单号
+          schema:
+            type: string
+            example: D-2026090801
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProgressRequest'
+      responses:
+        '200':
+          description: 成功，返回最新状态
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/ProgressResult'
+        '400':
+          $ref: '../../_common/openapi.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: '../../_common/openapi.yaml#/components/responses/NotFound'
+        '422':
+          description: |
+            状态不允许（code=3007）。`data.reason` 区分原因：
+            `STATUS_NOT_ALLOWED` 状态不允许 / `VEHICLE_MISMATCH` 车型不匹配 /
+            `GEOFENCE_FAILED` 围栏校验失败 / `DISPATCH_CONFLICT` 派单并发冲突 /
+            `LOCATION_NOT_VISIBLE` 实时位置不可见。
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/DeliveryErrorDetail'
+              example:
+                code: 3007
+                message: 状态不允许该操作
+                data:
+                  reason: STATUS_NOT_ALLOWED
+                traceId: 3f2a1b9c8d7e6f50
+                timestamp: '2026-01-15T10:30:00Z'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /delivery/orders/{orderId}/transfer:
+    post:
+      tags: [merchant]
+      summary: 请求取货 / 转运营调度【M2 · L-03 占位】
+      description: |
+        出餐完成后请求取货，骑手不可达/异常时转运营调度（M-40 操作区）：订单只转运营端人工派单，
+        **`status` 保持 `READY`**（不新增“已派单”状态）；“待派单/已派单”由 `riderId` 判定：
+        为空=待派单（可被骑手抢单或运营强派），非空=已派单待骑手取货。仅本商户可操作（2002）；
+        订单不处于待取货阶段 → 3007 + `data.reason=STATUS_NOT_ALLOWED`。M2 占位。
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          description: 配送单号
+          schema:
+            type: string
+            example: D-2026090801
+      responses:
+        '200':
+          description: 成功，订单已转运营调度（待取货/待派单）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/TransferResult'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: '../../_common/openapi.yaml#/components/responses/NotFound'
+        '422':
+          description: |
+            状态不允许（code=3007）。`data.reason` 区分原因：
+            `STATUS_NOT_ALLOWED` 状态不允许 / `VEHICLE_MISMATCH` 车型不匹配 /
+            `GEOFENCE_FAILED` 围栏校验失败 / `DISPATCH_CONFLICT` 派单并发冲突 /
+            `LOCATION_NOT_VISIBLE` 实时位置不可见。
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/DeliveryErrorDetail'
+              example:
+                code: 3007
+                message: 状态不允许该操作
+                data:
+                  reason: STATUS_NOT_ALLOWED
+                traceId: 3f2a1b9c8d7e6f50
+                timestamp: '2026-01-15T10:30:00Z'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /delivery/rider/tasks:
+    get:
+      tags: [rider]
+      summary: 骑手任务列表（待接 + 进行中，线框 D-01）【M2 · L-02/L-08 占位】
+      description: |
+        骑手端工作台（D-01）：待接任务（READY 待取货，含车型/货件要求）与进行中任务（DELIVERING）；
+        简洁呈现——进行中任务置顶单卡、待接列表仅关键字段（取货点/配送点/预计送达/车型要求）；
+        仅骑手本人可见（2002）。派单按车型匹配（L-07）：任务仅推送给车辆类型满足要求的骑手。M2 占位。
+      parameters:
+        - name: scope
+          in: query
+          required: false
+          description: 任务范围（PENDING 待接 / ACTIVE 进行中，缺省全量）
+          schema:
+            type: string
+            enum: [PENDING, ACTIVE]
+        - $ref: '../../_common/openapi.yaml#/components/parameters/Page'
+        - $ref: '../../_common/openapi.yaml#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功，返回任务列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/RiderTaskPage'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /delivery/rider/tasks/{orderId}/accept:
+    post:
+      tags: [rider]
+      summary: 骑手接单（车型/载重匹配校验）【M2 · L-02/L-07 占位】
+      description: |
+        **骑手抢单**（D-01 操作区）：仅接受 `READY` 且 `riderId` 为空的公开任务（待派单）；命中已派单（`riderId` 非空）
+        → 3007 + `data.reason=STATUS_NOT_ALLOWED`。**车型匹配校验**——骑手车辆类型/载重不满足运单 `vehicleRequired`/货件规格
+        （如大件货需 CAR）→ 3007 + `data.reason=VEHICLE_MISMATCH` 并提示；并发抢占 → 3007 + `DISPATCH_CONFLICT`。
+        成功 `READY → DELIVERING`，返回 `DELIVERING`；仅骑手本人（2002）。`Idempotency-Key` 必填：
+        同键重放返回首次结果，同键不同意图 → 3008。M2 占位。
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          description: 配送单号
+          schema:
+            type: string
+            example: D-2026090801
+        - $ref: '../../_common/openapi.yaml#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: 成功，订单进入配送中
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/RiderAcceptResult'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: '../../_common/openapi.yaml#/components/responses/NotFound'
+        '422':
+          description: |
+            状态不允许/车型不匹配/并发冲突（code=3007）。`data.reason` 区分原因：
+            已派单 → `STATUS_NOT_ALLOWED`；车型/载重不匹配 → `VEHICLE_MISMATCH`；并发抢占 → `DISPATCH_CONFLICT`。
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/DeliveryErrorDetail'
+              example:
+                code: 3007
+                message: 车型不匹配，请确认车辆类型与载重
+                data:
+                  reason: VEHICLE_MISMATCH
+                traceId: 3f2a1b9c8d7e6f50
+                timestamp: '2026-01-15T10:30:00Z'
+        '409':
+          $ref: '../../_common/openapi.yaml#/components/responses/IdempotencyConflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /delivery/rider/orders/{orderId}:
+    get:
+      tags: [rider]
+      summary: 骑手任务详情（取货点/配送点坐标 + 导航参数，线框 D-02）【M2 · L-02/L-07/L-08 占位】
+      description: |
+        任务详情（D-02）：取货点（商铺坐标/地址）与配送点（收货坐标/地址）+ 货件规格 + 车型要求 +
+        导航参数（坐标 + 车型对应导航模式：电动车=骑行、汽车=驾车，前端拼地图开放平台 URI 唤起第三方导航，
+        H5 内嵌地图兜底）；「导航到商铺（取货）」「导航到配送地点（送货）」双按钮；
+        仅当事骑手/运营可见（2002）。M2 占位。
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          description: 配送单号
+          schema:
+            type: string
+            example: D-2026090801
+      responses:
+        '200':
+          description: 成功，返回任务详情与导航参数
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/RiderOrderDetail'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: '../../_common/openapi.yaml#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /delivery/rider/orders/{orderId}/status:
+    post:
+      tags: [rider]
+      summary: 骑手取货/送达一键上报（线框 D-02）【M2 · L-02/L-08 占位】
+      description: |
+        骑手状态上报（D-02 底部单一主按钮）：PICKUP 已取货（到店打卡，校验骑手位于商铺附近）/
+        DELIVERED 已送达（校验骑手位于配送点附近，GPS 围栏）；位置校验失败 → 3007「请到达指定地点后再操作」；
+        仅当事骑手（2002）；非允许状态 → 3007。M2 占位。
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          description: 配送单号
+          schema:
+            type: string
+            example: D-2026090801
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RiderOrderStatusRequest'
+      responses:
+        '200':
+          description: 成功，返回最新状态
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/RiderOrderStatusResult'
+        '400':
+          $ref: '../../_common/openapi.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: '../../_common/openapi.yaml#/components/responses/NotFound'
+        '422':
+          description: 状态不允许/位置校验失败（code=3007；围栏校验失败 → `data.reason=GEOFENCE_FAILED`，其他状态 → `STATUS_NOT_ALLOWED`）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/DeliveryErrorDetail'
+              example:
+                code: 3007
+                message: 请到达指定地点后再操作
+                data:
+                  reason: GEOFENCE_FAILED
+                traceId: 3f2a1b9c8d7e6f50
+                timestamp: '2026-01-15T10:30:00Z'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /delivery/rider/location:
+    post:
+      tags: [rider]
+      summary: 骑手位置心跳上报（实时位置 + 轨迹存证，D-02 后台自动）【M2 · L-06/L-08 占位】
+      description: |
+        骑手端后台位置心跳（L-06/L-08，配送中自动上报，30s~60s★，er.md §5.7）：写入 Redis `rider:loc`
+        实时位置（供买家 GET /delivery/orders/{orderId}/rider-location 与运营调度 O-03 查看）；
+        轨迹点由服务端按时间戳 + 哈希写入存证链（P-02，只增不改，抽稀 Douglas-Peucker）；
+        仅当事骑手（2002）；心跳频率阈值超限 → 429 限流。M2 占位。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RiderLocationReport'
+      responses:
+        '200':
+          description: 受理成功（实时位置已更新，轨迹异步入存证链）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/RiderLocationAck'
+        '400':
+          $ref: '../../_common/openapi.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '429':
+          description: 心跳超频（限流，按账号；HTTP 429 + 业务码 2004，与 _common RateLimited 一致）
+          content:
+            application/json:
+              schema:
+                $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+              example:
+                code: 2004
+                message: 请求过于频繁，请稍后重试
+                data: null
+                traceId: 3f2a1b9c8d7e6f50
+                timestamp: '2026-01-15T10:30:00Z'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /delivery/rider/online-status:
+    put:
+      tags: [rider]
+      summary: 骑手在线/离线切换（D-01 在线开关）【M2 · L-08 占位】
+      description: |
+        骑手本人切换接单在线状态（D-01 在线开关，X-07）：`ONLINE` 可接单、`OFFLINE` 停止派单；
+        仅骑手本人可调用（2002），更新 Redis `rider:loc.online_status`；`DELIVERING` 由配送中派生，
+        不由此接口写入。配送心跳仍走 `POST /delivery/rider/location`（`orderId` 必填）。
+        `(待确认：是否允许骑手自切换在线状态)`。M2 占位。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RiderOnlineStatusRequest'
+      responses:
+        '200':
+          description: 成功，返回最新在线状态
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/RiderOnlineStatusResult'
+        '400':
+          $ref: '../../_common/openapi.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /delivery/rider/profile:
+    get:
+      tags: [rider]
+      summary: 骑手本人档案（车辆类型/车牌/载重/资质，线框 D-03）【M2 · L-05/L-07 占位】
+      description: |
+        骑手本人档案（D-03）：车辆类型（电动车 E_BIKE / 汽车 CAR）、车牌、最大载重/容积、健康证、
+        履约率速览；本人可见自己完整信息（2002，他人仅脱敏）。M2 占位。
+      responses:
+        '200':
+          description: 成功，返回骑手本人档案
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/RiderProfileDetail'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    put:
+      tags: [rider]
+      summary: 骑手更新车辆信息（切换车型/车牌/载重）【M2 · L-05/L-07 占位】
+      description: |
+        骑手更新车辆信息（D-03）：切换车型（E_BIKE/CAR）、维护车牌与最大载重/容积；
+        **车型切换影响派单匹配**（L-07）——更新后按新车型参与任务分发；车牌/证件敏感字段密文存储（R-07）；
+        仅本人可改（2002）。M2 占位。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RiderProfileUpdateRequest'
+      responses:
+        '200':
+          description: 成功，返回更新后档案
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/RiderProfileDetail'
+        '400':
+          $ref: '../../_common/openapi.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /delivery/ops/overview:
+    get:
+      tags: [ops]
+      summary: 配送运营工作台总览（线框 O-01）【M2 · L-04 占位】
+      description: |
+        运营工作台今日总览（O-01）：订单量/履约率/异常数/在线运力 + 待办（待派单/超时/偏航）；
+        `/ops` 仅平台运营角色可见（2002 拦截）。M2 占位。
+      responses:
+        '200':
+          description: 成功，返回今日总览与待办
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/OpsOverview'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /delivery/ops/orders:
+    get:
+      tags: [ops]
+      summary: 运营全量配送订单（线框 O-02）【M2 · L-04 占位】
+      description: |
+        运营端全量订单列表（O-02）：待派单/配送中/异常/已完成筛选，分页；
+        操作区（派单/改派/取消/催单）处置留痕可审计（L-04 治理口径）；需运营角色（2002）。M2 占位。
+      parameters:
+        - $ref: '../../_common/openapi.yaml#/components/parameters/Page'
+        - $ref: '../../_common/openapi.yaml#/components/parameters/PageSize'
+        - name: status
+          in: query
+          required: false
+          description: 状态筛选
+          schema:
+            $ref: '#/components/schemas/DeliveryOrderStatus'
+      responses:
+        '200':
+          description: 成功，返回全量订单（分页）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/OpsOrderPage'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /delivery/ops/orders/{orderId}/assign:
+    post:
+      tags: [ops]
+      summary: 派单（运营强派，人工按车型/距离/负载筛选）【M2 · L-04 占位】
+      description: |
+        **运营强派**（O-02/O-03）：派单即写入 `riderId` 并使订单**直接进入 `DELIVERING`**（不新增“已派单”状态）。
+        前置：订单处于 `READY` 且 `riderId` 为空（待派单）；命中已派单（`riderId` 非空）→ 3007 且 `data.reason=DISPATCH_CONFLICT`
+        （前端提示「已改派，请刷新」）。按车型/距离/负载简单筛选辅助人工选择（配送非即时、不引入派单算法，2026-09-11 定档）；
+        留痕审计；需运营角色（2002）。`Idempotency-Key` 必填：同键重放返回首次结果，同键不同意图 → 3008。
+        `(待确认：运营强派是否绕过骑手“接单”确认；当前按强派直接 DELIVERING 描述)`。M2 占位。
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          description: 配送单号
+          schema:
+            type: string
+            example: D-2026090801
+        - $ref: '../../_common/openapi.yaml#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignRequest'
+      responses:
+        '200':
+          description: 成功，订单已派单（配送中）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/AssignResult'
+        '400':
+          $ref: '../../_common/openapi.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: '../../_common/openapi.yaml#/components/responses/NotFound'
+        '422':
+          description: 状态不允许/派单冲突（code=3007；已派单 → `data.reason=DISPATCH_CONFLICT`，其他状态 → `STATUS_NOT_ALLOWED`）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/DeliveryErrorDetail'
+              example:
+                code: 3007
+                message: 已改派，请刷新
+                data:
+                  reason: DISPATCH_CONFLICT
+                traceId: 3f2a1b9c8d7e6f50
+                timestamp: '2026-01-15T10:30:00Z'
+        '409':
+          $ref: '../../_common/openapi.yaml#/components/responses/IdempotencyConflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /delivery/ops/orders/{orderId}/reassign:
+    post:
+      tags: [ops]
+      summary: 改派【M2 · L-04 占位】
+      description: |
+        运营改派（O-02）：更换骑手并留痕审计（`ASSIGN` 事件 + 原因）；仅 `DELIVERING` 状态可改派，其他状态 → 3007 + `data.reason=STATUS_NOT_ALLOWED`；
+        需运营角色（2002）。`Idempotency-Key` 必填：同键重放返回首次结果，同键不同意图 → 3008。M2 占位。
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          description: 配送单号
+          schema:
+            type: string
+            example: D-2026090801
+        - $ref: '../../_common/openapi.yaml#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReassignRequest'
+      responses:
+        '200':
+          description: 成功，订单已改派（留痕）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/AssignResult'
+        '400':
+          $ref: '../../_common/openapi.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: '../../_common/openapi.yaml#/components/responses/NotFound'
+        '422':
+          description: |
+            状态不允许（code=3007）。`data.reason` 区分原因：
+            `STATUS_NOT_ALLOWED` 状态不允许 / `VEHICLE_MISMATCH` 车型不匹配 /
+            `GEOFENCE_FAILED` 围栏校验失败 / `DISPATCH_CONFLICT` 派单并发冲突 /
+            `LOCATION_NOT_VISIBLE` 实时位置不可见。
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/DeliveryErrorDetail'
+              example:
+                code: 3007
+                message: 状态不允许该操作
+                data:
+                  reason: STATUS_NOT_ALLOWED
+                traceId: 3f2a1b9c8d7e6f50
+                timestamp: '2026-01-15T10:30:00Z'
+        '409':
+          $ref: '../../_common/openapi.yaml#/components/responses/IdempotencyConflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /delivery/ops/orders/{orderId}/cancel:
+    post:
+      tags: [ops]
+      summary: 运营取消订单【M2 · L-04 占位】
+      description: |
+        运营取消（O-02）：展示取消原因 + 退款进度（复用 SETTLE I-04 分账反向，本服务不建退款体系）；
+        取消需二次确认 + 留痕审计；需运营角色（2002）；已取消/已完成 → 3007。M2 占位。
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          description: 配送单号
+          schema:
+            type: string
+            example: D-2026090801
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelRequest'
+      responses:
+        '200':
+          description: 成功，订单已取消（退款经 SETTLE）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/CancelResult'
+        '400':
+          $ref: '../../_common/openapi.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: '../../_common/openapi.yaml#/components/responses/NotFound'
+        '422':
+          description: |
+            状态不允许（code=3007）。`data.reason` 区分原因：
+            `STATUS_NOT_ALLOWED` 状态不允许 / `VEHICLE_MISMATCH` 车型不匹配 /
+            `GEOFENCE_FAILED` 围栏校验失败 / `DISPATCH_CONFLICT` 派单并发冲突 /
+            `LOCATION_NOT_VISIBLE` 实时位置不可见。
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/DeliveryErrorDetail'
+              example:
+                code: 3007
+                message: 状态不允许该操作
+                data:
+                  reason: STATUS_NOT_ALLOWED
+                traceId: 3f2a1b9c8d7e6f50
+                timestamp: '2026-01-15T10:30:00Z'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /delivery/ops/orders/{orderId}/restore:
+    post:
+      tags: [ops]
+      summary: 异常订单恢复（ABNORMAL → READY/DELIVERING）【M2 · L-06 占位】
+      description: |
+        运营恢复异常订单（X-12）：仅 `ABNORMAL` 订单可恢复，目标状态 `READY`（待取货）或 `DELIVERING`（配送中），
+        写 `RESTORE` 事件留痕、可审计；非 `ABNORMAL` → 3007 + `data.reason=STATUS_NOT_ALLOWED`；
+        需运营角色（2002）。目标状态合法性 `(待确认：ABNORMAL 恢复的目标状态规则)`。M2 占位。
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          description: 配送单号
+          schema:
+            type: string
+            example: D-2026090801
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RestoreRequest'
+      responses:
+        '200':
+          description: 成功，订单恢复到目标状态
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/RestoreResult'
+        '400':
+          $ref: '../../_common/openapi.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: '../../_common/openapi.yaml#/components/responses/NotFound'
+        '422':
+          description: 状态不允许（code=3007，`data.reason=STATUS_NOT_ALLOWED`，非 ABNORMAL 不可恢复）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/DeliveryErrorDetail'
+              example:
+                code: 3007
+                message: 状态不允许该操作
+                data:
+                  reason: STATUS_NOT_ALLOWED
+                traceId: 3f2a1b9c8d7e6f50
+                timestamp: '2026-01-15T10:30:00Z'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /delivery/ops/alerts:
+    get:
+      tags: [ops]
+      summary: 配送异常预警列表（超时/偏航/异常停留，线框 O-03）【M2 · L-06 占位】
+      description: |
+        配送异常预警（L-06，O-03 预警列表）：超时/偏航/异常停留自动预警并推送运营端；
+        预警只推送线索、人工处置（C8）；需运营角色（2002）。M2 占位。
+      parameters:
+        - $ref: '../../_common/openapi.yaml#/components/parameters/Page'
+        - $ref: '../../_common/openapi.yaml#/components/parameters/PageSize'
+        - name: type
+          in: query
+          required: false
+          description: 异常类型筛选
+          schema:
+            $ref: '#/components/schemas/DeliveryAlertType'
+      responses:
+        '200':
+          description: 成功，返回异常预警列表（分页）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/OpsAlertPage'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /delivery/ops/alerts/{alertId}/resolve:
+    post:
+      tags: [ops]
+      summary: 异常预警处置（OPEN → RESOLVED）【M2 · L-06 占位】
+      description: |
+        运营处置异常预警（X-12，O-03 预警列表操作区）：`resolution` 取 `HANDLED`（已处置）或 `FALSE_ALARM`（误报），
+        必填 `reason`；仅 `OPEN` 可处置，`OPEN → RESOLVED` 并写 `ALERT_RESOLVE` 事件留痕；非 `OPEN` →
+        3007 + `data.reason=STATUS_NOT_ALLOWED`；需运营角色（2002）。M2 占位。
+      parameters:
+        - name: alertId
+          in: path
+          required: true
+          description: 预警编号
+          schema:
+            type: string
+            example: dal_8f7e6d5c4b3a
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlertResolveRequest'
+      responses:
+        '200':
+          description: 成功，预警已处置（RESOLVED）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/AlertResolveResult'
+        '400':
+          $ref: '../../_common/openapi.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: '../../_common/openapi.yaml#/components/responses/NotFound'
+        '422':
+          description: 状态不允许（code=3007，`data.reason=STATUS_NOT_ALLOWED`，仅 OPEN 可处置）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/DeliveryErrorDetail'
+              example:
+                code: 3007
+                message: 状态不允许该操作
+                data:
+                  reason: STATUS_NOT_ALLOWED
+                traceId: 3f2a1b9c8d7e6f50
+                timestamp: '2026-01-15T10:30:00Z'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /delivery/ops/riders:
+    get:
+      tags: [ops]
+      summary: 运力管理 · 骑手列表（线框 O-04）【M2 · L-05 占位】
+      description: |
+        骑手/配送员档案列表（O-04）：实名/健康证/履约率/在线状态，分页；骑手端（D-01~D-03）M2 交付、设计先行，
+        本页为运营端运力档案；需运营角色（2002）。M2 占位。
+      parameters:
+        - $ref: '../../_common/openapi.yaml#/components/parameters/Page'
+        - $ref: '../../_common/openapi.yaml#/components/parameters/PageSize'
+        - name: onlineStatus
+          in: query
+          required: false
+          description: 在线状态筛选
+          schema:
+            $ref: '#/components/schemas/RiderOnlineStatus'
+        - name: vehicleType
+          in: query
+          required: false
+          description: 车型筛选（L-07，O-03 按车型筛骑手）
+          schema:
+            $ref: '#/components/schemas/VehicleType'
+      responses:
+        '200':
+          description: 成功，返回骑手列表（分页）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/RiderPage'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    post:
+      tags: [ops]
+      summary: 运营代建骑手档案【M2 · L-05 占位】
+      description: |
+        运营代建骑手（X-10，O-04）：创建骑手基础档案（姓名/手机号/车型/载重），落库后进入待核验状态；
+        骑手本人仅可维护车辆（PUT /delivery/rider/profile）；`(待确认：是否允许骑手自注册，推荐运营代建)`；
+        CRED 为信用权威、本服务只读同步；需运营角色（2002）。M2 占位。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RiderCreateRequest'
+      responses:
+        '200':
+          description: 成功，返回新建骑手档案
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/RiderDetail'
+        '400':
+          $ref: '../../_common/openapi.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /delivery/ops/riders/candidates:
+    get:
+      tags: [ops]
+      summary: 派单候选骑手（车型/距离/负载辅助，线框 O-03）【M2 · L-04 占位】
+      description: |
+        运营派单辅助（O-03，X-09）：按订单取货点返回候选骑手，含距离、当前负载、车型匹配与在线状态，
+        供运营人工选择（不引入自动派单算法，2026-09-11 定档）；`distanceKm`/`currentLoad` 口径
+        `(待确认：运营口径)`；需运营角色（2002）。M2 占位。
+      parameters:
+        - name: orderId
+          in: query
+          required: true
+          description: 待派单的配送单号
+          schema:
+            type: string
+            example: D-2026090801
+      responses:
+        '200':
+          description: 成功，返回候选骑手列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/RiderCandidatesResult'
+        '400':
+          $ref: '../../_common/openapi.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: '../../_common/openapi.yaml#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /delivery/ops/riders/{riderId}:
+    get:
+      tags: [ops]
+      summary: 骑手档案详情（线框 O-04 查看档案）【M2 · L-05 占位】
+      description: |
+        骑手档案（L-05）：实名、健康证、背景核验（复用 A-06/F-03 思路）、信用档案
+        （接单履约率/超时/投诉）；需运营角色（2002）。M2 占位。
+      parameters:
+        - name: riderId
+          in: path
+          required: true
+          description: 骑手编号
+          schema:
+            type: string
+            example: r_20260901001
+      responses:
+        '200':
+          description: 成功，返回骑手档案
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/RiderDetail'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: '../../_common/openapi.yaml#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    put:
+      tags: [ops]
+      summary: 运营维护骑手车辆/资质【M2 · L-05 占位】
+      description: |
+        运营维护骑手车辆信息（X-10，O-04）：车型/车牌/最大载重/容积；`CAR` 车型必须提供 `vehicleNo`
+        （schema `if/then` + 服务端校验）；实名/健康证/背景核验走 POST .../verify；需运营角色（2002）。M2 占位。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RiderProfileUpdateRequest'
+      responses:
+        '200':
+          description: 成功，返回更新后骑手档案
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/RiderDetail'
+        '400':
+          $ref: '../../_common/openapi.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: '../../_common/openapi.yaml#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /delivery/ops/riders/{riderId}/status:
+    post:
+      tags: [ops]
+      summary: 骑手停用/启用（线框 O-04）【M2 · L-05 占位】
+      description: |
+        骑手停用/启用（O-04）：停用需二次确认并留痕；需运营角色（2002）。M2 占位。
+      parameters:
+        - name: riderId
+          in: path
+          required: true
+          description: 骑手编号
+          schema:
+            type: string
+            example: r_20260901001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RiderStatusRequest'
+      responses:
+        '200':
+          description: 成功，返回停用/启用结果（留痕）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/RiderStatusResult'
+        '400':
+          $ref: '../../_common/openapi.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: '../../_common/openapi.yaml#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /delivery/ops/riders/{riderId}/verify:
+    post:
+      tags: [ops]
+      summary: 骑手实名/健康证/背景核验结果回写【M2 · L-05 占位】
+      description: |
+        运营回写核验结果（X-10，O-04）：`verifyType` 取 REALNAME 实名 / HEALTH_CERT 健康证 / BACKGROUND 背景核验，
+        `result` 取 PASSED/REJECTED，健康证可带 `validTo`；CRED 为信用权威、本服务只读同步，核验变更写留痕事件；
+        需运营角色（2002）。`(待确认：核验数据源与 A-06/F-03 的同步方向)`。M2 占位。
+      parameters:
+        - name: riderId
+          in: path
+          required: true
+          description: 骑手编号
+          schema:
+            type: string
+            example: r_20260901001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RiderVerifyRequest'
+      responses:
+        '200':
+          description: 成功，返回核验后的骑手档案
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/RiderDetail'
+        '400':
+          $ref: '../../_common/openapi.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: '../../_common/openapi.yaml#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /delivery/ops/riders/locations:
+    get:
+      tags: [ops]
+      summary: 骑手实时位置（调度看板地图，线框 O-03）【M2 · L-04 占位】
+      description: |
+        调度看板地图（O-03）：在线骑手实时位置（订单热力 + 骑手位置一屏可见）；
+        位置按 R-03 分级授权、最小化展示；需运营角色（2002）。M2 占位。
+      responses:
+        '200':
+          description: 成功，返回在线骑手实时位置
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/RiderLocationsResult'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+components:
+  responses:
+    InternalError:
+      description: |
+        服务内部错误（code=5000）。响应信封沿用 Envelope；不返回堆栈或内部细节，排障使用 traceId。
+      content:
+        application/json:
+          schema:
+            $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+          example:
+            code: 5000
+            message: 服务内部错误
+            data: null
+            traceId: 3f2a1b9c8d7e6f50
+            timestamp: '2026-01-15T10:30:00Z'
+    ServiceUnavailable:
+      description: |
+        依赖失败按形态区分：下游超时 → 504 + 5002；熔断或无实例 → 503 + 5002；网关自身依赖不可用 → 503 + 5003。
+        DELIVERY 对 TRADE 取货点、PROD 商品价、SETTLE 退款/结算、CRED/DASH/TICKET 等依赖失败时返回本响应。
+      content:
+        application/json:
+          schema:
+            $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+          examples:
+            dependencyTimeout:
+              summary: 下游超时（HTTP 504）或熔断/无实例（HTTP 503），业务码 5002
+              value:
+                code: 5002
+                message: 依赖超时或熔断
+                data: null
+                traceId: 3f2a1b9c8d7e6f50
+                timestamp: '2026-01-15T10:30:00Z'
+            gatewayUnavailable:
+              summary: 网关自身依赖不可用（HTTP 503），业务码 5003
+              value:
+                code: 5003
+                message: 网关暂不可用
+                data: null
+                traceId: 3f2a1b9c8d7e6f50
+                timestamp: '2026-01-15T10:30:00Z'
+  schemas:
+    DeliveryErrorDetail:
+      type: object
+      description: |
+        3007「状态不允许该操作」的 `data` 形态（业务码固定 3007，见各 path 的 422 响应）。
+        `reason` 用于区分同一业务码下的五类原因，前端据此选择分支；不新增/拆分业务码。
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          description: |
+            3007 原因：`STATUS_NOT_ALLOWED` 当前状态不允许该操作 /
+            `VEHICLE_MISMATCH` 车型或载重不匹配 / `GEOFENCE_FAILED` 位置围栏校验失败 /
+            `DISPATCH_CONFLICT` 派单/接单并发冲突 / `LOCATION_NOT_VISIBLE` 实时位置不可见（非配送中）。
+          enum: [STATUS_NOT_ALLOWED, VEHICLE_MISMATCH, GEOFENCE_FAILED, DISPATCH_CONFLICT, LOCATION_NOT_VISIBLE]
+          example: STATUS_NOT_ALLOWED
+    QuoteRequest:
+      type: object
+      required: [address]
+      properties:
+        address:
+          type: object
+          description: 收货地址（GPS 定位/地图选点/常用地址三选一联动回填）
+          required: [lng, lat, detail]
+          properties:
+            lng:
+              type: number
+              format: double
+              description: 经度
+              example: 114.51
+            lat:
+              type: number
+              format: double
+              description: 纬度
+              example: 38.04
+            detail:
+              type: string
+              description: 地址详情（脱敏存储）
+              maxLength: 200
+              example: 裕华区 XX 路 88 号
+        merchantId:
+          type: string
+          description: 商户编号（可选，按商家配送范围校验）
+          example: m_20260825001
+        items:
+          type: array
+          description: 商品清单（配送费计算）
+          items:
+            type: object
+            required: [itemId, qty]
+            properties:
+              itemId:
+                type: string
+              qty:
+                type: integer
+                format: int32
+                minimum: 1
+        cargo:
+          $ref: '#/components/schemas/CargoSpec'
+    QuoteResult:
+      type: object
+      required: [deliverable]
+      properties:
+        deliverable:
+          type: boolean
+          description: 是否可配送（超范围 false，前端禁用提交）
+          example: true
+        reason:
+          type: string
+          description: 不可配送原因
+          example: 超出配送范围，请更换地址
+        deliveryFee:
+          type: number
+          description: 配送费（元）
+          example: 6
+        estimatedMinutes:
+          type: integer
+          format: int32
+          description: 预计送达（分钟）
+          example: 35
+        vehicleRequired:
+          $ref: '#/components/schemas/VehicleType'
+    DeliveryOrderStatus:
+      type: string
+      description: |
+        配送订单状态机（PDD §5.15.5 / PRD §6.10）：PENDING_PAYMENT 待支付 → PENDING_ACCEPT 待接单 →
+        PREPARING 商户备货 → READY 待取货 → DELIVERING 配送中 → DELIVERED 已送达 → COMPLETED 已完成；
+        分支：CANCELLED 已取消、ABNORMAL 异常。
+      enum: [PENDING_PAYMENT, PENDING_ACCEPT, PREPARING, READY, DELIVERING, DELIVERED, COMPLETED, CANCELLED, ABNORMAL]
+      example: DELIVERING
+    DeliveryOrderCreateRequest:
+      type: object
+      required: [address, merchantId, items]
+      properties:
+        address:
+          type: object
+          description: 收货地址（位置最小化、脱敏存储，R-03/R-07）
+          required: [lng, lat, detail]
+          properties:
+            lng:
+              type: number
+              format: double
+              example: 114.51
+            lat:
+              type: number
+              format: double
+              example: 38.04
+            detail:
+              type: string
+              maxLength: 200
+              example: 裕华区 XX 路 88 号
+        receiverName:
+          type: string
+          description: 收货人姓名（脱敏存储）
+          maxLength: 50
+          example: 李*
+        receiverPhone:
+          type: string
+          description: 收货人电话（加密存储）
+          maxLength: 20
+          example: '138****5678'
+        merchantId:
+          type: string
+          description: 商户编号
+          example: m_20260825001
+        items:
+          type: array
+          description: 商品清单
+          items:
+            type: object
+            required: [itemId, qty]
+            properties:
+              itemId:
+                type: string
+              qty:
+                type: integer
+                format: int32
+                minimum: 1
+        cargo:
+          $ref: '#/components/schemas/CargoSpec'
+        remark:
+          type: string
+          description: 备注（可选）
+          maxLength: 200
+          example: 放前台即可
+    OrderSubmitResult:
+      type: object
+      required: [orderId, status, deliveryFee]
+      properties:
+        orderId:
+          type: string
+          description: 配送单号
+          example: D-2026090801
+        status:
+          $ref: '#/components/schemas/DeliveryOrderStatus'
+        deliveryFee:
+          type: number
+          description: 配送费（元）
+          example: 6
+        estimatedAt:
+          type: string
+          format: date-time
+          description: 预计送达时间
+          example: '2026-09-08T12:45:00Z'
+    DeliveryOrderItem:
+      type: object
+      required: [orderId, status, totalAmount, createdAt]
+      properties:
+        orderId:
+          type: string
+          example: D-2026090801
+        merchantName:
+          type: string
+          description: 商家名称（脱敏展示）
+          example: XX面馆
+        status:
+          $ref: '#/components/schemas/DeliveryOrderStatus'
+        totalAmount:
+          type: number
+          description: 订单总额（元，含配送费）
+          example: 27
+        deliveryFee:
+          type: number
+          example: 6
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-09-08T12:10:00Z'
+        estimatedAt:
+          type: string
+          format: date-time
+          example: '2026-09-08T12:45:00Z'
+    DeliveryOrderPage:
+      allOf:
+        - $ref: '../../_common/openapi.yaml#/components/schemas/PageResult'
+        - type: object
+          properties:
+            list:
+              type: array
+              items:
+                $ref: '#/components/schemas/DeliveryOrderItem'
+    TimelineEvent:
+      type: object
+      required: [status, at]
+      properties:
+        status:
+          $ref: '#/components/schemas/DeliveryOrderStatus'
+        at:
+          type: string
+          format: date-time
+          example: '2026-09-08T12:10:00Z'
+    DeliveryOrderDetail:
+      type: object
+      required: [orderId, status, timeline, createdAt]
+      properties:
+        orderId:
+          type: string
+          example: D-2026090801
+        address:
+          type: string
+          description: 收货地址（脱敏展示，R-03）
+          example: 裕华区 XX 路 88 号
+        receiverName:
+          type: string
+          example: 李*
+        merchantName:
+          type: string
+          example: XX面馆
+        items:
+          type: array
+          description: 商品清单
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              qty:
+                type: integer
+                format: int32
+        totalAmount:
+          type: number
+          example: 27
+        deliveryFee:
+          type: number
+          example: 6
+        status:
+          $ref: '#/components/schemas/DeliveryOrderStatus'
+        riderName:
+          type: string
+          description: 骑手名称（脱敏展示，配送中后可见）
+          example: 王*傅
+        timeline:
+          type: array
+          description: 状态时间轴（全程进度可见）
+          items:
+            $ref: '#/components/schemas/TimelineEvent'
+        estimatedAt:
+          type: string
+          format: date-time
+          example: '2026-09-08T12:45:00Z'
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-09-08T12:10:00Z'
+    TrackPoint:
+      type: object
+      required: [lng, lat, at]
+      properties:
+        lng:
+          type: number
+          format: double
+          example: 114.511
+        lat:
+          type: number
+          format: double
+          example: 38.042
+        at:
+          type: string
+          format: date-time
+          example: '2026-09-08T12:30:00Z'
+        hash:
+          type: string
+          nullable: true
+          description: 该轨迹点的存证哈希（可选；与 TrackResult.hash 组成链，前端一般只展示总哈希）
+          example: 9c1f0a2b3d4e5f60
+    TrackResult:
+      type: object
+      required: [orderId, points]
+      properties:
+        orderId:
+          type: string
+          example: D-2026090801
+        points:
+          type: array
+          description: 轨迹点（分段加载，抽稀后）
+          items:
+            $ref: '#/components/schemas/TrackPoint'
+        hash:
+          type: string
+          description: 轨迹存证哈希（时间戳 + 哈希，复用 P-02，只增不改）
+          example: c8d4e1f0a9b2c3d4
+        chainHead:
+          type: string
+          nullable: true
+          description: 该订单轨迹链的链头哈希（可选；用于从链头回溯）
+          example: a1b2c3d4e5f60718
+        chainTail:
+          type: string
+          nullable: true
+          description: 该订单轨迹链的链尾哈希（可选；跨归档/续写锚点）
+          example: c8d4e1f0a9b2c3d4
+        nextCursor:
+          type: string
+          nullable: true
+          description: 下一页游标（`hasMore=false` 时为 null；optional）
+          example: c_20260908_1230_200
+        hasMore:
+          type: boolean
+          description: 是否还有下一段轨迹（分段加载，默认 false；optional）
+          example: false
+    UrgeResult:
+      type: object
+      required: [orderId, urgedAt]
+      properties:
+        orderId:
+          type: string
+          example: D-2026090801
+        urgedAt:
+          type: string
+          format: date-time
+          example: '2026-09-08T12:50:00Z'
+    ConfirmResult:
+      type: object
+      required: [orderId, status]
+      properties:
+        orderId:
+          type: string
+          example: D-2026090801
+        status:
+          type: string
+          enum: [COMPLETED]
+          example: COMPLETED
+    MerchantOrderItem:
+      allOf:
+        - $ref: '#/components/schemas/DeliveryOrderItem'
+        - type: object
+          properties:
+            deadlineAt:
+              type: string
+              format: date-time
+              description: 接单/备货超时倒计时（超时自动处理并预警）
+              example: '2026-09-08T12:12:00Z'
+    MerchantOrderPage:
+      allOf:
+        - $ref: '../../_common/openapi.yaml#/components/schemas/PageResult'
+        - type: object
+          properties:
+            list:
+              type: array
+              items:
+                $ref: '#/components/schemas/MerchantOrderItem'
+    AcceptResult:
+      type: object
+      required: [orderId, status]
+      properties:
+        orderId:
+          type: string
+          example: D-2026090801
+        status:
+          type: string
+          enum: [PREPARING]
+          example: PREPARING
+    RejectRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          description: 拒单原因（留痕计入信用 A-07）
+          maxLength: 500
+          example: 高峰期无法按时出餐
+    RejectResult:
+      type: object
+      required: [orderId, status]
+      properties:
+        orderId:
+          type: string
+          example: D-2026090801
+        status:
+          type: string
+          enum: [CANCELLED]
+          example: CANCELLED
+    ProgressAction:
+      type: string
+      description: 备货/出餐上报动作（PREPARE 备货中 → READY 出餐完成/待取货）
+      enum: [PREPARE, READY]
+      example: PREPARE
+    ProgressRequest:
+      type: object
+      required: [action]
+      properties:
+        action:
+          $ref: '#/components/schemas/ProgressAction'
+    ProgressResult:
+      type: object
+      required: [orderId, status]
+      properties:
+        orderId:
+          type: string
+          example: D-2026090801
+        status:
+          $ref: '#/components/schemas/DeliveryOrderStatus'
+    TransferResult:
+      type: object
+      required: [orderId, status]
+      properties:
+        orderId:
+          type: string
+          example: D-2026090801
+        status:
+          type: string
+          description: 转运营调度后状态（READY 待取货/待派单）
+          enum: [READY]
+          example: READY
+    OpsOverview:
+      type: object
+      required: [orderCount, completionRate, abnormalCount, onlineRiders]
+      properties:
+        orderCount:
+          type: integer
+          format: int32
+          description: 今日订单量
+          example: 328
+        completionRate:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 1
+          description: 履约率
+          example: 0.95
+        abnormalCount:
+          type: integer
+          format: int32
+          description: 异常订单数
+          example: 6
+        onlineRiders:
+          type: integer
+          format: int32
+          description: 在线运力
+          example: 12
+        pendingAssign:
+          type: integer
+          format: int32
+          description: 待派单
+          example: 5
+        overdue:
+          type: integer
+          format: int32
+          description: 超时订单
+          example: 2
+        deviation:
+          type: integer
+          format: int32
+          description: 偏航
+          example: 1
+    OpsOrderItem:
+      type: object
+      required: [orderId, status, createdAt]
+      properties:
+        orderId:
+          type: string
+          example: D-2026090801
+        merchantName:
+          type: string
+          description: 商家名称（脱敏展示）
+          example: XX面馆
+        riderName:
+          type: string
+          description: 骑手名称（脱敏展示，未派单为空）
+          example: 王*傅
+        status:
+          $ref: '#/components/schemas/DeliveryOrderStatus'
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-09-08T12:10:00Z'
+        pickup:
+          allOf:
+            - $ref: '#/components/schemas/NavTarget'
+          description: 取货点（商铺坐标/名称，O-03 热力图与派单辅助；optional）
+        dropoff:
+          allOf:
+            - $ref: '#/components/schemas/NavTarget'
+          description: 配送点（收货坐标/名称；optional）
+        cargo:
+          $ref: '#/components/schemas/CargoSpec'
+        vehicleRequired:
+          $ref: '#/components/schemas/VehicleType'
+        estimatedAt:
+          type: string
+          format: date-time
+          description: 预计送达时间（optional）
+          example: '2026-09-08T12:45:00Z'
+        deadlineAt:
+          type: string
+          format: date-time
+          description: 履约截止时间（超时预警口径；optional）
+          example: '2026-09-08T13:00:00Z'
+    OpsOrderPage:
+      allOf:
+        - $ref: '../../_common/openapi.yaml#/components/schemas/PageResult'
+        - type: object
+          properties:
+            list:
+              type: array
+              items:
+                $ref: '#/components/schemas/OpsOrderItem'
+    AssignRequest:
+      type: object
+      required: [riderId]
+      properties:
+        riderId:
+          type: string
+          description: 骑手编号
+          example: r_20260901001
+    AssignResult:
+      type: object
+      required: [orderId, riderId, status]
+      properties:
+        orderId:
+          type: string
+          example: D-2026090801
+        riderId:
+          type: string
+          example: r_20260901001
+        status:
+          type: string
+          enum: [DELIVERING]
+          example: DELIVERING
+    ReassignRequest:
+      type: object
+      required: [riderId]
+      properties:
+        riderId:
+          type: string
+          description: 新骑手编号
+          example: r_20260901002
+        reason:
+          type: string
+          description: 改派原因（留痕审计）
+          maxLength: 500
+          example: 原骑手车辆故障
+    CancelRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          description: 取消原因（展示 + 留痕）
+          maxLength: 500
+          example: 商家无法履约
+    CancelResult:
+      type: object
+      description: 取消失败/成功结果；退款进度由 SETTLE 提供，本服务只透传（不建退款体系）。
+      required: [orderId, status]
+      properties:
+        orderId:
+          type: string
+          example: D-2026090801
+        status:
+          type: string
+          enum: [CANCELLED]
+          example: CANCELLED
+        refund:
+          allOf:
+            - $ref: '#/components/schemas/RefundInfo'
+          description: |
+            退款进度（optional，存在退款时返回；数据权威在 SETTLE，本服务只读透传）。
+            取消页展示退款进度，也可轮询 GET /delivery/orders/{orderId}/refund。
+    RefundInfo:
+      type: object
+      description: |
+        退款进度（只读，源自 SETTLE I-04 分账反向）。投诉入口跳 TICKET，不在本服务；
+        骑手收入速览由 SETTLE 收益接口提供，本服务不建收益账。
+      required: [refundId, status, amount, updatedAt]
+      properties:
+        refundId:
+          type: string
+          description: 退款单号（SETTLE 侧）
+          example: RF-2026090801
+        status:
+          type: string
+          description: |
+            退款状态（`(待确认：需与 SETTLE 退款状态枚举对齐)`；当前按 PENDING 待退款 /
+            PROCESSING 退款中 / SUCCEEDED 退款成功 / FAILED 退款失败 定义）。
+          enum: [PENDING, PROCESSING, SUCCEEDED, FAILED]
+          example: PROCESSING
+        amount:
+          type: number
+          description: 退款金额（元，服务端按 decimal 计算、两位小数）
+          minimum: 0
+          example: 27
+        updatedAt:
+          type: string
+          format: date-time
+          description: 退款状态更新时间
+          example: '2026-09-08T12:35:00Z'
+    DeliveryAlertType:
+      type: string
+      description: 配送异常类型（L-06：超时/偏航/异常停留）
+      enum: [OVERDUE, DEVIATION, ABNORMAL_STAY]
+      example: OVERDUE
+    OpsAlertItem:
+      type: object
+      required: [alertId, orderId, type, detectedAt, status]
+      properties:
+        alertId:
+          type: string
+          description: 预警编号
+          example: dal_8f7e6d5c4b3a
+        orderId:
+          type: string
+          example: D-2026090719
+        type:
+          $ref: '#/components/schemas/DeliveryAlertType'
+        detail:
+          type: string
+          description: 异常详情
+          example: 超出预计送达时间 15 分钟
+        detectedAt:
+          type: string
+          format: date-time
+          example: '2026-09-08T12:30:00Z'
+        status:
+          type: string
+          description: 处理状态（人工处置，C8）
+          enum: [OPEN, RESOLVED]
+          example: OPEN
+        resolvedAt:
+          type: string
+          format: date-time
+          description: 处置时间（OPEN 时为空；optional）
+          example: '2026-09-08T12:40:00Z'
+        resolvedBy:
+          type: string
+          description: 处置人（运营账号标识；OPEN 时为空；optional）
+          example: ops_20260901
+    OpsAlertPage:
+      allOf:
+        - $ref: '../../_common/openapi.yaml#/components/schemas/PageResult'
+        - type: object
+          properties:
+            list:
+              type: array
+              items:
+                $ref: '#/components/schemas/OpsAlertItem'
+    RiderOnlineStatus:
+      type: string
+      description: 骑手在线状态（O-04）
+      enum: [ONLINE, DELIVERING, OFFLINE]
+      example: ONLINE
+    RiderItem:
+      type: object
+      required: [riderId, name, completionRate, onlineStatus, enabled]
+      properties:
+        riderId:
+          type: string
+          example: r_20260901001
+        name:
+          type: string
+          description: 骑手姓名（脱敏展示）
+          example: 王*傅
+        realnameStatus:
+          type: boolean
+          description: 实名核验状态
+          example: true
+        healthCertStatus:
+          type: string
+          description: 健康证状态（VALID/EXPIRING/INVALID）
+          enum: [VALID, EXPIRING, INVALID]
+          example: VALID
+        completionRate:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 1
+          description: 接单履约率
+          example: 0.98
+        onlineStatus:
+          $ref: '#/components/schemas/RiderOnlineStatus'
+        enabled:
+          type: boolean
+          description: 启用状态（停用后不可派单）
+          example: true
+        vehicleType:
+          $ref: '#/components/schemas/VehicleType'
+        vehicleNo:
+          type: string
+          description: 车牌号（密文存储，输出脱敏如 冀A·***88；CAR 车型有值；optional）
+          example: 冀A·***88
+        maxLoadKg:
+          type: number
+          format: double
+          description: 最大载重（kg；optional）
+          example: 500
+        maxVolumeM3:
+          type: number
+          format: double
+          description: 最大容积（m³；optional）
+          example: 3
+    RiderPage:
+      allOf:
+        - $ref: '../../_common/openapi.yaml#/components/schemas/PageResult'
+        - type: object
+          properties:
+            list:
+              type: array
+              items:
+                $ref: '#/components/schemas/RiderItem'
+    RiderDetail:
+      allOf:
+        - $ref: '#/components/schemas/RiderItem'
+        - type: object
+          properties:
+            healthCert:
+              type: object
+              description: 健康证（复用 A-06/F-03 思路）
+              properties:
+                status:
+                  type: string
+                  enum: [VALID, EXPIRING, INVALID]
+                  example: VALID
+                validTo:
+                  type: string
+                  format: date
+                  example: '2027-01-31'
+            backgroundCheck:
+              type: string
+              description: 背景核验状态
+              enum: [PASSED, PENDING, REJECTED]
+              example: PASSED
+            overdueRate:
+              type: number
+              format: float
+              minimum: 0
+              maximum: 1
+              description: 超时率
+              example: 0.01
+            complaintCount:
+              type: integer
+              format: int32
+              description: 投诉数（信用档案，复用 A-06/F-03 思路）
+              example: 0
+    RiderStatusRequest:
+      type: object
+      required: [action]
+      properties:
+        action:
+          type: string
+          description: DISABLE 停用 / ENABLE 启用
+          enum: [DISABLE, ENABLE]
+          example: DISABLE
+        reason:
+          type: string
+          description: 停用原因（停用必填，留痕）
+          maxLength: 500
+          example: 健康证过期
+      if:
+        properties:
+          action:
+            const: DISABLE
+        required: [action]
+      then:
+        required: [reason]
+    RiderStatusResult:
+      type: object
+      required: [riderId, enabled]
+      properties:
+        riderId:
+          type: string
+          example: r_20260901001
+        enabled:
+          type: boolean
+          example: false
+    RiderLocation:
+      type: object
+      required: [riderId, lng, lat, onlineStatus]
+      properties:
+        riderId:
+          type: string
+          example: r_20260901001
+        name:
+          type: string
+          description: 骑手姓名（脱敏展示）
+          example: 王*傅
+        lng:
+          type: number
+          format: double
+          example: 114.511
+        lat:
+          type: number
+          format: double
+          example: 38.042
+        onlineStatus:
+          $ref: '#/components/schemas/RiderOnlineStatus'
+        currentOrderId:
+          type: string
+          description: 当前配送单（配送中时有值）
+          example: D-2026090802
+        vehicleType:
+          allOf:
+            - $ref: '#/components/schemas/VehicleType'
+          description: 当前车型（O-03 车型筛选/派单辅助；optional）
+        updatedAt:
+          type: string
+          format: date-time
+          description: 位置更新时间（Redis rider:loc 心跳时间；optional）
+          example: '2026-09-08T12:30:00Z'
+    RiderLocationsResult:
+      type: object
+      required: [riders]
+      properties:
+        riders:
+          type: array
+          description: 在线骑手实时位置（R-03 分级授权、最小化展示）
+          items:
+            $ref: '#/components/schemas/RiderLocation'
+    VehicleType:
+      type: string
+      description: |
+        骑手车辆类型（L-07，2026-09-11 新增）：E_BIKE 电动车（两轮，常规小件）/
+        CAR 汽车（四轮，可运输大型货物）；派单按运单 vehicleRequired 匹配。
+      enum: [E_BIKE, CAR]
+      example: E_BIKE
+    CargoType:
+      type: string
+      description: 货件类型（L-07）：NORMAL 常规 / OVERSIZED 大件（需 CAR 车型）
+      enum: [NORMAL, OVERSIZED]
+      example: NORMAL
+    CargoSpec:
+      type: object
+      description: 货件规格（L-07，下单时填写；OVERSIZED 时 weightKg/volumeM3 必填）
+      required: [cargoType]
+      properties:
+        cargoType:
+          $ref: '#/components/schemas/CargoType'
+        weightKg:
+          type: number
+          format: double
+          description: 重量（kg，大件必填）
+          example: 120
+        volumeM3:
+          type: number
+          format: double
+          description: 体积（m³，大件必填）
+          example: 1.5
+      if:
+        properties:
+          cargoType:
+            const: OVERSIZED
+        required: [cargoType]
+      then:
+        required: [weightKg, volumeM3]
+    NavTarget:
+      type: object
+      description: 导航目标点（地图开放平台导航参数：坐标 + 名称；前端按车型拼导航 URI）
+      required: [name, lng, lat]
+      properties:
+        name:
+          type: string
+          description: 地点名称（商铺名/收货地址）
+          example: XX面馆
+        lng:
+          type: number
+          format: double
+          example: 114.511
+        lat:
+          type: number
+          format: double
+          example: 38.042
+        detail:
+          type: string
+          description: 地址详情（脱敏存储 R-07）
+          example: 裕华区 XX 路 88 号
+    RiderTaskItem:
+      type: object
+      required: [orderId, status, pickup, dropoff, vehicleRequired, createdAt]
+      properties:
+        orderId:
+          type: string
+          example: D-2026090801
+        status:
+          $ref: '#/components/schemas/DeliveryOrderStatus'
+        pickup:
+          $ref: '#/components/schemas/NavTarget'
+        dropoff:
+          $ref: '#/components/schemas/NavTarget'
+        cargo:
+          $ref: '#/components/schemas/CargoSpec'
+        vehicleRequired:
+          $ref: '#/components/schemas/VehicleType'
+        estimatedAt:
+          type: string
+          format: date-time
+          example: '2026-09-08T12:45:00Z'
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-09-08T12:10:00Z'
+    RiderTaskPage:
+      allOf:
+        - $ref: '../../_common/openapi.yaml#/components/schemas/PageResult'
+        - type: object
+          properties:
+            list:
+              type: array
+              items:
+                $ref: '#/components/schemas/RiderTaskItem'
+    RiderAcceptResult:
+      type: object
+      required: [orderId, status]
+      properties:
+        orderId:
+          type: string
+          example: D-2026090801
+        status:
+          type: string
+          enum: [DELIVERING]
+          example: DELIVERING
+    RiderOrderDetail:
+      allOf:
+        - $ref: '#/components/schemas/RiderTaskItem'
+        - type: object
+          properties:
+            receiverName:
+              type: string
+              description: 收货人姓名（脱敏展示）
+              example: 李*
+            receiverPhone:
+              type: string
+              description: 收货人电话（脱敏，联系买家用；**不返回裸号码**）
+              example: '138****5678'
+            contact:
+              $ref: '#/components/schemas/RiderContact'
+            items:
+              type: array
+              description: 商品清单（取货核对）
+              items:
+                type: object
+                properties:
+                  name:
+                    type: string
+                  qty:
+                    type: integer
+                    format: int32
+            navMode:
+              type: string
+              description: 导航模式（按骑手车型映射：E_BIKE→BIKE 骑行 / CAR→DRIVE 驾车；前端拼地图开放平台 URI）
+              enum: [BIKE, DRIVE]
+              example: DRIVE
+    RiderStatusAction:
+      type: string
+      description: 骑手状态上报动作（PICKUP 已取货 / DELIVERED 已送达）
+      enum: [PICKUP, DELIVERED]
+      example: PICKUP
+    RiderOrderStatusRequest:
+      type: object
+      required: [action]
+      properties:
+        action:
+          $ref: '#/components/schemas/RiderStatusAction'
+    RiderOrderStatusResult:
+      type: object
+      required: [orderId, status]
+      properties:
+        orderId:
+          type: string
+          example: D-2026090801
+        status:
+          $ref: '#/components/schemas/DeliveryOrderStatus'
+    RiderLocationReport:
+      type: object
+      required: [orderId, lng, lat]
+      properties:
+        orderId:
+          type: string
+          description: 当前配送单
+          example: D-2026090801
+        lng:
+          type: number
+          format: double
+          example: 114.511
+        lat:
+          type: number
+          format: double
+          example: 38.042
+        at:
+          type: string
+          format: date-time
+          description: 定位时间戳（缺省服务端时间）
+          example: '2026-09-08T12:30:00Z'
+    RiderLocationAck:
+      type: object
+      required: [orderId, acceptedAt]
+      properties:
+        orderId:
+          type: string
+          example: D-2026090801
+        acceptedAt:
+          type: string
+          format: date-time
+          example: '2026-09-08T12:30:00Z'
+    RiderProfileDetail:
+      type: object
+      required: [riderId, name, vehicleType, healthCertStatus]
+      properties:
+        riderId:
+          type: string
+          example: r_20260901001
+        name:
+          type: string
+          description: |
+            骑手姓名：**本人调用返回解密全名**（示例 `王师傅`）；**运营端/他人调用返回脱敏**
+            （如 `王*傅`）。同一字段按调用方身份返回不同脱敏级别（R-07）。
+          example: 王师傅
+        vehicleType:
+          $ref: '#/components/schemas/VehicleType'
+        vehicleNo:
+          type: string
+          description: 车牌号（密文存储，输出脱敏如 冀A·***88）
+          example: 冀A·***88
+        maxLoadKg:
+          type: number
+          format: double
+          description: 最大载重（kg）
+          example: 500
+        maxVolumeM3:
+          type: number
+          format: double
+          description: 最大容积（m³）
+          example: 3
+        healthCertStatus:
+          type: string
+          enum: [VALID, EXPIRING, INVALID]
+          example: VALID
+        healthCertValidTo:
+          type: string
+          format: date
+          example: '2027-01-31'
+        backgroundCheck:
+          type: string
+          enum: [PASSED, PENDING, REJECTED]
+          example: PASSED
+        completionRate:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 1
+          description: 接单履约率（收入速览/信用）
+          example: 0.98
+        enabled:
+          type: boolean
+          description: 启用状态（停用后不可派单）
+          example: true
+    RiderProfileUpdateRequest:
+      type: object
+      required: [vehicleType]
+      properties:
+        vehicleType:
+          $ref: '#/components/schemas/VehicleType'
+        vehicleNo:
+          type: string
+          description: 车牌号（密文存储）
+          maxLength: 20
+          example: 冀A12345
+        maxLoadKg:
+          type: number
+          format: double
+          description: 最大载重（kg）
+          example: 500
+        maxVolumeM3:
+          type: number
+          format: double
+          description: 最大容积（m³）
+          example: 3
+      if:
+        properties:
+          vehicleType:
+            const: CAR
+        required: [vehicleType]
+      then:
+        required: [vehicleNo]
+    RiderRealtimeLocation:
+      type: object
+      required: [orderId, lng, lat, updatedAt]
+      properties:
+        orderId:
+          type: string
+          example: D-2026090801
+        riderName:
+          type: string
+          description: 骑手姓名（脱敏展示）
+          example: 王*傅
+        vehicleType:
+          $ref: '#/components/schemas/VehicleType'
+        lng:
+          type: number
+          format: double
+          example: 114.511
+        lat:
+          type: number
+          format: double
+          example: 38.042
+        updatedAt:
+          type: string
+          format: date-time
+          description: 位置更新时间
+          example: '2026-09-08T12:30:00Z'
+    RiderContact:
+      type: object
+      description: |
+        联系买家方式（D-01/D-02）：**不返回裸号码**。`VIRTUAL_NUMBER` 为隐私号；
+        `PLATFORM_CALL` 为平台呼叫令牌（M2 无隐私号服务商时的占位方案，`(待确认：隐私号服务商)`）。
+      required: [mode, value]
+      properties:
+        mode:
+          type: string
+          description: VIRTUAL_NUMBER 隐私号 / PLATFORM_CALL 平台呼叫令牌
+          enum: [VIRTUAL_NUMBER, PLATFORM_CALL]
+          example: PLATFORM_CALL
+        value:
+          type: string
+          description: 隐私号或呼叫令牌（不含真实号码，由前端交给呼叫 SDK/平台呼叫）
+          maxLength: 128
+          example: call_tok_9f8e7d6c
+    RiderOnlineSwitchStatus:
+      type: string
+      description: 在线开关取值（仅骑手本人可切换；DELIVERING 由配送中派生，不由此接口写入）
+      enum: [ONLINE, OFFLINE]
+      example: ONLINE
+    RiderOnlineStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status:
+          $ref: '#/components/schemas/RiderOnlineSwitchStatus'
+    RiderOnlineStatusResult:
+      type: object
+      required: [riderId, onlineStatus, updatedAt]
+      properties:
+        riderId:
+          type: string
+          example: r_20260901001
+        onlineStatus:
+          $ref: '#/components/schemas/RiderOnlineStatus'
+        updatedAt:
+          type: string
+          format: date-time
+          example: '2026-09-08T12:30:00Z'
+    RiderCandidateItem:
+      type: object
+      description: |
+        调度候选骑手（O-03 派单辅助）。`distanceKm`/`currentLoad` 口径 `(待确认：运营口径)`——
+        distanceKm 为直线距离还是路径距离、currentLoad 为订单数还是重量，需运营确认。
+      required: [riderId, distanceKm, currentLoad, vehicleMatch, onlineStatus]
+      properties:
+        riderId:
+          type: string
+          example: r_20260901001
+        distanceKm:
+          type: number
+          format: double
+          description: 骑手当前位置到取货点的距离（km）。`(待确认：运营口径——直线距离/路径距离)`
+          minimum: 0
+          example: 1.8
+        currentLoad:
+          type: integer
+          format: int32
+          description: 当前负载（`(待确认：运营口径——进行中订单数/已载重量)`）
+          minimum: 0
+          example: 2
+        vehicleMatch:
+          type: boolean
+          description: 车型/载重是否满足运单 vehicleRequired（true=可派）
+          example: true
+        onlineStatus:
+          $ref: '#/components/schemas/RiderOnlineStatus'
+    RiderCandidatesResult:
+      type: object
+      required: [riders]
+      properties:
+        riders:
+          type: array
+          description: 候选骑手（`(待确认：排序口径)`，建议按 distanceKm 升序）
+          items:
+            $ref: '#/components/schemas/RiderCandidateItem'
+    RiderCreateRequest:
+      type: object
+      description: 运营代建骑手档案（X-10；`(待确认：是否允许骑手自注册，推荐运营代建)`）
+      required: [name, mobile, vehicleType]
+      properties:
+        name:
+          type: string
+          description: 骑手姓名（明文入参，服务端加密存储）
+          maxLength: 50
+          example: 王师傅
+        mobile:
+          type: string
+          description: 手机号（明文入参，服务端加密存储，用于实名/登录绑定）
+          maxLength: 20
+          example: '13800001234'
+        vehicleType:
+          $ref: '#/components/schemas/VehicleType'
+        vehicleNo:
+          type: string
+          description: 车牌号（CAR 车型必填，服务端校验；密文存储）
+          maxLength: 20
+          example: 冀A12345
+        maxLoadKg:
+          type: number
+          format: double
+          description: 最大载重（kg）
+          example: 500
+        maxVolumeM3:
+          type: number
+          format: double
+          description: 最大容积（m³）
+          example: 3
+      if:
+        properties:
+          vehicleType:
+            const: CAR
+        required: [vehicleType]
+      then:
+        required: [vehicleNo]
+    RiderVerifyRequest:
+      type: object
+      description: 实名/健康证/背景核验结果回写（运营端录入；CRED 为信用权威、本服务只读同步）
+      required: [verifyType, result]
+      properties:
+        verifyType:
+          type: string
+          description: REALNAME 实名 / HEALTH_CERT 健康证 / BACKGROUND 背景核验
+          enum: [REALNAME, HEALTH_CERT, BACKGROUND]
+          example: HEALTH_CERT
+        result:
+          type: string
+          description: 核验结论：PASSED 通过 / REJECTED 不通过
+          enum: [PASSED, REJECTED]
+          example: PASSED
+        validTo:
+          type: string
+          format: date
+          description: 有效期（verifyType=HEALTH_CERT 时填写；optional）
+          example: '2027-01-31'
+        remark:
+          type: string
+          description: 核验说明（留痕；optional）
+          maxLength: 500
+          example: 健康证在有效期内
+    AlertResolveRequest:
+      type: object
+      required: [resolution, reason]
+      properties:
+        resolution:
+          type: string
+          description: HANDLED 已处置 / FALSE_ALARM 误报
+          enum: [HANDLED, FALSE_ALARM]
+          example: HANDLED
+        reason:
+          type: string
+          description: 处置说明（留痕，写 ALERT_RESOLVE 事件）
+          maxLength: 500
+          example: 已联系骑手，预计 10 分钟内送达
+    AlertResolveResult:
+      type: object
+      required: [alertId, status, resolvedAt]
+      properties:
+        alertId:
+          type: string
+          example: dal_8f7e6d5c4b3a
+        status:
+          type: string
+          enum: [RESOLVED]
+          example: RESOLVED
+        resolvedAt:
+          type: string
+          format: date-time
+          example: '2026-09-08T12:40:00Z'
+    RestoreRequest:
+      type: object
+      required: [targetStatus, reason]
+      properties:
+        targetStatus:
+          type: string
+          description: |
+            恢复目标状态：READY 待取货 / DELIVERING 配送中。仅 ABNORMAL 订单可恢复；
+            目标状态合法性 `(待确认：ABNORMAL 恢复的目标状态规则)`，服务端按异常前状态校验。
+          enum: [READY, DELIVERING]
+          example: READY
+        reason:
+          type: string
+          description: 恢复原因（留痕，写 RESTORE 事件）
+          maxLength: 500
+          example: 异常已排除，恢复待取货
+    RestoreResult:
+      type: object
+      required: [orderId, status]
+      properties:
+        orderId:
+          type: string
+          example: D-2026090801
+        status:
+          $ref: '#/components/schemas/DeliveryOrderStatus'
+
+x-external-interfaces:
+  description: |
+    服务端间接口（内部调用），前端勿调，不在上方 paths 中。
+    出方向依赖：
+    - 结算/退款复用 SETTLE（I-04 分账反向），轨迹存证复用 P-02，**本服务不重复建结算/存证体系**；
+    - 骑手信用档案复用 CRED（A-06/F-03 思路）、拒单/履约事件上报 CRED 评分；
+    - 超时/偏航/异常停留预警上报 DASH（A-08 聚合）；轨迹出证与纠纷仲裁复用 TICKET（D-02/T-15）；
+    - 位置/轨迹手机 GPS 前端直连（不做北斗硬件对接，同 F-02）——骑手端上线后位置心跳由骑手端
+      POST /delivery/rider/location 上报（前端可调接口），轨迹存证写入由 DELIVERY 服务端完成，
+      不再保留服务端间轨迹上报端点。
+  endpoints:
+    - method: POST
+      path: /delivery/internal/payments/callback
+      tags: [internal]
+      summary: SETTLE 支付确认回调（内部，服务端鉴权 + 幂等）
+      description: |
+        SETTLE 支付确认结果回调（X-02；路径/字段需与 SETTLE 会话最终对齐，当前为建议契约）。
+        仅当 `status=PAID` 且订单当前为 `PENDING_PAYMENT` 时推进到 `PENDING_ACCEPT`；
+        `FAILED` 不推进状态，返回受理结果。`Idempotency-Key` 必填，重复回调返回首次结果。
+        前端永远不调用此接口。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [paymentId, orderId, status, paidAt]
+              properties:
+                paymentId:
+                  type: string
+                  description: SETTLE 支付单号
+                orderId:
+                  type: string
+                  description: 配送单号
+                  example: D-2026090801
+                status:
+                  type: string
+                  enum: [PAID, FAILED]
+                paidAt:
+                  type: string
+                  format: date-time
+      responses:
+        '200':
+          description: 已受理（幂等；重复回调返回首次结果）
+          content:
+            application/json:
+              schema:
+                $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '409':
+          $ref: '../../_common/openapi.yaml#/components/responses/IdempotencyConflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'

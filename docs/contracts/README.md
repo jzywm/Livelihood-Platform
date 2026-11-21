@@ -1,0 +1,146 @@
+# 跨会话联调口径登记处
+
+> **一句话**:凡是「还没做成、又必须和别人对齐」的东西——接口地址、环境变量、字段名与类型、错误码、枚举、端口、依赖地址——都登记在这里。任何 agent / 会话涉及这些内容时,**一律按本登记处的口径设计,不得自行拍值**。
+
+## 1. 这个目录解决什么问题
+
+- 同一个值,A 会话写 `/api`、B 会话写 `/api/v1`,联调当天才发现对不上;
+- 未定档的值散落在代码注释、聊天记录、评审台账里,下个会话把同一件事重新发现一遍;
+- 结论没有出处,改一处漏三处。
+
+**与 `docs/待评审事项汇总.md` 的分工**:那边是「等人拍板的需求/设计评审台账」;这里是「已定与未定的**联调口径**唯一出处」,两边互相引用、不互相复制。
+
+## 2. 文件与编号
+
+| 文件 | 编号 | 装什么 |
+|---|---|---|
+| `README.md` | — | 索引、状态看板、使用方式(本文件) |
+| `pending.md` | `P-xx` | 未完成 / 待确认 / 待联调事项,含**默认取值** |
+| `contract.md` | `C-xx` | 接口契约:方法 + 路径、鉴权、字段、错误码、枚举 |
+| `env.md` | `E-xx` | 环境变量、端口、依赖地址 |
+| `changelog.md` | — | 每次口径变更一行,只追加 |
+
+编号规则:`P-01`、`C-01`、`E-01` 两位序号,**一经分配不复用**;废弃只改状态,不删行。
+
+## 3. 状态
+
+| 状态 | 含义 | 约束 |
+|---|---|---|
+| `待定` | 口径未确认,但已有「默认取值」在跑 | **必须**写清待确认人与里程碑;默认值必须标 ★ |
+| `已定` | 人已确认,值定档,尚未落地 | 落地后改 `已落地` |
+| `已落地` | 代码 / 文档与登记表一致 | 长期保持 |
+| `已废弃` | 不再使用 | 保留行,可追溯 |
+
+## 4. 三个动作(与 `integration-contract` 技能一致)
+
+**① 设计前——先读**
+读本文件 §5 索引 → 命中 `C/E` 条目:直接用它的值,不再二次判断;命中 `P` 条目:用它的**默认取值**,并在引用处标注 `口径 P-xx`。
+
+**② 缺就登记——不许静默发明**
+要用的值在任何条目里都没有 → 先在 `pending.md` 建一行 `P-xx`(状态 `待定`、默认取值标 ★、写清影响面与待确认人),**再**按默认值实现。5 行的成本,换下个会话不返工。
+
+**③ 收尾回写**
+`待定 → 已定 → 已落地` 改状态;新增环境变量必须同时写进对应 `.env.example`;改字段 / 错误码同步 `C` 条目;`changelog.md` 追一行(日期 / 编号 / 变更 / 影响面 / 确认人)。
+
+**冲突时**:代码、openapi、`.env.example` 是实现,**本登记表是口径**。发现不一致 → 以登记表为准修正;若登记表本身错 → 先改登记表,再同步所有引用处,一条 `changelog` 记完全部影响面。**禁止两处并存**。
+
+## 5. 索引看板
+
+| 编号 | 一句话 | 状态 | 影响面 | 更新 |
+|---|---|---|---|---|
+| P-01 | 前端 API base 是否含 `/v1`:`.env.example` 写 `/api`,网关谓词要 `/api/v1/**` | 待定 ★ | root `.env.example`、apps/pc 全部请求、ACC 刷新 Cookie | 2026-11-11 |
+| P-02 | 金额字段类型:`openapi` 写 `number`,`er.md` 写「字符串小数」 | 待定 ★ | delivery openapi、前端类型、结算金额 | 2026-11-11 |
+| P-03 | AICORE OCR 成功码:`202`(openapi 权威) vs `200`(Apifox 产物) | 待定 ★ | aicore openapi、前端 OCR 分支 | 2026-11-11 |
+| P-04 | 习惯因素码:PROFILE 与 AICORE 各 10 值,3 个码不一致 | 待定 ★ | profile/aicore openapi、画像页 | 2026-11-11 |
+| P-05 | 网关未启用 delivery 路由(前端调报价会 404/502) | 待定 ★ | gateway 配置、apps/pc 报价入口 | 2026-11-11 |
+| P-06 | `apps/mobile` 与 `services/delivery` 缺 `.env.example` 模板 | 待定 ★ | root `.env.example`、新端/新服务 | 2026-11-11 |
+| C-01 | 前端 → 网关 → 各服务的统一入口与错误信封 | 已定 | 全部前端、全部服务 | 2026-11-11 |
+| C-02 | PC → DELIVERY 报价 `POST /api/v1/delivery/quote` | 已定 | apps/pc、delivery、gateway 路由 | 2026-11-11 |
+| E-01 | `VITE_API_BASE_URL`(前端唯一入口地址) | 待定 ★ | apps/pc | 2026-11-11 |
+| E-02 | `VITE_API_TIMEOUT_MS`(前端请求超时) | 已定 | apps/pc | 2026-11-11 |
+| E-03 | `VITE_MAP_KEY`(地图 key,只在前端) | 已定 | apps/pc | 2026-11-11 |
+| E-04 | `GATEWAY_ACC_URI`(网关转发 ACC 的地址) | 已定 | services/gateway | 2026-11-11 |
+| E-05 | `GATEWAY_JWT_SECRET`(网关签名密钥) | 已定 | services/gateway | 2026-11-11 |
+| E-06 | `GATEWAY_STORE`(网关会话存储模式) | 已定 | services/gateway | 2026-11-11 |
+| E-07 | `AICORE_INTERNAL_TOKEN`(内部调用鉴权) | 已定 | services/aicore | 2026-11-11 |
+| E-08 | `ASSIST_INTERNAL_TOKEN`(内部调用鉴权) | 已定 | services/assist | 2026-11-11 |
+| E-09 | 端口分配表(8080~8089 / 9000 / 6379 / 3306) | 已定 | 全部服务 | 2026-11-17 |
+| P-07 | CIVIC 五项出向依赖(ACC/CRED/DASH/TICKET/OSS)的真实值未提供,现用模拟值 | 待定 ★ | `services/civic/.env.example`、civic design D12、scope 表 4、EVIDENCE §8 | 2026-11-10 |
+| P-08 | 网关未启用 civic 路由(`/api/v1/civic/**`) | 已关闭(2026-11-21 接入,超时 1000ms) | gateway 配置、全部 CIVIC 调用方 | 2026-11-21 |
+| C-03 | CIVIC → ACC 只读(实名状态/账号归属) | 待定 ★ | services/civic、services/acc | 2026-11-10 |
+| C-04 | CIVIC → CRED 信用分(榜单加权) | 待定 ★ | services/civic、services/cred | 2026-11-10 |
+| C-05 | CIVIC → DASH 事件上报 | 待定 ★ | services/civic、services/dash | 2026-11-10 |
+| C-06 | CIVIC → TICKET 恶意点评申诉(与 civic design「只跳转」冲突待定) | 待定 ★ | services/civic、services/ticket | 2026-11-10 |
+| C-07 | PC → OSS 直传,CIVIC 只存对象键 | 待定 ★ | apps/pc、services/civic、OSS | 2026-11-10 |
+| E-10 | `CIVIC_*_BASE_URL`(四项出向依赖地址) | 待定 ★ | services/civic | 2026-11-10 |
+| E-11 | `CIVIC_*_INTERNAL_TOKEN`(四项内部 Token) | 待定 ★ | services/civic | 2026-11-10 |
+| E-12 | `CIVIC_*_READ_TIMEOUT_MS`(五项读取超时,已按 U4 定档) | 已定 | services/civic | 2026-11-10 |
+| E-13 | `CIVIC_OSS_ENDPOINT` / `_BUCKET` / `_SIGN_MODE` | 已定(2026-11-10 用户给值) | services/civic | 2026-11-10 |
+| E-14 | `CIVIC_OSS_ACCESS_KEY_ID` / `_SECRET` | 待定 ★ | services/civic | 2026-11-10 |
+| E-15 | `SERVER_PORT`(CIVIC 占 8085) | 待定 ★ | services/civic | 2026-11-10 |
+| E-16 | `VITE_MSW_ENABLED`(9 个无后端服务的联调开关,默认关) | 已落地 | apps/pc、root `.env.example` | 2026-11-17 |
+| E-17 | `PROD_SERVER_PORT`(PROD 服务端口,占 8089) | 待定 ★ | services/prod、E-09 端口表、P-16 转发地址 | 2026-11-17 |
+| E-18 | `PROD_DEP_STUB`(PROD 依赖桩开关,缺省 false,仅 stub profile) | 待定 ★ | services/prod(与生产 profile 互斥) | 2026-11-17 |
+| E-19 | `PROD_*_BASE_URL`(TRACE/CRED/AICORE 三项出向地址;TRACE 端口待补充,E-09 无占位) | 待定 ★ | services/prod、C-09~C-11 | 2026-11-17 |
+| E-20 | `PROD_*_INTERNAL_TOKEN`(三项内部 Token,`X-Internal-Token`) | 待定 ★ | services/prod | 2026-11-17 |
+| E-21 | `PROD_*_READ_TIMEOUT_MS`(三项读取超时 2000/2000/3000,服务间同步读超时档 + AICORE 异步任务提交) | 已定 | services/prod | 2026-11-17 |
+| E-22 | `PROD_MQ_URI`(RabbitMQ 地址 + `prod.force_delist` 消费 ack 超时与死信队列 `prod.force_delist.dlq`) | 待定 ★ | services/prod、MQ、DASH/TICKET | 2026-11-17 |
+| P-09 | `openapi.apifox.json` 无本地生成工具,契约改动后只能等平台重导出 | 待定 ★ | 全部 `services/*/docs/openapi.apifox.json`、`implement-civic-service` 1.1/8.4 | 2026-11-10 |
+| P-10 | 网关未启用 cred/trace/ticket 三条服务路由(prod 已拆至 P-16) | 待定 ★ | gateway 配置、apps/pc 首页、3 服务调用方 | 2026-11-17 |
+| P-11 | CIVIC-17 后端 M3 未实现,首页 mock 先行(用户裁决 #1) | 待定 ★ | apps/pc 首页、services/civic | 2026-11-16 |
+| P-12 | PROD-11 今日推荐后端未实现(契约 C-08 已定档):维持 mock(E-16 通道),服务端随 M2 的 `implement-prod-service` 交付,责任人 PROD 会话 / implement-prod-service | 待定(保持 mock,E-16 通道) | apps/pc 首页、services/prod、C-08 调用方 | 2026-11-17 |
+| P-13 | 首页榜单卡跳转目标页 S-19/S-23 未交付(用户裁决 #5);路由已于 2026-11-19 登记(M2/M3)并落统一占位页,目标页本体待交付 | 已定(路由已落地) ★ | apps/pc 首页、路由注册表 | 2026-11-19 |
+| P-14 | CRED-14 无「本周」筛选参数,红黑榜卡文案口径 | 待定(CRED 侧已按契约现有字段实现,契约缺口待升版) ★ | apps/pc 首页、services/cred | 2026-11-21 |
+| P-15 | ACC-09 `role` 单值 vs 一人多角色(roles/primaryRole 待补) | 待定 ★ | apps/pc 首页、routing 变更、services/acc | 2026-11-16 |
+| P-16 | 网关未启用 PROD 路由 `/api/v1/prod/**` → `http://localhost:8089`(待 PROD 后端就绪启用) | 待定 ★ | gateway 配置、apps/pc 首页、services/prod(C-08 调用方) | 2026-11-17 |
+| P-17 | PROD 三项出向依赖(TRACE/CRED/AICORE)真实地址与内部 Token 未提供,现用模拟值 | 待定 ★ | services/prod、E-19/E-20/E-21、C-09~C-11 | 2026-11-17 |
+| P-18 | CRED-02 找好店缺在售商品/位置距离/排序参数(参数表与 description 自相矛盾) | 待定(CRED 侧已按契约现有字段实现,契约缺口待升版) ★ | apps/pc S-01、services/cred(CRED-02)、`mocks/handlers/cred.ts` | 2026-11-21 |
+| P-19 | CRED-14 红黑榜缺实时排队/降权分流字段 | 待定(CRED 侧已按契约现有字段实现,契约缺口待升版) ★ | apps/pc S-04、services/cred(CRED-14) | 2026-11-21 |
+| P-20 | CRED-04 一店一档缺溯源/后厨入口标识与商户本人身份字段 | 待定(CRED 侧已按契约现有字段实现,契约缺口待升版) ★ | apps/pc S-02、services/cred(CRED-04) | 2026-11-21 |
+| P-21 | `category` 无枚举字典,前端只能按自由文本传(CRED-02 / CRED-14) | 待定(CRED 侧已按契约现有字段实现,契约缺口待升版) ★ | apps/pc S-01/S-04 品类筛选、services/cred | 2026-11-21 |
+| P-22 | 网关未开放 CIVIC 路由,`/civic/posts` 动态流只走 MSW(与 P-08 并存,**不挂 P-10**) | 已关闭(2026-11-21,随 P-08 接入) | gateway 配置、apps/pc S-02、`mocks/handlers/civic.ts` | 2026-11-21 |
+| C-08 | PC → PROD 今日推荐 `GET /api/v1/prod/items/recommended`(契约已定,依赖 P-16/P-12) | 已定 | apps/pc、services/prod、gateway 路由 | 2026-11-16 |
+| C-09 | PROD → TRACE 只读取数(供应商信用档案 + 溯源码全链时间轴,直连不经网关) | 待定 ★ | services/prod、services/trace | 2026-11-17 |
+| C-10 | PROD → CRED 只读取数(信用分 / 红黑榜,推荐与榜单信用加权的唯一权威输入) | 待定 ★ | services/prod、services/cred | 2026-11-17 |
+| C-11 | PROD → AICORE 出向异步任务(图片合规审核 / 报告 OCR,受理返 taskId 后轮询取结果) | 待定 ★ | services/prod、services/aicore | 2026-11-17 |
+| C-12 | 事件 `prod.force_delist`:DASH / TICKET 生产 → PROD 唯一消费(强制下架,6 字段事件体三方同签) | 待定 ★ | services/dash、services/ticket、services/prod、MQ | 2026-11-17 |
+
+| E-23 | `CRED_DB_URL` / `CRED_DB_USER` / `CRED_DB_PASSWORD`（CRED 本地 MySQL） | 待定 ★ | services/cred/.env.example、CredProperties | 2026-11-21 |
+| E-24 | `CRED_REDIS_URI`（CRED 本地 Redis ≥6.2） | 待定 ★ | services/cred/.env.example、CredProperties | 2026-11-21 |
+| E-25 | `CRED_*_BASE_URL` / `CRED_*_READ_TIMEOUT_MS`（ACC/AICORE/EMP/TRACE/DASH） | 待定 ★ | services/cred/.env.example、端口 stub | 2026-11-21 |
+| E-26 | `CRED_INTERNAL_TOKEN`（`X-Internal-Token` 共享值） | 待定 ★ | services/cred/.env.example、InternalTokenFilter | 2026-11-21 |
+| E-27 | `CRED_OSS_*`（对象键 stub，不接真实桶） | 待定 ★ | services/cred/.env.example、StubOssPort | 2026-11-21 |
+| E-28 | `CRED_CRYPTO_KEY` / `CRED_HMAC_KEY`（L1/L2 加密与指纹） | 待定 ★ | services/cred/.env.example、CredProperties | 2026-11-21 |
+| E-29 | `CRED_INSTANCE_ID` / `CRED_WORKER_ID` / `CRED_IDEMPOTENCY_TTL` / `CRED_ALLOW_IN_MEMORY_REDIS` | 已定 | services/cred/.env.example、CredProperties | 2026-11-21 |
+| E-31 | `GATEWAY_CIVIC_URI` / `GATEWAY_ASSIST_URI` / `GATEWAY_AICORE_URI`(2026-11-21 新接入服务的路由目标) | 已定 | services/gateway、E-09 端口表 | 2026-11-21 |
+| P-23 | CRED 本地 MySQL/Redis 真实值缺失；用户选定 Docker 但本机未安装 | 已定(本地 Docker) | services/cred/.env.example、E-23~E-29、DEV_ENV.md | 2026-11-21 |
+| P-24 | CRED 人员档案不开放「雇主视角」:`GET /cred/persons/{personId}` 仅本人或 `REGULATOR` 可读(design D14,EMP 雇佣关系接口定档后另开变更) | 已定(D14:仅本人 + `REGULATOR`) | apps/pc 人员档案页、services/cred(CRED-10/CRED-11 鉴权分支)、EMP 雇佣关系契约 | 2026-11-21 |
+| P-25 | EMP 开工前置三项:① 网关未开放 EMP 路由 ② apifox 产物重打包 ③ 与 CRED 的评分事件契约 | 部分收口(② 已收口;①③ 待定) ★ | gateway 配置、`services/emp/docs/openapi.apifox.json`、`docs/联调口径/contract.md` C-13、EMP + CRED 契约 | 2026-11-21 |
+| P-26 | EMP 年龄核验所需的出生日期/未成年标记在 ACC 内部接口缺失(`RealnameStatusView` 无 birthDate、键为 accountId) | 待定 ★(EMP 侧 fail-closed) | services/acc 内部接口、services/emp `HttpAccClient`、C-01 红线 | 2026-11-21 |
+
+## 6. 待确认队列(状态 `待定`,按影响面从大到小)
+
+1. **P-01** 前端 base 前缀 —— 不确认则所有前端请求可能 404,且刷新 Cookie 对不上。→ 待用户 / 前端会话拍板。
+2. **P-05** 网关 delivery 路由未启用 —— 不启用则报价链路整体不通,联调无从开始。→ 待网关会话。
+3. **P-06** 移动端/服务端缺 `.env.example` —— 不建模板,新变量就只能往 root 模板里塞,端边界立刻模糊。→ 待各端/各服务会话。
+4. **P-02** 金额类型 —— 不确认则金额精度在前后端交界处有丢精度风险。→ 待 DELIVERY + TRADE/SETTLE 口径负责人。
+5. **P-03** OCR 成功码 —— 不确认则前端只能双分支容错。→ 待 AICORE 会话。
+6. **P-04** 因素码 —— 不确认则 AICORE 算出的习惯无法直接落 PROFILE。→ 待 PROFILE + AICORE 会话。
+7. ~~**P-08** 网关 civic 路由未启用~~ —— 已于 2026-11-21 关闭（`civic` 路由接入，超时 1000ms；见 `pending.md` P-08/P-22）。
+8. **P-07** CIVIC 五项依赖真实值缺失 —— 现用模拟值可开发,但**不能当定档**;做到对应微服务时逐项替换。→ 待部署方/运维 + CRED/DASH/TICKET 会话。
+9. **C-06** TICKET 申诉形态冲突 —— civic 服务级设计说「只生成跳转 URL」,ticket 契约是 `POST .../appeal` 真实写入。→ 待 TICKET 会话。
+10. **P-10** 网关 3 条服务路由未启用(cred/trace/ticket;prod 已拆至 P-16) —— 不启用则首页经网关调这 3 个服务的接口全部 404,首页联调无从开始。→ 待网关会话。
+11. **P-15** ACC-09 角色契约单值 —— 不补 `roles`/`primaryRole` 则首页多角色场景切换无法验收。→ 待 ACC + routing 会话。
+12. **P-12** PROD-11 后端未实现(契约 C-08 已定) —— 维持 mock(E-16 通道),服务端随 M2 的 `implement-prod-service` 交付(P-16 路由同批启用),交付后回写。→ 待 PROD 会话 / implement-prod-service。
+13. **P-11** CIVIC-17 后端 M3 未实现(用户裁决首页展示) —— mock 先行,交付后切真实数据并回写。→ 待 CIVIC 会话。
+14. **P-13** 首页跳转目标页 S-19/S-23 —— **路由侧已落地(2026-11-19)**:八条落点在 `apps/pc/src/routes/registry.ts` 登记并带 `milestone`,点击可达统一占位页;目标页本体随 M2/M3 交付。→ 待 S-19/S-23 页面会话。
+15. **P-14** 红黑榜「本周」文案口径 —— 联调时与 CRED 会话对齐(加时间窗参数或改文案)。→ 待 CRED 会话。
+
+> 每清一项:改状态为 `已定`,把「默认取值」升为「目标口径」,`changelog` 记一行,并同步所有引用处。
+
+## 7. 维护约定
+
+- **值只在这里定**;代码与文档都是实现。任何"我查到代码里就是这么写的"都不构成口径依据——代码可能本身就是漂移值。
+- **改一个值 = 同一次提交内改完全部引用处** + 一行 `changelog`。
+- **密钥只登记变量名与注入方式**,不写真实值;模板文件一律用 `your_` / `changeme` 占位。
+- 条目正文只描述口径与出处,**不复制大段 schema**——字段细节以 `services/*/docs/openapi.yaml` 为准,避免出现第二份真相。

@@ -1,0 +1,105 @@
+# ---- Node / 前端 ----
+node_modules/
+dist/
+dist-ssr/
+coverage/
+*.local
+.env
+.env.*
+!.env.example
+
+# ---- uniapp ----
+unpackage/
+
+# ---- Electron ----
+release/
+out/
+
+# ---- Java / Maven ----
+target/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+
+# ---- IDE ----
+.idea/
+.vscode/
+*.iml
+
+# ---- 日志 ----
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
+
+# ---- 工具 / 环境(不纳入业务工程) ----
+.downloads/
+.dsh/
+.npm-cache/
+.npm-cache-tmp/
+
+# ---- 办公文件(二进制,不入库) ----
+~$*
+*.doc
+*.docx
+
+# ---- git worktree（superpowers 隔离工作区，物理内容仍在 .git/worktrees）----
+.worktrees/
+
+# ---- 本地 SDD 工具脚本(控制者用,不入库) ----
+.sdd-tools.py
+# ---- DSH 探针 / 门禁 / 提交草稿(一次性产物,不入库) ----
+.probe-*.txt
+.gate-*.txt
+.commitmsg*.txt
+/.base_test_task_poll.py
+# ---- 一次性工作区(DSH / review / 探针,不入库) ----
+/.tmp/
+/.tmp-*/
+/.review-*/
+/.rr-scratch/
+/.probe_tmp/
+/logs/
+/.grimp_cache/
+/.ruff_cache/
+/.import_linter_cache/
+/.superpowers/
+
+# ---- 本地镜像 / 探针 / 一次性工作区(不入库) ----
+/.mirror-*/
+/.acc-build/
+/.acl-probe-dir/
+/.dsh-backup/
+/.jqwik-database
+/.pnpm-store/
+/.spike-ddl/
+/.tmp_write_test
+/acl-recovery/
+/dsh-acl-recovery/
+/dsh-fix/
+/zz-gwbase/
+/zz-gwverify/
+/probe_*.txt
+/docs/_probe_write*
+/openspec/changes/.perm-probe.txt
+/openspec/changes/_probe-file.txt
+/scripts/base_test_task_poll.py
+
+# ---- 本地 agent 工具链（保留在工作目录，不入库）----
+.dsh/
+AGENT_MEMORY.md
+docs/agent-sdlc-standard/
+_source/
+_staging/
+
+# ---- AI 开发日志：全量本地，仅 3 篇 + README 入库 ----
+AI_DEV_LOG/*
+!AI_DEV_LOG/README.md
+!AI_DEV_LOG/2026-11-17.md
+!AI_DEV_LOG/2026-09-21.md
+!AI_DEV_LOG/2026-11-21.md

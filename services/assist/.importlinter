@@ -1,0 +1,20 @@
+[importlinter]
+root_package = assist
+include_external_packages = False
+
+[importlinter:contract:layers]
+name = 分层契约：api → service → port → core
+type = layers
+layers =
+    assist.api
+    assist.service
+    assist.port
+    assist.core
+
+[importlinter:contract:no-provider-in-service]
+name = service 不得直接依赖 provider（只能依赖 port 抽象）
+type = forbidden
+source_modules =
+    assist.service
+forbidden_modules =
+    assist.provider

@@ -1,0 +1,18 @@
+{
+  "name": "@minsheng/api-client",
+  "version": "0.1.0",
+  "private": true,
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "gen:types": "node scripts/gen-types.mjs",
+    "gen:gateway": "openapi-typescript ../../services/gateway/docs/openapi.yaml -o src/generated/gateway.d.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "axios": "1.21.0"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.9.1"
+  }
+}

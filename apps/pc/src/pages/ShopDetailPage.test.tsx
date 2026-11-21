@@ -1,0 +1,548 @@
+/**
+ * S-02 一店一档页面用例(openspec 变更 add-shop-detail-page · 任务 1.3 / 3.2 / 3.3 / 4.1)。
+ *
+ * 覆盖:
+ * - 1.3 页面壳:唯一 `h1`「一店一档」、面包屑只由 `PageContainer` 一处提供、父级「找好店」
+ *   可点击返回 `/shops`、页面根不是 `<main>`;
+ * - 3.2 不存在态:`3006` / 404 呈现「商户不存在或已下架」+「返回找好店」,不渲染骨架、空态、
+ *   通用错误、主体头、档案分区、投诉入口与动态区;401 / 403 / 5xx 不被吞成不存在态;
+ *   请求成功但档案为空与不存在态明确区分;
+ * - 3.3 投诉动作:链接指向 `/complaints/new?merchantId=<id>`,点击进入投诉页且 id 一致,
+ *   特殊字符 id 经 `encodeURIComponent` 编码;
+ * - 4.1 两个数据区各自四态:档案失败 + 动态成功、动态失败 + 档案成功两种组合,两个区域各有
+ *   自己的 label / testId,任一区域加载不阻塞另一区域,403 只在无权限态出现。
+ *
+ * 取数替身:只替换两个取数 hook(`data/merchant` 的 `useMerchantDetail`、`data/posts` 的
+ * `useShopPosts`),组件本身用真实实现——页面级用例要驱动的是「RequestState → 两个区域的
+ * 槽位与动作」,而不是请求参数映射(归各自的 data/*.test)。
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import {
+  ApiError,
+  toEmpty,
+  toError,
+  toForbidden,
+  toLoading,
+  toSuccess,
+} from '@minsheng/api-client'
+import type { RequestState } from '@minsheng/api-client'
+import type { MerchantDetail } from '../features/shop-detail/data/merchant'
+import { useMerchantDetail } from '../features/shop-detail/data/merchant'
+import type { MerchantPostItem } from '../features/shop-detail/data/posts'
+import { useShopPosts } from '../features/shop-detail/data/posts'
+import { ShopDetailPage } from './ShopDetailPage'
+
+// 只替换取数 hook:页面级用例不触网、不依赖网关;类型导入在编译期被擦除,不受影响
+vi.mock('../features/shop-detail/data/merchant', () => ({
+  useMerchantDetail: vi.fn(),
+}))
+
+vi.mock('../features/shop-detail/data/posts', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../features/shop-detail/data/posts')>()
+  return { ...actual, useShopPosts: vi.fn() }
+})
+
+const MERCHANT_ID = 'm_1'
+
+/** 契约形状的完整档案(CRED-04 `MerchantDetail`);用例按需覆盖字段 */
+const DETAIL: MerchantDetail = {
+  archive: {
+    merchantId: MERCHANT_ID,
+    name: '张*饭馆',
+    category: '餐饮',
+    license: { licenseNo: '91130100**********', validTo: '2030-12-31' },
+    punishments: ['2026-01-02 未按规定明码标价（罚款 500 元）'],
+    // 抽检为空:验证单分区空态在原位显示「暂无」,其余分区不动
+    inspections: [],
+    complaintRate: 0.01,
+    reviewRate: 0.95,
+    creditScore: 90,
+  },
+  priceList: {
+    items: [{ name: '农药(除草剂)', spec: '500ml/瓶', unit: '瓶', price: 15.5 }],
+    version: 4,
+    updatedAt: '2026-01-15T10:30:00Z',
+  },
+  commitment: { status: 'COMMITTED', updatedAt: '2026-01-15T10:30:00Z' },
+  ageGate: { restricted: true, updatedAt: '2026-01-15T10:30:00Z' },
+}
+
+/** 一条已发布动态(CIVIC-20 `MerchantPostItem`) */
+const POST: MerchantPostItem = {
+  postId: 'mpost_20260115001',
+  merchantId: MERCHANT_ID,
+  merchantName: '张*饭馆',
+  type: 'TEXT',
+  content: '今日营业至 20:00，农技咨询照常',
+  mediaKeys: ['civic/post/2026/01/15/p001.jpg'],
+  status: 'PUBLISHED',
+  createdAt: '2026-01-15T00:30:00Z',
+}
+
+/** 六分区的键:顺序即 ArchiveSections 的渲染顺序 */
+const SECTION_KEYS = [
+  'licenses',
+  'penalties',
+  'inspections',
+  'complaintRate',
+  'positiveRate',
+  'creditScore',
+] as const
+
+/** 让 `useMerchantDetail` 返回指定四态;返回本次的重试函数供点击断言 */
+function serveArchive(
+  state: RequestState<MerchantDetail>,
+  retry = vi.fn(),
+): ReturnType<typeof vi.fn> {
+  vi.mocked(useMerchantDetail).mockReturnValue({
+    state,
+    data: state.status === 'success' ? state.data : undefined,
+    error: state.status === 'error' ? state.error : null,
+    retry,
+  })
+  return retry
+}
+
+/** 让 `useShopPosts` 返回指定四态;动态区的四态由它自己的容器承载 */
+function servePosts(
+  state: RequestState<MerchantPostItem[]>,
+  retry = vi.fn(),
+): ReturnType<typeof vi.fn> {
+  vi.mocked(useShopPosts).mockReturnValue({
+    state,
+    data: state.status === 'success' ? state.data : undefined,
+    error: state.status === 'error' ? state.error : null,
+    retry,
+  })
+  return retry
+}
+
+/** 地址栏探针:验证面包屑点击回到列表、投诉点击进入投诉页 */
+function LocationProbe() {
+  const location = useLocation()
+  return (
+    <>
+      <output data-testid="location-pathname">{location.pathname}</output>
+      <output data-testid="location-search">{location.search}</output>
+    </>
+  )
+}
+
+/** 渲染被测页面:路由 `/shops/:id`(与仓库登记一致),另备列表页与投诉页落点 */
+function renderPage(initialEntry = `/shops/${MERCHANT_ID}`) {
+  return render(
+    <MemoryRouter initialEntries={[initialEntry]}>
+      <Routes>
+        <Route path="/shops/:id" element={<ShopDetailPage />} />
+        <Route
+          path="/shops"
+          element={
+            <>
+              <h2>找好店列表占位</h2>
+              <LocationProbe />
+            </>
+          }
+        />
+        <Route
+          path="/complaints/new"
+          element={
+            <>
+              <h2>投诉页占位</h2>
+              <LocationProbe />
+            </>
+          }
+        />
+      </Routes>
+    </MemoryRouter>,
+  )
+}
+
+/**
+ * 档案区容器:用可访问名称取(区域名稳定,不随 testId 调整而变)。
+ * 档案卡(`ArchiveSections` 内的 `ArchiveCard`)的 testId 是 `shop-archive-card`,与页面容器的
+ * `shop-archive` 已区分开;这里仍用区域名,顺带断言容器确实以「店铺档案」为可访问名称。
+ */
+const archiveRegion = (): HTMLElement => screen.getByRole('region', { name: '店铺档案' })
+
+/** 动态区容器:由 ShopPosts 自己的四态容器提供 */
+const postsRegion = (): HTMLElement => screen.getByRole('region', { name: '店铺动态' })
+
+beforeEach(() => {
+  vi.mocked(useMerchantDetail).mockReset()
+  vi.mocked(useShopPosts).mockReset()
+  serveArchive(toSuccess(DETAIL))
+  servePosts(toSuccess([POST]))
+})
+
+afterEach(() => {
+  cleanup()
+})
+
+describe('页面壳与面包屑(tasks 1.3)', () => {
+  it('渲染后唯一 h1 为「一店一档」,商户名是 h2 不抢一级标题', () => {
+    renderPage()
+
+    const h1s = screen.getAllByRole('heading', { level: 1 })
+    expect(h1s).toHaveLength(1)
+    expect(h1s[0]?.textContent).toBe('一店一档')
+
+    // 商户名取契约名称,层级固定为 h2(裁决 R2:标题层级不随商户名变化)
+    const name = screen.getByTestId('shop-header-name')
+    expect(name.tagName).toBe('H2')
+    expect(name.textContent).toBe('张*饭馆')
+  })
+
+  it('面包屑只有一处,父级「找好店」可点击返回 /shops', () => {
+    renderPage()
+
+    // design D1:面包屑只由 PageContainer 渲染一处,页面不再手写第二处
+    const navs = screen.getAllByRole('navigation', { name: '面包屑' })
+    expect(navs).toHaveLength(1)
+
+    const crumb = screen.getByTestId('shop-detail-page-container-breadcrumb')
+    expect(crumb.querySelectorAll('li')).toHaveLength(2)
+    expect(within(crumb).getByText('找好店')).toBeTruthy()
+    // 当前项是 aria-current=page 的文本,不是链接也不是第二个标题
+    const current = within(crumb).getByText('一店一档')
+    expect(current.getAttribute('aria-current')).toBe('page')
+
+    // 父级可点击:PageContainer 的面包屑父级是回调按钮(容器只提供 onNavigate,不给 href),
+    // 点击即导航到列表页——「返回 /shops」的硬证据
+    fireEvent.click(within(crumb).getByRole('button', { name: '找好店' }))
+    expect(screen.getByTestId('location-pathname').textContent).toBe('/shops')
+  })
+
+  it('页面根不是 <main>(主地标由 RootLayout 唯一提供)', () => {
+    const { container } = renderPage()
+
+    expect(container.querySelector('main')).toBeNull()
+    expect(screen.getByTestId('shop-detail-page').tagName).toBe('DIV')
+  })
+})
+
+describe('档案成功态(tasks 1.3 / 3.3)', () => {
+  it('主体头、六分区、价目表、承诺与投诉入口都按契约呈现', () => {
+    renderPage()
+
+    const archive = archiveRegion()
+    expect(archive.dataset.state).toBe('success')
+    // 区域标签与结构标识各有其名(4.1:两个区域不共用 label / testId)
+    expect(archive.getAttribute('aria-label')).toBe('店铺档案')
+
+    // 主体头:名称 + 品类 + 信用分(承诺 / 禁购标识按 D4 只在有值时出现)
+    expect(screen.getByTestId('shop-header-name').textContent).toBe('张*饭馆')
+    expect(screen.getByTestId('shop-header-category').textContent).toBe('餐饮')
+    expect(screen.getByTestId('shop-header-commitment').textContent).toBe('未成年人禁入承诺')
+    expect(screen.getByTestId('shop-header-age-gate').textContent).toBe('禁未成年')
+
+    // 六分区同屏且顺序固定;抽检为空时该分区原位「暂无」,其余分区键一个不少
+    const sections = archive.querySelectorAll('[data-section]')
+    expect([...sections].map((section) => section.getAttribute('data-section'))).toEqual([
+      ...SECTION_KEYS,
+    ])
+    expect(sections[2]?.querySelector('[data-empty]')?.textContent).toBe('暂无')
+
+    // 价目表:条目金额统一经 formatMoney(15.5 → 15.50),版本随表头呈现
+    expect(screen.getByTestId('price-list-table')).toBeTruthy()
+    expect(screen.getByText('15.50')).toBeTruthy()
+    // 回归锁:期望值写死为「版本：4」而非从实现常量抄——版本号取自夹具 priceList.version=4,
+    // 格式「版本：{n}」是 2.3 已验收的价目表口径,格式一变这里就红
+    expect(screen.getByTestId('price-list-version').textContent).toBe('版本：4')
+
+    // 承诺与禁购:不仅存在,文案就是 4.2 文档 §2 / design D4 的口径(不是空壳节点)
+    const commitment = screen.getByTestId('shop-detail-commitment')
+    expect(commitment.textContent).toContain('已标注未成年人禁入承诺')
+    expect(commitment.textContent).toContain('最后更新')
+    const ageGate = screen.getByTestId('shop-detail-age-gate')
+    expect(ageGate.textContent).toContain('该商户已被标记为禁未成年')
+
+    // 不造假入口(design Non-Goals / D7):契约没有排队、溯源、本人编辑,页面不出现任何入口
+    expect(screen.queryByText(/排队|溯源|编辑档案|预约|扫码验真/)).toBeNull()
+
+    // 两个数据区各有自己的容器:动态区经自己的 testId 定位,不与档案区共用
+    expect(screen.getByTestId('shop-posts').getAttribute('aria-label')).toBe('店铺动态')
+
+    // 投诉入口:只在成功态出现,指向 `/complaints/new` 并预填当前 merchantId
+    const complaint = screen.getByRole('link', { name: '我要投诉' })
+    expect(complaint.getAttribute('href')).toBe('/complaints/new?merchantId=m_1')
+  })
+
+  it('点击「我要投诉」进入 /complaints/new 且携带当前 merchantId', () => {
+    renderPage()
+
+    fireEvent.click(screen.getByRole('link', { name: '我要投诉' }))
+
+    expect(screen.getByTestId('location-pathname').textContent).toBe('/complaints/new')
+    const search = new URLSearchParams(screen.getByTestId('location-search').textContent ?? '')
+    expect(search.get('merchantId')).toBe(MERCHANT_ID)
+  })
+
+  it('特殊字符 id 被 encodeURIComponent 正确编码', () => {
+    // 路由参数按百分号形式进入(等价于用户直接打开该地址),页面拿到解码后的 id
+    renderPage('/shops/m%201%2Fx')
+
+    expect(useMerchantDetail).toHaveBeenCalledWith('m 1/x')
+    const complaint = screen.getByRole('link', { name: '我要投诉' })
+    expect(complaint.getAttribute('href')).toBe('/complaints/new?merchantId=m%201%2Fx')
+  })
+
+  it.each(['__proto__', 'constructor', 'm'.repeat(200)])(
+    '异常 id「%s」不崩,投诉链接仍按 encodeURIComponent 生成',
+    (abnormalId) => {
+      // 边界:原型链上的名字与超长 id 都是路由参数的真实取值面,页面不应因此崩溃或改变编码口径
+      renderPage(`/shops/${encodeURIComponent(abnormalId)}`)
+
+      expect(useMerchantDetail).toHaveBeenCalledWith(abnormalId)
+      expect(screen.getByTestId('shop-header-name').textContent).toBe('张*饭馆')
+      expect(screen.getByRole('link', { name: '我要投诉' }).getAttribute('href')).toBe(
+        `/complaints/new?merchantId=${encodeURIComponent(abnormalId)}`,
+      )
+    },
+  )
+})
+
+describe('不存在态 3006 / 404(tasks 3.2)', () => {
+  it('3006:呈现「商户不存在或已下架」与「返回找好店」,不渲染骨架、主体头、投诉与动态区', () => {
+    serveArchive(toError(new ApiError('商户不存在或已下架', { kind: 'business', code: 3006 })))
+    renderPage()
+
+    const archive = archiveRegion()
+    expect(archive.dataset.state).toBe('error')
+    // 不存在是错误态上派生的独立表达(容器标记),不是新增的第四种请求状态
+    expect(archive.dataset.notFound).toBe('true')
+    expect(within(archive).getByRole('heading', { level: 3 }).textContent).toBe(
+      '商户不存在或已下架',
+    )
+
+    // 说明取 4.2 文档 §4 的口径,不与标题同句重复:标题只出现一次(说明不是把标题再说一遍)
+    expect(
+      within(archive).getByText('该商户可能已下架，或链接地址有误；请返回找好店重新选择。'),
+    ).toBeTruthy()
+    expect(within(archive).getAllByText('商户不存在或已下架')).toHaveLength(1)
+
+    // 出路:返回找好店(指向 `/shops`)
+    expect(within(archive).getByRole('link', { name: '返回找好店' }).getAttribute('href')).toBe(
+      '/shops',
+    )
+
+    // 不落骨架、不落空态、不落通用错误态、不给重试(重试改变不了「不存在」)
+    expect(within(archive).queryByTestId('shop-archive-skeleton')).toBeNull()
+    expect(within(archive).queryByText('该区域暂无数据')).toBeNull()
+    expect(within(archive).queryByRole('alert')).toBeNull()
+    expect(within(archive).queryByRole('button', { name: '重试' })).toBeNull()
+
+    // 不存在态整页替换:主体头、档案分区、价目表、承诺明细、投诉入口、动态区一律不渲染
+    expect(screen.queryByTestId('shop-header')).toBeNull()
+    expect(document.querySelector('[data-section]')).toBeNull()
+    expect(screen.queryByTestId('shop-archive-punishments')).toBeNull()
+    expect(screen.queryByTestId('price-list-table')).toBeNull()
+    expect(screen.queryByTestId('price-list-empty')).toBeNull()
+    expect(screen.queryByTestId('shop-detail-commitment')).toBeNull()
+    expect(screen.queryByRole('link', { name: '我要投诉' })).toBeNull()
+    expect(screen.queryByText('店铺动态')).toBeNull()
+    expect(screen.queryByTestId('shop-posts')).toBeNull()
+  })
+
+  it('404 与 3006 同口径进入不存在态', () => {
+    serveArchive(toError(new ApiError('资源不存在', { kind: 'http', status: 404 })))
+    renderPage()
+
+    expect(archiveRegion().dataset.notFound).toBe('true')
+    expect(screen.getByText('商户不存在或已下架')).toBeTruthy()
+    expect(screen.getByRole('link', { name: '返回找好店' }).getAttribute('href')).toBe('/shops')
+  })
+
+  it.each([
+    { kind: 'http', status: 500, message: '服务暂时不可用' },
+    { kind: 'unauthenticated', status: 401, message: '未登录或 Token 失效' },
+  ] as const)('$status 不被吞成不存在态:仍走错误态并给重试', ({ kind, status, message }) => {
+    serveArchive(toError(new ApiError(message, { kind, status })))
+    renderPage()
+
+    const archive = archiveRegion()
+    expect(archive.dataset.state).toBe('error')
+    expect(archive.hasAttribute('data-not-found')).toBe(false)
+    expect(screen.queryByText('商户不存在或已下架')).toBeNull()
+    expect(within(archive).getByRole('alert')).toBeTruthy()
+    expect(within(archive).getByRole('button', { name: '重试' })).toBeTruthy()
+  })
+
+  it('请求成功但档案为空:不是不存在态,也不出骨架(与「档案为空」区分)', () => {
+    serveArchive(toSuccess({}))
+    renderPage()
+
+    const archive = archiveRegion()
+    // 空档案是成功态:不落不存在说明、不显示骨架,动态区照常呈现
+    expect(archive.dataset.state).toBe('success')
+    expect(archive.hasAttribute('data-not-found')).toBe(false)
+    expect(screen.queryByText('商户不存在或已下架')).toBeNull()
+    expect(within(archive).queryByTestId('shop-archive-skeleton')).toBeNull()
+    // 没有价目表时原位「暂无公示」,不塌陷成空白
+    expect(within(archive).getByTestId('price-list-empty').textContent).toBe('暂无公示')
+    expect(screen.getAllByTestId('shop-posts-item')).toHaveLength(1)
+  })
+
+  it('archive 为 null 时不崩:与「缺失」同待遇,不渲染六分区(不把 null 传给档案卡)', () => {
+    // 契约标的是可选字段,但服务端把缺失对象写成 null 是常见形态:
+    // 页面必须按 `== null` 兜住,否则 `ArchiveSections` 解引用 `archive.name` 会抛错白屏
+    serveArchive(toSuccess({ ...DETAIL, archive: null } as unknown as MerchantDetail))
+    renderPage()
+
+    const archive = archiveRegion()
+    expect(archive.dataset.state).toBe('success')
+    expect(archive.hasAttribute('data-not-found')).toBe(false)
+    expect(screen.queryByText('商户不存在或已下架')).toBeNull()
+    expect(within(archive).queryByTestId('shop-header')).toBeNull()
+    expect(archive.querySelector('[data-section]')).toBeNull()
+    expect(archive.querySelector('[data-testid="shop-archive-card"]')).toBeNull()
+    // 同一次成功的其余数据照常呈现:价目表、承诺明细、投诉入口与动态区都还在
+    expect(within(archive).getByTestId('price-list-table')).toBeTruthy()
+    expect(within(archive).getByTestId('shop-detail-commitment')).toBeTruthy()
+    expect(screen.getByRole('link', { name: '我要投诉' })).toBeTruthy()
+    expect(screen.getAllByTestId('shop-posts-item')).toHaveLength(1)
+  })
+})
+
+describe('两个数据区各自四态(tasks 4.1)', () => {
+  it('档案失败 + 动态成功:档案区出错误与重试,动态区仍展示条目', () => {
+    const retry = serveArchive(toError(new ApiError('商户档案服务暂时不可用', { kind: 'network' })))
+    servePosts(toSuccess([POST]))
+
+    renderPage()
+
+    const archive = archiveRegion()
+    expect(archive.dataset.state).toBe('error')
+    // 回归锁:标题写死为 4.2 文档 §2 的口径「商户档案加载失败」,不从实现常量抄
+    expect(within(archive).getByRole('heading', { level: 3 }).textContent).toBe('商户档案加载失败')
+    expect(within(archive).getByText('商户档案服务暂时不可用')).toBeTruthy()
+
+    // 重试是本区自己的动作
+    fireEvent.click(within(archive).getByRole('button', { name: '重试' }))
+    expect(retry).toHaveBeenCalledTimes(1)
+
+    // 动态区不受影响:自己的容器、自己的 state、条目照常可读
+    const posts = postsRegion()
+    expect(posts.dataset.state).toBe('success')
+    expect(posts.getAttribute('aria-label')).toBe('店铺动态')
+    expect(within(posts).getAllByTestId('shop-posts-item')).toHaveLength(1)
+    expect(screen.getByText('今日营业至 20:00，农技咨询照常')).toBeTruthy()
+
+    // 档案失败不冒充不存在 / 无权限
+    expect(archive.hasAttribute('data-not-found')).toBe(false)
+    expect(screen.queryByText('商户不存在或已下架')).toBeNull()
+    expect(within(archive).queryByRole('heading', { name: '无权限' })).toBeNull()
+  })
+
+  it('动态失败 + 档案成功:档案正常,动态区单独出错误与重试', () => {
+    serveArchive(toSuccess(DETAIL))
+    const retry = servePosts(toError(new ApiError('店铺动态服务暂时不可用', { kind: 'timeout' })))
+
+    renderPage()
+
+    // 档案照常可读:主体头、分区、投诉入口都在
+    const archive = archiveRegion()
+    expect(archive.dataset.state).toBe('success')
+    expect(screen.getByTestId('shop-header-name').textContent).toBe('张*饭馆')
+    expect(screen.getByRole('link', { name: '我要投诉' })).toBeTruthy()
+    expect(within(archive).queryByRole('alert')).toBeNull()
+
+    // 动态区单独出错误与重试,点击只重取动态
+    const posts = postsRegion()
+    expect(posts.dataset.state).toBe('error')
+    expect(within(posts).getByRole('alert')).toBeTruthy()
+    expect(within(posts).getByText('店铺动态服务暂时不可用')).toBeTruthy()
+    fireEvent.click(within(posts).getByRole('button', { name: '重试' }))
+    expect(retry).toHaveBeenCalledTimes(1)
+    expect(useMerchantDetail).toHaveBeenCalledTimes(1)
+  })
+
+  it('动态为空 + 档案成功:动态区原位「暂无店铺动态」,档案区与六分区不受影响', () => {
+    // spec Scenario「动态流为空」要求「动态区显示『暂无店铺动态』,档案区不受影响」:
+    // 组件级用例只验证了空态文案本身,这里补页面级跨区证据——空的是动态区,不是整页
+    serveArchive(toSuccess(DETAIL))
+    const retry = servePosts(toEmpty())
+
+    renderPage()
+
+    // 档案区照常可读:主体头、六分区、价目表、投诉入口一个不少
+    const archive = archiveRegion()
+    expect(archive.dataset.state).toBe('success')
+    expect(screen.getByTestId('shop-header-name').textContent).toBe('张*饭馆')
+    expect(archive.querySelectorAll('[data-section]')).toHaveLength(SECTION_KEYS.length)
+    expect(screen.getByTestId('price-list-table')).toBeTruthy()
+    expect(screen.getByRole('link', { name: '我要投诉' })).toBeTruthy()
+
+    // 动态区是**自己的**空态:文案取 4.2 文档 §3 空行,不落错误态、不冒充无权限
+    const posts = postsRegion()
+    expect(posts.dataset.state).toBe('empty')
+    expect(within(posts).getByText('暂无店铺动态')).toBeTruthy()
+    expect(within(posts).queryByRole('alert')).toBeNull()
+    expect(within(posts).queryByRole('heading', { name: '无权限' })).toBeNull()
+    expect(within(posts).queryAllByTestId('shop-posts-item')).toHaveLength(0)
+
+    // 空态动作「重新加载动态」只重取动态,不波及档案区
+    fireEvent.click(within(posts).getByRole('button', { name: '重新加载动态' }))
+    expect(retry).toHaveBeenCalledTimes(1)
+    expect(useMerchantDetail).toHaveBeenCalledTimes(1)
+  })
+
+  it('档案加载不阻塞动态区:档案出骨架,动态条目已可读', () => {
+    serveArchive(toLoading())
+    servePosts(toSuccess([POST]))
+
+    renderPage()
+
+    const archive = archiveRegion()
+    expect(archive.dataset.state).toBe('loading')
+    // 加载态是骨架,不是主体头或空态文案;区域标签常驻,容器不换
+    expect(within(archive).getByTestId('shop-archive-skeleton')).toBeTruthy()
+    // 骨架与最终结构同构:骨架卡片数 = 成功态的六分区数
+    expect(archive.querySelectorAll('[data-skeleton-card]')).toHaveLength(SECTION_KEYS.length)
+    expect(within(archive).queryByTestId('shop-header')).toBeNull()
+    expect(within(archive).queryByText('该区域暂无数据')).toBeNull()
+
+    // 动态区不等档案:条目已可读
+    expect(postsRegion().dataset.state).toBe('success')
+    expect(screen.getAllByTestId('shop-posts-item')).toHaveLength(1)
+  })
+
+  it('动态加载不阻塞档案区:档案已可读,动态区出骨架', () => {
+    serveArchive(toSuccess(DETAIL))
+    servePosts(toLoading())
+
+    renderPage()
+
+    // 档案不等动态:主体头与分区先可读
+    expect(archiveRegion().dataset.state).toBe('success')
+    expect(screen.getByTestId('shop-header-name').textContent).toBe('张*饭馆')
+
+    // 动态区是自己的加载态,骨架与最终列表同构(条数 = 首屏页大小,由 ShopPosts 决定)
+    const posts = postsRegion()
+    expect(posts.dataset.state).toBe('loading')
+    expect(within(posts).getByTestId('shop-posts-skeleton')).toBeTruthy()
+    expect(within(posts).queryAllByTestId('shop-posts-item')).toHaveLength(0)
+  })
+
+  it('403 只在无权限态出现:档案区给无权限与返回找好店,不出错误态文案', () => {
+    serveArchive(toForbidden('当前账号无权查看该商户档案'))
+    servePosts(toSuccess([POST]))
+
+    renderPage()
+
+    const archive = archiveRegion()
+    expect(archive.dataset.state).toBe('forbidden')
+    expect(within(archive).getByRole('heading', { name: '无权限' })).toBeTruthy()
+    expect(within(archive).getByText('当前账号无权查看该商户档案')).toBeTruthy()
+    expect(within(archive).getByRole('link', { name: '返回找好店' }).getAttribute('href')).toBe(
+      '/shops',
+    )
+
+    // 无权限不落错误态、不给重试、不冒充不存在
+    expect(within(archive).queryByRole('alert')).toBeNull()
+    expect(within(archive).queryByRole('button', { name: '重试' })).toBeNull()
+    expect(archive.hasAttribute('data-not-found')).toBe(false)
+    expect(screen.queryByText('商户不存在或已下架')).toBeNull()
+  })
+})
