@@ -1,6 +1,7 @@
 # CRED 本地开发环境
 
-> 对应变更 `prepare-cred-dev-env`；口径见 `docs/联调口径/env.md` E-09 / E-23~E-29 与 P-23。
+> 对应变更 `prepare-cred-dev-env`；口径见 `docs/联调口径/env.md` E-09 / E-23~E-29 与 P-23；
+> CRED 端口 `8085` 的迁移口径见 E-09 / P-27。
 > 本机实测：Docker 29.6.2（CLI 不在 PATH）、MySQL 8.0.35（容器 3307）、Redis 7（容器 6379）。
 
 ## 1. 前置
@@ -119,11 +120,11 @@ java -cp "services/cred/target/classes;services/cred/target/dependency/*" `
 启动判据：
 
 ```powershell
-Get-NetTCPConnection -LocalPort 8086 -State Listen
+Get-NetTCPConnection -LocalPort 8085 -State Listen
 ```
 
 日志应出现 `HikariPool-1 - Added connection`、`Database: jdbc:mysql://localhost:3307/cred`
-与 `Tomcat started on port 8086`，**不出现**「占位数据源 / 数据库调用不可用」或 Redis 连接失败。
+与 `Tomcat started on port 8085`，**不出现**「占位数据源 / 数据库调用不可用」或 Redis 连接失败。
 本变更后 8 张业务表、14 个前端接口 + 2 个服务端间接口均已实现：启动后访问 `/cred/...` 返回业务响应
 而不是 404，冒烟命令见 §9（首次启动由 Flyway 执行 `V1__cred_schema.sql` 建表，无需手工 DDL）。
 
@@ -133,7 +134,7 @@ Get-NetTCPConnection -LocalPort 8086 -State Listen
 
 ```powershell
 curl.exe -H "X-User-Id: acc_test" -H "X-User-Role: MERCHANT" `
-  -H "X-Request-Id: local-trace-1" http://localhost:8086/cred/score/mine
+  -H "X-Request-Id: local-trace-1" http://localhost:8085/cred/score/mine
 ```
 
 缺少 `X-User-Id` → `401 + 2001`；角色必须是
@@ -146,7 +147,7 @@ curl.exe -H "X-User-Id: acc_test" -H "X-User-Role: MERCHANT" `
   「可启动 + 可鉴权 + 可迁移」，网关与生产鉴权不在范围内。
 - 外部依赖全部为 stub；`CRED_AICORE_BASE_URL` / `CRED_EMP_BASE_URL` / `CRED_TRACE_BASE_URL` /
   `CRED_DASH_BASE_URL` 留空即可，不会发起真实网络请求。
-- 网关 cred 路由未启用（P-10）；第一轮直连 8086，前端经网关联调前需另开网关变更。
+- 网关 `cred` 路由已启用（2026-11-21），缺省目标 `http://localhost:8085`；`GATEWAY_CRED_URI` 可覆盖。第一轮仍直连 8085 联调，前端经网关联调前先确认 P-10 的收口状态（见 `docs/联调口径/pending.md` P-10）。
 - 本机 3306 已由既有 `deploy-mariadb-1` 占用；CRED 的 MySQL 固定用 3307，不要改成 3306。
 
 ## 8. 本地密钥生成（`CRED_CRYPTO_KEY` / `CRED_HMAC_KEY`）
@@ -192,14 +193,14 @@ CRED_HMAC_KEY 非法：Base64 解码后 16 字节，必须是 32 字节（HmacSH
 
 ## 9. 14 + 2 个接口冒烟清单
 
-前置：§5 的服务已在 8086 监听（`SPRING_PROFILES_ACTIVE=dev`，`X-User-*` 信任过滤器生效）。
+前置：§5 的服务已在 8085 监听（`SPRING_PROFILES_ACTIVE=dev`，`X-User-*` 信任过滤器生效）。
 16 条命令统一用 `curl.exe`（`-s -i` 保留状态行与响应头，便于核对 HTTP 码），逐条复制即可执行。
 `X-User-Id` 的语义是 **ACC 账户号**（`CredRequests` 口径，数字；不是商户号），`X-User-Role` 取
 `MERCHANT` / `WORKER` / `REGULATOR` / `CONSUMER`。路径与必填字段以 `services/cred/docs/openapi.yaml`
 为准（契约只读，勿改）。
 
 ```powershell
-$base     = 'http://localhost:8086'
+$base     = 'http://localhost:8085'
 $mid      = 'm_1234567890'   # ← 换成 ① 返回的 merchantId
 $personId = 'p_1234567890'   # ← 换成 ⑩ 返回的 personId
 

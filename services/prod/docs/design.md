@@ -136,7 +136,7 @@
 | `prod.idempotency.ttl-seconds` | 上架幂等键 TTL | 24h（`IdempotencyExecutor.java:20`，D8） |
 | `prod.trace.header-name` | traceId 头名 | `X-Request-Id`（`TraceId.java:18`），契约同源 |
 | `prod.recommend.snapshot-cron` / `snapshot-zone` | PROD-11 每日 02:00 生成、Asia/Shanghai 自然日（D6） | `decisions.md:74`；缓存键 MUST 含快照版本号 |
-| `prod.{trace,credit,aicore}.base-url`（`PROD_TRACE_BASE_URL` / `PROD_CRED_BASE_URL` / `PROD_AICORE_BASE_URL`） | 三项出向依赖的地址 | `E-19`：CRED `http://localhost:8086`、AICORE `http://localhost:8083`（均 ★ 规划值）；TRACE 端口未规划 → 真实地址见 `P-17` |
+| `prod.{trace,credit,aicore}.base-url`（`PROD_TRACE_BASE_URL` / `PROD_CRED_BASE_URL` / `PROD_AICORE_BASE_URL`） | 三项出向依赖的地址 | `E-19`：CRED `http://localhost:8085`、AICORE `http://localhost:8083`（均 ★ 规划值）；TRACE 端口未规划 → 真实地址见 `P-17` |
 | `prod.*.internal-token`（`PROD_*_INTERNAL_TOKEN`） | 内部鉴权头 `X-Internal-Token` | `E-20`：形态已登记；**真值由部署方注入、不入库**，缺值见 `P-17` |
 | `prod.*.read-timeout-ms`（`PROD_TRACE/CRED/AICORE_READ_TIMEOUT_MS`） | 三项同步读取超时 | `E-21`：**`2000` / `2000` / `3000`**（空值即取上述缺省；AICORE 取 3000 因其审核为异步任务提交，已定档 2026-11-17） |
 | `prod.mq.force-delist.*` | `prod.force_delist` 消费（routing key、死信、重试、ack） | `C-12`：routing key `prod.force_delist`、死信 `prod.force_delist.dlq`、3 次退避重试后进死信、幂等键 `prod:force_delist:{eventId}`；broker 地址与 **ack 超时 5000ms ★规划值**见 `E-22` |

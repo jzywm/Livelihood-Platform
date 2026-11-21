@@ -65,19 +65,19 @@
 | E-07 | `AICORE_INTERNAL_TOKEN`(内部调用鉴权) | 已定 | services/aicore | 2026-11-11 |
 | E-08 | `ASSIST_INTERNAL_TOKEN`(内部调用鉴权) | 已定 | services/assist | 2026-11-11 |
 | E-09 | 端口分配表(8080~8089 / 9000 / 6379 / 3306) | 已定 | 全部服务 | 2026-11-17 |
-| P-07 | CIVIC 五项出向依赖(ACC/CRED/DASH/TICKET/OSS)的真实值未提供,现用模拟值 | 待定 ★ | `services/civic/.env.example`、civic design D12、scope 表 4、EVIDENCE §8 | 2026-11-10 |
-| P-08 | 网关未启用 civic 路由(`/api/v1/civic/**`) | 已关闭(2026-11-21 接入,超时 1000ms) | gateway 配置、全部 CIVIC 调用方 | 2026-11-21 |
-| C-03 | CIVIC → ACC 只读(实名状态/账号归属) | 待定 ★ | services/civic、services/acc | 2026-11-10 |
-| C-04 | CIVIC → CRED 信用分(榜单加权) | 待定 ★ | services/civic、services/cred | 2026-11-10 |
-| C-05 | CIVIC → DASH 事件上报 | 待定 ★ | services/civic、services/dash | 2026-11-10 |
-| C-06 | CIVIC → TICKET 恶意点评申诉(与 civic design「只跳转」冲突待定) | 待定 ★ | services/civic、services/ticket | 2026-11-10 |
-| C-07 | PC → OSS 直传,CIVIC 只存对象键 | 待定 ★ | apps/pc、services/civic、OSS | 2026-11-10 |
-| E-10 | `CIVIC_*_BASE_URL`(四项出向依赖地址) | 待定 ★ | services/civic | 2026-11-10 |
-| E-11 | `CIVIC_*_INTERNAL_TOKEN`(四项内部 Token) | 待定 ★ | services/civic | 2026-11-10 |
-| E-12 | `CIVIC_*_READ_TIMEOUT_MS`(五项读取超时,已按 U4 定档) | 已定 | services/civic | 2026-11-10 |
-| E-13 | `CIVIC_OSS_ENDPOINT` / `_BUCKET` / `_SIGN_MODE` | 已定(2026-11-10 用户给值) | services/civic | 2026-11-10 |
-| E-14 | `CIVIC_OSS_ACCESS_KEY_ID` / `_SECRET` | 待定 ★ | services/civic | 2026-11-10 |
-| E-15 | `SERVER_PORT`(CIVIC 占 8085) | 待定 ★ | services/civic | 2026-11-10 |
+| P-07 | CIVIC 五项出向依赖(ACC/CRED/DASH/TICKET/OSS)的真实值未提供,现用模拟值 | 已废弃（随裁剪移除,编号保留不复用） | `services/civic/.env.example`、civic design D12、scope 表 4、EVIDENCE §8 | 2026-11-10 |
+| P-08 | civic 路由随服务裁剪移除(原「网关未启用 civic 路由」已失效) | 已废弃（2026-11-21：civic 随裁剪移除，路由已删） | gateway 配置、全部 CIVIC 调用方 | 2026-11-21 |
+| C-03 | CIVIC → ACC 只读(实名状态/账号归属) | 已废弃（随裁剪移除,编号保留不复用） | services/civic、services/acc | 2026-11-10 |
+| C-04 | CIVIC → CRED 信用分(榜单加权) | 已废弃（随裁剪移除,编号保留不复用） | services/civic、services/cred | 2026-11-10 |
+| C-05 | CIVIC → DASH 事件上报 | 已废弃（随裁剪移除,编号保留不复用） | services/civic、services/dash | 2026-11-10 |
+| C-06 | CIVIC → TICKET 恶意点评申诉(与 civic design「只跳转」冲突待定) | 已废弃（随裁剪移除,编号保留不复用） | services/civic、services/ticket | 2026-11-10 |
+| C-07 | PC → OSS 直传,CIVIC 只存对象键 | 已废弃（随裁剪移除,编号保留不复用） | apps/pc、services/civic、OSS | 2026-11-10 |
+| E-10 | `CIVIC_*_BASE_URL`(四项出向依赖地址) | 已废弃（随裁剪移除,编号保留不复用） | services/civic | 2026-11-10 |
+| E-11 | `CIVIC_*_INTERNAL_TOKEN`(四项内部 Token) | 已废弃（随裁剪移除,编号保留不复用） | services/civic | 2026-11-10 |
+| E-12 | `CIVIC_*_READ_TIMEOUT_MS`(五项读取超时,已按 U4 定档) | 已废弃（随裁剪移除,编号保留不复用） | services/civic | 2026-11-10 |
+| E-13 | `CIVIC_OSS_ENDPOINT` / `_BUCKET` / `_SIGN_MODE` | 已废弃（随裁剪移除,编号保留不复用） | services/civic | 2026-11-10 |
+| E-14 | `CIVIC_OSS_ACCESS_KEY_ID` / `_SECRET` | 已废弃（随裁剪移除,编号保留不复用） | services/civic | 2026-11-10 |
+| E-15 | `SERVER_PORT`(CIVIC 占 8085) | 已废弃（随裁剪移除,编号保留不复用） | services/civic | 2026-11-10 |
 | E-16 | `VITE_MSW_ENABLED`(9 个无后端服务的联调开关,默认关) | 已落地 | apps/pc、root `.env.example` | 2026-11-17 |
 | E-17 | `PROD_SERVER_PORT`(PROD 服务端口,占 8089) | 待定 ★ | services/prod、E-09 端口表、P-16 转发地址 | 2026-11-17 |
 | E-18 | `PROD_DEP_STUB`(PROD 依赖桩开关,缺省 false,仅 stub profile) | 待定 ★ | services/prod(与生产 profile 互斥) | 2026-11-17 |
@@ -86,7 +86,7 @@
 | E-21 | `PROD_*_READ_TIMEOUT_MS`(三项读取超时 2000/2000/3000,服务间同步读超时档 + AICORE 异步任务提交) | 已定 | services/prod | 2026-11-17 |
 | E-22 | `PROD_MQ_URI`(RabbitMQ 地址 + `prod.force_delist` 消费 ack 超时与死信队列 `prod.force_delist.dlq`) | 待定 ★ | services/prod、MQ、DASH/TICKET | 2026-11-17 |
 | P-09 | `openapi.apifox.json` 无本地生成工具,契约改动后只能等平台重导出 | 待定 ★ | 全部 `services/*/docs/openapi.apifox.json`、`implement-civic-service` 1.1/8.4 | 2026-11-10 |
-| P-10 | 网关未启用 cred/trace/ticket 三条服务路由(prod 已拆至 P-16) | 待定 ★ | gateway 配置、apps/pc 首页、3 服务调用方 | 2026-11-17 |
+| P-10 | cred 路由已启用（2026-11-21）；trace/ticket 随裁剪废弃(prod 已拆至 P-16) | 部分收口（2026-11-21：`cred` 路由已启用；`trace`/`ticket` 随裁剪废弃） | gateway 配置、apps/pc 首页、3 服务调用方 | 2026-11-17 |
 | P-11 | CIVIC-17 后端 M3 未实现,首页 mock 先行(用户裁决 #1) | 待定 ★ | apps/pc 首页、services/civic | 2026-11-16 |
 | P-12 | PROD-11 今日推荐后端未实现(契约 C-08 已定档):维持 mock(E-16 通道),服务端随 M2 的 `implement-prod-service` 交付,责任人 PROD 会话 / implement-prod-service | 待定(保持 mock,E-16 通道) | apps/pc 首页、services/prod、C-08 调用方 | 2026-11-17 |
 | P-13 | 首页榜单卡跳转目标页 S-19/S-23 未交付(用户裁决 #5);路由已于 2026-11-19 登记(M2/M3)并落统一占位页,目标页本体待交付 | 已定(路由已落地) ★ | apps/pc 首页、路由注册表 | 2026-11-19 |
@@ -98,12 +98,12 @@
 | P-19 | CRED-14 红黑榜缺实时排队/降权分流字段 | 待定(CRED 侧已按契约现有字段实现,契约缺口待升版) ★ | apps/pc S-04、services/cred(CRED-14) | 2026-11-21 |
 | P-20 | CRED-04 一店一档缺溯源/后厨入口标识与商户本人身份字段 | 待定(CRED 侧已按契约现有字段实现,契约缺口待升版) ★ | apps/pc S-02、services/cred(CRED-04) | 2026-11-21 |
 | P-21 | `category` 无枚举字典,前端只能按自由文本传(CRED-02 / CRED-14) | 待定(CRED 侧已按契约现有字段实现,契约缺口待升版) ★ | apps/pc S-01/S-04 品类筛选、services/cred | 2026-11-21 |
-| P-22 | 网关未开放 CIVIC 路由,`/civic/posts` 动态流只走 MSW(与 P-08 并存,**不挂 P-10**) | 已关闭(2026-11-21,随 P-08 接入) | gateway 配置、apps/pc S-02、`mocks/handlers/civic.ts` | 2026-11-21 |
+| P-22 | civic 随裁剪移除，路由已删（原「未开放路由」已失效）,`/civic/posts` 动态流只走 MSW(与 P-08 并存,**不挂 P-10**) | 已废弃（2026-11-21：随 P-08 一并失效，civic 服务与路由均已移除） | gateway 配置、apps/pc S-02、`mocks/handlers/civic.ts` | 2026-11-21 |
 | C-08 | PC → PROD 今日推荐 `GET /api/v1/prod/items/recommended`(契约已定,依赖 P-16/P-12) | 已定 | apps/pc、services/prod、gateway 路由 | 2026-11-16 |
-| C-09 | PROD → TRACE 只读取数(供应商信用档案 + 溯源码全链时间轴,直连不经网关) | 待定 ★ | services/prod、services/trace | 2026-11-17 |
+| C-09 | PROD → TRACE 只读取数(供应商信用档案 + 溯源码全链时间轴,直连不经网关) | 已废弃（随裁剪移除,编号保留不复用） | services/prod、services/trace | 2026-11-17 |
 | C-10 | PROD → CRED 只读取数(信用分 / 红黑榜,推荐与榜单信用加权的唯一权威输入) | 待定 ★ | services/prod、services/cred | 2026-11-17 |
 | C-11 | PROD → AICORE 出向异步任务(图片合规审核 / 报告 OCR,受理返 taskId 后轮询取结果) | 待定 ★ | services/prod、services/aicore | 2026-11-17 |
-| C-12 | 事件 `prod.force_delist`:DASH / TICKET 生产 → PROD 唯一消费(强制下架,6 字段事件体三方同签) | 待定 ★ | services/dash、services/ticket、services/prod、MQ | 2026-11-17 |
+| C-12 | 事件 `prod.force_delist`:DASH / TICKET 生产 → PROD 唯一消费(强制下架,6 字段事件体三方同签) | 已废弃（随裁剪移除,编号保留不复用） | services/dash、services/ticket、services/prod、MQ | 2026-11-17 |
 
 | E-23 | `CRED_DB_URL` / `CRED_DB_USER` / `CRED_DB_PASSWORD`（CRED 本地 MySQL） | 待定 ★ | services/cred/.env.example、CredProperties | 2026-11-21 |
 | E-24 | `CRED_REDIS_URI`（CRED 本地 Redis ≥6.2） | 待定 ★ | services/cred/.env.example、CredProperties | 2026-11-21 |
@@ -115,8 +115,9 @@
 | E-31 | `GATEWAY_CIVIC_URI` / `GATEWAY_ASSIST_URI` / `GATEWAY_AICORE_URI`(2026-11-21 新接入服务的路由目标) | 已定 | services/gateway、E-09 端口表 | 2026-11-21 |
 | P-23 | CRED 本地 MySQL/Redis 真实值缺失；用户选定 Docker 但本机未安装 | 已定(本地 Docker) | services/cred/.env.example、E-23~E-29、DEV_ENV.md | 2026-11-21 |
 | P-24 | CRED 人员档案不开放「雇主视角」:`GET /cred/persons/{personId}` 仅本人或 `REGULATOR` 可读(design D14,EMP 雇佣关系接口定档后另开变更) | 已定(D14:仅本人 + `REGULATOR`) | apps/pc 人员档案页、services/cred(CRED-10/CRED-11 鉴权分支)、EMP 雇佣关系契约 | 2026-11-21 |
-| P-25 | EMP 开工前置三项:① 网关未开放 EMP 路由 ② apifox 产物重打包 ③ 与 CRED 的评分事件契约 | 部分收口(② 已收口;①③ 待定) ★ | gateway 配置、`services/emp/docs/openapi.apifox.json`、`docs/联调口径/contract.md` C-13、EMP + CRED 契约 | 2026-11-21 |
-| P-26 | EMP 年龄核验所需的出生日期/未成年标记在 ACC 内部接口缺失(`RealnameStatusView` 无 birthDate、键为 accountId) | 待定 ★(EMP 侧 fail-closed) | services/acc 内部接口、services/emp `HttpAccClient`、C-01 红线 | 2026-11-21 |
+| P-25 | EMP 开工前置三项:① 网关未开放 EMP 路由 ② apifox 产物重打包 ③ 与 CRED 的评分事件契约 | 已废弃（随裁剪移除,编号保留不复用） | gateway 配置、`services/emp/docs/openapi.apifox.json`、`docs/联调口径/contract.md` C-13、EMP + CRED 契约 | 2026-11-21 |
+| P-26 | EMP 年龄核验所需的出生日期/未成年标记在 ACC 内部接口缺失(`RealnameStatusView` 无 birthDate、键为 accountId) | 已废弃（随裁剪移除,编号保留不复用） | services/acc 内部接口、services/emp `HttpAccClient`、C-01 红线 | 2026-11-21 |
+| P-27 | CRED 端口 `8086 → 8085` 迁移(`8086` 归 PROD;网关维持 `8081`,`18081` 仅演练) | 已定 | `services/cred/.env.example`、gateway `cred` 路由缺省目标、`docs/architecture/02-架构与服务职责.md`、`docs/standards/06-环境搭建与本地运行.md`、`services/cred/docs/README.md`、`services/cred/DEV_ENV.md` | 2026-11-21 |
 
 ## 6. 待确认队列(状态 `待定`,按影响面从大到小)
 
@@ -126,7 +127,7 @@
 4. **P-02** 金额类型 —— 不确认则金额精度在前后端交界处有丢精度风险。→ 待 DELIVERY + TRADE/SETTLE 口径负责人。
 5. **P-03** OCR 成功码 —— 不确认则前端只能双分支容错。→ 待 AICORE 会话。
 6. **P-04** 因素码 —— 不确认则 AICORE 算出的习惯无法直接落 PROFILE。→ 待 PROFILE + AICORE 会话。
-7. ~~**P-08** 网关 civic 路由未启用~~ —— 已于 2026-11-21 关闭（`civic` 路由接入，超时 1000ms；见 `pending.md` P-08/P-22）。
+7. ~~**P-08 / P-22** 网关 civic 路由未启用~~ —— **已废弃**：civic 随裁剪移除（服务与路由均已删除），P-08 / P-22 一并失效，见 `pending.md` P-08/P-22 与 §5 索引。
 8. **P-07** CIVIC 五项依赖真实值缺失 —— 现用模拟值可开发,但**不能当定档**;做到对应微服务时逐项替换。→ 待部署方/运维 + CRED/DASH/TICKET 会话。
 9. **C-06** TICKET 申诉形态冲突 —— civic 服务级设计说「只生成跳转 URL」,ticket 契约是 `POST .../appeal` 真实写入。→ 待 TICKET 会话。
 10. **P-10** 网关 3 条服务路由未启用(cred/trace/ticket;prod 已拆至 P-16) —— 不启用则首页经网关调这 3 个服务的接口全部 404,首页联调无从开始。→ 待网关会话。
