@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# 本地提交门禁：与 CI 同口径的快速子集（见 .github/workflows/pr-checks.yml 与 docs/standards/08）
+# 启用：git config core.hooksPath .githooks
+# 跳过：git commit --no-verify（CI 会给同样判定，不要依赖跳过）
+set -uo pipefail
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+FAILED=0
+run() {
+  echo "==> $*"
+  if "$@"; then
+    echo "    OK"
+  else
+    echo "    FAILED"
+    FAILED=1
+  fi
+}
+
+# 只跑快速项：vitest / mvn 留给 CI 与本地收口，避免每次提交等数分钟
+run pnpm lint
+run node scripts/check-doc-consistency.mjs
+run openspec validate --all --strict
+
+if [ "$FAILED" -ne 0 ]; then
+  echo ""
+  echo "提交被阻断：以上校验未通过。修复后重试；确需绕过请用 --no-verify，CI 会给出同样判定。"
+  exit 1
+fi
+
+echo "pre-commit 校验通过"

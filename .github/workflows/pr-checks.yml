@@ -1,0 +1,66 @@
+# PR 门禁：单 job 串行执行本地同口径校验（不新增重复阶段，对齐 design D7）
+# 说明：
+#   - Java 侧先只编译（mvn -DskipTests compile）：本仓基线由本地 `mvn -q verify` 产出（见 BASELINE.md），
+#     CI 待首次跑通后再决定是否升到 verify，避免一上来就把流水线拖到超时。
+#   - contract-drift 先以 --report 接入：仓库现有 11 条 apifox 产物落后契约（delivery 8 / prod 3），
+#     属已知项（口径 P-09：产物需平台重导出），不带 --report 会恒红。
+name: pr-checks
+
+on:
+  pull_request:
+  push:
+    branches: [master, main]
+
+concurrency:
+  group: pr-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: lint / typecheck / test / specs / docs / compile
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.14.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Install OpenSpec CLI
+        run: npm i -g @fission-ai/openspec
+
+      - name: Validate specs
+        run: openspec validate --all --strict
+
+      - name: Check derived docs consistency
+        run: node scripts/check-doc-consistency.mjs
+
+      - name: Check contract drift (report only)
+        run: node scripts/check-contract-drift.mjs --report
+
+      - name: Compile Java modules
+        run: mvn -q -B -DskipTests compile
