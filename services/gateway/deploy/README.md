@@ -11,9 +11,10 @@
 | 运行时 | Java 17(JRE 即可) |
 | 实例数 | **双实例起步**(A/B),无状态、可水平扩展 |
 | 端口 | `8081`(业务入口 + 运维接口;运维接口另有网段白名单) |
+| 路由 | **7 条**(唯一权威源 `src/main/resources/application.yml`):已实现 `acc` / `cred` / `assist` / `aicore`;骨架·业务未落地 `delivery` / `prod` / `trade`;PROFILE **无对外路由**(`/api/v1/profile/**` 整段由 `gateway.internal-paths` 拦截 = 404+3006)。超时档位:内部服务 `1s`(acc/cred/delivery/prod)、交易 `3s`(trade)、AI `5s`(assist/aicore)。新增路由必须同时补本表、`.env.example`、`application.yml` 与熔断实例名 |
 | 依赖 | **Redis(必需)** — JWT 吊销名单 + 限流计数;不可用时入口 fail-closed 503。**该 Redis 必须与 ACC 的会话存储同一实例**(`revoked:jti:{jti}` = ACC 写、网关读,2026-09-16 双 token 会话增量)。**该实例必须禁用易失淘汰**(`maxmemory-policy noeviction`;会话族/refresh/吊销键全部带 TTL,`allkeys-lru` 与 `volatile-*` 都会淘汰它们) |
 | 密钥 | `GATEWAY_JWT_SECRET`(env / KMS 注入;**密钥不出网关**);与 ACC 的 `acc.jwt-secret` **同值**(否则 acc 签发的短 token 一律验签失败) |
-| 配置 | `gateway.*`(白名单/内部路径/限流初值/运维网段/**令牌策略** `auth.access-token-max-ttl` + `auth.clock-skew`)、`spring.cloud.gateway.server.webflux.routes`(路由;**acc/civic/assist/aicore 四条路由均带 `PreserveHostHeader` 过滤器 = 保留原始 Host**,R-A16)、`resilience4j.circuitbreaker.configs.default.*`(熔断) |
+| 配置 | `gateway.*`(白名单/内部路径/限流初值/运维网段/**令牌策略** `auth.access-token-max-ttl` + `auth.clock-skew`)、`spring.cloud.gateway.server.webflux.routes`(路由 **7 条**:已实现 `acc`/`cred`/`assist`/`aicore` + **骨架·业务未落地** `delivery`/`prod`/`trade`;7 条均带 `PreserveHostHeader` 过滤器 = 保留原始 Host,R-A16)、`resilience4j.circuitbreaker.configs.default.*`(熔断) |
 | 入口 | Nginx(LB + TLS 终结 + `/gateway/**` 不对外) → 网关双实例 |
 | 容器 | `deploy/Dockerfile`(多阶段构建)、`deploy/docker-compose.yml`(本地一键起:redis + mariadb + **acc** + 网关双实例 + nginx)、`deploy/nginx-gateway.conf.example`(入口样例) |
 
@@ -27,9 +28,12 @@ GATEWAY_CLOCK_SKEW=60s                     # 时钟容差(只放宽有效期上�
 GATEWAY_REDIS_HOST / GATEWAY_REDIS_PORT / GATEWAY_REDIS_USERNAME / GATEWAY_REDIS_PASSWORD
                                            # 必须与 ACC 的 acc.redis.host/port 指向同一实例(吊销名单共享)
 GATEWAY_ACC_URI=http://acc:8080            # 各域路由目标(逐个环境覆盖)
-GATEWAY_CIVIC_URI=http://civic:8085        # CIVIC 路由目标(2026-11-21 接入,内部服务档 1s)
+GATEWAY_CRED_URI=http://cred:8085          # CRED 路由目标(登记端口 8085,内部服务档 1s;不得回指网关 8081)
 GATEWAY_ASSIST_URI=http://assist:8082      # ASSIST 路由目标(2026-11-21 接入,AI 档 5s)
 GATEWAY_AICORE_URI=http://aicore:8083      # AICORE 路由目标(2026-11-21 接入,AI 档 5s)
+GATEWAY_DELIVERY_URI=http://delivery:8084  # 骨架·业务未落地(仅 /health,内部服务档 1s)
+GATEWAY_PROD_URI=http://prod:8086          # 骨架·业务未落地(仅 /health,内部服务档 1s)
+GATEWAY_TRADE_URI=http://trade:8087        # 骨架·业务未落地(仅 /health,交易档 3s)
 GATEWAY_INSTANCE_ID=gateway-a              # 双实例区分
 GATEWAY_VERSION=0.1.0-SNAPSHOT
 GATEWAY_TRUST_XFF=true                     # 仅当入口只有可信代理时保持 true
@@ -58,7 +62,7 @@ GATEWAY_TRUST_XFF=true                     # 仅当入口只有可信代理时�
 3. **双实例**:起 B 实例,Nginx upstream 同时挂 A/B(健康检查自动摘除);
 4. **全量切换**:`/api/v1/**` 全部指向网关;**保持应用侧原直连入口不变**(过渡期双通道并存),观察 1 个工作日;
 5. **收敛**:确认无回退需求后,下线应用侧的直连入口(仅保留内网调用);
-6. **域服务接入**:后续 CRED/EMP/TICKET/TRACE 等域在各环境加入路由(各自命名熔断实例),不再各自实现鉴权 Filter。
+6. **域服务接入**:已实现域(ACC / CRED / ASSIST / AICORE)的路由已于 2026-11-21 接入;后续新增域按变更新建后在各环境加入路由(各自命名熔断实例),不再各自实现鉴权 Filter;骨架服务(DELIVERY / PROD / TRADE / PROFILE)只有 `/health`,**业务未落地**,其路由上的业务 `404` 记为「服务未就绪」,不得记为联调通过。
 
 > 说明:ACC 侧内嵌鉴权 Filter 的移除(任务组 10)在网关接管稳定后执行;在移除前,网关透传身份头的同时**保留原始 `Authorization` 头**,ACC 内嵌 Filter 仍可工作(过渡期双鉴权并存,双保险)。
 
@@ -88,6 +92,7 @@ GATEWAY_TRUST_XFF=true                     # 仅当入口只有可信代理时�
 | 15.5 | `POST /api/v1/acc/auth/logout`(带短 token) | 200 + 清 Cookie(`Max-Age=0`);随后该短 token → 401;**logout 不在白名单**,无 token 时 401 |
 | 15.6 | 会话端点限流 | 不获豁免(落 WRITE 档),超限 429 + 2004 且下游零调用 |
 | 15.7 | **R-A16 默认链路来源校验**:入口只透传 `Host`(如 `Host: api.example.com`)、浏览器同源 `Origin`(**不带任何** `X-Forwarded-*`)经网关换发 | 200 + 新 Cookie(ACC 由保留的 `Host` 推断出同源);同一形态 + `Origin: https://evil.example` → 401 + 2001 且**不轮换**(真机取证见 `services/acc/deploy/drill/README.md` §3.1 的 3.10/3.11/3.12) |
+| 16 | **路由条数与骨架标注**(2026-11-21 收敛后) | `GET /gateway/routes`(仅内网来源)返回 **7 条**路由(acc / cred / assist / aicore / delivery / prod / trade)及各自超时;骨架三条(delivery / prod / trade)标注「骨架·业务未落地」;条数须与 `application.yml` 的 `- id:` 计数一致——`Select-String -Path services\gateway\docs\README.md -Pattern '^\s*- id: '` 与 `Select-String -Path services\gateway\src\main\resources\application.yml -Pattern '^\s*- id: '` 的 Count 均为 7 |
 
 ## 4. 回滚
 
@@ -107,7 +112,7 @@ GATEWAY_TRUST_XFF=true                     # 仅当入口只有可信代理时�
 - 吊销名单写入方 = **ACC(已落地,2026-09-16)**:登出/重用检测写 `SET revoked:jti:{jti} 1 EX <剩余有效期>`,
   网关只读;两侧**必须同一 Redis 实例**(口径见 §1 与 `services/gateway/docs/README.md` §3.2);
 - 限流初值为定档初值(★压测标定):IP 200/s、读 1000/s、写 100/s、AI 10/min、资金 100/s;
-- 熔断实例按路由命名(当前 `accCircuitBreaker` / `civicCircuitBreaker` / `assistCircuitBreaker` / `aicoreCircuitBreaker`),新增路由须各自命名;
+- 熔断实例按路由命名(当前 7 个:`accCircuitBreaker` / `credCircuitBreaker` / `assistCircuitBreaker` / `aicoreCircuitBreaker` / `deliveryCircuitBreaker` / `prodCircuitBreaker` / `tradeCircuitBreaker`),新增路由须各自命名;
 - **换发(refresh)链路已落地(2026-09-16)**:长 token 存 **HttpOnly + Secure + SameSite Cookie**、**7 天**,
   只经 `POST /api/v1/acc/auth/refresh` 换短 token、**不经网关业务链路**(网关不解析 Cookie);
   网关侧白名单 +2(`/api/v1/acc/auth/login`、`/api/v1/acc/auth/refresh`,**不含 logout**)。

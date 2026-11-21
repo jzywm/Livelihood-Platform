@@ -4,15 +4,16 @@
 
 FROM maven:3.9-eclipse-temurin-17 AS build
 WORKDIR /build
-# 根聚合 POM 是四个模块的 parent（relativePath=../../pom.xml）：
+# 根聚合 POM 是全部模块的 parent（relativePath=../../pom.xml）：
 # ① 必须拷入，否则模块构建报 Non-resolvable parent POM；
 # ② 还必须 `mvn -N install` 把它装进本地仓库，否则解析 com.msz:common
 #    的 POM 时会找不到它的 parent（msz-platform:pom）。
+# 注：本镜像只构建 _common + gateway，故只需这两个模块的 POM（acc 的 POM 一并拷入仅为父 POM 解析留位）；
+#     已裁剪 / 仓内不存在的模块目录不得出现在 COPY 列表——路径不存在会让构建直接失败（2026-11-21 清理）。
 COPY pom.xml pom.xml
 COPY services/_common/pom.xml services/_common/pom.xml
 COPY services/acc/pom.xml services/acc/pom.xml
 COPY services/gateway/pom.xml services/gateway/pom.xml
-COPY services/civic/pom.xml services/civic/pom.xml
 RUN mvn -q -N install
 # 先装公共组件(网关依赖 com.msz:common),再打网关包
 COPY services/_common/src services/_common/src

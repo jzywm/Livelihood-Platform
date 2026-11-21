@@ -22,7 +22,9 @@ spring:
       server:
         webflux:
           routes:
-            # 业务域:已实现服务各一条路由(ACC/CIVIC/ASSIST/AICORE);路径重写 /api/v1/{svc}/** → /{svc}/**(D11)
+            # 路由清单(7 条):acc / cred / assist / aicore / delivery / prod / trade;
+            # 已被裁剪的服务前缀无路由,命中即 404+3006(spec:未接入的服务前缀被拒绝)。
+            # 业务域:已实现服务各一条路由(ACC/CRED/ASSIST/AICORE);路径重写 /api/v1/{svc}/** → /{svc}/**(D11)
             - id: acc
               uri: ${GATEWAY_ACC_URI:http://localhost:8080}
               predicates:
@@ -41,22 +43,9 @@ spring:
               metadata:
                 timeout: 1000        # 路由级超时:内部服务 1s(F4)
                 weight: 100          # 灰度权重预留,默认全量(F6,M1 后期启用)
-            # 已实现服务(2026-11-21 接入):CIVIC 走内部服务档 1s;ASSIST/AICORE 属 AI 链路 5s;
+                ready: true          # 就绪标记(任务 2.6):已实现服务,/gateway/routes 原样暴露
+            # 已实现服务(2026-11-21 接入):ASSIST/AICORE 属 AI 链路 5s;
             # 熔断实例按路由命名(审查 I3:任一后端劣化不应打开全路由熔断);同样保留原始 Host。
-            - id: civic
-              uri: ${GATEWAY_CIVIC_URI:http://localhost:8085}
-              predicates:
-                - Path=/api/v1/civic/**
-              filters:
-                - PreserveHostHeader
-                - RewritePath=/api/v1/(?<segment>.*), /$\{segment}
-                - name: CircuitBreaker
-                  args:
-                    name: civicCircuitBreaker
-                    fallbackUri: forward:/gateway-fallback
-              metadata:
-                timeout: 1000        # 路由级超时:内部服务 1s(F4)
-                weight: 100
             # Python 服务(AI 档 5s);其内部接口见 gateway.internal-paths,不经此路由对外可达:
             - id: assist
               uri: ${GATEWAY_ASSIST_URI:http://localhost:8082}
@@ -72,6 +61,7 @@ spring:
               metadata:
                 timeout: 5000        # 路由级超时:AI 5s(F4)
                 weight: 100
+                ready: true          # 就绪标记(任务 2.6):已实现服务
             - id: aicore
               uri: ${GATEWAY_AICORE_URI:http://localhost:8083}
               predicates:
@@ -86,9 +76,11 @@ spring:
               metadata:
                 timeout: 5000        # 路由级超时:AI 5s(F4)
                 weight: 100
-            # 支付/结算域路由位(M1 后期 settle 就绪后启用,超时 3s 对齐第三方支付分级):
+                ready: true          # 就绪标记(任务 2.6):已实现服务
+            # 已实现服务:CRED 登记端口 8085（口径 E-09/P-27）,缺省目标不得回指网关自身 8081;
+            # 内部服务档超时 1s(platform-gateway:路由目标与端口登记一致)。
             - id: cred
-              uri: ${GATEWAY_CRED_URI:http://localhost:8081}
+              uri: ${GATEWAY_CRED_URI:http://localhost:8085}
               predicates:
                 - Path=/api/v1/cred/**
               filters:
@@ -101,6 +93,8 @@ spring:
               metadata:
                 timeout: 1000
                 weight: 100
+                ready: true          # 就绪标记(任务 2.6):已实现服务
+            # 骨架·业务未落地(2026-11-21 复核):DELIVERY 仅健康检查级入口,联调不得据此记通过。
             - id: delivery
               uri: ${GATEWAY_DELIVERY_URI:http://localhost:8084}
               predicates:
@@ -115,6 +109,8 @@ spring:
               metadata:
                 timeout: 1000
                 weight: 100
+                ready: false         # 就绪标记(任务 2.6):骨架服务仅健康检查级入口,不得记联调通过
+            # 骨架·业务未落地(2026-11-21 复核):PROD 仅健康检查级入口,联调不得据此记通过。
             - id: prod
               uri: ${GATEWAY_PROD_URI:http://localhost:8086}
               predicates:
@@ -129,6 +125,8 @@ spring:
               metadata:
                 timeout: 1000
                 weight: 100
+                ready: false         # 就绪标记(任务 2.6):骨架服务,业务未落地
+            # 骨架·业务未落地(2026-11-21 复核):TRADE 仅健康检查级入口,联调不得据此记通过。
             - id: trade
               uri: ${GATEWAY_TRADE_URI:http://localhost:8087}
               predicates:
@@ -142,7 +140,10 @@ spring:
                     fallbackUri: forward:/gateway-fallback
               metadata:
                 timeout: 3000
-                weight: 100            # - id: settle
+                weight: 100
+                ready: false         # 就绪标记(任务 2.6):骨架服务,业务未落地(交易类 3s 档超时不变)
+            # 支付/结算域路由位(M1 后期 settle 就绪后启用,超时 3s 对齐第三方支付分级):
+            # - id: settle
             #   uri: http://localhost:8084
             #   predicates:
             #     - Path=/api/v1/settle/**
@@ -168,7 +169,8 @@ gateway:
   internal-paths:
     - /api/v1/acc/internal/
     - /api/v1/acc/realname/callback
-    # 2026-11-21 接入服务的内部接口:有路由的服务也要显式拦截(SCG 4.3 无法用 negate 谓词排除)
+    # 2026-11-21 接入服务的内部接口:有路由的服务也要显式拦截(SCG 4.3 无法用 negate 谓词排除);
+    # PROFILE 无对外路由,其全部内部端点仍在此整段拦截(spec:内部接口守卫覆盖全部已接入服务)。
     - /api/v1/assist/internal/
     - /api/v1/aicore/kitchen/anomalies
     - /api/v1/aicore/risk/scan

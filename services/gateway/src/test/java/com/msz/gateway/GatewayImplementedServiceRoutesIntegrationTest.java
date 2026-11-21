@@ -32,9 +32,11 @@ import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 2026-11-21 接入验证(CIVIC/ASSIST/AICORE 三条路由):
+ * 2026-11-21 接入验证(ACC/CRED/ASSIST/AICORE 已实现服务;路由表 7 条):
  * 路径重写、四头身份透传、内部接口守卫(404+3006 且下游零请求)、
- * 按路由超时(504+5002)、路由表四条与按路由命名的熔断实例。
+ * 按路由超时(504+5002)、路由表七条与按路由命名的熔断实例。
+ * CIVIC 已随裁剪移除:原 civic 的三条断言结构改写为 cred(覆盖不减少),
+ * 另保留一条「civic 前缀带 JWT 也 404+3006」的裁剪生效用例。
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {
@@ -57,7 +59,7 @@ class GatewayImplementedServiceRoutesIntegrationTest {
     @DynamicPropertySource
     static void routeProperties(DynamicPropertyRegistry registry) {
         String base = "http://localhost:" + downstream.port();
-        registry.add("GATEWAY_CIVIC_URI", () -> base);
+        registry.add("GATEWAY_CRED_URI", () -> base);
         registry.add("GATEWAY_ASSIST_URI", () -> base);
         registry.add("GATEWAY_AICORE_URI", () -> base);
     }
@@ -78,8 +80,8 @@ class GatewayImplementedServiceRoutesIntegrationTest {
 
     @BeforeAll
     static void stubDownstream() {
-        downstream.stubFor(get(urlEqualTo("/civic/projects")).willReturn(ok("civic-ok")));
-        downstream.stubFor(get(urlEqualTo("/civic/slow"))
+        downstream.stubFor(get(urlEqualTo("/cred/merchants")).willReturn(ok("cred-ok")));
+        downstream.stubFor(get(urlEqualTo("/cred/slow"))
                 .willReturn(aResponse().withFixedDelay(2500).withBody("slow")));
         downstream.stubFor(post(urlEqualTo("/assist/chat")).willReturn(ok("assist-ok")));
         downstream.stubFor(get(urlEqualTo("/aicore/tasks/t-1")).willReturn(ok("aicore-ok")));
@@ -96,14 +98,14 @@ class GatewayImplementedServiceRoutesIntegrationTest {
     }
 
     @Test
-    void civicRouteRewritesPathAndForwardsIdentityHeaders() {
-        client.get().uri("/api/v1/civic/projects")
+    void credRouteRewritesPathAndForwardsIdentityHeaders() {
+        client.get().uri("/api/v1/cred/merchants")
                 .header("Authorization", "Bearer " + jwt())
                 .exchange()
                 .expectStatus().isOk()
-                .expectBody(String.class).isEqualTo("civic-ok");
+                .expectBody(String.class).isEqualTo("cred-ok");
 
-        downstream.verify(getRequestedFor(urlEqualTo("/civic/projects"))
+        downstream.verify(getRequestedFor(urlEqualTo("/cred/merchants"))
                 .withHeader("X-User-Id", equalTo("u1"))
                 .withHeader("X-User-Role", equalTo("CONSUMER"))
                 .withHeader("X-User-Mfa", equalTo("false"))
@@ -142,7 +144,7 @@ class GatewayImplementedServiceRoutesIntegrationTest {
 
     @Test
     void implementedServicesRejectRequestsWithoutBearerToken() {
-        client.get().uri("/api/v1/civic/posts")
+        client.get().uri("/api/v1/cred/merchants")
                 .exchange()
                 .expectStatus().isUnauthorized()
                 .expectBody().jsonPath("$.code").isEqualTo(2001);
@@ -155,9 +157,25 @@ class GatewayImplementedServiceRoutesIntegrationTest {
                 .expectStatus().isUnauthorized()
                 .expectBody().jsonPath("$.code").isEqualTo(2001);
 
-        downstream.verify(0, anyRequestedFor(urlEqualTo("/civic/posts")));
+        downstream.verify(0, anyRequestedFor(urlEqualTo("/cred/merchants")));
         downstream.verify(0, anyRequestedFor(urlEqualTo("/assist/chat")));
         downstream.verify(0, anyRequestedFor(urlEqualTo("/aicore/tasks/t-1")));
+    }
+
+    /**
+     * spec「经网关调用 CIVIC」:civic 已随裁剪移除,即使带有效 JWT 也必须 404 + 3006,
+     * 请求不得到达任何实例(「路由清单中不出现该条目」由本类末的 7 条 id 断言兜住)。
+     */
+    @Test
+    void prunedCivicPrefixReturns404AndNeverForwards() {
+        client.get().uri("/api/v1/civic/posts")
+                .header("Authorization", "Bearer " + jwt())
+                .exchange()
+                .expectStatus().isNotFound()
+                .expectBody()
+                .jsonPath("$.code").isEqualTo(3006);
+
+        downstream.verify(0, anyRequestedFor(urlEqualTo("/civic/posts")));
     }
 
     @Test
@@ -178,8 +196,8 @@ class GatewayImplementedServiceRoutesIntegrationTest {
     }
 
     @Test
-    void civicRouteTimeoutReturns504With5002() {
-        client.get().uri("/api/v1/civic/slow")
+    void credRouteTimeoutReturns504With5002() {
+        client.get().uri("/api/v1/cred/slow")
                 .header("Authorization", "Bearer " + jwt())
                 .exchange()
                 .expectStatus().isEqualTo(504)
@@ -194,11 +212,17 @@ class GatewayImplementedServiceRoutesIntegrationTest {
                 .collectMap(RouteDefinition::getId)
                 .block();
 
-        assertThat(definitions).containsKeys("acc", "civic", "assist", "aicore");
-        assertThat(definitions.get("civic").getMetadata()).containsEntry("timeout", 1000);
+        assertThat(definitions).containsKeys("acc", "cred", "assist", "aicore",
+                "delivery", "prod", "trade");
+        assertThat(definitions.get("acc").getMetadata()).containsEntry("timeout", 1000);
+        assertThat(definitions.get("cred").getMetadata()).containsEntry("timeout", 1000);
         assertThat(definitions.get("assist").getMetadata()).containsEntry("timeout", 5000);
         assertThat(definitions.get("aicore").getMetadata()).containsEntry("timeout", 5000);
-        assertThat(circuitBreakerName(definitions.get("civic"))).isEqualTo("civicCircuitBreaker");
+        assertThat(definitions.get("delivery").getMetadata()).containsEntry("timeout", 1000);
+        assertThat(definitions.get("prod").getMetadata()).containsEntry("timeout", 1000);
+        assertThat(definitions.get("trade").getMetadata()).containsEntry("timeout", 3000);
+        assertThat(circuitBreakerName(definitions.get("acc"))).isEqualTo("accCircuitBreaker");
+        assertThat(circuitBreakerName(definitions.get("cred"))).isEqualTo("credCircuitBreaker");
         assertThat(circuitBreakerName(definitions.get("assist"))).isEqualTo("assistCircuitBreaker");
         assertThat(circuitBreakerName(definitions.get("aicore"))).isEqualTo("aicoreCircuitBreaker");
 
@@ -206,9 +230,10 @@ class GatewayImplementedServiceRoutesIntegrationTest {
                 .exchange()
                 .expectStatus().isOk()
                 .expectBody()
-                .jsonPath("$.routes.length()").isEqualTo(4)
+                .jsonPath("$.routes.length()").isEqualTo(7)
                 .jsonPath("$.routes[*].id").value(ids -> assertThat((List<String>) ids)
-                        .containsExactlyInAnyOrder("acc", "civic", "assist", "aicore"));
+                        .containsExactlyInAnyOrder("acc", "cred", "assist", "aicore",
+                                "delivery", "prod", "trade"));
     }
 
     private String circuitBreakerName(RouteDefinition definition) {

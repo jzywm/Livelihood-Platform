@@ -130,10 +130,11 @@ class GatewayRoutingIntegrationTest {
                 .exchange()
                 .expectStatus().isOk()
                 .expectBody()
-                .jsonPath("$.routes.length()").isEqualTo(4)
+                .jsonPath("$.routes.length()").isEqualTo(7)
                 .jsonPath("$.routes[*].id").value(ids -> assertThat(
                                 ((java.util.List<?>) ids).stream().map(String::valueOf).toList())
-                        .containsExactlyInAnyOrder("acc", "civic", "assist", "aicore"));
+                        .containsExactlyInAnyOrder("acc", "cred", "assist", "aicore",
+                                "delivery", "prod", "trade"));
     }
 
     @Test

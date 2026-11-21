@@ -108,9 +108,11 @@ services:
       GATEWAY_REDIS_HOST: redis
       GATEWAY_JWT_SECRET: ${GATEWAY_JWT_SECRET:-dev-only-change-me}
       GATEWAY_ACC_URI: ${GATEWAY_ACC_URI:-http://acc:8080}
-      # 2026-11-21 新接入服务尚未纳入本 compose(只起 ACC):缺省指向宿主,进程在宿主起即可联调;
-      # 纳入容器网络后改为服务名(http://civic:8085 等)
-      GATEWAY_CIVIC_URI: ${GATEWAY_CIVIC_URI:-http://host.docker.internal:8085}
+      # 2026-11-21 新接入服务尚未纳入本 compose(只起 ACC);CRED 无 deploy/Dockerfile 且需 MySQL/Redis,
+      # 故缺省指向宿主 8085(E-09/P-27 登记端口),进程在宿主起即可联调;纳入容器网络后改为 http://cred:8085。
+      # 骨架服务(delivery 8084 / prod 8086 / trade 8087)同理未纳入,本 compose 不管;其 URI 缺省值指容器内
+      # localhost(即网关自身),需要联调骨架链路时显式覆盖 GATEWAY_DELIVERY_URI / GATEWAY_PROD_URI / GATEWAY_TRADE_URI。
+      GATEWAY_CRED_URI: ${GATEWAY_CRED_URI:-http://host.docker.internal:8085}
       GATEWAY_ASSIST_URI: ${GATEWAY_ASSIST_URI:-http://host.docker.internal:8082}
       GATEWAY_AICORE_URI: ${GATEWAY_AICORE_URI:-http://host.docker.internal:8083}
       GATEWAY_INSTANCE_ID: gateway-a
@@ -128,7 +130,7 @@ services:
       GATEWAY_REDIS_HOST: redis
       GATEWAY_JWT_SECRET: ${GATEWAY_JWT_SECRET:-dev-only-change-me}
       GATEWAY_ACC_URI: ${GATEWAY_ACC_URI:-http://acc:8080}
-      GATEWAY_CIVIC_URI: ${GATEWAY_CIVIC_URI:-http://host.docker.internal:8085}
+      GATEWAY_CRED_URI: ${GATEWAY_CRED_URI:-http://host.docker.internal:8085}
       GATEWAY_ASSIST_URI: ${GATEWAY_ASSIST_URI:-http://host.docker.internal:8082}
       GATEWAY_AICORE_URI: ${GATEWAY_AICORE_URI:-http://host.docker.internal:8083}
       GATEWAY_INSTANCE_ID: gateway-b

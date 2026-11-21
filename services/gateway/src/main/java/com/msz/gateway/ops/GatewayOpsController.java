@@ -33,8 +33,9 @@ import java.util.Optional;
  *       DOWN 时返回 HTTP 503(供 LB 摘除实例)。</li>
  *   <li>两个运维接口对非内网来源统一返回 <b>404 + 3006</b>,响应体为 {@code _common} 的 Envelope
  *       (不暴露接口存在性,与 openapi 散文「非内网来源统一返回 404」一致)。</li>
- *   <li>{@code GET /gateway/routes}:当前路由表摘要(id/order/uri 脱敏/predicates/timeout/weight),
- *       URI 中的账号口令(若有)一律脱敏,不输出内网明文凭据。</li>
+ *   <li>{@code GET /gateway/routes}:当前路由表摘要(id/order/uri 脱敏/predicates/timeout/weight/ready),
+ *       URI 中的账号口令(若有)一律脱敏,不输出内网明文凭据;{@code ready} 供调用方识别骨架服务
+ *       (spec:骨架服务 MUST 标注未就绪),metadata 未声明时按已就绪处理以保持向后兼容。</li>
  * </ul>
  */
 @RestController
@@ -152,6 +153,8 @@ public class GatewayOpsController {
             summary.put("predicates", predicates.stream().map(this::describe).toList());
         }
         Map<String, Object> metadata = definition.getMetadata();
+        // 就绪标记(任务 2.6):配置里未声明 ready 的既有路由按已就绪处理,保持向后兼容
+        summary.put("ready", readyOf(metadata));
         if (metadata != null) {
             if (metadata.get("timeout") != null) {
                 summary.put("timeout", metadata.get("timeout"));
@@ -161,6 +164,21 @@ public class GatewayOpsController {
             }
         }
         return summary;
+    }
+
+    /**
+     * 解析路由就绪标记(任务 2.6):metadata 未声明 {@code ready} 时视为已就绪(向后兼容);
+     * 显式布尔或字符串(配置绑定可能给 {@code Boolean} 或 {@code String})都按布尔语义解读。
+     */
+    private boolean readyOf(Map<String, Object> metadata) {
+        Object value = metadata == null ? null : metadata.get("ready");
+        if (value == null) {
+            return true;
+        }
+        if (value instanceof Boolean flag) {
+            return flag;
+        }
+        return !"false".equalsIgnoreCase(String.valueOf(value).trim());
     }
 
     /** 谓词摘要:单参数渲染为快捷式 {@code Path=/api/v1/acc/**},多参数渲染为 name + 参数表。 */
