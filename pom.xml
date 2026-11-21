@@ -10,7 +10,7 @@
   <packaging>pom</packaging>
 
   <name>msz-platform</name>
-  <description>平台后端唯一构建入口（聚合根）：聚合 services/_common、services/acc、services/gateway 三个 Java 模块，并作为依赖与插件版本的唯一权威声明处。不承载任何可执行产物。</description>
+  <description>平台后端唯一构建入口（聚合根）：聚合 services/_common、services/acc、services/gateway、services/cred、services/prod、services/trade、services/delivery、services/profile 共 8 个 Java 模块，并作为依赖与插件版本的唯一权威声明处。不承载任何可执行产物。</description>
 
     <modules>
     <module>services/_common</module>

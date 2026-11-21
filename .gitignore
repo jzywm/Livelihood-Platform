@@ -21,6 +21,14 @@ target/
 *.jar
 !.mvn/wrapper/maven-wrapper.jar
 
+# ---- Python ----
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
 # ---- IDE ----
 .idea/
 .vscode/
