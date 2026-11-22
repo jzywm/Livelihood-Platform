@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "画像服务 PROFILE · 接口文档",
-    "version": "1.1.0",
-    "description": "画像服务（PROFILE）前端接口文档。模块 J7 个人画像中心：J-07 画像构建与数据授权、J-08 画像管理页（四权）、\nJ-09 个性化商品/服务推荐增强、J-10 个性化信息推荐、J-11 个性化使用引导；商铺画像与选择性监管【M2，§5.11.1.4】；\n**用户习惯与购买影响因素（长期记忆）【M1 起，2026-09-16 增】**。\n口径对齐：PDD v1.19 §5.11 / §6.4.11 / §4.4；需求口径 PRD §5.12（J 组 J7）、`28-个人画像与个性化推荐需求.md`；\n边界依据 SSOT v2.0 §2.11 / §3 / §4.16-C16。\n- 本文件 paths 仅含前端可调接口，可直接喂 packages/api-client 生成 TS 类型。\n- 服务端间接口（ASSIST 个性化推荐输出）见文末 x-external-interfaces 附录，前端勿调。\n- 公共组件（Envelope / PageResult / 错误码 / 分页 / 鉴权）引用 ../../_common/openapi.yaml，勿复制内联。\n- 红线（C7）：最小化收集；履历/行为/评论入画像需授权可撤回；四权齐全；**价格不因画像差异化（不杀熟）**；\n  未成年人不建行为/购买画像（仅必要实名）；画像标签加密存储、脱敏输出、来源可查可解释；操作审计；\n  删除后衍生数据 30 天内清理。商铺画像 = 特征集合，信用分 = CRED 派生的可公示评分，不另立第二套评分（C8）。\n- **习惯与购买影响因素（2026-09-16 定档）**：本服务为长期记忆类数据的**唯一权威存储**（`profile_habit` /\n  `profile_habit_factor` / `behavior_daily_agg`）；权重计算由 AICORE **无状态提供**（`POST /aicore/habit/summarize`，\n  只算不存）；**只存「权重 + 样本量 + 可解释证据」，不存人格推断标签**；权重**只进推荐排序、不进定价链路**；\n  「不留跨会话记忆」（R-06）指**对话原文**，习惯结论属 J-07 画像类数据、不在 R-06 管辖范围内；**不引入 PostgreSQL**。\n- 里程碑：【M1 基础】画像构建/四权/授权管理/推荐基础/习惯与购买影响因素；【M2 完整】购买数据接入（`sampleSource=PURCHASE`）\n  + 商铺画像与选择性监管。\n"
+    "version": "1.3.0",
+    "description": "画像服务（PROFILE）前端接口文档。模块 J7 个人画像中心：J-07 画像构建与数据授权、J-08 画像管理页（四权）、\nJ-09 个性化商品/服务推荐增强、J-10 个性化信息推荐、J-11 个性化使用引导；商铺画像与选择性监管【M2，§5.11.1.4】；\n**用户习惯与购买影响因素（长期记忆）【M1 起，2026-09-16 增】**。\n口径对齐：PDD v1.19 §5.11 / §6.4.11 / §4.4；需求口径 PRD §5.12（J 组 J7）、`28-个人画像与个性化推荐需求.md`；\n边界依据 SSOT v2.0 §2.11 / §3 / §4.16-C16。\n- 本文件 paths 仅含前端可调接口，可直接喂 packages/api-client 生成 TS 类型。\n- 服务端间接口（ASSIST 读画像的内部契约 `GET` + `POST /profile/internal/profile`）见文末 x-external-interfaces 附录，前端勿调；\n  **v1.3.0（2026-11-22）起该内部契约由 `POST /profile/recommend` 改为同路径的 GET + POST**（design D4：ASSIST 的\n  `_build_profile_port` 只注入 `path`，`weights_path` 缺省等于它）；POST 返回 `weights[]` 而非已排序候选\n  （排序在 ASSIST 合成，SSOT §3「规则排序在 ASSIST」），GET/POST 均带 `minorFlag`/`ageBand` 供 ASSIST 做未成年人内容年龄限制（不为实名域新增字段）。\n- 公共组件（Envelope / PageResult / 错误码 / 分页 / 鉴权）引用 ../../_common/openapi.yaml，勿复制内联。\n- 红线（C7）：最小化收集；履历/行为/评论入画像需授权可撤回；四权齐全；**价格不因画像差异化（不杀熟）**；\n  未成年人不建行为/购买画像（仅必要实名）；画像标签加密存储、脱敏输出、来源可查可解释；操作审计；\n  删除后衍生数据 30 天内清理。商铺画像 = 特征集合，信用分 = CRED 派生的可公示评分，不另立第二套评分（C8）。\n- **习惯与购买影响因素（2026-09-16 定档）**：本服务为长期记忆类数据的**唯一权威存储**（`profile_habit` /\n  `profile_habit_factor` / `behavior_daily_agg`）；权重计算由 AICORE **无状态提供**（`POST /aicore/habit/summarize`，\n  只算不存）；**只存「权重 + 样本量 + 可解释证据」，不存人格推断标签**；权重**只进推荐排序、不进定价链路**；\n  「不留跨会话记忆」（R-06）指**对话原文**，习惯结论属 J-07 画像类数据、不在 R-06 管辖范围内；**不引入 PostgreSQL**。\n- 里程碑：【M1 基础】画像构建/四权/授权管理/推荐基础/习惯与购买影响因素；【M2 完整】购买数据接入（`sampleSource=PURCHASE`）\n  + 商铺画像与选择性监管。\n"
   },
   "servers": [
     {
@@ -54,6 +54,18 @@
         ],
         "summary": "查看画像（标签 + 来源 + 授权状态）【M1 · J-07/J-08】",
         "description": "画像管理页（四权之查看，线框 G-08）：维度标签（脱敏、加密存储、来源可查可解释）+\n数据来源与授权状态 + 个性化开关状态（authStatus）。\n未成年人不建行为/购买画像（仅必要实名）。未登录 → 2001。\n",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "query",
+            "required": false,
+            "description": "仅用于越权自检：出现且 ≠ 网关注入的 `X-User-Id` 时返回 `403` + `2002`（spec「跨账号查看被拒绝」）； 不出现即本人。不改变查询目标，仅做自检，响应体不回显该参数。",
+            "schema": {
+              "type": "string",
+              "example": "acc_20260825001"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "成功，返回画像标签与来源",
@@ -220,6 +232,28 @@
                               ],
                               "example": "ENABLED"
                             },
+                            "interests": {
+                              "type": "array",
+                              "description": "用户主动完善的自述内容（兴趣/偏好，明文；未填写时为空数组）",
+                              "items": {
+                                "type": "string",
+                                "example": "有机食材"
+                              }
+                            },
+                            "occupation": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 50,
+                              "description": "用户主动完善的自述内容（职业，明文）；未填写为 null",
+                              "example": "餐饮经营者"
+                            },
+                            "city": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 50,
+                              "description": "用户主动完善的自述内容（城市，明文）；未填写为 null",
+                              "example": "石家庄"
+                            },
                             "habits": {
                               "type": "array",
                               "description": "习惯与购买影响因素摘要（可选内嵌，2026-09-16 增；完整口径见 GET /profile/me/habits）",
@@ -360,13 +394,25 @@
         ],
         "summary": "修改/主动完善画像【M1 · J-08】",
         "description": "四权之修改与主动完善（G-08）：纠错标签 + 主动完善（兴趣/职业/城市，自愿、可随时修改）；\n操作审计留痕（GET /profile/audit 可查）。\n",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "query",
+            "required": false,
+            "description": "仅用于越权自检（与 GET /profile/me 同口径）：出现且 ≠ 网关注入的 `X-User-Id` 时返回 `403` + `2002`； 不出现即本人。不改变写入目标，请求体不接受身份字段。",
+            "schema": {
+              "type": "string",
+              "example": "acc_20260825001"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "description": "主动完善（兴趣/职业/城市，自愿、可随时修改）",
+                "description": "主动完善（兴趣/职业/城市，自愿、可随时修改）+ 可选个性化开关（personalized）",
                 "properties": {
                   "interests": {
                     "type": "array",
@@ -387,6 +433,11 @@
                     "description": "城市",
                     "maxLength": 50,
                     "example": "石家庄"
+                  },
+                  "personalized": {
+                    "type": "boolean",
+                    "description": "个性化开关（可选）：`false` → 关闭个性化（auth_status=DISABLED + OPT_OUT 审计）； `true` → 重新开启（auth_status=ENABLED + UPDATE 审计）；缺省不改状态。",
+                    "example": false
                   }
                 }
               }
@@ -662,6 +713,18 @@
         ],
         "summary": "删除画像（衍生数据 30 天清理）【M1 · J-08】",
         "description": "四权之一键删除（G-08，danger 二次确认）：画像衍生数据 30 天内清理、不影响基本功能；\n操作审计留痕。删除后个性化推荐自动回退通用规则。\n",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "query",
+            "required": false,
+            "description": "仅用于越权自检：出现且 ≠ 网关注入的 `X-User-Id` 时返回 `403` + `2002`；不出现即本人。 不改变操作目标，仅做自检，响应体不回显该参数。",
+            "schema": {
+              "type": "string",
+              "example": "acc_20260825001"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "成功，画像已删除（衍生数据 30 天内清理）",
@@ -741,7 +804,8 @@
                           "type": "object",
                           "required": [
                             "status",
-                            "cleanupDays"
+                            "cleanupDays",
+                            "cleanupDeadline"
                           ],
                           "properties": {
                             "status": {
@@ -756,6 +820,12 @@
                               "format": "int32",
                               "description": "衍生数据清理期限（天）",
                               "example": 30
+                            },
+                            "cleanupDeadline": {
+                              "type": "string",
+                              "format": "date-time",
+                              "description": "衍生数据清理期限的具体时刻（ISO-8601 UTC 文本，= deleted_at + 30 天；与 `cleanupDays` 并存）",
+                              "example": "2026-12-22T10:00:00Z"
                             }
                           }
                         }
@@ -855,6 +925,18 @@
         ],
         "summary": "关闭个性化【M1 · J-08】",
         "description": "四权之关闭个性化（G-08）：关闭后推荐回退通用规则（J-03 规则排序）、停止行为画像采集；\n价格与画像无关（不杀熟，C7 不变）；可重新开启（PUT /profile/auth 或本接口幂等切换，见 PUT /profile/me）。\n",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "query",
+            "required": false,
+            "description": "仅用于越权自检：出现且 ≠ 网关注入的 `X-User-Id` 时返回 `403` + `2002`；不出现即本人。 不改变操作目标，仅做自检，响应体不回显该参数。",
+            "schema": {
+              "type": "string",
+              "example": "acc_20260825001"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "成功，个性化已关闭",
@@ -1041,7 +1123,7 @@
           "auth"
         ],
         "summary": "数据源授权管理（授权/撤回）【M1 · J-07】",
-        "description": "履历/行为/评论入画像的授权管理（J-07，线框 G-08 画像管理（四权））：授权可撤回；\n撤回后停止该数据源采集并清理已入画像字段；未授权字段不入画像；\n实名信息（年龄/性别）按注册协议、购买数据（M2 起）按交易协议、不在此处切换。\n",
+        "description": "履历/行为/评论入画像的授权管理（J-07，线框 G-08 画像管理（四权））：授权可撤回；\n撤回后停止该数据源采集，该来源标签不再进入任何读路径与推荐权重（物理清理由 P2 采集链负责）；未授权字段不入画像；\n实名信息（年龄/性别）按注册协议、购买数据（M2 起）按交易协议、不在此处切换。\n首次调用会为六类来源补齐默认授权行（REALNAME / MANUAL 默认 true，其余 false），\n重复提交同（账户 × 来源）复用原记录（行数不变，只更新 authorized / updatedAt）。\n",
         "requestBody": {
           "required": true,
           "content": {
@@ -1065,7 +1147,7 @@
                   },
                   "authorized": {
                     "type": "boolean",
-                    "description": "true 授权 / false 撤回（撤回后停止采集并清理已入画像字段）",
+                    "description": "true 授权 / false 撤回（撤回后该来源标签不再进入任何读路径与推荐权重；物理清理由 P2 采集链负责）",
                     "example": false
                   }
                 }
@@ -1184,80 +1266,94 @@
             }
           },
           "400": {
-            "description": "参数错误（code=1xxx）",
+            "description": "参数缺失 → `1001`（`data=null`）；`source` 非六类之一，或属于不可在此处切换的来源（REALNAME / PURCHASE / MANUAL）→ `1003`，\n此时 `data.reason` 给出拒绝理由（如「数据源 REALNAME 不可在此处切换：实名按注册协议…」）。",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "description": "统一响应包络，所有接口成功/失败均返回此结构，data 为业务数据。\n业务码分段：0 成功 / 1xxx 参数校验 / 2xxx 鉴权权限 / 3xxx 业务规则 / 4xxx 第三方依赖 / 5xxx 系统。\n前端可用「code === 0」判断成功。\n",
-                  "required": [
-                    "code",
-                    "message",
-                    "traceId",
-                    "timestamp"
-                  ],
-                  "properties": {
-                    "code": {
-                      "type": "integer",
-                      "format": "int32",
-                      "description": "平台统一业务码（分段），详见 PDD §6.2",
-                      "enum": [
-                        0,
-                        1001,
-                        1002,
-                        1003,
-                        2001,
-                        2002,
-                        2003,
-                        2004,
-                        3001,
-                        3002,
-                        3003,
-                        3004,
-                        3005,
-                        3006,
-                        3007,
-                        3008,
-                        3009,
-                        3010,
-                        3011,
-                        4001,
-                        4002,
-                        4003,
-                        4004,
-                        5000,
-                        5001,
-                        5002,
-                        5003
-                      ]
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "description": "统一响应包络，所有接口成功/失败均返回此结构，data 为业务数据。\n业务码分段：0 成功 / 1xxx 参数校验 / 2xxx 鉴权权限 / 3xxx 业务规则 / 4xxx 第三方依赖 / 5xxx 系统。\n前端可用「code === 0」判断成功。\n",
+                      "required": [
+                        "code",
+                        "message",
+                        "traceId",
+                        "timestamp"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "integer",
+                          "format": "int32",
+                          "description": "平台统一业务码（分段），详见 PDD §6.2",
+                          "enum": [
+                            0,
+                            1001,
+                            1002,
+                            1003,
+                            2001,
+                            2002,
+                            2003,
+                            2004,
+                            3001,
+                            3002,
+                            3003,
+                            3004,
+                            3005,
+                            3006,
+                            3007,
+                            3008,
+                            3009,
+                            3010,
+                            3011,
+                            4001,
+                            4002,
+                            4003,
+                            4004,
+                            5000,
+                            5001,
+                            5002,
+                            5003
+                          ]
+                        },
+                        "message": {
+                          "type": "string",
+                          "description": "提示信息（面向用户，可直接展示）",
+                          "example": "ok"
+                        },
+                        "data": {
+                          "description": "业务数据（成功时有值，失败为 null；具体类型由各响应 allOf 覆写）"
+                        },
+                        "traceId": {
+                          "type": "string",
+                          "description": "链路追踪 ID，透传 SkyWalking，用于排障",
+                          "example": "3f2a1b9c8d7e6f50"
+                        },
+                        "timestamp": {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "服务端时间（UTC，ISO 8601）",
+                          "example": "2026-01-15T10:30:00Z"
+                        }
+                      }
                     },
-                    "message": {
-                      "type": "string",
-                      "description": "提示信息（面向用户，可直接展示）",
-                      "example": "ok"
-                    },
-                    "data": {
-                      "description": "业务数据（成功时有值，失败为 null；具体类型由各响应 allOf 覆写）"
-                    },
-                    "traceId": {
-                      "type": "string",
-                      "description": "链路追踪 ID，透传 SkyWalking，用于排障",
-                      "example": "3f2a1b9c8d7e6f50"
-                    },
-                    "timestamp": {
-                      "type": "string",
-                      "format": "date-time",
-                      "description": "服务端时间（UTC，ISO 8601）",
-                      "example": "2026-01-15T10:30:00Z"
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "nullable": true,
+                          "description": "仅 `1003` 时为拒绝理由对象；`1001` 及其余 1xxx 为 `null`",
+                          "properties": {
+                            "reason": {
+                              "type": "string",
+                              "description": "拒绝理由（实现经 `ErrorResponse.of(code, traceId, Map.of(\"reason\", ...))` 落在 `data.reason`）",
+                              "example": "数据源 REALNAME 不可在此处切换"
+                            }
+                          }
+                        }
+                      }
                     }
-                  }
-                },
-                "example": {
-                  "code": 1001,
-                  "message": "参数缺失",
-                  "data": null,
-                  "traceId": "3f2a1b9c8d7e6f50",
-                  "timestamp": "2026-01-15T10:30:00Z"
+                  ]
                 }
               }
             }
@@ -1375,6 +1471,16 @@
               "minimum": 1,
               "maximum": 100,
               "default": 20
+            }
+          },
+          {
+            "name": "accountId",
+            "in": "query",
+            "required": false,
+            "description": "仅用于越权自检：出现且 ≠ 网关注入的 `X-User-Id` 时返回 `403` + `2002`；不出现即本人。 不改变查询目标，仅做自检，响应体不回显该参数。",
+            "schema": {
+              "type": "string",
+              "example": "acc_20260825001"
             }
           }
         ],
@@ -1658,6 +1764,22 @@
               "maximum": 100,
               "default": 20
             }
+          },
+          {
+            "name": "X-User-Role",
+            "in": "header",
+            "required": false,
+            "description": "网关注入的平台角色，角色影响模板选择；缺省/未知值（含 REGULATOR / OPERATOR）按无角色信息处理， 排序退化为按画像维度与模板声明顺序。仅 CONSUMER / MERCHANT / WORKER / SUPPLIER 命中专属模板。",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CONSUMER",
+                "MERCHANT",
+                "WORKER",
+                "SUPPLIER"
+              ],
+              "example": "CONSUMER"
+            }
           }
         ],
         "responses": {
@@ -1909,6 +2031,24 @@
         ],
         "summary": "个性化使用引导【M1 基础 · J-11】",
         "description": "按角色与熟练度的使用引导（J-11）：新手按角色给步骤引导（复用 J-01 知识库，按画像排序）、\n熟手直达高频功能、异常行为主动提醒（如老板连续欠薪预警）；受画像四权约束；\n关闭个性化后 personalized=false 回退角色通用引导。\n",
+        "parameters": [
+          {
+            "name": "X-User-Role",
+            "in": "header",
+            "required": false,
+            "description": "网关注入的平台角色，角色影响模板选择；缺省/未知值（含 REGULATOR / OPERATOR）按无角色信息处理， 排序退化为按画像维度与模板声明顺序。仅 CONSUMER / MERCHANT / WORKER / SUPPLIER 命中专属模板。",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CONSUMER",
+                "MERCHANT",
+                "WORKER",
+                "SUPPLIER"
+              ],
+              "example": "CONSUMER"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "成功，返回使用引导",
@@ -2818,7 +2958,7 @@
           "merchant"
         ],
         "summary": "商铺画像（五类特征，来源可查）【M2 占位】",
-        "description": "商铺画像（PDD §5.11.1.4）：聚合商铺信息/购买者评价/卫生状况/信用/风险五类特征\n（聚合 A/B/K 既有数据，不新增采集），脱敏输出、来源可查可解释；\n供推荐排序（J-03/J-13 候选排序与放心供应商过滤）与监管端「画像风险 + 信用」分级监管（DASH 消费）；\n商铺画像 = 特征集合，信用分 = CRED 派生的可公示评分，**不另立第二套评分**；\n画像用于监管不替代人工执法（C8）。M2 占位，里程碑交付前口径以评审为准。\n",
+        "description": "商铺画像（PDD §5.11.1.4）：聚合商铺信息/购买者评价/卫生状况/信用/风险五类特征\n（聚合 A/B/K 既有数据，不新增采集），脱敏输出、来源可查可解释；\n供推荐排序（J-03/J-13 候选排序与放心供应商过滤）与监管端「画像风险 + 信用」分级监管（DASH 消费）；\n商铺画像 = 特征集合，信用分 = CRED 派生的可公示评分，**不另立第二套评分**；\n画像用于监管不替代人工执法（C8）。M2 占位，里程碑交付前口径以评审为准。\n**M2 简化口径（design D9）**：本期不新增采集、不落商铺画像表，信用与档案特征在**读时**从 CRED 派生——\n`GET /cred/merchants/{merchantId}`（档案/评价类特征）与 `GET /cred/scores/{subjectId}`（响应 `score` 即信用分）；\n`riskLevel` 按 `creditScore` 分档：`HIGH` < 60、`MEDIUM` 60~79、`LOW` ≥ 80；\n信用分**不落库、不另算**（C8：不另立第二套评分）；商户档案 404 → `3006`；信用分 404 → `200` + `creditScore=unknown` + `riskLevel=UNKNOWN`；其余依赖故障 → `5002`，不伪装降级、不自行计算。\n",
         "parameters": [
           {
             "name": "merchantId",
@@ -2925,7 +3065,7 @@
                             },
                             "features": {
                               "type": "array",
-                              "description": "五类特征聚合（聚合 A/B/K 既有数据，不新增采集）",
+                              "description": "按 CRED 可得特征聚合，缺失项标注（M2 简化口径：不新增采集、不落商铺画像表，读时从 CRED 派生，见 `GET /profile/merchants/{merchantId}`；聚合 A/B/K 既有数据）",
                               "items": {
                                 "type": "object",
                                 "required": [
@@ -2957,16 +3097,17 @@
                               "format": "float",
                               "minimum": 0,
                               "maximum": 100,
-                              "description": "信用分（CRED 派生的可公示评分，不另立第二套评分）",
+                              "description": "信用分（读时从 CRED `GET /cred/scores/{subjectId}` 的 `score` 派生，**不落库、不另算**；C8：不另立第二套评分）",
                               "example": 90
                             },
                             "riskLevel": {
                               "type": "string",
-                              "description": "画像风险（供「画像风险+信用」分级监管，仅线索不自动执法）",
+                              "description": "画像风险（按 creditScore 分档：HIGH < 60 / MEDIUM 60~79 / LOW ≥ 80；信用分缺失或 CRED 无分数时为 UNKNOWN，不得默认 LOW；供「画像风险+信用」分级监管，仅线索不自动执法）",
                               "enum": [
                                 "HIGH",
                                 "MEDIUM",
-                                "LOW"
+                                "LOW",
+                                "UNKNOWN"
                               ],
                               "example": "LOW"
                             },
@@ -3317,6 +3458,28 @@
             ],
             "example": "ENABLED"
           },
+          "interests": {
+            "type": "array",
+            "description": "用户主动完善的自述内容（兴趣/偏好，明文；未填写时为空数组）",
+            "items": {
+              "type": "string",
+              "example": "有机食材"
+            }
+          },
+          "occupation": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 50,
+            "description": "用户主动完善的自述内容（职业，明文）；未填写为 null",
+            "example": "餐饮经营者"
+          },
+          "city": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 50,
+            "description": "用户主动完善的自述内容（城市，明文）；未填写为 null",
+            "example": "石家庄"
+          },
           "habits": {
             "type": "array",
             "description": "习惯与购买影响因素摘要（可选内嵌，2026-09-16 增；完整口径见 GET /profile/me/habits）",
@@ -3365,7 +3528,7 @@
       },
       "ProfileUpdateRequest": {
         "type": "object",
-        "description": "主动完善（兴趣/职业/城市，自愿、可随时修改）",
+        "description": "主动完善（兴趣/职业/城市，自愿、可随时修改）+ 可选个性化开关（personalized）",
         "properties": {
           "interests": {
             "type": "array",
@@ -3386,6 +3549,11 @@
             "description": "城市",
             "maxLength": 50,
             "example": "石家庄"
+          },
+          "personalized": {
+            "type": "boolean",
+            "description": "个性化开关（可选）：`false` → 关闭个性化（auth_status=DISABLED + OPT_OUT 审计）； `true` → 重新开启（auth_status=ENABLED + UPDATE 审计）；缺省不改状态。",
+            "example": false
           }
         }
       },
@@ -3430,7 +3598,8 @@
         "type": "object",
         "required": [
           "status",
-          "cleanupDays"
+          "cleanupDays",
+          "cleanupDeadline"
         ],
         "properties": {
           "status": {
@@ -3445,6 +3614,12 @@
             "format": "int32",
             "description": "衍生数据清理期限（天）",
             "example": 30
+          },
+          "cleanupDeadline": {
+            "type": "string",
+            "format": "date-time",
+            "description": "衍生数据清理期限的具体时刻（ISO-8601 UTC 文本，= deleted_at + 30 天；与 `cleanupDays` 并存）",
+            "example": "2026-12-22T10:00:00Z"
           }
         }
       },
@@ -3467,7 +3642,7 @@
           },
           "authorized": {
             "type": "boolean",
-            "description": "true 授权 / false 撤回（撤回后停止采集并清理已入画像字段）",
+            "description": "true 授权 / false 撤回（撤回后该来源标签不再进入任何读路径与推荐权重；物理清理由 P2 采集链负责）",
             "example": false
           }
         }
@@ -4460,7 +4635,7 @@
           },
           "features": {
             "type": "array",
-            "description": "五类特征聚合（聚合 A/B/K 既有数据，不新增采集）",
+            "description": "按 CRED 可得特征聚合，缺失项标注（M2 简化口径：不新增采集、不落商铺画像表，读时从 CRED 派生，见 `GET /profile/merchants/{merchantId}`；聚合 A/B/K 既有数据）",
             "items": {
               "type": "object",
               "required": [
@@ -4492,16 +4667,17 @@
             "format": "float",
             "minimum": 0,
             "maximum": 100,
-            "description": "信用分（CRED 派生的可公示评分，不另立第二套评分）",
+            "description": "信用分（读时从 CRED `GET /cred/scores/{subjectId}` 的 `score` 派生，**不落库、不另算**；C8：不另立第二套评分）",
             "example": 90
           },
           "riskLevel": {
             "type": "string",
-            "description": "画像风险（供「画像风险+信用」分级监管，仅线索不自动执法）",
+            "description": "画像风险（按 creditScore 分档：HIGH < 60 / MEDIUM 60~79 / LOW ≥ 80；信用分缺失或 CRED 无分数时为 UNKNOWN，不得默认 LOW；供「画像风险+信用」分级监管，仅线索不自动执法）",
             "enum": [
               "HIGH",
               "MEDIUM",
-              "LOW"
+              "LOW",
+              "UNKNOWN"
             ],
             "example": "LOW"
           },
@@ -4518,40 +4694,38 @@
     "description": "服务端间接口（内部调用），前端勿调，不在上方 paths 中。\n出方向依赖：\n- 数据源：ACC（实名）、CRED/EMP（履历/信用）、行为日志（浏览/搜索/会话，脱敏后入画像、不含对话原文）——行为日志经 MQ `profile.behavior` 消费入 `behavior_event` 表（无前端上报接口；存储/索引见 `services/profile/docs/er.md` §6.4/§7.4）；\n  **TRADE（交易事实，M2 起，用于 `sampleSource=PURCHASE`）**；\n- **调用（无状态计算，2026-09-16 增）**：本服务向 **AICORE `POST /aicore/habit/summarize`** 发起习惯与购买影响因素计算——\n  入参为 `behavior_daily_agg` 日聚合产物（**不含对话原文**），出参为习惯/因素结论信封，由本服务落\n  `profile_habit` / `profile_habit_factor`；**AICORE 只算不存、不建记忆表**（边界基准 v2.0 §2.12/§4.16-C16）；\n  服务端间鉴权（内部 Token）+ 幂等 + 限流；调用失败 → 保留上一版结论、不阻塞画像读写。接口 schema 以\n  `services/aicore/docs/openapi.yaml` `x-external-interfaces` 为唯一可手改源；\n- 被依赖：ASSIST 调本服务获取授权画像**与习惯/影响因素权重**叠加推荐排序（J-09，叠加不替代、**价格与画像无关**）；\n  DASH 商铺画像 → 分级监管（选择性监管，预警只推送线索不自动执法）；\n- 商铺申诉画像特征复用 A-07/D-03 机制（本服务不建第二套申诉）。\n- **技术选型口径**：本服务与习惯类数据**沿用 MySQL**（共享主库 + `profile_` schema 前缀隔离），**不引入 PostgreSQL**；\n  短期会话记忆归 Redis（ASSIST，30 分钟 TTL），与长期习惯分属两条数据线（PDD v1.19 §4.4）。\n",
     "endpoints": [
       {
-        "method": "POST",
-        "path": "/profile/recommend",
+        "method": "GET",
+        "path": "/profile/internal/profile",
         "tags": [
           "me"
         ],
-        "summary": "个性化推荐输出（服务端间，ASSIST → PROFILE）",
-        "description": "ASSIST 推荐场景调用（PDD §6.4.11 recommend，标「内部」）：基于授权画像**与习惯/购买影响因素权重**计算推荐权重\n（职业加权/价格敏感度/适龄过滤/习惯品类加权/因素权重叠加），叠加于 J-03 规则排序之上、叠加不替代；\n理由标注画像依据（**含习惯依据，可解释**）、价格与画像无关（不杀熟）；关闭个性化 → 返回通用规则结果。\n习惯权重来源为本服务 `profile_habit` / `profile_habit_factor`（长期记忆唯一权威存储，2026-09-16 增）；\n权重重算经 AICORE `POST /aicore/habit/summarize`（无状态）。\n服务端间鉴权（内部 Token）；越权账号访问 → 2002。前端永远不调用此接口。\n",
-        "requestBody": {
-          "description": "推荐请求（服务端间报文）",
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "accountId"
-                ],
-                "properties": {
-                  "accountId": {
-                    "type": "string",
-                    "description": "用户账号"
-                  },
-                  "context": {
-                    "type": "object",
-                    "description": "推荐场景上下文（品类/关键词/预算等）",
-                    "additionalProperties": true
-                  }
-                }
-              }
+        "summary": "画像未成年标识与年龄段（服务端间，ASSIST → PROFILE）",
+        "description": "内部读契约之一（v1.3.0 起，替换原 `POST /profile/recommend`）：只返回未成年标识与年龄段。\n**GET 与 POST 必须同路径**——ASSIST 的 `_build_profile_port` 只注入 `path`，`weights_path` 缺省等于它，\n换路径就要改 ASSIST 适配器与 `deps.py`（design D4）；`/profile/internal/**` 符合「服务自身路径以 `/{svc}` 开头」的约定。\n空画像 / 已删除 / 关闭个性化 / 实名信息不足以判断年龄 → `200` + `minorFlag=false` + `ageBand=null`（未知，\n消费方按「未知从严」只对敏感品类加严），**不返回 4xx/5xx**；未成年人不建行为/购买画像（采集侧拦截）。\n本服务首版统一返回 `minorFlag=false` + `ageBand=null`（design D8：ACC 内部实名无出生日期，不臆造年龄、不改 ACC 契约）。\n服务端间鉴权：`X-Internal-Token`；网关命中 `/api/v1/profile/internal/**` 直接 `404 + 3006`，前端永远不调用此接口；\n越权账号访问 → 2002。\n",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "query",
+            "required": true,
+            "description": "用户账号（服务端间调用方传入，不接受客户端自报）",
+            "schema": {
+              "type": "string",
+              "example": "acc_20260825001"
+            }
+          },
+          {
+            "name": "account_id",
+            "in": "query",
+            "required": false,
+            "description": "兼容 ASSIST 现状的旧字段名（与 `accountId` 等价，见 C-14 兼容期口径）；与 `accountId` 同时出现且值不同 → `400`。 新调用方一律使用 `accountId`，兼容期结束后本参数移除。",
+            "schema": {
+              "type": "string",
+              "example": "acc_20260825001"
             }
           }
-        },
+        ],
         "responses": {
           "200": {
-            "description": "成功，返回叠加画像权重的候选与理由",
+            "description": "成功，返回未成年标识与年龄段（未知时为 false / null）",
             "content": {
               "application/json": {
                 "schema": {
@@ -4627,24 +4801,20 @@
                         "data": {
                           "type": "object",
                           "required": [
-                            "candidates",
-                            "reasons"
+                            "minorFlag",
+                            "ageBand"
                           ],
                           "properties": {
-                            "candidates": {
-                              "type": "array",
-                              "description": "候选（画像权重叠加后的排序）",
-                              "items": {
-                                "type": "object",
-                                "additionalProperties": true
-                              }
+                            "minorFlag": {
+                              "type": "boolean",
+                              "description": "未成年人标识（来自实名信息；采集侧拦截，未成年人不建行为/购买画像）",
+                              "example": false
                             },
-                            "reasons": {
-                              "type": "array",
-                              "description": "画像依据说明（如「根据你的职业(餐饮)优先展示食材」）",
-                              "items": {
-                                "type": "string"
-                              }
+                            "ageBand": {
+                              "type": "string",
+                              "nullable": true,
+                              "description": "年龄段（<25 / 25~35 / 36~50 / >50）；实名信息不足或未授权时为 null，消费方按「未知从严」仅对敏感品类加严",
+                              "example": "25~35"
                             }
                           }
                         }
@@ -4654,6 +4824,224 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "缺少 `accountId`（或兼容字段 `account_id`）→ `1001`；两者同时出现且值不同 → `1002`"
+          },
+          "401": {
+            "description": "内部凭据缺失或无效（X-Internal-Token）"
+          },
+          "403": {
+            "description": "请求意外携带与 `accountId` 不一致的 `X-User-Id` → `2002`"
+          }
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/profile/internal/profile",
+        "tags": [
+          "me"
+        ],
+        "summary": "画像/习惯权重输出（服务端间，ASSIST → PROFILE）",
+        "description": "内部读契约之二（v1.3.0 起与 GET 同路径）：ASSIST 推荐场景调用（PDD §6.4.11 recommend，标「内部」），\n**返回画像与习惯/购买影响因素权重**（职业加权/价格敏感度/适龄过滤 + 习惯品类加权 + 因素权重），\n**排序由 ASSIST 与 40/30/20/10 规则排序合成**（叠加不替代；SSOT §3「规则排序在 ASSIST」）；\n同时返回 `minorFlag` / `ageBand` 供 ASSIST 做未成年人内容年龄限制。\n理由标注画像依据（**含习惯依据，可解释**）、价格与画像无关（不杀熟）。\n习惯权重来源为本服务 `profile_habit` / `profile_habit_factor`（长期记忆唯一权威存储，2026-09-16 增）；\n权重重算经 AICORE `POST /aicore/habit/summarize`（无状态）。\n空画像 / 已删除 / 关闭个性化 → `200` + `weights: []` + `minorFlag=false` + `ageBand=null` + `personalized=false`，\n**不返回 4xx/5xx**；`weights` 上限 20 条、按 `weight` 降序；样本不足或未授权时不返回该项，不得臆造。\n服务端间鉴权：`X-Internal-Token`；网关命中 `/api/v1/profile/internal/**` 直接 `404 + 3006`，前端永远不调用此接口；\n越权账号访问 → 2002。\n",
+        "requestBody": {
+          "required": true,
+          "description": "内部读请求（服务端间报文）",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "accountId"
+                ],
+                "properties": {
+                  "accountId": {
+                    "type": "string",
+                    "description": "用户账号（服务端间调用方传入，不接受客户端自报）",
+                    "example": "acc_20260825001"
+                  },
+                  "account_id": {
+                    "type": "string",
+                    "description": "兼容 ASSIST 现状的旧字段名（与 `accountId` 等价，见 C-14 兼容期口径）；与 `accountId` 同时出现且值不同 → `400`。 新调用方一律使用 `accountId`，兼容期结束后本字段移除。",
+                    "example": "acc_20260825001"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功，返回未成年标识、年龄段与画像/习惯权重（排序由 ASSIST 合成，叠加不替代）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "description": "统一响应包络，所有接口成功/失败均返回此结构，data 为业务数据。\n业务码分段：0 成功 / 1xxx 参数校验 / 2xxx 鉴权权限 / 3xxx 业务规则 / 4xxx 第三方依赖 / 5xxx 系统。\n前端可用「code === 0」判断成功。\n",
+                      "required": [
+                        "code",
+                        "message",
+                        "traceId",
+                        "timestamp"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "integer",
+                          "format": "int32",
+                          "description": "平台统一业务码（分段），详见 PDD §6.2",
+                          "enum": [
+                            0,
+                            1001,
+                            1002,
+                            1003,
+                            2001,
+                            2002,
+                            2003,
+                            2004,
+                            3001,
+                            3002,
+                            3003,
+                            3004,
+                            3005,
+                            3006,
+                            3007,
+                            3008,
+                            3009,
+                            3010,
+                            3011,
+                            4001,
+                            4002,
+                            4003,
+                            4004,
+                            5000,
+                            5001,
+                            5002,
+                            5003
+                          ]
+                        },
+                        "message": {
+                          "type": "string",
+                          "description": "提示信息（面向用户，可直接展示）",
+                          "example": "ok"
+                        },
+                        "data": {
+                          "description": "业务数据（成功时有值，失败为 null；具体类型由各响应 allOf 覆写）"
+                        },
+                        "traceId": {
+                          "type": "string",
+                          "description": "链路追踪 ID，透传 SkyWalking，用于排障",
+                          "example": "3f2a1b9c8d7e6f50"
+                        },
+                        "timestamp": {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "服务端时间（UTC，ISO 8601）",
+                          "example": "2026-01-15T10:30:00Z"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "required": [
+                            "minorFlag",
+                            "ageBand",
+                            "weights",
+                            "personalized"
+                          ],
+                          "properties": {
+                            "minorFlag": {
+                              "type": "boolean",
+                              "description": "未成年人标识（来自实名信息；采集侧拦截，未成年人不建行为/购买画像）",
+                              "example": false
+                            },
+                            "ageBand": {
+                              "type": "string",
+                              "nullable": true,
+                              "description": "年龄段（<25 / 25~35 / 36~50 / >50）；实名信息不足或未授权时为 null，消费方按「未知从严」仅对敏感品类加严",
+                              "example": "25~35"
+                            },
+                            "weights": {
+                              "type": "array",
+                              "description": "画像与习惯/购买影响因素权重（由本服务返回，排序由 ASSIST 合成）：\nweight 为叠加系数（>1 加权、<1 降权、1 中性）；空画像或关闭个性化时为 `[]`；\n样本不足或未授权时不返回该项，不得臆造；上限 20 条、按 weight 降序。\n",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "factorCode",
+                                  "weight",
+                                  "source",
+                                  "confidence",
+                                  "sampleSize",
+                                  "evidence"
+                                ],
+                                "properties": {
+                                  "factorCode": {
+                                    "type": "string",
+                                    "description": "权重码（画像：OCCUPATION/PRICE_SENSITIVITY/AGE_FIT；习惯：CATEGORY_PREFERENCE/PRICE_BAND/TIME_SLOT/FREQUENCY/SUPPLIER_TRUST/CHANNEL；影响因素十类：PRICE/CREDIT/TRACE/REVIEW/TIMELINESS/BRAND/DISCOUNT/SPEC/FRESHNESS/QUALIFICATION）",
+                                    "example": "OCCUPATION"
+                                  },
+                                  "weight": {
+                                    "type": "number",
+                                    "format": "float",
+                                    "description": "叠加系数（1 = 中性，不改变 ASSIST 规则排序的相对次序）",
+                                    "example": 1.15
+                                  },
+                                  "source": {
+                                    "type": "string",
+                                    "description": "权重来源（画像标签 / 习惯 / 购买影响因素）",
+                                    "enum": [
+                                      "PROFILE_TAG",
+                                      "HABIT",
+                                      "HABIT_FACTOR"
+                                    ]
+                                  },
+                                  "confidence": {
+                                    "type": "number",
+                                    "format": "float",
+                                    "nullable": true,
+                                    "description": "置信度 0~1（样本不足时如实示弱；无样本时为 null，不编造 0 或 1）",
+                                    "example": 0.82
+                                  },
+                                  "sampleSize": {
+                                    "type": "integer",
+                                    "nullable": true,
+                                    "description": "样本量（可解释证据的一部分；无样本时为 null，不编造 0）",
+                                    "example": 1240
+                                  },
+                                  "evidence": {
+                                    "type": "string",
+                                    "description": "可解释证据摘要（**字符串**，不含对话原文与个人信息）",
+                                    "example": "近 90 天 8 次食材类浏览"
+                                  }
+                                }
+                              }
+                            },
+                            "personalized": {
+                              "type": "boolean",
+                              "description": "是否开启个性化（关闭后 weights 为空、personalized=false，回退通用规则排序）",
+                              "example": true
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "缺少 `accountId`（或兼容字段 `account_id`）→ `1001`；两者同时出现且值不同 → `1002`"
+          },
+          "401": {
+            "description": "内部凭据缺失或无效（X-Internal-Token）"
+          },
+          "403": {
+            "description": "请求意外携带与 `accountId` 不一致的 `X-User-Id` → `2002`"
           }
         }
       }

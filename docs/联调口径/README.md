@@ -118,6 +118,15 @@
 | P-25 | EMP 开工前置三项:① 网关未开放 EMP 路由 ② apifox 产物重打包 ③ 与 CRED 的评分事件契约 | 已废弃（随裁剪移除,编号保留不复用） | gateway 配置、`services/emp/docs/openapi.apifox.json`、`docs/联调口径/contract.md` C-13、EMP + CRED 契约 | 2026-11-21 |
 | P-26 | EMP 年龄核验所需的出生日期/未成年标记在 ACC 内部接口缺失(`RealnameStatusView` 无 birthDate、键为 accountId) | 已废弃（随裁剪移除,编号保留不复用） | services/acc 内部接口、services/emp `HttpAccClient`、C-01 红线 | 2026-11-21 |
 | P-27 | CRED 端口 `8086 → 8085` 迁移(`8086` 归 PROD;网关维持 `8081`,`18081` 仅演练) | 已定 | `services/cred/.env.example`、gateway `cred` 路由缺省目标、`docs/architecture/02-架构与服务职责.md`、`docs/standards/06-环境搭建与本地运行.md`、`services/cred/docs/README.md`、`services/cred/DEV_ENV.md` | 2026-11-21 |
+| E-32 | `SERVER_PORT`(PROFILE 端口 8088;实现与模板沿用无前缀惯例) | 已定 | services/profile、E-09 端口表 | 2026-11-22 |
+| E-33 | `PROFILE_DB_URL` / `PROFILE_DB_USER` / `PROFILE_DB_PASSWORD`(PROFILE 本地 MySQL,宿主 3307) | 待定 ★ | services/profile/.env.example、ProfileProperties | 2026-11-22 |
+| E-34 | `PROFILE_CRYPTO_KEY`(画像标签 AES-256-GCM 密钥,开发环境变量/生产 KMS) | 待定 ★ | services/profile/.env.example、ProfileProperties | 2026-11-22 |
+| E-35 | `PROFILE_INTERNAL_TOKEN`(`X-Internal-Token` 共享值,只守卫 `/profile/internal/**`) | 待定 ★ | services/profile/.env.example、ProfileProperties | 2026-11-22 |
+| E-36 | `ASSIST_PROFILE_BASE_URL` / `ASSIST_PROFILE_PATH`(ASSIST → PROFILE 内部读地址与路径;`ASSIST_PROFILE_PATH` 必填 `/profile/internal/profile`,留空会落到代码缺省 `/internal/profile`;`ASSIST_PROFILE_BASE_URL` 缺省空 = MockProfile) | 待定 ★ | services/assist、C-14 | 2026-11-22 |
+| E-37 | `PROFILE_CRED_BASE_URL`(PROFILE → CRED 出向基址,缺省 `http://localhost:8085`;内部 Token 复用 `PROFILE_INTERNAL_TOKEN`) | 已定 | services/profile/.env.example、ProfileCredClientConfiguration | 2026-11-22 |
+| C-14 | ASSIST → PROFILE 内部读(GET 取未成年标识/年龄段、POST 取权重;同路径 `/profile/internal/profile`,不经网关) | 已定 | services/profile、services/assist | 2026-11-22 |
+| C-15 | PROFILE → CRED 出向只读(商户档案 + 信用分,直连;内部 Token + 转发身份头;商户 404→3006、信用分 404→UNKNOWN、其余 5002) | 已定 | services/profile、services/cred、E-37 | 2026-11-22 |
+| P-28 | ACC 内部实名无出生日期 → PROFILE 首版 `minorFlag=false` / `ageBand=null`(未知从严) | 待定 ★ | services/acc 内部接口、services/profile(C-14)、ASSIST 未成年人限制 | 2026-11-22 |
 
 ## 6. 待确认队列(状态 `待定`,按影响面从大到小)
 
@@ -136,6 +145,7 @@
 13. **P-11** CIVIC-17 后端 M3 未实现(用户裁决首页展示) —— mock 先行,交付后切真实数据并回写。→ 待 CIVIC 会话。
 14. **P-13** 首页跳转目标页 S-19/S-23 —— **路由侧已落地(2026-11-19)**:八条落点在 `apps/pc/src/routes/registry.ts` 登记并带 `milestone`,点击可达统一占位页;目标页本体随 M2/M3 交付。→ 待 S-19/S-23 页面会话。
 15. **P-14** 红黑榜「本周」文案口径 —— 联调时与 CRED 会话对齐(加时间窗参数或改文案)。→ 待 CRED 会话。
+16. **P-28** ACC 内部实名无出生日期 —— 不补则 PROFILE 的 `minorFlag`/`ageBand` 恒为未知,ASSIST 未成年人内容限制只能按「未知从严」兜底。→ 待 ACC + PROFILE/ASSIST 会话。
 
 > 每清一项:改状态为 `已定`,把「默认取值」升为「目标口径」,`changelog` 记一行,并同步所有引用处。
 

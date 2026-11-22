@@ -1,6 +1,32 @@
+# 画像服务 PROFILE · 基线配置
+# 口径：端口见 docs/联调口径/env.md E-09（PROFILE 8088）；环境变量编号随本变更任务 8.4 登记。
+# 密钥/口令一律环境变量注入（DEVELOPMENT_CONSTRAINTS §6），仓库内不落真实值。
 server:
-  # 端口口径见 docs/联调口径/env.md E-09；可用 SERVER_PORT 覆盖（与 .env.example 一致）
+  # 端口 8088（与 .env.example 的 SERVER_PORT 一致，可用 SERVER_PORT 覆盖）
   port: ${SERVER_PORT:8088}
+
 spring:
   application:
     name: profile
+
+  # 真实数据源：缺省为空，未注入 PROFILE_DB_* 时启动即失败，不静默退化（与 CRED 同口径）
+  datasource:
+    url: ${PROFILE_DB_URL:}
+    username: ${PROFILE_DB_USER:}
+    password: ${PROFILE_DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  # Flyway：迁移脚本位置固定为 classpath:db/migration，V1__profile_schema.sql 由后续任务落位；
+  # baseline 口径沿用 CRED（公共号段表可能先落库，非空 schema 也能启动）。
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+    baseline-version: 0
+
+# 本服务自有配置（ProfileProperties，前缀 profile）
+profile:
+  # 服务端间共享内部 Token：头名 X-Internal-Token，只守卫 /profile/internal/**（design D4）
+  internal-token: ${PROFILE_INTERNAL_TOKEN:}
+  # 画像标签加密密钥（AES-256-GCM，design D3）：开发期由环境变量注入，生产走 KMS
+  crypto-key: ${PROFILE_CRYPTO_KEY:}

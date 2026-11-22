@@ -62,7 +62,7 @@ GATEWAY_TRUST_XFF=true                     # 仅当入口只有可信代理时�
 3. **双实例**:起 B 实例,Nginx upstream 同时挂 A/B(健康检查自动摘除);
 4. **全量切换**:`/api/v1/**` 全部指向网关;**保持应用侧原直连入口不变**(过渡期双通道并存),观察 1 个工作日;
 5. **收敛**:确认无回退需求后,下线应用侧的直连入口(仅保留内网调用);
-6. **域服务接入**:已实现域(ACC / CRED / ASSIST / AICORE)的路由已于 2026-11-21 接入;后续新增域按变更新建后在各环境加入路由(各自命名熔断实例),不再各自实现鉴权 Filter;骨架服务(DELIVERY / PROD / TRADE / PROFILE)只有 `/health`,**业务未落地**,其路由上的业务 `404` 记为「服务未就绪」,不得记为联调通过。
+6. **域服务接入**:已实现域(ACC / CRED / ASSIST / AICORE)的路由已于 2026-11-21 接入;后续新增域按变更新建后在各环境加入路由(各自命名熔断实例),不再各自实现鉴权 Filter;骨架服务(DELIVERY / PROD / TRADE)只有 `/health`,**业务未落地**,其路由上的业务 `404` 记为「服务未就绪」,不得记为联调通过。**PROFILE 是完整版**:11 个 operation 契约、内部读 `GET` + `POST /profile/internal/profile`、3 张主数据表;网关路由留 P3 变更 `add-profile-management-page`(本期不开),`/api/v1/profile/**` 当前仍由 `gateway.internal-paths` 整段拦截(404+3006),内部读由 ASSIST 直连、不经网关。
 
 > 说明:ACC 侧内嵌鉴权 Filter 的移除(任务组 10)在网关接管稳定后执行;在移除前,网关透传身份头的同时**保留原始 `Authorization` 头**,ACC 内嵌 Filter 仍可工作(过渡期双鉴权并存,双保险)。
 

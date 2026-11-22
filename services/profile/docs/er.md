@@ -19,7 +19,7 @@ erDiagram
     PROFILE {
         bigint account_id PK "1:1引用ACC账户,API输出acc_前缀"
         json tags "维度标签快照,密文AES-256-GCM,脱敏输出,来源可查"
-        json sources "数据来源与授权状态快照"
+        json sources "数据来源与授权状态快照,密文AES-256-GCM,脱敏输出"
         enum auth_status "个性化开关:ENABLED/DISABLED"
         json interests "主动完善:兴趣/偏好自述,自愿可改"
         varchar occupation "主动完善:职业自述"
@@ -141,11 +141,11 @@ erDiagram
 - **习惯计算职责边界（无状态计算）**：`behavior_daily_agg` → AICORE `POST /aicore/habit/summarize` → 返回习惯与因素结论 → **由 PROFILE 落库**。AICORE 不落库、不建记忆表；**算法迭代（纯统计 → 平台自建小模型）不触发数据迁移**。调用为服务端间（内部 Token + 幂等 + 限流）；失败降级 → 保留上一版结论、不阻塞画像读写。
 - **习惯的证据化表达（不存人格标签）**：只存「**权重 + 样本量 + 可解释证据**」，**不存「价格敏感型/中高消费能力」等人格推断标签**——保证可解释、可复算、可撤销，并满足推荐理由标注画像依据（J-09）与个保法最小化。
 - **样本来源诚信标记**：`sample_source` = `BEHAVIOR`（M1 行为近似，需求 28 §2 既有口径）/ `PURCHASE`（M2 交易接入）/ `MIXED`——避免把「反复浏览低价」误当「真实购买习惯」。
-- **加密与脱敏**：画像标签（`profile.tags`）L1 高敏感，AES-256-GCM 加密存储、脱敏输出、来源可查可解释；`behavior_event.payload` 脱敏后入画像、不含对话原文；`behavior_daily_agg.factor_snapshot` 为聚合值、不含明细；审计 `snapshot` 脱敏存储。标签为 JSON 密文，不做密文检索（查询一律走 `account_id`）；**`profile_habit.weight` / `profile_habit_factor.weight` 保持明文**——只存权重/计数/证据指针、无自由文本，且权重须参与 SQL 排序（密文无法排序）；若 PIA 要求更严，可仅对 `evidence` 单独加密、`weight` 保持明文。
+- **加密与脱敏**：画像标签（`profile.tags`）L1 高敏感，AES-256-GCM 加密存储、脱敏输出、来源可查可解释；`behavior_event.payload` 脱敏后入画像、不含对话原文；`behavior_daily_agg.factor_snapshot` 为聚合值、不含明细；审计 `snapshot` 脱敏存储。`profile.tags` 与 `profile.sources` 均以「JSON 字符串密文」整列写入 JSON 列，**不做 JSON 路径检索 / `JSON_EXTRACT`**（查询一律走 `account_id`）；**`profile_habit.weight` / `profile_habit_factor.weight` 保持明文**——只存权重/计数/证据指针、无自由文本，且权重须参与 SQL 排序（密文无法排序）；若 PIA 要求更严，可仅对 `evidence` 单独加密、`weight` 保持明文。
 - **删除后衍生数据 30 天清理**：`DELETE /profile/me` 软关闭（`status=DELETED` + `deleted_at` + `cleanup_deadline=删除日+30 天`），衍生数据（行为画像/标签/习惯/影响因素/缓存）30 天内清理，不影响基本功能；删除后推荐自动回退通用规则。**`profile_habit` / `profile_habit_factor` 随画像删除联动置 `DELETED` + 同 `cleanup_deadline`**（与 `profile` 同口径，不另立清理节奏）。
 - **状态机**：画像生命周期 构建 → 四权操作 → 关闭个性化回退通用规则 / 删除后 30 天清理；个性化开关 `ENABLED ↔ DISABLED`（关闭后停止行为采集、停止习惯重算、推荐回退通用规则，可重新开启）；授权 `authorized` 可切换（撤回 → 停止采集并清理已入画像字段）；习惯/因素 `ACTIVE ↔ DISABLED → DELETED`（关闭个性化 → `DISABLED`；删除画像 → `DELETED`）。
-- **幂等**：`profile_auth` 一行一（账户 × 数据源），`uk_account_source(account_id, source_type)` 幂等复用；`profile_habit` 以 `uk_account_habit(account_id, habit_type, topic_key)` 重算覆盖（不新增重复行）、`profile_habit_factor` 以 `uk_account_factor(account_id, factor_code)` 同理；`behavior_daily_agg` 以 `uk_agg(account_id, stat_date, event_type, category_code)` 幂等（同窗口重复聚合覆盖原行）；`profile_audit`、`behavior_event` **只增不改**（应用层禁 UPDATE/DELETE，库层回收写权限）；服务端间接口（`/profile/recommend`）内部 Token + 幂等。
-- **越权**：画像/审计/习惯/影响因素仅本人可见，跨账号访问报 2002（水平越权 IDOR）；`/profile/recommend` 越权账号访问 → 2002。
+- **幂等**：`profile_auth` 一行一（账户 × 数据源），`uk_account_source(account_id, source_type)` 幂等复用；`profile_habit` 以 `uk_account_habit(account_id, habit_type, topic_key)` 重算覆盖（不新增重复行）、`profile_habit_factor` 以 `uk_account_factor(account_id, factor_code)` 同理；`behavior_daily_agg` 以 `uk_agg(account_id, stat_date, event_type, category_code)` 幂等（同窗口重复聚合覆盖原行）；`profile_audit`、`behavior_event` **只增不改**（应用层禁 UPDATE/DELETE，库层回收写权限）；服务端间接口（`GET` + `POST /profile/internal/profile`）内部 Token + 幂等。
+- **越权**：画像/审计/习惯/影响因素仅本人可见，跨账号访问报 2002（水平越权 IDOR）；`/profile/internal/profile` 越权账号访问 → 2002。
 - **分表/分库定位**：`behavior_event` 与 `behavior_daily_agg` 按月分表，分片键 `account_id + event_type`（对齐高并发 §2.2）；主数据（profile/profile_auth/profile_audit/profile_habit/profile_habit_factor）不分片；P1 共享主库 + `profile_` schema 前缀隔离（详见 §5）。
 - **分布式 ID**：写库 Java 域统一雪花 ID（`infra-idgen`，DB 存 bigint，API 输出字符串带业务号前缀，防 JS 大数精度）；workerId Redis `INCR` 分配 + 租约续期（撞车 → 拒绝发号 + P0 告警）；**时钟回拨三档预案**（L1≤5s 退避 → L2 自动切号段兜底 → L3 拒绝发号，见高并发 §2.3.1~§2.3.4）适用。
 - **习惯类业务级监控指标**：习惯覆盖率（有习惯结论的活跃账号占比）、习惯采纳率（推荐理由命中习惯依据的比例）、**人工复核量/调用量**（AI 侧联动）——脱敏聚合输出，不出个体明细（PDD §8.5.3）。
@@ -163,7 +163,7 @@ erDiagram
 | BEHAVIOR_EVENT — ACCOUNT（ACC） | N : 1 | 逻辑关联（account_id 引用，非外键）；行为事件脱敏后入画像 |
 | BEHAVIOR_EVENT — BEHAVIOR_DAILY_AGG | N : 1 | 日聚合（脱敏后按 账户×日×类型×品类 聚合）；异步批处理、不进 OLTP 主库实时 JOIN |
 | BEHAVIOR_DAILY_AGG → 习惯计算 | 逻辑关联 | 作为 `POST /aicore/habit/summarize` 入参；**AICORE 无状态、只算不存** |
-| PROFILE_HABIT / PROFILE_HABIT_FACTOR → 推荐排序 | 逻辑关联 | 供 `POST /profile/recommend`（ASSIST 调用）叠加排序权重；**只进排序、不进定价**（不杀熟） |
+| PROFILE_HABIT / PROFILE_HABIT_FACTOR → 推荐排序 | 逻辑关联 | 供 `POST /profile/internal/profile`（ASSIST 调用）叠加排序权重；**只进排序、不进定价**（不杀熟） |
 | BEHAVIOR_EVENT → 画像标签计算 | 逻辑关联 | 行为事件（脱敏）驱动标签计算，异步聚合、不进 OLTP 主库实时 JOIN |
 | 商铺画像【M2 占位】 → CRED/TRACE/AICORE | 逻辑关联 | 五类特征聚合读模型，聚合 A/B/K 既有数据；信用分派生自 CRED，不另立第二套评分 |
 | 短期会话上下文 | 独立（非本域） | Redis 30 分钟 TTL；**本域不承接短期记忆**，与习惯（长期）不同生命周期 |
@@ -266,7 +266,7 @@ erDiagram
 |---|---|---|---|---|---|
 | account_id | bigint UNSIGNED | NO | PK | — | 账户 ID（1:1 引用 ACC account，唯一权威在 ACC）；API 输出 `acc_` 前缀字符串 |
 | tags | JSON | YES | — | NULL | 维度标签快照（年龄段/职业/学历带/品类偏好/价格敏感度/行为活跃/评论倾向），**密文**（AES-256-GCM，L1 高敏感）；脱敏输出、来源可查可解释 |
-| sources | JSON | YES | — | NULL | 数据来源与授权状态快照（`ProfileSource[]`：source/authorized/collectedAt）；脱敏输出 |
+| sources | JSON | YES | — | NULL | 数据来源与授权状态快照（`ProfileSource[]`：source/authorized/collectedAt），**密文**（AES-256-GCM，L1 高敏感）；脱敏输出 |
 | auth_status | enum('ENABLED','DISABLED') | NO | — | ENABLED | 个性化开关（`ProfileMeResult.authStatus`）；关闭 → 推荐回退通用规则、停止行为采集与习惯重算 |
 | interests | JSON | YES | — | NULL | 主动完善：兴趣/偏好自述（自愿、可随时修改） |
 | occupation | varchar(50) | YES | — | NULL | 主动完善：职业自述（≤50） |
@@ -396,9 +396,9 @@ erDiagram
 - **主键（策略）**：`account_id`（1:1 引用 ACC account_id，只读引用**不重新发号**）；API 输出 `acc_` 前缀字符串。
 - **索引**：PRIMARY KEY(`account_id`)；无需附加索引（1:1 按账户访问）；如需按城市/职业做内部画像统计，预留 `idx_city`/`idx_occupation`（内部，接口不暴露）。
 - **约束**：状态机 ACTIVE → DELETED（软关闭，`deleted_at` + `cleanup_deadline` 留痕）；未授权字段不入画像；未成年人不建行为/购买画像（应用层拦截）；删除后衍生数据 30 天内清理（**含 `profile_habit` / `profile_habit_factor` 联动**）。
-- **安全/加密**：`tags` 密文（AES-256-GCM，L1 高敏感）脱敏输出、来源可查可解释；`sources` 脱敏输出；不做密文检索。
+- **安全/加密**：`tags` 与 `sources` 均为密文（AES-256-GCM，L1 高敏感），脱敏输出、来源可查可解释；不做 JSON 路径检索 / `JSON_EXTRACT`（查询一律走 `account_id`）。
 - **生命周期**：不归档、不物理删除；随账户全生命周期存续。
-- **接口映射**：GET /profile/me（读，含 sources/authStatus）、PUT /profile/me（修改/主动完善）、DELETE /profile/me（删除置 DELETED + 30 天清理，**联动习惯与影响因素**）、POST /profile/me/opt-out（关闭个性化 auth_status=DISABLED）、GET /profile/feeds、GET /profile/guidance（读画像做排序）、POST /profile/recommend（服务端间，读画像与习惯权重叠加）。
+- **接口映射**：GET /profile/me（读，含 sources/authStatus）、PUT /profile/me（修改/主动完善）、DELETE /profile/me（删除置 DELETED + 30 天清理，**联动习惯与影响因素**）、POST /profile/me/opt-out（关闭个性化 auth_status=DISABLED）、GET /profile/feeds、GET /profile/guidance（读画像做排序）、GET /profile/internal/profile（服务端间，只取 `minorFlag` / `ageBand`）、POST /profile/internal/profile（服务端间，读画像与习惯权重叠加）。
 
 ### 7.2 profile_auth（数据源授权记录，可撤回）
 
@@ -429,7 +429,7 @@ erDiagram
 - **约束**：**只增不改**（应用层禁 UPDATE/DELETE，库层回收写权限）；`payload` 脱敏（不含对话原文）；未成年人不采行为画像（应用层拦截）；跨月聚合走异步/从库，禁止跨分片 JOIN/聚合/事务。
 - **安全**：`payload` 脱敏后入画像/ES；不存对话原文；事件内容不出域。
 - **生命周期**：脱敏后入 ES（检索/聚合）；>12 月热转冷 OSS（Parquet/压缩），保留热表 12 个月，对账/审计按需回捞。
-- **接口映射**：行为日志经 MQ `profile.behavior` 消费入 `behavior_event`（内部采集，脱敏后入画像，无前端上报接口——2026-09-10 决策）；GET /profile/me（行为标签来源，异步聚合）；POST /profile/recommend（服务端间，行为画像权重）。
+- **接口映射**：行为日志经 MQ `profile.behavior` 消费入 `behavior_event`（内部采集，脱敏后入画像，无前端上报接口——2026-09-10 决策）；GET /profile/me（行为标签来源，异步聚合）；POST /profile/internal/profile（服务端间，行为画像权重）。
 
 ### 7.5 behavior_daily_agg（行为日聚合，按月分表）★ 2026-09-16 新增
 
@@ -450,7 +450,7 @@ erDiagram
 - **约束**：状态机 `ACTIVE ↔ DISABLED → DELETED`；**只存权重/计数/证据、不存人格推断标签**；未成年人不建（采集侧拦截）；关闭个性化 → 停止重算并置 `DISABLED`；删除画像 → 置 `DELETED` + `cleanup_deadline`（30 天清理）；`sample_source` 必须如实标注（M1=BEHAVIOR）。
 - **安全**：`evidence` 只存结构化证据摘要（时间/标的/可读说明），不含对话原文；`weight` 明文（需排序），无自由文本可泄露；跨账号访问 2002。
 - **生命周期**：不归档（长期记忆，随账号生命周期）；软删 + 30 天内清理衍生数据；推荐降级时保留上一版结论、不阻塞画像读写。
-- **接口映射**：GET /profile/me/habits（本人查看，四权之查看）、DELETE /profile/me/habits（本人清除，四权之删除）、GET /profile/me（可选内嵌 `habits` 摘要）、POST /profile/recommend（服务端间，读权重叠加排序）；写入由习惯重算任务（调 `/aicore/habit/summarize`）落库。
+- **接口映射**：GET /profile/me/habits（本人查看，四权之查看）、DELETE /profile/me/habits（本人清除，四权之删除）、GET /profile/me（可选内嵌 `habits` 摘要）、POST /profile/internal/profile（服务端间，读权重叠加排序）；写入由习惯重算任务（调 `/aicore/habit/summarize`）落库。
 
 ### 7.7 profile_habit_factor（购买影响因素权重，长期记忆）★ 2026-09-16 新增
 
@@ -460,13 +460,13 @@ erDiagram
 - **约束**：状态机同 `profile_habit`；**权重只进排序、不进定价链路**（R-07/C7 不杀熟，物理隔离）；`evidence` 为对比证据、可解释；因素码扩展走 §5.6 演进（expand-migrate-contract）。
 - **安全**：同 `profile_habit`（无自由文本；证据为结构化摘要；跨账号 2002）。
 - **生命周期**：同 `profile_habit`（不归档、软删 + 30 天清理）。
-- **接口映射**：GET /profile/me/habits（返回 factors 数组）、DELETE /profile/me/habits（清除）、GET /profile/me（可选内嵌）、POST /profile/recommend（服务端间，读因素权重叠加排序与理由）。
+- **接口映射**：GET /profile/me/habits（返回 factors 数组）、DELETE /profile/me/habits（清除）、GET /profile/me（可选内嵌）、POST /profile/internal/profile（服务端间，读因素权重叠加排序与理由）。
 
 ### 7.8 出方向依赖（跨服务，逻辑关联）
 
 - **取数（只读引用）**：ACC（实名/账号，`account_id` 唯一权威）、CRED/EMP（履历/信用，履历数据源）、行为日志（浏览/搜索/会话，脱敏后入画像、不含对话原文）、**TRADE（交易事实，M2 起——用于 `sample_source=PURCHASE`）**——经统一鉴权 + 内部接口。
 - **调用（无状态计算）**：**AICORE `POST /aicore/habit/summarize`**——入参为 `behavior_daily_agg` 聚合产物，出参为习惯与影响因素结论信封；**AICORE 只算不存**（内部 Token + 幂等 + 限流），失败降级保留上一版结论。接口 schema 以 `services/aicore/docs/openapi.yaml` `x-external-interfaces` 为唯一可手改源。
-- **被依赖（下游）**：ASSIST 调 `/profile/recommend` 获取授权画像与习惯权重叠加推荐排序（J-09，叠加不替代、价格与画像无关）；DASH 消费商铺画像 → 「画像风险 + 信用」分级监管（选择性监管，预警只推送线索不自动执法）。
+- **被依赖（下游）**：ASSIST 调 `GET` + `POST /profile/internal/profile` 获取授权画像与习惯权重叠加推荐排序（J-09，叠加不替代、价格与画像无关）；DASH 消费商铺画像 → 「画像风险 + 信用」分级监管（选择性监管，预警只推送线索不自动执法）。
 - **商铺画像特征聚合（M2 占位）**：聚合 A（CRED 商铺信息/信用）、B（TRACE 卫生/抽检）、K（AICORE 风险）既有数据，**不新增采集、不另立第二套评分**；商铺申诉画像特征复用 A-07/D-03 机制。
 - **不复制权威数据**：PROFILE 不直接写 CRED `credit_score` / 不建第二套信用评分（C8）；信用分只读引用 CRED；**AICORE 不持有习惯数据、不建记忆表**（边界基准 v2.0 §2.12/§4.16-C16）。
 

@@ -49,7 +49,8 @@
 | 6 | `prod` | `/api/v1/prod/**` | Java | `GATEWAY_PROD_URI` → `http://localhost:8086` | `1000`ms | **骨架·业务未落地** |
 | 7 | `trade` | `/api/v1/trade/**` | Java | `GATEWAY_TRADE_URI` → `http://localhost:8087` | `3000`ms | **骨架·业务未落地** |
 
-> **骨架四服务 = DELIVERY / PROD / TRADE / PROFILE**：只有 `/health`，业务代码未落地。其中 DELIVERY / PROD / TRADE 各有一条路由（上表 5~7），**其业务接口的 `404` 必须记为「服务未就绪」，不得记为联调通过**；PROFILE 无对外路由，`/api/v1/profile/**` 整段由 `gateway.internal-paths` 拦截（`404 + 3006`）。
+> **骨架服务 = DELIVERY / PROD / TRADE**：只有 `/health`，业务代码未落地；三者各有一条路由（上表 5~7），**其业务接口的 `404` 必须记为「服务未就绪」，不得记为联调通过**。
+> **PROFILE 已是完整版**（不在上表路由内）：11 个 operation 契约（9 个前端 + 2 个在途习惯）、内部读 `GET` + `POST /profile/internal/profile`、3 张主数据表（`profile` / `profile_auth` / `profile_audit`）；网关路由留 P3 开放，`/api/v1/profile/` 整段（含内部读）继续由 `gateway.internal-paths` 拦截（`404 + 3006`）。
 > 运维接口 `GET /gateway/routes` MUST 与上表同口径：返回全部 7 条已启用路由及各自超时，且 DELIVERY / PROD / TRADE 三条 MUST 标注「骨架·业务未落地」（spec：骨架服务不视为就绪，业务 404 不得记为联调通过）。
 
 与 `application.yml` 逐条对应、可用于计数比对的 id 清单（共 7 条）：

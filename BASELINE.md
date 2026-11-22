@@ -28,6 +28,52 @@
 | assist（Python） | `.venv/Scripts/python -m pytest -q` | 0 | 564 | 541 | 23 | 0 | 契约测试需 `pyyaml`，见红项 R-2 |
 | aicore（Python） | 同上，`--ignore=tests/unit/test_task_runner.py` | 1 | 1489 | 1465 | 13 | 2 失败 + 9 错误 | 见红项 R-3、R-4 |
 
+## 一·续、2026-11-22 · profile 模块真实库执行记录（`PROFILE_IT_MYSQL=true`）
+
+**环境**
+
+| 项 | 值 |
+|---|---|
+| OS / JDK / Maven | Windows 10.0.26300.9974 / 17.0.2 / 3.8.1 |
+| MySQL | 用户级 `mysqld` **8.0.35** @ `127.0.0.1:3307`（root 空口令，datadir `D:\minsheng\.tmp\mysql-data`）；库 `profile` 已执行 `services/profile/src/main/resources/db/migration/V1__profile_schema.sql`（`profile` / `profile_auth` / `profile_audit` 3 张表） |
+| 备注 | 系统 MySQL 服务（3306）为 STOPPED 且无提权，本次全程用 3307 用户级实例；数据由用例自建自清（跑完 3 表均 0 行） |
+
+**结果**
+
+| 模块 | 命令 | 退出码 | 总数 | 通过 | 跳过 | 失败 | 备注 |
+|---|---|---|---|---|---|---|---|
+| profile（默认口径） | `mvn -q -B -pl services/profile -am test` | 0 | 130 | 129 | 1 | 0 | 跳过 1 = `ProfileRepositoryMysqlTest`（`@EnabledIfEnvironmentVariable(PROFILE_IT_MYSQL)`，未设环境变量）；同 reactor 的 `msz-common` 73 个用例亦全绿 |
+| profile（真实库） | `PROFILE_IT_MYSQL=true mvn -B -pl services/profile -am test -Dtest=ProfileRepositoryMysqlTest -Dsurefire.failIfNoSpecifiedTests=false` | 0 | 1 | 1 | 0 | 0 | **首跑 18:02 → 1/1 失败**（`Tests run: 1, Failures: 1, Errors: 0, Skipped: 0`、`BUILD FAILURE`、exit 1，断言缺陷见 R-6；连接正常，3307/profile 连不上不会走到断言）；**修复后复跑 18:04 → 1/1 通过**（`Tests run: 1, Failures: 0, Errors: 0, Skipped: 0`、`BUILD SUCCESS`、exit 0）。两跑命令原文与连接参数完全相同，仅测试断言由 G2 改为 Jackson `readTree` 比较 |
+
+**跳过项**：默认口径下 `services/profile` 跳过 1 个用例（`ProfileRepositoryMysqlTest.everyTableSupportsInsertAndSelect`，需 `PROFILE_IT_MYSQL=true`）；本次已显式启用，即上表第 2 行，该行首跑与修复后复跑均无跳过项（`Skipped: 0`）。
+
+## 一·续·2、2026-11-22 · profile ⇄ ASSIST 真机联调（implement-profile-core 任务 9.2）
+
+**环境**
+
+| 项 | 值 |
+|---|---|
+| OS / JDK / Maven / Node | Windows 10.0.26300.9974 / 17.0.2 / 3.8.1 / 24.8.0 |
+| MySQL | 用户级 `mysqld` **8.0.35** @ `127.0.0.1:3307`（root 空口令）；联调前 `drop database profile; create database profile`，3 张表由 **Flyway** 重建（G9 手工灌过 V1，不重置会与 Flyway 冲突） |
+| PROFILE | **java classpath 启动**（`pom.xml` 无 `spring-boot-maven-plugin`，故不 `spring-boot:run`、不改 pom）：`java -cp "services/profile/target/classes;<deps>" com.msz.profile.ProfileApplication`，`SERVER_PORT=8088`、`PROFILE_CRYPTO_KEY` 用固定 32 字节 Base64 测试值、`PROFILE_INTERNAL_TOKEN=it-token` |
+| ASSIST | `services/assist/.venv/Scripts/python.exe -m uvicorn assist.main:app --port 8082`（未改代码）；`ASSIST_PROFILE_BASE_URL=http://127.0.0.1:8088`、`ASSIST_PROFILE_PATH=/profile/internal/profile`、`ASSIST_INTERNAL_TOKEN=it-token`（与 PROFILE 同值） |
+| 备注 | 本机 **无 Redis**：`/assist/health` 为 `degraded`（sessions=false）；`/assist/recommend` 在**有候选**品类上会因会话索引（`redis://127.0.0.1:6379/3`）抛错返回 500，属既有环境缺件（异常点在内部读**之后**，与 PROFILE 契约无关） |
+
+**结果**
+
+| 验证点 | 操作 | 结果 |
+|---|---|---|
+| 内部读被调用 | `POST /assist/recommend {"category":"酒类"}`（无候选，不触达会话索引）→ 200 | PROFILE access log `POST /profile/internal/profile 200`；ASSIST 日志 `HTTP Request: POST http://127.0.0.1:8088/profile/internal/profile "HTTP/1.1 200"` + `assist.dependency.ok` |
+| 同上（带候选） | `POST /assist/guide {"query":"食材","answers":{"purpose":"食材"}}` → 200，comparisons 3 条 | 同上，再一次 `POST /profile/internal/profile 200` |
+| 不再用 `MockProfile` | 同一环境变量装配 + 停掉 PROFILE 后再打一次 `/assist/guide` | 装配侧 `type(ctx.profile).__name__ == "HttpProfile"`；停 PROFILE 后仍 200，且日志 `WARNING assist.port.profile.weights_degraded path=/profile/internal/profile code=5002`（`MockProfile` 不出网，故不可能产生该事件） |
+| 画像开启 | `POST /profile/internal/profile {"accountId":"9001"}` | 200，`weights` 1 条（`factorCode=PRICE_SENSITIVITY`、`source=PROFILE_TAG`）、`personalized=true` |
+| 画像关闭 | `POST /profile/me/opt-out`（`X-User-Id: 9001`）→ 200 `{"status":"DISABLED"}`，再内部读 | 200，`{"weights":[],"personalized":false}`（审计 `OPT_OUT` 1 条） |
+| 收尾 | 停 java/uvicorn | 8082/8088 无 LISTENING、无残留进程；MySQL 3307 保留 |
+
+**测试数据说明**：P1 无公开写 `tags` 的 API（标签由 P2 行为计算落库），故 account 9001 的标签由临时脚本用 PROFILE 自己的
+`AesGcmCipher` 加密后直接 INSERT（`source=MANUAL`，按协议默认已授权）；读取路径与生产完全一致（TypeHandler 解密 → 授权过滤 → 中性权重）。
+详细命令日志见 `.tmp/fanout/implement-profile-core/G12.log`（未提交）。
+
 ## 二、红项与归属
 
 | # | 模块 | 现象 | 判定 | 归属 |
@@ -37,6 +83,7 @@
 | R-3 | aicore | `tests/unit/test_task_runner.py` 挂起（>9 分钟无进展）；`faulthandler` 栈停在 `aicore/core/task_runner.py:1260 _drain_inflight`（由 `run_forever` 调用），位置在 `test_missing_handler_does_not_break_the_running_loop` 一带 | **产品代码疑似死等**：`_drain_inflight` 的等待条件可能永不满足 | 后续变更：单独排查 `_drain_inflight` 的退出条件与 stop 信号路径 |
 | R-4 | aicore | 除挂起文件外：`test_layering.py` 8 个 error（`import-linter` fixture 起不来）、`test_trace.py` 1 个 error、`test_provider_mock.py` 2 个 failure | 前 9 个 error 更像**环境/依赖缺失**（`import-linter` 未在 venv 生效）；2 个 failure 待定性 | 后续：补齐 `import-linter` 依赖后复跑，再判定 2 个 failure |
 | R-5 | gateway | `GatewayRoutingIntegrationTest.internalEndpointsNotReachableThroughGateway` 偶发 503（`accCircuitBreaker` 被同类 `routeTimeout` 用例打开，时序敏感）；把本次新增的 `ready` 行去掉复跑仍失败 | **既有用例隔离性缺陷**，与本次改动无关 | 后续：该用例独立熔断实例或加 `@DirtiesContext` |
+| R-6 | profile | **已关闭 2026-11-22 18:04**。首跑 `ProfileRepositoryMysqlTest.everyTableSupportsInsertAndSelect:69` 期望 `["咖啡","徒步"]`、实得 `["咖啡", "徒步"]`：`profile.interests` 是 `JSON` 列，MySQL 规范化输出必带 `", "`，用例用逐字字符串比较因而必然失败（SQL 直查 JSON 列复现同现象）；连接本身正常 | **已关闭 · 用例断言缺陷**，非连接/环境问题、非产品缺陷（产品侧 `ProfileJson.interests(...)` 按 JSON 解析，不受空格影响） | 修复：测试改用 Jackson `readTree` 解析后按元素断言（元素数 2、`咖啡`、`徒步` 的语义保留，未放宽/删除断言）；修复后复跑同一条命令 → `Tests run: 1, Failures: 0, Errors: 0, Skipped: 0`、exit 0、`BUILD SUCCESS`。断言修复属 `src/test/**`，由 G2 执行，本台账仅登记 |
 
 ## 三、原工程历史数字（仅存档，不作本仓结论）
 
