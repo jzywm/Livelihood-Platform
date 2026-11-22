@@ -30,7 +30,8 @@
 - [x] 5.2 `mvn -f services/acc/pom.xml verify -nsu`：**Tests run 484, Failures 0, Errors 0, Skipped 7, BUILD SUCCESS**（基线 410 历史值 / 本工作区开工 456 → 484，只增不减）；Skipped 7 = 既有 1 + 新增真实 Redis 用例 6（本机 Windows 连不到 WSL 6379，`Assume` 跳过，脚本语义已用 CLI 真机取证）
   - **I2（评审 2026-11-07）：Lua 脚本在 CI 中未被真实执行**——`FakeRedis` 用 Java 逐脚本重写语义（其 Javadoc 自述），`RedisSessionStoreRealRedisTest` 6 条在本机被 `Assume` 跳过。**故 484 绿不含 Lua 运行时验证**；本轮以 `redis-cli --eval` 真机取证（Redis 8.0.5：`ttl=900/60`、二次调用 `-1`、额外 jti `ttl=120`）替代，CI 必跑列为 §6.3 待办，不得静默计入。
 - [x] 5.3 登记回勾：`add-refresh-token-rotation/tasks.md` §10.1 勾选并注明承接（§10.2 不动）——**已完成 2026-11-07**：10.1 勾选 + 追加闭环注记（落地点/T1/证据三件），10.2 未动
-- [ ] 5.4 提交门禁：`commit-check`（Conventional Commits + 中文 subject + 无 `[AI]` 前缀）——**待办（提交前须取得用户确认）**
+- [x] 5.4 提交门禁：`commit-check`（Conventional Commits + 中文 subject + 无 `[AI]` 前缀）——**待办（提交前须取得用户确认）**
+  - **已闭环（2026-11-22，用户确认后执行）**：本批收尾按门禁规范提交为 `1e8ba30 chore(acc): 收口会话凭据收尾任务并归档两个变更`——Conventional Commits（`chore(acc)`）+ 中文 subject + 无 `[AI]` 前缀 + 尾部 `Co-authored-by` trailing。门禁证据：`git diff --cached --check` clean、`check-java-layering.mjs --staged` 0 违规、`openspec validate --all --strict` 17/17、`check-doc-consistency.mjs` PASS 19 / FAIL 0、`pre-commit` hook 全绿（未使用 `--no-verify`）；提交内容复核无探针残留、无私钥（`tls/` 仅 `.gitignore` 入库）
 
 ## 6. 未纳入本轮（如实登记）
 
