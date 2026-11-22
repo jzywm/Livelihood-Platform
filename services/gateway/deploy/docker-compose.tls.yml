@@ -1,0 +1,23 @@
+# HTTPS 入口覆盖层:在默认 compose 之上启用 443(任务 10.2 的可复现环境)
+#
+# 为什么做成覆盖层而不是直接写进主 compose:主 compose 的 nginx 只需字符串式的 80 端口即可
+# 完成联调;HTTPS 入口强依赖「证书文件存在」,ngnix 缺少证书会**整体启动失败**,写进主 compose
+# 会让新克隆的仓库跑不起那个一条命令起的栈。
+#
+# 用法(证书必须先就位,见 README §4):
+#   docker compose -f services/gateway/deploy/docker-compose.yml \
+#                  -f services/gateway/deploy/docker-compose.tls.yml up -d
+#
+# 验证:
+#   curl -k https://localhost/api/v1/acc/auth/refresh -H 'Origin: https://localhost' -i
+#   换发请求到达 ACC 时 X-Forwarded-Proto 必须是 https(否则 ACC 判为跨源 → 401)
+
+services:
+  nginx:
+    volumes:
+      # 自签证书(仓库不含私钥;deploy/tls/ 已在 .gitignore 中忽略)
+      - ./tls:/etc/nginx/tls:ro
+      - ./nginx-gateway-tls.conf.example:/etc/nginx/conf.d/tls.conf:ro
+    ports:
+      # 宿主 443 常被占用(含其它本地服务),用 NGINX_TLS_PORT 覆盖宿主端口;容器内仍是 443
+      - "${NGINX_TLS_PORT:-443}:443"

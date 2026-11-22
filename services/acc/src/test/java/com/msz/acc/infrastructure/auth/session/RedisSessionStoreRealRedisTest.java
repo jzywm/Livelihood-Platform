@@ -26,16 +26,34 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <p>为什么需要它：{@code FakeRedis} 只按脚本常量匹配、从不执行 Lua，因此
  * {@code cjson.decode} 的取值、{@code 'access%.'} 键匹配、{@code math.ceil}/{@code string.format}
  * 的参数形态、以及「名单键 = 前缀 .. jti」的拼接全都只在真机上才被真正跑过。本用例把它们钉成
- * 回归防线：连不上真实 Redis 时 {@link Assumptions#abort} 跳过（打印端点与原因），绝不改弱断言。</p>
+ * 回归防线：连不上真实 Redis 时按 {@code -Dacc.redis.real} 处置——缺省逐条跳过并打印端点与原因，
+ * {@code required}（CI）则直接判红，绝不改弱断言。</p>
  *
  * <p><b>Redis 使用纪律</b>：只连 DB {@value #DB}（{@link RedisURI} 指定 database），结束按唯一 tag
  * 扫描并删除本用例写入的键（{@code FLUSHALL} 不使用，DB 0 不触碰）。</p>
  */
 class RedisSessionStoreRealRedisTest {
 
-    /** 真实 Redis 端点（WSL2 内 Redis 8.x，Windows 侧 NAT 暴露 127.0.0.1:6379）。 */
-    private static final String HOST = "127.0.0.1";
-    private static final int PORT = 6379;
+    /**
+     * 真实 Redis 端点：可用 {@code -Dacc.redis.host} / {@code -Dacc.redis.port} 覆盖（CI 容器、WSL、外部实例）。
+     *
+     * <p>默认值沿用本机 WSL2 形态（Windows 侧 NAT 暴露 {@code 127.0.0.1:6379}），单测与无参构建行为不变。</p>
+     */
+    private static final String HOST = System.getProperty("acc.redis.host", "127.0.0.1").trim();
+    private static final int PORT = Integer.getInteger("acc.redis.port", 6379);
+
+    /**
+     * 真实 Redis 用例的开关：{@code off} 关闭；{@code required} 不可用即**失败**（CI 用）；
+     * 其它/缺省 = 不可用时逐条跳过并打印端点与原因。
+     *
+     * <p>为什么需要 {@code required}：跳过是绿色的，CI 若用默认开关，Redis 服务没起来时
+     * 整组 Lua 断言会被静默跳过而构建仍绿——那等于没有回归防线（评审 I2）。CI 必须用
+     * {@code -Dacc.redis.real=required} 把这组用例变成硬门禁。</p>
+     */
+    private static final String MODE = System.getProperty("acc.redis.real", "auto").trim();
+
+    /** required：连不上即判红，而不是静默跳过。 */
+    private static final boolean REQUIRED = MODE.equalsIgnoreCase("required");
 
     /** **只允许**操作 DB 14（DB 0 属其他环境，禁止触碰）。 */
     private static final int DB = 14;
@@ -55,8 +73,7 @@ class RedisSessionStoreRealRedisTest {
 
     @BeforeAll
     static void connect() {
-        String off = System.getProperty("acc.redis.real");
-        if (off != null && off.equalsIgnoreCase("off")) {
+        if (MODE.equalsIgnoreCase("off")) {
             unavailable = "真实 Redis 用例已按 -Dacc.redis.real=off 关闭（端点 " + HOST + ":" + PORT + " DB" + DB + "）";
             return;
         }
@@ -67,9 +84,14 @@ class RedisSessionStoreRealRedisTest {
             conn = client.connect();
             conn.sync().ping();
         } catch (Exception e) {
-            // 无 Redis 环境（CI）→ 逐条跳过并打印端点与原因；绝不伪造通过
-            unavailable = "真实 Redis 不可用（端点 " + HOST + ":" + PORT + " DB" + DB + "）原因："
+            String reason = "真实 Redis 不可用（端点 " + HOST + ":" + PORT + " DB" + DB + "）原因："
                     + e.getClass().getSimpleName() + " " + e.getMessage();
+            if (REQUIRED) {
+                // required（CI）：连不上即失败，绝不以「跳过」换取绿色构建
+                throw new IllegalStateException("[acc.redis.real=required] " + reason, e);
+            }
+            // 无 Redis 环境（本地默认）→ 逐条跳过并打印端点与原因；绝不伪造通过
+            unavailable = reason;
             return;
         }
         redis = conn.sync();

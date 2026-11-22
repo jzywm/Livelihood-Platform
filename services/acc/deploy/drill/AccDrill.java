@@ -5,7 +5,7 @@ import ch.vorburger.mariadb4j.DBConfigurationBuilder;
 import com.msz.acc.AccApplication;
 import com.msz.acc.config.AccProperties;
 import com.msz.acc.application.support.HmacFingerprint;
-import com.msz.acc.domain.model.Account;
+import com.msz.acc.pojo.entity.AccountEntity;
 import com.msz.acc.infrastructure.auth.JwtCodec;
 import com.msz.acc.repository.AccountMapper;
 import com.msz.acc.repository.DaoSupport;
@@ -201,7 +201,7 @@ public final class AccDrill {
     private static void seedFixture(ConfigurableApplicationContext context) {
         HmacFingerprint fingerprint = context.getBean(HmacFingerprint.class);
         try (SqlSession session = new DaoSupport().factory(dataSource).openSession(true)) {
-            Account account = new Account();
+            AccountEntity account = new AccountEntity();
             account.setAccountId(FIXTURE_ACCOUNT_ID);
             account.setMobile(FIXTURE_MOBILE);
             account.setRole("CONSUMER");

@@ -1,0 +1,7 @@
+# 自签证书目录（本目录只放本地演练用的临时证书，不入库）
+#
+# 生成方式见 ../README.md §4；生成后本目录应有 server.crt 与 server.key。
+# 除本 .gitignore 外，本目录内容一律不上传（私钥绝不入库）。
+*
+!.gitignore
+!README.md

@@ -185,3 +185,19 @@
   「轮换按旧快照写回不丢并发绑定的 jti」（两实现同跑）+ `RedisSessionStoreContractTest` 的 CAS 冲突重试取证。
   **验证**：`mvn -f services/acc/pom.xml verify -nsu` 与网关 `verify` 结果见 `.superpowers/sdd/final-fix-report.md`；
   真机演练原始输出见 `.superpowers/sdd/add-refresh-token-rotation/drill2/`。
+
+- **Redis 拓扑约束（任务 6.5，2026-11-22，部署红线）**：整族吊销脚本 `REVOKE_ALL_SCRIPT` 在 **Lua 内部**
+  按族记录逐条拼接 `revoked:jti:{jti}` 键名，这些键**未声明在 `KEYS` 中**——单实例与主从语义正确，
+  **Redis Cluster 下会跨 slot 失败**，因 fail-closed 而表现为整族吊销 503 + 5003（登出/踢人失效，
+  不会静默放行）。故本服务的会话存储实例**只允许单实例或主从**；实例另需 `maxmemory-policy noeviction`
+  （否则 `revoked:jti:*` 被提前淘汰 = 登出后 token 又能用）。上 Cluster 前必须先改脚本设计，不能只调配置。
+  完整口径见 `services/gateway/deploy/README.md` §7.5。
+- **真实 Redis 用例可在本仓实跑（任务 6.1/6.3，2026-11-22）**：`RedisSessionStoreRealRedisTest` 的端点改为
+  `-Dacc.redis.host` / `-Dacc.redis.port` 覆盖，并新增 `-Dacc.redis.real=required`（连不上即**失败**；
+  缺省仍逐条跳过并打印原因）。本机以 Docker `redis:7-alpine`（7.4.12）实测：**6 用例 run / 0 skipped**；
+  `required` 模式在无 Redis 时实测 `BUILD FAILURE`（`IllegalStateException: [acc.redis.real=required]`）。
+  CI 侧接入见 `.github/workflows/pr-checks.yml` 的 `acc-session` job。
+- **跨进程闭环与 HTTPS 入口取证（2026-11-22）**：本地 Docker Redis 7.4.12 + `deploy/drill` 真实 ACC 进程
+  （嵌入式 MariaDB 33061）+ 网关 18081，`session-drill.ps1 -RedisPort 6379` **38 项断言 0 失败**；
+  另以 nginx TLS 终结入口（`deploy/nginx-gateway-tls.conf.example`）跑 `tls-entry-drill.ps1`
+  **7 项断言 0 失败**，其中「同源 https 换发 200 且轮换」即 `X-Forwarded-Proto=https` 生效的证明（任务 10.2）。

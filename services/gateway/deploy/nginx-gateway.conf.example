@@ -27,29 +27,7 @@ server {
     listen 80;
     server_name api.example.com;
 
-    # 运维接口仅内网可达:对外入口一律 404(网关侧另有 gateway.ops.allowed-networks 兜底)
-    location /gateway/ {
-        return 404;
-    }
-
-    # 灰度分流(M1 初期):按 header/cookie/百分比把流量导向灰度实例组
-    # (网关侧 metadata.weight 已预留,M1 后期改为网关路由权重)
-    location /api/ {
-        proxy_pass http://gateway_cluster;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        # 见文件头约定 5:HTTPS 入口必需(scheme 不能由 Host 推断)
-        proxy_set_header X-Forwarded-Proto $scheme;
-        # 见文件头约定 5:备案/双保险——默认链路已由网关保留原始 Host(R-A16),本行保留以兼容多跳代理
-        proxy_set_header X-Forwarded-Host $host;
-        proxy_set_header Connection "";
-        proxy_connect_timeout 1s;
-        proxy_send_timeout 10s;
-        proxy_read_timeout 10s;
-        # 网关自身快速失败(503)时保留其响应,便于前端展示统一错误
-        proxy_next_upstream error timeout http_502 http_503;
-        proxy_intercept_errors off;
-    }
+    # 代理体(location /gateway/ 与 /api/)与 HTTPS 入口共用同一份片段:
+    # 见 nginx-gateway-proxy.conf.example,避免「只改了明文那条」造成两条入口行为不同。
+    include /etc/nginx/snippets/gateway-proxy.conf;
 }

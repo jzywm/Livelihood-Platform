@@ -202,3 +202,25 @@ java.lang.UnsupportedOperationException: io.lettuce.core.output.ValueOutput does
 - **收尾必须停掉全部进程**（ACC 桩、网关、内嵌 Redis、内嵌 MariaDB），确认 `8080/18081/6380/33061` 全部释放
   （`netstat -ano | findstr "LISTENING"` + 四端口连接探测）；桩退出时会经 shutdown hook 停掉内嵌实例；
 - MariaDB 目录若处于半安装状态（上次被强杀），删 `target/drill-mariadb` 后重起即可。
+
+## 7. TLS 入口演练（任务 10.2，2026-11-22）
+
+`tls-entry-drill.ps1` 在**真实的 HTTPS 入口**（nginx TLS 终结）后跑一段独立的 7 项断言，证明
+`X-Forwarded-Proto=https` 确实到达 ACC：
+
+```powershell
+# 前置：Redis（≥6.2，本机可用 docker run -d --name msz-drill-redis -p 6379:6379 redis:7-alpine）、
+#       本目录 §3 的 ACC 进程（8080）、网关（18081）、以及一条指向网关的 TLS 入口（8443）
+powershell -NoProfile -ExecutionPolicy Bypass -File services/acc/deploy/drill/tls-entry-drill.ps1 `
+    -TlsBase https://127.0.0.1:8443 -HostHeader api.example.com `
+    -RedisContainer msz-drill-redis -EvidenceDir D:\minsheng\.tmp\tls-evidence
+```
+
+关键断言 `10.2-e`：**同源 https 换发必须是 200 且真轮换**。ACC 用 `X-Forwarded-Proto` 推断浏览器看到的
+来源；入口若漏传该头，ACC 会算成 `http://<host>`，与 `Origin: https://<host>` 不同源 → 401。
+因此「200」本身就是该头生效的证明——不需要再去翻 ACC 日志。
+
+为什么独立成脚本而不并入 `session-drill.ps1`：主演练假定明文入口（`New-Login` 绑定 `$GatewayBase`），
+而 HTTPS 那一段需要额外一层 TLS 入口。拆开后，主演练在没有证书的环境里仍可照常跑完 38 项。
+
+TLS 入口本身怎么起（证书生成、compose 覆盖层）见 `services/gateway/deploy/README.md` §7。

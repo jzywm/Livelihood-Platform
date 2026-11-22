@@ -1,5 +1,3 @@
-# 会话凭据能力（增量）：吊销不可逆
-
 ## ADDED Requirements
 
 ### Requirement: 会话族吊销不可逆

@@ -64,3 +64,43 @@ jobs:
 
       - name: Compile Java modules
         run: mvn -q -B -DskipTests compile
+
+  # ACC 会话凭据专项门禁（acc-session 变更任务 6.1/6.3）
+  # 为什么单独一个 job：会话能力的回归防线里有一部分**只在真实 Redis 上才被真正执行**
+  # （Lua 的 cjson 解码、键前缀拼接、整族吊销名单），而 FakeRedis 只是按脚本常量回放语义。
+  # 缺省开关下连不上 Redis 会逐条 skip（绿色），等于没有防线；故此处用 redis:7 service
+  # 并强制 -Dacc.redis.real=required：连不上即判红。
+  # 只跑会话相关用例（不需要 MySQL，约 170 个），与上面 verify job 的编译步骤互补、不重复。
+  acc-session:
+    name: acc session contract (real Redis)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      # 用例清单显式列出：避免 -Dtest=*Session* 之类通配把需要真实数据库的用例卷进来。
+      # 清单内 15 个类实测 173 用例 / 0 失败 / 7 跳过（跳过项为无 Redis 时的真 Redis 组）。
+      - name: Session tests with a required real Redis
+        run: >
+          mvn -B -ntp -pl services/acc -am test
+          "-Dacc.redis.real=required"
+          "-Dacc.redis.host=127.0.0.1"
+          "-Dacc.redis.port=6379"
+          "-Dtest=SessionFlowTest,AuthControllerTest,AuthMatrixTest,RefreshTokenStoreTest,InMemorySessionStoreContractTest,RedisSessionStoreContractTest,RedisSessionStoreRealRedisTest,AccessTokenIssuerTest,JwtCodecTest,AuthPathMatcherTest,TrustedHeaderAuthFilterTest,OriginValidatorTest,SessionCredentialConfigTest,SessionStoreAssemblyTest,FamilyRecordJsonTest"
+          "-Dsurefire.failIfNoSpecifiedTests=false"

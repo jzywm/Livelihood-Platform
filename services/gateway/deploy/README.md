@@ -122,3 +122,74 @@ GATEWAY_TRUST_XFF=true                     # 仅当入口只有可信代理时�
   compose 中的 `acc` 服务只用于固化**部署拓扑与配置口径**(Redis 依赖 + 会话存储环境变量),**不是**联调路径;
   真机联调走 `services/acc/deploy/drill`(真实 ACC 进程 + 真实 MariaDB + 内嵌真实 Redis);
 - **已实机验证（2026-11-21，Docker Desktop 29.6.2）**：`docker compose -f services/gateway/deploy/docker-compose.yml up -d --no-build` 起 6 个容器；`/gateway/health` 200、ACC captcha 200、nginx 入口 200、无 token 401+2001；宿主 80 被占用时用 `NGINX_PORT=8088`。
+
+## 7. HTTPS 入口（TLS 终结）与 Redis 拓扑约束（2026-11-22）
+
+### 7.1 为什么必须有这条入口
+
+ACC 的换发端点用 `X-Forwarded-Proto` 推断「浏览器看到的来源」，再与 `Origin` 比对做同源判定。
+TLS 在入口终结时，ACC 收到的是明文 http；若入口没把真实 scheme 传下去，ACC 会算成 `http://<host>`，
+与浏览器 `https://<host>` 不同源 → 换发被自己拒绝（401 + 2001）。**明文 80 端口下 `$scheme` 恒为
+http，跑多少遍都验证不到 https 那一支**，所以必须有真实的 TLS 入口，不能只靠直连 ACC 的模拟。
+
+### 7.2 配置结构（避免两份配置漂移）
+
+| 文件 | 作用 |
+|---|---|
+| `nginx-gateway-proxy.conf.example` | **代理体**（`/gateway/` 404、`/api/` 转发、Host/真实 IP/X-Forwarded-* 透传、超时、快速失败）——两条入口共用 |
+| `nginx-gateway.conf.example` | 明文入口，`listen 80` + `include` 代理体 |
+| `nginx-gateway-tls.conf.example` | HTTPS 入口，`listen 443 ssl` + 证书 + `include` 同一代理体 |
+| `docker-compose.tls.yml` | 覆盖层：挂载 `deploy/tls` 与 TLS server 块、发布 443 |
+
+代理体只有一份，是因为两条入口的差异只应存在于 `listen` 与证书；复制两份迟早出现
+「HTTPS 那条忘了透传 X-Forwarded-Proto」——这正是任务 10.2 要防的形态。
+
+### 7.3 生成自签证书（证书与私钥不入库）
+
+`deploy/tls/` 已在 `.gitignore` 中整体忽略。用任意 OpenSSL 3.x 生成：
+
+```bash
+openssl req -x509 -nodes -newkey rsa:2048 -days 365 \
+  -subj "/CN=api.example.com" \
+  -addext "subjectAltName=DNS:api.example.com,DNS:localhost,IP:127.0.0.1" \
+  -keyout services/gateway/deploy/tls/server.key -out services/gateway/deploy/tls/server.crt
+```
+
+Windows 上若 `openssl` 不在 PATH，可用 Miniconda 自带的（需显式指定配置，否则会去找
+`C:\Program Files\Common Files\ssl\openssl.cnf` 而失败）：
+
+```powershell
+$env:OPENSSL_CONF='D:\soft\Miniconda\Library\ssl\openssl.cnf'
+D:\soft\Miniconda\Library\bin\openssl.exe req -x509 -nodes -newkey rsa:2048 -days 365 `
+  -subj "/CN=api.example.com" -addext "subjectAltName=DNS:api.example.com,DNS:localhost,IP:127.0.0.1" `
+  -keyout services/gateway/deploy/tls/server.key -out services/gateway/deploy/tls/server.crt
+```
+
+### 7.4 起 TLS 入口并取证
+
+```powershell
+docker compose -f services/gateway/deploy/docker-compose.yml `
+               -f services/gateway/deploy/docker-compose.tls.yml up -d
+
+# 网关与 ACC 按 services/acc/deploy/drill/README.md 起好后（TLS 入口指向网关 18081）
+powershell -NoProfile -ExecutionPolicy Bypass -File services/acc/deploy/drill/tls-entry-drill.ps1 `
+    -TlsBase https://127.0.0.1:8443 -HostHeader api.example.com `
+    -RedisContainer msz-drill-redis -EvidenceDir D:\minsheng\.tmp\tls-evidence
+```
+
+判据是 **`10.2-e`：同源 https 换发 200 且真轮换**。若入口漏传 `X-Forwarded-Proto`，该项必为 401，
+不要把它解释成「ACC 配置问题」——先查入口那一跳。2026-11-22 实测：7/7 全绿（证据
+`tls-entry-summary.txt`，含 a–g 七项）。
+
+### 7.5 Redis 拓扑约束（任务 6.5，部署红线）
+
+ACC 的整族吊销脚本 `REVOKE_ALL_SCRIPT` 在 **Lua 内部**按族记录逐条拼接
+`revoked:jti:{jti}` 键名——这些键**没有声明在 `KEYS` 里**，因此：
+
+- **允许**：单实例、主从（replica）——脚本语义正确，吊销名单与网关共享同一份；
+- **禁止**：Redis Cluster——脚本访问的键会落在不同 slot，跨槽执行直接报错；由于是 fail-closed，
+  表现为整族吊销 **503 + 5003**，即「登出/踢人失效」，而不是静默放行；
+- 若将来必须上 Cluster，需先改脚本设计（例如按 slot 前缀分键 + 客户端侧聚合），**不能**只调配置绕过。
+
+同时，该实例**必须禁用易失淘汰**（`maxmemory-policy noeviction`）：`revoked:jti:*` 被提前淘汰
+等于登出后 token 又能用（静默 fail-open）。

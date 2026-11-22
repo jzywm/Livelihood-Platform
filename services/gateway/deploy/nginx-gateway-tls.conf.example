@@ -1,0 +1,31 @@
+# 入口 Nginx 样例:HTTPS 入口(TLS 在本层终结)——任务 10.2 的可复现环境
+#
+# 与 nginx-gateway.conf.example 的关系:两折共用同一份代理体(nginx-gateway-proxy.conf.example),
+# 差别只有本文件的 `listen 443 ssl` 与证书。这样「入口是否把 X-Forwarded-Proto 传对」不再靠人肉
+# 比对两份配置,而是两条入口天然一致。
+#
+# 证书:仓库**不含**私钥。启用前先按 deploy/README.md §4 生成自签证书到 deploy/tls/,
+# 再用 docker-compose.tls.yml 覆盖默认 compose(它挂载 deploy/tls 并发布 443)。
+#
+# 为什么必须能跑起来这条入口:ACC 的换发端点用 `X-Forwarded-Proto` 推断「浏览器看到的来源」,
+# HTTPS 入口若缺这一跳,ACC 会把 https 请求判成 http 来源 → 与浏览器 Origin 不同源 → 换发 401。
+# 明文 80 端口下 `$scheme` 恒为 http,跑多少遍都验证不到 https 那一支,故必须有一条真实 TLS 入口。
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name api.example.com;
+
+    # 自签证书路径(容器内);宿主的 deploy/tls 由 docker-compose.tls.yml 挂载到 /etc/nginx/tls
+    ssl_certificate     /etc/nginx/tls/server.crt;
+    ssl_certificate_key /etc/nginx/tls/server.key;
+
+    # 仅保留现代协议;自签环境不必追求套件强度,但要与生产同形(TLS1.2+)
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_cache shared:SSL:5m;
+    ssl_session_timeout 10m;
+    ssl_prefer_server_ciphers off;
+
+    # 代理体与明文入口逐字一致(见片段文件头说明)
+    include /etc/nginx/snippets/gateway-proxy.conf;
+}

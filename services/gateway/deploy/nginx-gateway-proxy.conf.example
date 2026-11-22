@@ -1,0 +1,35 @@
+# 入口 Nginx 的「代理体」公共片段:80 与 443 两个 server 块共用,避免两份 location 各自漂移。
+#
+# 由 nginx-gateway.conf.example(明文入口)与 nginx-gateway-tls.conf.example(HTTPS 入口)以
+# `include` 引入;挂载位置约定 `/etc/nginx/snippets/gateway-proxy.conf`(见 deploy/docker-compose.yml)。
+#
+# 为什么拆这份:两条入口唯一的差别只有 `listen` 与 TLS 证书,而代理链(改写 Host、真实 IP、
+# X-Forwarded-Proto/Host、超时、快速失败)必须逐字一致——复制两份迟早会出现「HTTPS 那条忘了
+# 透传 X-Forwarded-Proto」这类只在生产才暴露的差异(这正是任务 10.2 要防的形态)。
+
+# 运维接口仅内网可达:对外入口一律 404(网关侧另有 gateway.ops.allowed-networks 兜底)
+location /gateway/ {
+    return 404;
+}
+
+# 灰度分流(M1 初期):按 header/cookie/百分比把流量导向灰度实例组
+# (网关侧 metadata.weight 已预留,M1 后期改为网关路由权重)
+location /api/ {
+    proxy_pass http://gateway_cluster;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    # HTTPS 入口必需:scheme 不能由 Host 推断(TLS 在本层终结,浏览器是 https、网关到 ACC 是明文 http)。
+    # ACC 用它推断「请求自身来源」做同源判定;明文入口下该值就是 http,故两条入口共用本行即可。
+    proxy_set_header X-Forwarded-Proto $scheme;
+    # 备案/双保险——默认链路已由网关保留原始 Host(R-A16),本行保留以兼容多跳代理
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header Connection "";
+    proxy_connect_timeout 1s;
+    proxy_send_timeout 10s;
+    proxy_read_timeout 10s;
+    # 网关自身快速失败(503)时保留其响应,便于前端展示统一错误
+    proxy_next_upstream error timeout http_502 http_503;
+    proxy_intercept_errors off;
+}
