@@ -1,26 +1,25 @@
-import { theme } from 'antd'
+import { Menu, theme } from 'antd'
+import type { MenuProps } from 'antd'
 import type { CSSProperties } from 'react'
-import { designTokens } from '../tokens/tokens'
 
 /**
- * 侧边导航(spec「顶栏与侧栏只由外壳渲染一次」,tasks 1.5)。
+ * 侧边导航(spec「后台布局承载导航且地标不退化」,tasks 2.2)。
  *
  * 透传面 / 收窄面(约定见 ./README.md):
- * - 透传:无——自绘展示件;分组/菜单项全部由调用方传入数据,本组件不读路由、不读角色常量
- *   (spec「装配与展示分离」:组件只接受数据与回调);
- * - 收窄:选中项语义固定为「语义主色浅底 + 左侧 3px 主色条」(`apps/docs/UI设计规范.md:179`);
- *   折叠态只隐藏菜单项文字(视觉隐藏,可访问名称保留),分组标题不丢失;
- * - 断言:选中项带 `data-selected` 与可访问名称、折叠态分组标题仍在、`role=navigation` 存在
+ * - 透传:无——菜单数据仍全部由调用方传入,本组件不读路由、不读角色常量
+ *   (spec「装配与展示分离」:组件只接受数据与回调);底层 antd `Menu` 的属性也不外露;
+ * - 收窄:内部实现换成 antd `Menu`,选中态交给 `selectedKeys` 受控;但 antd 只渲染
+ *   `ul[role=menu]`、选中态只有 class,故外层保留 `<nav aria-label>` 地标,并给菜单项补
+ *   `data-item-key` / `data-selected` / `aria-current="page"`(design.md D3);
+ *   折叠态用 `inlineCollapsed` + 视觉隐藏 label,菜单项文字隐藏但可访问名称保留,
+ *   分组标题与 `data-group-key` 不丢失;
+ * - 断言:`role=navigation` 地标可命中、当前项 `aria-current="page"` 与
+ *   `data-item-key`/`data-selected`、折叠态分组标题与菜单项名称、`ariaLabel` 覆盖
  *   (SideNav.test.tsx)。
  *
- * 结构尺寸:展开 200px / 折叠 64px、选中条 3px —— 令牌层无对应档,常量登记
- * (3px 出处 UI设计规范.md:179);颜色/字号/圆角/间距仍全取令牌。
+ * 结构尺寸:宽度与折叠入口由父级 `Sider` 承担(design.md D1/D5),本组件只铺满容器,
+ * 不再自持 200/64 固定宽度;颜色/边框仍全取令牌。
  */
-
-/** 侧栏结构尺寸(UI设计规范.md:179;令牌层无宽度/条宽档,常量登记) */
-const EXPANDED_WIDTH = 200
-const COLLAPSED_WIDTH = 64
-const SELECTED_BAR_WIDTH = 3
 
 /** 折叠态隐藏文字但保留可访问名称(与 Skeleton.tsx 的视觉隐藏同一口径) */
 const VISUALLY_HIDDEN: CSSProperties = {
@@ -65,6 +64,21 @@ export interface SideNavProps {
   testId?: string
 }
 
+/**
+ * 菜单项/分组在 antd 语义之外还要携带的断言属性(design.md D3)。
+ *
+ * antd 的 `ItemType` 不声明这几个属性,但 rc-menu 会把未知属性原样透传到对应的
+ * `li[role=menuitem]` / 分组 `li`,故用交叉类型登记,避免在组装处写 `any`。
+ * `aria-current` 落在菜单项本身(而不是 label 内层 span):它是可聚焦项,读屏据此播报
+ * 「当前页」;label 内层 span 只负责折叠态的视觉隐藏。
+ */
+type SideNavAntdItem = NonNullable<MenuProps['items']>[number] & {
+  'data-item-key'?: string
+  'data-selected'?: 'true'
+  'aria-current'?: 'page'
+  'data-group-key'?: string
+}
+
 export function SideNav({
   groups,
   selectedKey,
@@ -75,79 +89,52 @@ export function SideNav({
 }: SideNavProps) {
   const { token } = theme.useToken()
 
+  // 注册表分组 → antd Menu 的 items;分组键加前缀,避免与条目 key 在同一菜单内撞键
+  const items: MenuProps['items'] = groups.map((group) => {
+    const groupItem: SideNavAntdItem = {
+      type: 'group' as const,
+      key: `group:${group.key}`,
+      label: group.label,
+      'data-group-key': group.key,
+      children: group.items.map((item) => {
+        const selected = item.key === selectedKey
+        const menuItem: SideNavAntdItem = {
+          type: 'item' as const,
+          key: item.key,
+          label: <span style={collapsed ? VISUALLY_HIDDEN : undefined}>{item.label}</span>,
+          'data-item-key': item.key,
+          'data-selected': selected ? ('true' as const) : undefined,
+          'aria-current': selected ? ('page' as const) : undefined,
+        }
+        return menuItem
+      }),
+    }
+    return groupItem
+  })
+
   return (
     <nav
       aria-label={ariaLabel}
       data-testid={testId}
       data-collapsed={collapsed ? 'true' : undefined}
       style={{
-        width: collapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH,
-        flexShrink: 0,
+        width: '100%',
+        height: '100%',
         display: 'flex',
         flexDirection: 'column',
-        gap: designTokens.space['5'],
-        padding: `${designTokens.space['3']} ${designTokens.space['2']}`,
+        overflowY: 'auto',
         background: token.colorBgContainer,
         borderRight: `1px solid ${token.colorBorder}`,
       }}
     >
-      {groups.map((group) => (
-        <div key={group.key} data-group-key={group.key}>
-          <div
-            style={{
-              padding: `0 ${designTokens.space['2']} ${designTokens.space['1']}`,
-              fontSize: token.fontSizeSM,
-              color: token.colorTextTertiary,
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-            }}
-          >
-            {group.label}
-          </div>
-          <ul
-            style={{
-              listStyle: 'none',
-              margin: 0,
-              padding: 0,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: designTokens.space['1'],
-            }}
-          >
-            {group.items.map((item) => {
-              const selected = item.key === selectedKey
-              return (
-                <li key={item.key}>
-                  <button
-                    type="button"
-                    onClick={() => onSelect?.(item.key)}
-                    data-item-key={item.key}
-                    data-selected={selected ? 'true' : undefined}
-                    aria-current={selected ? 'page' : undefined}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      width: '100%',
-                      padding: `${designTokens.space['2']} ${designTokens.space['2']}`,
-                      borderLeft: `${SELECTED_BAR_WIDTH}px solid ${
-                        selected ? token.colorPrimary : 'transparent'
-                      }`,
-                      borderRadius: token.borderRadiusSM,
-                      background: selected ? token.colorPrimaryBg : 'transparent',
-                      color: selected ? token.colorPrimary : token.colorTextSecondary,
-                      fontSize: token.fontSize,
-                      textAlign: 'left',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <span style={collapsed ? VISUALLY_HIDDEN : undefined}>{item.label}</span>
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        </div>
-      ))}
+      <Menu
+        mode="inline"
+        inlineCollapsed={collapsed}
+        selectedKeys={selectedKey === undefined ? [] : [selectedKey]}
+        items={items}
+        onClick={({ key }) => onSelect?.(key)}
+        style={{ width: '100%', borderInlineEnd: 'none' }}
+      />
     </nav>
   )
 }

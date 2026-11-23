@@ -45,7 +45,7 @@
   --font-size-5xl: 32px;
 
   /* §3.1 字体族(UI设计规范.md:121-127) */
-  --font-family-sans: "Alibaba PuHuiTi 3.0", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-family-sans: -apple-system, system-ui, "PingFang SC", "Microsoft YaHei", "Source Han Sans SC", sans-serif;
   --font-family-numeric: Inter, system-ui, -apple-system, sans-serif;
 
   /* §3.2 行高 · 与字号成对(UI设计规范.md:131-142) */

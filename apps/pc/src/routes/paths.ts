@@ -32,6 +32,30 @@ export const LOGIN_PATH = '/auth/login'
  */
 export const WORKSPACE_PATH = '/workspace'
 
+/**
+ * 经营端六页的路径常量(openspec 变更 add-manage-backoffice-pages · 任务 1.2,父 agent 裁决追加)。
+ *
+ * 取值逐条来自注册表(唯一事实源,`routes/registry.ts` 的 `path` 字段):
+ * - M-01 经营工作台 → `/workspace`(registry.ts:230),与上方入口页是同一条路由,
+ *   故直接复用 `WORKSPACE_PATH`,不在本文件出现第二个 `/workspace` 字面量;
+ * - M-22 商品上架管理 → `/manage/products`(registry.ts:251);
+ * - M-25 订单管理(发货/收款/退货)→ `/manage/orders`(registry.ts:254);
+ * - M-41 秒杀活动配置 → `/manage/seckill`(registry.ts:272);
+ * - M-03 我的店铺/档案维护 → `/manage/shop`(registry.ts:232);
+ * - M-04 证照上传 / OCR 预审 → `/manage/certificates`(registry.ts:233)。
+ *
+ * 为什么加在这里:工作台指标要下钻到订单页并带状态筛选(spec「指标可下钻」),页面之间
+ * 也会互相跳转;字面量散落在 `features/manage/**` 会各写一份、改一处漏一处,故路径常量
+ * 仍只在本文件维护。本组只加常量:不改 `routes/pages.ts` 的 pageId → 组件映射
+ * (任务 7.1 的写域),也不改任何既有常量的值。
+ */
+export const MANAGE_DASHBOARD_PATH = WORKSPACE_PATH
+export const MANAGE_PRODUCTS_PATH = '/manage/products'
+export const MANAGE_ORDERS_PATH = '/manage/orders'
+export const MANAGE_SECKILL_PATH = '/manage/seckill'
+export const MANAGE_PROFILE_PATH = '/manage/shop'
+export const MANAGE_LICENSE_PATH = '/manage/certificates'
+
 /** 消费端根命名空间的路径(消费工作台入口) */
 export const CONSUMER_HOME_PATH = '/'
 

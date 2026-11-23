@@ -7,15 +7,21 @@
  * - **不内联任何页面组件**：一律经 `getPageComponent(pageId)` 取用，取不到回落到唯一占位
  *   `PagePlaceholder`（design.md D8）。四端不各造占位。
  *
+ * 交付归属（spec「注册表条目声明交付归属」、design.md D1/D2）：
+ * **只有**注册表里 `delivery` 为 `in-scope` / `base` 的条目进路由树，过滤条件唯一的来源是
+ * `./registry` 导出的 `isRoutableEntry`（本文件不写任何 pageId / path 白名单，也不写第四种归属）。
+ * 因此把某条目从「非 PC 承载」改回「PC 主线」只需改注册表字段，本条路由树自动跟着变。
+ *
  * 结构（spec「路由按命名空间与端分层，端只体现在布局与入口页」、design.md D1）：
  * - 根命名空间：注册表中 `consumer` / `shared` 的条目（`/`、`/auth/*`、`/me/*` 与共享能力域顶层路径）。
- *   `public` 条目（G-01/G-02）不包守卫；其余统一由一层无路径的 `RequireAuth requiredRoles=[]` 包裹，
+ *   `public` 条目（G-01）不包守卫；其余统一由一层无路径的 `RequireAuth requiredRoles=[]` 包裹，
  *   即只判登录、MUST NOT 施加角色限定（design.md D2）；
  * - 经营端两个落点（D1/D3）：入口页 `/workspace`（M-01）是根级独立路由；能力页 `/manage/*` 是另一个前缀树，
  *   其 index 不是页面，重定向到入口页；
- * - 监管 / 运营 / 骑手各一棵前缀树，index 分别渲染注册表中的 R-01 / O-01 / D-01；
+ * - 经营 / 监管 / 运营 / 骑手各一棵前缀树，index 分别渲染注册表中的入口条目；
+ *   零可挂载条目的前缀树不挂载（运营 / 骑手当前全为「非 PC 承载」，见 `prefixTree` 注释）；
  * - `/supervise/data-demo` 是基础设施样例路由（不是注册表页面），保留；
- * - 末尾兜底 `NotFoundPage`。
+ * - 末尾兜底 `NotFoundPage`（全站唯一兜底；非 PC 承载路径的承载说明由该页读注册表判定，不在本文件）。
  */
 import { Suspense, lazy } from 'react'
 import type { ReactElement, ReactNode } from 'react'
@@ -27,7 +33,7 @@ import RootLayout from '../layouts/RootLayout'
 import { NotFoundPage, RouteFallback } from '../pages/placeholders'
 import { PagePlaceholder } from '../pages/PagePlaceholder'
 import { getPageComponent } from './pages'
-import { INFRA_ROUTES, requiredRolesByScope, routesForScope } from './registry'
+import { INFRA_ROUTES, isRoutableEntry, requiredRolesByScope, routesForScope } from './registry'
 import type { InfraRoute, RouteEntry, RouteScopeKey } from './registry'
 import { CONSUMER_HOME_PATH, LOGIN_PATH, WORKSPACE_PATH } from './paths'
 
@@ -41,12 +47,21 @@ const DemoDataRegion = lazy(() =>
   import('../features/supervise/DemoDataRegion').then((module) => ({ default: module.DemoDataRegion })),
 )
 
-/** 注册表中 `path` 非空的条目（G-10 是常驻侧边组件，不是独立路由，故 `path` 为 `null`） */
+/**
+ * 可挂载的注册表条目：交付归属为 `in-scope` / `base` 且 `path` 非空
+ * （G-10 是常驻侧边组件，不是独立路由，故 `path` 为 `null`）。
+ */
 type RoutableEntry = RouteEntry & { readonly path: string }
 
-/** 过滤出可路由条目；窄化 `path` 供相对段拼接使用（构造性守卫，不猜类型） */
+/**
+ * 可挂载条目：交付归属 ∈ {`in-scope`, `base`} 且具有独立路由。
+ *
+ * 判据只来自注册表导出的 `isRoutableEntry`（spec「注册表条目声明交付归属」：
+ * 交付归属 MUST 由注册表单一事实源派生，MUST NOT 在路由生成处另建第二份清单）。
+ * 窄化 `path` 供相对段拼接使用（构造性守卫，不猜类型）。
+ */
 function routable(entries: readonly RouteEntry[]): RoutableEntry[] {
-  return entries.filter((entry): entry is RoutableEntry => entry.path !== null)
+  return entries.filter((entry): entry is RoutableEntry => isRoutableEntry(entry))
 }
 
 /** 嵌套路由的相对路径（去掉前导斜杠） */
@@ -103,7 +118,7 @@ const ROOT_NAMESPACE_ENTRIES: readonly RoutableEntry[] = routable([
   ...routesForScope('shared'),
 ])
 
-/** 免登录条目：仅 `public` 的 G-01 / G-02 */
+/** 免登录条目：仅 `public` 的 G-01 */
 const PUBLIC_ENTRIES: readonly RoutableEntry[] = ROOT_NAMESPACE_ENTRIES.filter((entry) => entry.public)
 
 /** 其余根命名空间条目：统一由一层只判登录的守卫包裹 */
@@ -119,7 +134,7 @@ function rootEntryRoute(entry: RoutableEntry): ReactElement {
   )
 }
 
-/** 一棵「守卫 → 懒加载布局（含 `Suspense`）→ 子路由」的树，四棵树与 `/workspace` 入口页共用同一骨架 */
+/** 一棵「守卫 → 懒加载布局（含 `Suspense`）→ 子路由」的树，前缀树与 `/workspace` 入口页共用同一骨架 */
 function layoutTree(input: {
   readonly path: string
   readonly requiredRoles: readonly Role[]
@@ -152,13 +167,21 @@ interface PrefixTree {
 
 /**
  * 一棵前缀树：守卫角色由 `requiredRolesByScope(registryKey)` 从**条目字段**派生（design.md D4，
- * 不再用前缀→角色的第二份映射），index 取注册表中 `path` 等于该前缀的那一条（监管 R-01、运营 O-01、
- * 骑手 D-01），其余条目按相对段挂在布局的 Outlet 下，保证深链刷新仍留在布局内而不是掉到全站兜底页。
+ * 不再用前缀→角色的第二份映射），index 取注册表中 `path` 等于该前缀的那一条（监管 R-01 等），
+ * 其余条目按相对段挂在布局的 Outlet 下，保证深链刷新仍留在布局内而不是掉到全站兜底页。
+ *
+ * 该前缀下没有可挂载条目时**不挂载这棵树**（`null`）：只挂一座空布局会让 `/ops`、`/rider`
+ * 成为「能直达但没有任何内容」的空页，与 Goal「演示时点不到空页」以及「非 PC 承载条目不在路由树中」
+ * 冲突；这些路径应落到末尾唯一兜底页，由它读注册表给出承载说明（design.md D2，tasks 2.2）。
+ * 判据仍是同一次 `routable()` 过滤：条目一旦被改成 PC 承载，这棵树会自动出现，无需改本文件。
  */
-function prefixTree(tree: PrefixTree): ReactElement {
+function prefixTree(tree: PrefixTree): ReactElement | null {
   const entries = routable(routesForScope(tree.registryKey)).filter(
     (entry) => entry.path === tree.scope || entry.path.startsWith(`${tree.scope}/`),
   )
+  if (entries.length === 0) {
+    return null
+  }
   const indexEntry = entries.find((entry) => entry.path === tree.scope)
   const childEntries = entries.filter((entry) => entry.path !== tree.scope)
   const index: ReactNode =
@@ -194,7 +217,11 @@ function prefixTree(tree: PrefixTree): ReactElement {
   )
 }
 
-/** 四棵前缀树：顺序按 IA §4.2 的能力分组（经营 → 监管 → 运营 → 骑手） */
+/**
+ * 四棵前缀树的声明：顺序按 IA §4.2 的能力分组（经营 → 监管 → 运营 → 骑手）。
+ * 这里声明的是「端 → 布局」的结构，不是页面清单；某棵树当前挂不挂得上由注册表的交付归属决定
+ * （见 `prefixTree` 的空树判定），故运营 / 骑手此刻全为「非 PC 承载」时不会挂载。
+ */
 const PREFIX_TREES: readonly PrefixTree[] = [
   {
     registryKey: 'manage',
@@ -233,7 +260,7 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path={CONSUMER_HOME_PATH} element={<RootLayout />}>
-        {/* 免登录条目（G-01 登录 / G-02 实名回传确认）：不包守卫 */}
+        {/* 免登录条目（仅 `public` 的 G-01 登录）：不包守卫 */}
         {PUBLIC_ENTRIES.map(rootEntryRoute)}
         {/* 其余根命名空间条目：只判登录，MUST NOT 施加角色限定（design.md D2） */}
         <Route element={<RequireAuth requiredRoles={NO_REQUIRED_ROLES} />}>

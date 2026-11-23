@@ -3,6 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- 图标走资产内联:由 Vite 处理 /src/assets/favicon.svg 并在构建期 emit 成带 hash 的文件。
+         不放在 public/:本应用 copyPublicDir 为关(public 只放 MSW worker),放那里进不了产物。 -->
+    <link rel="icon" type="image/svg+xml" href="/src/assets/favicon.svg" />
     <title>民生甄选 · PC 端</title>
   </head>
   <body>

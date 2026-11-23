@@ -1,5 +1,6 @@
 /**
- * 四端验收:`refactor-multi-end-routing` 任务 6.1(四端可达与互不串)+ 6.2(多角色跨场景)。
+ * 端到端路由验收:`refactor-multi-end-routing` 任务 6.1(可达与互不串)+ 6.2(多角色跨场景),
+ * 路由面已按 `refactor-pc-route-scope` 收敛(见下方「交付面收敛」段)。
  *
  * 判据来源:
  * - openspec/changes/refactor-multi-end-routing/tasks.md:39-40(6.1 / 6.2 原文);
@@ -12,8 +13,9 @@
  *
  * 本文件是**端到端的路由验收**,与 router.test.tsx 的分工:
  * - router.test 按「每条路由一个断言」验证注册表驱动的树;本文件按**端 × 账号**走查,
- *   逐端「入口页 + 至少 2 条深层子路由」一次走完,并把「跨端直接访问落无权限态」与
- *   「多角色无刷新跨场景」一并锁住(这两条是 6.1 / 6.2 的验收点,router.test 未覆盖)。
+ *   PC 承载端「入口页 + 至少 2 条深层子路由」一次走完,并把「跨端直接访问落无权限态」与
+ *   「多角色无刷新跨场景」一并锁住(这两条是 6.1 / 6.2 的验收点,router.test 未覆盖);
+ *   运营 / 骑手两端的入口已属非 PC 承载,由承载说明用例组覆盖。
  * - 证据口径:每条用例都断言三件事——① 布局 heading(消费端无 ScopeShell,改判 RootLayout
  *   外壳)② 页面判据(已实现页取页面本体 h1,未实现页取唯一占位里的「页面编号 页面名」)
  *   ③ 地址不变且不出现「无权限」「页面不存在」。
@@ -26,6 +28,13 @@
  * 场景切换的判据(IA:332,2026-11-17 W4 验收整改):`scopeOptionsForRole` 对**单角色恒返回 1 项**
  * (顶栏 `scopes.length > 1` 才渲染切换器),只有多角色才出现「场景切换」。旧断言「单角色只有
  * 消费工作台一项」「单角色 MERCHANT 有 2 项」与 IA:332 相反,是把旧偏差当期望,已按新语义改正。
+ *
+ * 交付面收敛(refactor-pc-route-scope 任务 2.3,spec「注册表条目声明交付归属」「非 PC 承载路径
+ * 呈现承载说明」):PC 只挂 16 条可路由(11 条有 path 的主线 + 5 条底座),非 PC 承载的已登记路径
+ * 不再渲染页面本体与角色布局,直达时由唯一的兜底页读注册表给出承载说明。故本文件的逐端走查
+ * 只把可路由路径当正例(`/trace/T1`、`/manage/payroll`、`/supervise/tickets`、`/ops*`、`/rider*`、
+ * `/orders` 一律移到「直达呈现承载说明」用例组,断言承载说明在场且页面本体/布局壳不在场);
+ * 跨端互不串只取真实挂载的 `/workspace` 与 `/supervise` 当着落点。
  *
  * 只做验收,不改生产代码:注册表、路由树、布局一律按现网实现断言(R3 裁决)。
  */
@@ -41,7 +50,7 @@ import { handlers } from '../mocks/handlers'
 import { setMockScenario } from '../mocks/scenario'
 import { createQueryClient } from '../query/client'
 import { useSessionStore } from '../stores/sessionStore'
-import { loginLandingRoute, ROUTE_REGISTRY } from './registry'
+import { loginLandingRoute, outOfScopeRoute, ROUTE_REGISTRY, routableRoutes } from './registry'
 import { AppRoutes } from './router'
 
 /**
@@ -119,15 +128,68 @@ async function expectLayout(label: string) {
 }
 
 /**
+ * 顶栏唯一性(tasks 2.4 按新结构改写):顶栏根节点是 antd `Layout.Header`,标签仍是 `<header>`,
+ * 对读屏仍是 **banner 地标**,故用 `getAllByRole('banner')` 计长度来真的验唯一,而不是只查存在。
+ * 改造前页面级 `PageContainer` 也渲染过一个 `<header>`,据此曾退化为按 `data-testid="app-header"`
+ * 计数;antd 外壳落地后页面层不再渲染 banner(`PageLayout` 的页头是 h1 区块),role 计数才成立。
+ * `data-testid` 与 `ant-layout-header` 只作**补充锚点**:确认这唯一一个就是 AppHeader 的根节点,
+ * 排除「恰好只有一个别的 header」的假阳性。
+ */
+function expectSingleHeader() {
+  const banners = screen.getAllByRole('banner')
+  expect(banners).toHaveLength(1)
+  const header = banners[0]
+  expect(header.getAttribute('data-testid')).toBe('app-header')
+  expect(header.classList.contains('ant-layout-header')).toBe(true)
+}
+
+/**
  * 消费端的外壳判据:根命名空间没有 ScopeShell(`/` 是 RootLayout 的 index),
  * 故外壳证据取 RootLayout 的顶栏与侧边导航各一次(外壳全应用只渲染一次)。
+ * 导航地标按可访问名称计数:整页 MUST 只有一份(spec「后台布局承载导航且地标不退化」)。
  */
 async function expectRootShell() {
   expect(await screen.findByRole('navigation', { name: '侧边导航' }, LAZY_TIMEOUT)).toBeTruthy()
-  // 顶栏唯一性按 AppHeader 的稳定测试标识断言:消费端首页的 PageContainer 也渲染一个
-  // 语义化 `<header>`(同样命中 banner 角色),用 role 计数会把页面级 header 误当成第二个顶栏。
-  expect(screen.getAllByTestId('app-header')).toHaveLength(1)
+  expectSingleHeader()
   expect(screen.getAllByRole('navigation', { name: '侧边导航' })).toHaveLength(1)
+}
+
+/**
+ * 场景切换器的判据(tasks 2.4 按新结构改写):新结构是顶栏内的**按钮组**——
+ * `<nav aria-label="场景切换">` 里一排原生 `button`,不再是改造前的 `Dropdown`。故断言:
+ * ① 切换器挂在唯一 banner(顶栏)内,即「顶栏渲染切换器」;
+ * ② 项即按钮,按可访问名称逐项命中,且按钮数与场景数一致;
+ * ③ 当前项带 `data-current="true"` 与 `aria-current="true"`,非当前项两者皆无。
+ */
+function expectScopeSwitcher(currentLabel: string, labels: readonly string[]) {
+  const header = screen.getByRole('banner')
+  const switcher = within(header).getByRole('navigation', { name: '场景切换' })
+  const buttons = within(switcher).getAllByRole('button')
+  expect(buttons.map((button) => button.textContent)).toEqual([...labels])
+  for (const label of labels) {
+    expect(within(switcher).getByRole('button', { name: label })).toBeTruthy()
+  }
+  const current = within(switcher).getByRole('button', { name: currentLabel })
+  expect(current.getAttribute('data-current')).toBe('true')
+  expect(current.getAttribute('aria-current')).toBe('true')
+  for (const button of buttons) {
+    if (button === current) continue
+    expect(button.getAttribute('data-current')).toBeNull()
+    expect(button.getAttribute('aria-current')).toBeNull()
+  }
+}
+
+/** 切换器「当前项」的异步判据:跨场景跳转后等当前项标记落到目标按钮上 */
+async function expectCurrentScope(label: string) {
+  await waitFor(
+    () =>
+      expect(
+        within(screen.getByRole('navigation', { name: '场景切换' }))
+          .getByRole('button', { name: label })
+          .getAttribute('data-current'),
+      ).toBe('true'),
+    { timeout: 8000 },
+  )
 }
 
 /** 一条「端 × 路由」的走查样例 */
@@ -192,35 +254,100 @@ const CONSUMER_CASES: readonly ReachCase[] = [
       expect(within(list).getAllByRole('listitem').length).toBeGreaterThan(0)
     },
   },
-  // S-06 扫码验真/溯源结果页(共享能力域,带动态段;组件尚未接入,仍由唯一占位承接)
-  { path: '/trace/T1', layout: null, pageHeading: 'S-06 扫码验真/溯源结果页' },
+  // S-06 扫码验真/溯源结果页(`/trace/T1`)已属「非 PC 承载」,不再进逐端走查的正例:
+  // 它的新语义在下方 `OUT_OF_SCOPE_CASES` 里断言(直达只呈现承载说明,不渲染页面本体)。
 ]
 
 const MERCHANT_CASES: readonly ReachCase[] = [
   // M-01 经营工作台:入口页 /workspace,不是能力域前缀 /manage(design.md D1/D5)
   { path: '/workspace', layout: '经营工作台', pageHeading: 'M-01 经营工作台' },
-  // M-10 工资代付
-  { path: '/manage/payroll', layout: '经营工作台', pageHeading: 'M-10 工资代付' },
-  // M-22 商品上架管理
+  // M-22 商品上架管理(PC 主线)
   { path: '/manage/products', layout: '经营工作台', pageHeading: 'M-22 商品上架管理' },
+  // M-25 订单管理(PC 主线;替换原 M-10 工资代付,后者已属非 PC 承载,见 OUT_OF_SCOPE_CASES)
+  { path: '/manage/orders', layout: '经营工作台', pageHeading: 'M-25 订单管理（发货/收款/退货）' },
 ]
 
 const REGULATOR_CASES: readonly ReachCase[] = [
   // R-01 监管工作台(前缀 index)
   { path: '/supervise', layout: '监管工作台', pageHeading: 'R-01 监管工作台' },
-  // R-12 工单分派/升级
-  { path: '/supervise/tickets', layout: '监管工作台', pageHeading: 'R-12 工单分派/升级' },
-  // R-11 资金流水审计
+  // R-11 资金流水审计(PC 主线)
   { path: '/supervise/funds', layout: '监管工作台', pageHeading: 'R-11 资金流水审计' },
+  // R-04 信用总览(PC 主线;替换原 R-12 工单分派/升级,后者已属非 PC 承载)
+  { path: '/supervise/credit', layout: '监管工作台', pageHeading: 'R-04 信用总览' },
 ]
 
-const OPERATOR_CASES: readonly ReachCase[] = [
-  // O-01 配送运营工作台(前缀 index)
-  { path: '/ops', layout: '运营工作台', pageHeading: 'O-01 配送运营工作台' },
-  // O-02 配送订单管理
-  { path: '/ops/delivery/orders', layout: '运营工作台', pageHeading: 'O-02 配送订单管理' },
-  // O-03 配送调度看板
-  { path: '/ops/delivery/dispatch', layout: '运营工作台', pageHeading: 'O-03 配送调度看板' },
+/**
+ * 曾可直达、现属「非 PC 承载」的走查样例(tasks 2.3 裁决)。
+ *
+ * 这些条目仍在注册表里(路径与页面名不删),但不进路由树:直达只由兜底页读注册表给出承载说明,
+ * 页面本体(含唯一占位)与所属角色布局壳都 MUST NOT 渲染。`foreignLayout` 是该路径曾经所在的布局,
+ * 用来证明「不只页面没渲染,连布局都没为一条未挂载路由启动」。
+ */
+interface OutOfScopeCase {
+  /** 直达路径:注册表登记值(动态段给示例值) */
+  readonly path: string
+  /** 注册表页面编号,用来确认命中的正是这条已登记条目 */
+  readonly pageId: string
+  /** 注册表页面名,承载说明正文必须逐字带上 */
+  readonly name: string
+  /** 曾经所属的角色布局 heading 前缀;`undefined` = 根命名空间(无角色布局) */
+  readonly foreignLayout?: string
+  /** 以该身份直达(角色仍是会话事实源,只是这类路径已不挂守卫) */
+  readonly role: RoleType
+}
+
+const OUT_OF_SCOPE_CASES: readonly OutOfScopeCase[] = [
+  // S-06 扫码验真/溯源结果页(动态模板 `/trace/:code` 的实例路径)
+  { path: '/trace/T1', pageId: 'S-06', name: '扫码验真/溯源结果页', role: Role.CONSUMER },
+  // S-21 我的订单(原逐端走查未单列,裁决点名补上)
+  { path: '/orders', pageId: 'S-21', name: '我的订单（采购/消费）', role: Role.CONSUMER },
+  // M-10 工资代付(经营域,曾是白名单页)
+  {
+    path: '/manage/payroll',
+    pageId: 'M-10',
+    name: '工资代付',
+    foreignLayout: '经营工作台',
+    role: Role.MERCHANT,
+  },
+  // R-12 工单分派/升级(监管域,曾是白名单页)
+  {
+    path: '/supervise/tickets',
+    pageId: 'R-12',
+    name: '工单分派/升级',
+    foreignLayout: '监管工作台',
+    role: Role.REGULATOR,
+  },
+  // O-01~O-03:运营端整棵树零可挂载条目,不挂载(不是空壳布局)
+  {
+    path: '/ops',
+    pageId: 'O-01',
+    name: '配送运营工作台',
+    foreignLayout: '运营工作台',
+    role: Role.OPERATOR,
+  },
+  {
+    path: '/ops/delivery/orders',
+    pageId: 'O-02',
+    name: '配送订单管理',
+    foreignLayout: '运营工作台',
+    role: Role.OPERATOR,
+  },
+  {
+    path: '/ops/delivery/dispatch',
+    pageId: 'O-03',
+    name: '配送调度看板',
+    foreignLayout: '运营工作台',
+    role: Role.OPERATOR,
+  },
+  // D-01 / D-03:骑手端整棵树同样零可挂载条目
+  { path: '/rider', pageId: 'D-01', name: '骑手工作台', foreignLayout: '骑手工作台', role: Role.WORKER },
+  {
+    path: '/rider/profile',
+    pageId: 'D-03',
+    name: '车辆与资质',
+    foreignLayout: '骑手工作台',
+    role: Role.WORKER,
+  },
 ]
 
 /** 一条案例的完整断言:布局 → 页面 → 非无权限/非兜底 → 地址未变 */
@@ -238,6 +365,8 @@ async function expectReachable(item: ReachCase) {
   expect(screen.queryByRole('heading', { name: '无权限' })).toBeNull()
   // 命中自己的落点,不落到全站兜底页
   expect(screen.queryByRole('heading', { name: '页面不存在' })).toBeNull()
+  // 也不得被误判为「非 PC 承载」:这是一条真正挂载了的路由(tasks 2.3 的反向断言)
+  expect(screen.queryByTestId('out-of-scope-notice')).toBeNull()
   if (item.implemented === true) {
     expect(screen.queryByTestId('page-placeholder')).toBeNull()
   } else {
@@ -283,7 +412,53 @@ describeReach('6.1 消费端(CONSUMER):根命名空间可达', [Role.CONSUMER], 
 
 describeReach('6.1 经营端(MERCHANT):/workspace 与 /manage/* 并存', [Role.MERCHANT], Role.MERCHANT, MERCHANT_CASES)
 describeReach('6.1 监管端(REGULATOR):/supervise/* 可达', [Role.REGULATOR], Role.REGULATOR, REGULATOR_CASES)
-describeReach('6.1 运营端(OPERATOR):/ops/* 可达', [Role.OPERATOR], Role.OPERATOR, OPERATOR_CASES)
+
+/**
+ * 非 PC 承载路径的判据(tasks 2.3 裁决,spec「非 PC 承载路径呈现承载说明」):
+ * 直达**已登记**的非 PC 承载路径时,兜底页读注册表给出承载说明与返回入口;
+ * 页面本体(含唯一占位)与曾经所属的角色布局壳都 MUST NOT 渲染,地址也不得被改写到别的落点。
+ * 反向还要断言:不呈现「页面不存在」(那是完全未登记的语义)与「无权限」(守卫不作用于未挂载路径)。
+ */
+async function expectOutOfScope(item: OutOfScopeCase) {
+  // 前置事实:本用例依赖该路径确实已登记且交付归属为 out-of-scope
+  const entry = outOfScopeRoute(item.path)
+  expect(entry?.pageId).toBe(item.pageId)
+
+  expect(await screen.findByTestId('out-of-scope-notice', {}, LAZY_TIMEOUT)).toBeTruthy()
+
+  // 承载说明:标题 + 正文(逐字带上条目名与「不在 PC 交付面内」)+ 返回工作台入口
+  expect(screen.getByRole('heading', { name: '该能力由小程序端承载' })).toBeTruthy()
+  expect(
+    screen.getByText(`${item.name} 不在 PC 交付面内，请在微信小程序中使用`),
+  ).toBeTruthy()
+  const back = screen.getByRole('link', { name: '返回工作台' })
+  expect(back.getAttribute('href')).toBe('/')
+
+  // 页面本体 MUST NOT 渲染:既没有唯一占位,也没有「页面编号 页面名」标题
+  expect(screen.queryByTestId('page-placeholder')).toBeNull()
+  expect(screen.queryByRole('heading', { name: `${item.pageId} ${item.name}` })).toBeNull()
+  // 曾经所属的角色布局壳也不得为一条未挂载路由启动
+  if (item.foreignLayout !== undefined) {
+    expect(screen.queryByRole('heading', { name: `${item.foreignLayout}布局` })).toBeNull()
+  }
+  // 与两种既有落空/拒绝态互斥:不是「页面不存在」,也不是「无权限」
+  expect(screen.queryByRole('heading', { name: '页面不存在' })).toBeNull()
+  expect(screen.queryByRole('heading', { name: '无权限' })).toBeNull()
+  // 直达不被重定向
+  expect(currentPath()).toBe(item.path)
+}
+
+describe('6.1 非 PC 承载路径直达:只呈现承载说明,不渲染页面本体与布局壳(tasks 2.3)', () => {
+  for (const item of OUT_OF_SCOPE_CASES) {
+    it(`${item.role} 直达 ${item.path} 呈现承载说明且不渲染 ${item.pageId} ${item.name}`, async () => {
+      loginAs([item.role], item.role)
+
+      renderAt(item.path)
+
+      await expectOutOfScope(item)
+    }, 20_000)
+  }
+})
 
 /**
  * 6.1 命名空间分层本身的两条判据(spec「路由按命名空间与端分层」的 Scenario
@@ -306,12 +481,25 @@ describe('6.1 命名空间分层:URL 不暴露端名、五个工作台入口页�
     expect(offenders).toEqual([])
   })
 
-  it('五个场景工作台入口页都在注册表(IA:78):/、/workspace、/supervise、/ops、/rider', () => {
+  it('五个场景工作台入口页仍在注册表(IA:78),PC 只挂载 /、/workspace、/supervise', () => {
     const entryPaths = new Set(ROUTE_REGISTRY.flatMap((entry) => (entry.path === null ? [] : [entry.path])))
 
+    // 页面地图不删:五个入口页仍全部登记(非 PC 承载的 /ops、/rider 也在表内)
     for (const path of ['/', '/workspace', '/supervise', '/ops', '/rider']) {
       expect(entryPaths.has(path), `缺少工作台入口页 ${path}`).toBe(true)
     }
+
+    // 路由面(tasks 2.3):只有消费根、经营入口与监管入口挂载;运营 / 骑手两棵前缀树零可挂载条目
+    const routablePaths = new Set(routableRoutes().map((entry) => entry.path))
+    for (const path of ['/', '/workspace', '/supervise']) {
+      expect(routablePaths.has(path), `${path} 应为 PC 承载`).toBe(true)
+    }
+    for (const path of ['/ops', '/rider']) {
+      expect(routablePaths.has(path), `${path} 不应挂载`).toBe(false)
+    }
+    // 不挂载的原因是可查的:两条入口页在注册表里属「非 PC 承载」,由兜底页给承载说明
+    expect(outOfScopeRoute('/ops')?.pageId).toBe('O-01')
+    expect(outOfScopeRoute('/rider')?.pageId).toBe('D-01')
   })
 })
 
@@ -319,9 +507,12 @@ describe('6.1 命名空间分层:URL 不暴露端名、五个工作台入口页�
  * 6.1 跨端互不串:以 A 端角色直达 B 端前缀,一律落无权限态,且 MUST NOT 渲染 B 端布局与页面
  * (spec「无权限态与数据级越权分层」Scenario「路由级拒绝呈现明确状态」:不得是空白页)。
  *
- * 覆盖组合(6 条):CONSUMER→/supervise、CONSUMER→/ops、MERCHANT→/ops、REGULATOR→/workspace、
- * OPERATOR→/supervise、OPERATOR→/workspace。四条角色都在出发侧出现至少一次,运营端(OPERATOR)
- * 出发的两条是本轮补的(W4 验收非阻断 6.1:原用例只覆盖 3 对、且没有 OPERATOR 出发)。
+ * 覆盖组合(6 条):CONSUMER→/supervise、CONSUMER→/workspace、MERCHANT→/supervise、
+ * REGULATOR→/workspace、OPERATOR→/supervise、OPERATOR→/workspace。四条角色都在出发侧出现至少一次。
+ *
+ * 落点只取**真实挂载**的 PC 主线入口(tasks 2.3):`/supervise`(R-01)与 `/workspace`(M-01)。
+ * 原用例中的 `/ops` 两条已删除——运营前缀树零可挂载条目,直达 `/ops` 走的是兜底页承载说明
+ * (见上方 OUT_OF_SCOPE_CASES),不再经过守卫,拿它当「跨端被拒」的正例会变成错误语义。
  *
  * 无权限态还必须给出「返回首页」出口(spec「路由级拒绝呈现明确状态」:MUST 给出返回或求助入口)。
  * 该链接由另一组在 `pages/placeholders.tsx` 的 `ForbiddenPage` 增补(`data-testid="forbidden-back"`,
@@ -338,10 +529,10 @@ const CROSS_CASES: ReadonlyArray<{
 }> = [
   // 消费端角色 → 监管端前缀
   { path: '/supervise', role: Role.CONSUMER, foreignLayout: '监管工作台', foreignPage: 'R-01 监管工作台' },
-  // 消费端角色 → 运营端前缀
-  { path: '/ops', role: Role.CONSUMER, foreignLayout: '运营工作台', foreignPage: 'O-01 配送运营工作台' },
-  // 经营端角色 → 运营端前缀
-  { path: '/ops', role: Role.MERCHANT, foreignLayout: '运营工作台', foreignPage: 'O-01 配送运营工作台' },
+  // 消费端角色 → 经营端入口页
+  { path: '/workspace', role: Role.CONSUMER, foreignLayout: '经营工作台', foreignPage: 'M-01 经营工作台' },
+  // 经营端角色 → 监管端前缀
+  { path: '/supervise', role: Role.MERCHANT, foreignLayout: '监管工作台', foreignPage: 'R-01 监管工作台' },
   // 监管端角色 → 经营端入口页
   { path: '/workspace', role: Role.REGULATOR, foreignLayout: '经营工作台', foreignPage: 'M-01 经营工作台' },
   // 运营端角色 → 监管端前缀
@@ -376,6 +567,38 @@ describe('6.1 跨端直接访问一律落无权限态(互不串)', () => {
 })
 
 /**
+ * 完全未登记的路径仍为「页面不存在」(spec「非 PC 承载路径呈现承载说明」的第二个 Scenario)。
+ *
+ * 选路径的要求(tasks 2.3 裁决):必须**完全未登记**,不能拿 `/ops`、`/rider`、`/market` 一类
+ * 已登记但非 PC 承载的路径——它们现在会命中承载说明,反向断言会变绿不了。
+ * 因此这里用单段的 `/no-such-g6-route`:注册表里没有这条精确路径,也不落入任何动态模板
+ * (`/shops/:id`、`/trace/:code` 一类模板首段都是静态段),前置断言先钉住这一点。
+ */
+describe('完全未登记的路径仍为「页面不存在」,不误报为小程序承载(tasks 2.3)', () => {
+  const UNREGISTERED_PATH = '/no-such-g6-route'
+
+  it(`${UNREGISTERED_PATH} 呈现页面不存在,且不出现承载说明`, async () => {
+    // 前置事实:该路径确实不在注册表,也不命中任何 out-of-scope 模板
+    expect(ROUTE_REGISTRY.some((entry) => entry.path === UNREGISTERED_PATH)).toBe(false)
+    expect(outOfScopeRoute(UNREGISTERED_PATH)).toBeUndefined()
+
+    loginAs([Role.CONSUMER], Role.CONSUMER)
+
+    renderAt(UNREGISTERED_PATH)
+
+    expect(await screen.findByRole('heading', { name: '页面不存在' }, LAZY_TIMEOUT)).toBeTruthy()
+    expect(screen.getByLabelText('页面不存在')).toBeTruthy()
+    expect(screen.getByText('请检查地址,或从顶部切换到对应工作台。')).toBeTruthy()
+
+    // 反向断言:不得误报为「由小程序承载」,也不得给出承载页才有的返入口
+    expect(screen.queryByTestId('out-of-scope-notice')).toBeNull()
+    expect(screen.queryByRole('heading', { name: '该能力由小程序端承载' })).toBeNull()
+    expect(screen.queryByRole('link', { name: '返回工作台' })).toBeNull()
+    expect(currentPath()).toBe(UNREGISTERED_PATH)
+  })
+})
+
+/**
  * 6.2 多角色跨场景:
  * - 登录后**按登录返回的角色**落地(`SessionView.role`,见 `LoginPage` 的 `loginLandingRoute`),
  *   本条以登录返回 MERCHANT 为例 → `/workspace`;
@@ -396,10 +619,9 @@ describe('6.2 多角色跨场景(一人多角色,按登录返回的角色落地)
     // 落点 = 登录返回角色(MERCHANT)的落地路由 /workspace,渲染 M-01
     await expectReachable({ path: '/workspace', layout: '经营工作台', pageHeading: 'M-01 经营工作台' })
 
-    // 多角色 → 顶栏出现场景切换(IA:332)
+    // 多角色 → 顶栏出现场景切换(IA:332):新结构为按钮组,当前项 = 落地场景「经营工作台」
+    expectScopeSwitcher('经营工作台', ['消费工作台', '经营工作台'])
     const switcher = screen.getByRole('navigation', { name: '场景切换' })
-    expect(within(switcher).getByRole('button', { name: '消费工作台' })).toBeTruthy()
-    expect(within(switcher).getByRole('button', { name: '经营工作台' })).toBeTruthy()
 
     // 无刷新进入其余角色所属前缀:跳到消费工作台 `/`(同一文档内导航,不重新登录)
     fireEvent.click(within(switcher).getByRole('button', { name: '消费工作台' }))
@@ -408,6 +630,8 @@ describe('6.2 多角色跨场景(一人多角色,按登录返回的角色落地)
       await screen.findByRole('heading', { name: '石家庄 · 民生甄选' }, HOME_FIRST_LOAD_TIMEOUT),
     ).toBeTruthy()
     expect(screen.queryByRole('heading', { name: '无权限' })).toBeNull()
+    // 按钮组的当前项随地址重算:`/` 上「消费工作台」带 data-current(不是靠颜色/类名)
+    await expectCurrentScope('消费工作台')
 
     // 再切回经营端:跨场景双向可达,且外壳(顶栏)始终只有一份 → 未整页重挂
     fireEvent.click(
@@ -417,7 +641,8 @@ describe('6.2 多角色跨场景(一人多角色,按登录返回的角色落地)
     )
     await waitFor(() => expect(currentPath()).toBe('/workspace'), { timeout: 8000 })
     await expectLayout('经营工作台')
-    expect(screen.getAllByRole('banner')).toHaveLength(1)
+    await expectCurrentScope('经营工作台')
+    expectSingleHeader()
   }, 25_000)
 
   it('[CONSUMER] 单角色:场景切换项恒为 1 项,顶栏不渲染切换器(IA:332)', async () => {
@@ -430,7 +655,10 @@ describe('6.2 多角色跨场景(一人多角色,按登录返回的角色落地)
 
     // 外壳已渲染(顶栏 + 侧边导航各一份)后再断言「场景切换」不在场
     await expectRootShell()
-    expect(screen.queryByRole('navigation', { name: '场景切换' })).toBeNull()
+    // 单角色不渲染切换器:唯一 banner(顶栏)内不存在「场景切换」按钮组(新结构判据)
+    expect(
+      within(screen.getByRole('banner')).queryByRole('navigation', { name: '场景切换' }),
+    ).toBeNull()
   }, 25_000)
 
   it('[MERCHANT] 单角色:场景切换项恒为 1 项,顶栏不渲染切换器(IA:332)', async () => {
@@ -442,7 +670,10 @@ describe('6.2 多角色跨场景(一人多角色,按登录返回的角色落地)
     renderAt('/workspace')
 
     await expectLayout('经营工作台')
-    expect(screen.queryByRole('navigation', { name: '场景切换' })).toBeNull()
+    // 单角色不渲染切换器:唯一 banner(顶栏)内不存在「场景切换」按钮组(新结构判据)
+    expect(
+      within(screen.getByRole('banner')).queryByRole('navigation', { name: '场景切换' }),
+    ).toBeNull()
   }, 20_000)
 
   it('[CONSUMER, MERCHANT] 多角色:场景切换项多于 1 项且顶栏渲染切换器(IA:332)', async () => {
@@ -458,9 +689,9 @@ describe('6.2 多角色跨场景(一人多角色,按登录返回的角色落地)
     renderAt('/workspace')
 
     await expectLayout('经营工作台')
-    const switcher = await screen.findByRole('navigation', { name: '场景切换' }, LAZY_TIMEOUT)
-    expect(within(switcher).getByRole('button', { name: '消费工作台' })).toBeTruthy()
-    expect(within(switcher).getByRole('button', { name: '经营工作台' })).toBeTruthy()
+    // 切换器挂在顶栏内且以按钮组呈现(新结构),当前项 = 落地场景「经营工作台」
+    await screen.findByRole('navigation', { name: '场景切换' }, LAZY_TIMEOUT)
+    expectScopeSwitcher('经营工作台', ['消费工作台', '经营工作台'])
   }, 20_000)
 
   it('登录落地由「登录返回角色 → 落地路由」单一映射决定(D5):经营端 /workspace、消费端 /', () => {
@@ -468,6 +699,8 @@ describe('6.2 多角色跨场景(一人多角色,按登录返回的角色落地)
     expect(loginLandingRoute(Role.MERCHANT)).toBe('/workspace')
     expect(loginLandingRoute(Role.CONSUMER)).toBe('/')
     expect(loginLandingRoute(Role.REGULATOR)).toBe('/supervise')
+    // OPERATOR 的落地映射仍是 /ops(shared 的 ROLE_HOME_ROUTE 未改);该前缀现属非 PC 承载,
+    // 即运营身份在 PC 侧没有可落地页面。跨组口径问题,已在返回的 NEEDS 里上报。
     expect(loginLandingRoute(Role.OPERATOR)).toBe('/ops')
     // MUST NOT 用「角色 → 前缀」反推:经营端落地不是 /manage
     expect(loginLandingRoute(Role.MERCHANT)).not.toBe('/manage')

@@ -14,9 +14,11 @@ import type { cred } from '@minsheng/api-client/src/generated'
  *   不截断、不四舍五入、不做字符串截断(裁决 R3;金额唯一格式化来源);
  * - 金额列右对齐 + 等宽数字(`textAlign: right` + `fontVariantNumeric: tabular-nums`),
  *   表头与单元格同时右对齐,保证同一列的小数点纵向对齐(裁决 R3);
- *   **未**复用 `packages/ui` 的 `createAmountColumn`:它返回的是 antd `Table` 的列定义,
- *   引用它会把 antd 表格的测量行 / 分页机器带进这个纯展示小区块;本区的金额格式化仍只走
- *   同一条 `formatMoney`,不写第二套金额拼装(偏差记入 DEVIATION);
+ *   **未**复用 `packages/ui` 的 `createAmountColumn`:它现在的产出是 `DataColumn<T>`
+ *   (窄列 DSL,只按列语义声明对齐 / 数值 / 可排序等,再由表格映射成底层列),并非 antd 列类型;
+ *   本区不复用它,是因为这里要的是「价格清单」的专用呈现(静态只读价目表,含规格 / 单位等
+ *   契约字段),而不是后台表格列。本区的金额格式化仍只走同一条 `formatMoney`,
+ *   不写第二套金额拼装(偏差记入 DEVIATION);
  * - 只读:不出现定价 / 修改 / 编辑 / 保存入口,不放禁用按钮冒充可用功能
  *   (design.md D7,spec Scenario「不造假入口」);
  * - 空态:`items` 缺省或空数组都在原位显示「暂无公示」,不留空表头、不显示骨架

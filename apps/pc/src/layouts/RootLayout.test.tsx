@@ -11,6 +11,8 @@ import { useUiStore } from '../stores/uiStore'
 import { handlers } from '../mocks/handlers'
 import { setMockScenario } from '../mocks/scenario'
 import { scopeOptionsForRole } from './RootLayout'
+import { ROUTE_REGISTRY } from '../routes/registry'
+import type { RouteEntry, RouteNav } from '../routes/registry'
 
 /** 角色布局是懒加载 chunk,jsdom 下首次解析慢于 findBy 默认的 1s 窗口(沿 router.test 口径) */
 const LAZY_TIMEOUT = { timeout: 8000 }
@@ -98,21 +100,19 @@ function sideNavText(): string {
   return screen.getByRole('navigation', { name: '侧边导航' }).textContent ?? ''
 }
 
-/** §4.2 白话分组(ia:342-346)逐字照抄:共享能力全员可见,经营/监管/运营按角色额外出现 */
+/**
+ * 消费端 / 共享能力域的既有分组（IA:342-346）：消费角色与运营 / 骑手侧仍按既有口径渲染。
+ * 后台角色（经营 / 监管）改为 R7 的四组口径，见下方 BACKOFFICE 常量。
+ */
 const SHARED_GROUP_KEYS = ['找好店', '查真伪', '投诉', '热线', '放心进货', '招工求职', '优质小店']
-const MANAGE_GROUP_KEYS = [
-  '经营工作台',
-  '我的店铺',
-  '商品上架',
-  '批次溯源',
-  '采购',
-  '订单结算',
-  '发工资',
-  '物流',
-]
-const SUPERVISE_GROUP_KEYS = ['监管工作台', '档案核验', '预警', '工单', '溯源监控', '视觉审核', '资金审计']
+/** 经营角色（MERCHANT / SUPPLIER）的后台侧栏：工作台 + 经营（R7、R8b） */
+const BACKOFFICE_MERCHANT_GROUP_KEYS = ['工作台', '经营']
+/** 监管角色的后台侧栏：工作台 + 监管（R7、R8b） */
+const BACKOFFICE_REGULATOR_GROUP_KEYS = ['工作台', '监管']
 /** 骑手分组不在 IA §4.2 的四类里，由 spec「骑手场景导航可见」与 design.md D7 补入 */
 const RIDER_GROUP_KEYS = ['骑手工作台']
+/** 消费端与共享能力入口：后台角色的侧栏 MUST NOT 出现（spec「经营角色只看到后台分组」） */
+const CONSUMER_ENTRY_LABELS = ['找好店', '查真伪', '投诉', '热线', '放心进货', '招工求职', '优质小店']
 
 afterEach(() => {
   cleanup()
@@ -207,10 +207,23 @@ describe('RootLayout 外壳装配(tasks 2.2)', () => {
       await screen.findByRole('heading', { name: '经营工作台布局' }, LAZY_TIMEOUT),
     ).toBeTruthy()
 
-    fireEvent.click(screen.getByTestId('side-nav-toggle'))
+    // 折叠入口是 AppShell 里 Sider 底部的那颗 trigger(tasks 2.3:贯穿全高的折叠条已删除)
+    fireEvent.click(screen.getByTestId('app-shell-sider-trigger'))
 
     expect(useUiStore.getState().sidebarCollapsed).toBe(true)
-    expect(screen.getByRole('navigation', { name: '侧边导航' }).dataset.collapsed).toBe('true')
+    const nav = screen.getByRole('navigation', { name: '侧边导航' })
+    expect(nav.dataset.collapsed).toBe('true')
+
+    // spec「折叠后语义不丢失」:菜单项文字视觉隐藏,但可访问名称仍在、分组标题仍可读取
+    expect(within(nav).getByRole('menuitem', { name: '经营工作台' })).toBeTruthy()
+    expect(nav.querySelector('[data-group-key="工作台"]')?.textContent).toContain('工作台')
+
+    // 刷新路径(design.md D9-2):折叠态已写进 uiStore 的持久化键 msz-ui,
+    // 刷新后由 zustand persist 用同一份载荷回填 sidebarCollapsed,外壳再从 store 读折叠态
+    expect(JSON.parse(localStorage.getItem('msz-ui') ?? '{}')).toMatchObject({
+      version: 1,
+      state: { sidebarCollapsed: true },
+    })
   }, 20_000)
 
   it('布局层不写角色', async () => {
@@ -229,7 +242,7 @@ describe('RootLayout 外壳装配(tasks 2.2)', () => {
     fireEvent.click(within(switcher).getByRole('button', { name: '消费工作台' }))
     // 同上:目标路由懒加载,并行负载下默认 1s 窗口不够
     await waitFor(() => expect(currentPath()).toBe('/'), { timeout: 8000 })
-    fireEvent.click(screen.getByTestId('side-nav-toggle'))
+    fireEvent.click(screen.getByTestId('app-shell-sider-trigger'))
     expect(useUiStore.getState().sidebarCollapsed).toBe(true)
 
     expect(useSessionStore.getState().role).toBe(Role.MERCHANT)
@@ -241,7 +254,7 @@ describe('RootLayout 外壳装配(tasks 2.2)', () => {
  * `showNav = roles.length > 0`，空角色时只隐藏侧栏与折叠按钮，顶栏与内容保留。
  */
 describe('未登录外壳不渲染空导航（design.md D5）', () => {
-  it('未登录访问 /auth/login：无侧边导航、无折叠按钮，顶栏与内容仍在', () => {
+  it('未登录访问 /auth/login：无侧边导航、无折叠控件，顶栏与内容仍在', () => {
     // 显式清空会话：共享 auth 与 store 镜像同时归零（不依赖上一个用例的 afterEach）
     clearSession()
     useSessionStore.getState().logout()
@@ -251,9 +264,10 @@ describe('未登录外壳不渲染空导航（design.md D5）', () => {
     // 外壳还在：顶栏与内容区不受影响（不把 /auth/* 移出 RootLayout）
     expect(screen.getByTestId('app-header')).toBeTruthy()
     expect(screen.getByRole('main')).toBeTruthy()
-    // 导航整体不渲染：既无空侧栏，也无折叠按钮
+    // 导航整体不渲染：既无空侧栏，也无 Sider 的折叠控件
     expect(screen.queryByRole('navigation', { name: '侧边导航' })).toBeNull()
-    expect(screen.queryByTestId('side-nav-toggle')).toBeNull()
+    expect(screen.queryByTestId('app-shell-sider-trigger')).toBeNull()
+    expect(document.querySelector('.ant-layout-sider')).toBeNull()
     // 场景切换同样不渲染（空角色时 scopes 只有消费工作台一项，AppHeader 契约 scopes.length > 1 不成立）
     expect(screen.queryByRole('navigation', { name: '场景切换' })).toBeNull()
   })
@@ -264,7 +278,7 @@ describe('未登录外壳不渲染空导航（design.md D5）', () => {
     renderShell('/manage')
 
     expect(await screen.findByRole('navigation', { name: '侧边导航' }, LAZY_TIMEOUT)).toBeTruthy()
-    expect(screen.getByTestId('side-nav-toggle')).toBeTruthy()
+    expect(screen.getByTestId('app-shell-sider-trigger')).toBeTruthy()
   })
 })
 
@@ -275,7 +289,7 @@ describe('未登录外壳不渲染空导航（design.md D5）', () => {
  * 多一组/少一组都会红,等于同时锁住「共享分组不因多角色重复出现」。
  */
 describe('侧边导航菜单由注册表分组生成、按 canEnterScope 过滤(任务 4.1)', () => {
-  it('CONSUMER:只有消费/共享分组,不出现经营与监管分组', async () => {
+  it('CONSUMER:既有消费/共享七组不变(本次不动消费端)', async () => {
     loginAs([Role.CONSUMER], Role.CONSUMER)
 
     renderShell('/')
@@ -283,32 +297,44 @@ describe('侧边导航菜单由注册表分组生成、按 canEnterScope 过滤(
     expect(await navGroupKeys()).toEqual(SHARED_GROUP_KEYS)
   }, 20_000)
 
-  it('MERCHANT:共享分组 + 经营分组,不出现监管与运营分组', async () => {
+  it('MERCHANT:后台侧栏恰为「工作台、经营」,不出现消费端 / 共享 / 监管入口', async () => {
     loginAs([Role.MERCHANT], Role.MERCHANT)
 
-    renderShell('/manage')
+    renderShell('/workspace')
 
-    expect(await navGroupKeys()).toEqual([...SHARED_GROUP_KEYS, ...MANAGE_GROUP_KEYS])
+    expect(await navGroupKeys()).toEqual(BACKOFFICE_MERCHANT_GROUP_KEYS)
+
+    const text = sideNavText()
+    for (const label of CONSUMER_ENTRY_LABELS) {
+      expect(text, `后台侧栏不应出现消费端入口 ${label}`).not.toContain(label)
+    }
+    // 监管组不出现;公共组为空,不渲染
+    expect(text).not.toContain('监管')
+    expect(text).not.toContain('公共')
   }, 20_000)
 
-  it('REGULATOR:共享分组 + 监管分组,不出现经营与运营分组', async () => {
+  it('REGULATOR:后台侧栏恰为「工作台、监管」,不出现经营与消费端入口', async () => {
     loginAs([Role.REGULATOR], Role.REGULATOR)
 
     renderShell('/supervise')
 
-    expect(await navGroupKeys()).toEqual([...SHARED_GROUP_KEYS, ...SUPERVISE_GROUP_KEYS])
+    expect(await navGroupKeys()).toEqual(BACKOFFICE_REGULATOR_GROUP_KEYS)
+
+    const text = sideNavText()
+    for (const label of CONSUMER_ENTRY_LABELS) {
+      expect(text, `后台侧栏不应出现消费端入口 ${label}`).not.toContain(label)
+    }
+    expect(text).not.toContain('经营')
   }, 20_000)
 
-  it('[CONSUMER, MERCHANT]:经营与消费分组同时出现,共享分组只出现一次', async () => {
+  it('[CONSUMER, MERCHANT]:仍是后台口径,消费/共享分组不混入', async () => {
     loginAs([Role.CONSUMER, Role.MERCHANT], Role.CONSUMER)
 
-    renderShell('/manage')
+    renderShell('/workspace')
 
     const keys = await navGroupKeys()
-    expect(keys).toEqual([...SHARED_GROUP_KEYS, ...MANAGE_GROUP_KEYS])
-    // 去重口径:共享分组按分组键归并,不因两个角色各有一份可见权而重复出现
-    expect(keys.filter((key) => key === '找好店')).toHaveLength(1)
-    expect(keys).toContain('经营工作台')
+    expect(keys).toEqual(BACKOFFICE_MERCHANT_GROUP_KEYS)
+    expect(keys).not.toContain('找好店')
   }, 20_000)
 
   it('[WORKER]:共享分组 + 骑手工作台分组(任务列表/车辆与资质),共享分组仍在', async () => {
@@ -323,12 +349,13 @@ describe('侧边导航菜单由注册表分组生成、按 canEnterScope 过滤(
     const riderGroup = nav.querySelector<HTMLElement>('[data-group-key="骑手工作台"]')
     expect(riderGroup, 'WORKER 看不到骑手工作台分组').not.toBeNull()
     if (riderGroup === null) throw new Error('骑手工作台分组未渲染')
-    // 两个入口都有,且都是白话文案(任务列表 = D-01,车辆与资质 = D-03;D-02 详情页不入导航)
-    expect(within(riderGroup).getByRole('button', { name: '任务列表' })).toBeTruthy()
-    expect(within(riderGroup).getByRole('button', { name: '车辆与资质' })).toBeTruthy()
+    // 两个入口都有,且都是白话文案(任务列表 = D-01,车辆与资质 = D-03;D-02 详情页不入导航)。
+    // 菜单项自 tasks 2.2 起由 antd Menu 渲染,角色是 `li[role=menuitem]`(不再是 button)
+    expect(within(riderGroup).getByRole('menuitem', { name: '任务列表' })).toBeTruthy()
+    expect(within(riderGroup).getByRole('menuitem', { name: '车辆与资质' })).toBeTruthy()
     expect(within(riderGroup).getByText('骑手工作台')).toBeTruthy()
     // 共享分组没有因骑手分组出现而丢失
-    expect(within(nav).getAllByRole('button', { name: '找好店' })).toHaveLength(1)
+    expect(within(nav).getAllByRole('menuitem', { name: '找好店' })).toHaveLength(1)
   }, 20_000)
 
   it('菜单文案为白话,不出现「端 / 模块 / 服务」等系统术语', async () => {
@@ -352,20 +379,16 @@ describe('侧边导航菜单由注册表分组生成、按 canEnterScope 过滤(
   it('选中项按当前地址精确命中;点击菜单项跳到注册表登记的路径', async () => {
     setMerchantSession()
 
-    renderShell('/shops')
+    renderShell('/manage/products')
 
-    // `/shops` 现在挂载 S-01 页面本体:等它发出的 CRED-02 被本文件内的 mock 接住(design.md D3)。
-    // 这一步只证明「页面已挂载 + 请求走了联调通道、没落到真实网络」,不断言页面内容(本文件只测外壳)。
-    await waitFor(() => expect(mockedPaths).toContain('/cred/merchants'), LAZY_TIMEOUT)
+    // `/manage/products` 是 M-22:页面本体尚为占位,侧栏按当前地址精确选中 M-22
+    expect(await selectedItemKey()).toBe('M-22')
 
-    // 页面挂载后侧栏仍按当前地址选中 S-01
-    expect(await selectedItemKey()).toBe('S-01')
-
-    // 点击菜单项按注册表登记的路径跳转(菜单项 key 是页面编号 S-10,路径是 /complaints)
+    // 点击菜单项按注册表登记的路径跳转(菜单项 key 是页面编号 M-25,路径是 /manage/orders)
     const nav = screen.getByRole('navigation', { name: '侧边导航' })
-    fireEvent.click(within(nav).getByRole('button', { name: '投诉' }))
+    fireEvent.click(within(nav).getByRole('menuitem', { name: '订单管理（发货/收款/退货）' }))
 
-    await waitFor(() => expect(currentPath()).toBe('/complaints'), { timeout: 8000 })
+    await waitFor(() => expect(currentPath()).toBe('/manage/orders'), { timeout: 8000 })
   }, 20_000)
 
   it('地址无精确命中时回退到当前场景入口,不写死消费端', async () => {
@@ -401,4 +424,66 @@ describe('侧边导航菜单由注册表分组生成、按 canEnterScope 过滤(
       within(switcher).getByRole('button', { name: '消费工作台' }).dataset.current,
     ).toBeUndefined()
   }, 20_000)
+
+  /**
+   * 数据驱动验证(spec Scenario「分组仍来自注册表」):布局层不持有分组名或条目清单,
+   * 只把注册表字段投影成侧栏。这里临时改注册表某个条目,断言侧栏随之变化,用时结束后恢复原值。
+   */
+  it('分组仍来自注册表:改某条目的 nav 分组 → 侧栏随之变化(不动布局层)', async () => {
+    setMerchantSession()
+    const registry = ROUTE_REGISTRY as unknown as RouteEntry[]
+    const index = registry.findIndex((entry) => entry.pageId === 'M-01')
+    const original = registry[index]
+    if (original === undefined) throw new Error('注册表缺少 M-01')
+    const movedNav: RouteNav = { group: '监管', label: '经营工作台', order: 22 }
+    registry[index] = { ...original, nav: movedNav }
+    try {
+      renderShell('/workspace')
+
+      // M-01 挪到「监管」组后:工作台组空而不渲染,监管组出现
+      expect(await navGroupKeys()).toEqual(['经营', '监管'])
+    } finally {
+      registry[index] = original
+    }
+  }, 20_000)
+
+  it('交付归属过滤:把 out-of-scope 条目改成 in-scope → 侧栏出现该条目', async () => {
+    setMerchantSession()
+    const registry = ROUTE_REGISTRY as unknown as RouteEntry[]
+    const index = registry.findIndex((entry) => entry.pageId === 'S-17')
+    const original = registry[index]
+    if (original === undefined) throw new Error('注册表缺少 S-17')
+    // 先只把导航分组指到「经营」,交付归属仍是非 PC 承载
+    registry[index] = {
+      ...original,
+      nav: { group: '经营', label: '选品广场首页', order: 33 },
+    }
+    try {
+      renderShell('/workspace')
+
+      expect(await navGroupKeys()).toEqual(BACKOFFICE_MERCHANT_GROUP_KEYS)
+      expect(
+        within(screen.getByRole('navigation', { name: '侧边导航' })).queryByRole('menuitem', {
+          name: '选品广场首页',
+        }),
+      ).toBeNull()
+
+      cleanup()
+
+      // 再只改 delivery(out-of-scope → in-scope):侧栏出现该条目
+      const patched = registry[index]
+      if (patched === undefined) throw new Error('注册表缺少 S-17')
+      registry[index] = { ...patched, delivery: 'in-scope' }
+      renderShell('/workspace')
+
+      expect(await navGroupKeys()).toEqual(BACKOFFICE_MERCHANT_GROUP_KEYS)
+      expect(
+        within(screen.getByRole('navigation', { name: '侧边导航' })).getByRole('menuitem', {
+          name: '选品广场首页',
+        }),
+      ).toBeTruthy()
+    } finally {
+      registry[index] = original
+    }
+  }, 30_000)
 })

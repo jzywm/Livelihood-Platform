@@ -53,6 +53,24 @@ export interface SessionActions {
   }): void
   /** 登出编排:清 shared auth 与本 store 镜像 */
   logout(): void
+  /**
+   * 演示身份登录(**仅本地演示**,任务 4.1、design.md D6):把 `MERCHANT` / `REGULATOR`
+   * 经会话层注入,落地路由由注册表 `loginLandingRoute(primaryRole)` 派生。
+   *
+   * 令牌用的是本模块内的占位常量 `DEMO_ACCESS_TOKEN`(值为 `demo-access-token`):
+   * **仅用于本地演示,不是真实凭据、不落盘**(不写 localStorage / sessionStorage);
+   * 真实令牌仍由登录接口下发。
+   * 实现**只调既有 `login`**,不新开会话通道、不绕过守卫:MUST NOT 被当成权限开关,
+   * 守卫仍按目标前缀的 `requiredRoles` 与当前角色集合求交,未持有对应角色时照常给无权限态。
+   *
+   * 本地演示(4.1 验收面只有会话层,无 UI 入口;store 经 `apps/pc/src/stores/index.ts` 导出):
+   * ```ts
+   * // 浏览器控制台(Vite dev 服务,base 为 '/'),两种身份二选一:
+   * (await import('/src/stores/index.ts')).useSessionStore.getState().loginAsDemo('MERCHANT')
+   * (await import('/src/stores/index.ts')).useSessionStore.getState().loginAsDemo('REGULATOR')
+   * ```
+   */
+  loginAsDemo(role: DemoRole): void
   /** 角色集合回填(服务端返回后调用);primaryRole 缺省时保留既有主角色(不按集合顺序猜) */
   setRoles(roles: readonly Role[], primaryRole?: Role | null): void
   /** 丢弃当前角色集合与主角色(如切换账号),不影响登录态 */
@@ -67,8 +85,24 @@ export interface SessionActions {
 
 export type SessionStore = SessionState & SessionActions
 
+/**
+ * 可经演示登录注入的后台身份(任务 4.1、design.md D6):
+ * 经营端 `MERCHANT` 与监管端 `REGULATOR` 两种,其余角色不开放演示入口。
+ *
+ * 注意落地路由不在此声明——`MERCHANT → /workspace`、`REGULATOR → /supervise` 由注册表的
+ * `loginLandingRoute(primaryRole)` 派生,本 store MUST NOT 另写一份路径映射(单一事实源)。
+ */
+export type DemoRole = Extract<Role, 'MERCHANT' | 'REGULATOR'>
+
 /** 角色集合为空即视为「尚未回填」,此时 roleLoading 为 true(R6:守卫放行等待) */
 const loadingOf = (roles: readonly Role[]): boolean => roles.length === 0
+
+/**
+ * 演示登录的占位令牌(仅本地演示):**不是真实凭据**,也不进任何浏览器存储,
+ * 只用于满足会话的「已建立」前提(`isAuthenticated()`);真实令牌仍由登录接口下发。
+ * 演示登录与真实登录共用同一套守卫判定,故它不构成权限旁路。
+ */
+const DEMO_ACCESS_TOKEN = 'demo-access-token'
 
 export const useSessionStore = create<SessionStore>()((set, get) => ({
   authenticated: isAuthenticated(),
@@ -103,6 +137,12 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
     // 登出即清:上一账号的键 MUST NOT 被下一次登录复用(design.md D6、spec 账号隔离)
     clearIntentRecords(previousUserId)
     set({ authenticated: false, userId: null, roles: [], primaryRole: null, role: null, roleLoading: false })
+  },
+  loginAsDemo: (role) => {
+    // 仅本地演示:只调既有 login,不新开会话通道、不绕过守卫(判定见 SessionActions.loginAsDemo)。
+    // 令牌只写给 shared auth,store 只镜像结果;角色集合整体替换(不叠加),
+    // 故演示切换不会把上一个身份一起带进来。
+    get().login({ token: DEMO_ACCESS_TOKEN, roles: [role], primaryRole: role })
   },
   setRoles: (roles, primaryRole) => {
     // 先落主角色、再落集合:shared 的 setRoles 会把「既有主角色」并回集合,

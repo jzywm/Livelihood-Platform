@@ -51,6 +51,48 @@ const noMockInBuild = (outDir: string): Plugin => ({
 })
 
 /**
+ * 开发态同源代理(openspec/changes/adopt-antd-backoffice-shell 任务 3.1,design D6)。
+ *
+ * 口径出处(不自行发明):
+ * - `docs/联调口径/env.md` E-01:`VITE_API_BASE_URL` 是页面取数的唯一入口,默认取值含 `/api/v1`
+ *   (`/v1` 去留见 P-01,待拍板);
+ * - 同文件 E-09:网关缺省端口 `8081`,即验收用基地址 `http://localhost:8081/api/v1`;
+ * - `services/gateway/src/main/resources/application.yml`:路由谓词 `/api/v1/**`。
+ *
+ * 网关地址**不写死**:target 取 base URL 的 origin,代理前缀取 base URL 的路径段
+ * (base 为 `http://localhost:8081/api/v1` 时前缀即 `/api/v1`)。
+ * 路径**不做改写**——页面经代理发出的路径与生产直连网关时逐字一致,
+ * 这样 P-01 拍板前后都不必替页面决定 `/v1` 的去留。
+ *
+ * 未配置 `VITE_API_BASE_URL`(或值里没有可转发的 origin / 路径段)时**按需禁用代理**:
+ * dev server 照常启动,页面走同源相对地址,不把「没配变量」变成启动失败。
+ */
+interface DevProxyPlan {
+  /** 代理前缀(= base URL 的路径段),同时用作开发态页面看到的基地址 */
+  readonly prefix: string
+  /** 网关 origin(= base URL 的协议 + 主机 + 端口),不含路径 */
+  readonly target: string
+}
+
+const resolveDevProxy = (baseUrl: string): DevProxyPlan | null => {
+  const trimmed = baseUrl.trim().replace(/\/+$/, '')
+  if (trimmed === '') return null
+
+  let parsed: URL
+  try {
+    parsed = new URL(trimmed)
+  } catch {
+    return null // 相对地址:没有可转发的 origin
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null
+
+  const prefix = parsed.pathname.replace(/\/+$/, '')
+  if (prefix === '') return null // 无路径段:无法确定代理前缀,不猜
+
+  return { prefix, target: parsed.origin }
+}
+
+/**
  * base 随运行形态分流(tasks 3.1「浏览器直接刷新子路由不 404」的落地条件):
  * - 开发/预览(serve,含 vite 与 vite preview)用绝对根 '/'。SPA history fallback 让 /manage/xxx 返回
  *   index.html;其中的资源路径必须是 /assets/index-*.js 才能按根路径取到——若用相对 './',
@@ -65,13 +107,54 @@ export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
   const mswEnabled = command === 'serve' && env.VITE_MSW_ENABLED === 'true'
 
+  const apiBaseUrl = (env.VITE_API_BASE_URL ?? '').trim()
+  // 只在 dev(serve)启用:生产构建仍用绝对地址(Electron 以 file:// 加载 dist,无同源可言)。
+  const devProxy = command === 'serve' ? resolveDevProxy(apiBaseUrl) : null
+  if (command === 'serve') {
+    if (apiBaseUrl === '') {
+      console.info('[minsheng] 未设置 VITE_API_BASE_URL:不启用开发代理,页面按同源相对路径取数。')
+    } else if (devProxy === null) {
+      console.warn(
+        `[minsheng] VITE_API_BASE_URL=${apiBaseUrl} 无法派生开发代理` +
+          '(需要带路径段的 http(s) 绝对地址),已跳过代理。',
+      )
+    }
+  }
+
+  /**
+   * 开发态把页面看到的基地址收敛为路径段(如 `/api/v1`):请求由本机 origin 发出,
+   * 交给下面的 `server.proxy` 转发到网关 origin。页面代码零改动,切换仍只经环境变量(D6)。
+   * 构建期不改写:生产/Electron 下页面看到的就是配置里的绝对地址。
+   */
+  const devSameOriginDefine: Record<string, string> =
+    devProxy === null
+      ? {}
+      : { 'import.meta.env.VITE_API_BASE_URL': JSON.stringify(devProxy.prefix) }
+
   return {
     base: command === 'serve' ? '/' : './',
     plugins: [react(), noMockInBuild(join(process.cwd(), 'dist'))],
-    define: { __MSW_ENABLED__: JSON.stringify(mswEnabled) },
+    define: { __MSW_ENABLED__: JSON.stringify(mswEnabled), ...devSameOriginDefine },
     server: {
       port: 5173,
       strictPort: true,
+      ...(devProxy === null
+        ? {}
+        : {
+            proxy: {
+              [devProxy.prefix]: {
+                target: devProxy.target,
+                /**
+                 * 保留浏览器侧 Host(与入口 nginx `proxy_set_header Host $host` 同口径),
+                 * 不改成网关地址:网关 `PreserveHostHeader` 会把 Host 透给 ACC,而 ACC 的会话来源校验
+                 * (R-A15,`AuthController#requestOrigin`)拿 Origin 与「请求自身来源」比对,
+                 * changeOrigin: true 会让 refresh/logout 被判成跨源 401。
+                 * 代价:dev 直连带 `server_name` 的入口 nginx 时需临时改 true 并补 X-Forwarded-*。
+                 */
+                changeOrigin: false,
+              },
+            },
+          }),
     },
     build: {
       outDir: 'dist',

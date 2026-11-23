@@ -10,10 +10,12 @@
  *   四端入口页与深层子路由一律按 `pageId` 从 `routes/pages.ts` 取组件,取不到回落到唯一占位
  *   `pages/PagePlaceholder.tsx`(refactor-multi-end-routing 任务 3.2、design.md D8),四端不各造占位。
  * 本文件只保留路由级回退、无权限、兜底与结算占位。
+ * 兜底页(G2 任务 2.2)读注册表:命中非 PC 承载的已登记路径时呈现承载说明,其余仍为「页面不存在」。
  */
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { designTokens } from '@minsheng/ui'
 import { CONSUMER_HOME_PATH } from '../routes/paths'
+import { outOfScopeRoute } from '../routes/registry'
 
 // 字体族取令牌(`designTokens.fontFamily.sans`),占位页不再自写系统字体栈
 const box = { padding: 16, fontFamily: designTokens.fontFamily.sans }
@@ -46,8 +48,31 @@ export function ForbiddenPage() {
   )
 }
 
-/** 兜底:未匹配任何路由 */
+/**
+ * 兜底:未匹配任何路由。
+ *
+ * 两种「落空」分开呈现(spec「非 PC 承载路径呈现承载说明」、design.md D2):
+ * - 命中注册表里 `delivery === 'out-of-scope'` 的**已登记**路径 → 承载说明 + 返回入口。
+ *   这类条目不进路由树(2.1),所以只能在兜底页识别;
+ * - 其余一律维持「页面不存在」——判定只认 `outOfScopeRoute(path)` 的精确命中,
+ *   MUST NOT 把「所有未知路径」都当小程序承载(design.md Risks 第 3 条)。
+ *
+ * 403 / 无权限不归本页(`ForbiddenPage`),两种语义不混。
+ */
 export function NotFoundPage() {
+  const { pathname } = useLocation()
+  const outOfScope = outOfScopeRoute(pathname)
+  if (outOfScope !== undefined) {
+    return (
+      <section aria-label="由小程序端承载" data-testid="out-of-scope-notice" style={box}>
+        <h2>该能力由小程序端承载</h2>
+        <p>{outOfScope.name} 不在 PC 交付面内，请在微信小程序中使用</p>
+        <Link to={CONSUMER_HOME_PATH} data-testid="out-of-scope-back">
+          返回工作台
+        </Link>
+      </section>
+    )
+  }
   return (
     <section aria-label="页面不存在" style={box}>
       <h2>页面不存在</h2>

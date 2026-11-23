@@ -105,13 +105,18 @@ export const designTokens = {
     '5xl': '32px',
   },
   /**
-   * §3.1 字体族(`UI设计规范.md:121-127`,D3)。分两栈是因为优先序不同:
-   * 中文要先命中普惠体/思源,数字要先命中 Inter —— 合成一组必有一方错。
+   * §3.1 字体族(`UI设计规范.md:121-127`,D3;字体声明按 D7 改为系统中文栈)。分两栈是因为优先序不同:
+   * 中文要先命中系统已装的中文字体,数字要先命中 Inter —— 合成一组必有一方错。
    * 通用的 `sans-serif` 兜底不是新取值,是 CSS 家族关键字的必要收尾。
    */
   fontFamily: {
-    /** 中文栈:阿里巴巴普惠体 3.0(或思源黑体)→ PingFang SC / Microsoft YaHei */
-    sans: '"Alibaba PuHuiTi 3.0", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif',
+    /**
+     * 中文栈:只用系统已装字族(macOS `PingFang SC` / Windows `Microsoft YaHei` /
+     * Linux 思源黑体 `Source Han Sans SC`),不引入 webfont(D7)。
+     * 此前的「普惠体 3.0」声明在本仓没有任何分发文件,声明只会永久回落到系统字体,
+     * 故删除(design D7);`system-ui` / `-apple-system` 作为平台默认界面字族放在最前。
+     */
+    sans: '-apple-system, system-ui, "PingFang SC", "Microsoft YaHei", "Source Han Sans SC", sans-serif',
     /**
      * 西文/数字栈:Inter → system-ui / -apple-system。
      * 金额/分数/流水按规范 §3.4 另加 `font-variant-numeric: tabular-nums`(等宽数字),

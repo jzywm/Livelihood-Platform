@@ -35,7 +35,19 @@ export function UiThemeProvider({ children }: UiThemeProviderProps) {
 }
 
 export * from './tokens/tokens'
+// 表格二次封装(03 §2.3):保留 `Table` 原签名;`TableColumn`(底层列类型)随本文件一并再导出,
+// 它是 design.md D1 的逃生舱——个别需要底层列能力的页面可显式取用,新页面的主路径是下面的列 DSL。
 export * from './components/Table'
+// 列 DSL 与五个列工厂(spec「列以自有语义描述」「金额列右对齐且空值占位」,tasks 1.1 / 1.2 / design.md D1、D6):
+// 页面只声明 `key` / `title` / `width` / `align` / `numeric` / `sortable` / `render`;`toAntdColumns` 是
+// 到 antd 列的唯一映射,`sortable` 只映射 `sorter: true`(design.md D2:排序只表态,参数交服务端),
+// 文本/状态占位符 `TEXT_PLACEHOLDER` 与五个工厂同源导出。
+export * from './components/columns'
+// 后台数据表格组合件(tasks 2.1~2.4):工具栏 / 批量选择 / 空态 / 分页 / 加载骨架 / 行点击详情六个槽位;
+// 只接窄列 `DataColumn`,不包四态(design.md D3),排序只经 `onSortChange` 交给服务端并入查询参数(D2)。
+export * from './components/DataTable'
+// 表单封装(tasks 3.1 / design.md D5):写操作强制经意图层——`intentKey` 由调用方给出,
+// `onFinish(values, { intentKey })` 的第二参数携带本次提交的键;缺键直接失败,组件内不补键。
 export * from './components/Form'
 export * from './components/Modal'
 export * from './components/Empty'
@@ -54,6 +66,9 @@ export * from './components/PageContainer'
 export * from './components/AppHeader'
 // 侧栏导航(tasks 1.10):白话分组 + 选中态令牌化 + 折叠态,数据与跳转全受控
 export * from './components/SideNav'
+// 后台外壳(tasks 2.3 / design.md D9-1):页面层禁直连 antd,`Layout/Sider/Content` 的装配
+// 下沉到本包——顶栏/侧栏/内容三槽 + 受控折叠,折叠入口是 Sider 原生 trigger
+export * from './components/AppShell'
 // 抽屉(tasks 1.10):右侧滑出,宽度与圆角取令牌,受控开合且 Esc 可关
 export * from './components/Drawer'
 // 危险操作确认(tasks 1.10):影响说明必填,点遮罩不生效,等待期禁用重复提交
@@ -73,8 +88,11 @@ export * from './components/Icon'
 export * from './components/FilterBar'
 // 批量动作条(tasks 2.4):随选中项出现,动作与禁用态受控,未选中不占布局
 export * from './components/BatchActionBar'
-// 金额列(tasks 2.4):金额列工厂——右对齐 + 等宽数字 + 空值占位,格式化只走 shared/money
-export * from './components/amountColumn'
+// 金额列入口(tasks 1.3 / design.md D6):`./components/amountColumn` 对 `./columns` 的
+// `createAmountColumn` 是纯再导出(实现与类型同源),故这里只做显式具名导出、不再用星号——
+// 同一份实现只保留一个来源,避免与上面的 `columns` 星号导出形成两处口径。
+export { createAmountColumn } from './components/amountColumn'
+export type { AmountColumnOptions } from './components/amountColumn'
 // 档案卡(tasks 2.4):分区按传入顺序聚合展示,不取数、不判权限,单分区空态原位呈现
 export * from './components/ArchiveCard'
 // 公示对照表(tasks 2.4):标准值 / 实际值 / 差异三档并排对照,不自行脱敏、不判授权

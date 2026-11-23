@@ -1,11 +1,11 @@
 /**
- * 助手「问一问」J-02 跳转白名单（tasks 4.2，IA §4.5 `:373-374`、design.md D4）。
+ * 助手「问一问」J-02 跳转白名单（tasks 3.2，IA §4.5 `:373-374`、design.md D5、裁决 R9）。
  *
- * 口径（IA:374）：「标注『白名单可跳』页面 ∩ 该用户 RBAC 可见页面」，动态过滤。
+ * 口径（IA:374 + design.md D5）：白名单 = PC 主线 ∩ 注册表标注可跳 ∩ 当前用户可进入。
  * 因此本模块**不另建第二份清单**：候选集一律取自 `routes/registry.ts` 的
- * `assistantWhitelistFor(roles)`（= 注册表 `assistantWhitelist === true` 且 `path !== null`
- * 且 `canEnterScope(roles, scope)` 的条目），本文件只在其上做「平台内路径判定」与
- * 「跳转前二次确认」两件事。
+ * `assistantWhitelistFor(roles)`（= 注册表 `delivery === 'in-scope'` 且 `assistantWhitelist === true`
+ * 且 `path !== null` 且 `canEnterScope(roles, scope)` 的条目），本文件只在其上做
+ * 「平台内路径判定」与「跳转前二次确认」两件事。技术底座（`base`）与非 PC 承载条目一律不在白名单内。
  *
  * 边界（IA:375「仅平台内页、不对外链」）：
  * - 本文件是**纯函数**层：不 import React、不 import 路由环境、不调用 `navigate`/`history`，
@@ -14,12 +14,13 @@
  */
 import { isSameOriginPath } from '@minsheng/shared'
 import type { Role } from '@minsheng/shared'
-import { assistantWhitelistFor } from '../../routes/registry'
+import { assistantWhitelistFor, isPcDelivered } from '../../routes/registry'
 import type { RouteEntry } from '../../routes/registry'
 
 /**
- * 助手可跳转目标：注册表白名单条目 ∩ 当前用户 `canEnterScope`（IA:374）。
- * 直接返回注册表选择器的结果，不复制、不缓存、不追加静态条目（spec「路由元数据以注册表为单一事实源」）。
+ * 助手可跳转目标：注册表白名单条目 ∩ 当前用户 `canEnterScope`（IA:374、design.md D5）。
+ * 直接返回注册表选择器（已含 `delivery === 'in-scope'` 过滤）的结果，不复制、不缓存、不追加静态条目
+ * （spec「路由元数据以注册表为单一事实源」）。
  */
 export function assistantTargets(roles: readonly Role[]): readonly RouteEntry[] {
   return assistantWhitelistFor(roles)
@@ -94,9 +95,9 @@ function confirmMessageOf(entry: RouteEntry): string {
  * 跳转前二次确认（IA:375）：唯一实现，消费方 MUST 在真正跳转前调用本函数。
  *
  * 规则（按顺序，任一不满足即 `false` 且**不调用** `confirm`）：
- * 1. 条目必须是白名单条目（`assistantWhitelist === true` 且 `path !== null`）——
- *    调用方传错条目（如 S-01 `/shops` 这类未标注「白名单可跳」的页）时不得弹出确认，
- *    否则「白名单」形同虚设（IA:374 的交集口径）；
+ * 1. 条目必须是白名单条目（`delivery === 'in-scope'`、`assistantWhitelist === true` 且 `path !== null`）——
+ *    调用方传错条目（如技术底座的 S-01 `/shops` 或 S-02 `/shops/:id`）时不得弹出确认，
+ *    否则「白名单 = PC 主线 ∩ 可进入」形同虚设（IA:374、design.md D5）；
  * 2. 目标必须是平台内路径（拒外部 URL、`//host` 协议相对地址、脚本协议与非 `/` 开头，IA:375「不对外链」）；
  * 3. 以含目标页名的文案调用 `confirm`，并原样返回其结果（`false` 表示用户取消，调用方不得跳转）。
  *
@@ -106,7 +107,7 @@ export function confirmAssistantJump(
   entry: RouteEntry,
   confirm: (message: string) => boolean = (message) => window.confirm(message),
 ): boolean {
-  if (!entry.assistantWhitelist || entry.path === null) return false
+  if (!isPcDelivered(entry) || !entry.assistantWhitelist || entry.path === null) return false
   if (!isSameOriginPath(entry.path)) return false
   return confirm(confirmMessageOf(entry))
 }

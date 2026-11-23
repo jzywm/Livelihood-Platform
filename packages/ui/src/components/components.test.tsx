@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import {
   Empty,
   Form,
@@ -10,8 +10,9 @@ import {
   UiThemeProvider,
   antdTheme,
   designTokens,
+  toAntdColumns,
 } from '../index'
-import type { TableColumn } from '../index'
+import type { TableColumn, TableProps } from '../index'
 
 afterEach(cleanup)
 
@@ -75,24 +76,64 @@ describe('设计令牌与 ConfigProvider 映射', () => {
 })
 
 describe('Table', () => {
-  it('有数据时渲染表头与数据行', () => {
-    render(<Table rowKey="id" columns={COLUMNS} dataSource={ROWS} />)
+  // 任务 4.1 更新:新页面经窄列 DSL(`DataColumn` + `toAntdColumns`)描述列,可排序列只让表头可点,
+  // 排序参数进 `onChange` 交由服务端并入查询参数(design.md D2);本件不对当前页重排。
+  it('有数据时渲染表头与数据行,可排序列只表态不重排当前页', () => {
+    const onChange = vi.fn<NonNullable<TableProps<Row>['onChange']>>()
+    const columns: TableColumn<Row>[] = toAntdColumns<Row>([
+      { key: 'id', title: '工单号', sortable: true, render: (row) => row.id },
+    ])
 
-    expect(screen.getByText('工单号')).toBeTruthy()
+    const { container } = render(
+      <Table<Row> rowKey="id" columns={columns} dataSource={ROWS} onChange={onChange} />,
+    )
+
+    expect(screen.getByRole('columnheader', { name: '工单号' })).toBeTruthy()
     expect(screen.getByText('A-001')).toBeTruthy()
     expect(screen.getByText('A-002')).toBeTruthy()
+
+    // antd 会额外渲染一行 aria-hidden 的测量行,行断言限定在可见数据行内
+    const dataRows = (): HTMLTableRowElement[] =>
+      Array.from(container.querySelectorAll<HTMLTableRowElement>('.ant-table-tbody > tr')).filter(
+        (row) => row.getAttribute('aria-hidden') !== 'true',
+      )
+    expect(dataRows()).toHaveLength(2)
+
+    // 点表头:只把排序意图交给底层表格的 onChange(field = 列键、order = ascend);
+    // 行序仍是服务端给的 A-001 → A-002,不存在「只排当前页」的客户端比较
+    fireEvent.click(screen.getByRole('columnheader', { name: '工单号' }))
+    const [, , sorter] = onChange.mock.calls[0]
+    expect(sorter).toMatchObject({ field: 'id', order: 'ascend' })
+    expect(dataRows()[0].textContent).toContain('A-001')
   })
 
-  it('无数据时渲染本包缺省空态', () => {
-    render(<Table rowKey="id" columns={COLUMNS} dataSource={[]} />)
+  it('无数据时渲染本包缺省空态(说明成因的结构由 Empty 提供)', () => {
+    const { container } = render(<Table rowKey="id" columns={COLUMNS} dataSource={[]} />)
 
     expect(screen.getByText('暂无数据')).toBeTruthy()
+    // 空态是本包 Empty(带说明容器)而不是裸文案;占位行存在而数据行为 0
+    expect(container.querySelector('.ant-empty')).not.toBeNull()
+    expect(container.querySelector('.ant-table-placeholder')).not.toBeNull()
+    expect(container.querySelectorAll('.ant-table-tbody > tr.ant-table-row')).toHaveLength(0)
   })
 
-  it('emptyText 覆盖缺省空态', () => {
-    render(<Table rowKey="id" columns={COLUMNS} dataSource={[]} emptyText="暂无工单,去发起投诉" />)
+  it('emptyText 覆盖缺省空态,并可承接引导动作', () => {
+    render(
+      <Table
+        rowKey="id"
+        columns={COLUMNS}
+        dataSource={[]}
+        emptyText={
+          <Empty
+            description="暂无工单,去发起投诉"
+            action={<a href="/complaint/new">去发起投诉</a>}
+          />
+        }
+      />,
+    )
 
     expect(screen.getByText('暂无工单,去发起投诉')).toBeTruthy()
+    expect(screen.getByRole('link', { name: '去发起投诉' })).toBeTruthy()
     expect(screen.queryByText('暂无数据')).toBeNull()
   })
 })
@@ -132,16 +173,39 @@ describe('Spin', () => {
 })
 
 describe('Pagination', () => {
-  it('缺省展示「共 N 条」', () => {
-    render(<Pagination total={45} />)
+  // 任务 3.2 收窄后 `current` / `pageSize` / `total` 是必填的受控参数(服务端分页:
+  // 页码与页大小来自地址栏),故这里显式给出;透传面与回调行为见 Pagination.test.tsx。
+  it('缺省展示「共 N 条」,页数只由服务端 total 与 pageSize 算出', () => {
+    render(<Pagination current={1} pageSize={10} total={45} onChange={() => undefined} />)
 
     expect(screen.getByText('共 45 条')).toBeTruthy()
+    // 45 条 / 每页 10 条 = 5 页:页数只认服务端总数,组件自身不切片
+    expect(screen.getByTitle('5')).toBeTruthy()
+    expect(screen.queryByTitle('6')).toBeNull()
+  })
+
+  it('当前页落到激活项:current=3 时激活项文本为 3', () => {
+    // 页码是受控参数(来自地址栏):组件必须把 current 原样呈现为激活项,
+    // 而不是自己记一个内部当前页——否则刷新后会出现「地址栏第 3 页、激活项第 1 页」。
+    render(<Pagination current={3} pageSize={10} total={45} onChange={() => undefined} />)
+
+    const active = document.querySelector('.ant-pagination-item-active')
+    expect(active?.textContent).toBe('3')
   })
 
   it('showTotal 可覆盖缺省统计文案', () => {
-    render(<Pagination total={12} showTotal={(total) => `合计 ${total} 项`} />)
+    render(
+      <Pagination
+        current={1}
+        pageSize={10}
+        total={12}
+        onChange={() => undefined}
+        showTotal={(total) => `合计 ${total} 项`}
+      />,
+    )
 
     expect(screen.getByText('合计 12 项')).toBeTruthy()
+    expect(screen.queryByText('共 12 条')).toBeNull()
   })
 })
 

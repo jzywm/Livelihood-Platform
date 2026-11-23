@@ -1,5 +1,5 @@
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { AppHeader, SideNav, designTokens } from '@minsheng/ui'
+import { AppHeader, AppShell, SideNav } from '@minsheng/ui'
 import type { AppHeaderScope, SideNavGroup } from '@minsheng/ui'
 import { ROUTE_SCOPE } from '@minsheng/shared'
 import type { Role } from '@minsheng/shared'
@@ -10,17 +10,24 @@ import { selectPermissionRoles, usePermissionStore } from '../stores/permissionS
 import { selectSidebarCollapsed, useUiStore } from '../stores/uiStore'
 
 /**
- * 全局外壳(tasks 2.1/2.2):AppHeader + SideNav + Outlet,顶栏与侧栏全应用只渲染一次。
- * 装配留应用层(design.md D1):展示件只收数据与回调;角色经 permissionStore 只读订阅,
- * 折叠写入只经 uiStore.toggleSidebar,布局层不写角色;搜索/扫码/费率公示/消息/个人中心
+ * 全局外壳(tasks 2.1/2.2/2.3):AppShell + AppHeader + SideNav + 路由出口,顶栏与侧栏全应用只渲染一次。
+ * 装配留应用层(design.md D1/D9-1):展示件只收数据与回调;角色经 permissionStore 只读订阅,
+ * 折叠写入只经 uiStore.setSidebarCollapsed,布局层不写角色;搜索/扫码/费率公示/消息/个人中心
  * 槽位不接线(无后台能力,不造假入口,AppHeader 槽位缺省即不渲染)。
  *
- * 侧边导航(tasks 4.1)不再自造「工作台」分组,改为注册表 `nav` 分组的投影:
- * 分组与条目全由 `navGroupsFor(roles)` 按 `canEnterScope` 过滤后给出,单角色用户只看到
- * 自己场景的菜单、共享能力页不因多角色重复出现(apps/docs/页面清单与信息架构.md:346)。
+ * 布局骨架(tasks 2.3):页面层禁直连 antd(D2),`Layout/Sider/Content` 的装配已下沉到
+ * `@minsheng/ui` 的 `AppShell`(design.md D9-1):顶栏/侧栏/内容三槽由本层传入,内容区仍是
+ * `<main>` 地标、SideNav 的 `<nav>` 地标照旧保留。改造前那条贯穿全高的折叠条已删除,
+ * 折叠入口回到 Sider 底部 trigger(design.md D5),折叠态仍只写 uiStore(刷新由 persist 回填,D9-2)。
  *
- * 空角色不渲染导航(spec「未登录外壳不渲染空导航」):未登录访问 `/auth/*` 或角色尚未回填时,
- * 侧栏与折叠按钮都不渲染,外壳只剩顶栏与内容(design.md D5)。
+ * 侧边导航(tasks 3.1)是注册表 `nav` 分组的纯投影,本层不持有任何分组名或条目清单:
+ * 后台角色(MERCHANT / SUPPLIER / REGULATOR)由 `navGroupsFor(roles)` 给出「工作台 / 经营 / 监管」
+ * 三组(公共组为空则不出现,分组名与顺序见注册表 `NAV_GROUPS`),消费端与共享能力入口不进后台菜单;
+ * 消费 / 运营 / 骑手侧保持既有分组口径。改注册表某条目的 `nav.group` 或 `delivery` 即改侧栏,
+ * 布局层无需改动(spec「分组仍来自注册表」)。
+ *
+ * 空角色不渲染导航(spec「未登录不渲染后台导航」):未登录访问 `/auth/*` 或角色尚未回填时,
+ * 侧栏与折叠控件都不渲染(`sider` 槽缺省),外壳只剩顶栏与内容(design.md D5)。
  */
 
 /**
@@ -99,7 +106,9 @@ export default function RootLayout() {
   // 布局层不写角色(design.md 风险「外壳与 permissionStore 双写」):这里只读订阅集合
   const roles = usePermissionStore(selectPermissionRoles)
   const collapsed = useUiStore(selectSidebarCollapsed)
-  const toggleSidebar = useUiStore((state) => state.toggleSidebar)
+  // 折叠态唯一事实源是 uiStore(D5/D9-2):Sider 只回调目标态,这里原样写回;
+  // 刷新时由 store 的 persist 回填,布局层不另存一份折叠状态。
+  const setSidebarCollapsed = useUiStore((state) => state.setSidebarCollapsed)
 
   const scopes = scopeOptionsForRole(roles)
   // 先取路径命中的非 '/' 前缀(切换项 key 即场景前缀)
@@ -117,54 +126,41 @@ export default function RootLayout() {
   // 菜单分组唯一来源:注册表 `nav` 分组 ∩ 当前角色集合可进入的能力域
   const navGroups = navGroupsFor(roles)
   const selectedKey = resolveSelectedNavKey(navGroups, location.pathname, currentScope)
-  // 未登录(或会话已建立但角色尚未回填)时不渲染空导航(design.md D5、spec「未登录外壳不渲染空导航」):
-  // 只隐藏侧栏与折叠按钮,顶栏与内容保留——把 /auth/* 移出 RootLayout 会改动根路由树与既有外壳测试。
+  // 未登录(或会话已建立但角色尚未回填)时不渲染空导航(design.md D5、spec「未登录不渲染后台导航」):
+  // `sider` 槽缺省 → AppShell 既不渲染侧栏、也不渲染 Sider 的折叠控件,顶栏与内容保留——
+  // 把 /auth/* 移出 RootLayout 会改动根路由树与既有外壳测试。
   const showNav = roles.length > 0
 
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        flexDirection: 'column',
-        fontFamily: designTokens.fontFamily.sans,
-      }}
+    <AppShell
+      header={
+        <AppHeader
+          brand="民生甄选"
+          scopes={scopes}
+          currentScope={currentScope}
+          onScopeChange={(key) => navigate(key)}
+        />
+      }
+      sider={
+        showNav ? (
+          <SideNav
+            groups={toSideNavGroups(navGroups)}
+            selectedKey={selectedKey}
+            collapsed={collapsed}
+            onSelect={(key) => {
+              // 点击菜单项跳到注册表登记的路径(菜单项 key 是页面编号,路径从分组数据里取)
+              const target = navGroups
+                .flatMap((group) => group.items)
+                .find((item) => item.key === key)
+              if (target !== undefined) navigate(target.path)
+            }}
+          />
+        ) : undefined
+      }
+      collapsed={collapsed}
+      onCollapse={setSidebarCollapsed}
     >
-      <AppHeader
-        brand="民生甄选"
-        scopes={scopes}
-        currentScope={currentScope}
-        onScopeChange={(key) => navigate(key)}
-      />
-      <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
-        {showNav ? (
-          <>
-            <SideNav
-              groups={toSideNavGroups(navGroups)}
-              selectedKey={selectedKey}
-              collapsed={collapsed}
-              onSelect={(key) => {
-                // 点击菜单项跳到注册表登记的路径(菜单项 key 是页面编号,路径从分组数据里取)
-                const target = navGroups
-                  .flatMap((group) => group.items)
-                  .find((item) => item.key === key)
-                if (target !== undefined) navigate(target.path)
-              }}
-            />
-            <button
-              type="button"
-              data-testid="side-nav-toggle"
-              aria-label={collapsed ? '展开侧边导航' : '收起侧边导航'}
-              onClick={toggleSidebar}
-            >
-              {collapsed ? '展开' : '收起'}
-            </button>
-          </>
-        ) : null}
-        <main style={{ flex: 1, minWidth: 0, padding: 24 }}>
-          <Outlet />
-        </main>
-      </div>
-    </div>
+      <Outlet />
+    </AppShell>
   )
 }

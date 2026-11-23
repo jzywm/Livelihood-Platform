@@ -1,0 +1,58 @@
+/*
+ * 应用级视觉基线(openspec/changes/adopt-antd-backoffice-shell 任务 1.1)。
+ *
+ * 本文件只放 design.md D4 裁定的五条**文档级**规则:
+ * 1. 文档根与根节点无默认外边距(Scenario「全视口无白边」);
+ * 2. 应用区铺满视口(同上);
+ * 3. 盒模型统一 border-box;
+ * 4. 原生按钮继承应用字体族(Scenario「按钮字体与正文一致」);
+ * 5. 页面底色取设计令牌 --color-bg-page。
+ *
+ * 为什么是纯 CSS 而不是 CSS-in-JS(D4):后者管不到 `body` 的默认外边距与原生按钮的字体;
+ * 且这五条是全应用只生效一次的文档级规则,不需要随组件生命周期重算。
+ * 为什么优先级最低:只写元素选择器与 `#root`,不用 `!important`;
+ * antd 的类选择器与运行期注入样式(比本文件更晚进 <head>)始终压得住,不出现「基线压主题」。
+ * 数值一律引用 packages/ui 生成的令牌变量(D7:不引 webfont),本文件不自拟颜色与字体取值。
+ */
+
+/* 3. 盒模型:padding 与 border 计入宽度,内容区不再因内边距撑破页宽 */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* 1. 文档根与根节点归零:浏览器默认给 body 的 8px 外边距正是「白边 + 纵向多余滚动条」的成因 */
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+}
+
+/* 5. 页面底色与正文字体:底色取令牌 --color-bg-page,字体族取令牌 --font-family-sans。
+   body 的背景在 html 无背景时会传播到画布,故铺满视口不需要再加 html 规则。 */
+body {
+  min-height: 100vh;
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-md);
+  color: var(--color-text);
+  background: var(--color-bg-page);
+}
+
+/* 2. 应用区铺满视口:用 min-height 而非 height,内容超长时正常滚动、短页也不留白 */
+#root {
+  min-height: 100vh;
+}
+
+/* 4. 原生可交互元素字体继承:浏览器给 button/input/textarea/select 的默认字体都是系统 UI 字体,
+   不继承正文,会出现「顶栏/侧栏/卡片里的原生控件与正文不同字体」。`font: inherit` 把字体相关的
+   全部子属性(字体族/字号/行高等)一次拉回继承值,等价于逐条声明。
+   表单控件一并列入,是因为要求写的是「原生可交互元素」而非只有 button;
+   覆盖范围仍只是最低优先级的元素选择器,antd 的类选择器与运行期注入样式照旧压得住,不加 `!important`。 */
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}

@@ -1,11 +1,13 @@
 /**
- * 助手 J-02 白名单单测（tasks 4.2）。
+ * 助手 J-02 白名单单测（tasks 3.2，design.md D5、裁决 R9）。
  *
- * 期望值来源：`apps/docs/页面清单与信息架构.md` §4.5（`:373-374`）点名的六条「白名单可跳」页面，
- * 页面名与建议路由取自同文档 §3 的对应行（`:205` S-02、`:209` S-06、`:249` M-10、`:289` R-05、
- * `:295` R-12、`:310` O-01），所需角色取自各行第 7 列（全员 / 商户 / 监管 / 运营）。
- * 下表是**逐条手抄 IA 原文**得到的期望，不从实现常量反抄——注册表或过滤逻辑改错时本表保持原文口径，
- * 测试即红。
+ * 口径：白名单 = PC 主线（`delivery === 'in-scope'`）∩ 注册表标注可跳（`assistantWhitelist`）
+ * ∩ 当前用户可进入（`canEnterScope`）。因此：
+ * - 主线条目里重标注可跳的 6 条（M-01、M-22、M-25、R-01、R-02、R-11）是唯一候选；
+ * - 技术底座 5 条（含原有白名单 S-02）与非 PC 承载条目（含原有 M-10 / R-05 / R-12 / O-01）
+ *   一律不出现在后台角色白名单里。
+ *
+ * 下表逐条手抄注册表页面名与建议路由（不从实现常量反抄），注册表或过滤逻辑改错时本表保持原文口径，测试即红。
  */
 import { describe, expect, it, vi } from 'vitest'
 import { Role } from '@minsheng/shared'
@@ -18,25 +20,36 @@ import {
 import { assistantWhitelistFor, ROUTE_REGISTRY } from '../../routes/registry'
 import type { RouteEntry } from '../../routes/registry'
 
-/** 一条 IA 点名的白名单页：页面编号、页面名、建议路由、有权进入的角色集合 */
-interface IaWhitelistPage {
+/** 一条 PC 主线白名单页：页面编号、页面名、建议路由、有权进入的角色集合 */
+interface InScopeWhitelistPage {
   readonly pageId: string
   readonly name: string
   readonly path: string
   readonly roles: readonly Role[]
 }
 
-/** IA:374 点名的六条「白名单可跳」页（逐字取 IA §3，来源行见文件头） */
-const IA_WHITELIST_PAGES: readonly IaWhitelistPage[] = [
-  { pageId: 'S-02', name: '一店一档档案公开页', path: '/shops/:id', roles: [Role.CONSUMER] },
-  { pageId: 'S-06', name: '扫码验真/溯源结果页', path: '/trace/:code', roles: [Role.CONSUMER] },
-  { pageId: 'M-10', name: '工资代付', path: '/manage/payroll', roles: [Role.MERCHANT] },
-  { pageId: 'R-05', name: '预警看板', path: '/supervise/alerts', roles: [Role.REGULATOR] },
-  { pageId: 'R-12', name: '工单分派/升级', path: '/supervise/tickets', roles: [Role.REGULATOR] },
-  { pageId: 'O-01', name: '配送运营工作台', path: '/ops', roles: [Role.OPERATOR] },
+/** R9 裁决的 6 条主线条目（经营 3 条 + 监管 3 条） */
+const IN_SCOPE_WHITELIST_PAGES: readonly InScopeWhitelistPage[] = [
+  { pageId: 'M-01', name: '经营工作台', path: '/workspace', roles: [Role.MERCHANT] },
+  { pageId: 'M-22', name: '商品上架管理', path: '/manage/products', roles: [Role.MERCHANT] },
+  {
+    pageId: 'M-25',
+    name: '订单管理（发货/收款/退货）',
+    path: '/manage/orders',
+    roles: [Role.MERCHANT],
+  },
+  { pageId: 'R-01', name: '监管工作台', path: '/supervise', roles: [Role.REGULATOR] },
+  { pageId: 'R-02', name: '全量档案核验', path: '/supervise/archives', roles: [Role.REGULATOR] },
+  { pageId: 'R-11', name: '资金流水审计', path: '/supervise/funds', roles: [Role.REGULATOR] },
 ]
 
-/** 六方角色全持有：用于证明「白名单不是静态全量」之外的另一端（全量可达） */
+/** 技术底座 5 条（design.md D1 / D7：撤出白名单） */
+const BASE_PAGE_IDS_TO_ABSENT: readonly string[] = ['G-01', 'G-03', 'S-01', 'S-02', 'S-04']
+
+/** 原有 6 条白名单（S-02 属底座，其余非 PC 承载）：字段值保留，但都被 delivery 过滤自然失效 */
+const LEGACY_WHITELIST_IDS: readonly string[] = ['S-02', 'S-06', 'M-10', 'R-05', 'R-12', 'O-01']
+
+/** 六方角色全持有：证明白名单不是静态全量 */
 const ALL_ROLES: readonly Role[] = [
   Role.CONSUMER,
   Role.MERCHANT,
@@ -58,20 +71,21 @@ function targetOf(pageId: string, roles: readonly Role[]): RouteEntry {
   return entry
 }
 
-describe('assistantTargets：注册表派生 ∩ 当前用户权限（IA:374）', () => {
+describe('assistantTargets：PC 主线 ∩ 当前用户权限（design.md D5、R9）', () => {
   it('未登录（空角色集合）不返回任何目标', () => {
     expect(assistantTargets([])).toEqual([])
     expect(assistantTargetPaths([])).toEqual([])
   })
 
-  it('IA:373 点名的六条白名单页在具备权限的角色集合里均出现', () => {
-    for (const page of IA_WHITELIST_PAGES) {
+  it('6 条主线白名单页在具备权限的角色集合里均出现，页面名与路径逐条一致', () => {
+    for (const page of IN_SCOPE_WHITELIST_PAGES) {
       const targets = assistantTargets(page.roles)
       expect(pageIdsOf(targets)).toContain(page.pageId)
       expect(assistantTargetPaths(page.roles)).toContain(page.path)
       const entry = targetOf(page.pageId, page.roles)
       expect(entry.name).toBe(page.name)
       expect(entry.path).toBe(page.path)
+      expect(entry.delivery).toBe('in-scope')
     }
   })
 
@@ -80,8 +94,10 @@ describe('assistantTargets：注册表派生 ∩ 当前用户权限（IA:374）'
       [],
       [Role.CONSUMER],
       [Role.MERCHANT],
+      [Role.SUPPLIER],
       [Role.REGULATOR],
       [Role.OPERATOR],
+      [Role.WORKER],
       [Role.CONSUMER, Role.MERCHANT, Role.REGULATOR],
       ALL_ROLES,
     ]
@@ -91,6 +107,7 @@ describe('assistantTargets：注册表派生 ∩ 当前用户权限（IA:374）'
         assistantWhitelistFor(roles).map((entry) => entry.path),
       )
       for (const entry of assistantTargets(roles)) {
+        expect(entry.delivery).toBe('in-scope')
         expect(entry.assistantWhitelist).toBe(true)
         expect(entry.path).not.toBeNull()
       }
@@ -100,89 +117,92 @@ describe('assistantTargets：注册表派生 ∩ 当前用户权限（IA:374）'
     }
   })
 
-  it('越权过滤：消费端拿不到经营 / 监管 / 运营的白名单页', () => {
-    const consumerIds = pageIdsOf(assistantTargets([Role.CONSUMER]))
-    const consumerPaths = assistantTargetPaths([Role.CONSUMER])
-
-    // IA:374 的动态过滤：未持有的能力域白名单页不出现
-    for (const pageId of ['M-10', 'R-05', 'R-12', 'O-01']) {
-      expect(consumerIds).not.toContain(pageId)
+  it('后台角色白名单不含技术底座 5 条与任何原有非 PC 承载白名单页', () => {
+    for (const roles of [[Role.MERCHANT], [Role.SUPPLIER], [Role.REGULATOR]] as const) {
+      const ids = pageIdsOf(assistantTargets(roles))
+      for (const baseId of BASE_PAGE_IDS_TO_ABSENT) {
+        expect(ids, `后台角色白名单不应出现技术底座 ${baseId}`).not.toContain(baseId)
+      }
+      for (const legacyId of LEGACY_WHITELIST_IDS) {
+        expect(ids, `后台角色白名单不应出现非 PC 承载 ${legacyId}`).not.toContain(legacyId)
+      }
     }
-    for (const path of ['/manage/payroll', '/supervise/alerts', '/supervise/tickets', '/ops']) {
-      expect(consumerPaths).not.toContain(path)
-    }
-    // 消费端只剩共享能力域的两条（S-02、S-06 在 IA 第 7 列为「全员」）
-    expect(consumerIds).toEqual(['S-02', 'S-06'])
   })
 
-  it('越权过滤：经营端拿不到监管 / 运营的白名单页', () => {
+  it('经营端恰为 M-01 / M-22 / M-25，监管端恰为 R-01 / R-02 / R-11', () => {
+    expect(pageIdsOf(assistantTargets([Role.MERCHANT]))).toEqual(['M-01', 'M-22', 'M-25'])
+    expect(pageIdsOf(assistantTargets([Role.SUPPLIER]))).toEqual(['M-01', 'M-22', 'M-25'])
+    expect(pageIdsOf(assistantTargets([Role.REGULATOR]))).toEqual(['R-01', 'R-02', 'R-11'])
+  })
+
+  it('消费 / 运营 / 骑手角色没有 PC 主线可跳目标', () => {
+    for (const role of [Role.CONSUMER, Role.OPERATOR, Role.WORKER]) {
+      expect(assistantTargets([role])).toEqual([])
+    }
+  })
+
+  it('越权过滤：经营端拿不到监管白名单，监管端拿不到经营白名单', () => {
     const merchantIds = pageIdsOf(assistantTargets([Role.MERCHANT]))
-    expect(merchantIds).toContain('M-10')
-    for (const pageId of ['R-05', 'R-12', 'O-01']) {
-      expect(merchantIds).not.toContain(pageId)
-    }
-    // 共享能力域对任一已登录角色可见，经营端保留 S-02、S-06
-    expect(assistantTargetPaths([Role.MERCHANT])).toEqual([
-      '/shops/:id',
-      '/trace/:code',
-      '/manage/payroll',
-    ])
+    const regulatorIds = pageIdsOf(assistantTargets([Role.REGULATOR]))
+    for (const pageId of ['R-01', 'R-02', 'R-11']) expect(merchantIds).not.toContain(pageId)
+    for (const pageId of ['M-01', 'M-22', 'M-25']) expect(regulatorIds).not.toContain(pageId)
   })
 
-  it('多角色并集：消费 + 经营 + 监管同时拿到三端白名单页，未持有的运营端仍被过滤', () => {
+  it('多角色并集：经营 + 监管 6 条全量，未持有的运营 / 消费端不额外追加', () => {
     const ids = pageIdsOf(assistantTargets([Role.CONSUMER, Role.MERCHANT, Role.REGULATOR]))
-    for (const expected of ['S-02', 'S-06', 'M-10', 'R-05', 'R-12']) {
-      expect(ids).toContain(expected)
-    }
+    expect(ids).toEqual(['M-01', 'M-22', 'M-25', 'R-01', 'R-02', 'R-11'])
     expect(ids).not.toContain('O-01')
+    expect(ids).not.toContain('S-02')
   })
 })
 
 describe('isAssistantTarget：平台内路径精确匹配（IA:374-375）', () => {
-  it('白名单内：模板形态与具体 id 形态都命中', () => {
-    expect(isAssistantTarget('/shops/:id', [Role.CONSUMER])).toBe(true)
-    expect(isAssistantTarget('/shops/shop_0001', [Role.CONSUMER])).toBe(true)
-    expect(isAssistantTarget('/trace/:code', [Role.CONSUMER])).toBe(true)
-    expect(isAssistantTarget('/trace/TRC-20260101', [Role.CONSUMER])).toBe(true)
-    expect(isAssistantTarget('/manage/payroll', [Role.MERCHANT])).toBe(true)
-    expect(isAssistantTarget('/supervise/alerts', [Role.REGULATOR])).toBe(true)
-    expect(isAssistantTarget('/supervise/tickets', [Role.REGULATOR])).toBe(true)
-    expect(isAssistantTarget('/ops', [Role.OPERATOR])).toBe(true)
+  it('白名单内：模板形态与具体形态都命中', () => {
+    expect(isAssistantTarget('/workspace', [Role.MERCHANT])).toBe(true)
+    expect(isAssistantTarget('/manage/products', [Role.MERCHANT])).toBe(true)
+    expect(isAssistantTarget('/manage/orders', [Role.MERCHANT])).toBe(true)
+    expect(isAssistantTarget('/supervise', [Role.REGULATOR])).toBe(true)
+    expect(isAssistantTarget('/supervise/archives', [Role.REGULATOR])).toBe(true)
+    expect(isAssistantTarget('/supervise/funds', [Role.REGULATOR])).toBe(true)
+    expect(isAssistantTarget('/workspace', [Role.SUPPLIER])).toBe(true)
   })
 
   it('白名单内：查询串、哈希与尾斜杠按路由匹配口径规整后仍命中', () => {
-    expect(isAssistantTarget('/manage/payroll?from=assistant', [Role.MERCHANT])).toBe(true)
-    expect(isAssistantTarget('/manage/payroll#top', [Role.MERCHANT])).toBe(true)
-    expect(isAssistantTarget('/ops/', [Role.OPERATOR])).toBe(true)
+    expect(isAssistantTarget('/manage/products?from=assistant', [Role.MERCHANT])).toBe(true)
+    expect(isAssistantTarget('/manage/orders#top', [Role.MERCHANT])).toBe(true)
+    expect(isAssistantTarget('/supervise/', [Role.REGULATOR])).toBe(true)
   })
 
-  it('白名单外：同域但未标注「白名单可跳」的页返回 false', () => {
-    // S-01 /shops 与 S-03 /shops/:id/prices 都未标注白名单，不得因前缀相同而放行
+  it('白名单外：技术底座与非 PC 承载的老白名单页返回 false', () => {
+    // S-01 /shops、S-02 /shops/:id 属技术底座；M-10、R-05 属非 PC 承载
     expect(isAssistantTarget('/shops', [Role.CONSUMER])).toBe(false)
-    expect(isAssistantTarget('/shops/shop_0001/prices', [Role.CONSUMER])).toBe(false)
-    expect(isAssistantTarget('/workspace', [Role.MERCHANT])).toBe(false)
-    expect(isAssistantTarget('/manage/payroll/gig', [Role.MERCHANT])).toBe(false)
-    // R-13 详情页是另一条路由（/supervise/tickets/:id），不是 R-12 白名单页
-    expect(isAssistantTarget('/supervise/tickets/T-0001', [Role.REGULATOR])).toBe(false)
+    expect(isAssistantTarget('/shops/shop_0001', [Role.CONSUMER])).toBe(false)
+    expect(isAssistantTarget('/manage/payroll', [Role.MERCHANT])).toBe(false)
+    expect(isAssistantTarget('/supervise/alerts', [Role.REGULATOR])).toBe(false)
+    // 主线里未标注可跳的条目同样不是目标
+    expect(isAssistantTarget('/manage/seckill', [Role.MERCHANT])).toBe(false)
+    expect(isAssistantTarget('/supervise/rankings', [Role.REGULATOR])).toBe(false)
+    // 只做整条匹配，不做前缀匹配
+    expect(isAssistantTarget('/manage/products/p_1', [Role.MERCHANT])).toBe(false)
   })
 
   it('越权目标在过滤后不可达（spec「无权限目标被过滤」）', () => {
-    expect(isAssistantTarget('/manage/payroll', [Role.CONSUMER])).toBe(false)
-    expect(isAssistantTarget('/supervise/alerts', [Role.MERCHANT])).toBe(false)
-    expect(isAssistantTarget('/supervise/tickets', [Role.CONSUMER, Role.MERCHANT])).toBe(false)
-    expect(isAssistantTarget('/ops', [Role.CONSUMER, Role.MERCHANT, Role.REGULATOR])).toBe(false)
-    // 正向对照：共享能力域对所有已登录角色可达
-    expect(isAssistantTarget('/shops/shop_0001', [Role.MERCHANT])).toBe(true)
+    expect(isAssistantTarget('/manage/products', [Role.CONSUMER])).toBe(false)
+    expect(isAssistantTarget('/supervise/archives', [Role.MERCHANT])).toBe(false)
+    expect(isAssistantTarget('/supervise/funds', [Role.CONSUMER, Role.MERCHANT])).toBe(false)
+    expect(isAssistantTarget('/workspace', [Role.REGULATOR])).toBe(false)
+    // 正向对照：经营端对自己的目标仍可达
+    expect(isAssistantTarget('/workspace', [Role.MERCHANT])).toBe(true)
   })
 
   it('外部链接、协议相对地址与脚本协议一律不可达', () => {
     for (const path of [
-      'https://evil.example/ops',
-      'http://evil.example/trace/x',
-      '//evil.example/ops',
+      'https://evil.example/workspace',
+      'http://evil.example/manage/products',
+      '//evil.example/supervise',
       'javascript:alert(1)',
       'data:text/html,<b>x</b>',
-      'ops',
+      'manage/products',
       '',
     ]) {
       expect(isAssistantTarget(path, ALL_ROLES)).toBe(false)
@@ -190,7 +210,7 @@ describe('isAssistantTarget：平台内路径精确匹配（IA:374-375）', () =
   })
 
   it('未登录时任何路径都不是助手目标', () => {
-    for (const page of IA_WHITELIST_PAGES) {
+    for (const page of IN_SCOPE_WHITELIST_PAGES) {
       expect(isAssistantTarget(page.path, [])).toBe(false)
     }
   })
@@ -198,7 +218,7 @@ describe('isAssistantTarget：平台内路径精确匹配（IA:374-375）', () =
 
 describe('confirmAssistantJump：跳转前二次确认（IA:374-375）', () => {
   it('用户取消 → 返回 false，且函数自身不导航', () => {
-    const entry = targetOf('M-10', [Role.MERCHANT])
+    const entry = targetOf('M-22', [Role.MERCHANT])
     const messages: string[] = []
     const confirm = vi.fn((message: string) => {
       messages.push(message)
@@ -214,8 +234,8 @@ describe('confirmAssistantJump：跳转前二次确认（IA:374-375）', () => {
     expect(window.location.href).toBe(before)
   })
 
-  it('用户确认 → 返回 true，文案含目标页名（六条白名单页逐条）', () => {
-    for (const page of IA_WHITELIST_PAGES) {
+  it('用户确认 → 返回 true，文案含目标页名（6 条白名单页逐条）', () => {
+    for (const page of IN_SCOPE_WHITELIST_PAGES) {
       const messages: string[] = []
       const confirm = vi.fn((message: string) => {
         messages.push(message)
@@ -229,8 +249,31 @@ describe('confirmAssistantJump：跳转前二次确认（IA:374-375）', () => {
     }
   })
 
+  it('技术底座 / 非 PC 承载条目即使字段标了可跳也不弹确认（delivery 是硬过滤）', () => {
+    const messages: string[] = []
+    const confirm = vi.fn((message: string) => {
+      messages.push(message)
+      return true
+    })
+
+    // S-02 仍保留 assistantWhitelist: true 字段值，但属技术底座
+    const s02 = ROUTE_REGISTRY.find((entry) => entry.pageId === 'S-02')
+    if (s02 === undefined) throw new Error('注册表中缺少 S-02')
+    expect(s02.delivery).toBe('base')
+    expect(s02.assistantWhitelist).toBe(true)
+    expect(confirmAssistantJump(s02, confirm)).toBe(false)
+
+    // M-10 仍保留 assistantWhitelist: true 字段值，但属非 PC 承载
+    const m10 = ROUTE_REGISTRY.find((entry) => entry.pageId === 'M-10')
+    if (m10 === undefined) throw new Error('注册表中缺少 M-10')
+    expect(m10.delivery).toBe('out-of-scope')
+    expect(confirmAssistantJump(m10, confirm)).toBe(false)
+
+    expect(confirm).not.toHaveBeenCalled()
+    expect(messages).toEqual([])
+  })
+
   it('非白名单条目（S-01 /shops）不弹确认、直接返回 false', () => {
-    // 真实反例：IA:204 的 S-01 说明列未标注「白名单可跳」，注册表据此 assistantWhitelist = false
     const s01 = ROUTE_REGISTRY.find((entry) => entry.pageId === 'S-01')
     if (s01 === undefined) throw new Error('注册表中缺少 S-01')
     expect(s01.name).toBe('商户搜索/列表')
@@ -247,15 +290,15 @@ describe('confirmAssistantJump：跳转前二次确认（IA:374-375）', () => {
     expect(confirm).not.toHaveBeenCalled()
     expect(messages).toEqual([])
 
-    // 收紧不得过头：同一条真实的 S-02 白名单条目仍正常走确认
-    const whitelisted = targetOf('S-02', [Role.CONSUMER])
+    // 收紧不得过头：同一条真实的主线白名单条目仍正常走确认
+    const whitelisted = targetOf('M-25', [Role.MERCHANT])
     expect(confirmAssistantJump(whitelisted, confirm)).toBe(true)
     expect(confirm).toHaveBeenCalledTimes(1)
     expect(messages[0]).toContain(whitelisted.name)
   })
 
-  it('外部链接不弹二次确认、直接返回 false', () => {
-    const base = targetOf('M-10', [Role.MERCHANT])
+  it('外部链接与无独立路由的条目不弹二次确认、直接返回 false', () => {
+    const base = targetOf('M-22', [Role.MERCHANT])
     const messages: string[] = []
     const confirm = vi.fn((message: string) => {
       messages.push(message)
@@ -263,10 +306,10 @@ describe('confirmAssistantJump：跳转前二次确认（IA:374-375）', () => {
     })
 
     for (const path of [
-      'https://evil.example/manage/payroll',
-      '//evil.example/manage/payroll',
+      'https://evil.example/manage/products',
+      '//evil.example/manage/products',
       'javascript:alert(1)',
-      'manage/payroll',
+      'manage/products',
     ]) {
       expect(confirmAssistantJump({ ...base, path }, confirm)).toBe(false)
     }

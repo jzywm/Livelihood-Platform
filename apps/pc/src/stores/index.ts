@@ -12,7 +12,7 @@ export {
   selectRole,
   selectRoleLoading,
 } from './sessionStore'
-export type { SessionActions, SessionState, SessionStore } from './sessionStore'
+export type { DemoRole, SessionActions, SessionState, SessionStore } from './sessionStore'
 
 export {
   usePermissionStore,

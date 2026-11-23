@@ -2,6 +2,11 @@ import { UiThemeProvider } from '@minsheng/ui'
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
+// 应用级视觉基线(任务 1.1,design.md D4):body/#root 归零、铺满视口、border-box、
+// 原生按钮字体继承、页面底色取 --color-bg-page。全应用只在此处引入一次;
+// 页面 MUST NOT 自行重置这些基线(见该变更 spec「应用级视觉基线由外壳统一提供」)。
+// 放在最后一个 import:它只写元素选择器与 #root,不需要抢在任何模块之前生效。
+import './styles/base.css'
 
 /**
  * 联调通道开关(openspec/changes/add-frontend-api-layer 任务 5.1 / 5.3)。

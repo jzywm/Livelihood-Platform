@@ -3,8 +3,11 @@
  *
  * 用途：把「这条跳转目标是不是平台内的已登记路由」从公共工具层收回应用层，路径清单只有
  * `routes/registry.ts` 一处（spec「唯一路径清单与基础设施路由」）。判定口径：
- * - 页面条目 108 条（`path !== null`，G-10 助手不是独立路由故不在其中）与
+ * - 页面条目 110 条（`path !== null`；111 条中 G-10 不是独立路由）与
  *   基础设施路由 2 条（`/login` 别名、`/supervise/data-demo` demo）都是平台内路径；
+ * - **交付归属不影响本判定**：非 PC 承载（`out-of-scope`）的已登记路径仍是平台内路径——
+ *   兜底页要靠它区分「已登记但由其他载体承载」与「完全未登记」（spec「非 PC 承载路径呈现承载说明」）；
+ *   是否挂载页面本体由 `registry.ts` 的 `routableRoutes()` 决定，本文件不复制该结论；
  * - 模板动态段（`:id`、`:code`）匹配**单个**路径段：`/shops/s_1` 命中 `/shops/:id`，
  *   但不会因为前缀相同就放行 `/shops/s_1/reviews`（该路径未登记；`/shops/s_1/prices`
  *   命中的是 S-03 自己的模板 `/shops/:id/prices`，不是 `/shops/:id`）；
@@ -59,6 +62,19 @@ function normalizePlatformPath(path: string): string | null {
     return withoutQuery.replace(/\/+$/, '')
   }
   return withoutQuery
+}
+
+/**
+ * 具体路径是否命中某条已登记路径模板。
+ *
+ * 与 `isPlatformRoute` 共用同一套模板匹配与规整口径（安全边界 + 查询串/哈希/尾斜杠归一 + 动态段单段匹配），
+ * 供注册表判定「已登记的路径实例」用（`outOfScopeRoute`），例如 `/manage/batches/b_1` 命中
+ * M-21 的模板 `/manage/batches/:id`。注册表侧的路径模板匹配统一走这里，新增调用方不要另写一份。
+ */
+export function matchesPathTemplate(template: string, path: string): boolean {
+  const normalized = normalizePlatformPath(path)
+  if (normalized === null) return false
+  return toPathPattern(template).test(normalized)
 }
 
 /**

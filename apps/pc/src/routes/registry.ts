@@ -2,7 +2,8 @@
  * 路由注册表：四端全部页面元数据的单一事实源（design.md D4，spec「路由元数据以注册表为单一事实源」）。
  *
  * 四处消费同一份数据：
- * - 路由树生成：按 `pageId` 从 `routes/pages.ts` 取组件，取不到回落到 `pages/PagePlaceholder`（design.md D8）；
+ * - 路由树生成：只挂 `delivery` 为 `in-scope` / `base` 的条目（`routableRoutes()`，design.md D1、D2），
+ *   再按 `pageId` 从 `routes/pages.ts` 取组件，取不到回落到 `pages/PagePlaceholder`（design.md D8）；
  * - 路由守卫：`requiredRolesByScope(scope)` 从该能力域条目的 `requiredRoles` 派生放行集合，条目字段即唯一事实源（design.md D4）；
  * - 侧边导航：`navGroupsFor(roles)` 按 `canEnterScope` 过滤、按 §4.2 的白话分组排序；
  * - 助手 J-02 白名单：`assistantWhitelistFor(roles)` = 注册表中标注可跳的页 ∩ 当前用户可进入的页（IA:374）。
@@ -12,8 +13,10 @@
  *
  * 取值出处（逐字照抄，不自拟）：
  * - 页面编号 / 页面名 / 建议路由 / 里程碑：apps/docs/页面清单与信息架构.md §3（`:183-323`），
- *   与附录 A（`:436-448`）的条数口径一致：合计 109 页（M1 50 / M2 53 / M3 6），
- *   其中 G-10 为「非独立路由」（`:197`），故可路由条目 108 条。
+ *   与附录 A（`:436-448`）的条数口径一致：原始清单 109 页（M1 50 / M2 53 / M3 6），
+ *   其中 G-10 为「非独立路由」（`:197`），故原始可路由条目 108 条。
+ * - 本变更另按 D31 新增 M-41（秒杀活动配置）/ R-22（红黑榜管理）两条（design.md D3），总数 111；
+ *   路由可达集合不再按「path 非空」全量挂载，而是由 `delivery` 派生（`routableRoutes()`）。
  * - R-08 已删除（`:291`「原 R-08 已删除」，并入 R-07），本表不登记。
  * - scope 归属：G-* → consumer、S-* → shared、M-* → manage、R-* → supervise、O-* → ops、D-* → rider；
  *   经营端有两个落点：入口页 `/workspace`（M-01）与能力页 `/manage/*`（M-02~M-40），二者同属 manage（design.md D1）。
@@ -25,6 +28,7 @@
 import { Role, ROLE_HOME_ROUTE, ROUTE_SCOPE } from '@minsheng/shared'
 import type { RouteScope } from '@minsheng/shared'
 import { scopeOfRole } from './paths'
+import { matchesPathTemplate } from './registered'
 
 /**
  * 能力域键：六种取值覆盖四端与共享能力域（tasks 2.1）。
@@ -40,7 +44,17 @@ export interface RouteNav {
   readonly order: number
 }
 
-/** 一条路由的元数据（design.md D4 的七项 + 展示用的 `name` 与 `public`） */
+/**
+ * 交付归属（design.md D1、spec「注册表条目声明交付归属」，裁定 D31）：
+ * - `in-scope`（PC 主线）：D31 本期后台页面，路由树挂载；
+ * - `base`（技术底座）：`docs/adr/03-裁剪说明.md` §3.1.1 保留的 5 个既有页面资产，路由树挂载；
+ * - `out-of-scope`（非 PC 承载）：其余条目，不挂路由，由兜底页读注册表呈现承载说明（design.md D2）。
+ *
+ * 取值是**唯一**的交付事实源：路由树只按本字段过滤，MUST NOT 另建路径清单（spec 同条 Requirement）。
+ */
+export type RouteDelivery = 'in-scope' | 'base' | 'out-of-scope'
+
+/** 一条路由的元数据（design.md D4 的七项 + 展示用的 `name`、`public` 与交付归属 `delivery`） */
 export interface RouteEntry {
   /** 页面编号，直接采用 IA 编号（G-01、S-01、M-01、R-01、O-01、D-01） */
   readonly pageId: string
@@ -48,6 +62,8 @@ export interface RouteEntry {
   readonly name: string
   /** 建议路由，逐字取 IA §3；`null` 仅 G-10（IA:197「非独立路由」） */
   readonly path: string | null
+  /** 交付归属：路由树只挂 `in-scope` / `base`，其余不进路由（design.md D1、D2） */
+  readonly delivery: RouteDelivery
   readonly scope: RouteScopeKey
   /** 进入该路由所需的角色集合；空数组 = 全员、只判登录（共享能力域与消费端） */
   readonly requiredRoles: readonly Role[]
@@ -89,6 +105,8 @@ interface RouteSeed {
   readonly name: string
   readonly path: string | null
   readonly scope: RouteScopeKey
+  /** 交付归属；缺省 = `out-of-scope`（未标注即非 PC 承载，D31 的 16 条逐一显式标注） */
+  readonly delivery?: RouteDelivery
   readonly milestone: RouteEntry['milestone']
   readonly assistantWhitelist?: boolean
   readonly nav?: RouteNav
@@ -101,6 +119,7 @@ function defineRoute(seed: RouteSeed): RouteEntry {
     pageId: seed.pageId,
     name: seed.name,
     path: seed.path,
+    delivery: seed.delivery ?? 'out-of-scope',
     scope: seed.scope,
     requiredRoles: REQUIRED_ROLES_BY_SCOPE[seed.scope],
     milestone: seed.milestone,
@@ -111,38 +130,72 @@ function defineRoute(seed: RouteSeed): RouteEntry {
 }
 
 /**
- * 侧边导航条目：分组名与条目名同取 §4.2 的白话分组名。
- * 每个白话分组在 IA §4.2 只对应一个代表页（能力分组 → 落地页），故一组一条、`label` 即分组名。
+ * 侧边导航条目：`label` 缺省取分组名（§4.2 的能力分组一组一条代表页时二者相同）；
+ * 后台四组里一个分组承载多条主线条目时显式给条目名（取页面名，不自造简称）。
  */
-function navOf(group: string, order: number): RouteNav {
-  return { group, label: group, order }
+function navOf(group: string, order: number, label: string = group): RouteNav {
+  return { group, label, order }
+}
+
+/** 后台导航的分组定义（分组名 + 顺序） */
+export interface NavGroupDefinition {
+  readonly key: string
+  readonly label: string
+  /** 分组顺序（1 起，升序渲染；空分组不渲染） */
+  readonly order: number
 }
 
 /**
- * 注册表全量条目：109 条，顺序按 IA §3 的编号顺序（G → S → M → R → O → D）。
- * 逐条字段（页面名 / 建议路由 / 里程碑）与 IA §3 逐字一致，由 `registry.test.ts` 的
- * 「逐条与 IA §3 对齐」用例锁定；改动任一条必须先改 IA 原文。
+ * 后台导航四组：分组名与顺序的唯一来源（design.md D4、spec「后台导航按能力分组派生」，裁决 R7/R8）：
+ * - 工作台 = M-01 经营工作台 + R-01 监管工作台；
+ * - 经营 = M-22 / M-25 / M-41 / M-03 / M-04；监管 = R-02 / R-11 / R-04 / R-22；
+ * - 公共组当前没有 PC 主线可导航条目，**空分组不渲染**。
+ *
+ * `layouts/RootLayout.tsx` 不得硬编码分组名或条目清单（Scenario「分组仍来自注册表」）：
+ * 改注册表某条目的 `nav.group` 或 `delivery`，侧栏即随之变化。
+ */
+export const NAV_GROUPS: readonly NavGroupDefinition[] = [
+  { key: '工作台', label: '工作台', order: 1 },
+  { key: '经营', label: '经营', order: 2 },
+  { key: '监管', label: '监管', order: 3 },
+  { key: '公共', label: '公共', order: 4 },
+]
+
+/**
+ * 注册表全量条目：111 条 = IA §3 的 109 条 + D31 新增的 M-41 / R-22（design.md D3），
+ * 顺序按 IA §3 的编号顺序（G → S → M → R → O → D），新增条目紧随各自编号段末条。
+ * 逐条字段（页面名 / 建议路由 / 里程碑）与原 IA §3 逐字一致，由 `registry.test.ts` 的
+ * 「逐条与 IA §3 对齐」用例锁定（表内另补 M-41 / R-22 两行，出处 D31）。
+ *
+ * 交付归属（D31）：`in-scope` 12 条、`base` 5 条、其余 94 条 `out-of-scope`。
+ * `in-scope` 比 D31 的「13 页」多算 1 条（R-01 监管工作台，spec 要求监管身份落地），少算 1 条
+ * （异常页在注册表里没有条目，见本组 NEEDS）；`base` 的 5 条即 §3.1.1 的 5 个既有页面资产。
+ * 未标注 `delivery` 的条目一律按 `out-of-scope` 落库（见 `defineRoute` 缺省值）。
  */
 export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   // ── 3.1 全局公共区（IA:184-198，11 条）──────────────────────────────────────────
-  defineRoute({ pageId: 'G-01', name: '登录 / 注册', path: '/auth/login', scope: 'consumer', milestone: 'M1', public: true }),
+  // G-01 是 §3.1.1 保留的 LoginPage（`/login` 别名指向本条目），故记「技术底座」；
+  // 它同时是 D31 公共组的「登录（复用 G-01）」——复用的含义就是底座资产，不重复计主线。
+  defineRoute({ pageId: 'G-01', name: '登录 / 注册', path: '/auth/login', scope: 'consumer', delivery: 'base', milestone: 'M1', public: true }),
   defineRoute({ pageId: 'G-02', name: '实名认证（回传确认）', path: '/auth/realname', scope: 'consumer', milestone: 'M1', public: true }),
-  defineRoute({ pageId: 'G-03', name: '首页（消费工作台·角色化落地）', path: '/', scope: 'consumer', milestone: 'M1' }),
+  defineRoute({ pageId: 'G-03', name: '首页（消费工作台·角色化落地）', path: '/', scope: 'consumer', delivery: 'base', milestone: 'M1' }),
   defineRoute({ pageId: 'G-04', name: '平台费率/抽成公开公示页', path: '/me/fee-disclosure', scope: 'consumer', milestone: 'M1' }),
   defineRoute({ pageId: 'G-05', name: '消息/通知中心', path: '/me/notifications', scope: 'consumer', milestone: 'M1' }),
   defineRoute({ pageId: 'G-06', name: '个人中心·账号与安全', path: '/me/account', scope: 'consumer', milestone: 'M1' }),
   defineRoute({ pageId: 'G-07', name: '个人中心·钱包与流水', path: '/me/wallet', scope: 'consumer', milestone: 'M1' }),
   defineRoute({ pageId: 'G-08', name: '个人中心·画像管理（四权）', path: '/me/profile', scope: 'consumer', milestone: 'M1' }),
   defineRoute({ pageId: 'G-09', name: '个人中心·存证与出证', path: '/me/evidence', scope: 'consumer', milestone: 'M1' }),
-  // IA:197「非独立路由」：助手是右侧常驻侧边组件，占独立路由会与主内容抢层级，故 path 为空
-  defineRoute({ pageId: 'G-10', name: '助手「问一问」（右侧侧边）', path: null, scope: 'consumer', milestone: 'M1' }),
+  // IA:197「非独立路由」：助手是右侧常驻侧边组件，占独立路由会与主内容抢层级，故 path 为空；
+  // 交付归属仍是 D31 公共组的「助手浮层（复用 G-10 / AssistantDock）」，无 path 故不进可路由集合。
+  defineRoute({ pageId: 'G-10', name: '助手「问一问」（右侧侧边）', path: null, scope: 'consumer', delivery: 'in-scope', milestone: 'M1' }),
   defineRoute({ pageId: 'G-11', name: '我的消费券', path: '/me/coupons', scope: 'consumer', milestone: 'M2' }),
 
   // ── 3.2 共享能力域（IA:200-234，31 条；不加端前缀、不施加角色守卫）──────────────
-  defineRoute({ pageId: 'S-01', name: '商户搜索/列表', path: '/shops', scope: 'shared', milestone: 'M1', nav: navOf('找好店', 1) }),
-  defineRoute({ pageId: 'S-02', name: '一店一档档案公开页', path: '/shops/:id', scope: 'shared', milestone: 'M1', assistantWhitelist: true }),
+  // 其中 S-01 / S-02 / S-04 是 §3.1.1 保留的 ShopsPage / ShopDetailPage / RankingsPage 三个底座资产
+  defineRoute({ pageId: 'S-01', name: '商户搜索/列表', path: '/shops', scope: 'shared', delivery: 'base', milestone: 'M1', nav: navOf('找好店', 1) }),
+  defineRoute({ pageId: 'S-02', name: '一店一档档案公开页', path: '/shops/:id', scope: 'shared', delivery: 'base', milestone: 'M1', assistantWhitelist: true }),
   defineRoute({ pageId: 'S-03', name: '价目表（价格公示）', path: '/shops/:id/prices', scope: 'shared', milestone: 'M1' }),
-  defineRoute({ pageId: 'S-04', name: '红黑榜公示', path: '/rankings', scope: 'shared', milestone: 'M1' }),
+  defineRoute({ pageId: 'S-04', name: '红黑榜公示', path: '/rankings', scope: 'shared', delivery: 'base', milestone: 'M1' }),
   defineRoute({ pageId: 'S-05', name: '人员履历（一人一档）', path: '/persons/:id', scope: 'shared', milestone: 'M1' }),
   defineRoute({ pageId: 'S-06', name: '扫码验真/溯源结果页', path: '/trace/:code', scope: 'shared', milestone: 'M1', assistantWhitelist: true }),
   defineRoute({ pageId: 'S-07', name: '抽检结果公示', path: '/inspections', scope: 'shared', milestone: 'M2', nav: navOf('查真伪', 2) }),
@@ -171,32 +224,34 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   defineRoute({ pageId: 'S-30', name: '我的配送订单', path: '/delivery/orders', scope: 'shared', milestone: 'M2' }),
   defineRoute({ pageId: 'S-31', name: '配送订单详情', path: '/delivery/orders/:id', scope: 'shared', milestone: 'M2' }),
 
-  // ── 3.3 经营能力域（IA:236-279，40 条；入口页 /workspace + 能力页 /manage/*）────
-  defineRoute({ pageId: 'M-01', name: '经营工作台', path: '/workspace', scope: 'manage', milestone: 'M1', nav: navOf('经营工作台', 8) }),
+  // ── 3.3 经营能力域（IA:236-279，40 条 + D31 新增 M-41；入口页 /workspace + 能力页 /manage/*）────
+  // D31 本期经营 6 页的落位（`docs/adr/03-裁剪说明.md` §3.1.2）：商户工作台→M-01、商品与规格库存→M-22、
+  // 订单处理→M-25、秒杀活动配置→M-41、档案与价目表维护→M-03、证照上传+OCR→M-04。
+  defineRoute({ pageId: 'M-01', name: '经营工作台', path: '/workspace', scope: 'manage', delivery: 'in-scope', milestone: 'M1', assistantWhitelist: true, nav: navOf('工作台', 22, '经营工作台') }),
   defineRoute({ pageId: 'M-02', name: '商户入驻', path: '/manage/onboard', scope: 'manage', milestone: 'M1' }),
-  defineRoute({ pageId: 'M-03', name: '我的店铺/档案维护', path: '/manage/shop', scope: 'manage', milestone: 'M1', nav: navOf('我的店铺', 9) }),
-  defineRoute({ pageId: 'M-04', name: '证照上传 / OCR 预审', path: '/manage/certificates', scope: 'manage', milestone: 'M1' }),
+  defineRoute({ pageId: 'M-03', name: '我的店铺/档案维护', path: '/manage/shop', scope: 'manage', delivery: 'in-scope', milestone: 'M1', nav: navOf('经营', 27, '我的店铺/档案维护') }),
+  defineRoute({ pageId: 'M-04', name: '证照上传 / OCR 预审', path: '/manage/certificates', scope: 'manage', delivery: 'in-scope', milestone: 'M1', nav: navOf('经营', 28, '证照上传 / OCR 预审') }),
   defineRoute({ pageId: 'M-05', name: '价目表维护', path: '/manage/price-list', scope: 'manage', milestone: 'M1' }),
   defineRoute({ pageId: 'M-06', name: '禁入承诺标注', path: '/manage/commitment', scope: 'manage', milestone: 'M1' }),
   defineRoute({ pageId: 'M-07', name: '我的信用分/申诉', path: '/manage/credit', scope: 'manage', milestone: 'M1' }),
   defineRoute({ pageId: 'M-08', name: '入职登记（防童工核验）', path: '/manage/employments/new', scope: 'manage', milestone: 'M1' }),
   defineRoute({ pageId: 'M-09', name: '用工/考勤管理（含打卡）', path: '/manage/employments', scope: 'manage', milestone: 'M1' }),
-  defineRoute({ pageId: 'M-10', name: '工资代付', path: '/manage/payroll', scope: 'manage', milestone: 'M1', assistantWhitelist: true, nav: navOf('发工资', 14) }),
+  defineRoute({ pageId: 'M-10', name: '工资代付', path: '/manage/payroll', scope: 'manage', milestone: 'M1', assistantWhitelist: true, nav: navOf('发工资', 10) }),
   defineRoute({ pageId: 'M-11', name: '零工结算', path: '/manage/payroll/gig', scope: 'manage', milestone: 'M2' }),
   defineRoute({ pageId: 'M-12', name: '投诉处理', path: '/manage/complaints', scope: 'manage', milestone: 'M1' }),
   defineRoute({ pageId: 'M-13', name: '差评申诉', path: '/manage/appeals', scope: 'manage', milestone: 'M2' }),
   defineRoute({ pageId: 'M-14', name: '货源发布', path: '/manage/freight/publish', scope: 'manage', milestone: 'M2' }),
-  defineRoute({ pageId: 'M-15', name: '运单列表', path: '/manage/freight/orders', scope: 'manage', milestone: 'M2', nav: navOf('物流', 15) }),
+  defineRoute({ pageId: 'M-15', name: '运单列表', path: '/manage/freight/orders', scope: 'manage', milestone: 'M2', nav: navOf('物流', 11) }),
   defineRoute({ pageId: 'M-16', name: '接单大厅（司机）', path: '/manage/freight/hall', scope: 'manage', milestone: 'M2' }),
   defineRoute({ pageId: 'M-17', name: '运费结算', path: '/manage/freight/settlement', scope: 'manage', milestone: 'M2' }),
   defineRoute({ pageId: 'M-18', name: '供应商入驻/资质核验', path: '/manage/supplier/onboard', scope: 'manage', milestone: 'M1' }),
   defineRoute({ pageId: 'M-19', name: '供应商信用档案', path: '/manage/supplier/credit', scope: 'manage', milestone: 'M1' }),
-  defineRoute({ pageId: 'M-20', name: '批次管理/溯源码生成', path: '/manage/batches', scope: 'manage', milestone: 'M1', nav: navOf('批次溯源', 11) }),
+  defineRoute({ pageId: 'M-20', name: '批次管理/溯源码生成', path: '/manage/batches', scope: 'manage', milestone: 'M1', nav: navOf('批次溯源', 8) }),
   defineRoute({ pageId: 'M-21', name: '环节上报', path: '/manage/batches/:id', scope: 'manage', milestone: 'M1' }),
-  defineRoute({ pageId: 'M-22', name: '商品上架管理', path: '/manage/products', scope: 'manage', milestone: 'M2', nav: navOf('商品上架', 10) }),
-  defineRoute({ pageId: 'M-23', name: '采购选品/决策辅助', path: '/manage/purchase', scope: 'manage', milestone: 'M2', nav: navOf('采购', 12) }),
+  defineRoute({ pageId: 'M-22', name: '商品上架管理', path: '/manage/products', scope: 'manage', delivery: 'in-scope', milestone: 'M2', assistantWhitelist: true, nav: navOf('经营', 24, '商品上架管理') }),
+  defineRoute({ pageId: 'M-23', name: '采购选品/决策辅助', path: '/manage/purchase', scope: 'manage', milestone: 'M2', nav: navOf('采购', 9) }),
   defineRoute({ pageId: 'M-24', name: '采购单/询价', path: '/manage/purchase/orders', scope: 'manage', milestone: 'M2' }),
-  defineRoute({ pageId: 'M-25', name: '订单管理（发货/收款/退货）', path: '/manage/orders', scope: 'manage', milestone: 'M2', nav: navOf('订单结算', 13) }),
+  defineRoute({ pageId: 'M-25', name: '订单管理（发货/收款/退货）', path: '/manage/orders', scope: 'manage', delivery: 'in-scope', milestone: 'M2', assistantWhitelist: true, nav: navOf('经营', 25, '订单管理（发货/收款/退货）') }),
   defineRoute({ pageId: 'M-26', name: '分账结算台账', path: '/manage/settlement', scope: 'manage', milestone: 'M2' }),
   defineRoute({ pageId: 'M-27', name: '餐厨垃圾登记', path: '/manage/waste', scope: 'manage', milestone: 'M3' }),
   defineRoute({ pageId: 'M-28', name: '收款绑定', path: '/manage/wallet/bind', scope: 'manage', milestone: 'M1' }),
@@ -212,41 +267,51 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   defineRoute({ pageId: 'M-38', name: '上门服务接单', path: '/manage/home-services', scope: 'manage', milestone: 'M2' }),
   defineRoute({ pageId: 'M-39', name: '运单详情（实时位置）', path: '/manage/freight/orders/:id', scope: 'manage', milestone: 'M2' }),
   defineRoute({ pageId: 'M-40', name: '配送订单管理（接单/备货/出餐）', path: '/manage/delivery/orders', scope: 'manage', milestone: 'M2' }),
+  // D31 新增（design.md D3：不复用 S-04 公示页——公示与管理的权限口径不同）。
+  // 编号接在 M-40 之后；导航分组与顺序按 R7 的「经营」组（组内第四条），可跳转标注不在此列（R9）。
+  defineRoute({ pageId: 'M-41', name: '秒杀活动配置', path: '/manage/seckill', scope: 'manage', delivery: 'in-scope', milestone: 'M2', nav: navOf('经营', 26, '秒杀活动配置') }),
 
-  // ── 3.4 监管能力域（IA:281-304，20 条；R-08 已删除，并入 R-07）────────────────
-  defineRoute({ pageId: 'R-01', name: '监管工作台', path: '/supervise', scope: 'supervise', milestone: 'M1', nav: navOf('监管工作台', 16) }),
-  defineRoute({ pageId: 'R-02', name: '全量档案核验', path: '/supervise/archives', scope: 'supervise', milestone: 'M1', nav: navOf('档案核验', 17) }),
+  // ── 3.4 监管能力域（IA:281-304，20 条 + D31 新增 R-22；R-08 已删除，并入 R-07）────────────────
+  // D31 本期监管 4 页的落位：档案核验列表→R-02、资金审计+对账→R-11、信用总览→R-04、红黑榜管理→R-22。
+  // R-01 不在 ADR §3.1.2 的 4 条监管页清单里，但 spec「演示身份可回填且不绕过守卫」的 Scenario
+  // 要求监管身份「落地监管工作台」，且 `ROLE_HOME_ROUTE[REGULATOR] = /supervise`——不挂它监管端没有落地页，
+  // 故按「PC 承载」登记（已在报告 NEEDS 里请父 agent 确认，见本组返回）。
+  defineRoute({ pageId: 'R-01', name: '监管工作台', path: '/supervise', scope: 'supervise', delivery: 'in-scope', milestone: 'M1', assistantWhitelist: true, nav: navOf('工作台', 23, '监管工作台') }),
+  defineRoute({ pageId: 'R-02', name: '全量档案核验', path: '/supervise/archives', scope: 'supervise', delivery: 'in-scope', milestone: 'M1', assistantWhitelist: true, nav: navOf('监管', 29, '全量档案核验') }),
   defineRoute({ pageId: 'R-03', name: '证照核验（人工 + OCR）', path: '/supervise/archives/review', scope: 'supervise', milestone: 'M1' }),
-  defineRoute({ pageId: 'R-04', name: '信用总览', path: '/supervise/credit', scope: 'supervise', milestone: 'M1' }),
-  defineRoute({ pageId: 'R-05', name: '预警看板', path: '/supervise/alerts', scope: 'supervise', milestone: 'M2', assistantWhitelist: true, nav: navOf('预警', 18) }),
+  defineRoute({ pageId: 'R-04', name: '信用总览', path: '/supervise/credit', scope: 'supervise', delivery: 'in-scope', milestone: 'M1', nav: navOf('监管', 31, '信用总览') }),
+  defineRoute({ pageId: 'R-05', name: '预警看板', path: '/supervise/alerts', scope: 'supervise', milestone: 'M2', assistantWhitelist: true, nav: navOf('预警', 12) }),
   defineRoute({ pageId: 'R-06', name: '分级监管', path: '/supervise/risk-levels', scope: 'supervise', milestone: 'M2' }),
-  defineRoute({ pageId: 'R-07', name: '溯源监控台（含断链预警）', path: '/supervise/trace', scope: 'supervise', milestone: 'M1', nav: navOf('溯源监控', 20) }),
+  defineRoute({ pageId: 'R-07', name: '溯源监控台（含断链预警）', path: '/supervise/trace', scope: 'supervise', milestone: 'M1', nav: navOf('溯源监控', 14) }),
   defineRoute({ pageId: 'R-09', name: '抽检管理/公示', path: '/supervise/inspections', scope: 'supervise', milestone: 'M2' }),
   defineRoute({ pageId: 'R-10', name: '欠薪预警', path: '/supervise/payroll-alerts', scope: 'supervise', milestone: 'M1' }),
-  defineRoute({ pageId: 'R-11', name: '资金流水审计', path: '/supervise/funds', scope: 'supervise', milestone: 'M1', nav: navOf('资金审计', 22) }),
-  defineRoute({ pageId: 'R-12', name: '工单分派/升级', path: '/supervise/tickets', scope: 'supervise', milestone: 'M1', assistantWhitelist: true, nav: navOf('工单', 19) }),
+  defineRoute({ pageId: 'R-11', name: '资金流水审计', path: '/supervise/funds', scope: 'supervise', delivery: 'in-scope', milestone: 'M1', assistantWhitelist: true, nav: navOf('监管', 30, '资金流水审计') }),
+  defineRoute({ pageId: 'R-12', name: '工单分派/升级', path: '/supervise/tickets', scope: 'supervise', milestone: 'M1', assistantWhitelist: true, nav: navOf('工单', 13) }),
   defineRoute({ pageId: 'R-13', name: '工单办结/公示', path: '/supervise/tickets/:id', scope: 'supervise', milestone: 'M1' }),
   defineRoute({ pageId: 'R-14', name: '群众建议审核/答复', path: '/supervise/forum', scope: 'supervise', milestone: 'M2' }),
   defineRoute({ pageId: 'R-15', name: '运费保障监控', path: '/supervise/freight', scope: 'supervise', milestone: 'M2' }),
   defineRoute({ pageId: 'R-16', name: '抽成公示核验', path: '/supervise/fee', scope: 'supervise', milestone: 'M2' }),
   defineRoute({ pageId: 'R-17', name: '建设方回应', path: '/supervise/civic-projects', scope: 'supervise', milestone: 'M3' }),
-  defineRoute({ pageId: 'R-18', name: '视觉合规审核工作台', path: '/supervise/ai-review', scope: 'supervise', milestone: 'M2', nav: navOf('视觉审核', 21) }),
+  defineRoute({ pageId: 'R-18', name: '视觉合规审核工作台', path: '/supervise/ai-review', scope: 'supervise', milestone: 'M2', nav: navOf('视觉审核', 15) }),
   defineRoute({ pageId: 'R-19', name: 'AI 治理/审计', path: '/supervise/ai-governance', scope: 'supervise', milestone: 'M2' }),
   defineRoute({ pageId: 'R-20', name: '存证调取/出证', path: '/supervise/evidence', scope: 'supervise', milestone: 'M1' }),
   defineRoute({ pageId: 'R-21', name: '原材料监督核验', path: '/supervise/materials', scope: 'supervise', milestone: 'M2' }),
+  // D31 新增（design.md D3）：红黑榜管理是后台页，与 S-04 公示页分属不同权限口径，不复用公示条目。
+  // 导航分组与顺序按 R7 的「监管」组（组内第四条），可跳转标注不在此列（R9）。
+  defineRoute({ pageId: 'R-22', name: '红黑榜管理', path: '/supervise/rankings', scope: 'supervise', delivery: 'in-scope', milestone: 'M2', nav: navOf('监管', 32, '红黑榜管理') }),
 
   // ── 3.5 运营能力域（IA:306-313，4 条）────────────────────────────────────────
-  defineRoute({ pageId: 'O-01', name: '配送运营工作台', path: '/ops', scope: 'ops', milestone: 'M2', assistantWhitelist: true, nav: navOf('运营工作台', 23) }),
-  defineRoute({ pageId: 'O-02', name: '配送订单管理', path: '/ops/delivery/orders', scope: 'ops', milestone: 'M2', nav: navOf('配送订单管理', 24) }),
-  defineRoute({ pageId: 'O-03', name: '配送调度看板', path: '/ops/delivery/dispatch', scope: 'ops', milestone: 'M2', nav: navOf('调度看板', 25) }),
-  defineRoute({ pageId: 'O-04', name: '运力管理（骑手/配送员档案）', path: '/ops/delivery/riders', scope: 'ops', milestone: 'M2', nav: navOf('运力管理', 26) }),
+  defineRoute({ pageId: 'O-01', name: '配送运营工作台', path: '/ops', scope: 'ops', milestone: 'M2', assistantWhitelist: true, nav: navOf('运营工作台', 16) }),
+  defineRoute({ pageId: 'O-02', name: '配送订单管理', path: '/ops/delivery/orders', scope: 'ops', milestone: 'M2', nav: navOf('配送订单管理', 17) }),
+  defineRoute({ pageId: 'O-03', name: '配送调度看板', path: '/ops/delivery/dispatch', scope: 'ops', milestone: 'M2', nav: navOf('调度看板', 18) }),
+  defineRoute({ pageId: 'O-04', name: '运力管理（骑手/配送员档案）', path: '/ops/delivery/riders', scope: 'ops', milestone: 'M2', nav: navOf('运力管理', 19) }),
 
   // ── 3.6 骑手能力域（IA:315-323，3 条）────────────────────────────────────────
   // 骑手场景导航（design.md D7、spec「骑手场景导航可见」）：WORKER 单角色只看到共享分组是缺陷，
   // 故补「骑手工作台」分组的两条出口——D-01 任务列表与 D-03 车辆与资质；详情页 D-02 带 `:id`，不入导航。
-  defineRoute({ pageId: 'D-01', name: '骑手工作台', path: '/rider', scope: 'rider', milestone: 'M2', nav: { group: '骑手工作台', label: '任务列表', order: 27 } }),
+  defineRoute({ pageId: 'D-01', name: '骑手工作台', path: '/rider', scope: 'rider', milestone: 'M2', nav: { group: '骑手工作台', label: '任务列表', order: 20 } }),
   defineRoute({ pageId: 'D-02', name: '任务详情与导航', path: '/rider/orders/:id', scope: 'rider', milestone: 'M2' }),
-  defineRoute({ pageId: 'D-03', name: '车辆与资质', path: '/rider/profile', scope: 'rider', milestone: 'M2', nav: { group: '骑手工作台', label: '车辆与资质', order: 28 } }),
+  defineRoute({ pageId: 'D-03', name: '车辆与资质', path: '/rider/profile', scope: 'rider', milestone: 'M2', nav: { group: '骑手工作台', label: '车辆与资质', order: 21 } }),
 ]
 
 /**
@@ -270,16 +335,59 @@ export const INFRA_ROUTES: readonly InfraRoute[] = [
 ]
 
 /**
- * 按能力域取路由（只返回可路由条目，`path` 非空）。
+ * 按能力域取条目（只筛 `path` 非空；**不**按交付归属过滤）。
+ * 路由树的挂载口径走 `routableRoutes()`；本函数保留给「按域看全量地图」的消费者。
  * 消费端与共享能力域共占据根命名空间，但分属两个 capability：消费者落在 `consumer`（含 `/auth/*`、`/me/*`）。
  */
 export function routesForScope(scope: RouteScopeKey): readonly RouteEntry[] {
   return ROUTE_REGISTRY.filter((entry) => entry.scope === scope && entry.path !== null)
 }
 
-/** 全部可路由条目（`path` 非空；G-10 助手不是独立路由，故不在其中） */
+/** 全部可路由条目（交付归属 ∈ {in-scope, base} 且 `path` 非空；G-10 助手不是独立路由，故不在其中） */
 export function routableRoutes(): readonly RouteEntry[] {
-  return ROUTE_REGISTRY.filter((entry) => entry.path !== null)
+  return ROUTE_REGISTRY.filter(isRoutableEntry)
+}
+
+/**
+ * 某条目是否由 PC 承载（spec「注册表条目声明交付归属」，design.md D1）：
+ * 交付归属为 `in-scope` / `base` 且具有独立路由（`path` 非空）。
+ *
+ * 这是路由可达性的**唯一**判据，单独导出是为了让「调整归属即改路由可达性、不必手改路由文件」
+ * 这一 Scenario 可被单测直接验证（翻转 `delivery` 后本函数结果随之改变）。
+ */
+export function isRoutableEntry(entry: RouteEntry): boolean {
+  return entry.delivery !== 'out-of-scope' && entry.path !== null
+}
+
+/**
+ * 某条目是否落在「PC 主线」（`delivery === 'in-scope'`，spec「注册表条目声明交付归属」，design.md D1）。
+ *
+ * 后台侧栏、助手白名单与跳转前二次确认共用本判据：此前同一门槛在 `registry.ts` 与
+ * `features/assistant/whitelist.ts` 各写一份，改一处漏一处就会让三处口径分叉。
+ * 注意与技术底座（`base`）区分：底座可路由，但不进后台菜单、也不进助手白名单（design.md D5 与 Open Questions）。
+ */
+export function isPcDelivered(entry: RouteEntry): boolean {
+  return entry.delivery === 'in-scope'
+}
+
+/**
+ * 按路径命中一条「非 PC 承载」的已登记条目（spec「非 PC 承载路径呈现承载说明」，design.md D2）。
+ *
+ * 兜底页用它区分两种落空：命中 = 已登记但由小程序/其他载体承载，呈现承载说明与返回入口；
+ * `undefined` = 完全未登记，仍呈现「页面不存在」（MUST NOT 误报为「由小程序承载」）。
+ *
+ * 匹配复用 `registered.ts` 导出的 `matchesPathTemplate`（与 `isPlatformRoute` 共用同一套模板口径，
+ * 不在本文件复制匹配逻辑）：精确路径与已登记动态模板的实例路径都命中
+ * （`/manage/batches/b_1` → M-21 `/manage/batches/:id`、`/market/products/p_1` → S-18），
+ * 未登记路径仍返回 `undefined`。
+ */
+export function outOfScopeRoute(path: string): RouteEntry | undefined {
+  return ROUTE_REGISTRY.find(
+    (entry) =>
+      entry.delivery === 'out-of-scope' &&
+      entry.path !== null &&
+      matchesPathTemplate(entry.path, path),
+  )
 }
 
 /** 角色集合的规范形（排序后拼接）：只用于比较两个 `requiredRoles` 是否为同一集合 */
@@ -367,27 +475,41 @@ export interface NavGroup {
   readonly items: readonly NavGroupItem[]
 }
 
-/**
- * 侧边导航分组：按 `canEnterScope` 过滤 → 按 `nav.order` 升序 → 按分组首条归并。
- * 单角色用户只看到自己场景的菜单，消费/共享能力全员可见（IA:342「全员可见」、IA:346）。
- */
-export function navGroupsFor(roles: readonly Role[]): readonly NavGroup[] {
-  const visible = ROUTE_REGISTRY.flatMap((entry) => {
-    const nav = entry.nav
-    const path = entry.path
-    if (nav === null || path === null || !canEnterScope(roles, entry.scope)) {
-      return []
-    }
-    return [{ nav, path, pageId: entry.pageId }]
-  }).sort((left, right) => left.nav.order - right.nav.order)
+/** 后台角色的能力域（经营 / 监管）：侧栏只按四组派生，消费端与共享能力域入口不进后台菜单 */
+const BACKOFFICE_SCOPES: readonly RouteScopeKey[] = ['manage', 'supervise']
 
+/**
+ * 当前角色集合是否后台角色（能进入经营或监管能力域即算：MERCHANT / SUPPLIER / REGULATOR）。
+ * 复用 `canEnterScope` 派生，不另建角色清单；消费 / 运营 / 骑手侧沿用既有菜单口径。
+ */
+export function isBackofficeRoleSet(roles: readonly Role[]): boolean {
+  return roles.some((role) => BACKOFFICE_SCOPES.some((scope) => canEnterScope([role], scope)))
+}
+
+/** 后台模式下来源已确定分组的一条可见项 */
+interface BackofficeNavItem {
+  readonly nav: RouteNav
+  readonly path: string
+  readonly pageId: string
+  readonly group: NavGroupDefinition
+}
+
+/** 待归并的导航项（分组键 / 分组标题已定） */
+interface NavItemSeed {
+  readonly nav: RouteNav
+  readonly path: string
+  readonly pageId: string
+  readonly key: string
+  readonly label: string
+}
+
+/** 按「先组序、再组内 order」归并成 `NavGroup`，只对实际有条目的组建组（空分组不渲染） */
+function groupNavItems(visible: readonly NavItemSeed[]): readonly NavGroup[] {
   const groups: { key: string; label: string; items: NavGroupItem[] }[] = []
   for (const item of visible) {
-    let group = groups.find((candidate) => candidate.key === item.nav.group)
+    let group = groups.find((candidate) => candidate.key === item.key)
     if (group === undefined) {
-      // 分组键与分组标题都取 `nav.group`：§4.2 的能力分组一组一条时二者相同，
-      // 骑手分组一组两条时条目标签是页面名（任务列表 / 车辆与资质），分组标题仍须是「骑手工作台」
-      group = { key: item.nav.group, label: item.nav.group, items: [] }
+      group = { key: item.key, label: item.label, items: [] }
       groups.push(group)
     }
     group.items.push({ key: item.pageId, label: item.nav.label, path: item.path })
@@ -396,11 +518,107 @@ export function navGroupsFor(roles: readonly Role[]): readonly NavGroup[] {
 }
 
 /**
- * 助手 J-02 白名单候选集：注册表中标注「白名单可跳」的页 ∩ 当前用户可进入的页（IA:374）。
- * 按当前角色集合实时计算，MUST NOT 使用静态全量列表；越权目标在过滤后不可达（IA:374、spec 同名 Scenario）。
+ * 后台导航：交付归属为 PC 主线（`in-scope`）∩ 可进入 ∩ 四组之内（`NAV_GROUPS`）。
+ *
+ * 交付归属过滤是 R8b 的核心：把某条目从「非 PC 承载」改成「PC 主线」，侧栏随之出现，
+ * 布局层无需改动；技术底座（`base`）同样撤出后台菜单（design.md Open Questions）。
+ * 分组名与顺序取 `NAV_GROUPS`，组内顺序取注册表 `nav.order`；空分组不渲染。
+ */
+function backofficeNavGroups(
+  roles: readonly Role[],
+  entries: readonly RouteEntry[],
+): readonly NavGroup[] {
+  const visible = entries
+    .flatMap<BackofficeNavItem>((entry): BackofficeNavItem[] => {
+      const nav = entry.nav
+      const path = entry.path
+      if (!isPcDelivered(entry) || nav === null || path === null) return []
+      if (!canEnterScope(roles, entry.scope)) return []
+      const group = NAV_GROUPS.find((candidate) => candidate.key === nav.group)
+      if (group === undefined) {
+        // 静默丢弃会让注册表笔误表现为「入口凭空消失且测试不红」；显式抛错把笔误挡在渲染前。
+        throw new Error(
+          `注册表条目 ${entry.pageId} 的 nav.group「${nav.group}」不在 NAV_GROUPS 里` +
+            `（合法分组：${NAV_GROUPS.map((candidate) => candidate.key).join(' / ')}）；` +
+            '分组笔误会让后台侧栏静默少掉一条入口，故显式抛错',
+        )
+      }
+      return [{ nav, path, pageId: entry.pageId, group }]
+    })
+    .sort((left, right) => left.group.order - right.group.order || left.nav.order - right.nav.order)
+
+  return groupNavItems(
+    visible.map((item) => ({
+      nav: item.nav,
+      path: item.path,
+      pageId: item.pageId,
+      key: item.group.key,
+      label: item.group.label,
+    })),
+  )
+}
+
+/**
+ * 消费 / 共享 / 运营 / 骑手侧的既有菜单口径：交付归属不参与过滤，保持本变更前的行为
+ * （spec 只要求后台角色的侧栏按四组重排，消费端既有分组不变）。
+ */
+function legacyNavGroups(
+  roles: readonly Role[],
+  entries: readonly RouteEntry[],
+): readonly NavGroup[] {
+  const visible = entries
+    .flatMap((entry) => {
+      const nav = entry.nav
+      const path = entry.path
+      if (nav === null || path === null || !canEnterScope(roles, entry.scope)) {
+        return []
+      }
+      return [{ nav, path, pageId: entry.pageId }]
+    })
+    .sort((left, right) => left.nav.order - right.nav.order)
+
+  return groupNavItems(
+    visible.map((item) => ({
+      nav: item.nav,
+      path: item.path,
+      pageId: item.pageId,
+      // 既有口径：分组键与分组标题都取 `nav.group`（一组一条时二者相同）
+      key: item.nav.group,
+      label: item.nav.group,
+    })),
+  )
+}
+
+/**
+ * 侧边导航分组（tasks 3.1、design.md D4、spec「后台导航按能力分组派生」）：
+ * - 后台角色（经营 / 监管）：只出现「工作台 / 经营 / 监管 / 公共」四组（公共组为空则不渲染），
+ *   分组与条目全部来自注册表 `nav` 与 `NAV_GROUPS`，布局层不持有任何分组名或条目清单；
+ * - 消费 / 运营 / 骑手侧：保持既有分组口径，不因本次变更收缩。
+ *
+ * `entries` 缺省为注册表全量；显式传入是为了让「改注册表字段 → 侧栏随之变化」可被单测直接验证
+ * （不复制实现、不向布局层下发清单）。
+ */
+export function navGroupsFor(
+  roles: readonly Role[],
+  entries: readonly RouteEntry[] = ROUTE_REGISTRY,
+): readonly NavGroup[] {
+  return isBackofficeRoleSet(roles)
+    ? backofficeNavGroups(roles, entries)
+    : legacyNavGroups(roles, entries)
+}
+
+/**
+ * 助手 J-02 白名单候选集（design.md D5、裁决 R9）：
+ * `delivery === 'in-scope'`（PC 主线）∩ 注册表标注可跳 `assistantWhitelist` ∩ 当前用户可进入。
+ * 技术底座（`base`，含 S-02 等原有白名单页）与非 PC 承载条目一律不进白名单；
+ * 按当前角色集合实时计算，MUST NOT 使用静态全量列表（IA:374）。
  */
 export function assistantWhitelistFor(roles: readonly Role[]): readonly RouteEntry[] {
   return ROUTE_REGISTRY.filter(
-    (entry) => entry.assistantWhitelist && entry.path !== null && canEnterScope(roles, entry.scope),
+    (entry) =>
+      isPcDelivered(entry) &&
+      entry.assistantWhitelist &&
+      entry.path !== null &&
+      canEnterScope(roles, entry.scope),
   )
 }

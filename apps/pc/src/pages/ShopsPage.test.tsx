@@ -5,7 +5,8 @@
  * - 1.2 页面壳:渲染后唯一 h1 为「找好店」,计数「共 N 家 · 已按信用分排序」取服务端 `total`
  *   (当前页只有 12 条,计数仍是 37,证明不是拿当前页条数冒充总数);
  * - 3.2 分页:`total=13 > pageSize=12` 时出现分页,点第 2 页写回地址栏 `page=2` 且取数参数
- *   变成 `page=2`;`total=0` 不渲染分页;
+ *   变成 `page=2`;直达 `page=2`(等价刷新)时激活项仍是第 2 页、取数仍按第 2 页;
+ *   `total=0` 不渲染分页;
  * - 4.1 空态:三类成因在页面里渲染对应标题,REGION_UNCOVERED 不渲染「清除筛选条件」;
  *   清除后地址栏清空且是新历史条目,「恢复上次筛选」回到上一组值(浏览器返回可验证 push);
  *   `page > 1` 且当前页为空时按 D10 走「这一页没有商户」,不落到「你所在区域还没有覆盖」;
@@ -196,6 +197,21 @@ describe('分页(tasks 3.2)', () => {
     expect(currentSearch().get('page')).toBe('2')
     // 地址栏 → 取数参数同一条链:页面确实按第 2 页请求
     expect(lastParams().page).toBe(2)
+  })
+
+  it('刷新后仍停在原页:直达 page=2 时激活项是第 2 页,取数也按第 2 页', () => {
+    // 服务端 total=37、pageSize=12 → 4 页;`/shops?page=2` 等价于「翻到第 2 页后刷新」
+    mockState({ status: 'success', data: pageOf(37) })
+    renderPage('/shops?page=2')
+
+    const pagination = screen.getByTestId('shops-pagination')
+    // 收窄后的分页是受控的:激活项只为地址栏的页码,不会被重置回第 1 页
+    expect(
+      pagination.querySelector('.ant-pagination-item-active')?.getAttribute('title'),
+    ).toBe('2')
+    // 地址栏 → 请求参数同一条链:刷新后仍按第 2 页取数,不在客户端切片
+    expect(lastParams().page).toBe(2)
+    expect(currentSearch().get('page')).toBe('2')
   })
 
   it('total=0 时不渲染分页', () => {

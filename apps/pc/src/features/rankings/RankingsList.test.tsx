@@ -7,7 +7,7 @@
  *   不出现名次编号、排队数与距离;
  * - 3.2 分页:`total>pageSize` 出现分页并翻页请求第 2 页;`total=0` 只显示空态、不渲染分页;
  *   页码写回 URL;外部改 URL 的 page(前进 / 后退)后列表跟到该页;已加载页不重复请求
- *   (由查询缓存保证);
+ *   (由查询缓存保证);直达越界页码(page=999)不报错、不白屏,落可解释的空态;
  * - 空态(父 agent 裁决 3):黑榜为空「该类型暂无黑榜条目」+「返回红榜」、红榜为空
  *   「该类型暂无红榜条目」+「去逛找好店」(真实跳转 S-01 `/shops`)、品类过窄
  *   「当前品类下没有条目」+「清除品类筛选」;
@@ -185,6 +185,19 @@ const region = (): HTMLElement => screen.getByTestId('rankings-list')
 /** 区域内的条目行(RankList 每条一个 [data-tier],顺序即传入顺序) */
 const rowNodes = (): HTMLElement[] =>
   Array.from(region().querySelectorAll<HTMLElement>('[data-tier]'))
+
+/**
+ * 「地址栏 → 列表」同步用例的显式超时(收口修复:全量跑误报 `Test timed out in 5000ms`)。
+ *
+ * 这类用例天然要跨两次异步往返:先等地址栏 / 外部导航给出页码,再等 effect 把页码同步给取数
+ * hook 并等这一页数据渲染出来(「外部改 URL」一例还要再往返一次后退)。单跑约 1.5s,但
+ * `pnpm test` 全量并发(本机同时有其他会话在跑、单个测试文件的 collect 就要 20s+)时,事件循环
+ * 排队会把这段往返拉长,默认 5s 的 `testTimeout` 会先到期,报成超时失败而不是断言失败。
+ *
+ * 只给这几个用例显式放宽到 15s:用例语义、断言、请求次数一条都没改,真实失败仍会照常失败,
+ * 不是用超时掩盖问题(单跑该文件与 `-t` 隔离均已验证通过)。
+ */
+const URL_SYNC_TEST_TIMEOUT = 15_000
 
 /** 分页当前页(antd 给激活项 li 标 title=页码) */
 const activePage = (): string | null | undefined =>
@@ -437,7 +450,7 @@ describe('3.2 分页 · URL 同步与空态(tasks 3.2)', () => {
     expect(urlParams().get('page')).toBe('1')
     expect(activePage()).toBe('1')
     expect(listRedblack).toHaveBeenCalledTimes(2)
-  })
+  }, URL_SYNC_TEST_TIMEOUT)
 
   it('刷新后按地址栏恢复同一页:直达 page=2 时只请求第 2 页,不先请求第 1 页', async () => {
     renderList(
@@ -450,7 +463,20 @@ describe('3.2 分页 · URL 同步与空态(tasks 3.2)', () => {
       { page: 2, pageSize: 20, type: 'PERSON', listType: 'BLACK', category: '农资' },
     ])
     expect(urlParams().get('page')).toBe('2')
-  })
+  }, URL_SYNC_TEST_TIMEOUT)
+
+  it('直达越界页码不报错、不白屏:page=999 落可解释的空态,页码原样进请求', async () => {
+    // 服务端 total=45、pageSize=20 → 3 页;page=999 越界,服务端返回空页
+    renderList('/rankings?type=MERCHANT&listType=RED&page=999')
+
+    // spec「直达越界页码」:MUST NOT 报错或白屏——区域照常渲染,状态是空而不是错误
+    await waitFor(() => expect(region().dataset.state).toBe('empty'))
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(region().textContent?.trim()).not.toBe('')
+
+    // 页码不做客户端纠偏、也不切片:越界页码原样进请求,由服务端判定该页为空
+    expect(requests()).toEqual([{ page: 999, pageSize: 20, type: 'MERCHANT', listType: 'RED' }])
+  }, URL_SYNC_TEST_TIMEOUT)
 
   it('total=0 时只显示空态,不渲染分页控件', async () => {
     listRedblack.mockImplementation(async () => makePage(1, 0, []))

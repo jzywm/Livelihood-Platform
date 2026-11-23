@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  站点图标(openspec/changes/adopt-antd-backoffice-shell 任务 1.3)。
+  纯手写 SVG,不引入任何外部字体与位图:品牌圆角方块 + 白色对勾。
+  配色取设计令牌 color primary(主色 #2E6BE6):SVG 作为独立资源被浏览器加载,
+  读不到页面上的 CSS 变量,故此处按令牌值写字面量,改主色时需同步改这一处。
+  注意:XML 注释里不能出现连续两个连字符,故此处不写 CSS 变量名原文。
+  为什么放在 src/assets 而不是 public:本应用构建时 copyPublicDir 为关(public 目录只放
+  MSW 的 worker 脚本,不允许进产物)。index.html 以 /src/assets/favicon.svg 引用本文件,
+  由 Vite 当作资产处理:dev 期直接返回,构建期 emit 成 assets/favicon 加 hash 的独立文件,
+  因此图标能随产物走,又不必改动 copyPublicDir 这道门禁。
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img" aria-label="民生甄选">
+  <rect x="0" y="0" width="32" height="32" rx="7" ry="7" fill="#2E6BE6"/>
+  <path d="M9 16.5 L14 21.5 L23 10.5" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

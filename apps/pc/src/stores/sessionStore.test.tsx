@@ -8,6 +8,10 @@ import {
   isAuthenticated,
   setSession,
 } from '@minsheng/shared'
+import { loginLandingRoute, requiredRolesByScope } from '../routes/registry'
+import type { RouteScopeKey } from '../routes/registry'
+import { resolveGuard } from '../guards/RequireAuth'
+import type { GuardDecision } from '../guards/RequireAuth'
 import {
   selectAuthenticated,
   selectPrimaryRole,
@@ -247,5 +251,140 @@ describe('sessionStore:动作编排(写操作一律委托 shared auth)', () => {
 
     // 整个 apps/pc/src 中唯一一处触及浏览器存储的代码:只断言它没有被写入
     expect([localStorage.length, sessionStorage.length]).toEqual([0, 0])
+  })
+})
+
+/**
+ * 当前会话的落地路由:先取会话层的主角色,再问注册表 `loginLandingRoute`。
+ * 本测试 MUST NOT 另写「角色 → 路径」映射——落点是注册表的单一事实源(design.md D6)。
+ */
+function landingRouteOfSession(): string | null {
+  const primaryRole = useSessionStore.getState().primaryRole
+  return primaryRole === null ? null : loginLandingRoute(primaryRole)
+}
+
+/**
+ * 真实守卫的判定:所需角色取自注册表(`router.tsx` 就是这么挂 `RequireAuth` 的),
+ * 判定走守卫导出的纯函数 `resolveGuard`,不在测试里另写一套放行规则。
+ */
+function guardDecisionFor(scope: RouteScopeKey): GuardDecision {
+  const { authenticated, roles, roleLoading } = useSessionStore.getState()
+  return resolveGuard({
+    authenticated,
+    roles,
+    roleLoading,
+    requiredRoles: requiredRolesByScope(scope),
+  })
+}
+
+describe('sessionStore:演示身份注入 MERCHANT / REGULATOR(任务 4.1、design.md D6)', () => {
+  it('演示登录 MERCHANT:角色经会话层注入,落地 /workspace', () => {
+    act(() => {
+      useSessionStore.getState().loginAsDemo(Role.MERCHANT)
+    })
+
+    const state = useSessionStore.getState()
+    // 角色事实源仍是 shared auth(store 只是镜像),演示身份不新增第二个角色持有者
+    expect(state.roles).toEqual([Role.MERCHANT])
+    expect(state.primaryRole).toBe(Role.MERCHANT)
+    expect(state.role).toBe(Role.MERCHANT)
+    expect(state.roleLoading).toBe(false)
+    expect(isAuthenticated()).toBe(true)
+    expect(getRoles()).toEqual([Role.MERCHANT])
+    expect(getPrimaryRole()).toBe(Role.MERCHANT)
+    // 落点由注册表派生:精确断言经营端入口页
+    expect(landingRouteOfSession()).toBe('/workspace')
+    // 演示登录同样不落盘(令牌只驻留内存)
+    expect([localStorage.length, sessionStorage.length]).toEqual([0, 0])
+  })
+
+  it('演示登录 REGULATOR:角色经会话层注入,落地 /supervise', () => {
+    act(() => {
+      useSessionStore.getState().loginAsDemo(Role.REGULATOR)
+    })
+
+    const state = useSessionStore.getState()
+    expect(state.roles).toEqual([Role.REGULATOR])
+    expect(state.primaryRole).toBe(Role.REGULATOR)
+    expect(state.role).toBe(Role.REGULATOR)
+    expect(state.roleLoading).toBe(false)
+    expect(isAuthenticated()).toBe(true)
+    expect(getRoles()).toEqual([Role.REGULATOR])
+    expect(getPrimaryRole()).toBe(Role.REGULATOR)
+    // 落点由注册表派生:精确断言监管端工作台
+    expect(landingRouteOfSession()).toBe('/supervise')
+  })
+
+  it('跨角色访问仍被守卫拒绝:监管身份进不了经营前缀,经营身份也进不了监管前缀', () => {
+    act(() => {
+      useSessionStore.getState().loginAsDemo(Role.REGULATOR)
+    })
+    // 只拿到监管角色:本域放行,跨域给无权限态(不是跳登录,不是放行)
+    expect(guardDecisionFor('supervise')).toBe('allow')
+    expect(guardDecisionFor('manage')).toBe('forbidden')
+    // 演示登录是整体替换角色集合,不把上一次的身份叠加进来
+    expect(useSessionStore.getState().roles).toEqual([Role.REGULATOR])
+
+    act(() => {
+      useSessionStore.getState().loginAsDemo(Role.MERCHANT)
+    })
+    expect(guardDecisionFor('manage')).toBe('allow')
+    expect(guardDecisionFor('supervise')).toBe('forbidden')
+    expect(useSessionStore.getState().roles).toEqual([Role.MERCHANT])
+  })
+
+  it('无身份时不放行:未登录跳登录,登录但无对应角色给无权限态,演示开关不构成放行依据', () => {
+    act(() => {
+      useSessionStore.getState().logout()
+    })
+    // 未登录:两个后台前缀一律先跳登录(MUST NOT 因演示开关直接放行)
+    expect(guardDecisionFor('manage')).toBe('login')
+    expect(guardDecisionFor('supervise')).toBe('login')
+
+    // 已登录、角色加载结束但集合为空:没有角色就是没有凭据,给无权限态
+    act(() => {
+      useSessionStore.getState().login({ token: 'jwt-token' })
+      useSessionStore.getState().setRoleLoading(false)
+    })
+    expect(useSessionStore.getState().roles).toEqual([])
+    expect(guardDecisionFor('manage')).toBe('forbidden')
+    expect(guardDecisionFor('supervise')).toBe('forbidden')
+
+    // 演示身份只能经显式注入获得:消费身份(未注入后台角色)进不了两个后台前缀
+    act(() => {
+      useSessionStore.getState().login({
+        token: 'jwt-token',
+        roles: [Role.CONSUMER],
+        primaryRole: Role.CONSUMER,
+      })
+    })
+    expect(useSessionStore.getState().roles).toEqual([Role.CONSUMER])
+    expect(guardDecisionFor('manage')).toBe('forbidden')
+    expect(guardDecisionFor('supervise')).toBe('forbidden')
+  })
+
+  it('默认行为不变:未显式注入演示身份时仍是消费身份,登录不写入后台角色', () => {
+    // 联调通道(mock / 本地登录)默认回 CONSUMER:会话层照旧落消费身份与 `/`
+    act(() => {
+      useSessionStore.getState().login({
+        token: 'jwt-token',
+        roles: [Role.CONSUMER],
+        primaryRole: Role.CONSUMER,
+      })
+    })
+    const consumerState = useSessionStore.getState()
+    expect(consumerState.roles).toEqual([Role.CONSUMER])
+    expect(consumerState.primaryRole).toBe(Role.CONSUMER)
+    expect(consumerState.roles).not.toContain(Role.MERCHANT)
+    expect(consumerState.roles).not.toContain(Role.REGULATOR)
+    expect(landingRouteOfSession()).toBe('/')
+
+    // 登录只给令牌、角色待 /acc/me 回填的链路同样不会凭空注入后台角色
+    act(() => {
+      useSessionStore.getState().login({ token: 'jwt-token' })
+    })
+    expect(useSessionStore.getState().roles).toEqual([])
+    expect(useSessionStore.getState().primaryRole).toBeNull()
+    expect(landingRouteOfSession()).toBeNull()
   })
 })
