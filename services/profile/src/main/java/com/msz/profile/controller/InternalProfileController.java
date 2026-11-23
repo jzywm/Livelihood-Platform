@@ -1,10 +1,13 @@
 package com.msz.profile.controller;
 
 import com.msz.common.api.Envelope;
+import com.msz.profile.application.profile.BehaviorEventService;
 import com.msz.profile.application.profile.ProfileInternalService;
 import com.msz.profile.application.support.ProfileIdentity;
 import com.msz.profile.controller.support.ProfileRequests;
+import com.msz.profile.pojo.dto.BehaviorEventBody;
 import com.msz.profile.pojo.dto.InternalProfileRequest;
+import com.msz.profile.pojo.vo.EventIngestView;
 import com.msz.profile.pojo.vo.InternalMinorView;
 import com.msz.profile.pojo.vo.InternalProfileView;
 import jakarta.servlet.http.HttpServletRequest;
@@ -16,8 +19,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 画像内部读端点（任务 6.1 / 6.2 / 6.3；契约 {@code x-external-interfaces} 的
- * {@code GET|POST /profile/internal/profile}，design D4「一个路径，两个方法」）。
+ * 画像内部端点（任务 6.1 / 6.2 / 6.3 的内部读 + 任务 2.2 / 2.3 的内部行为事件写）。
+ *
+ * <p><b>两个端点、三个方法</b>：内部读 {@code GET|POST /profile/internal/profile}（契约
+ * {@code x-external-interfaces}，design D4「一个路径，两个方法」）+ 内部写
+ * {@code POST /profile/internal/events}（design D2「行为事件走服务端内部入口，不开前端上报」）。
+ * 两者同属 {@code /profile/internal/**} 前缀，共用同一套服务端间鉴权与统一信封。</p>
  *
  * <p><b>两个方法同路径</b>：ASSIST 的 {@code _build_profile_port} 只注入 {@code path}，
  * {@code weights_path} 缺省等于它——GET（未成年标识 + 年龄段）与 POST（权重 + 开关）必须共用
@@ -29,10 +36,12 @@ import org.springframework.web.bind.annotation.RestController;
  * 请求不会进入本控制器。网关命中 {@code /api/v1/profile/internal/**} 直接 {@code 404 + 3006}，
  * 前端永远不调用本端点（网关拦截由 P3 落地，本组只做服务级断言）。</p>
  *
- * <p><b>入参</b>：GET 用 query {@code accountId}（兼容 {@code account_id}），POST 用同名 body 字段
- * （{@link InternalProfileRequest}）；字段名一律 camelCase，兼容字段只在入参侧存在。</p>
+ * <p><b>入参</b>：内部读 GET 用 query {@code accountId}（兼容 {@code account_id}）、POST 用同名 body 字段
+ * （{@link InternalProfileRequest}）；内部写用 {@link BehaviorEventBody}（契约白名单 6 字段，无自由文本）。
+ * 字段名一律 camelCase，兼容字段只在内部读入参侧存在。</p>
  *
- * <p><b>薄控制器</b>：冲突/缺失/格式/越权判定全部在 {@link ProfileInternalService}，本类只转发与包
+ * <p><b>薄控制器</b>：冲突/缺失/格式/越权/授权/幂等判定全部在应用层
+ * （{@link ProfileInternalService} / {@link BehaviorEventService}），本类只转发与包
  * {@link Envelope}；不 import {@code repository} / {@code infrastructure}（G-04）。</p>
  */
 @RestController
@@ -49,8 +58,12 @@ public class InternalProfileController {
 
     private final ProfileInternalService profileInternalService;
 
-    public InternalProfileController(ProfileInternalService profileInternalService) {
+    private final BehaviorEventService behaviorEventService;
+
+    public InternalProfileController(ProfileInternalService profileInternalService,
+                                     BehaviorEventService behaviorEventService) {
         this.profileInternalService = profileInternalService;
+        this.behaviorEventService = behaviorEventService;
     }
 
     /**
@@ -90,6 +103,32 @@ public class InternalProfileController {
         String accountIdSnake = body == null ? null : body.accountIdSnake();
         return Envelope.ok(
                 profileInternalService.readWeights(accountId, accountIdSnake, userId),
+                ProfileRequests.traceId(request));
+    }
+
+    /**
+     * 内部写：行为事件写入 + 按 账户 × 日 × 类型 × 品类 幂等聚合（任务 2.2 / 2.3；契约
+     * {@code POST /profile/internal/events}，design D2）。
+     *
+     * <p><b>鉴权</b>：与内部读同款——{@code InternalTokenFilter} 守卫 {@code /profile/internal/**}
+     * 前缀，缺/错 {@code X-Internal-Token} → 401 + 2001，请求不会进入本方法（R4：不新写一套）。
+     * 网关侧命中 {@code /api/v1/profile/internal/**} 直接 {@code 404 + 3006}（既有行为，本服务不实现）。</p>
+     *
+     * <p><b>请求体</b>：{@link BehaviorEventBody} 只收契约白名单字段（无自由文本）；未声明字段在反序列化阶段
+     * 即被拒绝（400 + 1002）。{@code body == null}（没有请求体）走应用层的 1001。</p>
+     *
+     * <p><b>响应</b>：{@code data.received} / {@code data.deduplicated}；同一 {@code eventId} 重试返回
+     * {@code received=0, deduplicated=1}，不新增行为行、不累加聚合计数（R1，幂等落 DB）。</p>
+     *
+     * @param body    内部事件报文（{@code accountId} / {@code eventId} / {@code eventType} / {@code topicKey} / {@code objectId} / {@code ts}）
+     * @param request 当前请求（只取 traceId）
+     * @return 统一信封包裹的 {@link EventIngestView}
+     */
+    @PostMapping("/profile/internal/events")
+    public Envelope<EventIngestView> events(
+            @RequestBody(required = false) BehaviorEventBody body,
+            HttpServletRequest request) {
+        return Envelope.ok(behaviorEventService.ingest(body),
                 ProfileRequests.traceId(request));
     }
 }

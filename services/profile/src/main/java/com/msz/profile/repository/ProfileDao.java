@@ -95,7 +95,10 @@ public class ProfileDao {
     }
 
     /**
-     * 在同一事务内执行三表写操作并返回结果（design D5：审计与状态变更同事务）。
+     * 在同一事务内执行多表写操作并返回结果（design D5：审计与状态变更同事务）。
+     *
+     * <p>事务内的表：{@code profile} / {@code profile_auth} / {@code profile_audit} +
+     * {@code profile_habit} / {@code profile_habit_factor}（习惯两张表用于任务 4.3 的联动写入）。</p>
      *
      * @param work 事务体；返回 null 表示无返回值
      * @return {@code work} 的返回值
@@ -118,10 +121,18 @@ public class ProfileDao {
         });
     }
 
+    /**
+     * 同一 session 内的表 Mapper 视图：画像三表 + 习惯两表。
+     *
+     * <p>习惯两表也在这里取，是为了让「删除画像联动习惯」「关闭个性化停用习惯」与画像状态变更、
+     * 审计写入共用同一个事务（任务 4.3 / R6：同一事务、同一时间戳来源）。</p>
+     */
     private static ProfileMappers mappersOf(SqlSession session) {
         return new ProfileMappers(
                 session.getMapper(ProfileMapper.class),
                 session.getMapper(ProfileAuthMapper.class),
-                session.getMapper(ProfileAuditMapper.class));
+                session.getMapper(ProfileAuditMapper.class),
+                session.getMapper(ProfileHabitMapper.class),
+                session.getMapper(ProfileHabitFactorMapper.class));
     }
 }

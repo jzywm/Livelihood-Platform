@@ -11,7 +11,7 @@
 - **`er.md` §5.4「为什么 task_id 带月份」（2026-09-19 定档，v1.3）**：
   `task_id` 形如 `task_` + `YYYYMM`（创建月）+ UUID hex，**总长仍恒为 32**。
 
-## 6 个前缀（逐字取自 `er.md` §5.4，含下划线）
+## 8 个前缀（前 6 个逐字取自 `er.md` §5.4，含下划线）
 
 | `kind` | 前缀 | 对应 ID 列 | 带月份？ |
 |---|---|---|---|
@@ -21,6 +21,14 @@
 | `marker` | `marker_` | `vision_marker.marker_id` | 否 |
 | `kan` | `kan_` | `kitchen_anomaly.anomaly_id` | 否 |
 | `qa` | `qa_` | `vision_qa_log.qa_id` | 否 |
+| `habit` | `hab_` | PROFILE `profile_habit.habit_id` | 否 |
+| `factor` | `fac_` | PROFILE `profile_habit_factor.factor_id` | 否 |
+
+**`habit` / `factor` 是跨服务 ID，但发号方在本服务**（`openspec/changes/implement-profile-habits`
+`design.md` D4、`services/profile/docs/er.md` §5.4）：习惯与因素是 **AICORE 无状态计算**的产出，
+PROFILE **原样落库、不重新发号**（Python 侧不参与雪花域）。两张表的 ID 列同为 `varchar(32)`
+（`profile_er.md` §5.4），故沿用本模块「前缀 + 截断 UUID hex、总长恒 32」的不变式：
+`hab_` / `fac_` 各 4 字符，hex 段 **28 位**（112 位随机性），不新增任何长度规则。
 
 `risk_predict_result.merchant_id` **不在本表**：`er.md` §5.4 L244 明写
 「**源服务生成，只读引用，不重新发号**」——本服务 MUST NOT 给它发号，
@@ -61,6 +69,8 @@ MAX_ID_LENGTH: Final[int] = 32
 MONTH_DIGITS: Final[int] = 6
 
 #: `kind` -> 前缀。**前缀自带下划线**，取值逐字对齐 `er.md` §5.4。
+#: 后两项（`habit` / `factor`）的权威出处是 **PROFILE** 的 `er.md` §5.4，但发号方在本服务
+#: （`design.md` D4：AICORE 计算产出、PROFILE 原样落库），故并入本表而不是另立发号器。
 ID_PREFIXES: Final[dict[str, str]] = {
     "task": "task_",
     "cor": "cor_",
@@ -68,6 +78,8 @@ ID_PREFIXES: Final[dict[str, str]] = {
     "marker": "marker_",
     "kan": "kan_",
     "qa": "qa_",
+    "habit": "hab_",
+    "factor": "fac_",
 }
 
 #: 带创建月的 ID 类型。**只有 `task`**：见模块 docstring「为什么只有 task_id 带月份」。

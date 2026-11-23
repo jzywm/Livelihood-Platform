@@ -72,8 +72,10 @@
 - 《产品需求文档》PRD §2 背景与目标、§3.4 红线、§5.12（J 组）、§7 非功能需求
 - 《产品设计文档》PDD v1.19 §2.4 模块与服务映射、§4.1/§4.4/§4.5（习惯域与存储策略）、§5.11 画像服务、§6.4.11 接口清单、§8 非功能设计
 - 《微服务边界与职责基准》v2.0 §2.11（本服务边界卡）、§3（跨服务职责矩阵）、§4.16-C16（习惯归属决策）
-- 接口文档（**唯一可手改源**）：`services/profile/docs/openapi.yaml` v1.3.0（OpenAPI 3.0.3，前端接口 11 个；公共组件引用 `services/_common/openapi.yaml`，勿复制内联；ASSIST 画像内部读取 `GET` + `POST /profile/internal/profile` 等服务端间接口见文末 x-external-interfaces 附录）
-- **契约版本**：v1.3.0；**接口数**：11 个（按 operation 计，不含 x-external-interfaces 附录）
-- 数据库设计说明书（ER + 分库分表 + 数据字典 + 表设计）：`services/profile/docs/er.md` v1.1（画像域 **7 表**——profile / profile_auth / profile_audit / behavior_event / **behavior_daily_agg / profile_habit / profile_habit_factor**；behavior_event 与 behavior_daily_agg 按月分表（account_id+event_type）；口径对齐 openapi.yaml v1.1.0 与《高并发架构演进设计》v1.0 §2）
+- 接口文档（**唯一可手改源**）：`services/profile/docs/openapi.yaml` v1.4.0（OpenAPI 3.0.3，前端接口 11 个；公共组件引用 `services/_common/openapi.yaml`，勿复制内联；ASSIST 画像内部读取 `GET` + `POST /profile/internal/profile`、行为事件写入 `POST /profile/internal/events` 等服务端间接口见文末 x-external-interfaces 附录）
+- **契约版本**：v1.4.0；**接口数**：11 个（按 operation 计，不含 x-external-interfaces 附录）
+- **v1.4.0 变更说明（2026-11-22）**：新增服务端内部**行为事件入口** `POST /profile/internal/events`（内部 Token、幂等键 `eventId`，写 `behavior_event` 并按 账户 × 日 × 行为类型 × 品类 幂等聚合 `behavior_daily_agg`；载荷脱敏、不含对话原文，无前端上报接口），只进文末 x-external-interfaces 附录；同时 `GET` / `DELETE /profile/me/habits` 两条**由占位转实现**（前端 operation 数仍为 11，不新增 paths）。
+- 数据库设计说明书（ER + 分库分表 + 数据字典 + 表设计）：`services/profile/docs/er.md` v1.2（画像域 **7 表**——profile / profile_auth / profile_audit / behavior_event / **behavior_daily_agg / profile_habit / profile_habit_factor**；behavior_event 与 behavior_daily_agg 按月分表（account_id+event_type）；口径对齐 openapi.yaml v1.1.0 与《高并发架构演进设计》v1.0 §2）
 - Apifox 导入产物（**自动生成，禁止手改**）：`services/profile/docs/openapi.apifox.json`
+- 本版派生文件 `openapi.apifox.json` **未重新导出**（只动 `x-external-interfaces` 附录、`paths` 下 operation 集合未变，漂移检查无差异）；下次发布时按 **`P-09`** 口径由持有 Apifox 平台权限的人重导出，产物 MUST NOT 手改。
 - 流程时序：`docs/design/diagrams/12-画像构建与个性化推荐流程.md`；需求专项：`docs/需求调研/核心成果/28-个人画像与个性化推荐需求.md`

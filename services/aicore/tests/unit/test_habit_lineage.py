@@ -46,6 +46,7 @@ from __future__ import annotations
 
 import ast
 import importlib
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -93,10 +94,27 @@ def _scan_names(statement: str) -> bool:
     return TASK_TABLE_PREFIX in statement
 
 
-def _habit_source_was_implemented() -> bool:
-    """习惯接口是否已经落地（第 10 组接上之后**必须**改本模块的驱动方式）。"""
-    source = (SRC / "api" / "habit.py").read_text(encoding="utf-8")
-    return "@router" in source or "summarize" in source.split('"""')[-1]
+def _habit_request_payload() -> dict[str, Any]:
+    """一份能真的算下去的请求（30 条事件 ≥ 最小样本量 20，故会走到结论投影那一段）。
+
+    用**真报文**而不是空 body：空 body 会在入参校验处就被拒，那样"没有写 `ai_task`"可能只是
+    "根本没跑到计算"——本用例要证明的是**真的算出结论之后**仍然一行都没写。
+    """
+    period_end = date(2026, 9, 16)
+    return {
+        "accountId": "acc_habit_lineage_probe",
+        "periodStart": (period_end - timedelta(days=89)).isoformat(),
+        "periodEnd": period_end.isoformat(),
+        "behaviorDailyAgg": [
+            {
+                "statDate": period_end.isoformat(),
+                "eventType": "VIEW",
+                "eventCount": 30,
+                "categoryCode": "CAT_FOOD_GRAIN",
+                "factorSnapshot": {"CREDIT": 2, "PRICE": 1},
+            }
+        ],
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -174,76 +192,85 @@ def test_the_recorder_ignores_a_non_task_table_when_asked(
 
 
 def test_habit_summarize_lineage_is_not_written_to_ai_task(api_client: Any) -> None:
-    """**验收句的落点**：一次习惯计算（含其路由层）期间，`ai_task` 上一条语句都没有。
+    """**验收句的落点**：一次**真实**的习惯计算（真路由、真纯函数）期间，一条语句都没有。
 
-    ## 前提（本阶段必须成立，否则本用例的驱动方式要改）
+    ## 驱动方式（2026-11-22 由 `implement-profile-habits` G12 更新）
 
-    习惯计算接口属**第 10 组**（`tasks.md:141-155`），M1 当前阶段 `api/habit.py` 是单行
-    docstring 空壳。故本用例先断言这个前提，再对**路由层**与**计算层**各跑一次零写入观测：
-    这样今天它证明的是**装配形态**（习惯计算这一侧没有任何通往任务表的写路径被接上），
-    第 10 组落地后同一段驱动会真的走过新实现，断言自动变强。
+    此前 `api/habit.py` 是单行 docstring 空壳，本用例只能证明"装配形态里没有通往任务表的写路径"。
+    接口落地后驱动方式改为**对真路由发一次真请求**（父 agent 裁定）：请求体是能真的算出结论的
+    30 条事件（≥ 最小样本量 20），故请求会走完校验 → 纯函数计算 → 结论投影 → 平台信封全程。
 
-    MUST NOT 为了让本用例"更有说服力"而给 `engine.py` 补一个实现——那是第 10 组的范围，
-    越界改它属于伪造交付（本组报告须如实登记这一条边界）。
+    断言保留原意、且更强：
+
+    - `ai_task` 上**一条语句都没有**（原验收句：习惯计算血缘不写 `ai_task`）；
+    - 整个请求期间**一条 SQL 都没有**（只算不存：AICORE 不落任何持久化，spec「AICORE 不落库」）。
     """
-    assert not _habit_source_was_implemented(), (
-        "习惯接口已经不是空壳了（第 10 组已落地）：本用例的驱动方式必须改成"
-        "「对真路由发一次真请求」，MUST NOT 继续用「路由为空 + 只 import 模块」这种弱驱动"
-        "——否则它会以『什么都没跑』的形态一直绿下去"
-    )
-
     engine: Engine = api_client.app.state.engine_factory._engine
-    recorded = _drive_habit_side_and_record(engine, api_client)
+    recorded, all_statements = _drive_habit_side_and_record(engine, api_client)
     assert recorded == [], (
-        f"一次习惯计算（含其路由层）期间，`ai_task` 上发生了 {len(recorded)} 条语句："
+        f"一次习惯计算期间，`ai_task` 上发生了 {len(recorded)} 条语句："
         f"{[s[:80] for s in recorded]}——裁定 D10 / 验收句逐字要求习惯计算的 `modelMeta`"
         f"（算法版本 / 窗口天数 / 最小样本量）**不写 `ai_task`**（tasks.md:75）"
     )
+    assert all_statements == [], (
+        f"一次习惯计算期间执行了 {len(all_statements)} 条 SQL："
+        f"{[s[:80] for s in all_statements]}——AICORE 只算不存（design.md D3 / R1）"
+    )
 
 
-def _drive_habit_side_and_record(engine: Engine, api_client: Any) -> list[str]:
-    """跑一次"习惯计算那一侧"的全部可调用面，返回期间打在 `ai_task` 上的语句。
+def _drive_habit_side_and_record(engine: Engine, api_client: Any) -> tuple[list[str], list[str]]:
+    """跑一次真习惯计算，返回 `(打在 ai_task 上的语句, 全部语句)`。
 
-    ## 覆盖面（以及为什么是这个形状）
+    返回两个清单是为了同时守住两条语义：「血缘不写 `ai_task`」（D10 的验收句）与
+    「整条请求不落任何持久化」（spec「AICORE 不落库」）。后者必须**在真请求上**量，
+    否则"没有任何持久化"只是"没有任何代码被跑到"的同义词。
 
-    当前阶段习惯计算可调用的面只有两处，都在记录器开启期间被驱动：
+    ## 覆盖面
 
-    1. **路由层**：`api/habit.py` 的全部路由各打一遍（空壳阶段 0 条；第 10 组一接上就自动生效）；
+    1. **路由层（真请求）**：`POST /aicore/habit/summarize` + 内部 Token + 30 条事件的合法报文，
+       断言 `200`（否则"零语句"可能只是"请求在入口就被拒了"）；
     2. **计算层**：`service/habit` 包与其 `engine` 子模块各 import 一次（模块级语句是
-       「import 时就发生的事」——一条模块级的 `TaskRepo().update_model_meta(...)` 会被这里抓到）。
+       "import 时就发生的事"——一条模块级的 `TaskRepo().update_model_meta(...)` 会被这里抓到）。
 
     刻意**不构造 `Session` 去"调计算函数"**：`service/habit/__init__.py` 的模块 docstring
-    逐字是「习惯计算纯函数包（**无 IO、无写库路径**）」，它今天不接受也不该接受会话。
-    若第 10 组的实现需要会话，本函数的驱动方式要跟着改——**那正是"接口变了"该有的信号**，
-    MUST NOT 用 `inspect` 猜参数把它糊过去（猜出来的调用等于没测）。
+    逐字是「习惯计算纯函数包（**无 IO、无写库路径**）」，它不接受也不该接受会话。
 
     ## 为什么最后要发一条真 SQL
 
     记录器挂在 `Engine` 上，只有引擎真的被用过才有事件。若整段驱动一次库访问都没有，
     "零记录"就可能只是"引擎没被碰过"——那是另一种恒真假绿。故末尾用一条**自己的读语句**
-    证明这一次观测确实连着库（它不参与判据：`select 1` 不含表名，`_scan_names` 为假）。
+    证明这一次观测确实连着库（它在**快照之后**执行，不参与判据）。
     """
-    recorded: list[str] = []
+    ai_task_statements: list[str] = []
+    all_statements: list[str] = []
 
     def _record(
         conn: Any, cursor: Any, statement: str, parameters: Any, context: Any, executemany: bool
     ) -> None:
+        all_statements.append(statement)
         if _scan_names(statement):
-            recorded.append(statement)
+            ai_task_statements.append(statement)
 
     event.listen(engine, "before_cursor_execute", _record)
     try:
-        for route in api_client.app.routes:
-            path = getattr(route, "path", "")
-            if "habit" not in path:
-                continue
-            api_client.post(
-                path, json={}, headers={"X-Internal-Token": "test_internal_token"}
-            )
+        response = api_client.post(
+            "/aicore/habit/summarize",
+            json=_habit_request_payload(),
+            headers={"X-Internal-Token": "test_internal_token"},
+        )
+        assert response.status_code == 200, (
+            f"习惯计算真请求失败（{response.status_code}）：{response.text[:200]}——"
+            f"本用例的前提是「真的算了一次」，请求没成功的话零写入断言毫无意义"
+        )
+        assert response.json()["data"]["habits"], (
+            "真请求返回了空结论数组：驱动没有走到结论投影那一段，零写入断言会失去意义"
+        )
 
         for module_name in ("aicore.service.habit", "aicore.service.habit.engine"):
             importlib.import_module(module_name)
 
+        # 快照必须**在任何探针语句之前**取：探针 `select 1` 只用来证明"尺子连着库"。
+        recorded = (list(ai_task_statements), list(all_statements))
         with Session(engine) as session:
             session.execute(text("select 1")).one()
     finally:

@@ -36,8 +36,9 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
  * <ul>
  *   <li>扫描到的控制器集合与实际进入路由表的控制器集合<b>一致</b>（没有控制器被漏登记）；</li>
  *   <li>内部控制器（类名含 {@code Internal}）的<b>全部</b>映射都在 {@code /profile/internal/} 前缀下，
- *       且 GET 与 POST <b>同路径</b> {@code /profile/internal/profile}（ASSIST 的 {@code weights_path}
- *       缺省等于 {@code path}，design D4）；</li>
+ *       且内部读的 GET 与 POST <b>同路径</b> {@code /profile/internal/profile}（ASSIST 的 {@code weights_path}
+ *       缺省等于 {@code path}，design D4）；内部写的 {@code POST /profile/internal/events}（任务 2.2）
+ *       也落在同一前缀下，只有 POST 一个方法；</li>
  *   <li>其余控制器（前端 / 健康检查）的映射<b>没有一条</b>落在 {@code /profile/internal/} 前缀下；</li>
  *   <li>{@link InternalTokenFilter#INTERNAL_PATH_PREFIX} 恰为 {@code /profile/internal/}：内部前缀
  *       同时是过滤器的守卫前缀，两者一致才能保证「内部端点一律要 Token、前端端点一律不要」。</li>
@@ -51,6 +52,8 @@ class ProfileRouteMappingTest {
 
     private static final String INTERNAL_PREFIX = InternalTokenFilter.INTERNAL_PATH_PREFIX;
     private static final String INTERNAL_PATH = "/profile/internal/profile";
+    /** 内部写入口（任务 2.2：行为事件写入 + 日聚合，只有 POST）。 */
+    private static final String INTERNAL_EVENTS_PATH = "/profile/internal/events";
     private static final String CONTROLLER_PACKAGE = "com.msz.profile.controller";
 
     private RequestMappingHandlerMapping handlerMapping;
@@ -91,14 +94,17 @@ class ProfileRouteMappingTest {
     }
 
     @Test
-    @DisplayName("6.3 内部端点全部在 /profile/internal/ 下：GET + POST 同路径 /profile/internal/profile")
+    @DisplayName("6.3 内部端点全部在 /profile/internal/ 下：GET + POST 同路径 /profile/internal/profile，POST /profile/internal/events")
     void internalEndpointsLiveUnderInternalPrefix() {
         Map<String, Set<RequestMethod>> routes = routesOf(InternalProfileController.class);
 
-        assertThat(routes).containsOnlyKeys(INTERNAL_PATH);
+        assertThat(routes).containsOnlyKeys(INTERNAL_PATH, INTERNAL_EVENTS_PATH);
         assertThat(routes.get(INTERNAL_PATH))
                 .as("GET 与 POST 必须同路径（ASSIST weights_path 缺省等于 path）")
                 .containsExactlyInAnyOrder(RequestMethod.GET, RequestMethod.POST);
+        assertThat(routes.get(INTERNAL_EVENTS_PATH))
+                .as("行为事件写入只有 POST（任务 2.2：无前端上报接口）")
+                .containsExactly(RequestMethod.POST);
         for (String path : routes.keySet()) {
             assertThat(path).startsWith(INTERNAL_PREFIX);
         }

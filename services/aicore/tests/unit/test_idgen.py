@@ -50,8 +50,15 @@ def idgen_module() -> object:
     return aicore.core.idgen
 
 
-#: 6 种 kind，逐字对齐 `er.md` §5.4 的 ID 前缀表。
-EXPECTED_KINDS = {"task", "cor", "rev", "marker", "kan", "qa"}
+#: 8 种 kind：前 6 种逐字对齐 AICORE `er.md` §5.4 的 ID 前缀表；
+#: 后 2 种（`habit` / `factor`）来自 PROFILE `er.md` §5.4——习惯 / 因素号由 **AICORE 发号**、
+#: PROFILE 原样落库（`openspec/changes/implement-profile-habits/design.md` D4），
+#: 故并入同一张前缀表、沿用同一条「总长恒 32」的不变式（两张表的列同为 `varchar(32)`）。
+EXPECTED_KINDS = {"task", "cor", "rev", "marker", "kan", "qa", "habit", "factor"}
+
+#: 本文件里「AICORE 自有表」的 6 种 kind（`er.md` §5.4 原有那 6 行）：
+#: 供只对它们成立的断言使用（例如「带月份的只有 task」在 8 种下同样成立，但表述要分清）。
+AICORE_OWN_KINDS = {"task", "cor", "rev", "marker", "kan", "qa"}
 
 #: **外部契约（字面量，MUST NOT 由被测常量现算）**：`er.md` §5.4 的所有 ID 列都是
 #: `varchar(32)`，故"总长恰为 32"是一条**来自文档的硬约束**。
@@ -130,7 +137,7 @@ def test_task_id_month_segment_is_six_digits_per_contract() -> None:
 
 
 def test_every_prefix_actually_produces_exactly_32_characters() -> None:
-    """六种前缀各自生成的 ID，长度**恰好** 32（不是"不超过"）。
+    """八种前缀各自生成的 ID，长度**恰好** 32（不是"不超过"）。
 
     与 `test_each_prefix_generates_a_valid_id_of_exact_length` 的区别：那条用的
     `expected_length(kind)` 由 `MAX_ID_LENGTH` 现算，属"内部自洽"；
@@ -178,8 +185,8 @@ def test_task_id_is_prefix_plus_month_plus_hex_total_32() -> None:
 # ---------------------------------------------------------------------------
 # 第 1 层：生成与校验
 # ---------------------------------------------------------------------------
-def test_prefix_table_is_exactly_the_six_from_er_md() -> None:
-    """前缀表恰好 6 项且前缀带下划线：`er.md` §5.4 逐字。"""
+def test_prefix_table_is_exactly_the_eight_from_the_two_er_mds() -> None:
+    """前缀表恰好 8 项（AICORE 自有 6 + 跨服务的 `hab_`/`fac_` 2）且前缀带下划线。"""
     assert set(ID_PREFIXES) == EXPECTED_KINDS, f"kind 集合不符：{sorted(ID_PREFIXES)}"
     for kind, prefix in ID_PREFIXES.items():
         assert prefix.endswith("_"), f"{kind} 的前缀 {prefix!r} 未带下划线（er.md 均为 `xxx_`）"
@@ -195,7 +202,7 @@ def test_merchant_is_not_issuable() -> None:
 
 @pytest.mark.parametrize("kind", sorted(EXPECTED_KINDS))
 def test_each_prefix_generates_a_valid_id_of_exact_length(kind: str) -> None:
-    """6 种前缀各生成一次：前缀正确、长度恰好 32、通过校验。"""
+    """8 种前缀各生成一次：前缀正确、长度恰好 32、通过校验。"""
     value = make_id(kind)
     assert value.startswith(ID_PREFIXES[kind]), f"{kind} 的前缀不对：{value!r}"
     assert len(value) == expected_length(kind), (

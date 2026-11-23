@@ -38,6 +38,9 @@ public class InMemoryProfileAuthDao extends ProfileDao {
     private final Map<Long, Profile> profiles = new LinkedHashMap<>();
     private final Map<Long, Map<String, ProfileAuth>> auths = new LinkedHashMap<>();
 
+    /** 习惯两张主表的替身：授权切换不动习惯，但 {@link ProfileMappers} 需要完整视图。 */
+    private final InMemoryHabitTables habitTables = new InMemoryHabitTables();
+
     /** 已写入的审计（按写入顺序）。 */
     public final List<ProfileAudit> audits = new ArrayList<>();
 
@@ -110,7 +113,8 @@ public class InMemoryProfileAuthDao extends ProfileDao {
     }
 
     private ProfileMappers mappers() {
-        return new ProfileMappers(new FakeProfileMapper(), new FakeAuthMapper(), new FakeAuditMapper());
+        return new ProfileMappers(new FakeProfileMapper(), new FakeAuthMapper(), new FakeAuditMapper(),
+                habitTables.habitMapper(), habitTables.factorMapper());
     }
 
     private static Map<String, ProfileAuth> copyAuths(Map<String, ProfileAuth> source) {

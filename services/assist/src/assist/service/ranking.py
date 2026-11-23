@@ -37,22 +37,30 @@ DEFAULT_WEIGHTS: dict[str, float] = {
 #: 四个计分维度（顺序即理由输出顺序）
 WEIGHT_KEYS: tuple[str, ...] = ("credit", "trace", "price", "review")
 
-#: PROFILE v1.2.0 的影响因素 → 计分维度；None 表示**只进理由、不计分**（M1 口径）。
-#: M1 只在四维上叠加（职业/年龄等尚未形成可验证的品类权重），故 OCCUPATION 等先只作为
-#: 理由依据展示，避免「看起来个性化、实际改了分」的黑盒。
+#: 画像契约的因素码 → 计分维度（design D5 / spec「因素码唯一口径」，P-04）。
+#: 十码以 `services/profile/docs/openapi.yaml#HabitFactorCode` 为唯一码表，消费侧不得另立
+#: 同义码；None 表示**只进理由、不计分**（M1 只在四维上叠加，职业/年龄等尚未形成可验证的
+#: 品类权重，故 OCCUPATION 等先只作为理由依据展示，避免「看起来个性化、实际改了分」的黑盒）。
+#: 码表之外的码同样只进理由、不计分，且不抛异常。
 FACTOR_TO_DIMENSION: dict[str, str | None] = {
+    # —— 画像契约十码（唯一口径）——
     "CREDIT": "credit",
-    "SUPPLIER_TRUST": "credit",
     "TRACE": "trace",
+    "PRICE": "price",
+    "REVIEW": "review",
+    "DELIVERY": "trace",
+    "BRAND": "review",
+    "PROMO": "price",
+    "SPEC": "price",
     "FRESHNESS": "trace",
+    "CERT": "trace",
+    # —— 旧码：兼容别名，保留不报错，与新码落同一维度 ——
+    "SUPPLIER_TRUST": "credit",
     "QUALIFICATION": "trace",
     "TIMELINESS": "trace",
-    "PRICE": "price",
     "DISCOUNT": "price",
-    "SPEC": "price",
     "PRICE_BAND": "price",
-    "REVIEW": "review",
-    "BRAND": "review",
+    # —— 只进理由、不计分 ——
     "OCCUPATION": None,
     "CATEGORY_PREFERENCE": None,
     "AGE_FIT": None,
@@ -105,16 +113,30 @@ def _profile_coefficients(
 
     返回 (维度系数, 维度→命中的(因素码, 系数)列表, 只进理由的说明)。同一维度多次命中按
     乘性叠加；系数为 1.0 视为中性、不留任何痕迹（理由里也不出现，避免噪音）。
+
+    因素码口径（spec「因素码唯一口径」/ design D5）：
+
+    - 空字符串与 ``None`` 视为「无因素码」，**静默丢弃**：不进理由、不计分（不是未识别码）；
+    - 非空但不在码表内的码：不计分，仍进理由并如实标注，绝不抛异常；写入理由前把码值
+      截断到 32 字符（超长码不得原样进理由）。
     """
     coefficients: dict[str, float] = {}
     applied: dict[str, list[tuple[str, float]]] = {}
     notes: list[str] = []
     for weight in profile_weights or ():
-        code = getattr(weight, "factor_code", None)
-        if not code:
+        raw_code = getattr(weight, "factor_code", None)
+        if not raw_code:
+            # 空字符串 / None = 无因素码，静默丢弃（不进理由、不计分）。
             continue
+        code = str(raw_code)
         value = float(getattr(weight, "weight", 1.0))
-        dimension = FACTOR_TO_DIMENSION.get(code)
+        if code not in FACTOR_TO_DIMENSION:
+            # 码表之外的码：不计分，但照样进理由、不抛异常；超长码截断到 32 字符。
+            notes.append(
+                f"参考画像特征 {code[:32]}（不在画像因素码表内，只作理由展示，不参与排序计分）"
+            )
+            continue
+        dimension = FACTOR_TO_DIMENSION[code]
         if dimension is None:
             if value != 1.0:
                 notes.append(f"参考画像特征 {code}（M1 只作理由展示，不参与排序计分）")

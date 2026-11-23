@@ -35,6 +35,9 @@ public class InMemoryProfileDao extends ProfileDao {
     private final Map<Long, Profile> profiles = new LinkedHashMap<>();
     private final Map<Long, Map<String, ProfileAuth>> auths = new LinkedHashMap<>();
 
+    /** 习惯两张主表的替身（任务 4.x 的联动写入会用到，如 PUT personalized=false）。 */
+    private final InMemoryHabitTables habitTables = new InMemoryHabitTables();
+
     /** 已写入的审计（按写入顺序）。 */
     public final List<ProfileAudit> audits = new ArrayList<>();
 
@@ -77,7 +80,13 @@ public class InMemoryProfileDao extends ProfileDao {
     }
 
     private ProfileMappers mappers() {
-        return new ProfileMappers(new FakeProfileMapper(), new FakeAuthMapper(), new FakeAuditMapper());
+        return new ProfileMappers(new FakeProfileMapper(), new FakeAuthMapper(), new FakeAuditMapper(),
+                habitTables.habitMapper(), habitTables.factorMapper());
+    }
+
+    /** 习惯表替身（断言联动写入用）。 */
+    public InMemoryHabitTables habitTables() {
+        return habitTables;
     }
 
     private final class FakeProfileMapper implements ProfileMapper {

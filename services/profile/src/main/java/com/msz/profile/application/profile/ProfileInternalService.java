@@ -5,13 +5,13 @@ import com.msz.profile.application.support.ProfileIdentity;
 import com.msz.profile.domain.support.ProfileBusinessException;
 import com.msz.profile.pojo.entity.Profile;
 import com.msz.profile.pojo.entity.ProfileAuth;
+import com.msz.profile.pojo.entity.ProfileHabit;
+import com.msz.profile.pojo.entity.ProfileHabitFactor;
 import com.msz.profile.pojo.vo.InternalMinorView;
 import com.msz.profile.pojo.vo.InternalProfileView;
 import com.msz.profile.pojo.vo.ProfileMeView;
 import com.msz.profile.pojo.vo.ProfileWeightView;
 import com.msz.profile.repository.ProfileDao;
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import org.springframework.stereotype.Service;
 
@@ -26,7 +26,8 @@ import org.springframework.stereotype.Service;
  *
  * <p><b>降级口径（R3 / R4，spec「画像不可用时的推荐降级」「画像内部读取契约」）</b>：</p>
  * <ul>
- *   <li>无画像行 / {@code status=DELETED} / {@code auth_status=DISABLED} → {@code weights: []}，
+ *   <li>无画像行 → 没有 {@code PROFILE_TAG} 权重（该账户若有 {@code ACTIVE} 习惯/因素仍按来源返回，
+ *       个性化并未被关闭）；{@code status=DELETED} / {@code auth_status=DISABLED} → <b>三个来源一律空</b>，
  *       {@code personalized=false}，<b>仍返回 200</b>，不抛 4xx/5xx；</li>
  *   <li>{@code minorFlag=false}、{@code ageBand=null} 恒定（未知；ACC 无出生日期，不臆造）；</li>
  *   <li>未授权 / 已撤回来源的标签不进权重：授权状态按 {@code profile_auth} 实时行 &gt;
@@ -35,11 +36,18 @@ import org.springframework.stereotype.Service;
  *       {@code tags} 解析失败按列损坏 5001，与 G3 同口径。</li>
  * </ul>
  *
- * <p><b>权重来源（父 agent 裁决 R1）</b>：本变更不做行为/习惯计算（P2），{@code weights[]} 只从
- * 授权过滤后的 {@code profile.tags} 派生——每个标签维度一条中性权重
- * {@code {factorCode=维度名, weight=1.0, source=PROFILE_TAG, confidence=null, sampleSize=null,
- * evidence="主动完善：<维度名>"}}；同名维度去重、上限 20 条、按 {@code weight} 降序。
- * <b>不臆造分数、不做人格推断</b>（spec「画像标签加密与不杀熟」）。</p>
+ * <p><b>权重来源（任务 5.1；design D6；父 agent 裁决 R1 / R2 / R4）</b>：{@code weights[]} 由
+ * {@code PROFILE_TAG}（授权过滤后的 {@code profile.tags} 派生中性权重）、{@code HABIT}
+ * （{@code profile_habit} 的 {@code ACTIVE} 行）与 {@code HABIT_FACTOR}
+ * （{@code profile_habit_factor} 的 {@code ACTIVE} 行）三类来源合并而成，按 {@code weight} 降序、
+ * 总数上限 20 条；<b>不按来源分组</b>、<b>同一 {@code factorCode} 不重复叠加</b>全部由
+ * {@link InternalWeightProjection} 一处实现（投影逻辑不散落在本用例里）。</p>
+ *
+ * <p><b>关闭个性化 → 空权重（R3）</b>：个性化开关复用 4.x 的唯一判据
+ * {@link PersonalizationPolicy#isPersonalized}（关闭 / 已删除 → {@code false}），此时
+ * <b>三个来源一律不返回</b>（含 {@code PROFILE_TAG}），响应仍为 {@code 200} +
+ * {@code weights: []} + {@code personalized: false}。{@code DISABLED} / {@code DELETED} 的习惯与因素行
+ * 另由投影层再滤一次（R4 纵深防御）。</p>
  *
  * <p><b>入参兼容（R2 / C-14）</b>：同时接受 {@code accountId}（规范）与 {@code account_id}
  * （ASSIST 现状）；两者同时出现且值不同 → 400 + 1002；都缺 → 400 + 1001。账户号允许带 API 口径的
@@ -48,14 +56,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class ProfileInternalService {
 
-    /** 契约上限：{@code weights} 最多 20 条（openapi 内部附录 / C-14）。 */
-    static final int MAX_WEIGHTS = 20;
-
-    /** {@code profile.status} 的正常值（R4：只有 ACTIVE 才能个性化）。 */
-    static final String STATUS_ACTIVE = "ACTIVE";
-
-    /** {@code profile.auth_status} 的开启值（R4：只有 ENABLED 才能个性化）。 */
-    static final String AUTH_ENABLED = "ENABLED";
+    /** 契约上限：{@code weights} 最多 20 条（openapi 内部附录 / design D6，唯一常量在投影层）。 */
+    static final int MAX_WEIGHTS = InternalWeightProjection.MAX_WEIGHTS;
 
     /** API 账户号前缀（{@code er.md} §6.1：内部 bigint ↔ 对外 {@code acc_} 前缀字符串）。 */
     private static final String ACCOUNT_PREFIX = "acc_";
@@ -101,11 +103,16 @@ public class ProfileInternalService {
             List<ProfileAuth> auths = mappers.auth().selectByAccountId(account);
             // 与 GET /profile/me 同一份装配：实时授权过滤标签，未授权（含已撤回）来源不进权重
             ProfileMeView me = ProfileViewAssembler.assemble(profile, auths);
-            boolean personalized = profile != null
-                    && AUTH_ENABLED.equals(profile.getAuthStatus())
-                    && STATUS_ACTIVE.equals(profile.getStatus());
-            List<ProfileWeightView> weights = personalized
-                    ? weightsOf(me) : List.of();
+            // 个性化判据复用 4.x 的唯一实现（R3）：关闭 / 已删除 → 三个来源一律不返回
+            boolean personalized = PersonalizationPolicy.isPersonalized(profile);
+            List<ProfileWeightView> weights = List.of();
+            if (personalized) {
+                // 习惯与因素只取 ACTIVE 行（R4 纵深防御；非 ACTIVE 在 Mapper 与投影层各滤一次）
+                List<ProfileHabit> habits = mappers.habit().selectActiveByAccount(account);
+                List<ProfileHabitFactor> factors = mappers.factor().selectActiveByAccount(account);
+                weights = InternalWeightProjection.project(
+                        ProfileViewAssembler.authorizedWeights(me), habits, factors);
+            }
             return new InternalProfileView(false, null, weights,
                     personalized && !weights.isEmpty());
         });
@@ -160,23 +167,6 @@ public class ProfileInternalService {
                     "accountId 必须是正数账户号");
         }
         return accountId;
-    }
-
-    /**
-     * 从授权过滤后的读路径视图派生权重（R1）：每个标签维度一条中性权重，上限 20、按 weight 降序。
-     *
-     * @param me 读路径装配结果（{@code tags} 已按实时授权过滤）
-     * @return 不可变权重列表（空画像 / 关闭 / 删除 → 调用方不调用本方法）
-     */
-    private static List<ProfileWeightView> weightsOf(ProfileMeView me) {
-        List<ProfileWeightView> weights = new ArrayList<>(
-                ProfileViewAssembler.authorizedWeights(me));
-        if (weights.size() > MAX_WEIGHTS) {
-            weights = new ArrayList<>(weights.subList(0, MAX_WEIGHTS));
-        }
-        // 契约：按 weight 降序；本变更全为中性 1.0，稳定排序保持标签原顺序（可解释、可复现）
-        weights.sort(Comparator.comparingDouble(ProfileWeightView::weight).reversed());
-        return List.copyOf(weights);
     }
 
     private static String trimToNull(String value) {

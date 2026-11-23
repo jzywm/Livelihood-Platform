@@ -21,7 +21,7 @@ from pydantic import ValidationError
 from starlette.types import ASGIApp
 
 from aicore import __version__
-from aicore.api import health, ocr, tasks
+from aicore.api import habit, health, ocr, tasks
 from aicore.core.config import ConfigRejected, get_settings
 from aicore.core.errors import register_exception_handlers
 from aicore.core.lease import RedisLockStore
@@ -343,6 +343,9 @@ def create_app() -> FastAPI:
     # 两个 router 各自带 `prefix="/aicore"`（与 openapi 路径逐字一致，网关已去掉 /api/v1 前缀）。
     app.include_router(ocr.router)
     app.include_router(tasks.router)
+    # 习惯与购买影响因素的无状态计算（`tasks.md` 1.4）：服务端间接口（PROFILE → AICORE），
+    # 路径与 `openapi.yaml` 的 `x-external-interfaces` 逐字一致，同样自带 `prefix="/aicore"`。
+    app.include_router(habit.router)
     # 全局异常处理器（Task 2.3）：业务异常 / 框架 HTTPException（路由 404、405 等）/
     # 框架 422 / 未预期异常，四条路径统一映射为平台信封（无体状态按框架契约回无体响应）。
     # 注册只改 app.exception_handlers，不读配置，create_app() 仍是纯装配函数。

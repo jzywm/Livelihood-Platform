@@ -39,6 +39,9 @@ public class InMemoryProfileStateDao extends ProfileDao {
     private final Map<Long, Profile> profiles = new LinkedHashMap<>();
     private final Map<Long, Map<String, ProfileAuth>> auths = new LinkedHashMap<>();
 
+    /** 习惯两张主表的替身（任务 4.3 联动：关闭个性化 → DISABLED、删除画像 → DELETED）。 */
+    private final InMemoryHabitTables habitTables = new InMemoryHabitTables();
+
     /** 已写入的审计（按写入顺序）。 */
     public final List<ProfileAudit> audits = new ArrayList<>();
 
@@ -59,11 +62,13 @@ public class InMemoryProfileStateDao extends ProfileDao {
     public <T> T inTransaction(Function<ProfileMappers, T> work) {
         transactions++;
         Map<Long, Profile> snapshot = snapshotProfiles();
+        InMemoryHabitTables.Snapshot habitSnapshot = habitTables.snapshot();
         int auditMark = audits.size();
         try {
             return work.apply(mappers());
         } catch (RuntimeException e) {
             restore(snapshot, auditMark);
+            habitTables.restore(habitSnapshot);
             throw e;
         }
     }
@@ -105,7 +110,13 @@ public class InMemoryProfileStateDao extends ProfileDao {
     }
 
     private ProfileMappers mappers() {
-        return new ProfileMappers(new FakeProfileMapper(), new FakeAuthMapper(), new FakeAuditMapper());
+        return new ProfileMappers(new FakeProfileMapper(), new FakeAuthMapper(), new FakeAuditMapper(),
+                habitTables.habitMapper(), habitTables.factorMapper());
+    }
+
+    /** 习惯表替身（任务 4.3 的联动断言用）。 */
+    public InMemoryHabitTables habitTables() {
+        return habitTables;
     }
 
     /** 深拷贝画像行（回滚用；12 列逐列复制，避免共享可变对象）。 */

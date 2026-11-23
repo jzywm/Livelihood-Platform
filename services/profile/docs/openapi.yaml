@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: 画像服务 PROFILE · 接口文档
-  version: 1.3.0
+  version: 1.4.0
   description: |
     画像服务（PROFILE）前端接口文档。模块 J7 个人画像中心：J-07 画像构建与数据授权、J-08 画像管理页（四权）、
     J-09 个性化商品/服务推荐增强、J-10 个性化信息推荐、J-11 个性化使用引导；商铺画像与选择性监管【M2，§5.11.1.4】；
@@ -9,10 +9,15 @@ info:
     口径对齐：PDD v1.19 §5.11 / §6.4.11 / §4.4；需求口径 PRD §5.12（J 组 J7）、`28-个人画像与个性化推荐需求.md`；
     边界依据 SSOT v2.0 §2.11 / §3 / §4.16-C16。
     - 本文件 paths 仅含前端可调接口，可直接喂 packages/api-client 生成 TS 类型。
-    - 服务端间接口（ASSIST 读画像的内部契约 `GET` + `POST /profile/internal/profile`）见文末 x-external-interfaces 附录，前端勿调；
-      **v1.3.0（2026-11-22）起该内部契约由 `POST /profile/recommend` 改为同路径的 GET + POST**（design D4：ASSIST 的
+    - 服务端间接口（ASSIST 读画像的内部契约 `GET` + `POST /profile/internal/profile`，以及行为事件写入
+      `POST /profile/internal/events`）见文末 x-external-interfaces 附录，前端勿调；
+      **v1.3.0（2026-11-22）起该读契约由 `POST /profile/recommend` 改为同路径的 GET + POST**（design D4：ASSIST 的
       `_build_profile_port` 只注入 `path`，`weights_path` 缺省等于它）；POST 返回 `weights[]` 而非已排序候选
       （排序在 ASSIST 合成，SSOT §3「规则排序在 ASSIST」），GET/POST 均带 `minorFlag`/`ageBand` 供 ASSIST 做未成年人内容年龄限制（不为实名域新增字段）。
+    - **v1.4.0（2026-11-22）**：新增服务端内部**行为事件写入** `POST /profile/internal/events`（内部 Token、幂等键 `eventId`，
+      写 `behavior_event` 并按 账户 × 日 × 行为类型 × 品类 幂等聚合 `behavior_daily_agg`；载荷脱敏、**不含对话原文与任何自由文本**，
+      无前端上报接口），见文末附录；本版本同时把下方 `GET` / `DELETE /profile/me/habits` 两条由占位转为实现。
+      前端 operation 数仍为 **11 个**（不新增 paths）。
     - 公共组件（Envelope / PageResult / 错误码 / 分页 / 鉴权）引用 ../../_common/openapi.yaml，勿复制内联。
     - 红线（C7）：最小化收集；履历/行为/评论入画像需授权可撤回；四权齐全；**价格不因画像差异化（不杀熟）**；
       未成年人不建行为/购买画像（仅必要实名）；画像标签加密存储、脱敏输出、来源可查可解释；操作审计；
@@ -376,6 +381,8 @@ paths:
                         $ref: '#/components/schemas/HabitPurgeResult'
         '401':
           $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
   /profile/merchants/{merchantId}:
     get:
       tags: [merchant]
@@ -932,7 +939,9 @@ x-external-interfaces:
   description: |
     服务端间接口（内部调用），前端勿调，不在上方 paths 中。
     出方向依赖：
-    - 数据源：ACC（实名）、CRED/EMP（履历/信用）、行为日志（浏览/搜索/会话，脱敏后入画像、不含对话原文）——行为日志经 MQ `profile.behavior` 消费入 `behavior_event` 表（无前端上报接口；存储/索引见 `services/profile/docs/er.md` §6.4/§7.4）；
+    - 数据源：ACC（实名）、CRED/EMP（履历/信用）、行为日志（浏览/搜索/会话，脱敏后入画像、不含对话原文）——行为日志经本服务
+      内部写入口 `POST /profile/internal/events` 入 `behavior_event` 并按日聚合（v1.4.0 起；**无前端上报接口**；当前无 MQ 生产方，
+      未来改为 MQ `profile.behavior` 消费只是调用方变化、本服务写入口径不变；存储/索引见 `services/profile/docs/er.md` §6.4/§7.4）；
       **TRADE（交易事实，M2 起，用于 `sampleSource=PURCHASE`）**；
     - **调用（无状态计算，2026-09-16 增）**：本服务向 **AICORE `POST /aicore/habit/summarize`** 发起习惯与购买影响因素计算——
       入参为 `behavior_daily_agg` 日聚合产物（**不含对话原文**），出参为习惯/因素结论信封，由本服务落
@@ -1074,7 +1083,7 @@ x-external-interfaces:
                               properties:
                                 factorCode:
                                   type: string
-                                  description: 权重码（画像：OCCUPATION/PRICE_SENSITIVITY/AGE_FIT；习惯：CATEGORY_PREFERENCE/PRICE_BAND/TIME_SLOT/FREQUENCY/SUPPLIER_TRUST/CHANNEL；影响因素十类：PRICE/CREDIT/TRACE/REVIEW/TIMELINESS/BRAND/DISCOUNT/SPEC/FRESHNESS/QUALIFICATION）
+                                  description: 权重码（画像：OCCUPATION/PRICE_SENSITIVITY/AGE_FIT；习惯六类（`HabitType`，与 `services/profile/docs/er.md` §6.6 逐字一致）：CATEGORY_PREF/PRICE_BAND/TIME_WINDOW/FREQUENCY/SUPPLIER_TRUST/CHANNEL；影响因素十类：PRICE/CREDIT/TRACE/REVIEW/DELIVERY/BRAND/PROMO/SPEC/FRESHNESS/CERT，与 `HabitFactorCode` 唯一码表逐字一致）
                                   example: OCCUPATION
                                 weight:
                                   type: number
@@ -1110,3 +1119,110 @@ x-external-interfaces:
           description: 内部凭据缺失或无效（X-Internal-Token）
         '403':
           description: 请求意外携带与 `accountId` 不一致的 `X-User-Id` → `2002`
+    - method: POST
+      path: /profile/internal/events
+      tags: [habit]
+      summary: 行为事件写入 + 日聚合（服务端间，PROD / TRADE / 演示种子 → PROFILE）
+      description: |
+        内部写契约（v1.4.0 起，design D2）：行为日志**无前端上报接口**，由服务端采集后经本入口写入；当前没有 MQ 生产方，
+        本入口让 PROD / TRADE / 演示种子先接上，未来改为 MQ `profile.behavior` 消费只是调用方变化，本服务写入口径不变。
+        写入语义：按 `eventId` 幂等——同一 `eventId` 重复提交返回 `200` + `deduplicated=1`，`behavior_event` 不新增行、
+        `behavior_daily_agg.event_count` **不重复累加**（重复提交**不返回 `3008`**，与资金类「幂等键冲突」口径区分）；
+        新事件写 `behavior_event`（只增不改）并按 **账户 × 日 × 行为类型 × 品类** 幂等 upsert `behavior_daily_agg`
+        （同窗口重复聚合**覆盖原行**、计数为累计值，不追加新行）。
+        脱敏红线：载荷 MUST 已脱敏、MUST NOT 含**对话原文或任何自由文本**——本契约因此只收账号 / 事件号 / 枚举 / 品类码 /
+        标的号 / 时间，**无 message、text、content 一类自由文本字段**（对话原文不入库：behavior_event 与 behavior_daily_agg
+        均查不到原文；见 spec「对话原文不入库」）。
+        存储：`behavior_event` / `behavior_daily_agg` 均按月分表、分片键 `account_id + event_type`，路由键分别为 `created_at` /
+        `stat_date`（见 `services/profile/docs/er.md` §5.2~§5.3、§6.4~§6.5）；跨月读取禁止在在线请求链路做跨表 JOIN。
+        授权与保护：该账户行为数据授权（`BEHAVIOR`）**未授权或**已撤回 → **拒绝写入并记录拒绝原因**（spec「未授权账户的事件被拒」）；
+        未成年人**采集侧拦截**（`3010`，待身份域提供可信未成年标识后启用；spec「未成年人不建行为/购买画像」）。
+        服务端间鉴权：`X-Internal-Token`；网关命中 `/api/v1/profile/internal/**` 直接 `404 + 3006`，前端永远不调用此接口；
+        异常流量 → `2004`。
+      requestBody:
+        required: true
+        description: >-
+          单条行为事件（服务端间报文；字段名一律 camelCase，含事件本身的最小化脱敏信息）。
+          **未声明的字段一律拒绝、不静默剥离**（`400` + `1002`）——spec「对话原文不入库」要求载荷一旦携带
+          `message` / `text` / `content` 一类自由文本就必须**失败**，而不是被悄悄丢掉后照常入库。
+        content:
+          application/json:
+            schema:
+              type: object
+              description: >-
+                只接受下方 `properties` 列出的字段；出现未声明字段（含 `message` / `text` / `content` 等对话原文字段）→
+                `400` + `1002`，整条事件不落库、不聚合。字段名恰为 camelCase，不接受 snake_case 变体。
+              required: [accountId, eventId, eventType, topicKey, ts]
+              additionalProperties: false
+              properties:
+                accountId:
+                  type: string
+                  description: 用户账号（服务端间调用方传入，不接受客户端自报）
+                  example: acc_20260825001
+                eventId:
+                  type: string
+                  maxLength: 64
+                  description: 幂等键（调用方生成、全局唯一的事件号）；重复提交同 `eventId` 只写一行、日聚合不重复计数
+                  example: evt_8f7e6d5c4b3a
+                eventType:
+                  type: string
+                  maxLength: 32
+                  description: >-
+                    行为类型（脱敏，不含对话原文）；写入 `behavior_event.event_type`，并作为日聚合分片键之一。
+                    **取值体系尚未定档**：er.md §5.7 将本字段取值列为待标定项（建议初值「浏览 / 搜索 / 会话」，
+                    裁决方式「评审 + 行为日志源口径标定」），故本契约**不给 `enum`、不自拟编码值**；
+                    编码值由事件生产方（PROD / TRADE）接入时随联调口径 `P-29` 一并收口。收口前生产方按上述三类语义上报，
+                    且一次事件只归属一类；消费方不得按自造编码做分支。
+                  example: VIEW
+                topicKey:
+                  type: string
+                  maxLength: 32
+                  description: >-
+                    品类码（聚合键第四段，习惯计算入参）；**无可归属品类时不得上报**——聚合键缺项会产生重复行，
+                    与「账户 × 日 × 行为类型 × 品类」唯一口径冲突。
+                  example: CAT_FOOD_GRAIN
+                objectId:
+                  type: string
+                  maxLength: 64
+                  description: 标的编号（商品 / 供应商 / 内容，脱敏业务号）；仅用于证据与溯源，可选
+                  example: item_20260825001
+                ts:
+                  type: string
+                  format: date-time
+                  description: 事件发生时间（UTC，ISO-8601）；按 UTC 日历日归集为 `stat_date`，并据此按月路由 `behavior_event`
+                  example: '2026-11-22T10:00:00Z'
+      responses:
+        '200':
+          description: 成功，返回接收 / 去重计数（`deduplicated=1` 表示该 `eventId` 已写过、本次未重复计数）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [received, deduplicated]
+                        properties:
+                          received:
+                            type: integer
+                            format: int32
+                            description: 本次接收并写入的事件条数（当前接入为单事件：新事件 1、重复 `eventId` 0）
+                            example: 1
+                          deduplicated:
+                            type: integer
+                            format: int32
+                            description: 因 `eventId` 重复被去重、未重复写入的条数（0 或 1；去重时不累加日聚合计数）
+                            example: 0
+        '400':
+          description: 缺少 `accountId` / `eventId` / `eventType` / `topicKey` / `ts` → `1001`；字段超长或 `ts` 非 ISO-8601 → `1002`
+        '401':
+          description: 内部凭据缺失或无效（X-Internal-Token）
+        '422':
+          description: >-
+            该账户**未授权**或行为数据授权（`BEHAVIOR`）已撤回 → `3007`（无授权行记「未授权（无 BEHAVIOR 授权记录）」、
+            已撤回记「行为授权已撤回」，两种情况都不写任何行、不聚合）；`3010`（未成年人采集侧拦截，不建行为画像）
+            ——**待身份域提供可信未成年标识后启用**，本版实现不返回该码。
+            3xxx 段沿用平台口径 `422`（见 `GlobalExceptionHandler.statusOf` 与 `docs/联调口径/changelog.md` 的 EMP「422+3010」、
+            C-16「422+3007」先例），不另设 403。

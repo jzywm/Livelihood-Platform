@@ -6,6 +6,9 @@ import com.msz.profile.pojo.vo.FeedItemView;
 import com.msz.profile.pojo.vo.FeedView;
 import com.msz.profile.pojo.vo.GuidanceItemView;
 import com.msz.profile.pojo.vo.GuidanceView;
+import com.msz.profile.pojo.vo.HabitFactorView;
+import com.msz.profile.pojo.vo.HabitItemView;
+import com.msz.profile.pojo.vo.HabitResultView;
 import com.msz.profile.pojo.vo.MerchantFeatureView;
 import com.msz.profile.pojo.vo.MerchantProfileView;
 import java.lang.reflect.Field;
@@ -31,14 +34,15 @@ class ProfileNoPricingFieldsTest {
     private static final Pattern PRICING_FIELD =
             Pattern.compile(".*(price|amount|discount).*", Pattern.CASE_INSENSITIVE);
 
-    /** 必须检查的响应对象：商铺画像 + 信息流 + 使用引导（含其嵌套条目视图）。 */
+    /** 必须检查的响应对象：商铺画像 + 信息流 + 使用引导 + 习惯四权（含其嵌套条目视图）。 */
     private static final List<Class<?>> RESPONSE_TYPES = List.of(
             MerchantProfileView.class, MerchantFeatureView.class,
             FeedView.class, FeedItemView.class,
-            GuidanceView.class, GuidanceItemView.class);
+            GuidanceView.class, GuidanceItemView.class,
+            HabitResultView.class, HabitItemView.class, HabitFactorView.class);
 
     @Test
-    @DisplayName("N5 商铺画像 / feeds / guidance 响应对象无 price / amount / discount 字段")
+    @DisplayName("N5 商铺画像 / feeds / guidance / 习惯四权响应对象无 price / amount / discount 字段")
     void responseViewsCarryNoPricingFields() {
         List<String> violations = new ArrayList<>();
         for (Class<?> type : RESPONSE_TYPES) {

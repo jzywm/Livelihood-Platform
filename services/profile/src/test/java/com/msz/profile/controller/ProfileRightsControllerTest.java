@@ -333,7 +333,7 @@ class ProfileRightsControllerTest {
         ProfileRightsService rights = new ProfileRightsService(dao, new ProfileAuditIdSource());
         ProfileInternalService internal = new ProfileInternalService(dao);
         return MockMvcBuilders.standaloneSetup(
-                        new ProfileRightsController(rights), new InternalProfileController(internal))
+                        new ProfileRightsController(rights), new InternalProfileController(internal, null))
                 .addFilters(new InternalTokenFilter(INTERNAL_TOKEN))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();

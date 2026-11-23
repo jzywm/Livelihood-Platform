@@ -30,3 +30,19 @@ profile:
   internal-token: ${PROFILE_INTERNAL_TOKEN:}
   # 画像标签加密密钥（AES-256-GCM，design D3）：开发期由环境变量注入，生产走 KMS
   crypto-key: ${PROFILE_CRYPTO_KEY:}
+  # 习惯重算任务（design D7 / 任务 3.3）：每日 02:00 增量 + 每周日 02:00 全量；
+  # 单实例执行由「账户 + 日期」的 Redis SETNX 租约保证（PROFILE_REDIS_URI 未配置时退化为进程内并 WARN）。
+  habit:
+    enabled: ${PROFILE_HABIT_ENABLED:true}
+    # 滚动窗口与最小样本量随请求下发给 AICORE（算法口径只在 AICORE，PROFILE 只存不算）
+    window-days: ${PROFILE_HABIT_WINDOW_DAYS:90}
+    min-sample-count: ${PROFILE_HABIT_MIN_SAMPLE_COUNT:20}
+    # cron 缺省值逐字等于 design D7：每日 02:00 / 每周日 02:00（Asia/Shanghai）
+    daily-cron: "${PROFILE_HABIT_DAILY_CRON:0 0 2 * * *}"
+    weekly-cron: "${PROFILE_HABIT_WEEKLY_CRON:0 0 2 * * 0}"
+    zone: ${PROFILE_HABIT_ZONE:Asia/Shanghai}
+    # 租约 TTL 与键前缀（键形态 <前缀>:<accountId>:<yyyyMMdd>）
+    lease-ttl-seconds: ${PROFILE_HABIT_LEASE_TTL_SECONDS:3600}
+    lease-key-prefix: profile:habit:recompute
+    # 每日增量的候选范围：最近 N 天有行为聚合的账户（缺省 1 = 窗口结束日当天）
+    incremental-lookback-days: ${PROFILE_HABIT_INCREMENTAL_LOOKBACK_DAYS:1}

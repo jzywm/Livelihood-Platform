@@ -1,13 +1,17 @@
 package com.msz.profile.controller;
 
 import com.msz.common.api.Envelope;
+import com.msz.profile.application.profile.HabitRightsService;
 import com.msz.profile.application.profile.ProfileMeService;
 import com.msz.profile.application.support.ProfileIdentity;
 import com.msz.profile.controller.support.ProfileRequests;
 import com.msz.profile.pojo.dto.ProfileUpdateRequest;
+import com.msz.profile.pojo.vo.HabitPurgeResultView;
+import com.msz.profile.pojo.vo.HabitResultView;
 import com.msz.profile.pojo.vo.ProfileMeView;
 import com.msz.profile.pojo.vo.ProfileUpdateView;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -36,6 +40,9 @@ import org.springframework.web.bind.annotation.RestController;
  * <p><b>响应结构</b>：GET 返回 {@link ProfileMeView}（脱敏标签 + 六类来源与授权状态 + 个性化开关 +
  * 主动完善自述 + 更新时间）；PUT 返回契约的 {@code ProfileUpdateResult}（{@code status} /
  * {@code updatedAt}），最新内容由随后 GET 查得（spec「修改主动完善后立即可查」）。</p>
+ *
+ * <p><b>习惯四权（任务 4.1 / 4.2）</b>：本类另承载 {@code GET|DELETE /profile/me/habits}，只做同一套
+ * 身份自检与信封包装后转调 {@link HabitRightsService}；既有 {@code GET|PUT /profile/me} 的行为不变。</p>
  */
 @RestController
 public class ProfileMeController {
@@ -48,8 +55,11 @@ public class ProfileMeController {
 
     private final ProfileMeService profileMeService;
 
-    public ProfileMeController(ProfileMeService profileMeService) {
+    private final HabitRightsService habitRightsService;
+
+    public ProfileMeController(ProfileMeService profileMeService, HabitRightsService habitRightsService) {
         this.profileMeService = profileMeService;
+        this.habitRightsService = habitRightsService;
     }
 
     /**
@@ -91,5 +101,48 @@ public class ProfileMeController {
         long self = ProfileIdentity.requireAccountId(userId);
         ProfileIdentity.requireSelf(self, accountId);
         return Envelope.ok(profileMeService.update(self, body), ProfileRequests.traceId(request));
+    }
+
+    /**
+     * 查看我的习惯与购买影响因素（四权之查看，{@code GET /profile/me/habits}）。
+     *
+     * <p>返回契约 {@code HabitResult} 的五类内容（{@code habits} / {@code factors} /
+     * {@code personalized} / {@code sampleSource} / {@code updatedAt}），并写一条 {@code VIEW} 审计。
+     * 关闭个性化后返回上次结论且 {@code personalized=false}；未成年人返回空列表且不报错。</p>
+     *
+     * @param userId    网关注入的 {@code X-User-Id}（缺失 → 401 + 2001）
+     * @param accountId 契约外越权自检参数（可空；指向他人 → 403 + 2002，与 {@code GET /profile/me} 同口径）
+     * @param request   当前请求（只取 traceId）
+     * @return 统一信封包裹的 {@link HabitResultView}
+     */
+    @GetMapping("/profile/me/habits")
+    public Envelope<HabitResultView> habits(
+            @RequestHeader(name = USER_ID_HEADER, required = false) String userId,
+            @RequestParam(name = ACCOUNT_ID_PARAM, required = false) String accountId,
+            HttpServletRequest request) {
+        long self = ProfileIdentity.requireAccountId(userId);
+        ProfileIdentity.requireSelf(self, accountId);
+        return Envelope.ok(habitRightsService.view(self), ProfileRequests.traceId(request));
+    }
+
+    /**
+     * 清除我的习惯与购买影响因素（四权之删除，{@code DELETE /profile/me/habits}）。
+     *
+     * <p>同一事务内把习惯与因素整批置 {@code DELETED} + {@code cleanup_deadline = now + 30 天}，
+     * 写一条 {@code DELETE} 审计，返回 {@code {status: PURGED, cleanupDays: 30}}（重复调用幂等）。</p>
+     *
+     * @param userId    网关注入的 {@code X-User-Id}（缺失 → 401 + 2001）
+     * @param accountId 契约外越权自检参数（可空；指向他人 → 403 + 2002，与 {@code DELETE /profile/me} 同口径）
+     * @param request   当前请求（只取 traceId）
+     * @return 统一信封包裹的 {@link HabitPurgeResultView}
+     */
+    @DeleteMapping("/profile/me/habits")
+    public Envelope<HabitPurgeResultView> purgeHabits(
+            @RequestHeader(name = USER_ID_HEADER, required = false) String userId,
+            @RequestParam(name = ACCOUNT_ID_PARAM, required = false) String accountId,
+            HttpServletRequest request) {
+        long self = ProfileIdentity.requireAccountId(userId);
+        ProfileIdentity.requireSelf(self, accountId);
+        return Envelope.ok(habitRightsService.purge(self), ProfileRequests.traceId(request));
     }
 }

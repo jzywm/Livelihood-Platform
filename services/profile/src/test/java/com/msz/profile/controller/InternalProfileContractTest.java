@@ -181,7 +181,8 @@ class InternalProfileContractTest {
     }
 
     private static MockMvc mvcOf(InMemoryProfileStateDao dao) {
-        return MockMvcBuilders.standaloneSetup(new InternalProfileController(new ProfileInternalService(dao)))
+        return MockMvcBuilders.standaloneSetup(
+                        new InternalProfileController(new ProfileInternalService(dao), null))
                 .addFilters(new InternalTokenFilter(INTERNAL_TOKEN))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();

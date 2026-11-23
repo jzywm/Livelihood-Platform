@@ -395,7 +395,8 @@ def check_idgen() -> None:
     # 逐前缀也钉一次：单一"最长值恰好 32"可能被"某个前缀短了、另一个长了"掩盖。
     per_prefix_ok = all(len(make(kind)) == contract_max for kind in kinds)
     # 前缀长度 + 月份位数（仅 task）+ hex 位数的算术自证，恒等于 32：
-    #   task: 5+6+21 / cor: 4+28 / rev: 4+28 / marker: 7+25 / kan: 4+28 / qa: 3+29
+    #   判据按 `ID_PREFIXES` 实际条数逐类校验（逐类现算，不在此枚举具体前缀——新增 kind
+    #   如 habit / factor 不会让本注释过期；`task` 带 6 位月份，其余类不扣月份位数）。
     # （分隔符用半角 `|`：全角竖线会触发 ruff RUF003「易混字符」。）
     arithmetic_ok = all(
         len(ID_PREFIXES[kind])

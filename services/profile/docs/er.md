@@ -5,7 +5,7 @@
 > `docs/design/高并发架构演进设计.md` v1.0（§2.1~§2.6）、`services/profile/docs/openapi.yaml` v1.1.0（**唯一可手改源**）。
 > 数据域归属：⑥ 画像域（`profile`、`profile_auth`、`profile_audit`、`behavior_event`、**`profile_habit`、`profile_habit_factor`、`behavior_daily_agg`**）——共享主库 + `profile_` schema 前缀隔离（Java 域既有路线）。
 > 口径：与 openapi.yaml 冲突时以 openapi.yaml 为准。
-> 版本：v1.1 · 2026-09-16（v1.0 画像域 4 表；v1.1 按用户裁决「方案 2 / 边界基准 C16」新增**用户习惯与购买影响因素（长期记忆）3 表**——`profile_habit` / `profile_habit_factor` / `behavior_daily_agg`，确立「**PROFILE 唯一权威存储 + AICORE 无状态计算**」；**不引入 PostgreSQL**（会话短期记忆仍走 Redis、习惯等画像类数据走本域 MySQL）；画像域 4→7 表，七章同步）。
+> 版本：v1.2 · 2026-11-22（v1.0 画像域 4 表；v1.1 按用户裁决「方案 2 / 边界基准 C16」新增**用户习惯与购买影响因素（长期记忆）3 表**——`profile_habit` / `profile_habit_factor` / `behavior_daily_agg`，确立「**PROFILE 唯一权威存储 + AICORE 无状态计算**」；**不引入 PostgreSQL**（会话短期记忆仍走 Redis、习惯等画像类数据走本域 MySQL）；画像域 4→7 表，七章同步。v1.2 为 2.2 幂等落点补列：`behavior_event` 增 `source_event_id`（调用方幂等键，与雪花 `event_id` 分离）+ 唯一键 `uk_account_source_event(account_id, source_event_id)`，**幂等口径：同一 `account_id + source_event_id` 重试命中唯一键即返回、不改计数**）。
 
 ## 1. ER 图（Mermaid）
 
@@ -50,6 +50,7 @@ erDiagram
     BEHAVIOR_EVENT {
         bigint event_id PK "雪花ID,内部无API前缀输出"
         bigint account_id "分表键(account_id+event_type)"
+        varchar source_event_id "调用方幂等键,account_id+source_event_id 唯一"
         varchar event_type "行为类型:浏览/搜索/会话,分表键"
         json payload "事件载荷,脱敏,不含对话原文"
         datetime created_at "事件时间UTC,按月分表路由键"
@@ -144,7 +145,7 @@ erDiagram
 - **加密与脱敏**：画像标签（`profile.tags`）L1 高敏感，AES-256-GCM 加密存储、脱敏输出、来源可查可解释；`behavior_event.payload` 脱敏后入画像、不含对话原文；`behavior_daily_agg.factor_snapshot` 为聚合值、不含明细；审计 `snapshot` 脱敏存储。`profile.tags` 与 `profile.sources` 均以「JSON 字符串密文」整列写入 JSON 列，**不做 JSON 路径检索 / `JSON_EXTRACT`**（查询一律走 `account_id`）；**`profile_habit.weight` / `profile_habit_factor.weight` 保持明文**——只存权重/计数/证据指针、无自由文本，且权重须参与 SQL 排序（密文无法排序）；若 PIA 要求更严，可仅对 `evidence` 单独加密、`weight` 保持明文。
 - **删除后衍生数据 30 天清理**：`DELETE /profile/me` 软关闭（`status=DELETED` + `deleted_at` + `cleanup_deadline=删除日+30 天`），衍生数据（行为画像/标签/习惯/影响因素/缓存）30 天内清理，不影响基本功能；删除后推荐自动回退通用规则。**`profile_habit` / `profile_habit_factor` 随画像删除联动置 `DELETED` + 同 `cleanup_deadline`**（与 `profile` 同口径，不另立清理节奏）。
 - **状态机**：画像生命周期 构建 → 四权操作 → 关闭个性化回退通用规则 / 删除后 30 天清理；个性化开关 `ENABLED ↔ DISABLED`（关闭后停止行为采集、停止习惯重算、推荐回退通用规则，可重新开启）；授权 `authorized` 可切换（撤回 → 停止采集并清理已入画像字段）；习惯/因素 `ACTIVE ↔ DISABLED → DELETED`（关闭个性化 → `DISABLED`；删除画像 → `DELETED`）。
-- **幂等**：`profile_auth` 一行一（账户 × 数据源），`uk_account_source(account_id, source_type)` 幂等复用；`profile_habit` 以 `uk_account_habit(account_id, habit_type, topic_key)` 重算覆盖（不新增重复行）、`profile_habit_factor` 以 `uk_account_factor(account_id, factor_code)` 同理；`behavior_daily_agg` 以 `uk_agg(account_id, stat_date, event_type, category_code)` 幂等（同窗口重复聚合覆盖原行）；`profile_audit`、`behavior_event` **只增不改**（应用层禁 UPDATE/DELETE，库层回收写权限）；服务端间接口（`GET` + `POST /profile/internal/profile`）内部 Token + 幂等。
+- **幂等**：`profile_auth` 一行一（账户 × 数据源），`uk_account_source(account_id, source_type)` 幂等复用；`profile_habit` 以 `uk_account_habit(account_id, habit_type, topic_key)` 重算覆盖（不新增重复行）、`profile_habit_factor` 以 `uk_account_factor(account_id, factor_code)` 同理；`behavior_daily_agg` 以 `uk_agg(account_id, stat_date, event_type, category_code)` 幂等（同窗口重复聚合覆盖原行）；`behavior_event` 以 **`uk_account_source_event(account_id, source_event_id)`** 承调用方幂等（`source_event_id` = `POST /profile/internal/events` 的 `eventId` 或 MQ 生产方消息 id，与 PROFILE 雪花 `event_id` 分离；重试命中唯一键**即返回、不改计数**，故幂等放 DB 层而非 Redis，避免双写不一致；Redis 只用于 3.3 的任务租约）；`profile_audit`、`behavior_event` **只增不改**（应用层禁 UPDATE/DELETE，库层回收写权限）；服务端间接口（`GET` + `POST /profile/internal/profile`）内部 Token + 幂等。
 - **越权**：画像/审计/习惯/影响因素仅本人可见，跨账号访问报 2002（水平越权 IDOR）；`/profile/internal/profile` 越权账号访问 → 2002。
 - **分表/分库定位**：`behavior_event` 与 `behavior_daily_agg` 按月分表，分片键 `account_id + event_type`（对齐高并发 §2.2）；主数据（profile/profile_auth/profile_audit/profile_habit/profile_habit_factor）不分片；P1 共享主库 + `profile_` schema 前缀隔离（详见 §5）。
 - **分布式 ID**：写库 Java 域统一雪花 ID（`infra-idgen`，DB 存 bigint，API 输出字符串带业务号前缀，防 JS 大数精度）；workerId Redis `INCR` 分配 + 租约续期（撞车 → 拒绝发号 + P0 告警）；**时钟回拨三档预案**（L1≤5s 退避 → L2 自动切号段兜底 → L3 拒绝发号，见高并发 §2.3.1~§2.3.4）适用。
@@ -202,7 +203,7 @@ erDiagram
 ### 5.3 分表路由规则（behavior_event / behavior_daily_agg）
 
 - **路由层**：M1 用 MyBatis-Plus 自定义分表插件（拦截按月路由）+ 统一 `ShardingKey` 注解；M2 分库后评估 ShardingSphere-Proxy（业务零改造），或先自研轻量路由。
-- **写入**：按 `created_at`（事件）/ `stat_date`（聚合）月份路由到 `{表}_YYYYMM`，`ShardingKey(account_id, event_type)` 显式声明（分片键下推 + 剪枝）。
+- **写入**：按 `created_at`（事件）/ `stat_date`（聚合）月份路由到 `{表}_YYYYMM`，`ShardingKey(account_id, event_type)` 显式声明（分片键下推 + 剪枝）；事件写入前先按 `account_id + source_event_id` 去重（唯一键兜底，命中即返回、不改计数）。
 - **查询**：必须携带 `account_id` 下推（本人行为画像 + 水平越权校验 + 分片键剪枝）；按 `account_id + event_type + 时间范围` 命中 1..N 张月表，按表分页后合并排序。
 - **跨月查询**：禁止 SQL UNION 全表扫描；跨月聚合（标签计算/行为活跃/品类偏好/习惯重算）走异步/从库（§5.5），不进 OLTP 主库。
 - **禁止跨分片 JOIN / 聚合 / 事务**：行为标签计算、习惯聚合汇总不进 OLTP 主库实时 JOIN（§5.6）。
@@ -308,11 +309,12 @@ erDiagram
 |---|---|---|---|---|---|
 | event_id | bigint UNSIGNED | NO | PK | — | 事件 ID，雪花 ID（`infra-idgen`，内部无 API 前缀输出） |
 | account_id | bigint UNSIGNED | NO | — | — | 所属账户，**分表键**（与 event_type 组合） |
+| source_event_id | varchar(64) | NO | — | — | 调用方幂等键：`POST /profile/internal/events` 的 `eventId`，或 MQ 生产方消息 id；**唯一键成员**（`account_id + source_event_id`），与 PROFILE 自发的雪花 `event_id` 分离 |
 | event_type | varchar(32) | NO | — | — | 行为类型：浏览/搜索/会话（脱敏后入画像，不含对话原文）★（§5.7）；**分表键** |
 | payload | JSON | NO | — | — | 事件载荷，**脱敏**（不含对话原文）；入画像/ES 前脱敏 |
 | created_at | datetime(3) | NO | — | CURRENT_TIMESTAMP(3) | 事件时间（UTC），按月分表路由键 |
 
-> 分片键 `account_id + event_type`（高并发 §2.2 已定）；索引 `idx_account_type_created(account_id, event_type, created_at)` 分片键剪枝；脱敏后入 ES/归档。
+> 分片键 `account_id + event_type`（高并发 §2.2 已定）；索引 `idx_account_type_created(account_id, event_type, created_at)` 分片键剪枝；唯一键 `uk_account_source_event(account_id, source_event_id)`——调用方幂等键（`eventId` / MQ 消息 id）与雪花 `event_id` 分离，同一账户同一幂等键重试**命中即返回、不改计数**，不新增行；脱敏后入 ES/归档。
 
 ### 6.5 behavior_daily_agg（行为日聚合，按月分表 behavior_daily_agg_YYYYMM）★ 2026-09-16 新增
 
@@ -425,8 +427,8 @@ erDiagram
 - **用途**：行为事件采集（浏览/搜索/会话），脱敏后入画像/ES、驱动标签计算与习惯重算；不含对话原文（R-07 最小化 + 脱敏）。
 - **分表**：`behavior_event_YYYYMM` 按月分表；分片键 `account_id + event_type`（高并发 §2.2 已定）；脱敏后入 ES/归档，>12 月热转冷 OSS（§5.2~§5.5）。
 - **主键（策略）**：`event_id` 雪花 ID；分表路由以业务字段 `created_at` 为准，不依赖 ID 内嵌时间戳（号段兜底时依然正确）。
-- **索引**：PRIMARY KEY(`event_id`)；KEY `idx_account_type_created`(`account_id`, `event_type`, `created_at`)——**分片键剪枝** + 画像标签聚合查询。
-- **约束**：**只增不改**（应用层禁 UPDATE/DELETE，库层回收写权限）；`payload` 脱敏（不含对话原文）；未成年人不采行为画像（应用层拦截）；跨月聚合走异步/从库，禁止跨分片 JOIN/聚合/事务。
+- **索引**：PRIMARY KEY(`event_id`)；KEY `idx_account_type_created`(`account_id`, `event_type`, `created_at`)——**分片键剪枝** + 画像标签聚合查询；UNIQUE KEY `uk_account_source_event`(`account_id`, `source_event_id`)——**调用方幂等键**（重试命中即返回、不改计数，幂等落 DB 层）。
+- **约束**：**只增不改**（应用层禁 UPDATE/DELETE，库层回收写权限）；**幂等口径 `account_id + source_event_id` 唯一**（`POST /profile/internal/events` 的 `eventId`，MQ 生产方用消息 id），重复提交不重复计数；`payload` 脱敏（不含对话原文）；未成年人不采行为画像（应用层拦截）；跨月聚合走异步/从库，禁止跨分片 JOIN/聚合/事务。
 - **安全**：`payload` 脱敏后入画像/ES；不存对话原文；事件内容不出域。
 - **生命周期**：脱敏后入 ES（检索/聚合）；>12 月热转冷 OSS（Parquet/压缩），保留热表 12 个月，对账/审计按需回捞。
 - **接口映射**：行为日志经 MQ `profile.behavior` 消费入 `behavior_event`（内部采集，脱敏后入画像，无前端上报接口——2026-09-10 决策）；GET /profile/me（行为标签来源，异步聚合）；POST /profile/internal/profile（服务端间，行为画像权重）。

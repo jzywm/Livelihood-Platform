@@ -51,7 +51,7 @@
 | P-01 | 前端 API base 是否含 `/v1`:`.env.example` 写 `/api`,网关谓词要 `/api/v1/**` | 待定 ★ | root `.env.example`、apps/pc 全部请求、ACC 刷新 Cookie | 2026-11-11 |
 | P-02 | 金额字段类型:`openapi` 写 `number`,`er.md` 写「字符串小数」 | 待定 ★ | delivery openapi、前端类型、结算金额 | 2026-11-11 |
 | P-03 | AICORE OCR 成功码:`202`(openapi 权威) vs `200`(Apifox 产物) | 待定 ★ | aicore openapi、前端 OCR 分支 | 2026-11-11 |
-| P-04 | 习惯因素码:PROFILE 与 AICORE 各 10 值,3 个码不一致 | 待定 ★ | profile/aicore openapi、画像页 | 2026-11-11 |
+| P-04 | 习惯因素码:PROFILE 与 AICORE 各 10 值,3 个码不一致 | 已定 | profile/aicore openapi、画像页 | 2026-11-11 |
 | P-05 | 网关未启用 delivery 路由(前端调报价会 404/502) | 待定 ★ | gateway 配置、apps/pc 报价入口 | 2026-11-11 |
 | P-06 | `apps/mobile` 与 `services/delivery` 缺 `.env.example` 模板 | 待定 ★ | root `.env.example`、新端/新服务 | 2026-11-11 |
 | C-01 | 前端 → 网关 → 各服务的统一入口与错误信封 | 已定 | 全部前端、全部服务 | 2026-11-11 |
@@ -127,6 +127,16 @@
 | C-14 | ASSIST → PROFILE 内部读(GET 取未成年标识/年龄段、POST 取权重;同路径 `/profile/internal/profile`,不经网关) | 已定 | services/profile、services/assist | 2026-11-22 |
 | C-15 | PROFILE → CRED 出向只读(商户档案 + 信用分,直连;内部 Token + 转发身份头;商户 404→3006、信用分 404→UNKNOWN、其余 5002) | 已定 | services/profile、services/cred、E-37 | 2026-11-22 |
 | P-28 | ACC 内部实名无出生日期 → PROFILE 首版 `minorFlag=false` / `ageBand=null`(未知从严) | 待定 ★ | services/acc 内部接口、services/profile(C-14)、ASSIST 未成年人限制 | 2026-11-22 |
+| P-29 | 事件生产方缺口:PROD / TRADE 尚未接 `POST /profile/internal/events`(习惯链路仅有内部入口 + 演示种子) | 待定(待接入) | services/prod、services/trade、习惯与因素链路(`implement-profile-habits` D2) | 2026-11-22 |
+
+| E-38 | `PROFILE_AICORE_BASE_URL` / `PROFILE_AICORE_READ_TIMEOUT_MS`(习惯计算出向:地址 8083、超时 3000) | 已落地 | services/profile、PROFILE → AICORE 调用链 | 2026-11-23 |
+| E-39 | `PROFILE_REDIS_URI`(习惯重算租约;未配 = 进程内 + WARN,**生产多副本必须注入**) | 已落地 | services/profile、Redis、多副本部署 | 2026-11-23 |
+| E-40 | `PROFILE_INSTANCE_ID`(租约持有者标识,多副本须互不相同;缺省 `profile-local`) | 已落地 | services/profile | 2026-11-23 |
+| E-41 | `PROFILE_HABIT_ENABLED` / `_DAILY_CRON` / `_WEEKLY_CRON` / `_ZONE`(调度开关与跑批时点) | 已落地 | services/profile、习惯重算调度 | 2026-11-23 |
+| E-42 | `PROFILE_HABIT_WINDOW_DAYS` / `_MIN_SAMPLE_COUNT` / `_LEASE_TTL_SECONDS` / `_INCREMENTAL_LOOKBACK_DAYS`(窗口 90 / 样本 20 / 租约 3600 / 回看 1) | 已落地 | services/profile、AICORE 请求参数 | 2026-11-23 |
+| C-17 | PROFILE → AICORE 习惯计算 `POST /aicore/habit/summarize`(日批重算触发;AICORE 只算不存,失败保留上一版结论、不用本地默认值伪造) | 已定 | services/profile、services/aicore、E-38 | 2026-11-23 |
+
+| P-31 | PROFILE 习惯侧拿不到可信未成年标识:事件采集侧 `3010` 与「未成年人返回空列表」运行时**默认不启用**(`MinorStatusPort` 恒 `false`,仅单测替身覆盖),不猜年龄 | 待定 ★ | services/profile(`application/port/MinorStatusPort`、`config/ProfileMinorConfiguration`、事件入口 `3010` 分支、`GET /profile/me/habits` 空列表分支)、ACC 内部实名接口(已由 P-28 跟踪同一缺口) | 2026-11-23 |
 
 ## 6. 待确认队列(状态 `待定`,按影响面从大到小)
 
@@ -135,7 +145,7 @@
 3. **P-06** 移动端/服务端缺 `.env.example` —— 不建模板,新变量就只能往 root 模板里塞,端边界立刻模糊。→ 待各端/各服务会话。
 4. **P-02** 金额类型 —— 不确认则金额精度在前后端交界处有丢精度风险。→ 待 DELIVERY + TRADE/SETTLE 口径负责人。
 5. **P-03** OCR 成功码 —— 不确认则前端只能双分支容错。→ 待 AICORE 会话。
-6. **P-04** 因素码 —— 不确认则 AICORE 算出的习惯无法直接落 PROFILE。→ 待 PROFILE + AICORE 会话。
+6. ~~**P-04** 因素码~~ —— **已定**：以 PROFILE `HabitFactorCode` 十码为唯一对外码表，AICORE 与 ASSIST 向它对齐（旧码保留兼容别名），见 `pending.md` P-04 与 §5 索引。
 7. ~~**P-08 / P-22** 网关 civic 路由未启用~~ —— **已废弃**：civic 随裁剪移除（服务与路由均已删除），P-08 / P-22 一并失效，见 `pending.md` P-08/P-22 与 §5 索引。
 8. **P-07** CIVIC 五项依赖真实值缺失 —— 现用模拟值可开发,但**不能当定档**;做到对应微服务时逐项替换。→ 待部署方/运维 + CRED/DASH/TICKET 会话。
 9. **C-06** TICKET 申诉形态冲突 —— civic 服务级设计说「只生成跳转 URL」,ticket 契约是 `POST .../appeal` 真实写入。→ 待 TICKET 会话。
@@ -146,6 +156,7 @@
 14. **P-13** 首页跳转目标页 S-19/S-23 —— **路由侧已落地(2026-11-19)**:八条落点在 `apps/pc/src/routes/registry.ts` 登记并带 `milestone`,点击可达统一占位页;目标页本体随 M2/M3 交付。→ 待 S-19/S-23 页面会话。
 15. **P-14** 红黑榜「本周」文案口径 —— 联调时与 CRED 会话对齐(加时间窗参数或改文案)。→ 待 CRED 会话。
 16. **P-28** ACC 内部实名无出生日期 —— 不补则 PROFILE 的 `minorFlag`/`ageBand` 恒为未知,ASSIST 未成年人内容限制只能按「未知从严」兜底。→ 待 ACC + PROFILE/ASSIST 会话。
+17. **P-30** 取消 / 超时关单的库存回补机制待定 —— 不拍板则 `cancel` 描述里的「库存回补」承诺无机制,C-16 的活动库存两套账一致性受影响;本变更只登记不实现。→ 待 PROD(活动库存账本)+ TRADE 会话。
 
 > 每清一项:改状态为 `已定`,把「默认取值」升为「目标口径」,`changelog` 记一行,并同步所有引用处。
 

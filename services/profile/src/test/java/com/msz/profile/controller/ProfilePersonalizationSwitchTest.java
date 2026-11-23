@@ -10,6 +10,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.msz.common.api.ErrorCode;
 import com.msz.common.web.TraceId;
+import com.msz.profile.application.profile.HabitRightsService;
 import com.msz.profile.application.profile.InMemoryProfileStateDao;
 import com.msz.profile.application.profile.ProfileFeedService;
 import com.msz.profile.application.profile.ProfileInternalService;
@@ -163,10 +164,11 @@ class ProfilePersonalizationSwitchTest {
     private static MockMvc mvcOf(InMemoryProfileStateDao dao) {
         ProfileInternalService internal = new ProfileInternalService(dao);
         return MockMvcBuilders.standaloneSetup(
-                        new ProfileMeController(new ProfileMeService(dao, new ProfileAuditIdSource())),
+                        new ProfileMeController(new ProfileMeService(dao, new ProfileAuditIdSource()),
+                                new HabitRightsService(dao, new ProfileAuditIdSource(), accountId -> false)),
                         new ProfileRightsController(
                                 new ProfileRightsService(dao, new ProfileAuditIdSource())),
-                        new InternalProfileController(internal),
+                        new InternalProfileController(internal, null),
                         new ProfileFeedController(new ProfileFeedService(dao, internal)))
                 .addFilters(new InternalTokenFilter(INTERNAL_TOKEN))
                 .setControllerAdvice(new GlobalExceptionHandler())

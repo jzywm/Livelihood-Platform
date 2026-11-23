@@ -35,7 +35,9 @@ import org.springframework.stereotype.Service;
  *
  * <p><b>只写三列 + 可选开关列</b>：{@code interests} / {@code occupation} / {@code city}
  * （{@code er.md} §6.1 主动完善字段）；{@code personalized} 显式提交时再写 {@code auth_status}
- * （{@code ENABLED} ↔ {@code DISABLED}，spec「关闭或重新开启个性化」）。更新语句同时整列写回
+ * （{@code ENABLED} ↔ {@code DISABLED}，spec「关闭或重新开启个性化」），并<b>联动习惯状态</b>
+ * （任务 4.3 / R4：关闭 → 习惯与因素 {@code DISABLED}；重新开启 → 恢复 {@code ACTIVE}，
+ * 见 {@link HabitLinkage}，与开关、审计同一事务）。更新语句同时整列写回
  * {@code tags}，所以这里必须把既有标签快照原样带回，否则一次主动完善会把标签清空。</p>
  *
  * <p><b>时间</b>：{@code updated_at} / 审计 {@code created_at} 一律取 UTC（{@code er.md} §6
@@ -138,6 +140,14 @@ public class ProfileMeService {
             if (normalized.personalized() != null) {
                 mappers.profile().updateAuthStatus(accountId,
                         normalized.personalized() ? AUTH_ENABLED : AUTH_DISABLED, now);
+                // 习惯联动（任务 4.3 / R4）：关闭 → 习惯与因素 DISABLED（停止重算、保留上次结论）；
+                // 重新开启 → DISABLED 恢复 ACTIVE（er.md §3 状态机 ACTIVE ↔ DISABLED，DELETED 不复活）。
+                // 与画像开关、审计同一事务、同一时间戳。
+                if (normalized.personalized()) {
+                    HabitLinkage.enable(mappers, accountId, now);
+                } else {
+                    HabitLinkage.disable(mappers, accountId, now);
+                }
             }
             mappers.audit().insert(newAudit(accountId, auditAction(normalized),
                     auditDetail(normalized), now));

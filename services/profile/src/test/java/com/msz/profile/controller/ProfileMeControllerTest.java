@@ -10,6 +10,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.msz.common.api.ErrorCode;
 import com.msz.common.web.TraceId;
+import com.msz.profile.application.profile.HabitRightsService;
 import com.msz.profile.application.profile.InMemoryProfileDao;
 import com.msz.profile.application.profile.ProfileMeService;
 import com.msz.profile.application.support.ProfileAuditIdSource;
@@ -323,7 +324,9 @@ class ProfileMeControllerTest {
 
     private static MockMvc mvcOf(InMemoryProfileDao dao) {
         ProfileMeService service = new ProfileMeService(dao, new ProfileAuditIdSource());
-        return MockMvcBuilders.standaloneSetup(new ProfileMeController(service))
+        // 任务 4.1 / 4.2：同一控制器新增了 habits 两个端点，这里注入默认（非未成年）端口的真实用例
+        HabitRightsService habits = new HabitRightsService(dao, new ProfileAuditIdSource(), accountId -> false);
+        return MockMvcBuilders.standaloneSetup(new ProfileMeController(service, habits))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
     }

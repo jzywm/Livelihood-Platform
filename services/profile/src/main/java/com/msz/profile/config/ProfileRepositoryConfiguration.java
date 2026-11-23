@@ -1,6 +1,8 @@
 package com.msz.profile.config;
 
 import com.msz.profile.infrastructure.crypto.EncryptedStringTypeHandler;
+import com.msz.profile.repository.BehaviorEventDao;
+import com.msz.profile.repository.HabitRecomputeDao;
 import com.msz.profile.repository.ProfileAuditDao;
 import com.msz.profile.repository.ProfileAuthDao;
 import com.msz.profile.repository.ProfileDao;
@@ -12,7 +14,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
 
 /**
- * PROFILE 持久化装配（design D2 / D10）：暴露共享 {@link SqlSessionFactory} 与 3 个 DAO {@code @Bean}。
+ * PROFILE 持久化装配（design D2 / D10）：暴露共享 {@link SqlSessionFactory} 与各 DAO {@code @Bean}
+ * （DAO 数量以本类实际注册的 {@code @Bean} 为准，不在此写死）。
  *
  * <p><b>不扫包</b>：DAO 是普通类（无 Spring 注解），Mapper 由 {@link ProfileDaoSupport} 显式注册到
  * MyBatis {@code Configuration}；本类只做「构造 + 注册」，<b>不引 {@code mybatis-spring}、
@@ -31,8 +34,9 @@ import org.springframework.context.annotation.Lazy;
 public class ProfileRepositoryConfiguration {
 
     /**
-     * 3 表共享的 MyBatis 工厂：驼峰映射、{@code LocalCacheScope.STATEMENT}、密文 TypeHandler 实例、
-     * 3 个注解式 Mapper 全部在此注册（装配单测以 {@code configuration.hasMapper} 断言）。
+     * PROFILE 全部数据表共享的 MyBatis 工厂：驼峰映射、{@code LocalCacheScope.STATEMENT}、密文 TypeHandler 实例、
+     * 全部注解式 Mapper（数量以 {@code ProfileDaoSupport#factory} 实际注册为准）与 2 个按月分表拦截器都在此注册
+     * （装配单测以 {@code configuration.hasMapper} 与 {@code configuration.getInterceptors()} 断言）。
      */
     @Bean
     public SqlSessionFactory sqlSessionFactory(
@@ -53,5 +57,17 @@ public class ProfileRepositoryConfiguration {
     @Bean
     public ProfileAuditDao profileAuditDao(SqlSessionFactory sqlSessionFactory) {
         return new ProfileAuditDao(sqlSessionFactory);
+    }
+
+    /** 行为事件域 DAO（两张月表同事务：判重 → 写事件 → 幂等累加聚合；任务 2.2）。 */
+    @Bean
+    public BehaviorEventDao behaviorEventDao(SqlSessionFactory sqlSessionFactory) {
+        return new BehaviorEventDao(sqlSessionFactory);
+    }
+
+    /** 习惯重算 DAO（读日聚合窗口 + 覆盖写习惯/因素两张主表；任务 3.1）。 */
+    @Bean
+    public HabitRecomputeDao habitRecomputeDao(SqlSessionFactory sqlSessionFactory) {
+        return new HabitRecomputeDao(sqlSessionFactory);
     }
 }
