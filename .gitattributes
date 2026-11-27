@@ -1,0 +1,14 @@
+# 派生契约产物强制 LF。
+#
+# 背景：`.dsh/regen-apifox.cjs` 与 `packages/api-client/scripts/gen-types.mjs` 都输出 LF，
+# 而本仓 `core.autocrlf=true`：没有本文件时 checkout 会把工作区改成 CRLF，
+# 于是 `node .dsh/regen-apifox.cjs <svc>` 的「字节比对」立刻判 DIFF
+# （症状是每次重打包都要整文件重写、diff 噪音上千行）。
+#
+# 只约束派生产物，不动手写源（`openapi.yaml`、`*.md` 等仍按各自现状）。
+
+services/*/docs/openapi.apifox.json text eol=lf
+packages/api-client/src/generated/*.d.ts text eol=lf
+
+# 本文件自身也用 LF，避免规则文件自己的行尾在不同机器上漂移。
+.gitattributes text eol=lf

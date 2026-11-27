@@ -64,7 +64,7 @@ packages/api-client/src/endpoints/
 
 - 14 个服务共 **204 个具名端点函数**;每个模块导出一个 `ContractPaths` 类型别名(指向本服务的 `paths`),查询参数类型取 `<svc>.paths[...]['parameters']['query']`,请求体取 `ApiBody<...>`。
 - 包根 `src/index.ts` 以 `export * as <svc> from './endpoints/<svc>'` 叠加导出:`import { acc } from '@minsheng/api-client'` → `acc.listWalletFlows(...)`。既有 `paths` / `components` / `operations`(网关)保持不变。
-- 端点函数是**唯一的业务调用面**:一律经 `request()`,不自带传输、判码、重试、错误处理或第二套解包;信封在 `request()` 内解开,函数返回值就是 `Envelope.data`。
+- 端点函数是**唯一的业务调用面**:一律经 `request()`,不自带传输、判码、重试、错误处理或第二套解包;信封在 `request()` 内解开,函数返回值就是 `Envelope.data`。唯一例外是流式通道 `streamAssistChat`(SSE 不能用 `request()` 的 JSON 信封),它直接用 `fetch` 读事件流,但鉴权、链路标识、base URL 与错误映射仍复用 `request.ts` 的同一套实现(见下文「类型工具与边界」第 3 条)。
 - 端点模块不引查询库(design.md D5):查询键与四态封装在 `apps/pc/src/query/`,`api-client` 保持框架无关。
 
 ### 网关运维接口不含端点模块(详见 `src/endpoints/gateway/NOTE.md`)
@@ -108,7 +108,7 @@ packages/api-client/src/endpoints/
 
 1. **只认 200 + `application/json`**:无 200 响应或无 JSON 请求体时结果为 `never`,误用在编译期暴露。
 2. **202 与二进制由端点函数自行取类型**:`POST /aicore/ocr` 的成功响应是 **202**(`aicore.createOcr` 取 202 节点的 `Envelope.data`),`GET /acc/wallet/flows/export` 的 200 响应是 **xlsx**(`acc.listWalletFlowsExport` 取该 mime 的内容类型)。两者都沿用「从生成物对应节点取类型」的同一条推导,仍经 `request()`,不加第二套传输。
-3. **SSE 只登记、未实现**:`POST /assist/chat?stream=true`(`text/event-stream`)与 `GET /delivery/orders/{orderId}/rider-location` 的 `Accept: text/event-stream` 内容协商,当前只支持默认的 JSON 模式;流式帧解析归后续「流式端点通道」变更,`request()` 只解 JSON 信封。
+3. **SSE 流式通道已可用,但只覆盖 assist 对话**:`POST /assist/chat` 的 `text/event-stream` 由 `assist.streamAssistChat(body, { signal, onEvent })` 读取(`fetch` + `ReadableStream`,逐帧解析 `token` / `action` / `done` / `error` 与 `: keep-alive` 注释帧,`data` 跨 chunk 的半帧由解码器缓存);鉴权、`X-Request-Id`、base URL 直接复用 `request.ts` 的 `resolveAuthToken` / `newRequestId` / `resolveApiConfig`,不设第二套令牌来源;HTTP 401 调 `setSessionExpiredHandler` 注入的既有回调并抛 `kind: 'unauthenticated'`。`request()` 本身仍只解 JSON 信封;`GET /delivery/orders/{orderId}/rider-location` 的 `text/event-stream` 协商尚未实现,需要时按同一模式补一个流式导出。
 
 ## 幂等键口径
 

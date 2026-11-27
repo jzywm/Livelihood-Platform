@@ -2,7 +2,7 @@
 # 说明：
 #   - Java 侧先只编译（mvn -DskipTests compile）：本仓基线由本地 `mvn -q verify` 产出（见 BASELINE.md），
 #     CI 待首次跑通后再决定是否升到 verify，避免一上来就把流水线拖到超时。
-#   - contract-drift 先以 --report 接入：仓库现有 11 条 apifox 产物落后契约（delivery 8 / prod 3），
+#   - contract-drift 先以 --report 接入：仓库现有 8 条 apifox 产物落后契约（全部属 delivery，prod 无差异），
 #     属已知项（口径 P-09：产物需平台重导出），不带 --report 会恒红。
 name: pr-checks
 
@@ -58,6 +58,14 @@ jobs:
 
       - name: Check derived docs consistency
         run: node scripts/check-doc-consistency.mjs
+
+      # 与 .githooks/pre-commit 同一条命令、同口径（design D1：两处入口都要接）。
+      # 不带 --report：本条是阻断项，差异即判红（只对已登记行判红，未登记端点只统计）。
+      # 同批第二条操作引用门禁（design D7）：只扫 apps/miniprogram/docs/**，{xxx} 归一后按「方法 + 路径」比对，缺失即判红。
+      - name: Check doc contract status & operation refs
+        run: |
+          node scripts/check-doc-contract-status.mjs
+          node scripts/check-doc-operation-refs.mjs
 
       - name: Check contract drift (report only)
         run: node scripts/check-contract-drift.mjs --report

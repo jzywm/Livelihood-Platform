@@ -505,3 +505,85 @@
 1. **提交口径**：本轮网关配置、测试、部署/服务文档与联调口径均未提交；按路径隔离走 `commit-check`，不要与并行 EMP / CRED 改动混提。
 2. **后续接入**：CRED（P-10）、PROD（P-16）、DELIVERY（P-05）、SETTLE 后端/Controller 就绪后，按同一四件套补路由。
 3. **真实端到端**：CIVIC（P-07 依赖真值）与 AICORE（视觉/OCR 通道）具备条件后，用真实进程替换本次 WireMock 证据。
+
+## 会话索引（续：2026-11-23）
+
+| 日期 | 主题 | 关键产出 |
+| --- | --- | --- |
+| 2026-11-23 · 会话 1 | 后台数据表格公共件落地并归档（`add-backoffice-data-table`）：11 条任务按 fan-out 切成 12 组 4 波次，12 个实现/硬化 agent + 3 名只读验收 agent | 新增 `packages/ui/src/components/columns.tsx`（`DataColumn<T>` + `toAntdColumns` + 文本/状态/日期/金额/操作五工厂，排序只映射 `sorter: true` 不产比较函数）与 `DataTable.tsx`（toolbar/table/pager/empty/loading 五槽位、批量条选中才出、行点击抽屉、骨架与表格同构；四态仍归页面，D3）；`Form.tsx` 加意图键（缺键两态一致抛错，`intentKey` + `onFinish(values,{intentKey})`，不生成/不轮换键）；`Pagination.tsx` 收窄为 6 项显式 props（**全文无 `...rest`**），两调用点经独立复核判 NO-CHANGE；`amountColumn.tsx` 退化为对 `columns` 的纯再导出（D6 单一实现）；`index.tsx` 接线（**columns 星号 + amountColumn 显式具名**，避免星号打架，`TableColumn` 逃生舱保留）。本变更 **129 例**全绿（列工厂/DataTable/Form/分页/组件/index 面 10 文件）。门禁：`pnpm lint` **0**、`pnpm typecheck` **0**、本变更面 **0**；全量 `pnpm test` **1632 passed / 6 failed**，6 条全在 `routes/router.test.tsx` 与 `AssistantDock.test.tsx`，根因是**另一并发会话**把 `AppHeader` 品牌从 `heading` 改为 `div[data-header-brand]`（检查时该文件 mtime 仍是 1 分钟前），已在 `tasks.md` 4.2 记 caveat。主 spec 新建 `openspec/specs/platform-frontend-data-table/spec.md`（中文 H1 + 正式 Purpose + 6 Requirement / 12 Scenario，`validate --specs` 10/10）；归档 `openspec/changes/archive/2026-11-23-add-backoffice-data-table/`，`validate --all` **17 passed / 0 failed**。**未提交 commit** |
+
+## 复刻要点（2026-11-23 追加 · 公共件 fan-out 与门禁取证）
+
+- **子 agent 的沙箱可能比父更严**：6 个实现组均报 `spawn EPERM`（esbuild 要 pipe-stdio 子进程），测试只能父会话代跑；约定 `PENDING-PARENT-RUN: <命令>` 标记，父代跑后回填 exit code，绝不让子 agent 改构建链绕沙箱。
+- **裸 `pnpm vitest` 在 pwsh 下会假红**：vite 的 CJS 弃用警告被当 `NativeCommandError`，`$LASTEXITCODE=1` 但实际用例全过。固定跑法：`cmd /c "pnpm exec vitest run <paths> > log 2>&1"` + `$LASTEXITCODE`，再用 `grep "Tests "` 核对例数。
+- **判断 EOL 合规要拿未改动基线对照**：本仓 `core.autocrlf=true`，`git ls-files --eol` 显示未改动的 `Table.tsx` 也是 `w/crlf` → CRLF 不是违规，只盯「末尾是否有换行」；Git Bash 无 `xxd`/`od`，用 `node -e` 读末字节。
+- **崩溃组按盘面核，不重派整组**：`G3` 崩在「Pagination 收窄已做完、两个调用点未迁移」，先跑 `typecheck` + 用例确认前半句已绿，只重派后半句（`G3b`）。
+- **区分「并发超时」与「逻辑回归」**：某例在全量跑报 `Test timed out in 5000ms`，但单文件 32/32、describe 10/10、`-t` 隔离 1/1 → 判负载抖动，只加显式 15s 超时 + 中文注释，不改用例语义。
+- **共享出口文件单点接线**：`packages/ui/src/index.tsx` 由最后一组统一改，其余组一律禁碰；否则后写覆盖先写，测试全绿而代码丢失。
+- **星号导出会打架**：`amountColumn` 已退化为对 `columns` 的再导出，两处都用 `export *` 会重复来源，必须一处星号一处显式具名。
+
+## 下一步（2026-11-23 会话 1 · 数据表格已归档）
+
+1. **复跑全量门禁**：等 `refactor-pc-route-scope` 等并发变更落地后重跑 `pnpm test`，清掉 `tasks.md` 4.2 的 caveat。
+2. **提交口径**：本变更未提交；`packages/ui/src/components/{columns,DataTable,Form,Pagination,amountColumn,components.test,README}*`、`packages/ui/src/index{,.test}.tsx`、`apps/pc/src/{pages/ShopsPage.test.tsx,features/rankings/RankingsList.test.tsx,features/shop-detail/PriceListSection.tsx}` 与主 spec `platform-frontend-data-table` 需与其他并发会话分开提交，走 `commit-check`。
+3. **页面接入**：9 个后台页（`add-manage-backoffice-pages` / `add-supervise-pages`）接 `DataTable` 时若需要「选中态在页头汇总」，再开受控选择面（已记入 design Open Questions）。
+
+## 会话索引（续：2026-11-23 会话 2）
+
+| 日期 | 主题 | 关键产出 |
+| --- | --- | --- |
+| 2026-11-23 · 会话 2 | PC 路由面收敛到经营/监管后台交付面并归档（`refactor-pc-route-scope`）：10 条任务按 fan-out 切成 6 组 4 波次，9 个实现/收尾 agent + 3 名只读验收 agent | 注册表新增 `delivery` 三态（in-scope 12 / base 5 / out-of-scope 94，共 111）与 M-41 秒杀配置、R-22 红黑榜管理；`routableRoutes()` 收敛为 **16 条**，`router.tsx` 只经 `isRoutableEntry` 挂载；兜底页按注册表给「由小程序端承载」说明（含动态段实例，复用 `registered.ts` 的 `matchesPathTemplate`）；后台导航按交付面派生「工作台 / 经营 / 监管」三组且零硬编码，`nav.group` 未知显式抛错；助手白名单收敛为「PC 主线 ∩ 标注可跳 ∩ 可进入」（6 条主线条目），底座 5 条与 legacy 6 条全部过滤；会话层加 `loginAsDemo(MERCHANT/REGULATOR)`，默认仍 `CONSUMER`。门禁：`pnpm lint` / `pnpm typecheck` / `pnpm test` 三条 **0**（**126 files / 1654 tests**）。提交 `88c8f23`（57 files）+ 归档 `78dec90`（主 spec 8 → 13 条 Requirement，`openspec archive` 报 added 5 / modified 0 / removed 0） |
+
+## 复刻要点（2026-11-23 会话 2 追加 · 路由面收敛与并发提交）
+
+- **「18 条」是算术错误**：D31 的 13 页是产品口径，不等于 13 条新路由——`G-01` 本就是 5 个底座之一、`G-10` 是无路由的浮层、`异常页` 由框架兜底承担。`13 + 5` 会重复计入，实测口径是可路由 **16 条**（11 条有 path 的 in-scope + 5 条 base），已写进归档的 `design.md` D7 作为唯一计数口径。
+- **`in-scope` ≠ `routable`**：助手浮层 `G-10` 属于交付面却没有 path，仍记 `in-scope`；可达集合由 `routableRoutes()` 按 path 过滤得出，两者不要混为一谈。
+- **改注册表字段语义，写域要按「引用面」划**：白名单收敛后 `AssistantDock.test.tsx` 全红，但它在任何任务里都没被提及 → 单测 + 两轮验收全绿也发现不了，**只有全量门禁能抓**。改注册表语义前必须 `grep` 全仓引用。
+- **串行渲染多条路由的用例要拆开**：一条用例里循环渲染 16 条路由，在 126 文件并行时累积到 18.6s 超时（单跑必绿）。修法 = 拆成 16 条独立用例 + 每条显式 20s 预算，不要加全局 `testTimeout` 掩盖。
+- **并发会话共存时的提交手法**：别家会把整个工作区 `git add` 进索引；用 `git commit -F <msg> -- <paths>` 路径限定提交，只写自己的路径，既不破坏对方暂存区也不必 `git reset`。
+- **归档用 CLI 合 spec**：`openspec archive <change> --yes --json` 确定性完成 ADDED/MODIFIED 合并（本次 added 5），比手写合并安全；归档后只复核「主 spec 是否真多出这 5 条」。
+
+## 下一步（2026-11-23 会话 2 · 路由面已归档）
+
+1. **消费/运营/骑手侧栏死链**：这些角色的侧栏仍输出旧 `nav`，点进去是「由小程序端承载」（消费 7 条里 6 条、运营 4 条、骑手 2 条）。要么按 `delivery` 过滤，要么撤掉这些角色在 PC 的侧栏入口；运营端登录落点 `/ops` 同理。
+2. **ADR 口径对齐**：`docs/adr/03-裁剪说明.md` §3.1.2 的「13 页」与实测 16 条可路由的差异，建议补一句指向归档 `design.md` D7。
+3. **`S-21 /orders` 死映射**：仍映射 `CheckoutPage` 但已不可路由，属既有残留。
+4. **会话 1 的两条待办仍成立**：`add-backoffice-data-table` 的代码虽已随本次路径限定提交入库，其主 spec 与 `ShopsPage.test.tsx` / `RankingsList.test.tsx` / `PriceListSection.tsx` 等调用点改动仍在工作区，需由该会话自行收口。
+
+## 会话索引（续：2026-11-27）
+
+| 日期 | 主题 | 关键产出 |
+| --- | --- | --- |
+| 2026-11-27 · 会话 1 | 归档 `add-assistant-dock`（PC 端「民生小助手」浮窗 G-10 交付面归档）：8 条 ADDED 需求、主 spec 首次建立，未用 `openspec archive --yes` 而手写中文主 spec | 新建 `openspec/specs/platform-frontend-assistant/spec.md`（中文 H1「PC 端助手浮窗能力规范」+ 中文 Purpose + **8 Requirement / 21 Scenario**：全局挂载与角色可见性、流式对话与失败降级、白名单动作卡与二次确认、快捷卡按角色下发、会话连续性、回答反馈、推荐入口默认关闭与演示标识、键盘与屏幕阅读器）；变更移入 `openspec/changes/archive/2026-11-27-add-assistant-dock/`（`.openspec.yaml` 随目录保留）。门禁：`openspec validate --specs --strict` **11/11**、`openspec validate --all --strict` **21/21**；delta/主 spec 比对 requirements **8/8**、scenarios **21/21**、无 delta 头、无 `TBD` 占位。代码（`apps/pc/src/features/assistant/*`、`packages/api-client` SSE、`services/assist` 缺省路径与依赖）**仍在工作区未提交** |
+
+| 2026-11-27 · 会话 2 | 归档 `add-supervise-workbench-page`（R-01 监管工作台概览页）：5 条 ADDED 需求、7 个场景，主 spec `supervise-workbench` 首次建立，按操作指引手写中文 H1 + 正式 Purpose | 新建 `openspec/specs/supervise-workbench/spec.md`（中文 H1「监管工作台能力规范」，**5 Requirement / 7 Scenario**：四页入口概览、只读边界、计数与落地页同一口径、单指标失败只降级该卡、下钻保留筛选条件）；变更移入 `openspec/changes/archive/2026-11-27-add-supervise-workbench-page/`（`.openspec.yaml` 随目录保留）。门禁：`openspec validate add-supervise-workbench-page --strict` valid、`--changes --strict` **10/10**、归档后 `--all --strict` **21/21**；delta/主 spec 比对 requirements **5/5**、scenarios **7/7**、无 delta 头、无 `TBD` 占位。代码（`apps/pc/src/features/supervise/workbench/*`、`SuperviseWorkbenchPage.tsx`、routes/mocks 与两个落地页筛选读取）**仍在工作区未提交**；`pnpm vitest` 复跑被沙箱 `spawn EPERM` 拦下，未硬绕 |
+
+## 下一步（2026-11-27 · 浮窗已归档）
+
+1. **提交浮窗代码**：`apps/pc/src/features/assistant/`、`packages/api-client/src/endpoints/assist/{sse,index}*`、`services/assist/*`、`apps/pc/src/{layouts,mocks,pages,query,routes}/*` 与主 spec `platform-frontend-assistant`，按写域与其他并发会话分开、走 `commit-check`。
+2. **补记今日其他会话**：`2026-11-27-close-pc-frontend-gate-debt` 已归档并提交（`2c7c1d8`），`AI_DEV_LOG/2026-11-27.md` 里尚未补它的会话记录。
+3. **在途变更**：`add-miniprogram-session-endpoints`（15/16）、`implement-prod-service`（48/54）、`add-manage-backoffice-pages`（13/15）、`add-profile-management-page`（21/23）、`add-supervise-pages`（11/12）、`close-contract-gap-followups`（10/11）。
+
+## 下一步（2026-11-27 会话 2 · 工作台已归档）
+
+1. **提交工作台代码与主 spec**：`apps/pc/src/pages/SuperviseWorkbenchPage.tsx`、`apps/pc/src/features/supervise/workbench/*`、`apps/pc/src/routes/{pages,paths}*`、`apps/pc/src/mocks/handlers/{cred,acc,handlers.test}.ts`、`SuperviseArchivesPage.tsx` / `SuperviseFundsPage.tsx` 的地址栏筛选读取，以及 `openspec/specs/supervise-workbench/spec.md`，按写域与其他并发会话分开、走 `commit-check`。
+2. **补记 `close-pc-frontend-gate-debt`**：该变更已归档并提交（`2c7c1d8`），但 `AI_DEV_LOG/2026-11-27.md` 仍无它的会话记录。
+3. **已达 complete 但未归档的三项**：`implement-prod-service`（54/54）、`add-miniprogram-session-endpoints`（16/16）、`add-prod-trade-contract-gap`（11/11），可按下一次归档批次收口。
+
+## 会话索引（续：2026-11-27 会话 3）
+
+| 日期 | 主题 | 关键产出 |
+| --- | --- | --- |
+| 2026-11-27 · 会话 3 | 归档 `add-miniprogram-session-endpoints`（小程序会话两端点）：4 条 MODIFIED 需求合入**既有**主 spec，消掉主规格「刷新令牌 MUST NOT 出现在响应体」与 delta 的内在矛盾 | `openspec/specs/acc-session/spec.md` **+39 / −7**（登录同时签发两种令牌、刷新令牌单次使用并轮换、刷新令牌传输与 CSRF 防护、小程序端的刷新凭据传递 4 块整块替换；新增 3 个小程序 Scenario，并把「小程序端的刷新凭据传递」改写为「两个独立端点 + 登录/换发均经响应体下发」口径）；变更移入 `openspec/changes/archive/2026-11-27-add-miniprogram-session-endpoints/`。门禁：`check-contract-drift` / `check-doc-consistency` / `check-doc-contract-status` / `check-handwritten-api-types` → exit 0（PASS 8 / 19 / 10、0 命中）、`openspec validate --specs --strict` **12/12**、delta/主 spec 块级比对 `SYNCED 4 / BAD 0`。`mvn verify` 因沙箱目录缺低完整性标签无法复跑，未硬绕 |
+
+## 复刻要点（2026-11-27 会话 3 追加 · 沙箱写权限与既有 spec 合并）
+
+- **终端写不动而文件工具能写，先查「低完整性标签」**：`icacls <dir>` 若无 `Mandatory Label\Low Mandatory Level`，沙箱低完整性令牌对它是「禁止上写」，`mvn` 会在写 `target/maven-status/.../inputFiles.lst` 时抛 `AccessDeniedException`；典型症状是同一工作区里 `openspec` / `.tmp` / `services` 能写，而 `docs` / `apps/*` / `services/acc` 不能写。
+- **既有主 spec 的 delta 合并用脚本整块替换**：解析 `### Requirement:` 分块 → 同名替换 → 保留原 EOL；比手抄中文长段落安全，比 `openspec archive --yes` 的整文件重排噪声小。
+- **CRLF 文件写正则要 `split(/\r?\n/)`**：`/^### Requirement: (.+)$/` 对只剩 `\r` 的行尾不匹配。
+
+## 下一步（2026-11-27 会话 3 · 小程序会话端点已归档）
+
+1. **提交本变更**：`services/acc/*`、`services/gateway/*`、`services/acc/docs/*`、`packages/api-client/src/generated/acc.d.ts`、`docs/{api,adr,联调口径}`、`apps/miniprogram/docs/*`、`openspec/specs/acc-session/spec.md`，按写域分开、走 `commit-check`。
+2. **另两个已达 complete 未归档**：`implement-prod-service`（54/54）、`add-prod-trade-contract-gap`（11/11）。
+3. **补跑 mvn verify**：待沙箱目录完整性标签修复后，`services/acc` 与 `services/gateway` 各跑一次 `mvn -o verify`。
