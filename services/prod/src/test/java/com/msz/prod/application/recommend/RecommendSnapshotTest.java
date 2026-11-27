@@ -1,0 +1,148 @@
+package com.msz.prod.application.recommend;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.msz.prod.support.RecommendFixture;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.scheduling.annotation.ScheduledAnnotationBeanPostProcessor;
+
+/**
+ * 任务 9.1 验收：推荐快照生成（每日 02:00 / {@code Asia/Shanghai}、版本键、{@code setNx} 写一次、
+ * TTL 2 天）。
+ *
+ * <p><b>缓存键含快照版本号</b>（{@code UT-E08}）：键形态 {@code prod:recommend:snapshot:{yyyyMMdd}}，
+ * 版本号取 {@code Asia/Shanghai} 的生成日，本类逐字断言键名与 JSON 内的 {@code version}。</p>
+ *
+ * <p>不连真库 / 真 Redis / 真 CRED：数据来自 {@code FakeItemMapper}，信用分来自组 5 端口的
+ * {@code FakeCreditReadPort}，Redis 是内存替身（带调用记录）。也不等到 02:00——直接调用生成方法，
+ * cron / zone 用注解断言钉死。</p>
+ */
+class RecommendSnapshotTest {
+
+    private static final LocalDate TODAY = LocalDate.of(2026, 11, 26);
+
+    private static final String TODAY_KEY = "prod:recommend:snapshot:20261126";
+
+    private RecommendFixture fixture;
+
+    @BeforeEach
+    void setUp() {
+        fixture = new RecommendFixture();
+        fixture.clock.moveTo(TODAY);
+        fixture.credit.withProfile("s_1", 92.0d).withProfile("s_2", 70.0d);
+        fixture.items
+                .add(9001L, "s_1", "农资", "小麦种子（50kg/袋）", "128.00", "袋", "LISTED",
+                        "2026-11-20T10:00:00Z")
+                .add(9002L, "s_2", "食材", "土鸡蛋", "9.50", "盒", "LISTED",
+                        "2026-11-20T11:00:00Z")
+                .add(9003L, "s_3", "农资", "地膜", "10.00", "卷", "LISTED",
+                        "2026-11-20T12:00:00Z")
+                .add(9004L, "s_1", "农资", "待审核商品", "1.00", "袋", "REVIEWING",
+                        "2026-11-20T13:00:00Z");
+        fixture.items.details(9001L, "b_20261120001", "50kg/袋", "[\"oss://seed.jpg\"]", "[]");
+    }
+
+    @Test
+    @DisplayName("9.1 生成今日快照：键含版本号、TTL 2 天、只收「在售 + 信用分可用」、按信用加权排序")
+    void generatesVersionedSnapshotWithTwoDayTtl() throws Exception {
+        boolean written = fixture.task().generateFor(TODAY);
+
+        assertThat(written).as("首次生成应写入").isTrue();
+        assertThat(fixture.redis.keys()).containsExactly(TODAY_KEY);
+        assertThat(fixture.redis.ttlOf(TODAY_KEY))
+                .as("快照 TTL 固定 2 天（今日 + 昨日回退都可读）")
+                .isEqualTo(2L * 24L * 60L * 60L);
+
+        JsonNode snapshot = fixture.json().readTree(fixture.redis.peek(TODAY_KEY));
+        assertThat(snapshot.path("version").asText())
+                .as("UT-E08：缓存键/内容都必须带快照版本号")
+                .isEqualTo("20261126");
+        assertThat(snapshot.path("items").size()).isEqualTo(2);
+        assertThat(snapshot.at("/items/0/itemId").asText())
+                .as("信用加权：92 分在 70 分之前（价格不参与排序）")
+                .isEqualTo("item_9001");
+        assertThat(snapshot.at("/items/0/creditScore").asDouble()).isEqualTo(92.0d);
+        assertThat(snapshot.at("/items/1/itemId").asText()).isEqualTo("item_9002");
+        assertThat(snapshot.at("/items/1/creditScore").asDouble()).isEqualTo(70.0d);
+
+        assertThat(snapshot.toString())
+                .as("s_3 无信用分记录 → 不入推荐；REVIEWING 不是候选（只取 LISTED）")
+                .doesNotContain("item_9003", "item_9004");
+        assertThat(fixture.credit.profileReads())
+                .as("每个供应商在一次生成内只读一次信用分（含未评级的那家）")
+                .isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("9.1 setNx 写一次即不可覆盖：同版本已存在时不改写既有内容")
+    void doesNotOverwriteExistingVersion() {
+        String existing = """
+                {"version":"20261126","items":[]}""";
+        fixture.redis.seed(TODAY_KEY, existing, 3600L);
+
+        boolean written = fixture.task().generateFor(TODAY);
+
+        assertThat(written).as("同版本已存在 → 不覆盖，返回 false").isFalse();
+        assertThat(fixture.redis.peek(TODAY_KEY)).isEqualTo(existing);
+        assertThat(fixture.redis.ttlOf(TODAY_KEY)).as("既有快照 TTL 不被改写").isEqualTo(3600L);
+        assertThat(fixture.redis.written()).containsExactly(TODAY_KEY);
+        assertThat(fixture.redis.expires()).isEmpty();
+        assertThat(fixture.redis.deletes()).as("生成链路没有删除原语调用").isEmpty();
+    }
+
+    @Test
+    @DisplayName("9.1 定时声明：每日 02:00 / Asia/Shanghai，且 @EnableScheduling 生效")
+    void scheduleDeclarationIsDailyAtTwoInShanghai() throws NoSuchMethodException {
+        Scheduled scheduled = RecommendSnapshotTask.class
+                .getMethod("generateDailySnapshot")
+                .getAnnotation(Scheduled.class);
+
+        assertThat(scheduled).as("generateDailySnapshot 必须是定时入口").isNotNull();
+        assertThat(scheduled.cron()).isEqualTo("0 0 2 * * *");
+        assertThat(scheduled.zone()).isEqualTo("Asia/Shanghai");
+        assertThat(RecommendSnapshotTask.class.isAnnotationPresent(EnableScheduling.class))
+                .as("定时开关必须打开，否则 02:00 生成不会发生")
+                .isTrue();
+        assertThat(SystemRecommendClock.ZONE).isEqualTo(ZoneId.of("Asia/Shanghai"));
+        assertThat(RecommendSnapshotStore.versionOf(TODAY)).isEqualTo("20261126");
+        assertThat(RecommendSnapshotStore.keyOf("20261126")).isEqualTo(TODAY_KEY);
+        assertThat(RecommendSnapshotStore.TTL_SECONDS).isEqualTo(172_800L);
+    }
+
+    @Test
+    @DisplayName("9.1 @EnableScheduling 在容器里真的生效（定时后处理器被注册，02:00 才会触发）")
+    void schedulingIsActuallyEnabledInAContainer() {
+        try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext()) {
+            context.registerBean(RecommendClock.class, () -> fixture.clock);
+            context.registerBean(RecommendSnapshotBuilder.class, () -> fixture.builder());
+            context.registerBean(RecommendSnapshotStore.class, () -> fixture.store());
+            context.register(RecommendSnapshotTask.class);
+            context.refresh();
+
+            assertThat(context.getBeanNamesForType(ScheduledAnnotationBeanPostProcessor.class))
+                    .as("@EnableScheduling 必须真正打开定时后处理（不只是注解声明）")
+                    .hasSize(1);
+            assertThat(context.getBean(RecommendSnapshotTask.class)).isNotNull();
+        }
+    }
+
+    @Test
+    @DisplayName("9.1 定时入口按注入时钟取「今天」，生成日即版本号")
+    void scheduledEntryUsesInjectedClock() {
+        fixture.clock.moveTo(LocalDate.of(2026, 12, 1));
+
+        fixture.task().generateDailySnapshot();
+
+        assertThat(fixture.redis.keys()).containsExactly(RecommendFixture.keyOf(LocalDate.of(2026, 12, 1)));
+        assertThat(fixture.redis.keys().get(0)).isEqualTo("prod:recommend:snapshot:20261201");
+    }
+}

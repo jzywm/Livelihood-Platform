@@ -52,7 +52,7 @@
 | 3007 | `STATUS_NOT_ALLOWED` | 重复收藏、重复下架 | `openapi.yaml:291`、`:391`、`er.md:87` |
 | 3008 | `IDEMPOTENCY_CONFLICT` | `Idempotency-Key` 同键跨场景/首执未完成 | §2.3 |
 | 2002 | `FORBIDDEN` | 非本人商品/收藏/询价 | `er.md:88` |
-| 4003 / 5002 | `AI_API_FAILED` / `DEPENDENCY_TIMEOUT` | AICORE 审核失败 / TRACE·CRED 超时熔断 | `er.md:274` |
+| 4003 / 5002 | `AI_API_FAILED` / `DEPENDENCY_TIMEOUT` | AICORE 审核失败 / CRED 超时熔断 | `er.md:274` |
 
 - 分页统一走 `PageResult`，`pageSize` 由公共层夹紧到 `ApiConventions.MAX_PAGE_SIZE = 100`（`ApiConventions.java:21`），服务内不重写夹紧。
 
@@ -70,8 +70,8 @@
 - **落点**：`application/` 的审核/下架/强制下架留痕用例调用；链尾存储适配在 `infrastructure/evidence/`。**不新增业务表**——本服务仅 3 张表（`er.md:6`），审计目标为「审计日志 ≥6 个月（WORM/哈希链）」（`er.md:91`、`:248`）。
 - **调用方式**：`com.msz.common.evidence.HashChainService.compute(String prevHash, String rowData, Instant occurredAt)`（`HashChainService.java:21-30`）；首行 `prevHash` 传 `genesisHash()`（`:33-35`），不得传 `null`/空串；巡检重算用 `verify(List<HashChainEntry>)`（`:41-51`），断链抛 `ChainVerificationException`，其 `index()` 为 **0 起**（将来出证须 +1）。
 - **`rowData` 拼接**：本服务自拼，字段取 `item_id|status|reviewed_at|reviewed_by|delisted_at|delist_reason`（`er.md:196-199`）；**顺序与分隔符上线后冻结**，可空字段先归一成 `""`；链尾与本行写入同一临界区。
-- **触发点**：核准上架（**只有「通过」这一个动作**，且 D1 的契约改写落地后才成立）、主动下架、强制下架消费（D3 落地后，`er.md:235`）。
-- **驳回不留痕假设（D1 必答项）**：`item.status` 五值无驳回终态（`openapi.yaml:559-563`），`reviewed_at` 只声明「REVIEWING → LISTED 时回填」（`er.md:196`），也没有驳回理由列——故「**驳回是否需要独立终态（如 `REJECTED`）**」「**驳回理由复用 `delist_reason` 还是新增列**」两项**列为 D1 契约改写时的必答项，归属 `implement-prod-service`**；本设计不假定驳回路径已存在，也不把驳回写进 `rowData` 字段表。
+- **触发点**：审核通过（`REVIEWING → LISTED`）、审核驳回（`REVIEWING → DRAFT`）、主动下架；强制下架消费随 `C-12` 废弃，本服务不实现（§7）。
+- **驳回路径（D1 已定档）**：`item.status` 仍为五值、**不新增第六个终态**；`POST /prod/items/{itemId}/review` 的 `REJECT` 把商品退回 `DRAFT`（供应商修改后可重新提交审核、重新进入 `REVIEWING`），驳回理由**复用 `delist_reason` 列**（不新增列），以 `status=DRAFT` 与「下架原因」区分、可按商品号追溯；审核时间与审核人回填 `reviewed_at` / `reviewed_by`。`rowData` 字段表不变——驳回与下架共用同一留痕列，故「独立终态」与「理由新增列」两项不再是待答问题。
 
 ## 3. 分表路由落点（`favorite` 月表，D5 = A1 复用）
 
@@ -83,7 +83,7 @@
 - **按收藏号单键定位不可路由（错误码二选一，本服务定方案甲）**：`favorite_id` 单键查询不带 `createdAt` 时，`MonthlyShardingInterceptor.rewrite` 抛 `IllegalStateException`（`MonthlyShardingInterceptor.java:120-121`）——源码注释里「1003 口径由上层处理」**只是注释**，全仓**没有** ISE → 1003 的映射。
   - **方案甲（选定）**：PROD 的 API 层强制校验 `created_at` 存在（`pojo/dto` 必填声明 + `controller` 前置校验），并把路由层异常在 `GlobalExceptionHandler` 显式翻译为 **1003（`PARAM_RANGE`）/400**，**不得**回落到 500。依据：① 仓内已有成形先例——acc 的 `GlobalExceptionHandler.java:79-82` 把 `IllegalArgumentException` → `ErrorCode.PARAM_RANGE`/400，本服务只是把同一翻译扩展到 `IllegalStateException`，不新造码值、不新增 handler 形态；② 选品/收藏是对外读写路径，参数缺失/非法属客户端错误，500 会污染 SLO 与告警口径（对比 civic 的 `GlobalExceptionHandler.java:86-88`：`Exception.class` 兜底 → 500/5000，未做这层翻译）；③ 缺 `created_at` 与「必须带月份才能选表」是同一类调用形态非法，一次翻译同时覆盖「缺失」与「类型非法」。
   - **方案乙（未选）**：沿用 civic 的兜底 → 500/5000，仅在文档注明。不选的理由即上述②——把调用方错误报成系统故障。
-  - **不改契约也能成立**：当前 11 个 operation 无「按收藏号查详情/取消收藏」接口（`openapi.yaml:359-429` 仅 POST 与 GET），故今天无调用面、无需改契约；将来新增此类操作必须带 `created_at`（或月份）由应用层选月表，不得解析 `fav_` 号段（`spike-d5.md:44` R1-1），契约须在同批声明该必填参数。
+  - **不改契约也能成立**：当前 16 个 operation 无「按收藏号查详情/取消收藏」接口（`openapi.yaml:359-429` 仅 POST 与 GET），故今天无调用面、无需改契约；将来新增此类操作必须带 `created_at`（或月份）由应用层选月表，不得解析 `fav_` 号段（`spike-d5.md:44` R1-1），契约须在同批声明该必填参数。
   - **注**：幂等键缺失仍是 1001（公共层 `IdempotencyExecutor` 已抛，`IdempotencyExecutor.java:99-104`），不并入本节翻译。
 - **主键只月表内唯一**：`favorite_id` 的 `PRIMARY KEY` 只约束单张月表（`er.md:207`、`:255`），跨月无全局唯一约束，故发号必须取全局唯一号源（`spike-d5.md:45` R1-2，见 §4）。
 - **表名只含月份**：`favorite_{account}_{YYYYMM}` 形态**不支持**（实现为 `prefix + yyyyMM`，`MonthlyShardingInterceptor.java:123`），`account_id` 只用于鉴权与 `idx_account_created` 剪枝（`er.md:255`、`spike-d5.md:67` R2-1）。
@@ -95,13 +95,13 @@
 - **`favorite_id` / `inquiry_id`（业务号）**：`varchar(32)`，`fav_` / `inq_` 前缀（`er.md:143-144`、`:207`、`:220`）。`_common.idgen` **只产 `long`**（`IdGenerator.java:9-12`），故前缀由**应用侧拼接**：`fav_` + 全局唯一 `long`、`inq_` + 全局唯一 `long`；业务号必须来自全局唯一号源，**不能靠月表主键或 DB 自增**（月表内唯一不等于全局唯一，`spike-d5.md:45`）。
 - **workerId**：Redis `INCR` 分配 + 租约（`er.md:147`），实现为 `com.msz.common.idgen.WorkerIdRegistry.acquire(instanceId)` / `renew()`（`WorkerIdRegistry.java:32-55`，键 `idgen:workerId` / `idgen:worker:<id>`、租约 `LEASE_SECONDS = 60`，`:18-20`）；撞车 → 拒绝发号 + P0 告警（`:36-41`）。
 - **时钟回拨三档**（`er.md:148`）：L1（≤W=5s）自旋等待、L2（>W）切号段兜底、L3 号段不可用拒绝发号（L1/L2 见 `SnowflakeIdGenerator.java:85-135`，L3 fail-fast 见 `:164-168`；回拨预算 `clockRollbackBudgetMs` 默认 5000，定义在**同文件 `:180` 的内嵌 `Config`**）。**号段表已随公共层交付**：`JdbcSegmentSource.TABLE = "id_allocator"`、`DEFAULT_STEP = 1000`（`JdbcSegmentSource.java:29-36`），DDL 见 `services/_common/src/main/resources/db/id_allocator.sql`（实测存在），故 L2/L3 不阻塞本服务。L2 期间主键不含时间戳，分表路由仍以 `created_at` 为准，业务无感（`er.md:148`）。
-- **外部引用 ID 不重新发号**：`supplier_id` / `batch_id` 由 TRACE 生成（`s_` / `b_` 前缀，`er.md:145`），本服务只读引用。
+- **外部引用 ID 不重新发号**：`supplier_id` 由本域 `supplier_binding` 登记（`s_` 前缀，账户 → 供应商多对一，绑定行由初始化/运维登记，本服务不发号），`batch_id` 保留**存量值**、不再跨服务校验（`C-09` 裁剪后无批次校验数据源）；两者均不重新发号。
 - **落点**：`application/port/` 定义发号端口，`infrastructure/` 提供实现，`domain/` 只见端口；`repository/` 不感知号段来源。
 
 ## 5. 契约对应
 
 - **契约结构**：`services/prod/docs/openapi.yaml` v1.1.0，6 个 tag（`item` / `market` / `supplier` / `assist` / `favorite` / `recommend`，`:21-33`），`paths` 段 `:38-496`，`components/schemas` 段 `:498-1037`（只放本服务私有 schema），公共结构一律 `$ref` 到 `../../_common/openapi.yaml`（`:10`），本服务**无内联公共定义**；`x-external-interfaces.endpoints` 为空（`:1039-1046`）。
-- **11 个 operation 与 3 张表的映射**（行号为实测区间）：
+- **16 个 operation 与表的映射**（下表对应契约 v1.1.0 时点的 11 条商品域 operation、行号亦为彼时实测；v1.2.0 新增的审核动作、询价收件箱与秒杀 3 条 operation 的逐条映射见 `test-plan.md` §6.1）：
 
 | tag | operation（openapi.yaml） | 表（er.md） |
 |---|---|---|
@@ -136,19 +136,20 @@
 | `prod.idempotency.ttl-seconds` | 上架幂等键 TTL | 24h（`IdempotencyExecutor.java:20`，D8） |
 | `prod.trace.header-name` | traceId 头名 | `X-Request-Id`（`TraceId.java:18`），契约同源 |
 | `prod.recommend.snapshot-cron` / `snapshot-zone` | PROD-11 每日 02:00 生成、Asia/Shanghai 自然日（D6） | `decisions.md:74`；缓存键 MUST 含快照版本号 |
-| `prod.{trace,credit,aicore}.base-url`（`PROD_TRACE_BASE_URL` / `PROD_CRED_BASE_URL` / `PROD_AICORE_BASE_URL`） | 三项出向依赖的地址 | `E-19`：CRED `http://localhost:8085`、AICORE `http://localhost:8083`（均 ★ 规划值）；TRACE 端口未规划 → 真实地址见 `P-17` |
+| `prod.{credit,aicore}.base-url`（`PROD_CRED_BASE_URL` / `PROD_AICORE_BASE_URL`） | 两项出向依赖的地址 | `E-19`：CRED `http://localhost:8085`、AICORE `http://localhost:8083`（均 ★ 规划值）；**真实地址缺失见 `P-17`** |
 | `prod.*.internal-token`（`PROD_*_INTERNAL_TOKEN`） | 内部鉴权头 `X-Internal-Token` | `E-20`：形态已登记；**真值由部署方注入、不入库**，缺值见 `P-17` |
-| `prod.*.read-timeout-ms`（`PROD_TRACE/CRED/AICORE_READ_TIMEOUT_MS`） | 三项同步读取超时 | `E-21`：**`2000` / `2000` / `3000`**（空值即取上述缺省；AICORE 取 3000 因其审核为异步任务提交，已定档 2026-11-17） |
-| `prod.mq.force-delist.*` | `prod.force_delist` 消费（routing key、死信、重试、ack） | `C-12`：routing key `prod.force_delist`、死信 `prod.force_delist.dlq`、3 次退避重试后进死信、幂等键 `prod:force_delist:{eventId}`；broker 地址与 **ack 超时 5000ms ★规划值**见 `E-22` |
+| `prod.*.read-timeout-ms`（`PROD_CRED/AICORE_READ_TIMEOUT_MS`） | 两项同步读取超时 | `E-21`：**`2000` / `3000`**（空值即取上述缺省；AICORE 取 3000 因其审核为异步任务提交，已定档 2026-11-17） |
 | `PROD_DEP_STUB`（D9 / `E-18`） | 依赖桩启用（等价 `spring.profiles.active=stub`） | 开关名 **`PROD_DEP_STUB`**，缺省 **`false`**（未设置或空串 = 关闭，仅字面量 `true` 启用），登记号 `E-18`（`scope.md:61`）；`.env.example` 模板行与产物排除命令随 `implement-prod-service` 建出代码模块后回填（口径 `P-06`；本轮不建空模板）。**stub 与生产 profile 互斥，生产构建物中检索不到 stub 标识**（`decisions.md:104`） |
 
-- **禁止**：地址、Token、桶名硬编码进 `infrastructure/`（07 规范 §2.8 `:179`）；四项依赖的未知项一律显式写明「缺什么 + 由谁提供」，不用空白或「待定」替代（spec「依赖四要素非空」）。
+- **随 `C-09` / `C-12` 废弃的配置项**：TRACE 出向配置（`prod.trace.*`，含地址、内部 Token、读取超时）随 `C-09`（PROD → TRACE）废弃，强制下架消费配置（`prod.mq.force-delist.*`：routing key、死信、重试、ack）随 `C-12`（`prod.force_delist`）废弃，**本表不再列出**，实现侧不保留对应属性绑定与监听器（§7）。
+- **禁止**：地址、Token、桶名硬编码进 `infrastructure/`（07 规范 §2.8 `:179`）；各出向依赖的未知项一律显式写明「缺什么 + 由谁提供」，不用空白或「待定」替代（spec「依赖四要素非空」）。
 
 ## 7. 边界（明确不做）
 
 - **M2 不引 ES（D4）**：不建 `prod_item` 索引、不引 ES 封装、不维护两套检索实现；检索走 **MySQL 近似检索**，用既有 `idx_category_status` / `idx_supplier_status`（`er.md:245`）；ES 仅在量级阈值（单表 >2000 万行 / >20GB，`er.md:129`）触发后**另立变更**。`er.md:64`、`:76`、`:153` 三处「ES 商品索引（M2）」的表述属实现变更回写范围（`decisions.md:55`），本设计不以 ES 为 M2 依赖。
 - **不建进向内部接口**：`x-external-interfaces.endpoints: []`（`openapi.yaml:1046`），本期不加服务间入口。
-- **不复制权威数据**：供应商/信用分/红黑榜/放心标识/履约率经内部接口只读引用 TRACE/CRED，不落副本表、不做本地画像（`er.md:79`、`:89`）。
+- **不复制权威数据**：供应商归属由本域 `supplier_binding` 登记解析（§4），信用分/红黑榜/放心标识/履约率经内部接口只读引用 CRED，不落副本表、不做本地画像（`er.md:79`、`:89`）。
+- **不实现 TRACE 客户端与 `prod.force_delist` 消费**：`C-09`（PROD → TRACE）与 `C-12`（`prod.force_delist`）均已废弃——不建 TRACE 取数客户端、不引 broker 依赖、不建 MQ 监听与死信处理，也没有写入 `FORCE_DELISTED` 的本服务路径；供应商归属改由 `supplier_binding` 登记（§4），`batch_id` 只保留存量值（§4）。
 - **不存媒体原文**：图片/检测报告一律 OSS 前端直传，本服务只存对象键（`er.md:79`、`:193-194`、`:277`）。
 - **只撮合**：不代下单、不代定价、无包赚/包销承诺（R-08）；强监管品类仅信息撮合（R-09）；排序非竞价、无广告位、无隐性扣费（P-01）（`openapi.yaml:11-12`、`er.md:83-85`）。
 - **不自建公共能力**：不自建分表拦截器、不自建幂等表、不自造 traceId、不自造错误码（§2、§3 已给落点）。
@@ -165,4 +166,4 @@
 5. **存证链尾的物理落点**：`er.md:91` 只写「审计日志 ≥6 个月（WORM/哈希链）」，链尾存 Redis 还是对象存储/WORM 介质未定，且本服务无审计表（`(待补充：链尾存储介质与出证方式，由实现变更与运维口径共同确认)`）。
 6. **stub 开关的落地载体与产物排除命令**：开关名已定 **`PROD_DEP_STUB`**（口径 `E-18`，缺省 `false`），形态为 `@Profile("stub")`（D9）；`.env.example` 模板行与 `no-mock-in-build` 检索命令随 `implement-prod-service` 建出代码模块后回填（口径 `P-06`；本轮不建空模板，检索命令入 `entry-checklist.md`）（`decisions.md:105`）。
 7. **PROD-11 的快照生成责任与版本号形态**：D6 定了 02:00 / Asia-Shanghai / 快照版本号隔离，但快照由本服务定时任务还是离线任务生成、版本号格式未定（`(待补充：快照生产者与版本号形态，归 D6 细化)`）。
-8. **契约缺口（幂等键请求头）**：`openapi.yaml` 全文检索 `idempot` 命中 0，`Idempotency-Key` 尚未在契约声明（`decisions.md:96`）；本设计的 §2.3 依赖该头，须由实现变更补 `components.parameters` 并在 `POST /prod/items` 引用（`(待补充：契约补参数的时点与责任人)`）。
+8. **幂等键请求头（已闭环）**：`Idempotency-Key` 已在 `openapi.yaml` 的 `components.parameters` 声明，且**只被** `POST /prod/items` 引用；本设计的 §2.3 直接使用该头，不再需要补契约。

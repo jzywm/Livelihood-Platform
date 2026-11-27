@@ -66,8 +66,8 @@
 - 《产品需求文档》PRD §2 背景与目标、§3.4 红线、§5.10（T 组）、§7 非功能需求
 - 《产品设计文档》PDD §2.4 模块与服务映射、§5.8 商品服务、§6.4.7 接口清单、§8 非功能设计
 - 《微服务边界与职责基准》SSOT v1.6 §2.8（商品服务边界卡）；《高并发架构演进设计》v1.0 §2（分库分表/分布式 ID 平台策略）
-- 接口文档（**唯一可手改源**）：`services/prod/docs/openapi.yaml`（OpenAPI 3.0.3，v1.2.0，前端接口 13 个；公共组件引用 `services/_common/openapi.yaml`，勿复制内联；数据源与强制下架事件见文末 x-external-interfaces 附录）
-- **契约版本**：v1.2.0；**接口数**：13 个（按 operation 计，不含 x-external-interfaces 附录）
-- **PROD-11 的 M1 例外说明**：13 个前端接口中除 PROD-11 外均为 M2 占位，唯 `GET /prod/items/recommended`（PROD-11）按 2026-11-16 用户裁决纳入首页 G-03 的 M1 范围——**契约先行、前端按本契约 mock，服务端实现仍随 M2 交付**（交付后前端只切数据源、页面结构不变）；该例外不改变本服务「M2 交付」的里程碑口径。
-- 数据库设计说明书（ER + 分库分表 + 数据字典 + 表设计）：`services/prod/docs/er.md`（商品域 3 表，M2 设计先行；favorite 按月分表；对齐 openapi.yaml v1.2.0 与《高并发架构演进设计》v1.0 §2）
+- 接口文档（**唯一可手改源**）：`services/prod/docs/openapi.yaml`（OpenAPI 3.0.3，v1.3.0，前端接口 18 个；公共组件引用 `services/_common/openapi.yaml`，勿复制内联；数据源与强制下架事件见文末 x-external-interfaces 附录）
+- **契约版本**：v1.3.0；**接口数**：18 个（按 operation 计，不含 x-external-interfaces 附录）
+- **PROD-11 的 M1 例外说明**：18 个前端接口中除 PROD-11 外均为 M2 占位，唯 `GET /prod/items/recommended`（PROD-11）按 2026-11-16 用户裁决纳入首页 G-03 的 M1 范围——**契约先行、前端按本契约 mock，服务端实现仍随 M2 交付**（交付后前端只切数据源、页面结构不变）；该例外不改变本服务「M2 交付」的里程碑口径。
+- 数据库设计说明书（ER + 分库分表 + 数据字典 + 表设计）：`services/prod/docs/er.md`（商品域 **7 表**——`item` / `sku` / `favorite` / `inquiry` / `seckill_activity` / `seckill_sku` / `supplier_binding`，M2 设计先行；秒杀两表按 **D22 活动库存独立分配**落独立账本 `seckill_sku.stock`、均不分片，一人一单走 Redis `SETNX` **不建用户购买记录表**；`supplier_binding` 为**账户 → 供应商多对一绑定**（`account_id` PK + 普通索引 `idx_supplier_id`，`ACTIVE`/`DISABLED`）、不分片，供应商归属按 `X-User-Id → supplier_binding.supplier_id` 解析，替代已裁剪的 TRACE 归属（**C-09 已废弃**，`prod.force_delist` 消费 **C-12 已废弃**、本变更不实现）；`favorite` 按月分表；商品库存**已裁决落 `sku` 表**（列与索引见 er.md §6/§7；er.md §5.7 待标定项已裁决落表）；对齐 openapi.yaml v1.3.0 与《高并发架构演进设计》v1.0 §2）
 - Apifox 导入产物（**自动生成，禁止手改**）：`services/prod/docs/openapi.apifox.json`

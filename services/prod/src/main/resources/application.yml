@@ -4,3 +4,45 @@ server:
 spring:
   application:
     name: prod
+
+  # 真实数据源：6 张表落共享主库的 prod 库；连接串/账号/口令一律环境变量注入，
+  # 仓库内不落真实口令（缺省只给本地开发的地址与库名，口令留空）。
+  datasource:
+    url: "${PROD_DB_URL:jdbc:mysql://127.0.0.1:3306/prod?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true}"
+    username: ${PROD_DB_USER:root}
+    password: ${PROD_DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  # Flyway：迁移脚本位置固定 classpath:db/migration（V1 五张不分片表 / V2 收藏 13 张月表 /
+  # V3 supplier_binding 种子）；baseline 口径沿用 CRED / PROFILE（公共号段表可能先落库，非空 schema 也能启动）。
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+    baseline-version: 0
+
+# 本服务自有配置（ProdProperties，前缀 prod）；出向 CRED / AICORE 两组与依赖桩开关见下。
+# 缺省值逐条取 docs/联调口径/env.md：E-19（基址）/ E-20（内部 Token，形态占位、真实值不入库）/
+# E-21（读超时 2000 / 3000）/ E-18（PROD_DEP_STUB，只作构建/启动层开关，服务代码不读它做实现选择）。
+prod:
+  # 幂等槽位/结果键与存证链尾的 Redis 连接（装配 LettuceStringRedisOps，lazy 建链）
+  redis:
+    uri: ${PROD_REDIS_URI:redis://localhost:6379/0}
+
+  # CRED 只读端口（C-10；任务 5.1 的 CreditReadPort）：只读取信用分/红黑榜，不写对方。
+  credit:
+    base-url: "${PROD_CRED_BASE_URL:http://localhost:8085}"
+    # E-20 只登记「形态」（your_internal_token）；仓库不落真实值。缺省空串 = 未注入，客户端不发该头。
+    internal-token: "${PROD_CRED_INTERNAL_TOKEN:}"
+    read-timeout-ms: ${PROD_CRED_READ_TIMEOUT_MS:2000}
+
+  # AICORE 出向端口（C-11；任务 5.1 的 AiReviewPort）：异步提交视觉审核/OCR，结果只读、不改商品终态。
+  aicore:
+    base-url: "${PROD_AICORE_BASE_URL:http://localhost:8083}"
+    # E-20 同上：真实 Token 由部署方注入，未配置不发 X-Internal-Token。
+    internal-token: "${PROD_AICORE_INTERNAL_TOKEN:}"
+    read-timeout-ms: ${PROD_AICORE_READ_TIMEOUT_MS:3000}
+
+  # 依赖桩开关（E-18）：空/未设置 = 关闭；只有字面量 true 在构建/启动层翻译为 -Pstub +
+  # spring.profiles.active=stub。服务代码不读该键决定用哪个实现（生产构建物检索不到 stub 标识）。
+  dep-stub: ${PROD_DEP_STUB:false}

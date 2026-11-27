@@ -117,7 +117,16 @@ const inquiryBody = {
   budget: '3000 CNY',
 } satisfies ApiBody<'/prod/inquiries', 'post'>
 
-// ── 端点表:11 个 operation 各一行 ───────────────────────────────────────────────
+const seckillOrderBody = {
+  quantity: 1,
+} satisfies ApiBody<'/prod/seckill/activities/{actId}/order', 'post'>
+
+const reviewBody = {
+  action: 'REJECT',
+  reason: '检测报告已过期，请补充近 6 个月内的报告',
+} satisfies ApiBody<'/prod/items/{itemId}/review', 'post'>
+
+// ── 端点表:18 个 operation 各一行 ───────────────────────────────────────────────
 
 interface EndpointCase {
   /** 端点函数名(必须等于 naming.ts 对该 (方法, 路径) 的派生结果) */
@@ -139,6 +148,30 @@ const itemId = 'item_20260901001'
 const supplierId = 's_20260825001'
 const favoriteId = 'fav_8f7e6d5c4b3a'
 const inquiryId = 'inq_8f7e6d5c4b3a'
+const seckillActId = 'act_20261111001'
+
+/** 秒杀活动条目(PRD-6/7 同构):商品部分复用选品广场 `MarketItem`(D3) */
+const seckillActivity = {
+  actId: seckillActId,
+  item: {
+    itemId,
+    name: 'seed 50kg',
+    category: 'agri',
+    price: '128.00',
+    unit: 'bag',
+    supplierName: 'XX agri',
+    creditScore: 92,
+    traceComplete: true,
+  },
+  seckillPrice: '99.00',
+  totalStock: 100,
+  remainingStock: 37,
+  soldRatio: 0.63,
+  purchaseLimit: 2,
+  status: 'ONGOING',
+  startAt: '2026-11-11T00:00:00Z',
+  endAt: '2026-11-11T02:00:00Z',
+} satisfies ApiData<'/prod/seckill/activities/{actId}', 'get'>['activity']
 
 const ENDPOINT_CASES: readonly EndpointCase[] = [
   {
@@ -256,6 +289,50 @@ const ENDPOINT_CASES: readonly EndpointCase[] = [
     } satisfies ApiData<'/prod/items/{itemId}', 'get'>,
   },
   {
+    name: 'getItemsSkus',
+    method: 'GET',
+    path: '/prod/items/{itemId}/skus',
+    call: () => endpoints.getItemsSkus(itemId),
+    expectedUrl: `/prod/items/${itemId}/skus`,
+    response: {
+      itemId,
+      skus: [
+        {
+          skuId: 'sku_20260901001',
+          spec: '50kg/袋',
+          price: '128.00',
+          stock: 120,
+          available: true,
+        },
+      ],
+    } satisfies ApiData<'/prod/items/{itemId}/skus', 'get'>,
+  },
+  {
+    name: 'getItemsReviews',
+    method: 'GET',
+    path: '/prod/items/{itemId}/reviews',
+    call: () => endpoints.getItemsReviews(itemId, { page: 1, pageSize: 20 }),
+    expectedUrl: `/prod/items/${itemId}/reviews?page=1&pageSize=20`,
+    response: {
+      itemId,
+      reviewCount: 128,
+      positiveRate: '0.9600',
+      page: 1,
+      pageSize: 20,
+      total: 128,
+      items: [
+        {
+          reviewId: 'rv_20260905001',
+          orderId: 'O-20260904001',
+          rating: 5,
+          content: '到货快，包装完好',
+          buyerNameMasked: '李**',
+          createdAt: '2026-09-05T10:00:00Z',
+        },
+      ],
+    } satisfies ApiData<'/prod/items/{itemId}/reviews', 'get'>,
+  },
+  {
     name: 'delistItems',
     method: 'POST',
     path: '/prod/items/{itemId}/delist',
@@ -266,6 +343,21 @@ const ENDPOINT_CASES: readonly EndpointCase[] = [
       status: 'DELISTED',
       delistedAt: '2026-09-05T10:00:00Z',
     } satisfies ApiData<'/prod/items/{itemId}/delist', 'post'>,
+  },
+  {
+    name: 'reviewItems',
+    method: 'POST',
+    path: '/prod/items/{itemId}/review',
+    call: () => endpoints.reviewItems(itemId, reviewBody),
+    expectedUrl: `/prod/items/${itemId}/review`,
+    expectedBody: reviewBody,
+    response: {
+      itemId,
+      status: 'DRAFT',
+      reviewedAt: '2026-09-01T12:00:00Z',
+      reviewedBy: '审****01',
+      reason: reviewBody.reason,
+    } satisfies ApiData<'/prod/items/{itemId}/review', 'post'>,
   },
   {
     name: 'getSuppliers',
@@ -372,6 +464,28 @@ const ENDPOINT_CASES: readonly EndpointCase[] = [
     response: { inquiryId, status: 'PENDING' } satisfies ApiData<'/prod/inquiries', 'post'>,
   },
   {
+    name: 'listInquiries',
+    method: 'GET',
+    path: '/prod/inquiries',
+    call: () => endpoints.listInquiries({ page: 1, pageSize: 20, status: 'PENDING' }),
+    expectedUrl: '/prod/inquiries?page=1&pageSize=20&status=PENDING',
+    response: {
+      list: [
+        {
+          inquiryId,
+          supplierId,
+          itemId,
+          content: 'bulk price and lead time for 20 bags',
+          status: 'PENDING',
+          createdAt: '2026-09-01T10:00:00Z',
+        },
+      ],
+      total: 1,
+      page: 1,
+      pageSize: 20,
+    } satisfies ApiData<'/prod/inquiries', 'get'>,
+  },
+  {
     name: 'listItemsRecommended',
     method: 'GET',
     path: '/prod/items/recommended',
@@ -392,6 +506,46 @@ const ENDPOINT_CASES: readonly EndpointCase[] = [
       page: 1,
       pageSize: 6,
     } satisfies ApiData<'/prod/items/recommended', 'get'>,
+  },
+  {
+    name: 'listSeckillActivities',
+    method: 'GET',
+    path: '/prod/seckill/activities',
+    call: () => endpoints.listSeckillActivities({ page: 1, pageSize: 20, status: 'ONGOING' }),
+    expectedUrl: '/prod/seckill/activities?page=1&pageSize=20&status=ONGOING',
+    response: {
+      list: [seckillActivity],
+      total: 1,
+      page: 1,
+      pageSize: 20,
+    } satisfies ApiData<'/prod/seckill/activities', 'get'>,
+  },
+  {
+    name: 'getSeckillActivities',
+    method: 'GET',
+    path: '/prod/seckill/activities/{actId}',
+    call: () => endpoints.getSeckillActivities(seckillActId),
+    expectedUrl: `/prod/seckill/activities/${seckillActId}`,
+    response: {
+      activity: seckillActivity,
+      serverTime: '2026-11-11T00:30:00Z',
+      myPurchasedQuantity: 1,
+    } satisfies ApiData<'/prod/seckill/activities/{actId}', 'get'>,
+  },
+  {
+    name: 'createSeckillActivitiesOrder',
+    method: 'POST',
+    path: '/prod/seckill/activities/{actId}/order',
+    call: () => endpoints.createSeckillActivitiesOrder(seckillActId, seckillOrderBody),
+    expectedUrl: `/prod/seckill/activities/${seckillActId}/order`,
+    expectedBody: seckillOrderBody,
+    response: {
+      orderId: null,
+      actId: seckillActId,
+      seckillVoucher: 'skv_8f7e6d5c4b3a',
+      deductStatus: 'DEDUCTED',
+      remainingStock: 36,
+    } satisfies ApiData<'/prod/seckill/activities/{actId}/order', 'post'>,
   },
 ]
 
@@ -430,11 +584,14 @@ describe('prod 端点:导出与命名契约', () => {
       .map(([name]) => name)
       .sort()
 
-  it('导出函数数为 11,与契约 operation 数一致', () => {
-    // 契约(services/prod/docs/openapi.yaml)现有 11 个 operation:任务书写 10 个,
-    // 差额是 2026-11-16 补入的 GET /prod/items/recommended;以契约为准(见任务书 DEVIATION)。
-    expect(exportedFunctionNames()).toHaveLength(11)
-    expect(ENDPOINT_CASES).toHaveLength(11)
+  it('导出函数数为 18(契约 18 个 operation 全覆盖)', () => {
+    // 契约(services/prod/docs/openapi.yaml)现有 18 个 operation,本模块逐一覆盖:
+    // 原 11 个 + add-prod-trade-contract-gap 新增的 3 个秒杀 operation + 本轮补链的 2 个
+    // (GET /prod/inquiries、POST /prod/items/{itemId}/review)
+    // + add-ecommerce-contract(契约 v1.3.0)新增的 2 个
+    // (GET /prod/items/{itemId}/skus、GET /prod/items/{itemId}/reviews)。
+    expect(exportedFunctionNames()).toHaveLength(18)
+    expect(ENDPOINT_CASES).toHaveLength(18)
   })
 
   it('每个用例登记的端点都在模块里真实导出且是函数', () => {
@@ -448,9 +605,9 @@ describe('prod 端点:导出与命名契约', () => {
       ENDPOINT_CASES.map(({ method, path }) => ({ method, path })),
     )
 
-    expect(derived).toHaveLength(11)
+    expect(derived).toHaveLength(18)
     // 本服务命名空间内无同名冲突,故不带数字后缀
-    expect(new Set(derived.map((entry) => entry.name)).size).toBe(11)
+    expect(new Set(derived.map((entry) => entry.name)).size).toBe(18)
     expect(derived.map((entry) => entry.name).sort()).toEqual(exportedFunctionNames())
     expect(ENDPOINT_CASES.map((testCase) => testCase.name).sort()).toEqual(exportedFunctionNames())
   })

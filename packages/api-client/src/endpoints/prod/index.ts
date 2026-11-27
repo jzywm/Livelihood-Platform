@@ -2,7 +2,9 @@
  * prod(选品广场 / 商品上架 / 供应商主页 / 采购决策辅助)服务端点函数 ——
  * openspec/changes/add-frontend-api-layer 任务 3.8。
  *
- * 契约:`services/prod/docs/openapi.yaml` 的 11 个 operation,一个 operation 对应一个具名导出函数。
+ * 契约:`services/prod/docs/openapi.yaml` 的 18 个 operation,本文件各对应一个具名导出函数
+ * (含 `GET /prod/inquiries` 与 `POST /prod/items/{itemId}/review`;3 个秒杀 operation 见文末「秒杀」段;
+ * `GET /prod/items/{itemId}/skus`、`GET /prod/items/{itemId}/reviews` 见「商品规格与评价」段)。
  * 函数名由 `src/internal/naming.ts` 的派生器机械得到,本文件不另起命名规则、不改 `nameOverrides`
  * (design.md D3);派生结果与契约语义的出入只登记在任务书的 NEEDS 里,不在本文件里造特例。
  *
@@ -11,14 +13,16 @@
  * - 入参出参类型全部取自生成物:`ApiData<'路径', '方法'>` / `ApiBody<'路径', '方法'>`,
  *   `query` 的类型也取 `prod.paths[...]['get']['parameters']['query']`,不手写同形类型;
  * - 路径参数手工拼进 URL(契约路径里的 `{itemId}` / `{supplierId}` 只是类型键);
- * - GET 走 `query`,写操作走 `body`;写操作同时支持透传 `idempotencyKey`。本服务没有资金类写
- *   操作(契约未声明 `Idempotency-Key`),幂等键按统一口径留给意图层,传输层只透传不代生成。
+ * - GET 走 `query`,写操作走 `body`;写操作同时支持透传 `idempotencyKey`。契约仅在 `POST /prod/items`
+ *   声明 `Idempotency-Key`,其余写操作按统一口径由意图层给出幂等键,传输层只透传不代生成。
  *
  * 派生名备注(契约语义 vs 派生名,详见任务书 NEEDS):
  * - `getItems` 是「单个商品详情」,路径含动态段但资源段是复数 `items`,派生器按资源段命名;
  * - `createItems` 实为「商品上架审核提交」(POST /prod/items),派生器按「创建资源」兜底;
  * - `createAssist` 实为「采购决策辅助(需求→候选收敛→横向对比)」,不是创建一条业务记录;
- * - `listItemsMine` 是「我的商品列表」,因路径无动态段而定为集合查询,名字与本服务其他列表一致。
+ * - `listItemsMine` 是「我的商品列表」,因路径无动态段而定为集合查询,名字与本服务其他列表一致;
+ * - `createSeckillActivitiesOrder` 实为「秒杀扣活动库存」(POST /prod/seckill/activities/{actId}/order),
+ *   `order` 不在 `ACTION_SEGMENTS` 动作词表,派生器按 `create*` 兜底(同 `createItems`)。
  * 以上均属派生器规则的可接受结果,未登记 `nameOverrides`。
  */
 
@@ -35,12 +39,25 @@ type MarketListQuery = NonNullable<prod.paths['/prod/items']['get']['parameters'
 /** 我的商品列表的查询参数(取自生成物:分页 / 商品状态) */
 type MyItemListQuery = NonNullable<prod.paths['/prod/items/mine']['get']['parameters']['query']>
 
+/** 商品评价聚合的查询参数(取自生成物:分页;好评率与评价总数在响应里,不在查询里) */
+type ItemReviewListQuery = NonNullable<
+  prod.paths['/prod/items/{itemId}/reviews']['get']['parameters']['query']
+>
+
 /** 我的收藏列表的查询参数(取自生成物:分页 / 收藏类型) */
 type FavoriteListQuery = NonNullable<prod.paths['/prod/favorites']['get']['parameters']['query']>
+
+/** 供应商询价收件箱的查询参数(取自生成物:分页 / 回应状态) */
+type InquiriesListQuery = NonNullable<prod.paths['/prod/inquiries']['get']['parameters']['query']>
 
 /** 首页今日推荐卡片的查询参数(取自生成物:分页 / 品类) */
 type RecommendedListQuery = NonNullable<
   prod.paths['/prod/items/recommended']['get']['parameters']['query']
+>
+
+/** 秒杀活动列表的查询参数(取自生成物:分页 / 活动状态筛选) */
+type SeckillActivityListQuery = NonNullable<
+  prod.paths['/prod/seckill/activities']['get']['parameters']['query']
 >
 
 // ── 选品广场与商品上架 ────────────────────────────────────────────────────────
@@ -91,6 +108,45 @@ export const listItemsMine = (
 export const getItems = (itemId: string): Promise<ApiData<'/prod/items/{itemId}', 'get'>> =>
   request<ApiData<'/prod/items/{itemId}', 'get'>>(`/prod/items/${itemId}`, { method: 'GET' })
 
+// ── 商品规格与评价(详情页 PRD-4 / PRD-5;评价写入归 TRADE,D23)──────────────────
+
+/**
+ * 商品规格列表(规格 / 价格 / 库存,不分页)【PRD-4 · M2 占位】:
+ * GET /prod/items/{itemId}/skus。
+ *
+ * 返回该商品全部 SKU,供详情页规格选择与 PC 后台「商品与规格库存管理」页使用。
+ * **不分页(D3)**:`skus` 全量返回,与 `MarketPage` / `PageResult` 等分页列表接口区别对待。
+ * `available` 由服务端派生(= `stock > 0`),前端不自算——前端计算会与库存扣减时序打架;
+ * `price` 为 string 小数,与服务既有 `item.price` 口径一致。
+ * `stock` 是普通库存账本,与秒杀活动库存 `seckill_sku.stock` 两套账、互不占用(D22)。
+ * 商品不存在 → 3006,由 `request()` 统一抛 `ApiError`。
+ */
+export const getItemsSkus = (
+  itemId: string,
+): Promise<ApiData<'/prod/items/{itemId}/skus', 'get'>> =>
+  request<ApiData<'/prod/items/{itemId}/skus', 'get'>>(`/prod/items/${itemId}/skus`, {
+    method: 'GET',
+  })
+
+/**
+ * 商品评价只读聚合(好评率 + 分页评价列表)【PRD-5 · M2 占位】:
+ * GET /prod/items/{itemId}/reviews。
+ *
+ * 评价写入在 TRADE(D23),本端点只读聚合:PROD 经 TRADE 内部接口读取后直传,不自存评价副本(D5)。
+ * 读失败按「取不到就是没有」返回 `reviewCount=0` 的合法空聚合,不会让商品详情整体 5xx(D28/D29)。
+ * `positiveRate` 为 string(0~1 四位小数),与 ASSIST 侧 D24 贝叶斯平滑同一数值口径;
+ * `buyerNameMasked` 已脱敏(R-03),不透出买家真名。分页口径:`page` 缺省 1、`pageSize` 缺省 20 且上限 100。
+ * 商品不存在 → 3006。
+ */
+export const getItemsReviews = (
+  itemId: string,
+  query: ItemReviewListQuery = {},
+): Promise<ApiData<'/prod/items/{itemId}/reviews', 'get'>> =>
+  request<ApiData<'/prod/items/{itemId}/reviews', 'get'>>(`/prod/items/${itemId}/reviews`, {
+    method: 'GET',
+    query,
+  })
+
 /**
  * 商品主动下架(留痕)【M2 · T-02】:POST /prod/items/{itemId}/delist。
  *
@@ -103,6 +159,24 @@ export const delistItems = (
 ): Promise<ApiData<'/prod/items/{itemId}/delist', 'post'>> =>
   request<ApiData<'/prod/items/{itemId}/delist', 'post'>>(`/prod/items/${itemId}/delist`, {
     method: 'POST',
+    idempotencyKey,
+  })
+
+/**
+ * 商品审核动作(通过 / 驳回 + 驳回理由)【M2 · T-02】:POST /prod/items/{itemId}/review。
+ *
+ * 通过:`REVIEWING → LISTED`;驳回:`REVIEWING → DRAFT`(退回草稿,理由复用 `delist_reason`,
+ * 不新增终态枚举值)。`action=REJECT` 缺 `reason` → 1002,商品非 `REVIEWING` → 3007,
+ * 越权 → 2002,商品不存在 → 3006。审核是留痕写操作,重复提交敏感,幂等键由意图层给出。
+ */
+export const reviewItems = (
+  itemId: string,
+  body: ApiBody<'/prod/items/{itemId}/review', 'post'>,
+  idempotencyKey?: string,
+): Promise<ApiData<'/prod/items/{itemId}/review', 'post'>> =>
+  request<ApiData<'/prod/items/{itemId}/review', 'post'>>(`/prod/items/${itemId}/review`, {
+    method: 'POST',
+    body,
     idempotencyKey,
   })
 
@@ -181,6 +255,18 @@ export const createInquiries = (
     idempotencyKey,
   })
 
+/**
+ * 供应商询价收件箱(只读)【M2 · T-21】:GET /prod/inquiries。
+ *
+ * 供应商查看收到的询价(D2 = A2):只读分页,`supplier_id` 取自鉴权上下文、不接收客户端传入
+ * (防越权读他人收件箱 → 2002);`status` 反映是否已回应(PENDING / RESPONDED)。
+ * 不提供双向往来对话写入口,对话延至 M3。
+ */
+export const listInquiries = (
+  query: InquiriesListQuery = {},
+): Promise<ApiData<'/prod/inquiries', 'get'>> =>
+  request<ApiData<'/prod/inquiries', 'get'>>('/prod/inquiries', { method: 'GET', query })
+
 // ── 首页推荐 ──────────────────────────────────────────────────────────────────
 
 /**
@@ -196,3 +282,56 @@ export const listItemsRecommended = (
     method: 'GET',
     query,
   })
+
+// ── 秒杀(P-11 · PRD-6/7/8;活动库存独立分配 D22)────────────────────────────────
+
+/**
+ * 秒杀活动列表(会场:进行中 / 预告)【PRD-6 · M2 占位】:GET /prod/seckill/activities。
+ *
+ * 活动条目复用选品广场同构商品卡(`MarketItem`,D3),前端不必为秒杀建第二套卡片渲染。
+ * **活动库存独立分配(D22)**:活动库存走 `seckill_sku.stock` 独立账本,不占用商品库存 `sku.stock`,
+ * 售罄不影响商品详情页可见性与正常售价售卖。排序为「进行中在前、预告在后,同状态按开抢时间升序」,
+ * 非竞价(P-01),由后端保证。
+ */
+export const listSeckillActivities = (
+  query: SeckillActivityListQuery = {},
+): Promise<ApiData<'/prod/seckill/activities', 'get'>> =>
+  request<ApiData<'/prod/seckill/activities', 'get'>>('/prod/seckill/activities', {
+    method: 'GET',
+    query,
+  })
+
+/**
+ * 秒杀活动详情(倒计时基准 / 已抢比例 / 本账号已抢件数)【PRD-7 · M2 占位】:
+ * GET /prod/seckill/activities/{actId}。
+ *
+ * 倒计时用响应的 `serverTime` 与 `startAt`/`endAt` 计算,避免本地时钟漂移;限购按账号维度计数
+ * (不按设备/IP),本账号已抢件数为 `myPurchasedQuantity`。活动不存在 → 3006;活动已结束仍可查
+ * 详情(`status=ENDED`,不再可下单)。
+ */
+export const getSeckillActivities = (
+  actId: string,
+): Promise<ApiData<'/prod/seckill/activities/{actId}', 'get'>> =>
+  request<ApiData<'/prod/seckill/activities/{actId}', 'get'>>(
+    `/prod/seckill/activities/${actId}`,
+    { method: 'GET' },
+  )
+
+/**
+ * 秒杀扣活动库存(返回秒杀凭证与订单号)【PRD-8 · M2 占位】:
+ * POST /prod/seckill/activities/{actId}/order。
+ *
+ * 只扣活动库存(D22 两套账),不扣商品库存;返回一次性 `seckillVoucher` 与 `orderId`
+ * (未同步建单时为 null,前端再用凭证调 `POST /trade/orders` 建单)。活动非 `ONGOING` / 库存不足 /
+ * 超出账号维度限购 → 3007,活动不存在 → 3006,`quantity` 非法 → 1002,均由 `request()` 统一抛
+ * `ApiError`,本函数不判码。扣减重复敏感,幂等键由意图层给出。
+ */
+export const createSeckillActivitiesOrder = (
+  actId: string,
+  body: ApiBody<'/prod/seckill/activities/{actId}/order', 'post'>,
+  idempotencyKey?: string,
+): Promise<ApiData<'/prod/seckill/activities/{actId}/order', 'post'>> =>
+  request<ApiData<'/prod/seckill/activities/{actId}/order', 'post'>>(
+    `/prod/seckill/activities/${actId}/order`,
+    { method: 'POST', body, idempotencyKey },
+  )

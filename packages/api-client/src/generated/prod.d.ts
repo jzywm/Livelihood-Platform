@@ -72,7 +72,8 @@ export interface paths {
          * 商品上架审核（关联资质/批号/检测报告）【M2 · T-02 占位】
          * @description 商品关联资质/批号与检测报告上架（T-02）：平台校验批号格式与报告有效期后审核，全程留痕；
          *     资质/报告过期 → 3003 拒绝上架；批号格式非法 → 1002 拦截；批次不存在 → 3006；供应商未入驻 → 3005。
-         *     资质临期/投诉激增触发**强制下架**（平台事件触发，无前端接口，见附录）。
+         *     资质临期/投诉激增触发**强制下架**（平台事件触发，无前端接口，见附录；C-12 已废弃、无写入路径：
+         *     本服务不实现 `prod.force_delist` 消费）。
          *     强监管品类仅信息撮合、不替代行政许可（R-09）。M2 占位。
          */
         post: {
@@ -108,6 +109,13 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
+                /** @description `2002`：账户未绑定供应商，或请求体 `supplierId` 与 `supplier_binding` 解析结果不一致 */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 404: components["responses"]["NotFound"];
                 /** @description 业务规则拦截（code=3003 资质/报告过期拒绝上架 / 3005 供应商未入驻） */
                 422: {
@@ -233,6 +241,119 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/prod/items/{itemId}/skus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 商品规格列表（规格 / 价格 / 库存，不分页）【PRD-4 · M2 占位】
+         * @description 商品规格列表（PRD-4）：返回该商品全部 SKU 的规格名、规格价与可售库存，供详情页规格选择与
+         *     PC 后台「商品与规格库存管理」页使用。
+         *     **规格列表不分页**（D3）：单品规格数量有限，分页会让详情页多一次翻页状态，故 `skus` 全量返回，
+         *     与 `MarketPage` / `PageResult` 等分页列表接口区别对待。
+         *     `available` 由服务端派生（= `stock > 0`），前端 MUST NOT 自行计算——前端计算会与库存扣减时序打架。
+         *     `price` 为 string 小数，与服务既有 `item.price` 口径一致（`er.md` 已定档 string 小数，P-02 在 PROD 侧取此口径）。
+         *     `stock` 是普通库存账本 `sku.stock`，与秒杀活动库存 `seckill_sku.stock` 两套账、互不占用（D22）：
+         *     活动售罄不改本接口的 `stock`，本接口也不反映活动余量。
+         *     商品不存在 → 3006。M2 占位。
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description 商品编号 */
+                    itemId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 成功，返回该商品全部规格（不分页，全量 skus） */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Envelope"] & {
+                            data?: components["schemas"]["SkuList"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/prod/items/{itemId}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 商品评价只读聚合（好评率 + 分页评价列表）【PRD-5 · M2 占位】
+         * @description 单品评价只读聚合（PRD-5）：返回评价总数、好评率与分页评价列表，供商品详情页评价区展示。
+         *     **评价写入在 TRADE（D23），本 operation 只读聚合**：PROD 不自存评价副本，经 TRADE 内部接口
+         *     `GET /trade/internal/items/{itemId}/reviews` 读取后直传，响应与内部接口同形、不做二次映射（D5）。
+         *     读失败按「取不到就是没有」返回 `reviewCount=0` 的合法空聚合，MUST NOT 因评价读失败让商品详情整体 5xx（D28/D29）。
+         *     `positiveRate` 为 string、0~1 四位小数，与 ASSIST 侧 D24 贝叶斯平滑保持同一数值口径，避免浮点误差在
+         *     「好评率 96%」这类展示上抖动。
+         *     `buyerNameMasked` 已脱敏（R-03 数据分级授权），PROD 不透出买家真名。
+         *     分页口径与既有列表一致：`page` 缺省 1、`pageSize` 缺省 20 且上限 100。
+         *     商品不存在 → 3006。M2 占位。
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description 页码，从 1 开始 */
+                    page?: components["parameters"]["Page"];
+                    /** @description 每页条数，上限 100 */
+                    pageSize?: components["parameters"]["PageSize"];
+                };
+                header?: never;
+                path: {
+                    /** @description 商品编号 */
+                    itemId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 成功，返回评价聚合（好评率 + 评价分页） */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Envelope"] & {
+                            data?: components["schemas"]["ItemReviewPage"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/prod/items/{itemId}/delist": {
         parameters: {
             query?: never;
@@ -245,7 +366,8 @@ export interface paths {
         /**
          * 商品下架（主动下架，留痕）【M2 · T-02 占位】
          * @description 供应商主动下架商品（状态机：已上架 → 下架），留痕；已下架重复操作 → 3007；
-         *     仅本人商品可下架（2002）。强制下架（资质临期/投诉激增）为平台事件触发，无前端接口（见附录）。
+         *     仅本人商品可下架（2002）。强制下架（资质临期/投诉激增）为平台事件触发，无前端接口（见附录；
+         *     C-12 已废弃、无写入路径：不实现 `prod.force_delist` 消费）。
          *     M2 占位。
          */
         post: {
@@ -671,7 +793,8 @@ export interface paths {
         /**
          * 首页今日推荐商品卡片流【M1 首页设计先行 · G-03/9C；服务随 M2 交付】
          * @description 首页（G-03）今日推荐商品卡片流（PRD 评审整改 #9 的 9C，IA G-03 行）唯一数据源。
-         *     口径：非竞价、信用加权（P-01）；每日定时刷新（对齐 CRED-14 红黑榜先例）；
+         *     口径：非竞价、信用加权（P-01）；每日 02:00（`Asia/Shanghai`）由定时任务生成当日快照，按
+         *     `recommend:snapshot:{yyyymmdd}` 版本键隔离（对齐 CRED-14 红黑榜先例，C-08）；
          *     轻资产只撮合（R-08）；M1 为通用推荐，不做基于行为画像的个性化排序（R-07）。
          *     响应复用 MarketPage/MarketItem，与选品广场卡片同构、不建第二套 schema；
          *     推荐依据由前端以 creditScore/traceComplete 渲染为透明标签（G-03 五词「理由透明」）。
@@ -710,6 +833,189 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/prod/seckill/activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 秒杀活动列表（进行中 / 预告）【PRD-6 · M2 占位】
+         * @description 秒杀会场列表（PRD-6）：返回进行中与预告中的秒杀活动，分页；活动条目复用选品广场同构商品卡
+         *     （`MarketItem`，D3），前端不必为秒杀建第二套卡片渲染。
+         *     **活动库存独立分配（D22）**：活动库存走 `seckill_sku.stock` 独立账本，不占用商品库存 `sku.stock`；
+         *     秒杀售罄不影响商品详情页可见性，也不影响正常售价售卖（两套账）。
+         *     限购按**账号维度**计数（`purchaseLimit`），不按设备/IP；超出返回 3007。
+         *     排序：进行中在前、预告在后，同状态按开抢时间升序（非竞价排序，P-01）。M2 占位。
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description 页码，从 1 开始 */
+                    page?: components["parameters"]["Page"];
+                    /** @description 每页条数，上限 100 */
+                    pageSize?: components["parameters"]["PageSize"];
+                    /** @description 活动状态筛选（缺省返回进行中 + 预告；`ENDED` 需显式指定） */
+                    status?: components["schemas"]["SeckillActivityStatus"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 成功，返回秒杀活动列表（分页） */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Envelope"] & {
+                            data?: components["schemas"]["SeckillActivityPage"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/prod/seckill/activities/{actId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 秒杀活动详情（倒计时 / 已抢比例 / 每人限购）【PRD-7 · M2 占位】
+         * @description 活动详情（PRD-7）：倒计时（以响应 `serverTime` 与 `startAt`/`endAt` 计算，避免本地时钟漂移）、
+         *     已抢比例（`soldRatio`）、每人限购（`purchaseLimit`）与本账号已抢件数（`myPurchasedQuantity`）。
+         *     **活动库存独立分配（D22）；限购按账号维度计数，超出返回 3xxx 业务码**（本项目取 3007 状态不允许该操作）。
+         *     活动不存在 → 3006；活动已结束仍可查详情（`status=ENDED`，不再可下单）。M2 占位。
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description 秒杀活动编号 */
+                    actId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 成功，返回活动详情（活动 + 服务端时间 + 本账号已抢件数） */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Envelope"] & {
+                            data?: components["schemas"]["SeckillActivityDetailResult"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/prod/seckill/activities/{actId}/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 秒杀扣库存（返回活动库存扣减结果与订单号）【PRD-8 · M2 占位】
+         * @description 秒杀扣活动库存（PRD-8）：Redis 预热 + Lua 原子扣减（`DECR` 后判 <0 则回补）+
+         *     `SETNX` 一人一单（见 02-架构与服务职责 §2.8）；扣减成功返回**秒杀凭证**（`seckillVoucher`）
+         *     与**订单号**（`orderId`，TRADE 建单后回填），凭证交 TRADE 建单（`POST /trade/orders`），
+         *     超时关单由 TRADE 回补活动库存。凭证以 `seckillVoucher` 传入 `POST /trade/orders`，
+         *     见 TRADE `OrderCreateRequest`（D8）。
+         *     **活动库存独立分配（D22），两套账**：本接口只扣活动库存 `seckill_sku.stock`，不扣商品库存 `sku.stock`；
+         *     活动库存售罄时商品库存不变、商品页仍可按正常售价购买。
+         *     响应形状与下单族同构（`orderId` + 结果状态 + 余量），前端按 `code === 0` 判成功。
+         *     **限购口径（一单多件 × 一人一单）**：一单内 `quantity` ≤ `purchaseLimit`（单次可买多件，
+         *     但不超过活动每人限购）；**每账号每活动仅一单**（`SETNX` 一人一单）；取消/超时回补后可再抢。
+         *     超出限购（本项目取 3007）/ 活动非 `ONGOING` / 活动库存不足 → 3007；活动不存在 → 3006；
+         *     `quantity` 非法（<1 或非整数）→ 1002。M2 占位。
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description 秒杀活动编号 */
+                    actId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SeckillOrderRequest"];
+                };
+            };
+            responses: {
+                /** @description 扣减成功，返回活动库存扣减结果、秒杀凭证与订单号 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Envelope"] & {
+                            data?: components["schemas"]["SeckillOrderResult"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                /** @description 业务规则拦截（code=3007 活动未开始/已结束/已售罄/超出账号维度限购） */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": 3007,
+                         *       "message": "状态不允许该操作",
+                         *       "data": null,
+                         *       "traceId": "3f2a1b9c8d7e6f50",
+                         *       "timestamp": "2026-01-15T10:30:00Z"
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Envelope"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -775,7 +1081,7 @@ export interface components {
             status: "REVIEWING";
         };
         /**
-         * @description 商品状态（PDD §5.6.2 状态机：草稿 → 待审核 → 已上架 ⇄ 下架；异常强制下架；审核驳回 → 退回草稿 DRAFT，不新增终态值，见 D1）
+         * @description 商品状态（PDD §5.6.2 状态机：草稿 → 待审核 → 已上架 ⇄ 下架；异常强制下架；审核驳回 → 退回草稿 DRAFT，不新增终态值，见 D1）。`FORCE_DELISTED` 仅保留枚举值与库表约束：C-12 已废弃、无写入路径（平台强制下架事件随裁剪移除，本变更不实现 `prod.force_delist` 消费）。
          * @example LISTED
          * @enum {string}
          */
@@ -788,7 +1094,7 @@ export interface components {
             /** @example 农资 */
             category: string;
             /**
-             * @description 价格（元，字符串小数）
+             * @description 起售价（元，字符串小数）；起售价 = 该商品最便宜 SKU 的价格，规格级价格见 `GET /prod/items/{itemId}/skus`
              * @example 128.00
              */
             price: string;
@@ -812,7 +1118,7 @@ export interface components {
             /** @example 农资 */
             category: string;
             /**
-             * @description 价格（元，字符串小数）
+             * @description 起售价（元，字符串小数）；起售价 = 该商品最便宜 SKU 的价格，规格级价格见 `GET /prod/items/{itemId}/skus`
              * @example 128.00
              */
             price: string;
@@ -830,7 +1136,7 @@ export interface components {
              */
             creditScore: number;
             /**
-             * @description 溯源链完整
+             * @description 溯源链完整。C-09 已废弃、无源数据：PROD 不接 TRACE，本字段恒为 false（保留字段不改 schema，前端按「暂不可用」渲染）
              * @example true
              */
             traceComplete: boolean;
@@ -847,7 +1153,7 @@ export interface components {
             /** @example 农资 */
             category: string;
             /**
-             * @description 价格（元，字符串小数）
+             * @description 起售价（元，字符串小数）；起售价 = 该商品最便宜 SKU 的价格，规格级价格见 `GET /prod/items/{itemId}/skus`
              * @example 128.00
              */
             price: string;
@@ -862,7 +1168,7 @@ export interface components {
              */
             batchId?: string;
             /**
-             * @description 溯源码（验真入口，TRACE 扫码）
+             * @description 溯源码（验真入口，TRACE 扫码）。C-09 已废弃、无源数据：无权威来源，省略不输出（不以 null 占位）
              * @example MZ-AGR-B20260901-01
              */
             traceCode?: string;
@@ -882,11 +1188,12 @@ export interface components {
             supplierName?: string;
             status: components["schemas"]["ItemStatus"];
             /**
-             * @description 风险提示（资质临期时展示，可选）
+             * @description 风险提示（资质临期时展示，可选）。C-09 已废弃、无源数据：资质临期信号随 C-09 消失，仅保留报告过期一条，无数据时省略（不以 null 占位）
              * @example 该商品关联资质将于 30 天内到期
              */
             riskNotice?: string;
         };
+        /** @description 供应商主页档案（信用分/红黑榜/放心标识）。注：本 schema 不含 `traceComplete` 字段——C-09 已废弃、无源数据，溯源完整度无权威来源、不随主页返回（列表内 `MarketItem.traceComplete` 恒 false） */
         SupplierProfile: {
             /** @example s_20260825001 */
             supplierId: string;
@@ -928,6 +1235,135 @@ export interface components {
             item?: components["schemas"]["ItemDetail"];
             supplierProfile?: components["schemas"]["SupplierProfile"];
         };
+        /**
+         * @description 商品规格条目（PRD-4）：`price` / `stock` 取自 `sku` 表（D1）；`stock` 是普通库存账本，
+         *     与秒杀活动库存 `seckill_sku.stock` 两套账、互不占用（D22）。
+         */
+        SkuView: {
+            /**
+             * @description 规格编号（全局号源，API 输出 `sku_` 前缀串）
+             * @example sku_20260901001
+             */
+            skuId: string;
+            /**
+             * @description 规格名（无规格取空串，对齐 `seckill_sku.spec` 的既有约定，不用 null）
+             * @example 50kg/袋
+             */
+            spec: string;
+            /**
+             * @description 该规格成交价（元，字符串小数；与 `item.price` 同为 string 小数口径，不反推）
+             * @example 128.00
+             */
+            price: string;
+            /**
+             * Format: int32
+             * @description 可售库存（普通库存账本 `sku.stock`；不含秒杀活动库存，两套账 D22）
+             * @example 120
+             */
+            stock: number;
+            /**
+             * @description 是否可售，服务端派生（= `stock > 0`）；前端 MUST NOT 自行计算，避免与库存扣减时序打架
+             * @example true
+             */
+            available: boolean;
+        };
+        /**
+         * @description 商品规格列表（PRD-4）。**不分页**（D3）：`skus` 为该商品全部规格全量返回；
+         *     商品不存在 → 3006。
+         */
+        SkuList: {
+            /**
+             * @description 商品编号
+             * @example item_20260901001
+             */
+            itemId: string;
+            /** @description 该商品全部规格（不分页，全量返回） */
+            skus: components["schemas"]["SkuView"][];
+        };
+        /**
+         * @description 单品评价条目（PRD-5）。评价写入归 TRADE（D23），PROD 只读聚合后直传；
+         *     本 schema 与 TRADE 内部接口 `GET /trade/internal/items/{itemId}/reviews` 返回条目同形（D5）。
+         */
+        ItemReviewView: {
+            /**
+             * @description 评价编号
+             * @example rv_20260905001
+             */
+            reviewId: string;
+            /**
+             * @description 关联订单号（评价由 TRADE 按订单写入，D23）
+             * @example O-20260904001
+             */
+            orderId: string;
+            /**
+             * Format: int32
+             * @description 评分（1~5）
+             * @example 5
+             */
+            rating: number;
+            /**
+             * @description 评价内容（前端按纯文本转义渲染）
+             * @example 到货快，包装完好
+             */
+            content: string;
+            /**
+             * @description 买家昵称（已脱敏，R-03 数据分级授权；PROD 不透出买家真名）
+             * @example 李**
+             */
+            buyerNameMasked: string;
+            /**
+             * Format: date-time
+             * @description 评价提交时间
+             * @example 2026-09-05T10:00:00Z
+             */
+            createdAt: string;
+        };
+        /**
+         * @description 单品评价只读聚合（PRD-5）：评价总数 + 好评率 + 分页评价列表。
+         *     分页字段语义同公共 `PageResult`（`page` / `pageSize` / `total`），评价数组名为 `items`
+         *     （与 TRADE 内部接口同形，D5，便于 PROD 直传、不做二次映射）。
+         *     评价写入归 TRADE（D23），PROD 不自存副本；TRADE 读失败时返回合法空聚合
+         *     （`reviewCount=0`、`items` 为空），不整体 5xx（D28/D29「取不到就是没有」）。
+         */
+        ItemReviewPage: {
+            /**
+             * @description 商品编号
+             * @example item_20260901001
+             */
+            itemId: string;
+            /**
+             * Format: int32
+             * @description 评价总数（全量，不受分页影响；读不到时为 0）
+             * @example 128
+             */
+            reviewCount: number;
+            /**
+             * @description 好评率（0~1，四位小数，字符串；与 ASSIST 侧 D24 贝叶斯平滑同数值口径，避免浮点误差）。
+             *     无评价（`reviewCount=0`）或评价读失败时本字段可缺省（D5「取不到就是没有」），前端按「暂无评分」渲染。
+             * @example 0.9600
+             */
+            positiveRate?: string;
+            /**
+             * Format: int32
+             * @description 当前页码（1 起始，缺省 1）
+             * @example 1
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @description 每页条数（缺省 20，上限 100）
+             * @example 20
+             */
+            pageSize: number;
+            /**
+             * Format: int64
+             * @description 评价总条数（分页口径，与 `reviewCount` 同源）
+             * @example 128
+             */
+            total: number;
+            /** @description 当前页评价列表 */
+            items: components["schemas"]["ItemReviewView"][];
+        };
         DelistResult: {
             /** @example item_20260901001 */
             itemId: string;
@@ -960,7 +1396,7 @@ export interface components {
                  */
                 score?: number;
             }[];
-            /** @description 供应商资质证照聚合（T-01 核验通过的资质，含有效期，供选商决策依据） */
+            /** @description 供应商资质证照聚合（T-01 核验通过的资质，含有效期，供选商决策依据）。C-09 已废弃、无源数据：无权威数据源，恒返回空数组 []（不报错、不阻断） */
             qualifications?: {
                 /**
                  * @description 资质类型（营业执照/经营许可/生产许可/登记批号/检验报告等）
@@ -1280,6 +1716,140 @@ export interface components {
              * @example 检测报告已过期，请补充近 6 个月内的报告
              */
             reason?: string;
+        };
+        /**
+         * @description 秒杀活动状态（PRD-6 列表 / PRD-7 详情）：预告 `UPCOMING` → 进行中 `ONGOING` → 已结束 `ENDED`；
+         *     仅 `ONGOING` 可下单（PRD-8），状态流转由活动时间驱动，无前端改状态接口。
+         * @example ONGOING
+         * @enum {string}
+         */
+        SeckillActivityStatus: "UPCOMING" | "ONGOING" | "ENDED";
+        /**
+         * @description 秒杀活动条目（PRD-6 列表 / PRD-7 详情同构）。商品部分**复用选品广场 `MarketItem`**（D3），
+         *     不另建 SKU 卡片 schema；活动维度只表达活动价、活动库存与限购。
+         *     **活动库存独立分配（D22）**：活动库存走 `seckill_sku.stock` 独立账本，不占用商品库存 `sku.stock`，
+         *     售罄不清空商品库存、不影响商品页可见性（两套账）。
+         */
+        SeckillActivity: {
+            /**
+             * @description 秒杀活动编号
+             * @example act_20261111001
+             */
+            actId: string;
+            item: components["schemas"]["MarketItem"];
+            /**
+             * @description 秒杀价（元，字符串小数；供应商自主定价、平台不代定价，R-08）
+             * @example 99.00
+             */
+            seckillPrice: string;
+            /**
+             * Format: int32
+             * @description 活动库存总量（**活动库存独立分配（D22）**：取自 `seckill_sku.stock` 独立账本，
+             *     与商品库存 `sku.stock` 分开记账，不占用商品库存）。
+             * @example 100
+             */
+            totalStock: number;
+            /**
+             * Format: int32
+             * @description 活动剩余库存（D22 独立账本扣减后的余量；售罄为 0，此时商品库存与商品页售卖不受影响）。
+             * @example 37
+             */
+            remainingStock: number;
+            /**
+             * Format: float
+             * @description 已抢比例（= (totalStock - remainingStock) / totalStock，用于会场进度条）
+             * @example 0.63
+             */
+            soldRatio: number;
+            /**
+             * Format: int32
+             * @description 每人每活动限购件数（账号维度，不按设备/IP；计数包含未支付订单已扣减的件数）。
+             *     活动库存独立分配（D22）；限购按账号维度计数，超出返回 3xxx 业务码（本项目取 3007 状态不允许该操作）。
+             * @example 2
+             */
+            purchaseLimit: number;
+            status: components["schemas"]["SeckillActivityStatus"];
+            /**
+             * Format: date-time
+             * @description 开抢时间（与响应 serverTime 配合算倒计时）
+             * @example 2026-11-11T00:00:00Z
+             */
+            startAt: string;
+            /**
+             * Format: date-time
+             * @description 活动结束时间
+             * @example 2026-11-11T02:00:00Z
+             */
+            endAt: string;
+        };
+        SeckillActivityPage: components["schemas"]["PageResult"] & {
+            list?: components["schemas"]["SeckillActivity"][];
+        };
+        /** @description 秒杀活动详情聚合（活动 + 倒计时基准 + 本账号已抢件数） */
+        SeckillActivityDetailResult: {
+            activity: components["schemas"]["SeckillActivity"];
+            /**
+             * Format: date-time
+             * @description 服务端时间（倒计时基准：前端用 `endAt - serverTime` 算剩余秒数，避免本地时钟漂移）
+             * @example 2026-11-11T00:30:00Z
+             */
+            serverTime: string;
+            /**
+             * Format: int32
+             * @description 当前账号在本活动已抢件数（账号维度计数，与 purchaseLimit 对比即剩余可购额度；
+             *     未参与为 0）。
+             * @example 1
+             */
+            myPurchasedQuantity: number;
+        };
+        SeckillOrderRequest: {
+            /**
+             * Format: int32
+             * @description 购买件数（单次 ≥1；与当前账号已抢件数合计不得超过活动 purchaseLimit；
+             *     超出限购/售罄/活动未开始或已结束 → 3007）。
+             * @example 1
+             */
+            quantity: number;
+        };
+        /**
+         * @description 活动库存扣减结果（**活动库存独立分配（D22）**：只扣 `seckill_sku.stock` 活动账本；
+         *     回补由 TRADE 超时关单触发，不回调商品库存）。
+         * @example DEDUCTED
+         * @enum {string}
+         */
+        SeckillDeductStatus: "DEDUCTED";
+        /**
+         * @description 秒杀下单结果（与下单族同构：订单号 + 结果状态 + 余量）。
+         *     活动库存与商品库存是两套账（D22）：`remainingStock` 只反映活动账本余量。
+         */
+        SeckillOrderResult: {
+            /**
+             * @description 订单号（TRADE 建单后回填；本接口同步代建单成功时直接返回，
+             *     未建单时为 null，前端以 seckillVoucher 调 `POST /trade/orders` 建单）。
+             * @example O-20261111001
+             */
+            orderId: string | null;
+            /**
+             * @description 秒杀活动编号
+             * @example act_20261111001
+             */
+            actId: string;
+            /**
+             * @description 秒杀凭证（一次性，交 TRADE 建单时核销；超时关单由 TRADE 回补活动库存，D22）。
+             * @example skv_8f7e6d5c4b3a
+             */
+            seckillVoucher: string;
+            /**
+             * @description 扣减成功时必为 `DEDUCTED`；失败以 4xx 返回、该字段不出现（故非必填，避免
+             *     「必填的单值枚举」传递零信息）。
+             */
+            deductStatus?: components["schemas"]["SeckillDeductStatus"];
+            /**
+             * Format: int32
+             * @description 本次扣减后的活动剩余库存（活动账本，D22；不反映商品库存）
+             * @example 36
+             */
+            remainingStock: number;
         };
         /**
          * Format: int32
