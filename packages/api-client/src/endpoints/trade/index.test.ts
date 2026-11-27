@@ -7,12 +7,15 @@ import {
   acceptHomeServices,
   acceptOrders,
   ageCheckOrder,
+  cancelOrders,
   createHomeService,
   createOrders,
+  createOrdersPay,
   createOrdersRefund,
   disputeOrders,
   getDisputes,
   getOrders,
+  getOrdersEvents,
   listHomeServices,
   listOrders,
   returnOrders,
@@ -90,6 +93,9 @@ const CONTRACT_OPERATIONS = [
   { method: 'GET', path: '/trade/orders' },
   { method: 'POST', path: '/trade/orders' },
   { method: 'GET', path: '/trade/orders/{orderId}' },
+  { method: 'POST', path: '/trade/orders/{orderId}/pay' },
+  { method: 'POST', path: '/trade/orders/{orderId}/cancel' },
+  { method: 'GET', path: '/trade/orders/{orderId}/events' },
   { method: 'POST', path: '/trade/orders/{orderId}/ship' },
   { method: 'POST', path: '/trade/orders/{orderId}/accept' },
   { method: 'POST', path: '/trade/orders/{orderId}/refund' },
@@ -105,11 +111,14 @@ const CONTRACT_OPERATIONS = [
   { method: 'POST', path: '/trade/order/age-check' },
 ] as const
 
-/** 派生器对这 16 个 operation 给出的函数名(与导出逐条比对) */
+/** 派生器对这 19 个 operation 给出的函数名(与导出逐条比对) */
 const DERIVED_NAMES = [
   'listOrders',
   'createOrders',
   'getOrders',
+  'createOrdersPay',
+  'cancelOrders',
+  'getOrdersEvents',
   'shipOrders',
   'acceptOrders',
   'createOrdersRefund',
@@ -177,6 +186,48 @@ const orderDetail: ApiData<'/trade/orders/{orderId}', 'get'> = {
   },
   escrow: { escrowId: 'esc_20260901001', status: 'FROZEN', amount: 199 },
   split: { splitId: 'spl_20260901001', goodsAmount: 198.01, feeAmount: 0.99, status: 'PENDING' },
+}
+
+const orderCancelResult: ApiData<'/trade/orders/{orderId}/cancel', 'post'> = {
+  orderId,
+  itemId: 'item_20260901001',
+  itemName: '有机蔬菜礼盒',
+  buyerName: '王*',
+  sellerName: '张*饭馆',
+  qty: 2,
+  totalAmount: 199,
+  feeRate: 0.005,
+  status: 'CLOSED',
+  createdAt: '2026-01-15T10:30:00Z',
+}
+
+const orderPayResult: ApiData<'/trade/orders/{orderId}/pay', 'post'> = {
+  orderId,
+  status: 'PAID',
+  paidAt: '2026-01-15T10:30:00Z',
+  simulated: true,
+}
+
+const orderEvents: ApiData<'/trade/orders/{orderId}/events', 'get'> = {
+  orderId,
+  events: [
+    {
+      eventId: 'evt_20260901001',
+      orderId,
+      status: 'PENDING_PAYMENT',
+      actorRole: 'CONSUMER',
+      occurredAt: '2026-01-15T10:30:00Z',
+      note: null,
+    },
+    {
+      eventId: 'evt_20260901002',
+      orderId,
+      status: 'CLOSED',
+      actorRole: 'OPERATOR',
+      occurredAt: '2026-01-15T11:00:00Z',
+      note: '超时未支付自动关闭',
+    },
+  ],
 }
 
 const shipBody: ApiBody<'/trade/orders/{orderId}/ship', 'post'> = {
@@ -357,6 +408,27 @@ const endpointCases: readonly EndpointCase[] = [
     call: () => getOrders(orderId),
   },
   {
+    name: 'createOrdersPay',
+    method: 'POST',
+    url: `/trade/orders/${orderId}/pay`,
+    data: orderPayResult,
+    call: () => createOrdersPay(orderId),
+  },
+  {
+    name: 'cancelOrders',
+    method: 'POST',
+    url: `/trade/orders/${orderId}/cancel`,
+    data: orderCancelResult,
+    call: () => cancelOrders(orderId),
+  },
+  {
+    name: 'getOrdersEvents',
+    method: 'GET',
+    url: `/trade/orders/${orderId}/events`,
+    data: orderEvents,
+    call: () => getOrdersEvents(orderId),
+  },
+  {
     name: 'shipOrders',
     method: 'POST',
     url: `/trade/orders/${orderId}/ship`,
@@ -514,6 +586,22 @@ describe('trade 端点模块:路径 / 方法 / 参数 / 解包', () => {
     expect(calls[1].headers['Idempotency-Key']).toBe(ORDER_IDEMPOTENCY_KEY)
   })
 
+  it('建单请求体带秒杀凭证(seckillVoucher)时原样透传(D8 握手)', async () => {
+    payload = orderSubmitResult
+    const seckillOrderCreateBody: ApiBody<'/trade/orders', 'post'> = {
+      ...orderCreateBody,
+      seckillVoucher: 'skv_8f7e6d5c4b3a',
+    }
+
+    await createOrders(seckillOrderCreateBody, { idempotencyKey: ORDER_IDEMPOTENCY_KEY })
+
+    expect(calls).toHaveLength(1)
+    expect(calls[0].url).toBe('/trade/orders')
+    expect(calls[0].method?.toUpperCase()).toBe('POST')
+    // 端点不做二次加工:凭证随请求体原样发出,不拆分、不改写
+    expect(JSON.parse(calls[0].data ?? '')).toEqual(seckillOrderCreateBody)
+  })
+
   it('非资金类写操作不给键时,幂等键仍由传输层按既有规则生成;读接口不带该头', async () => {
     payload = shipResult
 
@@ -541,12 +629,12 @@ const exportedValue = (name: string): unknown =>
   (tradeEndpoints as unknown as Record<string, unknown>)[name]
 
 describe('trade 端点模块的导出面与命名派生器', () => {
-  it('恰好导出 16 个具名函数,且函数名与契约 operation 一一对应', () => {
+  it('恰好导出 19 个具名函数,且函数名与契约 operation 一一对应', () => {
     const exportedNames = Object.keys(tradeEndpoints)
       .filter((name) => typeof exportedValue(name) === 'function')
       .sort()
 
-    expect(exportedNames).toHaveLength(16)
+    expect(exportedNames).toHaveLength(19)
     expect(exportedNames).toEqual([...DERIVED_NAMES].sort())
   })
 

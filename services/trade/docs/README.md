@@ -72,8 +72,8 @@
 
 - 《产品需求文档》PRD §2 背景与目标、§3.4 红线、§5.10（T 组）、§7 非功能需求
 - 《产品设计文档》PDD §2.4 模块与服务映射、§5.9 交易服务、§6.4.8 接口清单、§8 非功能设计
-- 接口文档（**唯一可手改源**）：`services/trade/docs/openapi.yaml`（OpenAPI 3.0.3，前端接口 16 个（按 operation 计）；公共组件引用 `services/_common/openapi.yaml`，勿复制内联；支付回调等服务端间接口见文末 x-external-interfaces 附录）
-- **契约版本**：v1.0.0；**接口数**：16 个（按 operation 计，不含 x-external-interfaces 附录）
+- 接口文档（**唯一可手改源**）：`services/trade/docs/openapi.yaml`（OpenAPI 3.0.3，前端接口 19 个（按 operation 计）；公共组件引用 `services/_common/openapi.yaml`，勿复制内联；支付回调等服务端间接口见文末 x-external-interfaces 附录）
+- **契约版本**：v1.1.0；**接口数**：19 个（按 operation 计，不含 x-external-interfaces 附录）
 - 数据库设计说明书（ER + 分库分表 + 数据字典 + 表设计）：`services/trade/docs/er.md`（交易域 6 表 + Redis 辅助结构；order/escrow 按月分表+buyer_id hash 二级；`split_record` 已按 §4-C07 迁 SETTLE ⑨ 结算域、本服务只触发不落表；P2 独立库第二顺位）
 - Apifox 导入产物（**自动生成，禁止手改**）：`services/trade/docs/openapi.apifox.json`
 - 流程时序：`docs/design/diagrams/10-B2C购买流程.md`、`docs/design/diagrams/11-B2B选品采购撮合流程-T4.md`

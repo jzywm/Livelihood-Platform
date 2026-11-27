@@ -51,7 +51,8 @@ export interface paths {
          * @description 下单后货款进入第三方持牌通道托管（T-11）：平台不沉淀、不做二清；验收通过后分账
          *     （货款→卖方、服务费→平台，费率 0.5%~1% 分品类公开，P-01），分账执行经 SETTLE
          *     （服务端间触发，见附录）。携带幂等键（Idempotency-Key 头）提交，重复下单 → 3008 幂等返回；
-         *     通道失败/超时 → 4002 重试。放款类敏感操作后续环节强制 MFA。M2 占位。
+         *     通道失败/超时 → 4002 重试。放款类敏感操作后续环节强制 MFA。
+         *     请求携带可选 `seckillVoucher`（秒杀凭证）时，凭证校验失败（一次性/过期/与 itemId 不匹配）→ 422（3007）。M2 占位。
          */
         post: {
             parameters: {
@@ -92,6 +93,24 @@ export interface paths {
                          * @example {
                          *       "code": 3008,
                          *       "message": "幂等键冲突，返回原结果",
+                         *       "data": null,
+                         *       "traceId": "3f2a1b9c8d7e6f50",
+                         *       "timestamp": "2026-01-15T10:30:00Z"
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Envelope"];
+                    };
+                };
+                /** @description 秒杀凭证校验失败（code=3007，一次性/过期/与 itemId 不匹配） */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": 3007,
+                         *       "message": "秒杀凭证无效或已使用",
                          *       "data": null,
                          *       "traceId": "3f2a1b9c8d7e6f50",
                          *       "timestamp": "2026-01-15T10:30:00Z"
@@ -158,6 +177,210 @@ export interface paths {
                     content: {
                         "application/json": components["schemas"]["Envelope"] & {
                             data?: components["schemas"]["OrderDetailResult"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trade/orders/{orderId}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 模拟支付（待付款 → 已付款）【本期新增 · 来源 TRD-7 / D20】
+         * @description 待付款订单发起支付（本期新增，契约原无；来源 `docs/api/04-接口文档.md` §九 TRD-7，决策记录 D20/D6）。
+         *     模拟支付（D20）：不接三方通道、不做回调验签；已 `PAID` 重复调用幂等成功并返回首次 `paidAt`。
+         *     ——无真实资金流转、无通道流水号，响应以 `simulated=true` 显式标记模拟性质。
+         *     请求体为空：支付参数（通道、金额、流水号）一律由服务端按订单生成，不接受前端自报。
+         *     状态机（订单状态机归 TRADE，D2/D20、PDD §5.9.2）：`PENDING_PAYMENT` 待付款 → `PAID` 已付款(托管)。
+         *     幂等（D6）：**已 `PAID` 重复调用按幂等成功返回**，返回与首次相同的 `paidAt` 且不改写时间；
+         *     支付是弱网/切后台时重试最多的动作，幂等成功比判红安全（与 `/cancel` 对重复取消返回 3007 不同——
+         *     重复取消没有「同一结果」可言）。
+         *     其他状态不可支付（`SHIPPED` / `PENDING_ACCEPTANCE` / `COMPLETED` / `REFUNDING` / `REFUNDED` /
+         *     `DISPUTING` / `CLOSED`）→ 3007（422）状态不允许。
+         *     权限：仅订单买家本人（经营端为下单商户）可支付，非本人 → 2002（403）；订单不存在 → 3006（404）。
+         *     幂等由订单状态机保证（已 `PAID` 重复调用幂等成功并返回首次 `paidAt`），本 operation **不要求**
+         *     `Idempotency-Key`，与既有 `POST /trade/orders/{orderId}/refund`、`/dispute` 一致。
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description 订单号 */
+                    orderId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 成功，订单已置为已付款（status=PAID，simulated=true） */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Envelope"] & {
+                            data?: components["schemas"]["PayResult"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description 状态不允许（code=3007，非待付款且非已付款的其他状态不可支付） */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": 3007,
+                         *       "message": "状态不允许该操作",
+                         *       "data": null,
+                         *       "traceId": "3f2a1b9c8d7e6f50",
+                         *       "timestamp": "2026-01-15T10:30:00Z"
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Envelope"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trade/orders/{orderId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 取消未支付订单（取消后异步回补库存）【本期新增 · 来源 TRD-8 / D20】
+         * @description 取消待支付订单（本期新增，契约原无；来源 `docs/api/04-接口文档.md` §九 TRD-8，决策记录 D20）。
+         *     状态机（订单状态机归 TRADE，D2/D20、PDD §5.9.2）：仅 `PENDING_PAYMENT` 待付款可取消，
+         *     取消后订单状态置 `CLOSED`（取消落 `CLOSED`，与仲裁关闭同值不同因，见 `OrderStatus` 的双重语义）。
+         *     取消成功即**触发库存回补**：秒杀活动库存与普通 SKU 可售库存的回收由服务端异步执行
+         *     （D21/D22 活动库存独立分配，回补不改动其他活动的分配量）。回补是异步动作，
+         *     本接口响应不含回补结果/回补字段，前端不得在响应里等库存数——库存以商品/SKU 查询接口为准。
+         *     库存回补机制待定，见 P-30。
+         *     权限：仅订单买家本人（经营端为下单商户）可取消，非本人 → 2002（403）；订单不存在 → 3006（404）；
+         *     非待付款状态（已支付/已发货/待验收/已完成/已关闭）→ 3007（422）状态不允许，重复取消同样按 3007 返回。
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description 订单号 */
+                    orderId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 成功，订单已关闭（status=CLOSED），库存回补异步触发 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Envelope"] & {
+                            data?: components["schemas"]["OrderView"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description 状态不允许（code=3007，非 PENDING_PAYMENT 不可取消） */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": 3007,
+                         *       "message": "状态不允许该操作",
+                         *       "data": null,
+                         *       "traceId": "3f2a1b9c8d7e6f50",
+                         *       "timestamp": "2026-01-15T10:30:00Z"
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Envelope"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trade/orders/{orderId}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 订单事件时间轴（状态机可视化）【本期新增 · 来源 TRD-9 / D20】
+         * @description 订单状态时间轴（本期新增，契约原无；来源 `docs/api/04-接口文档.md` §九 TRD-9，决策记录 D20）：
+         *     返回该订单的全部状态事件，按 `occurredAt` 升序排列，供「我的订单」详情页渲染状态机可视化（P-13）。
+         *     每条事件必带 `actorRole`（操作者角色，沿用 ACC 六方角色口径，不新增角色词）与 `occurredAt`
+         *     （发生时间，date-time）；`note` 为可空备注（系统动作写原因，如超时未支付自动关闭）。
+         *     状态机口径同 `OrderStatus`（PENDING_PAYMENT → PAID → SHIPPED → PENDING_ACCEPTANCE → COMPLETED，
+         *     分支 REFUNDING/REFUNDED/DISPUTING/CLOSED）；以 `status` 记录事件发生后的订单状态。
+         *     权限：仅交易双方/监管可见（2002 拦截，403）；订单不存在 → 3006（404）。
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description 订单号 */
+                    orderId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 成功，返回订单事件时间轴（按 occurredAt 升序） */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Envelope"] & {
+                            data?: components["schemas"]["OrderEventsResult"];
                         };
                     };
                 };
@@ -1048,6 +1271,14 @@ export interface components {
              * @example 请按批次发货
              */
             remark?: string;
+            /**
+             * @description 秒杀凭证（可选，PRD-8 → D8 握手）：由 PROD `POST /prod/seckill/activities/{actId}/order`
+             *     返回；携带时 TRADE 建单前必须校验该凭证「一次性 + 未过期 + 与 itemId 匹配」，
+             *     校验失败按平台既有业务码 3007（状态不允许该操作）返回，不新增错误码；
+             *     缺省即普通下单（行为不变）。
+             * @example skv_8f7e6d5c4b3a
+             */
+            seckillVoucher?: string;
         };
         OrderSubmitResult: {
             /**
@@ -1067,6 +1298,8 @@ export interface components {
          * @description 订单状态（PDD §5.9.2 状态机，`20` T4 已确认）：PENDING_PAYMENT 待付款 → PAID 已付款(托管) →
          *     SHIPPED 已发货(在途) → PENDING_ACCEPTANCE 待验收(48h) → COMPLETED 已完成(放款+互评)；
          *     分支：REFUNDING 退款中 → REFUNDED 已退款；DISPUTING 争议中 → CLOSED 已关闭(仲裁完成)。
+         *     **`CLOSED` 的双重语义**：同时承载「未支付主动取消 / 超时关单」与「仲裁关闭」；前两者的转移由
+         *     本契约新增（PDD §5.9.2 只列仲裁关闭），与仲裁关闭同值不同因。
          * @example PENDING_ACCEPTANCE
          * @enum {string}
          */
@@ -1146,6 +1379,11 @@ export interface components {
              */
             acceptedAt?: string;
         };
+        /**
+         * @description 订单视图（订单写操作的统一出参；D3 复用既有 schema，不新建同形结构）：字段口径与 `OrderDetail`
+         *     完全一致，取消成功时 `status` 固定为 `CLOSED`。
+         */
+        OrderView: components["schemas"]["OrderDetail"];
         EscrowInfo: {
             /**
              * @description 托管单号（持牌机构）
@@ -1190,6 +1428,79 @@ export interface components {
             escrow?: components["schemas"]["EscrowInfo"];
             split?: components["schemas"]["SplitInfo"];
         };
+        /**
+         * @description 模拟支付结果（D20/D6）。`simulated` 固定 `true`——本接口不接三方通道、不做回调验签，
+         *     无真实资金流转；`paidAt` 为首次支付成功时间，幂等重复调用返回同一值、不改写。
+         */
+        PayResult: {
+            /**
+             * @description 订单号
+             * @example O-20260901001
+             */
+            orderId: string;
+            /**
+             * @description 支付后的订单状态（本 operation 只产生 `PAID`，不产生其他值）
+             * @example PAID
+             * @enum {string}
+             */
+            status: "PAID";
+            /**
+             * Format: date-time
+             * @description 首次支付成功时间（D6：已支付重复调用幂等成功，返回与首次相同的值，不改写时间）
+             * @example 2026-01-15T10:30:00Z
+             */
+            paidAt: string;
+            /**
+             * @description 是否模拟支付（D20 固定 true：不接三方通道、不做回调验签）
+             * @example true
+             * @enum {boolean}
+             */
+            simulated: true;
+        };
+        /**
+         * @description 订单状态事件（TRD-9 时间轴元素）：`status` 为事件发生后的订单状态，`actorRole` 为操作者角色，
+         *     `occurredAt` 为发生时间，时间轴按它升序；`note` 可空。
+         */
+        OrderEvent: {
+            /**
+             * @description 事件编号（该订单时间轴内唯一）
+             * @example evt_8f7e6d5c4b3a
+             */
+            eventId: string;
+            /**
+             * @description 订单号
+             * @example O-20260901001
+             */
+            orderId: string;
+            status: components["schemas"]["OrderStatus"];
+            actorRole: components["schemas"]["ActorRole"];
+            /**
+             * Format: date-time
+             * @description 事件发生时间（UTC，ISO 8601，时间轴排序键）
+             * @example 2026-09-01T10:00:00Z
+             */
+            occurredAt: string;
+            /**
+             * @description 事件备注（可空，系统动作写原因）
+             * @example 超时未支付自动关闭
+             */
+            note?: string | null;
+        };
+        /** @description 订单事件时间轴出参（Envelope.data）；无事件时 `events` 为空数组 */
+        OrderEventsResult: {
+            /** @example O-20260901001 */
+            orderId: string;
+            /** @description 状态事件列表（按 occurredAt 升序） */
+            events: components["schemas"]["OrderEvent"][];
+        };
+        /**
+         * @description 事件操作者角色（必填）：沿用 ACC 六方角色口径（`services/acc/docs/openapi.yaml`
+         *     `components.schemas.Role`），不新增角色词。买卖双方按其在交易中的六方角色取值
+         *     （消费者 CONSUMER / 商户 MERCHANT / 供应商 SUPPLIER）；平台/系统动作记 OPERATOR。
+         * @example CONSUMER
+         * @enum {string}
+         */
+        ActorRole: "CONSUMER" | "MERCHANT" | "SUPPLIER" | "WORKER" | "REGULATOR" | "OPERATOR";
         ShipRequest: {
             /**
              * @description 物流单号（可选）
@@ -1401,6 +1712,91 @@ export interface components {
              * @example trev_8f7e6d5c4b3a
              */
             reviewId: string;
+        };
+        /**
+         * @description 单品评价条目（内部读通道，D5）。评价写入权威在本服务（D23），
+         *     本 schema 与 PROD 契约的 `ItemReviewView` 逐字一致（字段名/类型/必填性），便于 PROD 直传。
+         */
+        ItemReviewView: {
+            /**
+             * @description 评价编号
+             * @example rv_20260905001
+             */
+            reviewId: string;
+            /**
+             * @description 关联订单号（评价由本服务按订单写入，D23）
+             * @example O-20260904001
+             */
+            orderId: string;
+            /**
+             * Format: int32
+             * @description 评分（1~5）
+             * @example 5
+             */
+            rating: number;
+            /**
+             * @description 评价内容（前端按纯文本转义渲染）
+             * @example 到货快，包装完好
+             */
+            content: string;
+            /**
+             * @description 买家昵称（已脱敏，R-03 数据分级授权；不透出买家真名）
+             * @example 李**
+             */
+            buyerNameMasked: string;
+            /**
+             * Format: date-time
+             * @description 评价提交时间
+             * @example 2026-09-05T10:00:00Z
+             */
+            createdAt: string;
+        };
+        /**
+         * @description 单品评价聚合页（内部读通道，D5）：评价总数 + 好评率 + 分页评价列表。
+         *     与本服务公开 `paths` 无关，仅供 PROD 的 PRD-5 聚合与 ASSIST 的 D24 推荐权重复用。
+         *     字段与 PROD 契约的 `ItemReviewPage` 逐字一致（字段名/类型/必填性），PROD 侧直传不二次映射。
+         *     分页字段语义同公共 `PageResult`（`page` / `pageSize` / `total`），评价数组名为 `items`。
+         *     读不到或无评价时返回合法空聚合（`reviewCount=0`、`items` 为空），消费方自行降级（D28/D29）。
+         */
+        ItemReviewPage: {
+            /**
+             * @description 商品编号
+             * @example item_20260901001
+             */
+            itemId: string;
+            /**
+             * Format: int32
+             * @description 评价总数（全量，不受分页影响；读不到时为 0）
+             * @example 128
+             */
+            reviewCount: number;
+            /**
+             * @description 好评率（0~1，四位小数，字符串；与 ASSIST 侧 D24 贝叶斯平滑同数值口径，避免浮点误差）。
+             *     无评价（`reviewCount=0`）或评价读失败时本字段可缺省（D5「取不到就是没有」），
+             *     消费方（PROD 聚合 / ASSIST 推荐权重）按「暂无评分」处理。
+             * @example 0.9600
+             */
+            positiveRate?: string;
+            /**
+             * Format: int32
+             * @description 当前页码（1 起始，缺省 1）
+             * @example 1
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @description 每页条数（缺省 20，上限 100）
+             * @example 20
+             */
+            pageSize: number;
+            /**
+             * Format: int64
+             * @description 评价总条数（分页口径，与 `reviewCount` 同源）
+             * @example 128
+             */
+            total: number;
+            /** @description 当前页评价列表 */
+            items: components["schemas"]["ItemReviewView"][];
         };
         HomeServiceRequest: {
             /**

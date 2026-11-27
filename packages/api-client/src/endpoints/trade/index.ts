@@ -1,13 +1,16 @@
 /**
  * trade 服务端点模块(openspec/changes/add-frontend-api-layer 任务 3.9)。
  *
- * 覆盖 `services/trade/docs/openapi.yaml` 的 16 个前端 operation,一个 operation 一个具名导出
+ * 覆盖 `services/trade/docs/openapi.yaml` 的 19 个前端 operation,一个 operation 一个具名导出
  * 异步函数;函数名由 `src/internal/naming.ts` 的 `deriveEndpointNames` 按「方法 + 路径」机械
  * 派生(design.md D3,`nameOverrides` 保持为空),本文件不另写一份「路径 → 函数名」映射表:
  *
  *   GET    /trade/orders                              listOrders
  *   POST   /trade/orders                              createOrders
  *   GET    /trade/orders/{orderId}                    getOrders
+ *   POST   /trade/orders/{orderId}/pay                createOrdersPay
+ *   POST   /trade/orders/{orderId}/cancel             cancelOrders
+ *   GET    /trade/orders/{orderId}/events             getOrdersEvents
  *   POST   /trade/orders/{orderId}/ship               shipOrders
  *   POST   /trade/orders/{orderId}/accept             acceptOrders
  *   POST   /trade/orders/{orderId}/refund             createOrdersRefund
@@ -89,6 +92,63 @@ export const createOrders = (
 /** 订单详情(订单 + 托管 + 分账状态聚合):仅交易双方/监管可见,`orderId` 是路径参数。 */
 export const getOrders = (orderId: string): Promise<ApiData<'/trade/orders/{orderId}', 'get'>> =>
   request<ApiData<'/trade/orders/{orderId}', 'get'>>(`/trade/orders/${orderId}`, {
+    method: 'GET',
+  })
+
+/**
+ * 模拟支付(待付款 → 已付款)【本期新增 · 来源 TRD-7 / D20/D6】:
+ * POST /trade/orders/{orderId}/pay。
+ *
+ * 本期为模拟支付(D20):不接三方通道、不做回调验签,响应以 `simulated=true` 显式标记;
+ * 请求体为空——支付参数(通道 / 金额 / 流水号)一律由服务端按订单生成,不接受前端自报。
+ * 状态机 `PENDING_PAYMENT → PAID`;**已 `PAID` 重复调用按幂等成功返回**(D6),回首次相同的
+ * `paidAt` 且不改写时间;其他状态(`SHIPPED` / `PENDING_ACCEPTANCE` / `COMPLETED` / `REFUNDING` /
+ * `REFUNDED` / `DISPUTING` / `CLOSED`)→ 3007(422),非本人 → 2002(403),订单不存在 → 3006(404),
+ * 均由 `request()` 统一抛 `ApiError`,本函数不判码。
+ *
+ * 派生器对 `POST /trade/orders/{orderId}/pay` 取不到动作段(`pay` 不在 `ACTION_SEGMENTS`),
+ * 按 `create*` 兜底得 `createOrdersPay`;语义上更贴近 `payOrders`,与 `refundOrders` 候选一并
+ * 登记在任务书 NEEDS,本文件不自行改名。契约 `/pay` 未声明 `Idempotency-Key`(幂等由订单状态机保证);
+ * 本端点不自造幂等键:调用方传入则原样透传,缺省时由传输层按既有规则兜底生成。
+ */
+export const createOrdersPay = (
+  orderId: string,
+  options: TradeWriteOptions = {},
+): Promise<ApiData<'/trade/orders/{orderId}/pay', 'post'>> =>
+  request<ApiData<'/trade/orders/{orderId}/pay', 'post'>>(`/trade/orders/${orderId}/pay`, {
+    method: 'POST',
+    idempotencyKey: options.idempotencyKey,
+  })
+
+/**
+ * 取消未支付订单(待付款 → 已关闭)【本期新增 · TRD-8 / D20】:
+ * POST /trade/orders/{orderId}/cancel。
+ *
+ * 仅 `PENDING_PAYMENT` 可取消,成功后 `status` 固定为 `CLOSED`;库存回补由服务端异步执行,
+ * 响应不含回补结果,库存以商品/SKU 查询接口为准。非本人 → 2002,订单不存在 → 3006,
+ * 非待付款状态(含重复取消)→ 3007,均由 `request()` 统一抛 `ApiError`。无请求体,不是资金流向
+ * 写操作(未支付订单不产生资金流),故不接受幂等键。
+ */
+export const cancelOrders = (
+  orderId: string,
+): Promise<ApiData<'/trade/orders/{orderId}/cancel', 'post'>> =>
+  request<ApiData<'/trade/orders/{orderId}/cancel', 'post'>>(
+    `/trade/orders/${orderId}/cancel`,
+    { method: 'POST' },
+  )
+
+/**
+ * 订单事件时间轴(状态机可视化)【本期新增 · TRD-9 / D20】:
+ * GET /trade/orders/{orderId}/events。
+ *
+ * 返回全部状态事件、按 `occurredAt` 升序;每条必带 `eventId` / `status` / `actorRole` /
+ * `occurredAt`,`note` 可空(系统动作写原因)。无事件时 `events` 为空数组。仅交易双方/监管可见
+ * (2002),订单不存在 → 3006。
+ */
+export const getOrdersEvents = (
+  orderId: string,
+): Promise<ApiData<'/trade/orders/{orderId}/events', 'get'>> =>
+  request<ApiData<'/trade/orders/{orderId}/events', 'get'>>(`/trade/orders/${orderId}/events`, {
     method: 'GET',
   })
 
