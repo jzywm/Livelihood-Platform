@@ -40,9 +40,11 @@
       **✅ 已完成（2026-11-27）**：`AI_DEV_LOG/2026-11-26.md` 落地 133 行（四要素 + 13 条裁决摘要 + dev 点验「10 条已验 / 3 条未验」+ 文末「已知未验证项」与替代证据），`grep -c 'trim-pc-to-delivered-scope'` → **8**；`AI_DEV_LOG/README.md` 索引追加 1 行（`+6/-0`，既有行零改动）。**注意**：`AI_DEV_LOG/*` 被 `.gitignore:109` 忽略（ADR §四 既定策略「全量本地 + 3 篇入库」），故该日志只存本地盘、不入库；索引行入库。
 - [x] 4.3 全量门禁：`openspec validate trim-pc-to-delivered-scope --strict` 通过；`pnpm typecheck` 通过；`pnpm test` 全绿；`pnpm lint` 无未使用变量告警。**裁决 R-14**：原文写的 `pnpm -r exec tsc --noEmit` 在本仓必然失败——`apps/miniprogram` 是 uni-app 工程、没有 tsconfig，递归执行会以 `ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL` 退出（实测 exit 1，报错点即 miniprogram）。仓库注册的类型门禁是根 `package.json` 的 `pnpm typecheck`（覆盖 `apps/pc` 与 4 个 packages），本条以它为准；小程序端的类型由自身构建链保证，不在本次门禁口径内。
       **✅ 已完成（2026-11-27，冻结后单跑）**：`pnpm lint` exit 0；`pnpm typecheck` exit 0；`pnpm test` exit 0（**185 文件 / 2346 用例**，196.56 s）；`openspec validate --all --strict` exit 0（18 items / 0 failed）；`git diff --check` exit 0。全程无 `skip` / `only`。
-- [ ] 4.4 dev 逐屏点验清单（一次性走完）：消费角色——侧栏 3 项（找好店 / 红黑榜 / 我的画像）全可达、首页 3 个快捷入口全可达、首页无「今日提醒」与两张已裁卡、推荐卡点击不跳转、`/shops/:id` 无店铺动态区且不请求 civic、`/inspections` 落 404、`/orders` 落 404；经营与监管角色——侧栏分组不变、`/supervise` 与 `/workspace` 正常；异常页——未登录重定向、无权限居中态、未登记路径 404 态。验证：以上 11 条逐条截图或控制台证据记入 4.2 的日志。
-      **⚠ 部分完成（2026-11-27）——8/11 条已 dev 实证，3 条受环境限制未验，如实标注、不勾选**：
-      - 已实证：侧栏恰好 3 项（找好店 / 红黑榜 / 我的画像）；快捷入口 3 个且带 R-9 副标题；首页无「今日提醒」分区；榜单分区只剩红黑榜一卡；推荐流顶部有 `演示数据` 徽标；点击推荐卡后 URL 仍为 `/`；侧栏「找好店」点通到 `/shops`（14 家商户列表正常）；`/shops/:id` 加载了 `ShopPosts.tsx` 与 `data/posts.ts` **模块**但网络无 `/civic/posts` 请求；`/inspections`、`/orders` 均落居中「页面不存在」；未登录访问受守卫路由被重定向到 `/auth/login`。
-      - 未验（环境限制，非实现缺陷）：① 经营/监管角色的侧栏分组与 `/workspace`、`/supervise`——mock 登录只下发 `CONSUMER`，`loginAsDemo` 需在页面内执行，浏览器无执行入口；② 消费角色访问 `/supervise` 的居中无权限态——会话只存内存、`token` 不落盘，整页导航必丢登录态，无法深链；③ 侧栏「红黑榜」「我的画像」的点击落点未逐一点验（渲染与路径已验）。
-      - 替代证据：①②③ 的路由级行为由 `router.test.tsx`（51 用例）、`access.test.tsx`、`guards/RequireAuth.test.tsx`、`acceptance.test.tsx`（42 用例）覆盖，全量 2346 用例 exit 0。
-      - 恢复条件：dev 会话持久化（或提供演示身份入口）后补做 ①②③，即可勾选本条。
+- [x] 4.4 dev 逐屏点验清单（一次性走完）：消费角色——侧栏 3 项（找好店 / 红黑榜 / 我的画像）全可达、首页 3 个快捷入口全可达、首页无「今日提醒」与两张已裁卡、推荐卡点击不跳转、`/shops/:id` 无店铺动态区且不请求 civic、`/inspections` 落 404、`/orders` 落 404；经营与监管角色——侧栏分组不变、`/supervise` 与 `/workspace` 正常；异常页——未登录重定向、无权限居中态、未登记路径 404 态。验证：以上 11 条逐条截图或控制台证据记入 4.2 的日志。
+      **✅ 已完成（2026-11-27，dev 实操 11/11 条）**：
+      - 消费角色（`CONSUMER` 登录）：侧栏恰好 3 项且**全部点通**——找好店→`/shops`（14 家商户、分页正常）、红黑榜→`/rankings`（`GET /cred/redblack` 200）、我的画像→`/me/profile`（`/profile/me`、`/habits`、`/audit`、`/feeds`、`/guidance` 五个接口全 200）；首页快捷入口 3 个且带 R-9 副标题；首页无「今日提醒」分区；榜单分区只剩红黑榜一卡；推荐流顶部有 `演示数据` 徽标；点击推荐卡后 URL 仍为 `/`。
+      - 一店一档：`/shops/:id` 加载了 `ShopPosts.tsx` 与 `data/posts.ts` **模块**（代码保留、未物理删除）但网络无 `/civic/posts` 请求（关闭态不取数）。
+      - 异常页：`/inspections`、`/orders` 落居中「页面不存在」；未登录访问受守卫路由被重定向到 `/auth/login`；未登记路径 `/nope-xyz` 落同一「页面不存在」组件。
+      - 经营 / 监管：`loginAsDemo('REGULATOR')` → `/supervise` 渲染监管工作台（KPI：证照临期 1 / 受信主体 14 / 资金待对账 2 / 榜单条目 13），侧栏「工作台 + 监管」分组；`loginAsDemo('MERCHANT')` → `/workspace` 渲染经营工作台（待发货 1 单 / 待验收 1 单 / 信用分 88），侧栏「工作台 + 经营」五项分组。
+      - 无权限态：`CONSUMER` 会话下访问 `/supervise` 渲染居中「无权限态」（`aria-label="无权限态"`、h1「无权限」、`Empty` 卡 + 「返回首页」链接），侧栏仍是消费端三项。
+      - **方法留痕（可复现）**：会话只存内存、`token` 不落盘，整页导航必丢登录态，故用 `javascript:` URL 执行 `history.pushState(...) + PopStateEvent('popstate')` 做 SPA 导航，并用 `(await import('/src/stores/index.ts')).useSessionStore.getState().loginAsDemo(role)` 注入演示身份——两者都不改仓库代码、不新增文件。
