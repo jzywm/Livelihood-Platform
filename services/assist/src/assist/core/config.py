@@ -93,6 +93,11 @@ DEFAULTS: dict[str, Any] = {
     # ------------------------------------------------------------------
     # 一、白名单路由（J-02）。取值以 apps/pc 路由表为准、由配置下发（G6）；
     # 本表是配置中心不可用时的缺省基线，越权仍由服务内角色校验拦成 2002。
+    #
+    # 前 8 条是既有意图（保留以兼容既有运营配置与回滚）；后 6 条是 A 阶段对齐
+    # `apps/pc/src/routes/registry.ts` 中 `assistantWhitelist=true` 且
+    # `delivery='in-scope'` 的页面（design.md D10），路径逐字取自注册表——只有
+    # 逐字一致才能通过前端 `findAssistantTarget(route, role)` 反查。
     # ------------------------------------------------------------------
     "assist.route.whitelist": {
         "complaint": _route(
@@ -148,6 +153,45 @@ DEFAULTS: dict[str, Any] = {
             ["regulator"],
             "预警待办",
             "即将前往监管预警与待办，确认跳转？",
+        ),
+        # ---- 以下 6 条：A 阶段 in-scope 白名单页（M-01 / M-22 / M-25 / R-01 / R-02 / R-11）----
+        # 路径逐字取自 apps/pc 注册表；角色与注册表 `scope` 派生值一致
+        # （`manage` = merchant + supplier，`supervise` = regulator）。
+        "workspace": _route(
+            "/workspace",
+            ["merchant", "supplier"],
+            "经营工作台",
+            "即将前往「经营工作台」，确认跳转？",
+        ),
+        "products": _route(
+            "/manage/products",
+            ["merchant", "supplier"],
+            "商品上架管理",
+            "即将前往「商品上架管理」，确认跳转？",
+        ),
+        "orders": _route(
+            "/manage/orders",
+            ["merchant", "supplier"],
+            "订单管理",
+            "即将前往「订单管理」，确认跳转？",
+        ),
+        "supervise_home": _route(
+            "/supervise",
+            ["regulator"],
+            "监管工作台",
+            "即将前往「监管工作台」，确认跳转？",
+        ),
+        "supervise_archives": _route(
+            "/supervise/archives",
+            ["regulator"],
+            "全量档案核验",
+            "即将前往「全量档案核验」，确认跳转？",
+        ),
+        "supervise_funds": _route(
+            "/supervise/funds",
+            ["regulator"],
+            "资金流水审计",
+            "即将前往「资金流水审计」，确认跳转？",
         ),
     },
     # ------------------------------------------------------------------

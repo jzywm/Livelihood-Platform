@@ -18,6 +18,7 @@ import os
 from assist.core.config_source import ConfigSource, ConfigWatcher
 from assist.core.feedback_store import RedisFeedbackStore
 from assist.core.http import InternalHttpClient
+from assist.core.logging import get_logger, log_event
 from assist.provider.deepseek import DeepSeekLlm
 from assist.provider.http_profile import HttpProfile
 from assist.core.metrics import MetricsStore, RedisMetricsBackend
@@ -51,6 +52,12 @@ from assist.service.operate import Operator
 from assist.service.quick_actions import QuickActionCatalog
 from assist.service.ranking import DEFAULT_WEIGHTS
 from assist.service.recommend import Recommender
+
+_logger = get_logger("assist.api.deps")
+
+#: PROFILE 内部读缺省路径（C-14 / E-36：GET 取未成年标识、POST 取权重，同一路径）。
+#: 显式注入 `ASSIST_PROFILE_PATH` 仍优先——部署已配的值不被代码缺省覆盖。
+PROFILE_INTERNAL_PATH = "/profile/internal/profile"
 
 
 @dataclass
@@ -124,12 +131,29 @@ def _env(env: Mapping[str, str] | None, key: str) -> str:
 
 
 def _build_profile_port(settings: Settings, env: Mapping[str, str] | None) -> ProfilePort:
-    """PROFILE 端口：有内部地址则走 HTTP，否则用替身（内部接口路径文档未定义，全部由环境注入）。"""
+    """PROFILE 端口：有内部地址则走 HTTP，否则用替身。
+
+    路径口径以 C-14 / E-36 为准（`GET` / `POST` 同为 `/profile/internal/profile`）：
+    显式注入的 `ASSIST_PROFILE_PATH` 优先，未注入才用契约路径，不再回退旧的 `/internal/profile`。
+    启动时留一条装配日志（最终路径与是否启用 HTTP 适配器，design.md「Risks」）；地址已配但
+    内部令牌为空时告警——此时内部读必然被 PROFILE 判 401，链路会静默降级成"没有画像"。
+    """
     base_url = _env(env, "ASSIST_PROFILE_BASE_URL")
     if not base_url:
+        log_event(_logger, "assist.profile_port.ready", adapter="mock", path=None)
         return MockProfile()
+    path = _env(env, "ASSIST_PROFILE_PATH") or PROFILE_INTERNAL_PATH
+    if not settings.internal_token:
+        # 只报事实，不打印令牌（本就是空值）；口令类字段一律不进日志（core/logging 的脱敏约定）
+        log_event(
+            _logger,
+            "assist.profile_port.missing_internal_token",
+            level="WARNING",
+            path=path,
+        )
+    log_event(_logger, "assist.profile_port.ready", adapter="http", path=path)
     client = InternalHttpClient(base_url, internal_token=settings.internal_token)
-    return HttpProfile(client, path=_env(env, "ASSIST_PROFILE_PATH") or "/internal/profile")
+    return HttpProfile(client, path=path)
 
 
 def _build_feedback_store(settings: Settings):
@@ -166,7 +190,7 @@ def build_context(env: Mapping[str, str] | None = None, config_source: ConfigSou
     )
     intent = IntentClassifier(faq, llm)
     safety = ContentSafety.from_config(config)
-    # PROFILE 通道：配置了内部接口地址才走 HTTP 端口（内部路径由部署注入，模块内无硬编码）
+    # PROFILE 通道：配置了内部接口地址才走 HTTP 端口（路径缺省取 C-14 契约值，部署可显式覆盖）
     profile: ProfilePort = _build_profile_port(settings, env)
     # 候选源由 build_catalog 单一出口决定：开关挂在既有 switches 族下（assist.switches.catalog_provider，
     # 不新增第六族键）；live 未注入实现时显式失败，绝不拿演示数据冒充真实候选。

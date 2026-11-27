@@ -5,16 +5,19 @@ import type { EndpointOperation } from '../../internal/naming'
 import { API_CODE_SUCCESS, setTransportAdapter } from '../../request'
 import type { TransportAdapterConfig } from '../../transport'
 import * as assistApi from './index'
+import { streamAssistChat } from './sse'
 
 /**
  * assist 服务端点模块的表驱动用例(tasks 3.14)。
  *
  * 每个导出函数至少一条「路径 / 方法 / 参数正确 + 返回值经 `request()` 解包」用例;
- * 另加两条结构性用例:运行时导出恰好 8 个函数、函数名与 `src/internal/naming.ts`
- * 派生器逐个一致(名字不是在本模块手抄的),以及一条「失败由 `request()` 统一抛 ApiError」。
+ * 另加两条结构性用例:运行时导出为 8 个契约端点 + 1 个 SSE 通道函数、契约端点函数名与
+ * `src/internal/naming.ts` 派生器逐个一致(名字不是在本模块手抄的),以及一条
+ * 「失败由 `request()` 统一抛 ApiError」。
  *
- * `POST /assist/chat` 的 SSE 模式(`stream=true`)按 tasks 3.14 只登记不实现,
- * 本文件只覆盖 `stream=false` 的 JSON 应答(见模块注释「未实现的接口」)。
+ * `POST /assist/chat` 的 SSE 模式(`stream=true`)由同目录 `sse.ts` 的 `streamAssistChat`
+ * 承担(tasks 1.1),帧解析、半帧分片与取消的用例在 `sse.test.ts`;本文件只覆盖
+ * `stream=false` 的 JSON 应答与 SSE 导出的接线。
  *
  * 传输层用 `setTransportAdapter` 注入内存适配器(与 `request.test.ts` /
  * `internal/endpoint-usage.test.ts` 同一个既有注入点),不落真实网络。
@@ -265,14 +268,20 @@ describe('assist 端点(契约 8 个 operation)', () => {
 })
 
 describe('assist 端点的导出面与命名', () => {
-  it('运行时导出恰好 8 个函数(类型导出不计入)', () => {
+  it('运行时导出为 8 个契约端点 + 1 个 SSE 通道函数(类型导出不计入)', () => {
     const exportedFunctions = Object.entries(assistApi).filter(
       ([, value]) => typeof value === 'function',
     )
-    expect(exportedFunctions).toHaveLength(8)
+    expect(exportedFunctions).toHaveLength(CASES.length + 1)
     expect(exportedFunctions.map(([name]) => name).sort()).toEqual(
-      CASES.map((endpointCase) => endpointCase.name).sort(),
+      [...CASES.map((endpointCase) => endpointCase.name), 'streamAssistChat'].sort(),
     )
+  })
+
+  it('SSE 流式导出由同目录 sse.ts 提供,且不再有第二套令牌来源', () => {
+    expect(assistApi.streamAssistChat).toBe(streamAssistChat)
+    // G1b:令牌来源统一到 request.ts 的 setAuthTokenProvider,桥接函数已删除
+    expect((assistApi as unknown as Record<string, unknown>).setStreamAuthTokenProvider).toBeUndefined()
   })
 
   it('8 个函数名全部由 internal/naming.ts 派生器给出(无覆写、无同名冲突后缀)', () => {

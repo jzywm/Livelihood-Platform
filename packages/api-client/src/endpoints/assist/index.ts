@@ -4,7 +4,7 @@
  *
  * 契约 `services/assist/docs/openapi.yaml` 的 8 个 operation 各对应一个具名导出函数:
  *
- *   POST   /assist/chat             chat
+ *   POST   /assist/chat             chat(JSON 模式,`stream=false`)
  *   DELETE /assist/session          removeSession
  *   POST   /assist/navigate         navigate
  *   POST   /assist/recommend        recommend
@@ -13,21 +13,33 @@
  *   GET    /assist/quick-actions    listQuickActions
  *   POST   /assist/feedback         createFeedback
  *
- * 函数名一律由 `src/internal/naming.ts` 的 `deriveEndpointNames` 机械派生(`nameOverrides` 留空);
- * 逐个名字与派生器的对照断言在同目录 `index.test.ts`,不在此手抄命名规则。
+ * `POST /assist/chat` 的 `stream=true` 由**同一 operation** 的流式导出承担(不新增 operation):
+ * `streamAssistChat`(SSE 通道,实现在同目录 `sse.ts`)。
+ *
+ * 8 个契约端点的函数名一律由 `src/internal/naming.ts` 的 `deriveEndpointNames` 机械派生
+ * (`nameOverrides` 留空);逐个名字与派生器的对照断言在同目录 `index.test.ts`,不在此手抄命名规则。
+ * 流式导出 `streamAssistChat` 不是契约 operation,名字按 design.md D2 固定,不参与派生器。
  *
  * 调用契约(spec「接口端点模块的组织与调用契约」):
  * - 入参与出参类型全部取自生成物:`ApiData<'/assist/…', 'post'>` / `ApiBody<'/assist/…', 'post'>`
  *   复用 `src/internal/api-types.ts`,不手写同形 DTO;
- * - 一律经 `src/request.ts` 的 `request()` 发请求:信封解包、业务码映射、鉴权头与链路标识都由
- *   该层负责,本模块不自带第二套传输或错误处理;
+ * - 8 个 JSON 端点一律经 `src/request.ts` 的 `request()` 发请求:信封解包、业务码映射、鉴权头与
+ *   链路标识都由该层负责,本模块不自带第二套传输或错误处理;
+ * - SSE 通道(`sse.ts`)是同一套口径的流式补充:`request()` 只解 JSON 信封,无法增量读事件流,
+ *   故由该文件直接复用 `request.ts` 的 `resolveApiConfig` / `readApiEnv` / `resolveAuthToken` /
+ *   `newRequestId` / `notifySessionExpired`(与 `mapCodeToKind`),不复制第二套令牌来源、
+ *   base URL 解析或链路标识生成;
  * - 写操作用 `body`;本服务 8 个 operation 均无查询参数与路径参数(路径里没有 `{param}` 段)。
  *
- * 未实现的接口(tasks 3.14:SSE 与二进制下载类只登记不实现,归属后续变更):
- * - `POST /assist/chat` 的 **SSE 流式模式**(`stream=true` → `text/event-stream`):
- *   本模块只实现 `stream=false`(契约缺省值)的 JSON 模式;流式读取需要传输层按事件帧解析
- *   event-stream,属「流式端点通道」变更,当前 `request()` 只解 JSON 信封。
- * - 二进制下载类接口:本服务契约无此类 operation(无 `application/octet-stream` 响应)。
+ * 流式通道(tasks 1.1,design.md D2,2026-11-24 起取代「SSE 未实现」的旧说明):
+ * - `streamAssistChat(body, { signal, onEvent })` 走 `fetch` + `ReadableStream` 读
+ *   `text/event-stream`,逐帧解析 `event: token|action|done|error` 与 `: keep-alive` 注释帧,
+ *   `data` 跨 chunk 的半帧由解码器缓存拼接;
+ * - 鉴权头、`X-Request-Id`、base URL 与 `request()` 同一口径(直接调 `request.ts` 的导出,
+ *   不设第二套令牌来源);`done` 帧返回完整 `ChatReply`,`error` 帧与 401/非 2xx 抛 `ApiError`
+ *   (业务码经 `mapCodeToKind`),HTTP 401 另调 `notifySessionExpired()`;由调用方决定是否
+ *   回退一次 `stream=false` 的 `chat()`(D2「回退只做一次」);
+ * - 既有 8 个 JSON operation 的行为与类型不变;二进制下载类接口本服务契约无此类 operation。
  *
  * 幂等键:assist 8 个 operation 均不在 `src/idempotency.ts` 的 `IDEMPOTENT_WRITES` 表内、
  * 也无资金类写操作,契约未声明 `Idempotency-Key` 请求头,故本模块不接收 `idempotencyKey`。
@@ -46,7 +58,7 @@ export type ContractPaths = assist.paths
  * 助手对话(意图分类 / FAQ / 流式)。
  *
  * 契约:`POST /assist/chat` → `ChatReply`。只实现 `stream=false` 的 JSON 应答;
- * `stream=true` 的 SSE 帧见文件头「未实现的接口」。
+ * `stream=true` 的 SSE 帧见同目录 `streamAssistChat`(`sse.ts`)。
  */
 export const chat = (
   body: ApiBody<'/assist/chat', 'post'>,
@@ -114,3 +126,21 @@ export const createFeedback = (
   body: ApiBody<'/assist/feedback', 'post'>,
 ): Promise<ApiData<'/assist/feedback', 'post'>> =>
   request<ApiData<'/assist/feedback', 'post'>>('/assist/feedback', { method: 'POST', body })
+
+// ── 对话的 SSE 流式通道(tasks 1.1,design.md D2)────────────────────────────────
+
+/**
+ * 流式对话(`stream=true` → `text/event-stream`),逐帧回调并返回 `done` 帧的完整 `ChatReply`。
+ * 实现在同目录 `sse.ts`(帧解析、半帧分片、取消与错误映射都在那里)。
+ */
+export { streamAssistChat } from './sse'
+export type {
+  AssistActionEvent,
+  AssistDoneEvent,
+  AssistStreamChatBody,
+  AssistStreamEvent,
+  AssistTokenEvent,
+  SseFrameDecoder,
+  SseRawFrame,
+  StreamAssistChatOptions,
+} from './sse'

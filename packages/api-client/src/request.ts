@@ -14,7 +14,7 @@ export const API_CODE_SUCCESS = 0
 /** 超时缺省值,可用 VITE_API_TIMEOUT_MS 覆盖(见根 .env.example) */
 export const DEFAULT_TIMEOUT_MS = 15000
 
-interface ApiEnv {
+export interface ApiEnv {
   readonly VITE_API_BASE_URL?: string
   readonly VITE_API_TIMEOUT_MS?: string
 }
@@ -22,8 +22,11 @@ interface ApiEnv {
 /**
  * 读取 Vite 注入的环境变量。变量名以根 .env.example 为准,不在本包引入 vite/client 类型,
  * 以免本包的类型面依赖 apps/pc 的构建期依赖。
+ *
+ * 导出给流式通道(`endpoints/assist/sse.ts`)复用:SSE 与 `request()` 必须读同一份快照,
+ * 不能各自读一遍 `import.meta.env`(design.md D2「同一口径」)。
  */
-const readEnv = (): ApiEnv => (import.meta as unknown as { env?: ApiEnv }).env ?? {}
+export const readApiEnv = (): ApiEnv => (import.meta as unknown as { env?: ApiEnv }).env ?? {}
 
 export interface ApiConfig {
   readonly baseUrl: string
@@ -72,7 +75,23 @@ export const setSessionExpiredHandler = (handler: SessionExpiredHandler): void =
   sessionExpiredHandler = handler
 }
 
-const resolveAuthToken = async (): Promise<string | null> => {
+/**
+ * 通知应用层「会话已失效」。`request()` 在换发被拒时调用,流式通道在 401 时也调用
+ * (design.md D2),两条通道共用同一个 `setSessionExpiredHandler` 注入的回调,
+ * 不另建第二套失效通知。
+ */
+export const notifySessionExpired = (): void => {
+  sessionExpiredHandler()
+}
+
+/**
+ * 解析当前鉴权令牌:换发得到的新短令牌优先,其次调用应用注入的 provider;
+ * provider 抛异常按「无令牌」处理,不让令牌源故障直接打断请求。
+ *
+ * 导出给流式通道复用(design.md D2):SSE 与 `request()` 读同一份令牌,
+ * 包括换发后的新令牌,不另建第二套 provider。
+ */
+export const resolveAuthToken = async (): Promise<string | null> => {
   if (refreshedToken !== null) return refreshedToken
   try {
     return await authTokenProvider()
@@ -133,7 +152,14 @@ const WRITE_METHODS: readonly string[] = ['POST', 'PUT', 'PATCH', 'DELETE']
 /** 契约要求:`X-Request-Id` 1~64 位且字符集为 `^[A-Za-z0-9._-]+$` */
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9._-]+$/
 
-const newRequestId = (): string => {
+/**
+ * 生成一次请求的链路标识(`X-Request-Id`):优先 `crypto.randomUUID()`,
+ * 不可用或字符集不符时回退时间戳 + 随机串。
+ *
+ * 导出给流式通道复用(design.md D2):SSE 的链路标识与 `request()` 同一条生成规则,
+ * 不复制第二套实现。
+ */
+export const newRequestId = (): string => {
   const source = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto
   const uuid = typeof source?.randomUUID === 'function' ? source.randomUUID() : null
   if (uuid !== null && REQUEST_ID_PATTERN.test(uuid)) return uuid
@@ -187,7 +213,7 @@ const send = async (
     idempotencyKey,
   } = options
 
-  const config = resolveApiConfig(readEnv())
+  const config = resolveApiConfig(readApiEnv())
   const token = tokenOverride === undefined ? await resolveAuthToken() : tokenOverride
 
   const requestHeaders: Record<string, string> = {
@@ -263,7 +289,7 @@ const refreshSession = (): Promise<string | null> => {
 
   refreshPromise = (async (): Promise<string | null> => {
     try {
-      const config = resolveApiConfig(readEnv())
+      const config = resolveApiConfig(readApiEnv())
       const result = await getTransport()({
         url: `${config.baseUrl}${REFRESH_PATH}`,
         method: 'POST',
@@ -313,7 +339,7 @@ export const request = async <T>(
     const token = await refreshSession()
     if (token === null) {
       // 换发被拒:交给应用层清理会话,原错误直接上抛,不循环重试
-      sessionExpiredHandler()
+      notifySessionExpired()
       throw error
     }
 

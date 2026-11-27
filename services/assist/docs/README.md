@@ -93,6 +93,19 @@
 - 身份只信任网关注入的 `X-User-Id` / `X-User-Role` / `X-User-Mfa` / `X-User-Jti`（缺 `X-User-Id` → `401 + 2001`）；客户端自带的同名头在网关入口即被剥离。
 - 内部接口 `/assist/internal/*`（当前仅 `GET /assist/internal/metrics`，内部 Token 鉴权）**不经网关**：网关 `gateway.internal-paths` 命中即 `404 + 3006`。
 
+### 4.5 前端接入（G-10 助手浮窗，2026-11-24）
+
+- **浮窗入口**：`apps/pc/src/features/assistant/AssistantDock.tsx`；挂载点为 `apps/pc/src/layouts/RootLayout.tsx` 的 `AppShell` 内容槽，已登录且不在 `/auth/*` 时渲染，`position: fixed` 贴右侧，**不占独立路由**（design D1）。
+- **调用面**：`packages/api-client` 的 8 个前端 operation —— `chat` / `navigate` / `recommend` / `guide` / `operate` / `listQuickActions` / `createFeedback` / `removeSession`。
+- **流式与回退**：`POST /assist/chat` 走 SSE 通道 `streamAssistChat`（处理 `token` / `action` / `done` / `error` 帧与 keep-alive 注释帧，支持 `AbortSignal` 停止）；断流或非 2xx **只回退一次** JSON（`stream=false`）补全同一条消息，再失败进入错误态（design D2）。
+- **动作卡与二次确认**：`NAVIGATE` 先用注册表白名单反查 `findAssistantTarget(route, roles)`，命中后再走 `confirmAssistantJump` 二次确认；`OPERATE` 展示步骤卡，仅安全操作给确认跳转；`RECOMMEND` / `CLARIFY` 为标题卡。越权、外链与未命中一律不跳。
+- **快捷卡**：打开浮窗时按登录角色拉 `GET /assist/quick-actions`，点击按意图发消息或调 `operate`，结果进入同一消息流。
+- **会话连续性**：`sessionId` 存 `sessionStorage`（键 `assist.sessionId`，30 分钟过期，只存 id 不存对话原文）；登出 / 清空时删除本地 id 并调 `DELETE /assist/session`。
+- **反馈**：每条助手消息可提交「有用 / 没用」（`POST /assist/feedback`），不做评论输入。
+- **白名单缺省**：`assist.route.whitelist` 的代码缺省已对齐前端 6 条 in-scope 页面 —— M-01 `/workspace`、M-22 `/manage/products`、M-25 `/manage/orders`、R-01 `/supervise`、R-02 `/supervise/archives`、R-11 `/supervise/funds`；消费者投诉页仍走 FAQ + 人工入口（G-01），不承诺跳转（design D10）。
+- **推荐入口与演示数据**：构建期开关 `VITE_ASSIST_RECOMMEND_ENABLED` **默认 false**；只有显式 `true` 的**演示构建**才显示推荐入口，且入口与结果旁持续标注「**演示数据**」。候选仍是 `MockCatalog` 的 7 条演示数据，**J3 推荐未接真实商品数据**，默认构建不显示入口也不主动调 `POST /assist/recommend`（design D5）；MUST NOT 把演示候选冒充真实商品。
+- **联调口径对齐**：以上状态与 `docs/frontend/联调切换清单.md` §0.2 / §3 / §4.3 的 `已接入`（`mock handler`）一致；`ASSIST_PROFILE_PATH` 缺省路径与部署建议见 `docs/联调口径/env.md` E-36 与 `services/assist/.env.example`。
+
 ## 5. 参考文档
 
 - 《产品需求文档》PRD §2 背景与目标、§3.4 红线、§5.12（J 组）、§7 非功能需求

@@ -75,15 +75,39 @@ function normalizePlatformPath(path: string): string | null {
 }
 
 /**
+ * 按目标路径反查白名单条目（design.md D4「白名单反查」）：
+ * 命中则返回注册表里那条 `RouteEntry`（页面名、编号、`path` 均取自注册表），未命中返回 `null`。
+ *
+ * 口径（与 `isAssistantTarget` 完全一致，只是多返回条目本身）：
+ * - 候选集一律来自 `assistantTargets(roles)`（= 注册表 `assistantWhitelistFor`），不另建清单；
+ * - 待判路径先按 `normalizePlatformPath` 规整（去查询串、哈希与尾斜杠），再与注册表 `path` 模板
+ *   逐条做**整条**匹配（`toPathPattern`：动态段匹配单个路径段）。因此具体形态 `/shops/shop_1`
+ *   能命中模板 `/shops/:id`，而 `/shops/shop_1/prices` 不命中任何条目；
+ * - 外部链接（含 `://` 的绝对地址、`//host` 协议相对地址、脚本协议、非 `/` 开头）一律 `null`
+ *   （IA:375「不对外链」）；越权目标已被角色过滤，同样查不到（spec「无权限目标被过滤」）；
+ * - 只做反查、不做确认、不导航：拿到条目后由消费方交给 `confirmAssistantJump`（design.md D4 的唯一确认实现）。
+ */
+export function findAssistantTarget(path: string, roles: readonly Role[]): RouteEntry | null {
+  const normalized = normalizePlatformPath(path)
+  if (normalized === null) return null
+  for (const entry of assistantTargets(roles)) {
+    // `assistantWhitelistFor` 已过滤 `path === null`，此处收窄类型并防御后续选择器变化
+    if (entry.path === null) continue
+    if (toPathPattern(entry.path).test(normalized)) return entry
+  }
+  return null
+}
+
+/**
  * 该路径在当前角色集合下是否是助手可跳转目标（平台内路径精确匹配，按注册表 `path` 模板比较）。
  * - 模板形态（`/shops/:id`）与具体形态（`/shops/shop_1`）都命中同一条目；
  * - 只做整条路径匹配，不做前缀匹配（`/shops/shop_1/prices` 不是白名单页，返回 false）；
  * - 外部链接一律 false（IA:375「不对外链」），越权目标过滤后同样不可达（spec「无权限目标被过滤」）。
+ *
+ * 实现委托 `findAssistantTarget`：两者判定口径 MUST 保持同一份代码，避免布尔判定与条目反查漂移。
  */
 export function isAssistantTarget(path: string, roles: readonly Role[]): boolean {
-  const normalized = normalizePlatformPath(path)
-  if (normalized === null) return false
-  return assistantTargetPaths(roles).some((template) => toPathPattern(template).test(normalized))
+  return findAssistantTarget(path, roles) !== null
 }
 
 /** 二次确认文案：必须含目标页名（IA:375「跳转前二次确认」；R3 口径示例「即将前往『工资代付』，是否继续？」） */

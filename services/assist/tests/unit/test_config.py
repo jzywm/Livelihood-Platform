@@ -261,6 +261,71 @@ def test_settings_has_no_unexpected_fields():
 
 
 # --------------------------------------------------------------------------
+# 1.5：白名单缺省路由对齐 apps/pc 注册表的 6 条 in-scope 页面（design.md D10）
+# --------------------------------------------------------------------------
+
+#: 注册表 `assistantWhitelist=true` 且 `delivery='in-scope'` 的 6 条 PC 主线页面
+#: （apps/pc/src/routes/registry.ts：M-01 / M-22 / M-25 / R-01 / R-02 / R-11）。
+#: 路径必须逐字一致，否则前端 `findAssistantTarget(route, role)` 全部拒绝。
+IN_SCOPE_WHITELIST: dict[str, tuple[str, list[str]]] = {
+    "workspace": ("/workspace", ["merchant", "supplier"]),
+    "products": ("/manage/products", ["merchant", "supplier"]),
+    "orders": ("/manage/orders", ["merchant", "supplier"]),
+    "supervise_home": ("/supervise", ["regulator"]),
+    "supervise_archives": ("/supervise/archives", ["regulator"]),
+    "supervise_funds": ("/supervise/funds", ["regulator"]),
+}
+
+#: A 阶段之前已有的 8 条意图：保留不删（兼容既有运营配置与回滚）。
+LEGACY_WHITELIST_INTENTS = {
+    "complaint",
+    "complaint_progress",
+    "credit_check",
+    "merchant_profile",
+    "trace_check",
+    "wallet",
+    "realname",
+    "regulator_alerts",
+}
+
+
+def test_route_whitelist_drops_nothing_legacy():
+    """1.5：新增 6 条只做「追加」，既有 8 条一条不删（回滚只需撤掉新增条目）。"""
+    routes = DEFAULTS["assist.route.whitelist"]
+    assert LEGACY_WHITELIST_INTENTS <= set(routes)
+
+
+@pytest.mark.parametrize(
+    ("intent", "route", "roles"),
+    [(intent, *value) for intent, value in IN_SCOPE_WHITELIST.items()],
+)
+def test_in_scope_whitelist_paths_match_registry(intent, route, roles):
+    """1.5：6 条 in-scope 意图的路径/角色与 apps/pc 注册表逐字一致（D10）。"""
+    entry = DEFAULTS["assist.route.whitelist"][intent]
+
+    assert entry["route"] == route
+    assert entry["roles"] == roles
+    # 跳转前二次确认保持既有缺省；非安全操作不得一键代做
+    assert entry["need_confirm"] is True
+    assert entry["auto_execute"] is False
+    # 标题与确认文案都要是中文且含页面名，否则前端只能弹空/无信息的确认框
+    assert entry["title"].strip()
+    assert not entry["title"].isascii()
+    assert entry["title"] in entry["confirm_text"]
+
+
+def test_in_scope_whitelist_has_exactly_six_aligned_routes():
+    """1.5：6 条 in-scope 路由齐全，且不夹带注册表之外的路径（白名单不猜路径）。"""
+    routes = DEFAULTS["assist.route.whitelist"]
+    assert len(routes) == len(LEGACY_WHITELIST_INTENTS) + len(IN_SCOPE_WHITELIST)
+
+    in_scope_paths = {
+        entry["route"] for intent, entry in routes.items() if intent in IN_SCOPE_WHITELIST
+    }
+    assert in_scope_paths == {path for path, _ in IN_SCOPE_WHITELIST.values()}
+
+
+# --------------------------------------------------------------------------
 # ConfigStore：读取、快照、热更新与变更留痕
 # --------------------------------------------------------------------------
 
@@ -428,3 +493,146 @@ def test_merchant_onboard_card_points_at_faq_entry():
 def test_switches_expose_content_safety_terms_baseline():
     """9.4：词表挂在既有 switches 族（不新增第六族键），缺省空 list 由 from_config 回退。"""
     assert DEFAULTS["assist.switches"]["content_safety_terms"] == []
+
+
+# --------------------------------------------------------------------------
+# 1.3：PROFILE 内部读缺省路径（C-14 / E-36）与缺令牌启动告警
+#
+# 说明：`_build_profile_port` 只装配适配器（构造 InternalHttpClient/HttpProfile），
+# 不发任何网络请求，故这里的用例都是纯装配断言，不依赖真实 PROFILE。
+# --------------------------------------------------------------------------
+
+
+def _profile_env(**overrides: str) -> dict[str, str]:
+    """构造一份独立的环境映射，避免用例之间经 os.environ 串味。"""
+    base = {"ASSIST_PROFILE_BASE_URL": "http://127.0.0.1:8088"}
+    base.update(overrides)
+    return base
+
+
+def test_profile_port_path_constant_matches_contract():
+    """路径缺省值即 C-14 / E-36 登记的 `/profile/internal/profile`（GET 与 POST 同路径）。"""
+    from assist.api.deps import PROFILE_INTERNAL_PATH
+
+    assert PROFILE_INTERNAL_PATH == "/profile/internal/profile"
+
+
+def test_profile_port_default_path_is_contract_path(monkeypatch):
+    """未设置 `ASSIST_PROFILE_PATH` → 取契约路径，不落到旧的 `/internal/profile`。"""
+    from assist.api.deps import _build_profile_port
+    from assist.provider.http_profile import HttpProfile
+
+    # 宿主 shell 若设了该变量会经 `_env` 兜底进来，先清掉才是真正的「未设置」
+    monkeypatch.delenv("ASSIST_PROFILE_PATH", raising=False)
+    port = _build_profile_port(load_settings({}), _profile_env())
+
+    assert isinstance(port, HttpProfile)
+    # HttpProfile 不对外暴露路径，只能读内部字段（调用形状与字段兼容逻辑未动）
+    assert port._path == "/profile/internal/profile"
+
+
+def test_profile_port_explicit_path_is_not_overridden():
+    """部署显式注入的路径优先：代码缺省不得覆盖既有显式配置。"""
+    from assist.api.deps import _build_profile_port
+    from assist.provider.http_profile import HttpProfile
+
+    port = _build_profile_port(
+        load_settings({}), _profile_env(ASSIST_PROFILE_PATH="/profile/internal/custom")
+    )
+
+    assert isinstance(port, HttpProfile)
+    assert port._path == "/profile/internal/custom"
+
+
+def test_profile_port_blank_path_falls_back_to_contract_path():
+    """显式置空视同未配置（环境变量留空是「没填」），回退契约路径。"""
+    from assist.api.deps import _build_profile_port
+
+    port = _build_profile_port(load_settings({}), _profile_env(ASSIST_PROFILE_PATH=""))
+
+    assert port._path == "/profile/internal/profile"
+
+
+def test_profile_port_uses_mock_without_base_url():
+    """未配地址 = 不启用 HTTP 适配器，回退 MockProfile，且不产生缺令牌告警。"""
+    from assist.api.deps import _build_profile_port
+    from assist.provider.mock_profile import MockProfile
+
+    port = _build_profile_port(load_settings({}), {"ASSIST_PROFILE_BASE_URL": ""})
+
+    assert isinstance(port, MockProfile)
+
+
+def test_profile_port_warns_when_base_url_set_but_token_missing(caplog):
+    """地址非空 + 内部令牌为空 → 启动 WARNING，说明内部读会因缺令牌失败。"""
+    import logging
+
+    from assist.api.deps import _build_profile_port
+
+    settings = load_settings({})  # internal_token 缺省为空
+    assert settings.internal_token == ""
+
+    with caplog.at_level(logging.WARNING, logger="assist.api.deps"):
+        _build_profile_port(settings, _profile_env())
+
+    warnings = [
+        record
+        for record in caplog.records
+        if record.name == "assist.api.deps" and record.levelno == logging.WARNING
+    ]
+    assert warnings, "地址已配但令牌为空必须告警，否则内部读静默降级成「没有画像」"
+    event = warnings[0]
+    assert getattr(event, "event", "") == "assist.profile_port.missing_internal_token"
+    # 告警给出最终路径便于定位，但不得携带令牌字段（令牌值本身一律不进日志）
+    assert getattr(event, "path", "") == "/profile/internal/profile"
+    assert not hasattr(event, "internal_token")
+    assert not hasattr(event, "token")
+
+
+def test_profile_port_quiet_when_internal_token_present(caplog):
+    """令牌已注入 → 不告警（正常联调配置不该刷 WARNING）。"""
+    import logging
+
+    from assist.api.deps import _build_profile_port
+    from assist.provider.http_profile import HttpProfile
+
+    settings = load_settings({"ASSIST_INTERNAL_TOKEN": "it-token"})
+
+    with caplog.at_level(logging.WARNING, logger="assist.api.deps"):
+        port = _build_profile_port(settings, _profile_env())
+
+    assert isinstance(port, HttpProfile)
+    warnings = [
+        record
+        for record in caplog.records
+        if record.name == "assist.api.deps" and record.levelno >= logging.WARNING
+    ]
+    assert warnings == []
+
+
+def test_profile_port_logs_final_path_and_adapter(caplog, monkeypatch):
+    """design.md「Risks」：启动日志可见最终路径与是否启用 HTTP 适配器。"""
+    import logging
+
+    from assist.api.deps import _build_profile_port
+
+    monkeypatch.delenv("ASSIST_PROFILE_PATH", raising=False)
+    with caplog.at_level(logging.INFO, logger="assist.api.deps"):
+        _build_profile_port(load_settings({}), _profile_env())
+    http_ready = [
+        r
+        for r in caplog.records
+        if getattr(r, "event", "") == "assist.profile_port.ready"
+    ]
+    assert http_ready and http_ready[-1].adapter == "http"
+    assert http_ready[-1].path == "/profile/internal/profile"
+
+    caplog.clear()
+    with caplog.at_level(logging.INFO, logger="assist.api.deps"):
+        _build_profile_port(load_settings({}), {"ASSIST_PROFILE_BASE_URL": ""})
+    mock_ready = [
+        r
+        for r in caplog.records
+        if getattr(r, "event", "") == "assist.profile_port.ready"
+    ]
+    assert mock_ready and mock_ready[-1].adapter == "mock"

@@ -142,3 +142,76 @@ def test_missing_family_is_treated_as_unmapped() -> None:
         Navigator(_FakeStore({})).resolve("complaint", "consumer")
     assert excinfo.value.code == 3006
     assert Navigator(_FakeStore({})).intents() == []
+
+
+# --------------------------------------------------------------------------
+# 1.5：白名单缺省路由对齐 apps/pc 注册表的 6 条 in-scope 页面（design.md D10）
+#
+# 前端 `findAssistantTarget(route, role)` 只认注册表里 `assistantWhitelist=true`
+# 且 `delivery='in-scope'` 的路径，故这里逐条验证「意图 → 注册表路径 + 可进入角色」。
+# --------------------------------------------------------------------------
+
+IN_SCOPE_TARGETS = [
+    # (意图键, 注册表路径, 注册表 pageId, 可进入角色)
+    ("workspace", "/workspace", "M-01", ["merchant", "supplier"]),
+    ("products", "/manage/products", "M-22", ["merchant", "supplier"]),
+    ("orders", "/manage/orders", "M-25", ["merchant", "supplier"]),
+    ("supervise_home", "/supervise", "R-01", ["regulator"]),
+    ("supervise_archives", "/supervise/archives", "R-02", ["regulator"]),
+    ("supervise_funds", "/supervise/funds", "R-11", ["regulator"]),
+]
+
+ALL_ROLES = ["consumer", "merchant", "supplier", "worker", "regulator"]
+
+
+@pytest.mark.parametrize(("intent", "route", "page_id", "roles"), IN_SCOPE_TARGETS)
+def test_in_scope_intent_resolves_to_registry_route(intent, route, page_id, roles) -> None:
+    """每条 in-scope 意图都能解析出注册表路径，且对可进入角色逐个命中。"""
+    navigator = Navigator(ConfigStore())
+    for role in roles:
+        outcome = navigator.resolve(intent, role)
+        assert outcome.route == route, f"{intent} 必须逐字指向注册表 {page_id} 的 {route}"
+        assert outcome.need_confirm is True
+        assert outcome.confirm_text and outcome.title
+
+
+def test_in_scope_targets_cover_exactly_the_six_registry_pages() -> None:
+    """6 条 pageId ↔ 意图的映射齐全，没有多也没有少（注册表 in-scope 白名单页就这 6 条）。"""
+    navigator = Navigator(ConfigStore())
+
+    assert {
+        page_id: navigator.entry(intent)["route"] for intent, route, page_id, _ in IN_SCOPE_TARGETS
+    } == {
+        "M-01": "/workspace",
+        "M-22": "/manage/products",
+        "M-25": "/manage/orders",
+        "R-01": "/supervise",
+        "R-02": "/supervise/archives",
+        "R-11": "/supervise/funds",
+    }
+
+
+@pytest.mark.parametrize(("intent", "route", "page_id", "roles"), IN_SCOPE_TARGETS)
+def test_in_scope_intent_rejects_roles_outside_scope(intent, route, page_id, roles) -> None:
+    """注册表 scope 之外的角色一律 2002：越权拦截先于跳转。"""
+    forbidden = [role for role in ALL_ROLES if role not in roles]
+    assert forbidden, f"{intent} 不该对全部角色开放"
+
+    navigator = Navigator(ConfigStore())
+    for role in forbidden:
+        with pytest.raises(Forbidden) as excinfo:
+            navigator.resolve(intent, role)
+        assert excinfo.value.code == 2002
+
+
+def test_legacy_intents_stay_navigable_after_alignment() -> None:
+    """1.5：新增 6 条只做追加，既有意图不被挤掉（旧配置/回滚仍可用）。"""
+    navigator = Navigator(ConfigStore())
+
+    for intent, role, route in [
+        ("complaint", "consumer", "/complain/create"),
+        ("credit_check", "consumer", "/credit/detail"),
+        ("regulator_alerts", "regulator", "/regulator/alerts"),
+    ]:
+        assert intent in navigator.intents()
+        assert navigator.resolve(intent, role).route == route

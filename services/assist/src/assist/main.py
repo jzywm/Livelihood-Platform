@@ -19,6 +19,7 @@ from assist.api import quick_actions as quick_actions_api
 from assist.api import recommend as recommend_api
 from assist.api import session as session_api
 from assist.api.deps import AppContext, build_context
+from assist.core.config import load_settings
 from assist.core.envelope import fail
 from assist.core.errors import AssistError
 from assist.core.logging import configure_logging, get_logger, log_event
@@ -34,8 +35,17 @@ logger = get_logger("assist.api")
 
 
 def create_app(ctx: AppContext | None = None) -> FastAPI:
-    context = ctx or build_context()
-    configure_logging(context.settings.log_level, audit_sink=context.settings.audit_log_path or None)
+    # tasks.md 1.3 / design.md「Risks」：日志必须先于 build_context 装配。profile 端口的装配
+    # 日志（`assist.profile_port.ready` / `…missing_internal_token`）是在 build_context →
+    # `_build_profile_port` 内发出的；若等装配完成再 configure_logging，真实启动时 INFO 会因
+    # root 尚未挂 JSON handler 而丢失，WARNING 只能走 lastResort 的裸消息（丢 event 与 path 字段），
+    # 「启动日志可见最终路径与适配器」就不成立。
+    # 未注入 ctx 时先按环境装载一次 settings 仅供配置日志；build_context 内部会再装载一次
+    # （load_settings 只是对环境变量的纯读取，不做 I/O，也不会抛异常）。
+    # configure_logging 幂等：重复调用只更新级别，不会重复挂 handler。
+    bootstrap = ctx.settings if ctx is not None else load_settings()
+    configure_logging(bootstrap.log_level, audit_sink=bootstrap.audit_log_path or None)
+    context = ctx if ctx is not None else build_context()
     app = FastAPI(title="民生甄选 · 助手服务 ASSIST", version=__version__)
     app.state.ctx = context
 

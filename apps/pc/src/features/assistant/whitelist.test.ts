@@ -15,6 +15,7 @@ import {
   assistantTargetPaths,
   assistantTargets,
   confirmAssistantJump,
+  findAssistantTarget,
   isAssistantTarget,
 } from './whitelist'
 import { assistantWhitelistFor, ROUTE_REGISTRY } from '../../routes/registry'
@@ -212,6 +213,136 @@ describe('isAssistantTarget：平台内路径精确匹配（IA:374-375）', () =
   it('未登录时任何路径都不是助手目标', () => {
     for (const page of IN_SCOPE_WHITELIST_PAGES) {
       expect(isAssistantTarget(page.path, [])).toBe(false)
+    }
+  })
+})
+
+describe('findAssistantTarget：白名单反查条目（design.md D4）', () => {
+  it('命中白名单：返回注册表条目本身，页面名与路径取自注册表', () => {
+    for (const page of IN_SCOPE_WHITELIST_PAGES) {
+      const found = findAssistantTarget(page.path, page.roles)
+      expect(found, `${page.pageId} 应能被反查到`).not.toBeNull()
+      expect(found?.pageId).toBe(page.pageId)
+      expect(found?.name).toBe(page.name)
+      expect(found?.path).toBe(page.path)
+      // 与注册表选择器同源：反查结果就是白名单里那一条，不是另建的清单
+      expect(found).toEqual(targetOf(page.pageId, page.roles))
+    }
+  })
+
+  it('命中白名单：查询串、哈希与尾斜杠规整后仍返回同一条目', () => {
+    const products = targetOf('M-22', [Role.MERCHANT])
+    for (const path of [
+      '/manage/products?from=assistant&tab=on',
+      '/manage/products#top',
+      '/manage/products/?from=assistant',
+      '/manage/products/',
+    ]) {
+      expect(findAssistantTarget(path, [Role.MERCHANT])).toEqual(products)
+    }
+    expect(findAssistantTarget('/supervise/funds#flow', [Role.REGULATOR])).toEqual(
+      targetOf('R-11', [Role.REGULATOR]),
+    )
+  })
+
+  it('模板路径 /shops/:id 与具体路径 /shops/shop_1 都不命中（S-02 属技术底座，R9 已撤出白名单）', () => {
+    // 先证明注册表里确有该动态模板：不命中不是因为条目不存在，而是被 delivery 硬过滤
+    const s02 = ROUTE_REGISTRY.find((entry) => entry.pageId === 'S-02')
+    expect(s02?.path).toBe('/shops/:id')
+    expect(s02?.delivery).toBe('base')
+    expect(s02?.assistantWhitelist).toBe(true)
+    for (const path of ['/shops/:id', '/shops/shop_1', '/shops/shop_1?from=assistant']) {
+      expect(findAssistantTarget(path, ALL_ROLES)).toBeNull()
+    }
+    // 非 PC 承载的动态模板（S-06 /trace/:code）同样不在白名单
+    expect(findAssistantTarget('/trace/code_1', ALL_ROLES)).toBeNull()
+  })
+
+  it('外部链接与非平台内路径返回 null（IA:375「不对外链」）', () => {
+    for (const path of [
+      'https://evil.example/workspace',
+      'http://evil.example/manage/products',
+      '//evil.example/supervise',
+      'javascript:alert(1)',
+      'data:text/html,<b>x</b>',
+      'mailto:ops@example.com',
+      'manage/products',
+      '',
+      '   ',
+    ]) {
+      expect(findAssistantTarget(path, ALL_ROLES)).toBeNull()
+    }
+  })
+
+  it('越权角色返回 null，正向对照仍命中', () => {
+    expect(findAssistantTarget('/manage/products', [Role.CONSUMER])).toBeNull()
+    expect(findAssistantTarget('/supervise/archives', [Role.MERCHANT])).toBeNull()
+    expect(findAssistantTarget('/workspace', [Role.REGULATOR])).toBeNull()
+    expect(findAssistantTarget('/supervise', [Role.MERCHANT, Role.SUPPLIER])).toBeNull()
+    // 正向对照：同一路径在自己的角色集合下可反查到条目
+    expect(findAssistantTarget('/manage/products', [Role.MERCHANT])).not.toBeNull()
+    expect(findAssistantTarget('/workspace', [Role.SUPPLIER])).toEqual(
+      targetOf('M-01', [Role.SUPPLIER]),
+    )
+  })
+
+  it('未命中路径与未登录返回 null', () => {
+    for (const path of [
+      '/',
+      '/shops',
+      '/manage/payroll',
+      '/supervise/alerts',
+      '/manage/seckill',
+      '/manage/products/p_1',
+      '/workspacex',
+      '/unknown/page',
+    ]) {
+      expect(findAssistantTarget(path, ALL_ROLES)).toBeNull()
+    }
+    for (const page of IN_SCOPE_WHITELIST_PAGES) {
+      expect(findAssistantTarget(page.path, [])).toBeNull()
+    }
+  })
+
+  it('与 isAssistantTarget 判定一致（命中、越权、外部链接、未命中逐条对照）', () => {
+    const roleSets: readonly (readonly Role[])[] = [
+      [],
+      [Role.CONSUMER],
+      [Role.MERCHANT],
+      [Role.SUPPLIER],
+      [Role.REGULATOR],
+      [Role.OPERATOR],
+      [Role.CONSUMER, Role.MERCHANT, Role.REGULATOR],
+      ALL_ROLES,
+    ]
+    const paths: readonly string[] = [
+      ...IN_SCOPE_WHITELIST_PAGES.map((page) => page.path),
+      '/shops/:id',
+      '/shops/shop_1',
+      '/manage/products?from=assistant',
+      '/manage/orders#top',
+      '/supervise/',
+      '/manage/products/p_1',
+      '/manage/payroll',
+      '/supervise/alerts',
+      '/',
+      'https://evil.example/workspace',
+      '//evil.example/supervise',
+      'javascript:alert(1)',
+      'manage/products',
+      '',
+    ]
+    for (const roles of roleSets) {
+      for (const path of paths) {
+        const found = findAssistantTarget(path, roles)
+        expect(isAssistantTarget(path, roles)).toBe(found !== null)
+        if (found !== null) {
+          // 反查到的条目必须真的在当前角色白名单里，且其路径模板就在白名单路径集合中
+          expect(assistantTargets(roles)).toContain(found)
+          expect(found.path).not.toBeNull()
+          expect(assistantTargetPaths(roles)).toContain(found.path)
+        }
+      }
     }
   })
 })
