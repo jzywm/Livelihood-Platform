@@ -9,7 +9,10 @@
  * - 区块标题样式来源:三个 h2 的字号 / 行高 / 字重逐一对齐令牌与规范 H2 档(18 / 26 · 600),
  *   证明标题样式只来自 `@minsheng/ui` 的 `SectionTitle`,页面不可能再自写一份
  *   (spec「页面 MUST NOT … 重复实现区块标题样式」);
- * - 结构契约:六分区 region 与卡片 data-testid 逐字未变(与 router.test.tsx 同口径)。
+ * - 结构契约:五分区 region 与卡片 data-testid 逐字未变(与 router.test.tsx 同口径);
+ * - 交付面收缩(trim-pc-to-delivered-scope 任务 1.3):今日提醒整块、放心供应商卡、优质小店卡
+ *   均挂在开关 `PC_CONSUMER_OFFSCOPE_ENTRIES` 之后,关闭态三卡网格 `home-ranking-grid` 不再渲染,
+ *   「优质小店榜单」分区只剩红黑榜一卡(分区标题不变)。
  *
  * 不承担的范围(各自用例已覆盖,不在此重复):
  * - 六分区的取数四态与卡片内容 → features/home/*.test.tsx;
@@ -51,17 +54,10 @@ function renderHomePage() {
   )
 }
 
-/** 六分区地标(线框 G-03 自上而下,与 router.test.tsx 的 region 断言逐字一致) */
-const SECTION_LABELS = [
-  '城市标题',
-  '页内搜索',
-  '快捷入口',
-  '优质小店榜单',
-  '今日提醒',
-  '今日推荐商品',
-] as const
+/** 五分区地标(线框 G-03 去掉已下线的「今日提醒」,与 router.test.tsx 的 region 断言逐字一致) */
+const SECTION_LABELS = ['城市标题', '页内搜索', '快捷入口', '优质小店榜单', '今日推荐商品'] as const
 
-/** 有独立区块标题的分区(任务 3.2):「页内搜索」「今日提醒」改用等效标识,理由见各自注释 */
+/** 有独立区块标题的分区(任务 3.2):「页内搜索」改用 role="search" 等效标识,理由见页面注释 */
 const TITLED_SECTION_LABELS = ['快捷入口', '优质小店榜单'] as const
 
 describe('首页版式 · 版心与区块节奏(tasks 3.1)', () => {
@@ -97,12 +93,13 @@ describe('首页版式 · 版心与区块节奏(tasks 3.1)', () => {
     expect(screen.getByTestId('home-page-content').style.gap).toBe(designTokens.space['8'])
 
     // 各分区内部(标题 → 内容)同样走令牌,不再出现 padding: 16 这类散落魔数
-    for (const label of ['页内搜索', '快捷入口', '优质小店榜单', '今日提醒']) {
+    for (const label of ['页内搜索', '快捷入口', '优质小店榜单']) {
       expect(screen.getByRole('region', { name: label }).style.gap).toBe(designTokens.space['4'])
     }
 
-    // 榜单三卡网格与推荐流沿用的自适应网格:间距与页面节奏同源
-    expect(screen.getByTestId('home-ranking-grid').style.gap).toBe(designTokens.space['4'])
+    // 任务 1.3:三卡网格容器关闭态不渲染,榜单区改单卡——红黑榜卡直接落进分区节奏里
+    expect(screen.queryByTestId('home-ranking-grid')).toBeNull()
+    expect(screen.getByTestId('home-redblack')).toBeTruthy()
   })
 })
 
@@ -151,9 +148,10 @@ describe('首页版式 · 区块标题层级(tasks 3.2)', () => {
   it('h1 → h2 → h3 逐级不跳档(spec:区块标题可辨识)', async () => {
     renderHomePage()
 
-    // 卡内 h3 属异步内容:等三张榜单卡任一张出现后再判定整页层级序列,
+    // 卡内 h3 属异步内容:等红黑榜卡出现后再判定整页层级序列,
     // 否则只看到 h1/h2 的初始态,判定不到「h2 之后是 h3」这一档
-    await screen.findByTestId('home-recommended-shops-card', undefined, { timeout: 15_000 })
+    // (任务 1.3 起榜单区只剩红黑榜一卡,故等待锚点由优质小店卡改为红黑榜卡)
+    await screen.findByTestId('home-redblack-card', undefined, { timeout: 15_000 })
 
     const levels = screen
       .getAllByRole('heading')
@@ -170,18 +168,44 @@ describe('首页版式 · 区块标题层级(tasks 3.2)', () => {
   }, 20_000)
 })
 
-describe('首页版式 · 结构契约原样保住(tasks 3.1 / 3.2)', () => {
-  it('六分区地标与三卡一推荐流的 data-testid 逐字未变', () => {
+describe('首页版式 · 结构契约原样保住(tasks 3.1 / 3.2 · 1.3)', () => {
+  it('五分区地标与红黑榜卡的 data-testid 逐字未变', () => {
     renderHomePage()
 
     for (const label of SECTION_LABELS) {
       expect(screen.getByRole('region', { name: label })).toBeTruthy()
     }
 
-    // 六分区与卡片结构未被版式改动触碰(features/home 五个模块的数据态容器原样挂载)
-    expect(screen.getByTestId('home-trusted-suppliers')).toBeTruthy()
-    expect(screen.getByTestId('home-recommended-shops')).toBeTruthy()
+    // 任务 1.3:榜单区只剩红黑榜一卡,推荐流原样;分区标题「优质小店榜单」未改文案
     expect(screen.getByTestId('home-redblack')).toBeTruthy()
     expect(screen.getByTestId('recommended-products')).toBeTruthy()
+    expect(screen.getByRole('region', { name: '优质小店榜单' }).textContent).toContain('优质小店榜单')
+  })
+})
+
+describe('首页数据区收缩(任务 1.3:三项下线挂在开关之后)', () => {
+  it('关闭态不渲染「今日提醒」分区、三卡网格与两张已裁卡', () => {
+    renderHomePage()
+
+    // 今日提醒:TICKET 域已裁,连分区地标一起不渲染(不留空壳占位)
+    expect(screen.queryByRole('region', { name: '今日提醒' })).toBeNull()
+    // 三卡网格容器与另两张卡都不进 DOM
+    expect(screen.queryByTestId('home-ranking-grid')).toBeNull()
+    expect(screen.queryByTestId('home-trusted-suppliers')).toBeNull()
+    expect(screen.queryByTestId('home-recommended-shops')).toBeNull()
+    // 榜单区仍有内容:红黑榜一卡(CRED-14,数据真实)
+    expect(screen.getByTestId('home-redblack')).toBeTruthy()
+  })
+
+  it('红黑榜卡是榜单分区里唯一的卡(单卡布局,不再套网格)', () => {
+    renderHomePage()
+
+    const ranking = screen.getByRole('region', { name: '优质小店榜单' })
+    expect(ranking.querySelector('[data-testid="home-redblack"]')).toBeTruthy()
+    // 两张下线卡在整页范围内都不存在,分区内自然也不存在
+    expect(ranking.querySelector('[data-testid="home-trusted-suppliers"]')).toBeNull()
+    expect(ranking.querySelector('[data-testid="home-recommended-shops"]')).toBeNull()
+    // 单卡直接落进分区纵向排布:分区自身的 gap 令牌仍生效,网格容器不存在
+    expect(ranking.style.gap).toBe(designTokens.space['4'])
   })
 })

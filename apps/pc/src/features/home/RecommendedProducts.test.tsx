@@ -10,14 +10,13 @@ import type { RecommendedProductItem } from './data/recommendedProducts'
 
 /**
  * 今日推荐商品卡片流（任务 4.6 · spec Requirement「今日推荐商品卡片流」+
- * 「首页数据区四态表达」）：
+ * 「首页数据区四态表达」；trim-pc-to-delivered-scope 1.4 / 1.9 收口）：
  * - 四态（加载 / 空 / 错误 / 无权限）注入断言 data-state，照 DemoDataRegion.test.tsx 样板；
  * - 默认 mock 即验证「接口未交付时占位渲染」场景（P-12：不注入 load，走占位数据）；
  * - 断言渲染含推荐依据标签（信用分 / 溯源完整，G-03 理由透明）；
- * - 点卡跳转 `/market/products/:id`（S-18 目标页后置、跳转先行）；
+ * - 点商品卡不跳转（spec「推荐卡不做跨载体跳转」：商品详情由小程序端承载，1.4 摘掉外层 `<Link>`）；
+ * - 成功态卡片流带「演示数据」标识（ADR §3.2：保留但数据仍走 mock，1.9）；
  * - 渲染顺序即接口返回序（R-07 无个性化排序的可测代理：注入乱序数据断言保序）。
- *
- * 注：本沙箱跑不了 vitest（esbuild spawn EPERM），用例照既有风格编写，不在此执行。
  */
 
 /** 把当前地址暴露给断言（声明式路由下没有 router.state 可读，沿 router.test.tsx 的写法） */
@@ -43,7 +42,7 @@ afterEach(() => {
   cleanup()
 })
 
-describe('今日推荐商品卡片流 · 四态与跳转（任务 4.6 · PROD-11 mock 先行）', () => {
+describe('今日推荐商品卡片流 · 四态、演示数据标识与不跳转（任务 4.6 · PROD-11 mock 先行）', () => {
   it('接口未交付时按契约结构占位渲染（P-12 默认 mock）：成功态逐项呈现契约字段', async () => {
     // 不注入 load：走 data/recommendedProducts 的占位数据，即 spec 场景
     // 「推荐流接口未交付时占位渲染——按契约结构以占位数据渲染」
@@ -151,16 +150,66 @@ describe('今日推荐商品卡片流 · 四态与跳转（任务 4.6 · PROD-11
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
-  it('点商品卡跳转商品详情 /market/products/:id（S-18 目标页后置，跳转先行）', async () => {
+  it('点商品卡不发生路由跳转（spec「推荐卡不做跨载体跳转」：详情页由小程序端承载）', async () => {
     renderRegion()
     await waitFor(() => expect(region().dataset.state).toBe('success'))
 
-    fireEvent.click(screen.getByRole('link', { name: /小麦种子（50kg\/袋）/ }))
-    expect(screen.getByTestId('location').textContent).toBe('/market/products/item_20260901001')
+    // 1.4：关闭态卡片外层不再是 `<Link>`，而是普通容器——卡片仍有 data-testid 与全部展示字段
+    const cards = screen.getAllByTestId('recommended-product-card')
+    expect(cards).toHaveLength(RECOMMENDED_PRODUCT_MOCK.length)
+    for (const card of cards) {
+      expect(card.tagName).toBe('DIV')
+      expect(card.closest('a')).toBeNull()
+    }
+    // 成功态整块不再有跳转链接（空态的「去逛找好店」不在此态渲染）
+    expect(screen.queryAllByRole('link')).toHaveLength(0)
 
-    // 第二张卡验证 :id 随条目变化（并非写死同一目标）
-    fireEvent.click(screen.getByRole('link', { name: /复合微生物菌剂/ }))
-    expect(screen.getByTestId('location').textContent).toBe('/market/products/item_20260901006')
+    fireEvent.click(cards[0])
+    expect(screen.getByTestId('location').textContent).toBe('/')
+
+    fireEvent.click(cards[cards.length - 1])
+    expect(screen.getByTestId('location').textContent).toBe('/')
+  })
+
+  it('「演示数据」标识只在成功态出现：卡片流之前一个，加载 / 空 / 错误态均不渲染', async () => {
+    // 1.9：ADR §3.2 的保留口径是「保留 + 数据仍走 mock，需标演示数据」
+    let resolveItems: ((items: RecommendedProductItem[]) => void) | undefined
+    renderRegion(
+      () =>
+        new Promise<RecommendedProductItem[]>((resolve) => {
+          resolveItems = resolve
+        }),
+    )
+    expect(region().dataset.state).toBe('loading')
+    expect(screen.queryByTestId('recommended-demo-badge')).toBeNull()
+
+    resolveItems?.(RECOMMENDED_PRODUCT_MOCK)
+    await waitFor(() => expect(region().dataset.state).toBe('success'))
+    const badge = screen.getByTestId('recommended-demo-badge')
+    expect(badge.textContent).toBe('演示数据')
+    // 整段卡片流只标一次，不逐卡重复
+    expect(screen.getAllByTestId('recommended-demo-badge')).toHaveLength(1)
+    // 位置口径：在商品网格之前
+    const grid = screen.getByTestId('recommended-products-grid')
+    expect(badge.compareDocumentPosition(grid) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // 徽标用 designTokens 取色（浅底深字），不写裸色值
+    expect(badge.style.background).not.toBe('')
+    expect(badge.style.color).not.toBe('')
+
+    cleanup()
+
+    // 空态不渲染（空态已有「去逛找好店」引导，不冒充有推荐数据）
+    renderRegion(() => Promise.resolve([]))
+    await waitFor(() => expect(region().dataset.state).toBe('empty'))
+    expect(screen.queryByTestId('recommended-demo-badge')).toBeNull()
+
+    cleanup()
+
+    // 错误态不渲染
+    renderRegion(() => Promise.reject(new ApiError('推荐服务不可达', { kind: 'network' })))
+    expect(await screen.findByText('推荐服务不可达')).toBeTruthy()
+    expect(region().dataset.state).toBe('error')
+    expect(screen.queryByTestId('recommended-demo-badge')).toBeNull()
   })
 
   it('推荐依据标签：信用分按语义色分档（≥85 绿 / 60~84 橙），溯源完整两种取值各自成档', async () => {
@@ -182,7 +231,7 @@ describe('今日推荐商品卡片流 · 四态与跳转（任务 4.6 · PROD-11
     expect(tracePairs).toContainEqual(['warning', '溯源未完整'])
   })
 
-  it('契约可选字段缺省与低信用分档（≤40 红档）也能成卡可点，不因缺字段空白', async () => {
+  it('契约可选字段缺省与低信用分档（≤40 红档）也能成卡，不因缺字段空白', async () => {
     // supplierName / unit 在 schema 中可选：缺省时对应行不渲染，其余契约字段照常
     const item: RecommendedProductItem = {
       itemId: 'item_20260901099',
@@ -201,9 +250,11 @@ describe('今日推荐商品卡片流 · 四态与跳转（任务 4.6 · PROD-11
     const badge = screen.getByTestId('credit-basis')
     expect(badge.dataset.tone).toBe('error')
     expect(badge.textContent).toBe('信用分 38')
-    // 卡片仍可点击进入商品详情
-    fireEvent.click(screen.getByRole('link', { name: /散装土豆/ }))
-    expect(screen.getByTestId('location').textContent).toBe('/market/products/item_20260901099')
+    // 1.4：卡片仍完整成卡并保留 data-testid，但不再是链接、点击不跳转
+    const card = screen.getByTestId('recommended-product-card')
+    expect(card.tagName).toBe('DIV')
+    fireEvent.click(card)
+    expect(screen.getByTestId('location').textContent).toBe('/')
   })
 
   it('非有限数走 shared 口径：Infinity 与 NaN 一律落 error 档（不设本地特判）', async () => {

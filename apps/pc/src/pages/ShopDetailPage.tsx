@@ -15,14 +15,19 @@
  * 3. 不存在态(3.2):`3006` / 404 走容器的 `notFound*` 槽位——标题「商户不存在或已下架」、
  *    动作为指向 `/shops` 的「返回找好店」(design D6);不自定义 `isNotFound`,容器的缺省判据
  *    (业务码 3006 / HTTP 404)即唯一口径,401 / 403 / 5xx 仍走各自原有的错误 / 无权限表达;
- * 4. 动态区四态(4.1):`ShopPosts` 自带四态容器与重试,页面**不再包一层 boundary**,否则两个
- *    state 会互相影响(design D5:两区各自四态、互不阻塞)。
+ * 4. 动态区(`ShopPosts`,已于 trim-pc-to-delivered-scope 任务 1.8 整卡下线):组件自带四态容器与
+ *    重试,页面**不再包一层 boundary**,否则两个 state 会互相影响(design D5:两区各自四态、
+ *    互不阻塞)。动态区的数据源 CIVIC 已裁(`docs/adr/03-裁剪说明.md` §3.2「`ShopPosts`(商户动态)
+ *    → 删」),网关与 `services/civic` 目录都没有 `GET /civic/posts` 的实现,现由消费端总开关
+ *    `PC_CONSUMER_OFFSCOPE_ENTRIES` 控制挂载:关闭时组件不入树,取数 hook 不执行、不发起
+ *    `civic.listPosts` 请求,组件自带的 `h3` 与四态分区也随组件一起消失;改 true 即整卡恢复。
  *
  * 口径说明:
  * - 标题层级固定(裁决 R2):`h1` =「一店一档」(页面级,不取商户名)→ `h2` = 商户名
  *   (`ShopHeader`)/「价目表」(`PriceListSection`)→ `h3` = 档案六分区(`ArchiveCard`)
- *   与「店铺动态」(`ShopPosts` 自带)。页面**不**给动态区再补标题,否则同区块两个标题;
+ *   与「店铺动态」(`ShopPosts` 自带,随开关下线)。页面**不**给动态区再补标题,否则同区块两个标题;
  * - 两个数据区各有自己的 `label` / `testId`,任一区域加载或失败都不让另一区域空白(4.1);
+ *   开关关闭时页面只剩档案区一个数据区,打开后两区口径仍按原设计;
  *   档案区骨架取卡片形态、卡片数 = 六分区数,与成功态的档案分区同构(`Skeleton` 的占位块
  *   裁剪能力缺口已由 `DataStateBoundary` 文件头登记,本页不另写第二套骨架);
  * - 投诉动作只做跳转与预填(design D7):`/complaints/new?merchantId=<encodeURIComponent(id)>`,
@@ -37,6 +42,7 @@ import { PageContainer, designTokens } from '@minsheng/ui'
 import type { ApiError } from '@minsheng/api-client'
 import { DataStateBoundary } from '../components/DataStateBoundary'
 import type { RegionCardsShape } from '../components/DataStateBoundary'
+import { PC_CONSUMER_OFFSCOPE_ENTRIES } from '../features/home/offScopeEntries'
 import { ShopHeader } from '../features/shop-detail/ShopHeader'
 import { ArchiveSections } from '../features/shop-detail/ArchiveSections'
 import { PriceListSection } from '../features/shop-detail/PriceListSection'
@@ -127,6 +133,17 @@ export function ShopDetailPage() {
   // 不存在态是整页状态(4.2 文档 §1-1):动态区随之消失,不留在不存在说明的下方
   const objectMissing = state.status === 'error' && isObjectMissing(state.error)
 
+  /**
+   * 动态区是否挂载 = 总开关 && 非不存在态。
+   *
+   * 依据 ADR §3.2(CIVIC 已裁,`ShopPosts` 要删)与 design D2(开关常量 + 条件渲染,不写注释代码):
+   * - 开关关闭(当前交付口径):`ShopPosts` 不进入组件树 → `useShopPosts` 不执行 → 不请求已删除的
+   *   `GET /civic/posts`(`civic.listPosts`);组件自带的 `h3`「店铺动态」与四态分区一并消失,
+   *   页面不留空标题或空分区;
+   * - 开关打开:整卡恢复(组件与取数层 `features/shop-detail/data/posts.ts` 均保留,不物理删除)。
+   */
+  const postsVisible = PC_CONSUMER_OFFSCOPE_ENTRIES && !objectMissing
+
   return (
     // 页面根用 div 而非 main:主地标由外层 RootLayout 唯一提供,页面内再包 main 会形成嵌套主地标
     <div data-testid="shop-detail-page">
@@ -191,8 +208,12 @@ export function ShopDetailPage() {
           </DataStateBoundary>
 
           {/* 动态区:组件自带四态容器与重试,页面不再包 boundary,两个 state 互不影响;
-              不存在态整页替换时动态区不渲染(没有可信的商户可展示) */}
-          {objectMissing ? null : <ShopPosts merchantId={id} />}
+              不存在态整页替换时动态区不渲染(没有可信的商户可展示)。
+              该区整卡挂总开关(tasks 1.8):CIVIC 已裁、`GET /civic/posts` 已随服务删除
+              (ADR §3.2「ShopPosts(商户动态)→ 删」),故开关关闭时不挂载 `ShopPosts`——
+              取数 hook 不执行、不发起 `civic.listPosts`,组件自带的 `h3` 与四态分区也一并消失,
+              页面不会留下空标题或空分区;开关改 true 即恢复(组件与取数层均保留)。 */}
+          {postsVisible ? <ShopPosts merchantId={id} /> : null}
         </div>
       </PageContainer>
     </div>

@@ -228,9 +228,17 @@ const BACKOFFICE_NAV_ENTRIES: ReadonlyArray<readonly [string, string, string, nu
   ['R-22', '监管', '红黑榜管理', 32],
 ]
 
-/** 既有导航分组名（§4.2 去掉已改为后台四组的 7 个分组，顺序即导航顺序；骑手分组在末位） */
+/**
+ * 既有导航分组名（§4.2 去掉已改为后台四组的 7 个分组，顺序即导航顺序；骑手分组在末位）。
+ *
+ * trim-pc-to-delivered-scope 任务 2.1：消费端补登「红黑榜」（S-04）与「我的画像」（G-08）两条入口后，
+ * 这里多出两个单条分组。注意「查真伪 / 投诉 / 热线 / 放心进货 / 招工求职 / 优质小店」六组
+ * 仍保留在**数据面**（对应条目的 `nav` 字段不删，D4），只是交付归属为 `out-of-scope` 而不进侧栏。
+ */
 const LEGACY_NAV_GROUP_NAMES: readonly string[] = [
   ...IA_SECTION_4_2_GROUPS[0][1],
+  '红黑榜',
+  '我的画像',
   '批次溯源',
   '采购',
   '发工资',
@@ -243,11 +251,21 @@ const LEGACY_NAV_GROUP_NAMES: readonly string[] = [
   RIDER_NAV_GROUP,
 ]
 
-/** 既有导航条目数：19 个单条分组 + 骑手分组 2 条 */
+/** 既有导航条目数：22 个单条分组 + 骑手分组 2 条 */
 const LEGACY_NAV_ENTRY_COUNT = LEGACY_NAV_GROUP_NAMES.length + 1
 
-/** 全部导航条目数：既有 21 条 + 后台 11 条 */
+/** 全部导航条目数：既有 23 条 + 后台 11 条（含 S-04 / G-08 两条补登，共 34 条 nav 登记） */
 const NAV_ENTRY_COUNT = LEGACY_NAV_ENTRY_COUNT + BACKOFFICE_NAV_ENTRIES.length
+
+/** 消费端侧栏的三项（4.4 的验收口径：找好店 / 红黑榜 / 我的画像），`[页面编号, 分组, order]` */
+const CONSUMER_NAV_ENTRIES: ReadonlyArray<readonly [string, string, number]> = [
+  ['S-01', '找好店', 1],
+  ['S-04', '红黑榜', 5],
+  ['G-08', '我的画像', 6],
+]
+
+/** 1.7 点名验证的 6 条非 PC 承载条目：`nav` 字段保留，但不得进消费端侧栏 */
+const OFF_SCOPE_NAV_PAGE_IDS: readonly string[] = ['S-07', 'S-10', 'S-13', 'S-17', 'S-22', 'S-23']
 
 /** 共享能力域（IA §3.2）的点名路由，语义 = 全员可见、只判登录（tasks 2.3） */
 const SHARED_ROUTES_WITHOUT_ROLE_GUARD: readonly string[] = [
@@ -717,7 +735,7 @@ describe('侧边导航登记（tasks 3.1：§4.2 既有分组 + 后台四组）'
     expect(ROUTE_REGISTRY.filter((entry) => entry.nav?.group === '公共')).toEqual([])
   })
 
-  it('分组名集合 = §4.2 既有分组 + 后台四组里的三组（公共组空，不出现）', () => {
+  it('分组名集合 = §4.2 既有分组（含补登的红黑榜 / 我的画像）+ 后台四组里的三组（公共组空，不出现）', () => {
     const groups = new Set(
       ROUTE_REGISTRY.flatMap((entry) => (entry.nav === null ? [] : [entry.nav.group])),
     )
@@ -725,14 +743,59 @@ describe('侧边导航登记（tasks 3.1：§4.2 既有分组 + 后台四组）'
     expect([...groups].sort()).toEqual(expected.sort())
   })
 
-  it('所有 in-scope 且有 nav 的条目，nav.group 必须是 NAV_GROUPS 里的合法分组（GAP-5）', () => {
+  it('后台域的 in-scope 条目 nav.group 必须是 NAV_GROUPS 里的合法分组（GAP-5）', () => {
     // 非法分组原先被 backofficeNavGroups 静默丢弃：注册表笔误表现为侧栏少一条且测试不红。
+    // 只校后台域（经营 / 监管）：消费端主线条目 G-08 用消费端分组「我的画像」，由消费分支渲染，
+    // 不参与后台四组校验（否则「补一条消费端 nav」会被误判为分组笔误）。
     const groupKeys = new Set(NAV_GROUPS.map((group) => group.key))
     const illegal = ROUTE_REGISTRY.filter(
       (entry) =>
-        entry.delivery === 'in-scope' && entry.nav !== null && !groupKeys.has(entry.nav.group),
+        entry.delivery === 'in-scope' &&
+        (entry.scope === 'manage' || entry.scope === 'supervise') &&
+        entry.nav !== null &&
+        !groupKeys.has(entry.nav.group),
     ).map((entry) => `${entry.pageId}:${entry.nav?.group ?? ''}`)
     expect(illegal).toEqual([])
+    // 消费端主线条目的分组照登记，不进 NAV_GROUPS
+    expect(entryById('G-08').delivery).toBe('in-scope')
+    expect(entryById('G-08').nav?.group).toBe('我的画像')
+  })
+
+  it('消费端补登 G-08 的 nav 不影响后台侧栏：经营 / 监管分支不抛错、也不出现「我的画像」', () => {
+    // 后台分支只收经营 / 监管域条目；消费端分组不在 NAV_GROUPS 里，必须跳过而不是当成笔误抛错
+    for (const role of [Role.MERCHANT, Role.SUPPLIER, Role.REGULATOR]) {
+      const groups = navGroupsFor([role])
+      expect(groups.map((group) => group.key)).not.toContain('我的画像')
+      expect(groups.flatMap((group) => group.items.map((item) => item.key))).not.toContain('G-08')
+    }
+    expect(() => navGroupsFor([Role.MERCHANT])).not.toThrow()
+  })
+
+  it('共享能力域条目配了合法后台组名也不进后台侧栏，且不抛错（能力域口径优先于分组名）', () => {
+    // G4：能力域判断必须先于分组名校验。这里给一条 shared 条目配上合法的「经营」组，
+    // 若实现把「分组名合法」当作放行条件，它就会漏进经营侧栏——与 BACKOFFICE_SCOPES 口径矛盾。
+    const sharedWithBackofficeGroup: RouteEntry = {
+      pageId: 'T-09',
+      name: '共享能力域构造条目',
+      path: '/t-09',
+      delivery: 'in-scope',
+      scope: 'shared',
+      requiredRoles: [],
+      milestone: 'M1',
+      assistantWhitelist: false,
+      nav: { group: '经营', label: '共享域构造条目', order: 33 },
+      public: false,
+    }
+    const entries = [...ROUTE_REGISTRY, sharedWithBackofficeGroup]
+
+    // 不抛错：合法分组名不该触发「分组笔误」异常，但条目仍必须被跳过
+    expect(() => navGroupsFor([Role.MERCHANT], entries)).not.toThrow()
+    const groups = navGroupsFor([Role.MERCHANT], entries)
+    expect(groups.map((group) => group.key)).toEqual(['工作台', '经营'])
+    expect(groups.flatMap((group) => group.items.map((item) => item.key))).not.toContain('T-09')
+    expect(groups.flatMap((group) => group.items.map((item) => item.label))).not.toContain(
+      '共享域构造条目',
+    )
   })
 
   it('后台导航遇到 NAV_GROUPS 之外的 nav.group 显式抛错，消息带页面编号与非法分组', () => {
@@ -749,11 +812,24 @@ describe('侧边导航登记（tasks 3.1：§4.2 既有分组 + 后台四组）'
     expect(() => navGroupsFor([Role.MERCHANT], entries)).toThrow(/经营（笔误）/)
   })
 
-  it('order 是 1..32 的排列（互不重复），后台条目的组内顺序与 R7 一致', () => {
+  it('PC 交付面内 order 互不重复；数据面仍 1..32，补登两条与已下线分组并列 5 / 6', () => {
     const navEntries = ROUTE_REGISTRY.flatMap((entry) => (entry.nav === null ? [] : [entry.nav]))
     expect(navEntries).toHaveLength(NAV_ENTRY_COUNT)
+
+    // 可渲染集合（in-scope / base）的 order 必须互不重复：同 order 两条会让侧栏顺序取决于数组顺序
+    const deliveredOrders = ROUTE_REGISTRY.flatMap((entry) =>
+      entry.nav !== null && entry.delivery !== 'out-of-scope' ? [entry.nav.order] : [],
+    )
+    expect(new Set(deliveredOrders).size).toBe(deliveredOrders.length)
+
+    // 数据面：既有 1..32 的编号一字不动，S-04 / G-08 复用 5 / 6（原占位的 S-17 / S-22 已不渲染，不构成冲突）
     const orders = navEntries.map((nav) => nav.order).sort((left, right) => left - right)
-    expect(orders).toEqual(Array.from({ length: NAV_ENTRY_COUNT }, (_, index) => index + 1))
+    expect(orders).toEqual(
+      [...Array.from({ length: 32 }, (_, index) => index + 1), 5, 6].sort(
+        (left, right) => left - right,
+      ),
+    )
+
     for (const [group, pageIds] of BACKOFFICE_NAV_GROUPS) {
       const actual = navEntries
         .filter((nav) => nav.group === group)
@@ -781,17 +857,17 @@ describe('侧边导航登记（tasks 3.1：§4.2 既有分组 + 后台四组）'
     }
   })
 
-  it('导航顺序：§4.2 既有 19 组 → 骑手分组 2 条 → 后台四组（order 22..32）', () => {
-    const ordered = ROUTE_REGISTRY.flatMap((entry) => (entry.nav === null ? [] : [entry.nav]))
+  it('导航顺序：PC 交付面按 order 升序（找好店 → 红黑榜 → 我的画像 → 后台四组），非 PC 承载条目只在数据面', () => {
+    const delivered = ROUTE_REGISTRY.flatMap((entry) =>
+      entry.nav !== null && entry.delivery !== 'out-of-scope' ? [entry.nav] : [],
+    )
       .slice()
       .sort((left, right) => left.order - right.order)
-    expect(ordered.slice(0, 19).map((nav) => nav.group)).toEqual(
-      LEGACY_NAV_GROUP_NAMES.slice(0, 19),
-    )
-    expect(ordered.slice(19, 21).map((nav) => nav.group)).toEqual(
-      RIDER_NAV_ENTRIES.map(() => RIDER_NAV_GROUP),
-    )
-    expect(ordered.slice(21).map((nav) => nav.group)).toEqual([
+
+    expect(delivered.map((nav) => nav.group)).toEqual([
+      '找好店',
+      '红黑榜',
+      '我的画像',
       '工作台',
       '工作台',
       '经营',
@@ -804,6 +880,19 @@ describe('侧边导航登记（tasks 3.1：§4.2 既有分组 + 后台四组）'
       '监管',
       '监管',
     ])
+    expect(delivered.map((nav) => nav.order)).toEqual([
+      1, 5, 6, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32,
+    ])
+
+    // 数据面不被抹掉（D4）：非 PC 承载条目的 nav 仍在，含 1.7 点名的 6 条与已裁出 PC 的运营 / 骑手
+    const offScopeNavIds = ROUTE_REGISTRY.flatMap((entry) =>
+      entry.nav !== null && entry.delivery === 'out-of-scope' ? [entry.pageId] : [],
+    )
+    for (const pageId of OFF_SCOPE_NAV_PAGE_IDS) {
+      expect(offScopeNavIds).toContain(pageId)
+    }
+    expect(offScopeNavIds).toContain('O-01')
+    expect(offScopeNavIds).toContain('D-01')
   })
 
   it('骑手分组的两条登记：D-01 任务列表、D-03 车辆与资质，D-02 详情页不入导航', () => {
@@ -874,15 +963,17 @@ describe('选择器：routableRoutes（tasks 1.1 / 1.3、spec「注册表条目�
   })
 })
 
-describe('选择器：loginLandingRoute（design.md D5）', () => {
-  it('六个角色逐条落在既定工作台，消费端落在 /', () => {
+describe('选择器：loginLandingRoute（design.md D5、D8）', () => {
+  it('六个角色逐条落在既定工作台；运营 / 骑手本期 PC 零页面，落在消费端首页 /', () => {
+    // 运营 / 骑手的两条端在本期 PC 端零页面，落 /ops、/rider 会直接落「页面不存在」，
+    // 故 ROLE_HOME_ROUTE 改指 /（trim-pc-to-delivered-scope 任务 2.2、design.md D8）。
     const expected: ReadonlyArray<readonly [Role, string]> = [
       [Role.CONSUMER, '/'],
       [Role.MERCHANT, '/workspace'],
       [Role.SUPPLIER, '/workspace'],
       [Role.REGULATOR, '/supervise'],
-      [Role.OPERATOR, '/ops'],
-      [Role.WORKER, '/rider'],
+      [Role.OPERATOR, '/'],
+      [Role.WORKER, '/'],
     ]
     for (const [role, path] of expected) {
       expect(loginLandingRoute(role)).toBe(path)
@@ -925,16 +1016,32 @@ describe('选择器：navGroupsFor（tasks 3.1、spec「后台导航按能力分
     expect(navGroupsFor([])).toEqual([])
   })
 
-  it('CONSUMER：既有消费/共享七组保持不变（本次不动消费端）', () => {
-    expect(navGroupsFor([Role.CONSUMER]).map((group) => group.label)).toEqual([
-      '找好店',
-      '查真伪',
-      '投诉',
-      '热线',
-      '放心进货',
-      '招工求职',
-      '优质小店',
+  it('CONSUMER：只列 PC 交付面内的三组（找好店 / 红黑榜 / 我的画像），6 条非 PC 承载条目不出现', () => {
+    const groups = navGroupsFor([Role.CONSUMER])
+
+    // 分组与条目全部来自注册表（S-01 order 1、S-04 order 5、G-08 order 6），布局层不持有清单
+    expect(groups.map((group) => [group.key, group.items.map((item) => item.key)])).toEqual(
+      CONSUMER_NAV_ENTRIES.map(([pageId, group]) => [group, [pageId]]),
+    )
+    expect(groups.map((group) => entryById(group.items[0]?.key ?? '').nav?.order)).toEqual(
+      CONSUMER_NAV_ENTRIES.map(([, , order]) => order),
+    )
+    expect(groups.flatMap((group) => group.items.map((item) => item.path))).toEqual([
+      '/shops',
+      '/rankings',
+      '/me/profile',
     ])
+
+    // 1.7 点名：6 条 out-of-scope 条目的 nav 保留在数据面，但不渲染成菜单项
+    const keys = groups.flatMap((group) => group.items.map((item) => item.key))
+    const labels = groups.flatMap((group) => group.items.map((item) => item.label))
+    expect(keys).toEqual(['S-01', 'S-04', 'G-08'])
+    for (const pageId of OFF_SCOPE_NAV_PAGE_IDS) {
+      const nav = entryById(pageId).nav
+      expect(nav, `${pageId} 的 nav 字段应保留在数据面（D4：数据面留、消费面断）`).not.toBeNull()
+      expect(keys, `${pageId} 不应出现在消费端侧栏`).not.toContain(pageId)
+      expect(labels).not.toContain(nav?.label)
+    }
   })
 
   it('MERCHANT / SUPPLIER：后台侧栏恰为「工作台、经营」，不出现消费端 / 共享 / 监管入口', () => {
@@ -942,7 +1049,7 @@ describe('选择器：navGroupsFor（tasks 3.1、spec「后台导航按能力分
       const groups = navGroupsFor(roles)
       expect(groups.map((group) => group.label)).toEqual(['工作台', '经营'])
       const labels = groups.flatMap((group) => group.items.map((item) => item.label))
-      for (const consumerEntry of ['找好店', '查真伪', '投诉', '热线', '放心进货', '招工求职', '优质小店']) {
+      for (const consumerEntry of ['找好店', '红黑榜', '我的画像']) {
         expect(labels).not.toContain(consumerEntry)
       }
       expect(groups.map((group) => group.key)).not.toContain('监管')
@@ -978,15 +1085,16 @@ describe('选择器：navGroupsFor（tasks 3.1、spec「后台导航按能力分
     }
   })
 
-  it('OPERATOR / WORKER：沿用既有菜单口径（本次未改运营 / 骑手侧）', () => {
-    expect(navGroupsFor([Role.OPERATOR]).map((group) => group.label)).toEqual([
-      ...IA_SECTION_4_2_GROUPS[0][1],
-      ...IA_SECTION_4_2_GROUPS[3][1],
-    ])
-    expect(navGroupsFor([Role.WORKER]).map((group) => group.label)).toEqual([
-      ...IA_SECTION_4_2_GROUPS[0][1],
-      RIDER_NAV_GROUP,
-    ])
+  it('OPERATOR / WORKER：侧栏只列 PC 交付面内的消费端三项（运营 / 骑手条目已裁出 PC）', () => {
+    // O-* / D-* 条目均为 out-of-scope（/ops、/rider 在本期 PC 零页面），交付归属过滤后不再渲染；
+    // 两条角色登录后落在消费端首页，侧栏看到的正是消费端三项（4.4）。
+    for (const role of [Role.OPERATOR, Role.WORKER]) {
+      expect(navGroupsFor([role]).map((group) => group.label)).toEqual([
+        '找好店',
+        '红黑榜',
+        '我的画像',
+      ])
+    }
   })
 
   it('多角色 [CONSUMER, MERCHANT]：仍是后台口径，共享分组不混入', () => {
@@ -1007,20 +1115,18 @@ describe('选择器：navGroupsFor（tasks 3.1、spec「后台导航按能力分
     }
   })
 
-  it('[WORKER] 菜单含骑手工作台分组（任务列表 + 车辆与资质），共享分组仍在', () => {
+  it('[WORKER] 骑手工作台分组随交付归属过滤不再渲染（D-01 / D-03 的 nav 数据仍保留）', () => {
     const groups = navGroupsFor([Role.WORKER])
 
-    expect(groups.map((group) => group.label)).toEqual([
-      ...IA_SECTION_4_2_GROUPS[0][1],
-      RIDER_NAV_GROUP,
-    ])
+    // /rider、/rider/profile 在 2.3 后不再挂载，D-01 / D-03 仍是 out-of-scope → 不进侧栏
+    expect(groups.map((group) => group.key)).toEqual(['找好店', '红黑榜', '我的画像'])
+    expect(groups.map((group) => group.key)).not.toContain(RIDER_NAV_GROUP)
 
-    const rider = groups.find((group) => group.key === RIDER_NAV_GROUP)
-    expect(rider, 'WORKER 看不到骑手工作台分组').toBeDefined()
-    expect(rider?.items.map((item) => item.key)).toEqual(['D-01', 'D-03'])
-    expect(rider?.items.map((item) => item.label)).toEqual(['任务列表', '车辆与资质'])
-    expect(rider?.items.map((item) => item.path)).toEqual(['/rider', '/rider/profile'])
+    // 数据面不动（D4）：两条 nav 仍登记，改 delivery 即恢复入口，布局层无需改动
+    expect(entryById('D-01').nav).toEqual({ group: RIDER_NAV_GROUP, label: '任务列表', order: 20 })
+    expect(entryById('D-03').nav).toEqual({ group: RIDER_NAV_GROUP, label: '车辆与资质', order: 21 })
 
+    // 消费端三项仍在（共享分组没有因骑手分组消失而丢失）
     expect(groups.filter((group) => group.key === '找好店')).toHaveLength(1)
   })
 
@@ -1051,18 +1157,20 @@ describe('选择器：navGroupsFor（tasks 3.1、spec「后台导航按能力分
   })
 
   it('数据驱动：改条目 delivery（out-of-scope → in-scope）→ 后台侧栏出现该条目', () => {
+    // 用后台域条目（M-02）做数据驱动：consumer / shared 条目即便配上合法后台组名也不进后台侧栏
+    // （见上一条 G4 用例），拿 S-17 验「侧栏出现」会与能力域口径冲突。
     const entries = [...ROUTE_REGISTRY]
-    const index = entries.findIndex((entry) => entry.pageId === 'S-17')
+    const index = entries.findIndex((entry) => entry.pageId === 'M-02')
     const target = entries[index]
-    if (target === undefined) throw new Error('注册表缺少 S-17')
+    if (target === undefined) throw new Error('注册表缺少 M-02')
     // 第一步：只把导航分组指到「经营」，交付归属仍是非 PC 承载 → 侧栏不出现
-    const withNav = { ...target, nav: { group: '经营', label: '选品广场首页', order: 33 } }
+    const withNav = { ...target, nav: { group: '经营', label: '商户入驻', order: 33 } }
     entries[index] = withNav
     expect(
       navGroupsFor([Role.MERCHANT], entries).flatMap((group) =>
         group.items.map((item) => item.key),
       ),
-    ).not.toContain('S-17')
+    ).not.toContain('M-02')
 
     // 第二步：只改 delivery → 出现（交付归属是唯一过滤依据，布局层无需改动）
     entries[index] = { ...withNav, delivery: 'in-scope' }
@@ -1070,7 +1178,7 @@ describe('选择器：navGroupsFor（tasks 3.1、spec「后台导航按能力分
       navGroupsFor([Role.MERCHANT], entries).flatMap((group) =>
         group.items.map((item) => item.key),
       ),
-    ).toContain('S-17')
+    ).toContain('M-02')
   })
 })
 

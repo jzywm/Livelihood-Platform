@@ -63,7 +63,7 @@ describe('permissionStore:单角色镜像(任务 3.4)', () => {
     expect(selectHomeScope(store)).toBeNull()
   })
 
-  it('经营角色经 /workspace 入口归 MANAGE 前缀(design.md D5 反推)', () => {
+  it('经营角色归 MANAGE 前缀(R-6 显式登记,不随登录落地路由变化)', () => {
     useSessionStore.getState().login({
       token: 'jwt-token',
       roles: [Role.SUPPLIER],

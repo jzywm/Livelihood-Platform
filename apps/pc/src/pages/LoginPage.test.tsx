@@ -232,13 +232,15 @@ describe('登录成功回到来路(spec「登录成功回到来路」)', () => {
     expect(resolveRedirectTarget(null, Role.MERCHANT)).toBe('/workspace')
     expect(resolveRedirectTarget(undefined, Role.CONSUMER)).toBe('/')
     expect(resolveRedirectTarget({}, Role.REGULATOR)).toBe('/supervise')
-    expect(resolveRedirectTarget({}, Role.OPERATOR)).toBe('/ops')
+    // 运营端本期 PC 零页面,按 D8 落消费端首页(不再是 `/ops`)
+    expect(resolveRedirectTarget({}, Role.OPERATOR)).toBe('/')
   })
 
   it('resolveRedirectTarget:非法 from(// 或 http)按角色落地,不返回外链', () => {
     expect(resolveRedirectTarget({ from: '//evil.example/login' }, Role.MERCHANT)).toBe('/workspace')
     expect(resolveRedirectTarget({ from: '//evil.example/login' }, Role.CONSUMER)).toBe('/')
-    expect(resolveRedirectTarget({ from: 'https://evil.example' }, Role.OPERATOR)).toBe('/ops')
+    // 非法 from 被拒后按角色落地:运营端同样落 `/`(D8),不返回外链
+    expect(resolveRedirectTarget({ from: 'https://evil.example' }, Role.OPERATOR)).toBe('/')
     // 相对路径(非单 `/` 开头)同样拒掉,不给站内相对跳转留口
     expect(resolveRedirectTarget({ from: 'orders' }, Role.REGULATOR)).toBe('/supervise')
     expect(resolveRedirectTarget({ from: 42 }, Role.MERCHANT)).toBe('/workspace')

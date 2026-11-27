@@ -1,37 +1,40 @@
 /**
- * S-02 一店一档页面用例(openspec 变更 add-shop-detail-page · 任务 1.3 / 3.2 / 3.3 / 4.1)。
+ * S-02 一店一档页面用例(openspec 变更 add-shop-detail-page · 任务 1.3 / 3.2 / 3.3 / 4.1;
+ * 以及 trim-pc-to-delivered-scope 任务 1.8 —— 店铺动态区整卡下线)。
  *
  * 覆盖:
  * - 1.3 页面壳:唯一 `h1`「一店一档」、面包屑只由 `PageContainer` 一处提供、父级「找好店」
  *   可点击返回 `/shops`、页面根不是 `<main>`;
+ * - 1.8 动态区下线:开关 `PC_CONSUMER_OFFSCOPE_ENTRIES` 关闭时不渲染 `ShopPosts`(标题、容器、
+ *   四态分区全无),且**不发起请求**——取数 hook 未被调用、已删除的 `GET /civic/posts`
+ *   (`civic.listPosts`)零调用;并用直挂 `ShopPosts` + 真实取数 hook 的正控证明 spy 有效、
+ *   恢复路径仍可用(组件与取数层都没被删);
  * - 3.2 不存在态:`3006` / 404 呈现「商户不存在或已下架」+「返回找好店」,不渲染骨架、空态、
  *   通用错误、主体头、档案分区、投诉入口与动态区;401 / 403 / 5xx 不被吞成不存在态;
  *   请求成功但档案为空与不存在态明确区分;
  * - 3.3 投诉动作:链接指向 `/complaints/new?merchantId=<id>`,点击进入投诉页且 id 一致,
  *   特殊字符 id 经 `encodeURIComponent` 编码;
- * - 4.1 两个数据区各自四态:档案失败 + 动态成功、动态失败 + 档案成功两种组合,两个区域各有
- *   自己的 label / testId,任一区域加载不阻塞另一区域,403 只在无权限态出现。
+ * - 4.1 档案区四态:失败 / 加载 / 无权限各自表达,任一态都不连带出动态区
+ *   (原「两个数据区互不阻塞」的对象已随 1.8 下线,动态区自身的四态仍由 ShopPosts.test.tsx 覆盖)。
  *
- * 取数替身:只替换两个取数 hook(`data/merchant` 的 `useMerchantDetail`、`data/posts` 的
- * `useShopPosts`),组件本身用真实实现——页面级用例要驱动的是「RequestState → 两个区域的
- * 槽位与动作」,而不是请求参数映射(归各自的 data/*.test)。
+ * 取数替身:替换两个取数 hook(`data/merchant` 的 `useMerchantDetail`、`data/posts` 的
+ * `useShopPosts`),并替换 `@minsheng/api-client` 的 `civic.listPosts`——后者只为 1.8 的正反证据
+ * 存在(关闭态零调用 / 直挂组件时必被调用),其余导出保持真实实现。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
-import {
-  ApiError,
-  toEmpty,
-  toError,
-  toForbidden,
-  toLoading,
-  toSuccess,
-} from '@minsheng/api-client'
+import { ApiError, civic, toError, toForbidden, toLoading, toSuccess } from '@minsheng/api-client'
 import type { RequestState } from '@minsheng/api-client'
+import { createQueryClient } from '../query'
+import { PC_CONSUMER_OFFSCOPE_ENTRIES } from '../features/home/offScopeEntries'
 import type { MerchantDetail } from '../features/shop-detail/data/merchant'
 import { useMerchantDetail } from '../features/shop-detail/data/merchant'
+import { SHOP_POSTS_PAGE_SIZE } from '../features/shop-detail/data/posts'
 import type { MerchantPostItem } from '../features/shop-detail/data/posts'
 import { useShopPosts } from '../features/shop-detail/data/posts'
+import { ShopPosts } from '../features/shop-detail/ShopPosts'
 import { ShopDetailPage } from './ShopDetailPage'
 
 // 只替换取数 hook:页面级用例不触网、不依赖网关;类型导入在编译期被擦除,不受影响
@@ -43,6 +46,16 @@ vi.mock('../features/shop-detail/data/posts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../features/shop-detail/data/posts')>()
   return { ...actual, useShopPosts: vi.fn() }
 })
+
+// 只替换 civic 命名空间下的动态流端点(tasks 1.8):其余导出(ApiError / toSuccess …)保持真实,
+// 断言落在「端点函数是否被调用」而不是 URL 字符串上
+vi.mock('@minsheng/api-client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@minsheng/api-client')>()
+  return { ...actual, civic: { ...actual.civic, listPosts: vi.fn() } }
+})
+
+/** 被替身的动态流端点函数:1.8 的「未调用 / 恢复后调用」两侧证据都落在它上面 */
+const listPosts = vi.mocked(civic.listPosts)
 
 const MERCHANT_ID = 'm_1'
 
@@ -105,7 +118,7 @@ function serveArchive(
   return retry
 }
 
-/** 让 `useShopPosts` 返回指定四态;动态区的四态由它自己的容器承载 */
+/** 让 `useShopPosts` 返回指定四态;动态区已下线(tasks 1.8),替身只用于「页面绝不挂载它」的断言 */
 function servePosts(
   state: RequestState<MerchantPostItem[]>,
   retry = vi.fn(),
@@ -130,32 +143,38 @@ function LocationProbe() {
   )
 }
 
-/** 渲染被测页面:路由 `/shops/:id`(与仓库登记一致),另备列表页与投诉页落点 */
+/**
+ * 渲染被测页面:路由 `/shops/:id`(与仓库登记一致),另备列表页与投诉页落点。
+ * 外层给一个独立查询客户端(tasks 1.8 的「未调用」证据要用真实取数 hook:一旦页面回归挂载
+ * 动态区就会真的走到查询层并调用 `civic.listPosts`,而不是先抛「没有 QueryClient」)。
+ */
 function renderPage(initialEntry = `/shops/${MERCHANT_ID}`) {
   return render(
-    <MemoryRouter initialEntries={[initialEntry]}>
-      <Routes>
-        <Route path="/shops/:id" element={<ShopDetailPage />} />
-        <Route
-          path="/shops"
-          element={
-            <>
-              <h2>找好店列表占位</h2>
-              <LocationProbe />
-            </>
-          }
-        />
-        <Route
-          path="/complaints/new"
-          element={
-            <>
-              <h2>投诉页占位</h2>
-              <LocationProbe />
-            </>
-          }
-        />
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider client={createQueryClient({ retry: 0 })}>
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <Routes>
+          <Route path="/shops/:id" element={<ShopDetailPage />} />
+          <Route
+            path="/shops"
+            element={
+              <>
+                <h2>找好店列表占位</h2>
+                <LocationProbe />
+              </>
+            }
+          />
+          <Route
+            path="/complaints/new"
+            element={
+              <>
+                <h2>投诉页占位</h2>
+                <LocationProbe />
+              </>
+            }
+          />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   )
 }
 
@@ -166,13 +185,13 @@ function renderPage(initialEntry = `/shops/${MERCHANT_ID}`) {
  */
 const archiveRegion = (): HTMLElement => screen.getByRole('region', { name: '店铺档案' })
 
-/** 动态区容器:由 ShopPosts 自己的四态容器提供 */
-const postsRegion = (): HTMLElement => screen.getByRole('region', { name: '店铺动态' })
-
 beforeEach(() => {
   vi.mocked(useMerchantDetail).mockReset()
   vi.mocked(useShopPosts).mockReset()
+  listPosts.mockReset()
   serveArchive(toSuccess(DETAIL))
+  // 动态区已下线:替身仍备成功态,若页面回归挂载,断言会以「动态区出现 / 端点被调用」红,
+  // 而不是以「hook 返回 undefined 崩掉」红——失败信息更贴近真实原因
   servePosts(toSuccess([POST]))
 })
 
@@ -261,8 +280,12 @@ describe('档案成功态(tasks 1.3 / 3.3)', () => {
     // 不造假入口(design Non-Goals / D7):契约没有排队、溯源、本人编辑,页面不出现任何入口
     expect(screen.queryByText(/排队|溯源|编辑档案|预约|扫码验真/)).toBeNull()
 
-    // 两个数据区各有自己的容器:动态区经自己的 testId 定位,不与档案区共用
-    expect(screen.getByTestId('shop-posts').getAttribute('aria-label')).toBe('店铺动态')
+    // 动态区整卡下线(tasks 1.8 / ADR §3.2):成功态只剩档案区一个数据区,
+    // 容器、区域名与组件自带的 h3「店铺动态」一起消失,页面不留空标题或空分区
+    expect(screen.queryByTestId('shop-posts-section')).toBeNull()
+    expect(screen.queryByTestId('shop-posts')).toBeNull()
+    expect(screen.queryByRole('region', { name: '店铺动态' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: '店铺动态' })).toBeNull()
 
     // 投诉入口:只在成功态出现,指向 `/complaints/new` 并预填当前 merchantId
     const complaint = screen.getByRole('link', { name: '我要投诉' })
@@ -374,14 +397,14 @@ describe('不存在态 3006 / 404(tasks 3.2)', () => {
     renderPage()
 
     const archive = archiveRegion()
-    // 空档案是成功态:不落不存在说明、不显示骨架,动态区照常呈现
+    // 空档案是成功态:不落不存在说明、不显示骨架;动态区已下线(tasks 1.8),不因档案为空出现
     expect(archive.dataset.state).toBe('success')
     expect(archive.hasAttribute('data-not-found')).toBe(false)
     expect(screen.queryByText('商户不存在或已下架')).toBeNull()
     expect(within(archive).queryByTestId('shop-archive-skeleton')).toBeNull()
     // 没有价目表时原位「暂无公示」,不塌陷成空白
     expect(within(archive).getByTestId('price-list-empty').textContent).toBe('暂无公示')
-    expect(screen.getAllByTestId('shop-posts-item')).toHaveLength(1)
+    expect(screen.queryAllByTestId('shop-posts-item')).toHaveLength(0)
   })
 
   it('archive 为 null 时不崩:与「缺失」同待遇,不渲染六分区(不把 null 传给档案卡)', () => {
@@ -397,19 +420,19 @@ describe('不存在态 3006 / 404(tasks 3.2)', () => {
     expect(within(archive).queryByTestId('shop-header')).toBeNull()
     expect(archive.querySelector('[data-section]')).toBeNull()
     expect(archive.querySelector('[data-testid="shop-archive-card"]')).toBeNull()
-    // 同一次成功的其余数据照常呈现:价目表、承诺明细、投诉入口与动态区都还在
+    // 同一次成功的其余数据照常呈现:价目表、承诺明细与投诉入口都还在
     expect(within(archive).getByTestId('price-list-table')).toBeTruthy()
     expect(within(archive).getByTestId('shop-detail-commitment')).toBeTruthy()
     expect(screen.getByRole('link', { name: '我要投诉' })).toBeTruthy()
-    expect(screen.getAllByTestId('shop-posts-item')).toHaveLength(1)
+    // 动态区已整卡下线:archive 缺失也不会带出动态条目
+    expect(screen.queryByTestId('shop-posts-section')).toBeNull()
+    expect(screen.queryAllByTestId('shop-posts-item')).toHaveLength(0)
   })
 })
 
-describe('两个数据区各自四态(tasks 4.1)', () => {
-  it('档案失败 + 动态成功:档案区出错误与重试,动态区仍展示条目', () => {
+describe('档案区四态(tasks 4.1)与动态区退出(tasks 1.8)', () => {
+  it('档案失败:本区出错误与重试,动态区不出现也不取数', () => {
     const retry = serveArchive(toError(new ApiError('商户档案服务暂时不可用', { kind: 'network' })))
-    servePosts(toSuccess([POST]))
-
     renderPage()
 
     const archive = archiveRegion()
@@ -422,22 +445,20 @@ describe('两个数据区各自四态(tasks 4.1)', () => {
     fireEvent.click(within(archive).getByRole('button', { name: '重试' }))
     expect(retry).toHaveBeenCalledTimes(1)
 
-    // 动态区不受影响:自己的容器、自己的 state、条目照常可读
-    const posts = postsRegion()
-    expect(posts.dataset.state).toBe('success')
-    expect(posts.getAttribute('aria-label')).toBe('店铺动态')
-    expect(within(posts).getAllByTestId('shop-posts-item')).toHaveLength(1)
-    expect(screen.getByText('今日营业至 20:00，农技咨询照常')).toBeTruthy()
-
     // 档案失败不冒充不存在 / 无权限
     expect(archive.hasAttribute('data-not-found')).toBe(false)
     expect(screen.queryByText('商户不存在或已下架')).toBeNull()
     expect(within(archive).queryByRole('heading', { name: '无权限' })).toBeNull()
+
+    // 动态区已整卡下线(tasks 1.8):档案成功或失败都不带出它,也不触发取数
+    expect(screen.queryByTestId('shop-posts-section')).toBeNull()
+    expect(screen.queryByTestId('shop-posts')).toBeNull()
+    expect(useShopPosts).not.toHaveBeenCalled()
   })
 
-  it('动态失败 + 档案成功:档案正常,动态区单独出错误与重试', () => {
+  it('动态取数替身给错误态:档案成功照常,动态区不出现、不调用 hook', () => {
     serveArchive(toSuccess(DETAIL))
-    const retry = servePosts(toError(new ApiError('店铺动态服务暂时不可用', { kind: 'timeout' })))
+    servePosts(toError(new ApiError('店铺动态服务暂时不可用', { kind: 'timeout' })))
 
     renderPage()
 
@@ -448,49 +469,14 @@ describe('两个数据区各自四态(tasks 4.1)', () => {
     expect(screen.getByRole('link', { name: '我要投诉' })).toBeTruthy()
     expect(within(archive).queryByRole('alert')).toBeNull()
 
-    // 动态区单独出错误与重试,点击只重取动态
-    const posts = postsRegion()
-    expect(posts.dataset.state).toBe('error')
-    expect(within(posts).getByRole('alert')).toBeTruthy()
-    expect(within(posts).getByText('店铺动态服务暂时不可用')).toBeTruthy()
-    fireEvent.click(within(posts).getByRole('button', { name: '重试' }))
-    expect(retry).toHaveBeenCalledTimes(1)
-    expect(useMerchantDetail).toHaveBeenCalledTimes(1)
+    // 动态区已下线:取数替身给什么状态都不进页面,页面上也没有它的错误与重试
+    expect(screen.queryByTestId('shop-posts-section')).toBeNull()
+    expect(screen.queryByText('店铺动态服务暂时不可用')).toBeNull()
+    expect(useShopPosts).not.toHaveBeenCalled()
   })
 
-  it('动态为空 + 档案成功:动态区原位「暂无店铺动态」,档案区与六分区不受影响', () => {
-    // spec Scenario「动态流为空」要求「动态区显示『暂无店铺动态』,档案区不受影响」:
-    // 组件级用例只验证了空态文案本身,这里补页面级跨区证据——空的是动态区,不是整页
-    serveArchive(toSuccess(DETAIL))
-    const retry = servePosts(toEmpty())
-
-    renderPage()
-
-    // 档案区照常可读:主体头、六分区、价目表、投诉入口一个不少
-    const archive = archiveRegion()
-    expect(archive.dataset.state).toBe('success')
-    expect(screen.getByTestId('shop-header-name').textContent).toBe('张*饭馆')
-    expect(archive.querySelectorAll('[data-section]')).toHaveLength(SECTION_KEYS.length)
-    expect(screen.getByTestId('price-list-table')).toBeTruthy()
-    expect(screen.getByRole('link', { name: '我要投诉' })).toBeTruthy()
-
-    // 动态区是**自己的**空态:文案取 4.2 文档 §3 空行,不落错误态、不冒充无权限
-    const posts = postsRegion()
-    expect(posts.dataset.state).toBe('empty')
-    expect(within(posts).getByText('暂无店铺动态')).toBeTruthy()
-    expect(within(posts).queryByRole('alert')).toBeNull()
-    expect(within(posts).queryByRole('heading', { name: '无权限' })).toBeNull()
-    expect(within(posts).queryAllByTestId('shop-posts-item')).toHaveLength(0)
-
-    // 空态动作「重新加载动态」只重取动态,不波及档案区
-    fireEvent.click(within(posts).getByRole('button', { name: '重新加载动态' }))
-    expect(retry).toHaveBeenCalledTimes(1)
-    expect(useMerchantDetail).toHaveBeenCalledTimes(1)
-  })
-
-  it('档案加载不阻塞动态区:档案出骨架,动态条目已可读', () => {
+  it('档案加载:骨架里不含动态区,动态取数不启动', () => {
     serveArchive(toLoading())
-    servePosts(toSuccess([POST]))
 
     renderPage()
 
@@ -503,31 +489,14 @@ describe('两个数据区各自四态(tasks 4.1)', () => {
     expect(within(archive).queryByTestId('shop-header')).toBeNull()
     expect(within(archive).queryByText('该区域暂无数据')).toBeNull()
 
-    // 动态区不等档案:条目已可读
-    expect(postsRegion().dataset.state).toBe('success')
-    expect(screen.getAllByTestId('shop-posts-item')).toHaveLength(1)
-  })
-
-  it('动态加载不阻塞档案区:档案已可读,动态区出骨架', () => {
-    serveArchive(toSuccess(DETAIL))
-    servePosts(toLoading())
-
-    renderPage()
-
-    // 档案不等动态:主体头与分区先可读
-    expect(archiveRegion().dataset.state).toBe('success')
-    expect(screen.getByTestId('shop-header-name').textContent).toBe('张*饭馆')
-
-    // 动态区是自己的加载态,骨架与最终列表同构(条数 = 首屏页大小,由 ShopPosts 决定)
-    const posts = postsRegion()
-    expect(posts.dataset.state).toBe('loading')
-    expect(within(posts).getByTestId('shop-posts-skeleton')).toBeTruthy()
-    expect(within(posts).queryAllByTestId('shop-posts-item')).toHaveLength(0)
+    // 动态区不随档案加载出现,也不发请求
+    expect(screen.queryByTestId('shop-posts')).toBeNull()
+    expect(screen.queryByRole('heading', { name: '店铺动态' })).toBeNull()
+    expect(useShopPosts).not.toHaveBeenCalled()
   })
 
   it('403 只在无权限态出现:档案区给无权限与返回找好店,不出错误态文案', () => {
     serveArchive(toForbidden('当前账号无权查看该商户档案'))
-    servePosts(toSuccess([POST]))
 
     renderPage()
 
@@ -544,5 +513,87 @@ describe('两个数据区各自四态(tasks 4.1)', () => {
     expect(within(archive).queryByRole('button', { name: '重试' })).toBeNull()
     expect(archive.hasAttribute('data-not-found')).toBe(false)
     expect(screen.queryByText('商户不存在或已下架')).toBeNull()
+
+    // 动态区同样不出现(下线与档案四态无关)
+    expect(screen.queryByTestId('shop-posts-section')).toBeNull()
+  })
+})
+
+/**
+ * 店铺动态区整卡下线(openspec/changes/trim-pc-to-delivered-scope tasks 1.8)。
+ *
+ * 依据:`docs/adr/03-裁剪说明.md` §3.2「`ShopPosts`(商户动态)→ 删」(CIVIC 已裁,
+ * `services/civic` 目录与 `GET /civic/posts` 均不存在)、design D2(开关常量 + 条件渲染)、
+ * D5(数据区收缩口径)。
+ *
+ * 验收要证明的不只是「没渲染」,而是「没有发起请求」:
+ * - 关闭态:页面不挂载 `ShopPosts` → 真实取数 hook 不执行 → `civic.listPosts` 零调用;
+ *   为让这条断言可反驳,用例先把**真实**取数 hook 装回替身,并配一条正控——
+ *   同一套 spy 下直挂 `ShopPosts` 会调用 1 次,否则「零调用」就是空断言。
+ */
+describe('动态区整卡下线(tasks 1.8 · ADR §3.2)', () => {
+  /** 取回真实取数 hook:开关关闭时它不应被执行;正控里它必须能跑起来 */
+  const importRealPosts = async (): Promise<typeof import('../features/shop-detail/data/posts')> =>
+    vi.importActual<typeof import('../features/shop-detail/data/posts')>(
+      '../features/shop-detail/data/posts',
+    )
+
+  it('开关常量为 false:下线由单点开关控制,改 true 即整组恢复', () => {
+    // design D2:不写注释掉的代码,代码仍在类型检查与构建范围内,单点改值即可恢复
+    expect(PC_CONSUMER_OFFSCOPE_ENTRIES).toBe(false)
+  })
+
+  it('关闭态:动态区不渲染,且 useShopPosts 与 civic.listPosts 都未被调用', async () => {
+    // 真实取数链就位:只要页面挂载 ShopPosts,就会真的走到 civic.listPosts
+    const realPosts = await importRealPosts()
+    vi.mocked(useShopPosts).mockImplementation(realPosts.useShopPosts)
+
+    renderPage()
+
+    // 标题 / 容器 / 四态分区随组件一起消失,页面不留空标题或空分区
+    expect(screen.queryByTestId('shop-posts-section')).toBeNull()
+    expect(screen.queryByTestId('shop-posts')).toBeNull()
+    expect(screen.queryByRole('region', { name: '店铺动态' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: '店铺动态' })).toBeNull()
+
+    // 「没有发起请求」的硬证据:取数 hook 未执行,已随 CIVIC 删除的端点函数零调用
+    expect(useShopPosts).not.toHaveBeenCalled()
+    expect(listPosts).not.toHaveBeenCalled()
+
+    // 真实 queryFn 是异步的(可能延迟到微任务 / 下一宏任务才发起请求),同步断言存在漏网窗口:
+    // 先让出一次事件循环再断一次,让「延迟发起」的请求也能被这条负断言捕获。
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(useShopPosts).not.toHaveBeenCalled()
+    expect(listPosts).not.toHaveBeenCalled()
+  })
+
+  it('恢复路径仍可用:开关打开时直挂 ShopPosts 会请求 civic.listPosts 并渲染条目', async () => {
+    // 正控:与上一条同一套 spy / 真实 hook,这里真的挂载组件——端点函数必须被调用
+    const realPosts = await importRealPosts()
+    vi.mocked(useShopPosts).mockImplementation(realPosts.useShopPosts)
+    listPosts.mockResolvedValue({
+      list: [POST],
+      total: 1,
+      page: 1,
+      pageSize: SHOP_POSTS_PAGE_SIZE,
+    })
+
+    render(
+      <QueryClientProvider client={createQueryClient({ retry: 0 })}>
+        <MemoryRouter>
+          <ShopPosts merchantId={MERCHANT_ID} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+
+    await waitFor(() => expect(listPosts).toHaveBeenCalledTimes(1))
+    // 参数口径沿用取数层:只传契约定义的 merchantId / page / pageSize
+    expect(listPosts).toHaveBeenCalledWith({
+      merchantId: MERCHANT_ID,
+      page: 1,
+      pageSize: SHOP_POSTS_PAGE_SIZE,
+    })
+    // 条目仍按契约渲染:组件与取数层都没被删,开关一开即可恢复
+    expect(await screen.findByText(POST.content)).toBeTruthy()
   })
 })

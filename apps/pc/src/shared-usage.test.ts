@@ -53,8 +53,10 @@ describe('shared 枚举与状态常量', () => {
     expect(ROLE_HOME_ROUTE[Role.MERCHANT]).toBe('/workspace')
     expect(ROLE_HOME_ROUTE[Role.SUPPLIER]).toBe('/workspace')
     expect(ROLE_HOME_ROUTE[Role.REGULATOR]).toBe(ROUTE_SCOPE.SUPERVISE)
-    expect(ROLE_HOME_ROUTE[Role.OPERATOR]).toBe(ROUTE_SCOPE.OPS)
-    expect(ROLE_HOME_ROUTE[Role.WORKER]).toBe(ROUTE_SCOPE.RIDER)
+    // 运营 / 骑手两条端本期 PC 端零页面,落地改指消费端首页(trim-pc-to-delivered-scope design.md D8):
+    // 原来的 `/ops`、`/rider` 会直接落「页面不存在」;前缀常量本身仍在 ROUTE_SCOPE 保留。
+    expect(ROLE_HOME_ROUTE[Role.OPERATOR]).toBe('/')
+    expect(ROLE_HOME_ROUTE[Role.WORKER]).toBe('/')
   })
 
   it('脱敏函数统一出口', () => {

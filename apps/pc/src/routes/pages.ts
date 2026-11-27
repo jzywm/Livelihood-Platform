@@ -5,7 +5,7 @@
  * 路由生成时按 `pageId` 取组件，取不到即回落到统一占位 `pages/PagePlaceholder`（唯一一份，四端不各造）。
  * 组件不塞进 `RouteEntry`：注册表要保持可直接 JSON 化的纯数据，导航、助手白名单与一致性单测不得被渲染层依赖污染。
  *
- * 已实现页面共十八条（其余一律返回 `null`，由占位承接）：
+ * 已实现页面共十八条（`S-21` 受消费端总开关约束，关闭态为十七条；其余一律返回 `null`，由占位承接）：
  * - G-03 首页 → `pages/HomePage.tsx`（懒加载，独立 chunk）
  * - G-08 个人中心·画像管理（四权）→ `pages/ProfilePage.tsx`（懒加载，独立 chunk；
  *   add-profile-management-page 任务 1.1，页面只做版式与五分区组合）
@@ -15,7 +15,9 @@
  * - S-02 一店一档档案公开页 → `pages/ShopDetailPage.tsx` 的 `ShopDetailPage`（懒加载，独立 chunk）
  * - S-04 红黑榜公示 → `pages/RankingsPage.tsx` 的 `RankingsPage`（懒加载，独立 chunk）
  * - S-21 我的订单 → `pages/placeholders.tsx` 的 `CheckoutPage`（静态引用：该组件在
- *   placeholders 内已被路由壳静态引用，另拆 chunk 无收益；保留 `/orders` 既有结算占位行为）
+ *   placeholders 内已被路由壳静态引用，另拆 chunk 无收益；**仅当消费端总开关为 `true` 时挂入映射**，
+ *   关闭态取不到组件，`/orders` 与未登记路径同一语义落「页面不存在」；但 `S-21` 在注册表为
+ *   `out-of-scope`、路由树只挂 `routableRoutes()`，故开关打开同样不渲染 `/orders`，详见下方注释）
  * - R-01 监管工作台 → `pages/SuperviseWorkbenchPage.tsx`（懒加载，独立 chunk；
  *   add-supervise-workbench-page 任务 3.1。注册表条目早已是 `in-scope` + `assistantWhitelist: true`，
  *   design.md D5 明确不改注册表，故本文件只补「pageId → 组件」这一层映射）
@@ -38,9 +40,15 @@
  *
  * S-01 / S-02 / S-04 的接入只改动本文件（design.md D1）：路由树仍由注册表生成，
  * `routes/router.tsx` 与 `routes/registry.ts` 均不改动，也不另写路径字面量。
+ *
+ * 消费端非 PC 承载入口总开关（trim-pc-to-delivered-scope 任务 1.6、design.md D2/D7）：
+ * `PC_CONSUMER_OFFSCOPE_ENTRIES` 为 `false` 时映射表不产出 `S-21` 键（`/orders` 注册表缺省为
+ * out-of-scope，本就不进路由树，直达统一落「页面不存在」）；把它改回 `true` 即恢复
+ * `'S-21': CheckoutPage`。两态都保留 `CheckoutPage` 的引用，开关只是条件展开、不注释代码。
  */
 import { lazy } from 'react'
 import type { ComponentType } from 'react'
+import { PC_CONSUMER_OFFSCOPE_ENTRIES } from '../features/home/offScopeEntries'
 import { CheckoutPage } from '../pages/placeholders'
 
 /** 页面组件类型：路由 element 只需要一个无参可渲染组件 */
@@ -69,7 +77,14 @@ const PAGE_COMPONENTS: Readonly<Record<string, PageComponent>> = {
   'S-04': lazy(() =>
     import('../pages/RankingsPage').then((module) => ({ default: module.RankingsPage })),
   ),
-  'S-21': CheckoutPage,
+  // S-21 我的订单（`/orders`）：注册表条目未写 `delivery`，按缺省落 out-of-scope，
+  // 本就不进路由树；这里挂消费端总开关（tasks 1.6、design.md D2/D7），关闭态条件展开为空对象，
+  // 不产出该键 → 取不到组件、直达落「页面不存在」；开关恢复即回到 `'S-21': CheckoutPage`。
+  // 但开关并不恢复 `/orders` 的渲染：`S-21` 在注册表里是 `out-of-scope`，路由树只挂
+  // `routableRoutes()`，故开 / 关两态下 `/orders` 都不会被渲染；打开开关只是让
+  // `MAPPED_PAGE_IDS` 多一个键，令映射与注册表归属保持同向。真要恢复 `/orders`，须把 `S-21`
+  // 的 `delivery` 改成 PC 承载（由 `isRoutableEntry` 放行），而不是翻这个开关。
+  ...(PC_CONSUMER_OFFSCOPE_ENTRIES ? { 'S-21': CheckoutPage } : {}),
   // 经营端六页（add-manage-backoffice-pages 任务 7.1）：pageId 逐字取注册表
   // （M-01 `/workspace`、M-03 `/manage/shop`、M-04 `/manage/certificates`、
   // M-22 `/manage/products`、M-25 `/manage/orders`、M-41 `/manage/seckill`）。

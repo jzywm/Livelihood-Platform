@@ -6,16 +6,18 @@
  *   一人多角色 MUST 可同时进入各自场景，MUST NOT 因已持有其他角色而被拒；
  * - spec「无权限态与数据级越权分层，不得互相替代」（`06:39`、design.md D7）：
  *   路由级拒绝 MUST 呈现明确无权限态并提供表达，MUST NOT 呈现空白，MUST NOT 按有权限渲染；
- * - spec「非 PC 承载路径呈现承载说明」（refactor-pc-route-scope）：
- *   已登记的非 PC 承载路径不挂路由，直达 MUST 呈现承载说明，MUST NOT 呈现无权限态或页面本体；
+ * - spec「非 PC 承载路径呈现承载说明」（refactor-pc-route-scope）已被本变更 REMOVED
+ *   （trim-pc-to-delivered-scope 任务 1.5、design D7）：已登记的非 PC 承载路径不再呈现承载说明，
+ *   与完全未登记的路径**同语义**落全站兜底「页面不存在」，MUST NOT 呈现页面本体或无权限态；
  * - spec「助手跳转白名单由注册表派生并按当前用户权限动态过滤」（IA:374）：
  *   白名单 = PC 主线 ∩ 已标注可跳 ∩ 当前用户可进入；无权限目标 MUST 被过滤出可跳集合，
  *   技术底座与非 PC 承载条目 MUST NOT 进白名单。
  *
  * 路由面口径（任务 2.3 裁决）：角色守卫只对**真实挂载**的 16 条可路由路径成立，故「该拒的拒、
  * 该放的放」一律取可路由路径（`/workspace`、`/manage/products`、`/supervise/funds`）。
- * `/manage/payroll`（M-10）与 `/supervise/tickets`（R-12）已属非 PC 承载，不再经过守卫，
- * 旧断言改写为「直达呈现承载说明、不渲染页面本体与布局壳」。
+ * `/manage/payroll`（M-10）、`/supervise/tickets`（R-12）与 `/inspections`（S-07）已属非 PC 承载，
+ * 不再经过守卫，旧断言改写为「直达落全站兜底『页面不存在』、不渲染页面本体与布局壳」。
+ * `/inspections` 是任务 1.5 的指定验证点（消费端共享域里最典型的一条已登记非 PC 承载路径）。
  *
  * 分层边界（design.md D7）：本文件只覆盖**路由级**判定。水平越权（L1 本人 / L2 授权 / L3 脱敏公示）
  * 由页面内数据级判定与服务端 2002 承担，前端不自行放行、也不把它表现成整页无权限态，
@@ -39,13 +41,14 @@ import { AppRoutes } from './router'
 /**
  * 手工输入地址（IA §3 原文，用字面量而非注册表取值——本组用例模拟的正是「用户在地址栏敲一条路径」，
  * 注册表若漂移，字面量仍代表 IA 原文，测试即红）：
- * - `:249` M-10 工资代付 `/manage/payroll`、`:295` R-12 工单分派/升级 `/supervise/tickets`：
- *   两条现属「非 PC 承载」，直达只给承载说明；
+ * - `:249` M-10 工资代付 `/manage/payroll`、`:295` R-12 工单分派/升级 `/supervise/tickets`、
+ *   `:227` S-07 抽检结果公示 `/inspections`：三条现属「非 PC 承载」，直达落全站兜底「页面不存在」；
  * - `:251` M-22 商品上架管理 `/manage/products`、`:288` R-11 资金流水审计 `/supervise/funds`：
  *   两条是 PC 主线且真实挂载，用来验证角色守卫（该拒的拒、白名单按可进入过滤）。
  */
 const PAYROLL_PATH = '/manage/payroll'
 const TICKETS_PATH = '/supervise/tickets'
+const INSPECTIONS_PATH = '/inspections'
 const PRODUCTS_PATH = '/manage/products'
 const FUNDS_PATH = '/supervise/funds'
 
@@ -128,33 +131,32 @@ function expectPageNotRendered(pageId: string, pageName: string) {
 }
 
 /**
- * 非 PC 承载路径的判据（refactor-pc-route-scope 任务 2.3、spec「非 PC 承载路径呈现承载说明」）：
- * 直达 MUST 呈现承载说明与返回入口，MUST NOT 渲染页面本体（含唯一占位）、
- * MUST NOT 渲染曾经所属的角色布局壳，也 MUST NOT 呈现「无权限」或「页面不存在」——
- * 后两种语义分别属于守卫拒绝与完全未登记，不能被承载说明顶替或同时出现。
+ * 非 PC 承载路径的判据（trim-pc-to-delivered-scope 任务 1.5、design D7）：
+ * 直达 MUST 落全站兜底「页面不存在」（与完全未登记的路径同一结果卡、同一可访问名称），
+ * MUST NOT 渲染页面本体（含唯一占位）与曾经所属的角色布局壳；承载说明 Requirement 已 REMOVED，
+ * 故 MUST NOT 再呈现承载说明，也 MUST NOT 呈现「无权限」（守卫不作用于未挂载路径）。地址不被重定向。
  */
-async function expectOutOfScopeNotice(item: {
+async function expectNotFoundFallback(item: {
   readonly path: string
   readonly pageId: string
   readonly name: string
   /** 曾经所属的角色布局 heading 前缀（MUST NOT 渲染）；根命名空间路径不传 */
   readonly foreignLayout?: string
 }) {
-  // 前置事实：命中的正是注册表里这条「非 PC 承载」条目，而不是别的兜底
+  // 前置事实：命中的正是注册表里这条「非 PC 承载」条目（数据保留，只摘消费点，design D3）
   expect(outOfScopeRoute(item.path)?.pageId).toBe(item.pageId)
 
-  expect(await screen.findByTestId('out-of-scope-notice', {}, LAZY_TIMEOUT)).toBeTruthy()
-  // 承载说明：标题 + 正文（逐字带上条目名与「不在 PC 交付面内」）+ 返回工作台入口
-  expect(screen.getByRole('heading', { name: '该能力由小程序端承载' })).toBeTruthy()
-  expect(
-    screen.getByText(`${item.name} 不在 PC 交付面内，请在微信小程序中使用`),
-  ).toBeTruthy()
-  const back = screen.getByRole('link', { name: '返回工作台' })
-  expect(back.getAttribute('href')).toBe('/')
+  expect(await screen.findByRole('heading', { name: '页面不存在' }, LAZY_TIMEOUT)).toBeTruthy()
+  // 与未登记路径同一个结果卡：aria-label 逐字一致
+  expect(screen.getByLabelText('页面不存在')).toBeTruthy()
 
-  // 页面本体不得漏出：既无唯一占位，也无「页面编号 页面名」标题；布局壳同样不得为未挂载路由启动。
-  // 注意正文里本来就会带上条目名（承载说明逐字引用），故这里只断言「页面编号」与页面标题缺席，
-  // 不把条目名当禁区——那是承载说明的必要内容。
+  // 承载说明整块已下线：testid / 标题 / 正文 / 返回工作台入口一律不在
+  expect(screen.queryByTestId('out-of-scope-notice')).toBeNull()
+  expect(screen.queryByRole('heading', { name: '该能力由小程序端承载' })).toBeNull()
+  expect(screen.queryByText(/由小程序端承载/)).toBeNull()
+  expect(screen.queryByRole('link', { name: '返回工作台' })).toBeNull()
+
+  // 页面本体不得漏出：既无唯一占位，也无「页面编号 页面名」标题；布局壳同样不得为未挂载路由启动
   expect(screen.queryByTestId('page-placeholder')).toBeNull()
   expect(screen.queryByRole('heading', { name: `${item.pageId} ${item.name}` })).toBeNull()
   expect(screen.queryByRole('heading', { name: item.name })).toBeNull()
@@ -162,21 +164,20 @@ async function expectOutOfScopeNotice(item: {
   if (item.foreignLayout !== undefined) {
     expect(screen.queryByRole('heading', { name: `${item.foreignLayout}布局` })).toBeNull()
   }
-  // 与守卫拒绝、完全未登记两种状态互斥
+  // 与守卫拒绝互斥
   expect(screen.queryByRole('heading', { name: '无权限' })).toBeNull()
-  expect(screen.queryByRole('heading', { name: '页面不存在' })).toBeNull()
-  // 停在原地址给说明，不被重定向
+  // 停在原地址落 404，不被重定向
   expect(currentPath()).toBe(item.path)
 }
 
-describe('非 PC 承载路径直达：呈现承载说明，不渲染页面本体与布局壳（tasks 2.3）', () => {
-  it('仅 REGULATOR 直达 /manage/payroll（M-10，非 PC 承载）→ 承载说明，不渲染 M-10 与经营布局', async () => {
+describe('已登记的非 PC 承载路径直达：与未登记路径同语义落「页面不存在」（任务 1.5）', () => {
+  it('仅 REGULATOR 直达 /manage/payroll（M-10，非 PC 承载）→ 页面不存在，不渲染 M-10 与经营布局', async () => {
     loginAs([Role.REGULATOR], Role.REGULATOR)
 
     renderAt(PAYROLL_PATH)
 
-    // 旧断言是「无权限态」；该路径已不挂路由，守卫不再参与，语义改为承载说明
-    await expectOutOfScopeNotice({
+    // 旧断言是「承载说明」；该 Requirement 已 REMOVED，语义改为与未登记路径一致的 404
+    await expectNotFoundFallback({
       path: PAYROLL_PATH,
       pageId: 'M-10',
       name: '工资代付',
@@ -184,16 +185,28 @@ describe('非 PC 承载路径直达：呈现承载说明，不渲染页面本体
     })
   })
 
-  it('仅 MERCHANT 直达 /supervise/tickets（R-12，非 PC 承载）→ 承载说明，不渲染 R-12 与监管布局', async () => {
+  it('仅 MERCHANT 直达 /supervise/tickets（R-12，非 PC 承载）→ 页面不存在，不渲染 R-12 与监管布局', async () => {
     loginAs([Role.MERCHANT], Role.MERCHANT)
 
     renderAt(TICKETS_PATH)
 
-    await expectOutOfScopeNotice({
+    await expectNotFoundFallback({
       path: TICKETS_PATH,
       pageId: 'R-12',
       name: '工单分派/升级',
       foreignLayout: '监管工作台',
+    })
+  })
+
+  it('消费角色直达 /inspections（S-07，非 PC 承载）→ 呈现「页面不存在」而非承载说明', async () => {
+    loginAs([Role.CONSUMER], Role.CONSUMER)
+
+    renderAt(INSPECTIONS_PATH)
+
+    await expectNotFoundFallback({
+      path: INSPECTIONS_PATH,
+      pageId: 'S-07',
+      name: '抽检结果公示',
     })
   })
 })

@@ -13,6 +13,11 @@
  * `add-profile-management-page` 任务 1.1 补 G-08：映射值解析到 `ProfilePage` 的具名导出、
  * 渲染后不再落到统一占位；并在「路径改名」用例里证明入口只由注册表派生
  * （spec「页面准入与路由」Scenario「路由来自注册表」）。
+ *
+ * `trim-pc-to-delivered-scope` 任务 1.6 改 S-21：`'S-21': CheckoutPage` 挂到消费端总开关
+ * （`PC_CONSUMER_OFFSCOPE_ENTRIES`，design.md D2/D7）。现行关闭态下映射表不含 `S-21`、
+ * `getPageComponent('S-21')` 为 `null`，与「`/orders` 在注册表里缺省为 out-of-scope」同一语义；
+ * 开关改回 `true` 时本文件的关闭态断言需同步改写（design.md D10：改写断言、不删用例）。
  */
 import { createElement, Suspense } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -20,13 +25,14 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { createQueryClient } from '../query/client'
-import { ROUTE_REGISTRY } from './registry'
+import { ROUTE_REGISTRY, outOfScopeRoute, routableRoutes } from './registry'
 import type { RouteEntry } from './registry'
 import { MAPPED_PAGE_IDS, getPageComponent } from './pages'
 import type { PageComponent } from './pages'
 import { SUPERVISE_WORKBENCH_PATH } from './paths'
 import { parseMerchantIdParam } from './ManagePageEntries'
 import { PagePlaceholder } from '../pages/PagePlaceholder'
+import { PC_CONSUMER_OFFSCOPE_ENTRIES } from '../features/home/offScopeEntries'
 
 vi.setConfig({ testTimeout: 20_000 })
 
@@ -111,14 +117,12 @@ describe('页面组件映射的唯一入口（tasks 2.5）', () => {
     }
   })
 
-  it('已实现页面逐条命中组件：G-01 登录、G-03 首页、S-21 结算', () => {
-    // 三个映射键各自返回非 null 的具名断言（不依赖「不抛错」这种弱证据）
+  it('已实现页面逐条命中组件：G-01 登录、G-03 首页', () => {
+    // 两个映射键各自返回非 null 的具名断言（不依赖「不抛错」这种弱证据）
     expect(getPageComponent('G-01'), 'G-01 登录页应有组件').not.toBeNull()
     expect(getPageComponent('G-03'), 'G-03 首页应有组件').not.toBeNull()
-    expect(getPageComponent('S-21'), 'S-21 结算页应有组件').not.toBeNull()
-    // G-01 与 G-03 是懒加载组件（各自独立 chunk），两键不得指向同一组件；S-21 复用静态结算占位
+    // G-01 与 G-03 是懒加载组件（各自独立 chunk），两键不得指向同一组件
     expect(getPageComponent('G-01')).not.toBe(getPageComponent('G-03'))
-    expect(getPageComponent('S-21')).not.toBe(getPageComponent('G-03'))
   })
 
   it('共享能力域三页已接入：S-01 / S-02 / S-04 各自非 null、互不共用且键都在注册表内', () => {
@@ -132,7 +136,7 @@ describe('页面组件映射的唯一入口（tasks 2.5）', () => {
       expect(typeof component, `${sharedPageIds[index]} 应是可渲染组件`).toBe('object')
     }
 
-    // ② 三页是三个独立映射项，映射值不得互相复用（也不得与 G-01 / G-03 / S-21 撞车）；
+    // ② 三页是三个独立映射项，映射值不得互相复用（也不得与 G-01 / G-03 撞车）；
     //    分包由 tasks 3.1/3.2 的构建证据覆盖，单测只证明映射是三个不同条目
     expect(new Set(components).size, 'S-01 / S-02 / S-04 命中了同一个组件').toBe(
       sharedPageIds.length,
@@ -140,7 +144,6 @@ describe('页面组件映射的唯一入口（tasks 2.5）', () => {
     for (const pageId of sharedPageIds) {
       expect(getPageComponent(pageId)).not.toBe(getPageComponent('G-01'))
       expect(getPageComponent(pageId)).not.toBe(getPageComponent('G-03'))
-      expect(getPageComponent(pageId)).not.toBe(getPageComponent('S-21'))
     }
 
     // ③ 映射是常量表：重复取值返回同一对象，不在每次调用时另建 lazy（否则每次渲染都会重新挂载）
@@ -150,7 +153,8 @@ describe('页面组件映射的唯一入口（tasks 2.5）', () => {
       )
     }
 
-    // ④ 映射的全量键精确为已知十八条（与具名清单比对；不用 MAPPED_PAGE_IDS 自己的 toContain 自证）
+    // ④ 映射的全量键精确为已知十七条（S-21 受消费端总开关约束，关闭态不计入；
+    //    与具名清单比对，不用 MAPPED_PAGE_IDS 自己的 toContain 自证）
     expect([...MAPPED_PAGE_IDS].sort()).toEqual([
       'G-01',
       'G-03',
@@ -169,7 +173,6 @@ describe('页面组件映射的唯一入口（tasks 2.5）', () => {
       'S-01',
       'S-02',
       'S-04',
-      'S-21',
     ])
     // ⑤ 三条键在注册表里都有可路由条目；「映射键全部存在于注册表」的交叉校验由前一条用例承担
     for (const pageId of sharedPageIds) {
@@ -214,6 +217,36 @@ describe('页面组件映射的唯一入口（tasks 2.5）', () => {
   })
 })
 
+/**
+ * 消费端非 PC 承载总开关在映射侧的语义
+ * （openspec 变更 trim-pc-to-delivered-scope 任务 1.6、design.md D2/D7）。
+ *
+ * `S-21` 在注册表里没有写 `delivery`，按缺省落 out-of-scope，本就不进路由树；把
+ * `'S-21': CheckoutPage` 挂到开关后面，是为了开关恢复时映射与注册表语义仍然一致。
+ * 关闭态的判据落在这一层：映射表不产出该键 → `getPageComponent` 取不到组件 → 调用方回落；
+ * 「呈现 404」由兜底页用例负责，本用例不重复验证渲染。
+ */
+describe('S-21 映射受消费端总开关约束（trim-pc-to-delivered-scope 任务 1.6）', () => {
+  it('关闭态：映射表不含 S-21、取值为 null，与 /orders 的 out-of-scope 归属一致', () => {
+    // 开关是编译期常量（design.md D2）：本用例锁定现行关闭态，改回 true 时需同步改写断言
+    expect(PC_CONSUMER_OFFSCOPE_ENTRIES, '本用例锁定开关关闭态').toBe(false)
+
+    expect(MAPPED_PAGE_IDS).not.toContain('S-21')
+    expect(getPageComponent('S-21')).toBeNull()
+
+    // /orders 在注册表里缺省为 out-of-scope：不进可路由集合，直达由全站兜底承接「页面不存在」。
+    // 这与「映射里没有 S-21」是同一语义的两侧，任一侧漂移本用例都会红
+    expect(entryById('S-21').path).toBe('/orders')
+    expect(routableRoutes().some((entry) => entry.pageId === 'S-21')).toBe(false)
+    expect(outOfScopeRoute('/orders')?.pageId).toBe('S-21')
+  })
+
+  it('映射键与开关同向：有 S-21 键 ⇔ 开关为 true（防止挂反方向）', () => {
+    // 关系式对两态都成立：开关恢复时映射代码不再改动，只有本文件的关闭态断言需要改写
+    expect(MAPPED_PAGE_IDS.includes('S-21')).toBe(PC_CONSUMER_OFFSCOPE_ENTRIES)
+  })
+})
+
 describe('G-08 画像管理页接入（add-profile-management-page 任务 1.1）', () => {
   it('G-08 命中懒加载组件，且解析到 ProfilePage 的具名导出（不与既有已实现页共用）', async () => {
     const profilePage = await import('../pages/ProfilePage')
@@ -222,7 +255,7 @@ describe('G-08 画像管理页接入（add-profile-management-page 任务 1.1）
     // 锁定模块身份：换错 import 时这条会红，而不是只比较「非 null」
     await expect(lazyExportOf('G-08')).resolves.toBe(profilePage.ProfilePage)
     // 与既有映射互不复用（lazy 组件是常量表里的同一对象，故可比较引用）
-    for (const pageId of ['G-01', 'G-03', 'S-01', 'S-02', 'S-04', 'S-21']) {
+    for (const pageId of ['G-01', 'G-03', 'S-01', 'S-02', 'S-04']) {
       expect(getPageComponent('G-08')).not.toBe(getPageComponent(pageId))
     }
     // 映射是常量表：重复取值返回同一 lazy 对象，不在每次调用时另建

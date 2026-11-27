@@ -5,7 +5,8 @@
  * - 路由树生成：只挂 `delivery` 为 `in-scope` / `base` 的条目（`routableRoutes()`，design.md D1、D2），
  *   再按 `pageId` 从 `routes/pages.ts` 取组件，取不到回落到 `pages/PagePlaceholder`（design.md D8）；
  * - 路由守卫：`requiredRolesByScope(scope)` 从该能力域条目的 `requiredRoles` 派生放行集合，条目字段即唯一事实源（design.md D4）；
- * - 侧边导航：`navGroupsFor(roles)` 按 `canEnterScope` 过滤、按 §4.2 的白话分组排序；
+ * - 侧边导航：`navGroupsFor(roles)` 按 `canEnterScope` 与交付归属（只列 PC 交付面内的条目）过滤、
+ *   按 §4.2 的白话分组排序；
  * - 助手 J-02 白名单：`assistantWhitelistFor(roles)` = 注册表中标注可跳的页 ∩ 当前用户可进入的页（IA:374）。
  *
  * 本文件只放**纯元数据 + 纯函数**：不 import React、不 import 任何组件，
@@ -48,7 +49,8 @@ export interface RouteNav {
  * 交付归属（design.md D1、spec「注册表条目声明交付归属」，裁定 D31）：
  * - `in-scope`（PC 主线）：D31 本期后台页面，路由树挂载；
  * - `base`（技术底座）：`docs/adr/03-裁剪说明.md` §3.1.1 保留的 5 个既有页面资产，路由树挂载；
- * - `out-of-scope`（非 PC 承载）：其余条目，不挂路由，由兜底页读注册表呈现承载说明（design.md D2）。
+ * - `out-of-scope`（非 PC 承载）：其余条目，不挂路由，数据保留在注册表；D7 之后直达这些路径
+ *   一律落「页面不存在」（承载说明页已下线），`outOfScopeRoute` 只保留为数据面查询（design.md D2、D7）。
  *
  * 取值是**唯一**的交付事实源：路由树只按本字段过滤，MUST NOT 另建路径清单（spec 同条 Requirement）。
  */
@@ -185,9 +187,11 @@ export const NAV_GROUPS: readonly NavGroupDefinition[] = [
  * 逐条字段（页面名 / 建议路由 / 里程碑）与原 IA §3 逐字一致，由 `registry.test.ts` 的
  * 「逐条与 IA §3 对齐」用例锁定（表内另补 M-41 / R-22 两行，出处 D31）。
  *
- * 交付归属（D31）：`in-scope` 12 条、`base` 5 条、其余 94 条 `out-of-scope`。
- * `in-scope` 比 D31 的「13 页」多算 1 条（R-01 监管工作台，spec 要求监管身份落地），少算 1 条
- * （异常页在注册表里没有条目，见本组 NEEDS）；`base` 的 5 条即 §3.1.1 的 5 个既有页面资产。
+ * 交付归属（D31）：`in-scope` 13 条、`base` 5 条、其余 93 条 `out-of-scope`，合计 111 条
+ * （与 `registry.test.ts` 的逐条期望一致）。`in-scope` 的构成 = D31 的经营 6 页 + 监管 4 页 +
+ * 公共组助手浮层（G-10）+ R-01 监管工作台（spec 要求监管身份落地，不在 ADR 的 4 条监管页里）+
+ * G-08 画像管理（add-profile-management-page）；公共组的登录 / 首页复用底座 G-01 / G-03，故记 `base`；
+ * 公共组异常页（403/404）在注册表里没有条目。`base` 的 5 条即 §3.1.1 的 5 个既有页面资产。
  * 未标注 `delivery` 的条目一律按 `out-of-scope` 落库（见 `defineRoute` 缺省值）。
  */
 export const ROUTE_REGISTRY: readonly RouteEntry[] = [
@@ -205,8 +209,11 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   // - `delivery: 'in-scope'` 把它从非 PC 承载改为 PC 主线，路由树才会挂载；
   // - `requiredRoles: [CONSUMER]` 是根命名空间唯一的逐条目角色覆盖——其余 consumer / shared 条目
   //   仍为全员只判登录（MUST NOT 顺手给它们加角色限定）；
-  // - 不加 `nav` / `assistantWhitelist`：画像管理是个人中心深链，不进后台侧栏与助手白名单。
-  defineRoute({ pageId: 'G-08', name: '个人中心·画像管理（四权）', path: '/me/profile', scope: 'consumer', delivery: 'in-scope', requiredRoles: [Role.CONSUMER], milestone: 'M1' }),
+  // - `nav`（trim-pc-to-delivered-scope 任务 2.1）：消费端分组「我的画像」，order 6 接在找好店 1、
+  //   红黑榜 5 之后，使 4.4 验收的消费角色侧栏恰为「找好店 / 红黑榜 / 我的画像」三项；
+  //   它不并入后台四组——后台分支只收经营 / 监管域的条目（见 `backofficeNavGroups`）；
+  // - 不加 `assistantWhitelist`：画像管理是个人中心深链，不进助手白名单。
+  defineRoute({ pageId: 'G-08', name: '个人中心·画像管理（四权）', path: '/me/profile', scope: 'consumer', delivery: 'in-scope', requiredRoles: [Role.CONSUMER], milestone: 'M1', nav: navOf('我的画像', 6) }),
   defineRoute({ pageId: 'G-09', name: '个人中心·存证与出证', path: '/me/evidence', scope: 'consumer', milestone: 'M1' }),
   // IA:197「非独立路由」：助手是右侧常驻侧边组件，占独立路由会与主内容抢层级，故 path 为空；
   // 交付归属仍是 D31 公共组的「助手浮层（复用 G-10 / AssistantDock）」，无 path 故不进可路由集合。
@@ -218,7 +225,9 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   defineRoute({ pageId: 'S-01', name: '商户搜索/列表', path: '/shops', scope: 'shared', delivery: 'base', milestone: 'M1', nav: navOf('找好店', 1) }),
   defineRoute({ pageId: 'S-02', name: '一店一档档案公开页', path: '/shops/:id', scope: 'shared', delivery: 'base', milestone: 'M1', assistantWhitelist: true }),
   defineRoute({ pageId: 'S-03', name: '价目表（价格公示）', path: '/shops/:id/prices', scope: 'shared', milestone: 'M1' }),
-  defineRoute({ pageId: 'S-04', name: '红黑榜公示', path: '/rankings', scope: 'shared', delivery: 'base', milestone: 'M1' }),
+  // S-04 是 §3.1.1 保留的底座页面，此前只挂路由不登记导航（trim-pc-to-delivered-scope 任务 2.1 补齐）：
+  // 消费端分组「红黑榜」，order 5 与 S-01 找好店 1、G-08 我的画像 6 共同构成消费角色侧栏三项（4.4）。
+  defineRoute({ pageId: 'S-04', name: '红黑榜公示', path: '/rankings', scope: 'shared', delivery: 'base', milestone: 'M1', nav: navOf('红黑榜', 5) }),
   defineRoute({ pageId: 'S-05', name: '人员履历（一人一档）', path: '/persons/:id', scope: 'shared', milestone: 'M1' }),
   defineRoute({ pageId: 'S-06', name: '扫码验真/溯源结果页', path: '/trace/:code', scope: 'shared', milestone: 'M1', assistantWhitelist: true }),
   defineRoute({ pageId: 'S-07', name: '抽检结果公示', path: '/inspections', scope: 'shared', milestone: 'M2', nav: navOf('查真伪', 2) }),
@@ -330,8 +339,9 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   defineRoute({ pageId: 'O-04', name: '运力管理（骑手/配送员档案）', path: '/ops/delivery/riders', scope: 'ops', milestone: 'M2', nav: navOf('运力管理', 19) }),
 
   // ── 3.6 骑手能力域（IA:315-323，3 条）────────────────────────────────────────
-  // 骑手场景导航（design.md D7、spec「骑手场景导航可见」）：WORKER 单角色只看到共享分组是缺陷，
-  // 故补「骑手工作台」分组的两条出口——D-01 任务列表与 D-03 车辆与资质；详情页 D-02 带 `:id`，不入导航。
+  // 骑手导航（design.md D7 曾按 spec「骑手场景导航可见」补「骑手工作台」分组的两条出口）：
+  // 1.7 之后 D-01 / D-03 的交付归属为 `out-of-scope`（`/rider`、`/rider/profile` 不再挂载），
+  // 该分组已不再渲染——`nav` 字段作为数据保留在注册表，不进入侧栏；详情页 D-02 带 `:id`，本就不入导航。
   defineRoute({ pageId: 'D-01', name: '骑手工作台', path: '/rider', scope: 'rider', milestone: 'M2', nav: { group: '骑手工作台', label: '任务列表', order: 20 } }),
   defineRoute({ pageId: 'D-02', name: '任务详情与导航', path: '/rider/orders/:id', scope: 'rider', milestone: 'M2' }),
   defineRoute({ pageId: 'D-03', name: '车辆与资质', path: '/rider/profile', scope: 'rider', milestone: 'M2', nav: { group: '骑手工作台', label: '车辆与资质', order: 21 } }),
@@ -377,6 +387,10 @@ export function routableRoutes(): readonly RouteEntry[] {
  *
  * 这是路由可达性的**唯一**判据，单独导出是为了让「调整归属即改路由可达性、不必手改路由文件」
  * 这一 Scenario 可被单测直接验证（翻转 `delivery` 后本函数结果随之改变）。
+ *
+ * 消费端侧栏的 PC 交付面口径与之一致（`legacyNavGroups` 复用它作过滤）：可进路由树即可进消费端侧栏，
+ * 避免「路由树已摘、菜单仍指着它」的错位（任务 1.7、design.md D4）。后台侧栏另加 `isPcDelivered`，
+ * 技术底座（`base`）不进后台四组（design.md Open Questions）。
  */
 export function isRoutableEntry(entry: RouteEntry): boolean {
   return entry.delivery !== 'out-of-scope' && entry.path !== null
@@ -394,10 +408,12 @@ export function isPcDelivered(entry: RouteEntry): boolean {
 }
 
 /**
- * 按路径命中一条「非 PC 承载」的已登记条目（spec「非 PC 承载路径呈现承载说明」，design.md D2）。
+ * 按路径命中一条「非 PC 承载」的已登记条目（design.md D2；D7 之后仅供数据面查询）。
  *
- * 兜底页用它区分两种落空：命中 = 已登记但由小程序/其他载体承载，呈现承载说明与返回入口；
- * `undefined` = 完全未登记，仍呈现「页面不存在」（MUST NOT 误报为「由小程序承载」）。
+ * D7 已下线承载说明页：兜底页与路由层不再读本函数，直达非 PC 路径（无论注册表里是否登记）
+ * 一律呈现「页面不存在」——「是否已登记」不再改变用户可见结果，也不会再出现
+ * 「由小程序承载」的说明页。本函数保留只为数据面查询（核对哪些路径仍登记在册），
+ * 不得被再次接回渲染分支。
  *
  * 匹配复用 `registered.ts` 导出的 `matchesPathTemplate`（与 `isPlatformRoute` 共用同一套模板口径，
  * 不在本文件复制匹配逻辑）：精确路径与已登记动态模板的实例路径都命中
@@ -453,7 +469,8 @@ export function mergeUniformRoles(
  * 某能力域的守卫角色集合：从该 scope 下**全部条目**的 `requiredRoles` 派生，直接委托 `mergeUniformRoles`。
  *
  * 条目字段是唯一事实源，MUST NOT 再用独立的前缀→角色映射替代
- * （`rolesForScope` 是「角色 → 落地路由」反推的旁路，不是守卫的事实源）。
+ * （`rolesForScope` 由 `scopeOfRole` 反查「能力域 → 角色集合」，是旁路而非守卫的事实源；
+ *   `scopeOfRole` 的能力域归属按角色显式登记，不随落地路由变化）。
  * consumer / shared 为空数组（语义 = 全员、只判登录，design.md D2）。
  *
  * 根命名空间的逐条目覆盖（G-08 = `[CONSUMER]`，本变更 D8）不参与本函数：那条例外由
@@ -482,7 +499,8 @@ export function loginLandingRoute(role: Role): string {
 /**
  * 当前角色集合能否进入某能力域（spec「角色判定基于角色集合，一人多角色可跨场景」）。
  * - consumer / shared：只判登录（`roles` 非空即放行），MUST NOT 施加角色限定（design.md D2）；
- * - 其余能力域：角色集合中存在任一角色其落地路由落在该前缀即放行（`scopeOfRole` 反推，不另建映射）。
+ * - 其余能力域：角色集合中存在任一角色其能力域前缀按 `scopeOfRole` 显式登记为该前缀即放行
+ *   （不另建映射，也不由落地路由反推）。
  */
 export function canEnterScope(roles: readonly Role[], scope: RouteScopeKey): boolean {
   const prefix = SCOPE_PREFIX[scope]
@@ -565,9 +583,13 @@ function backofficeNavGroups(
       const path = entry.path
       if (!isPcDelivered(entry) || nav === null || path === null) return []
       if (!canEnterScope(roles, entry.scope)) return []
+      // 消费端与共享能力域入口不进后台菜单（口径同 `canEnterScope` / `BACKOFFICE_SCOPES`）。
+      // 本判定必须前置为无条件跳过：若放到 `NAV_GROUPS` 查不到之后，某条 consumer / shared 条目
+      // 一旦配上**合法**的后台组名就会漏进经营 / 监管侧栏，与上面的能力域口径自相矛盾。
+      if (!BACKOFFICE_SCOPES.includes(entry.scope)) return []
       const group = NAV_GROUPS.find((candidate) => candidate.key === nav.group)
       if (group === undefined) {
-        // 静默丢弃会让注册表笔误表现为「入口凭空消失且测试不红」；显式抛错把笔误挡在渲染前。
+        // 后台域内仍显式抛错：静默丢弃会让注册表笔误表现为「入口凭空消失且测试不红」。
         throw new Error(
           `注册表条目 ${entry.pageId} 的 nav.group「${nav.group}」不在 NAV_GROUPS 里` +
             `（合法分组：${NAV_GROUPS.map((candidate) => candidate.key).join(' / ')}）；` +
@@ -590,8 +612,20 @@ function backofficeNavGroups(
 }
 
 /**
- * 消费 / 共享 / 运营 / 骑手侧的既有菜单口径：交付归属不参与过滤，保持本变更前的行为
- * （spec 只要求后台角色的侧栏按四组重排，消费端既有分组不变）。
+ * 消费 / 共享 / 运营 / 骑手侧的既有菜单口径：分组键与分组标题仍取 `nav.group`、组内顺序仍取 `nav.order`，
+ * 但**交付归属参与过滤**——只列 PC 交付面内（`delivery` 为 `in-scope` / `base`，即 `isRoutableEntry`）的条目。
+ *
+ * 与后台分支同源：两分支都以注册表 `delivery` 为唯一判据，改归属即改菜单，布局层无需改动
+ * （spec「消费端侧边导航只列 PC 交付面内的页面」、design.md D4）。
+ * 非 PC 承载（`out-of-scope`）条目的 `nav` 字段**保留在数据面**（D4：数据面留、消费面断），
+ * 只是不再渲染成菜单项；恢复某条入口的正确做法是把它的 `delivery` 改成 PC 承载，而不是重写本分支。
+ *
+ * `base`（技术底座）必须放行：S-01 找好店 / S-04 红黑榜都是已交付的底座页面，
+ * 4.4 的验收要求消费角色侧栏三项「找好店 / 红黑榜 / 我的画像」——若只放行 `in-scope`，
+ * 前两项会连同 6 条非 PC 承载条目一起消失，与 spec「PC 主线或技术底座」的口径不符。
+ *
+ * 同一过滤对运营 / 骑手分支同样生效：`/ops`、`/rider` 在 2.3 后不再挂载，其 O-* / D-* 条目
+ * 均为 `out-of-scope`，因此不再渲染为菜单项（`nav` 数据仍保留，见 `RIDER_NAV_ENTRIES` 的用例）。
  */
 function legacyNavGroups(
   roles: readonly Role[],
@@ -604,6 +638,8 @@ function legacyNavGroups(
       if (nav === null || path === null || !canEnterScope(roles, entry.scope)) {
         return []
       }
+      // 只列 PC 交付面内的条目：非 PC 承载的 `nav` 保留在数据面，但不进侧栏（D4）
+      if (!isRoutableEntry(entry)) return []
       return [{ nav, path, pageId: entry.pageId }]
     })
     .sort((left, right) => left.nav.order - right.nav.order)
@@ -624,7 +660,9 @@ function legacyNavGroups(
  * 侧边导航分组（tasks 3.1、design.md D4、spec「后台导航按能力分组派生」）：
  * - 后台角色（经营 / 监管）：只出现「工作台 / 经营 / 监管 / 公共」四组（公共组为空则不渲染），
  *   分组与条目全部来自注册表 `nav` 与 `NAV_GROUPS`，布局层不持有任何分组名或条目清单；
- * - 消费 / 运营 / 骑手侧：保持既有分组口径，不因本次变更收缩。
+ * - 消费 / 运营 / 骑手侧：分组口径不变（`nav.group` 一条一组），但两分支同样按交付归属过滤，
+ *   只列 PC 交付面内的条目——非 PC 承载条目的 `nav` 留在数据面、不进侧栏
+ *   （trim-pc-to-delivered-scope 任务 1.7、spec「消费端侧边导航只列 PC 交付面内的页面」）。
  *
  * `entries` 缺省为注册表全量；显式传入是为了让「改注册表字段 → 侧栏随之变化」可被单测直接验证
  * （不复制实现、不向布局层下发清单）。

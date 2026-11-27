@@ -9,10 +9,12 @@
  * - apps/docs/页面清单与信息架构.md:95(入口页与能力页并存:/workspace 不是 /manage 的别名)
  * - docs/design/diagrams/pageflow-key-paths.json:48(login = /auth/login)、:52(checkout = 结算 · /orders)
  * - openspec/changes/prepare-frontend-dev-env design.md D3(四前缀各为独立布局 + 守卫 + 懒加载)
- * - openspec/changes/refactor-multi-end-routing design.md D1、D5(落地用 ROLE_HOME_ROUTE)
+ * - openspec/changes/refactor-multi-end-routing design.md D1、D5(落地语义由 ROLE_HOME_ROUTE 表达)
+ * - openspec/changes/trim-pc-to-delivered-scope design.md D8(运营 / 骑手落地改指 `/`)、
+ *   父 agent 裁决 R-6(能力域归属按角色显式登记,不随落地路由变化)
  */
-import { ROLE_HOME_ROUTE, ROLE_VALUES, ROUTE_SCOPE } from '@minsheng/shared'
-import type { Role, RouteScope } from '@minsheng/shared'
+import { ROLE_VALUES, ROUTE_SCOPE, Role } from '@minsheng/shared'
+import type { RouteScope } from '@minsheng/shared'
 
 /** 结算(下单)落地路径:pageflow-key-paths.json:52 的 checkout 节点为「结算 · /orders」 */
 export const CHECKOUT_PATH = '/orders'
@@ -91,28 +93,33 @@ export const SCOPE_LABEL: Record<RouteScope, string> = {
 }
 
 /**
- * 角色 → 所属工作台前缀(design.md D5:落地用 ROLE_HOME_ROUTE,前缀由落地路由反推)。
- * - `/`(消费根命名空间)不属于任何角色专属前缀,返回 null;
- * - 经营端有两个落点:入口页 `/workspace` 与能力页 `/manage/*`,二者都归 MANAGE;
- * - 其余落地路由本身即前缀(`/supervise`、`/ops`、`/rider`)。
+ * 角色 → 所属能力域前缀(设计裁决 R-6:显式登记,不再从 ROLE_HOME_ROUTE 反推)。
+ *
+ * 落地路由与能力域归属是两件事:D8 只改「登录落地页」,能力域归属按角色显式登记——
+ * 运营 / 骑手在本期 PC 端零页面、登录落地改为 `/`(design.md D8),但注册表条目仍作为
+ * 数据保留(design.md D3),故两条角色的能力域仍是 OPS / RIDER,不因落地改指而变成
+ * 「任何角色都进不去的空域」。落地语义只由 shared 的 `ROLE_HOME_ROUTE` 表达。
+ *
+ * - CONSUMER:`/` 是消费根命名空间,不属于任何角色专属前缀,返回 null;
+ * - MERCHANT / SUPPLIER:经营端有两个落点——入口页 `/workspace` 与能力页 `/manage/*`,
+ *   二者的能力域都是 MANAGE;
+ * - REGULATOR / OPERATOR / WORKER:分别归 SUPERVISE / OPS / RIDER。
+ *
+ * Role 是闭合枚举,`Record<Role, …>` 在编译期强制六个取值全覆盖;运行时若收到表外值,
+ * 查表得 undefined,按「无名空间」返回 null,不猜测前缀。
  */
+const ROLE_SCOPE: Readonly<Record<Role, RouteScope | null>> = {
+  [Role.CONSUMER]: null,
+  [Role.MERCHANT]: ROUTE_SCOPE.MANAGE,
+  [Role.SUPPLIER]: ROUTE_SCOPE.MANAGE,
+  [Role.REGULATOR]: ROUTE_SCOPE.SUPERVISE,
+  [Role.OPERATOR]: ROUTE_SCOPE.OPS,
+  [Role.WORKER]: ROUTE_SCOPE.RIDER,
+}
+
+/** 角色 → 所属工作台前缀(能力域归属;登录落地路由另见 `ROLE_HOME_ROUTE`) */
 export function scopeOfRole(role: Role): RouteScope | null {
-  switch (ROLE_HOME_ROUTE[role]) {
-    case CONSUMER_HOME_PATH:
-      return null
-    case WORKSPACE_PATH:
-    case ROUTE_SCOPE.MANAGE:
-      return ROUTE_SCOPE.MANAGE
-    case ROUTE_SCOPE.SUPERVISE:
-      return ROUTE_SCOPE.SUPERVISE
-    case ROUTE_SCOPE.OPS:
-      return ROUTE_SCOPE.OPS
-    case ROUTE_SCOPE.RIDER:
-      return ROUTE_SCOPE.RIDER
-    default:
-      // Role 是闭合枚举,六个取值均已覆盖;未知落地路由不猜测前缀,按无名空间处理
-      return null
-  }
+  return ROLE_SCOPE[role] ?? null
 }
 
 /**

@@ -15,8 +15,14 @@
  *   （查询键唯一来源 `apps/pc/src/query/keys.ts` 的 `queryKeys.prod.listItemsRecommended`，
  *   即「服务 + 端点 + 参数」规约，design.md D8）+ DataStateBoundary 统一表达；
  *   空态带「去逛找好店」引导（四态设计说明 §5）；错误态经容器重试。
- * - 点击卡片跳商品详情 `/market/products/:id`（S-18 商品透明详情，M2 设计先行；
- *   目标页后置属已登记联调依赖 P-13 同类，跳转逻辑先行实现）。
+ * - 卡片跳转（trim-pc-to-delivered-scope 1.4）：商品详情页由小程序端承载，不在本期 PC 交付面
+ *   （`docs/adr/03-裁剪说明.md` §3.2 商品域一行、design D5「保留卡片，摘掉 `<Link>`」），故默认态
+ *   卡片外层是普通容器而非 `<Link>`，点击卡片不发生路由跳转；恢复跳转走总开关
+ *   `PC_CONSUMER_OFFSCOPE_ENTRIES`（features/home/offScopeEntries.ts，design D2），单点改值整组恢复。
+ *   空态里「去逛找好店」那个 `<Link>`（→ `/shops`，PC 已交付页面）不属被摘的跨载体跳转，保留。
+ * - 演示数据标识（trim-pc-to-delivered-scope 1.9）：ADR §3.2 对 `RecommendedProducts` 的保留口径是
+ *   「保留 + 数据仍走 mock，需标演示数据」（`docs/adr/03-裁剪说明.md`:72），故成功态在商品网格之前
+ *   常驻一个「演示数据」徽标，避免占位数据被当成真实推荐。
  */
 import { Link } from 'react-router-dom'
 import type { CSSProperties, ReactNode } from 'react'
@@ -26,6 +32,7 @@ import { DataStateBoundary } from '../../components/DataStateBoundary'
 import { queryKeys, useApiQuery } from '../../query'
 import { RECOMMENDED_PRODUCT_MOCK, fetchRecommendedProducts } from './data/recommendedProducts'
 import type { RecommendedProductItem } from './data/recommendedProducts'
+import { PC_CONSUMER_OFFSCOPE_ENTRIES } from './offScopeEntries'
 
 /**
  * 骨架形状选型（任务书「看骨架形状 API 是否有卡片变体，没有就用最接近的并注明」）：
@@ -64,7 +71,7 @@ const GRID_STYLE: CSSProperties = {
 /** 网格单元：让卡片链接撑满单元格 */
 const CARD_ITEM_STYLE: CSSProperties = { display: 'flex' }
 
-/** 商品卡：整卡即详情页链接；颜色 / 圆角 / 间距一律取 designTokens，不写裸色值 */
+/** 商品卡容器：关闭态是普通容器、开关打开时是详情链接；颜色 / 圆角 / 间距一律取 designTokens，不写裸色值 */
 const CARD_STYLE: CSSProperties = {
   display: 'flex',
   flex: 1,
@@ -145,6 +152,28 @@ const EMPTY_ACTION_LINK_STYLE: CSSProperties = {
   color: designTokens.color.primary,
 }
 
+/**
+ * 演示数据标识文案：固定不变，对应 ADR §3.2「保留 + 数据仍走 mock，需标演示数据」。
+ * 与 assistant 的 `DEMO_BADGE_TEXT` 同一措辞，但两处各自持有（后者带交互语义，此处是数据来源声明）。
+ */
+const DEMO_BADGE_TEXT = '演示数据'
+
+/**
+ * 演示数据徽标样式：主色浅底 + 深字（`UI设计规范.md`:80 标签 / 徽标「浅底 + 深字」口径），
+ * 颜色一律取 designTokens，不写裸色值；放在商品网格之前，不逐卡重复。
+ */
+const DEMO_BADGE_STYLE: CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  paddingInline: designTokens.space['2'],
+  paddingBlock: designTokens.space['1'],
+  marginBottom: designTokens.space['3'],
+  borderRadius: designTokens.radius.sm,
+  fontSize: designTokens.fontSize.sm,
+  color: designTokens.color.primary,
+  background: designTokens.color.primaryBg,
+}
+
 /** 语义档位：与信用分语义色档位对齐（apps/docs/原型/四态设计说明.md §4.1 / UI设计规范.md §2.5） */
 type SemanticTone = 'success' | 'warning' | 'error'
 
@@ -203,31 +232,46 @@ interface RecommendedProductCardProps {
   item: RecommendedProductItem
 }
 
-/** 单张商品卡：契约字段渲染 + 推荐依据标签；整卡可点，跳商品详情（S-18，目标页后置、跳转先行） */
+/** 单张商品卡：契约字段渲染 + 推荐依据标签；关闭态不可跳转，开关打开时整卡恢复为详情链接 */
 function RecommendedProductCard({ item }: RecommendedProductCardProps) {
   // 无个性化排序（R-07）：卡片顺序即接口返回序，本组件不按用户行为画像重排
+  // 卡片展示内容与容器解耦：摘 `<Link>` 只换外层容器，展示字段 / 样式 / data-testid 原样保留
+  const cardContent = (
+    <>
+      <span style={CATEGORY_STYLE}>{item.category}</span>
+      <span data-testid="product-name" style={NAME_STYLE}>
+        {item.name}
+      </span>
+      {item.supplierName === undefined ? null : <span style={SUPPLIER_STYLE}>{item.supplierName}</span>}
+      <span style={PRICE_ROW_STYLE}>
+        <span style={PRICE_SYMBOL_STYLE}>¥</span>
+        <span data-testid="product-price" style={PRICE_STYLE}>
+          {item.price}
+        </span>
+        {item.unit === undefined ? null : <span style={UNIT_STYLE}>/{item.unit}</span>}
+      </span>
+      <span data-testid="recommendation-basis" style={BASIS_ROW_STYLE}>
+        <BasisLabel tone={basisTone(item.creditScore)} testId="credit-basis">{`信用分 ${item.creditScore}`}</BasisLabel>
+        <BasisLabel tone={traceTone(item.traceComplete)} testId="trace-basis">
+          {item.traceComplete ? '溯源完整' : '溯源未完整'}
+        </BasisLabel>
+      </span>
+    </>
+  )
+
   return (
     <li style={CARD_ITEM_STYLE}>
-      <Link to={`/market/products/${item.itemId}`} data-testid="recommended-product-card" style={CARD_STYLE}>
-        <span style={CATEGORY_STYLE}>{item.category}</span>
-        <span data-testid="product-name" style={NAME_STYLE}>
-          {item.name}
-        </span>
-        {item.supplierName === undefined ? null : <span style={SUPPLIER_STYLE}>{item.supplierName}</span>}
-        <span style={PRICE_ROW_STYLE}>
-          <span style={PRICE_SYMBOL_STYLE}>¥</span>
-          <span data-testid="product-price" style={PRICE_STYLE}>
-            {item.price}
-          </span>
-          {item.unit === undefined ? null : <span style={UNIT_STYLE}>/{item.unit}</span>}
-        </span>
-        <span data-testid="recommendation-basis" style={BASIS_ROW_STYLE}>
-          <BasisLabel tone={basisTone(item.creditScore)} testId="credit-basis">{`信用分 ${item.creditScore}`}</BasisLabel>
-          <BasisLabel tone={traceTone(item.traceComplete)} testId="trace-basis">
-            {item.traceComplete ? '溯源完整' : '溯源未完整'}
-          </BasisLabel>
-        </span>
-      </Link>
+      {PC_CONSUMER_OFFSCOPE_ENTRIES ? (
+        // 开关打开：恢复跳商品详情（S-18，目标页后置、跳转先行）
+        <Link to={`/market/products/${item.itemId}`} data-testid="recommended-product-card" style={CARD_STYLE}>
+          {cardContent}
+        </Link>
+      ) : (
+        // 开关关闭：商品详情由小程序端承载，卡片只做展示，点击不产生路由跳转（spec「推荐卡不做跨载体跳转」）
+        <div data-testid="recommended-product-card" style={CARD_STYLE}>
+          {cardContent}
+        </div>
+      )}
     </li>
   )
 }
@@ -271,12 +315,19 @@ export function RecommendedProducts({ load = fetchRecommendedProducts }: Recomme
       }
     >
       {(items) => (
-        // 无个性化排序（R-07）：直接按接口返回序渲染，无任何重排逻辑
-        <ul data-testid="recommended-products-grid" style={GRID_STYLE}>
-          {items.map((item) => (
-            <RecommendedProductCard key={item.itemId} item={item} />
-          ))}
-        </ul>
+        <>
+          {/* 演示数据标识（ADR §3.2：推荐数据当前仍走 mock，需标「演示数据」）：
+              只在成功态出现、整段卡片流只标一次，不逐卡重复；加载 / 空 / 错误态不渲染 */}
+          <span data-testid="recommended-demo-badge" style={DEMO_BADGE_STYLE}>
+            {DEMO_BADGE_TEXT}
+          </span>
+          {/* 无个性化排序（R-07）：直接按接口返回序渲染，无任何重排逻辑 */}
+          <ul data-testid="recommended-products-grid" style={GRID_STYLE}>
+            {items.map((item) => (
+              <RecommendedProductCard key={item.itemId} item={item} />
+            ))}
+          </ul>
+        </>
       )}
     </DataStateBoundary>
   )

@@ -15,7 +15,7 @@
  * - router.test 按「每条路由一个断言」验证注册表驱动的树;本文件按**端 × 账号**走查,
  *   PC 承载端「入口页 + 至少 2 条深层子路由」一次走完,并把「跨端直接访问落无权限态」与
  *   「多角色无刷新跨场景」一并锁住(这两条是 6.1 / 6.2 的验收点,router.test 未覆盖);
- *   运营 / 骑手两端的入口已属非 PC 承载,由承载说明用例组覆盖。
+ *   运营 / 骑手两端的入口已属非 PC 承载,由「页面不存在」用例组覆盖。
  * - 证据口径:每条用例都断言三件事——① 布局 heading(消费端无 ScopeShell,改判 RootLayout
  *   外壳)② 页面判据(已实现页优先取页面根节点 `data-testid`,不以易漂移的 h1 文案为唯一证据;
  *   未实现页取唯一占位里的「页面编号 页面名」)
@@ -30,11 +30,13 @@
  * (顶栏 `scopes.length > 1` 才渲染切换器),只有多角色才出现「场景切换」。旧断言「单角色只有
  * 消费工作台一项」「单角色 MERCHANT 有 2 项」与 IA:332 相反,是把旧偏差当期望,已按新语义改正。
  *
- * 交付面收敛(refactor-pc-route-scope 任务 2.3,spec「注册表条目声明交付归属」「非 PC 承载路径
- * 呈现承载说明」):PC 只挂 16 条可路由(11 条有 path 的主线 + 5 条底座),非 PC 承载的已登记路径
- * 不再渲染页面本体与角色布局,直达时由唯一的兜底页读注册表给出承载说明。故本文件的逐端走查
- * 只把可路由路径当正例(`/trace/T1`、`/manage/payroll`、`/supervise/tickets`、`/ops*`、`/rider*`、
- * `/orders` 一律移到「直达呈现承载说明」用例组,断言承载说明在场且页面本体/布局壳不在场);
+ * - 交付面收敛(refactor-pc-route-scope 任务 2.3 → trim-pc-to-delivered-scope 任务 1.5,
+ *   spec「非 PC 承载路径呈现承载说明」已 REMOVED):PC 只挂 16 条可路由(11 条有 path 的主线 +
+ *   5 条底座),非 PC 承载的已登记路径不再渲染页面本体与角色布局;直达时与完全未登记的路径
+ *   **同语义**落全站兜底「页面不存在」(承载说明分支挂开关关闭,design D7)。故本文件的逐端走查
+ *   只把可路由路径当正例(`/trace/T1`、`/manage/payroll`、`/supervise/tickets`、`/ops*`、`/rider*`、
+ *   `/orders` 一律移到「直达落『页面不存在』」用例组,断言 404 结果卡在场、页面本体/布局壳与
+ *   已下线的承载说明都不在场);
  * 跨端互不串只取真实挂载的 `/workspace` 与 `/supervise` 当着落点。
  *
  * 只做验收,不改生产代码:注册表、路由树、布局一律按现网实现断言(R3 裁决)。
@@ -274,7 +276,7 @@ const CONSUMER_CASES: readonly ReachCase[] = [
     pageTestId: 'profile-page',
   },
   // S-06 扫码验真/溯源结果页(`/trace/T1`)已属「非 PC 承载」,不再进逐端走查的正例:
-  // 它的新语义在下方 `OUT_OF_SCOPE_CASES` 里断言(直达只呈现承载说明,不渲染页面本体)。
+  // 它的新语义在下方 `OUT_OF_SCOPE_CASES` 里断言(直达落「页面不存在」,不渲染页面本体)。
 ]
 
 /**
@@ -387,10 +389,11 @@ const REGULATOR_CASES: readonly ReachCase[] = [
 ]
 
 /**
- * 曾可直达、现属「非 PC 承载」的走查样例(tasks 2.3 裁决)。
+ * 曾可直达、现属「非 PC 承载」的走查样例(tasks 2.3 裁决;trim-pc-to-delivered-scope 任务 1.5 / R-8)。
  *
- * 这些条目仍在注册表里(路径与页面名不删),但不进路由树:直达只由兜底页读注册表给出承载说明,
- * 页面本体(含唯一占位)与所属角色布局壳都 MUST NOT 渲染。`foreignLayout` 是该路径曾经所在的布局,
+ * 这些条目仍在注册表里(路径与页面名不删),但不进路由树:直达与完全未登记的路径同语义,
+ * 落全站兜底「页面不存在」(承载说明分支挂开关关闭,design D7),页面本体(含唯一占位)与
+ * 所属角色布局壳都 MUST NOT 渲染。`foreignLayout` 是该路径曾经所在的布局,
  * 用来证明「不只页面没渲染,连布局都没为一条未挂载路由启动」。
  */
 interface OutOfScopeCase {
@@ -398,7 +401,7 @@ interface OutOfScopeCase {
   readonly path: string
   /** 注册表页面编号,用来确认命中的正是这条已登记条目 */
   readonly pageId: string
-  /** 注册表页面名,承载说明正文必须逐字带上 */
+  /** 注册表页面名,用来确认页面本体(「页面编号 页面名」标题)确实没有渲染 */
   readonly name: string
   /** 曾经所属的角色布局 heading 前缀;`undefined` = 根命名空间(无角色布局) */
   readonly foreignLayout?: string
@@ -608,25 +611,27 @@ describe('商户编号试点入口 ?merchantId=（design.md D8）', () => {
 })
 
 /**
- * 非 PC 承载路径的判据(tasks 2.3 裁决,spec「非 PC 承载路径呈现承载说明」):
- * 直达**已登记**的非 PC 承载路径时,兜底页读注册表给出承载说明与返回入口;
- * 页面本体(含唯一占位)与曾经所属的角色布局壳都 MUST NOT 渲染,地址也不得被改写到别的落点。
- * 反向还要断言:不呈现「页面不存在」(那是完全未登记的语义)与「无权限」(守卫不作用于未挂载路径)。
+ * 已登记但非 PC 承载路径的判据(trim-pc-to-delivered-scope 任务 1.5、design D7;裁决 R-8):
+ * 承载说明分支已挂开关并关闭(`PC_CONSUMER_OFFSCOPE_ENTRIES=false`),故直达**已登记**的
+ * 非 PC 承载路径与完全未登记的路径**同语义**,落全站兜底「页面不存在」——同一个结果卡、
+ * 同一个可访问名称。页面本体(含唯一占位)与曾经所属的角色布局壳都 MUST NOT 渲染,
+ * 地址也不得被改写到别的落点。反向还要断言:不呈现已下线的承载说明,也不呈现「无权限」
+ * (守卫不作用于未挂载路径)。
  */
 async function expectOutOfScope(item: OutOfScopeCase) {
-  // 前置事实:本用例依赖该路径确实已登记且交付归属为 out-of-scope
+  // 前置事实:本用例依赖该路径确实已登记且交付归属为 out-of-scope(数据保留,只摘消费面)
   const entry = outOfScopeRoute(item.path)
   expect(entry?.pageId).toBe(item.pageId)
 
-  expect(await screen.findByTestId('out-of-scope-notice', {}, LAZY_TIMEOUT)).toBeTruthy()
+  // 与未登记路径同一结果卡:标题与 aria-label 逐字一致
+  expect(await screen.findByRole('heading', { name: '页面不存在' }, LAZY_TIMEOUT)).toBeTruthy()
+  expect(screen.getByLabelText('页面不存在')).toBeTruthy()
 
-  // 承载说明:标题 + 正文(逐字带上条目名与「不在 PC 交付面内」)+ 返回工作台入口
-  expect(screen.getByRole('heading', { name: '该能力由小程序端承载' })).toBeTruthy()
-  expect(
-    screen.getByText(`${item.name} 不在 PC 交付面内，请在微信小程序中使用`),
-  ).toBeTruthy()
-  const back = screen.getByRole('link', { name: '返回工作台' })
-  expect(back.getAttribute('href')).toBe('/')
+  // 承载说明整块已下线:testid / 标题 / 正文 / 返回工作台入口一律不在
+  expect(screen.queryByTestId('out-of-scope-notice')).toBeNull()
+  expect(screen.queryByRole('heading', { name: '该能力由小程序端承载' })).toBeNull()
+  expect(screen.queryByText(/由小程序端承载/)).toBeNull()
+  expect(screen.queryByRole('link', { name: '返回工作台' })).toBeNull()
 
   // 页面本体 MUST NOT 渲染:既没有唯一占位,也没有「页面编号 页面名」标题
   expect(screen.queryByTestId('page-placeholder')).toBeNull()
@@ -635,16 +640,15 @@ async function expectOutOfScope(item: OutOfScopeCase) {
   if (item.foreignLayout !== undefined) {
     expect(screen.queryByRole('heading', { name: `${item.foreignLayout}布局` })).toBeNull()
   }
-  // 与两种既有落空/拒绝态互斥:不是「页面不存在」,也不是「无权限」
-  expect(screen.queryByRole('heading', { name: '页面不存在' })).toBeNull()
+  // 与守卫拒绝互斥:不是「无权限」
   expect(screen.queryByRole('heading', { name: '无权限' })).toBeNull()
   // 直达不被重定向
   expect(currentPath()).toBe(item.path)
 }
 
-describe('6.1 非 PC 承载路径直达:只呈现承载说明,不渲染页面本体与布局壳(tasks 2.3)', () => {
+describe('6.1 非 PC 承载路径直达:与未登记路径同语义落「页面不存在」,不渲染页面本体与布局壳(任务 1.5 / R-8)', () => {
   for (const item of OUT_OF_SCOPE_CASES) {
-    it(`${item.role} 直达 ${item.path} 呈现承载说明且不渲染 ${item.pageId} ${item.name}`, async () => {
+    it(`${item.role} 直达 ${item.path} 呈现「页面不存在」且不渲染 ${item.pageId} ${item.name}`, async () => {
       loginAs([item.role], item.role)
 
       renderAt(item.path)
@@ -691,7 +695,7 @@ describe('6.1 命名空间分层:URL 不暴露端名、五个工作台入口页�
     for (const path of ['/ops', '/rider']) {
       expect(routablePaths.has(path), `${path} 不应挂载`).toBe(false)
     }
-    // 不挂载的原因是可查的:两条入口页在注册表里属「非 PC 承载」,由兜底页给承载说明
+    // 不挂载的原因是可查的:两条入口页在注册表里属「非 PC 承载」,直达落兜底页「页面不存在」
     expect(outOfScopeRoute('/ops')?.pageId).toBe('O-01')
     expect(outOfScopeRoute('/rider')?.pageId).toBe('D-01')
   })
@@ -705,7 +709,7 @@ describe('6.1 命名空间分层:URL 不暴露端名、五个工作台入口页�
  * REGULATOR→/workspace、OPERATOR→/supervise、OPERATOR→/workspace。四条角色都在出发侧出现至少一次。
  *
  * 落点只取**真实挂载**的 PC 主线入口(tasks 2.3):`/supervise`(R-01)与 `/workspace`(M-01)。
- * 原用例中的 `/ops` 两条已删除——运营前缀树零可挂载条目,直达 `/ops` 走的是兜底页承载说明
+ * 原用例中的 `/ops` 两条已删除——运营前缀树零可挂载条目,直达 `/ops` 落兜底页「页面不存在」
  * (见上方 OUT_OF_SCOPE_CASES),不再经过守卫,拿它当「跨端被拒」的正例会变成错误语义。
  *
  * 无权限态还必须给出「返回首页」出口(spec「路由级拒绝呈现明确状态」:MUST 给出返回或求助入口)。
@@ -761,10 +765,12 @@ describe('6.1 跨端直接访问一律落无权限态(互不串)', () => {
 })
 
 /**
- * 完全未登记的路径仍为「页面不存在」(spec「非 PC 承载路径呈现承载说明」的第二个 Scenario)。
+ * 完全未登记的路径仍为「页面不存在」(trim-pc-to-delivered-scope 任务 1.5:兜底页在开关关闭态下
+ * 对「已登记非 PC 承载」与「完全未登记」两类落空同语义,都是同一张 404 结果卡)。
  *
  * 选路径的要求(tasks 2.3 裁决):必须**完全未登记**,不能拿 `/ops`、`/rider`、`/market` 一类
- * 已登记但非 PC 承载的路径——它们现在会命中承载说明,反向断言会变绿不了。
+ * 已登记但非 PC 承载的路径——本组的意义是钉住「没有注册表命中时也不误报为小程序承载」,
+ * 而承载说明分支现已随开关关闭,拿已登记路径来测就分不清是「命中后落 404」还是「没命中落 404」。
  * 因此这里用单段的 `/no-such-g6-route`:注册表里没有这条精确路径,也不落入任何动态模板
  * (`/shops/:id`、`/trace/:code` 一类模板首段都是静态段),前置断言先钉住这一点。
  */
@@ -904,9 +910,10 @@ describe('6.2 多角色跨场景(一人多角色,按登录返回的角色落地)
     expect(loginLandingRoute(Role.MERCHANT)).toBe('/workspace')
     expect(loginLandingRoute(Role.CONSUMER)).toBe('/')
     expect(loginLandingRoute(Role.REGULATOR)).toBe('/supervise')
-    // OPERATOR 的落地映射仍是 /ops(shared 的 ROLE_HOME_ROUTE 未改);该前缀现属非 PC 承载,
-    // 即运营身份在 PC 侧没有可落地页面。跨组口径问题,已在返回的 NEEDS 里上报。
-    expect(loginLandingRoute(Role.OPERATOR)).toBe('/ops')
+    // OPERATOR 的落地映射改指消费端首页(trim-pc-to-delivered-scope design.md D8):运营端本期
+    // PC 零页面,原 `/ops` 会直接落「页面不存在」。注意落地改指不影响能力域归属(R-6):
+    // `scopeOfRole(OPERATOR)` 仍是 OPS,故运营身份仍可进入 `/ops` 能力域(该端本期无页面)。
+    expect(loginLandingRoute(Role.OPERATOR)).toBe('/')
     // MUST NOT 用「角色 → 前缀」反推:经营端落地不是 /manage
     expect(loginLandingRoute(Role.MERCHANT)).not.toBe('/manage')
   })

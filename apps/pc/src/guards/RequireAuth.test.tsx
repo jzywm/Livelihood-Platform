@@ -13,6 +13,19 @@ afterEach(() => {
   useSessionStore.getState().logout()
 })
 
+/**
+ * 角色专属前缀的代表:`/ops`(运营)。
+ *
+ * `rolesForScope(OPS)` 是稳定的单元素集合:`routes/paths.ts` 按父 agent 裁决 R-6 用显式表
+ * `ROLE_SCOPE` 登记能力域归属,`OPERATOR → OPS` 恒成立,**与登录落地改指 `/` 无关**
+ * (落地语义只由 `ROLE_HOME_ROUTE` 表达,design D8 只改落地点、不改能力域归属)。
+ * 本期 `/ops` 前缀树被开关摘除(任务 2.3)也不影响本文件:这里的 `<Routes>` 是自建的最小路由树,
+ * 守卫直接挂在 `/ops` 上,不依赖 `router.tsx` 的挂载状态与布局 chunk。故 fixture 仍取
+ * `/ops` + `rolesForScope(OPS)`,直接覆盖 OPS 能力域前缀的守卫分支;
+ * **断言语义(加载中放行 / 加载结束无角色拒绝 / 命中放行)一条未改**。
+ */
+const ROLE_SCOPED_REQUIRED = rolesForScope(ROUTE_SCOPE.OPS)
+
 /** 把守卫挂在 /orders 上:未登录时 Navigate 到 /auth/login,放行时渲染子路由 */
 function renderGuarded(path: string, requiredRoles: readonly Role[]) {
   render(
@@ -54,7 +67,7 @@ describe('resolveGuard 分支(tasks 3.3:集合求交)', () => {
         authenticated: true,
         roles: [],
         roleLoading: true,
-        requiredRoles: rolesForScope(ROUTE_SCOPE.OPS),
+        requiredRoles: ROLE_SCOPED_REQUIRED,
       }),
     ).toBe('allow')
   })
@@ -65,7 +78,7 @@ describe('resolveGuard 分支(tasks 3.3:集合求交)', () => {
         authenticated: true,
         roles: [],
         roleLoading: false,
-        requiredRoles: rolesForScope(ROUTE_SCOPE.SUPERVISE),
+        requiredRoles: ROLE_SCOPED_REQUIRED,
       }),
     ).toBe('forbidden')
   })
@@ -134,7 +147,7 @@ describe('RequireAuth 从 sessionStore 读角色集合', () => {
   it('已登录但 store 置 roleLoading=true 时放行等待', () => {
     useSessionStore.getState().login({ token: 'jwt-token' })
 
-    renderGuarded('/ops', rolesForScope(ROUTE_SCOPE.OPS))
+    renderGuarded('/ops', ROLE_SCOPED_REQUIRED)
 
     expect(screen.getByText('守卫放行内容')).toBeTruthy()
   })
@@ -142,11 +155,11 @@ describe('RequireAuth 从 sessionStore 读角色集合', () => {
   it('加载结束且角色集合与该前缀无交集时渲染无权限态而非空白', () => {
     useSessionStore.getState().login({
       token: 'jwt-token',
-      roles: [Role.OPERATOR],
-      primaryRole: Role.OPERATOR,
+      roles: [Role.REGULATOR],
+      primaryRole: Role.REGULATOR,
     })
 
-    renderGuarded('/supervise', rolesForScope(ROUTE_SCOPE.SUPERVISE))
+    renderGuarded('/ops', ROLE_SCOPED_REQUIRED)
 
     expect(screen.getByRole('heading', { name: '无权限' })).toBeTruthy()
     expect(screen.queryByText('守卫放行内容')).toBeNull()
@@ -155,11 +168,11 @@ describe('RequireAuth 从 sessionStore 读角色集合', () => {
   it('加载结束且角色集合命中时放行', () => {
     useSessionStore.getState().login({
       token: 'jwt-token',
-      roles: [Role.REGULATOR],
-      primaryRole: Role.REGULATOR,
+      roles: [Role.OPERATOR],
+      primaryRole: Role.OPERATOR,
     })
 
-    renderGuarded('/supervise', rolesForScope(ROUTE_SCOPE.SUPERVISE))
+    renderGuarded('/ops', ROLE_SCOPED_REQUIRED)
 
     expect(screen.getByText('守卫放行内容')).toBeTruthy()
   })
@@ -169,7 +182,7 @@ describe('RequireAuth 从 sessionStore 读角色集合', () => {
     // 模拟 /acc/me 已失败或返回不可识别角色:加载态收口,但集合仍为空
     useSessionStore.getState().setRoleLoading(false)
 
-    renderGuarded('/ops', rolesForScope(ROUTE_SCOPE.OPS))
+    renderGuarded('/ops', ROLE_SCOPED_REQUIRED)
 
     expect(screen.getByRole('heading', { name: '无权限' })).toBeTruthy()
     expect(screen.queryByText('守卫放行内容')).toBeNull()

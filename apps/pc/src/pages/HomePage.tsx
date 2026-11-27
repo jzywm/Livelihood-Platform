@@ -49,9 +49,19 @@
  *   的 AppHeader onScan 槽位同样缺省),全局扫码处理器待扫码后台能力就绪后由壳层统一接线。
  * - 优质小店卡(4.4,CIVIC-17 mock 先行,口径 P-11):分区另有放心供应商卡(4.3,
  *   TRACE-02)与红黑榜卡(4.2,CRED-14),两者待取数通道(add-frontend-api-layer)交付后接入。
- * - 今日提醒(4.5,TICKET-02):待取数通道交付,分区暂占位。
+ * - 今日提醒(4.5,TICKET-02):待取数通道交付,分区暂占位;任务 1.3 起整块挂在开关之后
+ *   (关闭态连分区地标一起不渲染,见下「交付面收缩」)。
  * - 今日推荐商品(4.6,PROD-11 mock 先行,口径 P-12):模块自带 DataStateBoundary
  *   的 section(aria-label「今日推荐商品」),本页不再包同名分区,避免同名地标。
+ *
+ * 交付面收缩(trim-pc-to-delivered-scope 任务 1.3,design D2/D5):
+ * - 三个数据区整块挂在开关 `PC_CONSUMER_OFFSCOPE_ENTRIES`(features/home/offScopeEntries.ts)
+ *   之后:今日提醒整个 `<section aria-label="今日提醒">`、放心供应商卡(TRACE 已裁)、
+ *   优质小店卡(CIVIC 已裁)。关闭态三卡网格 `data-testid="home-ranking-grid"` 也不渲染,
+ *   榜单区改单卡(红黑榜 CRED-14)——分区标题「优质小店榜单」不变,只缩内容;
+ * - 组件内部一律不动逻辑,只在本页做条件渲染;开关打开即恢复三卡 + 网格 + 提醒条。
+ *   因此本页分区地标由六区变五区(城市标题 / 页内搜索 / 快捷入口 / 优质小店榜单 / 今日推荐商品),
+ *   对应 HomePage.test.tsx 与 router.test.tsx 的分区断言同步。
  * 鉴权:本页不做任何角色判断(spec「首页访问与鉴权引导」:任一角色已登录均可渲染,
  * 页面不因角色拒绝渲染),未登录拦截由路由层 RequireAuth 完成(routes/router.tsx 的 / 守卫)。
  *
@@ -67,6 +77,7 @@ import { useAccountProfile } from '../features/home/useAccountProfile'
 import { HomeSearchBar } from '../features/home/HomeSearchBar'
 import { QuickEntries } from '../features/home/QuickEntries'
 import { RecommendedProducts } from '../features/home/RecommendedProducts'
+import { PC_CONSUMER_OFFSCOPE_ENTRIES } from '../features/home/offScopeEntries'
 import { RecommendedShopsCard } from '../features/home/RecommendedShopsCard'
 import { RedBlackCard } from '../features/home/RedBlackCard'
 import { TodayReminder } from '../features/home/TodayReminder'
@@ -113,7 +124,8 @@ const RANKING_GRID_STYLE: CSSProperties = {
   alignItems: 'stretch',
 }
 
-/** G-03 首页:城市标题 + 页内搜索 + 快捷入口 + 优质小店榜单 + 今日提醒 + 今日推荐商品 */
+/** G-03 首页:城市标题 + 页内搜索 + 快捷入口 + 优质小店榜单(单卡) + 今日推荐商品
+ * (「今日提醒」自 trim-pc-to-delivered-scope 任务 1.3 起挂在开关之后,关闭态不渲染) */
 export function HomePage() {
   // 任务 3.1:ACC-09 页面级回填(仅取数 + 写会话层,不参与渲染决策);
   // 页面在应用根内只渲染一次,故全局只需这一处调用
@@ -144,23 +156,31 @@ export function HomePage() {
               {/* 区块标题取分区语义「优质小店榜单」;三张卡的 h3(放心供应商/优质小店/红黑榜)
                   恰好落下一档,不跳档(spec Scenario「区块标题可辨识」) */}
               <SectionTitle>优质小店榜单</SectionTitle>
-              {/* 三张榜单卡并列(线框 G-03「优质小店榜单:放心供应商/优质小店/红黑榜」):
-                  4.3 放心供应商(TRACE-02)、4.4 优质小店(CIVIC-17)、4.2 红黑榜(CRED-14)。
-                  数据均经 features/home/data/channel.ts 的键规约与 dev mock 开关取数;
-                  三卡各自的 section 地标由各自 DataStateBoundary 提供,不与本分区同名 */}
-              <div data-testid="home-ranking-grid" style={RANKING_GRID_STYLE}>
-                <TrustedSuppliersCard />
-                <RecommendedShopsCard />
+              {/* trim-pc-to-delivered-scope 任务 1.3(design D2/D5):三张榜单卡里
+                  放心供应商(TRACE 已裁)与优质小店(CIVIC 已裁)整卡下线,只留红黑榜
+                  (CRED-14,数据真实)。下线不走物理删除——开关 `PC_CONSUMER_OFFSCOPE_ENTRIES`
+                  关闭时两张卡与三卡网格容器都不进 DOM,改回 `true` 即整组恢复三卡 + 网格。
+                  分区标题「优质小店榜单」原样保留(本次只缩内容为一卡,位置语义不变)。 */}
+              {PC_CONSUMER_OFFSCOPE_ENTRIES ? (
+                <div data-testid="home-ranking-grid" style={RANKING_GRID_STYLE}>
+                  <TrustedSuppliersCard />
+                  <RecommendedShopsCard />
+                  <RedBlackCard />
+                </div>
+              ) : (
+                // 关闭态:单卡布局——不套网格容器,红黑榜卡直接落进分区的纵向节奏里
                 <RedBlackCard />
-              </div>
+              )}
             </section>
-            {/* 今日提醒:不加 h2——提醒条文案本身以「今日提醒：…」起头(G-03 线框 :84),
-                且 0 条时模块 MUST NOT 渲染任何内容,固定标题会在空态留下孤立标题;
-                分区标识仍由 aria-label「今日提醒」承担(spec「可辨识的标题或等效的区块标识」) */}
-            <section aria-label="今日提醒" style={SECTION_STYLE}>
-              {/* 4.5 今日提醒条:TICKET-02 处理中计数;0 条时组件自身返回 null(不渲染空提示) */}
-              <TodayReminder />
-            </section>
+            {/* trim-pc-to-delivered-scope 任务 1.3:今日提醒条(TICKET-02)的下游工单域已裁、
+                ADR §3.2 点名要删,故整块挂在同一开关之后;关闭态连分区地标一起不渲染
+                (不保留空壳占位)。文案与「空态不渲染」口径随组件保留,开关打开即恢复。
+                不加 h2 的理由不变:提醒条文案自身以「今日提醒：…」起头,固定标题会在空态留下孤立标题。 */}
+            {PC_CONSUMER_OFFSCOPE_ENTRIES ? (
+              <section aria-label="今日提醒" style={SECTION_STYLE}>
+                <TodayReminder />
+              </section>
+            ) : null}
             {/* 今日推荐商品(4.6):模块自带 DataStateBoundary 的同名 section(aria-label
                 逐字「今日推荐商品」),故分区标题只能作它的兄弟节点——用无地标的 div 承载
                 h2 + 模块,既不产生同名地标(router.test 的 region 断言仍唯一命中模块自身),

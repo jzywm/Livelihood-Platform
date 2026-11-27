@@ -587,3 +587,9 @@
 1. **提交本变更**：`services/acc/*`、`services/gateway/*`、`services/acc/docs/*`、`packages/api-client/src/generated/acc.d.ts`、`docs/{api,adr,联调口径}`、`apps/miniprogram/docs/*`、`openspec/specs/acc-session/spec.md`，按写域分开、走 `commit-check`。
 2. **另两个已达 complete 未归档**：`implement-prod-service`（54/54）、`add-prod-trade-contract-gap`（11/11）。
 3. **补跑 mvn verify**：待沙箱目录完整性标签修复后，`services/acc` 与 `services/gateway` 各跑一次 `mvn -o verify`。
+
+## 会话索引（续：2026-11-26）
+
+| 日期 | 主题 | 关键产出 |
+| --- | --- | --- |
+| 2026-11-26 · 会话 1 | PC 消费端交付面收口（`trim-pc-to-delivered-scope`）：19 条任务里 15 条实现项按文件归属切成 11 个实现组（G0~G13）+ 3 支只读验收者并发，父 agent 只拆组 / 裁决 / 凭证据勾选 | `apps/pc` 25 个文件改动（+1100 余行；收尾盘面 26 改 + 1 新增、+1435 / −617）；消费端侧栏只剩 3 项、首页 3 入口 + 推荐卡去跳转标「演示数据」、`/orders` 与 `/inspections` 落居中 404、异常页三态重做；`docs/adr/03-裁剪说明.md` §3.2 四行「已执行」+ Ops/Rider 布局结论修订；`design.md` 新增 R-4 / R-10 / R-11 / R-12 / R-13 留痕；门禁 `pnpm lint` / `pnpm typecheck` / `pnpm test`（**185 文件 / 2346 用例**，196.56 s）/ `openspec validate --all --strict` / `git diff --check` 全 **exit 0**；dev 逐屏点验 10 条已验、3 条未验（如实标注）；详见 `AI_DEV_LOG/2026-11-26.md` |

@@ -183,18 +183,32 @@ describe('getStatusEntry 查询入口', () => {
 })
 
 /**
- * 登录落地路由(refactor-multi-end-routing 任务 1.2 / design.md D5):
+ * 登录落地路由(refactor-multi-end-routing 任务 1.2 / design.md D5;运营与骑手改指 `/` 见
+ * trim-pc-to-delivered-scope design.md D8):
  * 期望值硬编码自 apps/docs/页面清单与信息架构.md:78,不从 ROLE_HOME_ROUTE 自身推导,
  * 否则改错一条映射也测不出来。
  */
 describe('ROLE_HOME_ROUTE:角色 → 登录落地路由', () => {
-  it('五个工作台入口逐条命中(六方角色全覆盖)', () => {
+  it('六个角色落地逐条命中(六方角色全覆盖)', () => {
     expect(ROLE_HOME_ROUTE[Role.CONSUMER]).toBe('/')
     expect(ROLE_HOME_ROUTE[Role.MERCHANT]).toBe('/workspace')
     expect(ROLE_HOME_ROUTE[Role.SUPPLIER]).toBe('/workspace')
     expect(ROLE_HOME_ROUTE[Role.REGULATOR]).toBe('/supervise')
-    expect(ROLE_HOME_ROUTE[Role.OPERATOR]).toBe('/ops')
-    expect(ROLE_HOME_ROUTE[Role.WORKER]).toBe('/rider')
+    // 运营端与骑手端本期 PC 零页面,落消费端首页(design.md D8)
+    expect(ROLE_HOME_ROUTE[Role.OPERATOR]).toBe('/')
+    expect(ROLE_HOME_ROUTE[Role.WORKER]).toBe('/')
+  })
+
+  /**
+   * spec platform-frontend-routing MODIFIED「登录按主角色落地…」的
+   * Scenario「运营与骑手角色落在消费端首页」:两条端本期 PC 零页面,原落地路由会直接落 404。
+   */
+  it('运营与骑手角色落在消费端首页,不再落 /ops 或 /rider', () => {
+    expect(ROLE_HOME_ROUTE[Role.OPERATOR]).toBe('/')
+    expect(ROLE_HOME_ROUTE[Role.WORKER]).toBe('/')
+    // 零页面的两条端前缀不得再作为任何角色的落地页
+    expect(Object.values(ROLE_HOME_ROUTE)).not.toContain('/ops')
+    expect(Object.values(ROLE_HOME_ROUTE)).not.toContain('/rider')
   })
 
   it('角色取值集合与 ROLE_VALUES 一致,无遗漏无多余', () => {

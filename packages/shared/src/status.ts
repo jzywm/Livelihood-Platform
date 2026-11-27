@@ -141,16 +141,21 @@ const WORKSPACE_HOME_ROUTE = '/workspace'
  * design.md D5)。落地页是**路由**不是**前缀**:经营端落在入口页 `/workspace`,
  * 其能力页在 `/manage/*`;消费端落在根命名空间的 `/`,不落在 `/manage`。
  *
- * 待与后端状态机对齐:契约 Role 枚举里没有独立的「骑手」值,WORKER → /rider 是前端推断,
- * 骑手角色落地前必须由后端状态机/需求确认(design.md Open Question 2)。
+ * 运营与骑手两条端改指 `/`(openspec/changes/trim-pc-to-delivered-scope design.md D8):
+ * 运营端(`/ops`)与骑手端(`/rider`)在本期 PC 端零页面,原落地路由会直接落「页面不存在」,
+ * 故两条角色一律落消费端首页 —— `/` 对全部已登录角色开放。
+ * `ROUTE_SCOPE.OPS` / `ROUTE_SCOPE.RIDER` 常量本身保留(权限判定等其他引用仍在用),
+ * 本次只改落地映射,不删前缀常量。
  */
 export const ROLE_HOME_ROUTE: Record<Role, string> = {
   CONSUMER: CONSUMER_HOME_ROUTE,
   MERCHANT: WORKSPACE_HOME_ROUTE,
   SUPPLIER: WORKSPACE_HOME_ROUTE,
   REGULATOR: ROUTE_SCOPE.SUPERVISE,
-  OPERATOR: ROUTE_SCOPE.OPS,
-  WORKER: ROUTE_SCOPE.RIDER,
+  /** 运营端本期 PC 零页面(原 `/ops` 会落 404),落消费端首页(design.md D8) */
+  OPERATOR: CONSUMER_HOME_ROUTE,
+  /** 骑手端本期 PC 零页面(原 `/rider` 会落 404),落消费端首页(design.md D8) */
+  WORKER: CONSUMER_HOME_ROUTE,
 }
 
 /**

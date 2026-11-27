@@ -11,6 +11,12 @@ import type { MerchantPostItem } from './data/posts'
  * 一店一档 · 店铺动态流(tasks 3.1,spec Requirement「店铺动态流独立取数」+
  * 「两个数据区各自覆盖四态」,design.md D5)。
  *
+ * 现状(trim-pc-to-delivered-scope 任务 1.8):本组件在 `/shops/:id` 由 `ShopDetailPage` 的
+ * 消费端总开关 `PC_CONSUMER_OFFSCOPE_ENTRIES` 控制挂载——CIVIC 已裁(`docs/adr/03-裁剪说明.md`
+ * §3.2「`ShopPosts`(商户动态)→ 删」),`GET /civic/posts` 已随服务目录删除。开关关闭时本组件
+ * 不入树,取数 hook 不执行、不发请求,其自带的 `h3` 与四态分区也随组件一起消失;组件与取数层
+ * (`./data/posts`)均保留,改开关为 true 即恢复,故本文件不做任何物理删除。
+ *
  * 口径:
  * - 独立取数、独立四态:本组件只调 `useShopPosts(merchantId)`(查询键自带 `merchantId`,
  *   与档案 CRED-04 分开),四态由**本组件自己的** `DataStateBoundary` 承载;

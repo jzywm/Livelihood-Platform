@@ -2,13 +2,13 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, useLocation } from 'react-router-dom'
-import { ROLE_VALUES, ROUTE_SCOPE, Role, clearSession, setSession } from '@minsheng/shared'
+import { ROLE_HOME_ROUTE, ROLE_VALUES, ROUTE_SCOPE, Role, clearSession, setSession } from '@minsheng/shared'
 import type { Role as RoleType, RouteScope } from '@minsheng/shared'
 import { resolveGuard } from '../guards/RequireAuth'
 import { createQueryClient } from '../query/client'
 import { RouteFallback } from '../pages/placeholders'
 import { useSessionStore } from '../stores/sessionStore'
-import { LOGIN_PATH, WORKSPACE_PATH, rolesForScope } from './paths'
+import { CONSUMER_HOME_PATH, LOGIN_PATH, WORKSPACE_PATH, rolesForScope } from './paths'
 import { getPageComponent } from './pages'
 import { INFRA_ROUTES, ROUTE_REGISTRY, outOfScopeRoute, routableRoutes } from './registry'
 import type { InfraRoute, RouteEntry } from './registry'
@@ -262,17 +262,22 @@ describe('路由树只挂载注册表里 PC 承载的条目(tasks 2.1)', () => {
 /**
  * 非 PC 承载：注册表里 `delivery === 'out-of-scope'` 的已登记路径不进路由树
  * （spec「注册表条目声明交付归属」场景「非 PC 承载的条目不挂路由」、design.md D1/D2）。
- * 直达这些路径时不渲染页面本体；落到唯一的全站兜底页，由它读注册表给出承载说明（tasks 2.2）。
+ * trim-pc-to-delivered-scope 任务 1.5 起「承载说明」Requirement 已 REMOVED：直达这些路径
+ * 与任意未登记路径**同语义**落全站兜底「页面不存在」（同一可访问名称），不再渲染页面本体，
+ * 也不再呈现承载说明。注册表数据与 `outOfScopeRoute` 保留（design D3）。
  */
-describe('非 PC 承载路径不挂路由、不渲染页面本体(tasks 2.1)', () => {
-  it('/market 是已登记的非 PC 承载条目(S-17):直达只给承载说明,不渲染页面本体', async () => {
+describe('已登记的非 PC 承载路径不挂路由:直达落「页面不存在」(任务 1.5)', () => {
+  it('/market 是已登记的非 PC 承载条目(S-17):直达落 404,不渲染页面本体、不呈承载说明', async () => {
     expect(outOfScopeRoute('/market')?.pageId).toBe('S-17')
 
     applySession({ token: 'jwt-token', roles: [Role.CONSUMER], primaryRole: Role.CONSUMER })
 
     renderAt('/market')
 
-    expect(await screen.findByTestId('out-of-scope-notice', {}, LAZY_TIMEOUT)).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: '页面不存在' }, LAZY_TIMEOUT)).toBeTruthy()
+    expect(screen.getByLabelText('页面不存在')).toBeTruthy()
+    expect(screen.queryByTestId('out-of-scope-notice')).toBeNull()
+    expect(screen.queryByRole('heading', { name: '该能力由小程序端承载' })).toBeNull()
     expect(screen.queryByTestId('page-placeholder')).toBeNull()
     expect(screen.queryByRole('heading', { name: 'S-17 选品广场首页' })).toBeNull()
     expect(currentPath()).toBe('/market')
@@ -285,35 +290,57 @@ describe('非 PC 承载路径不挂路由、不渲染页面本体(tasks 2.1)', (
 
     renderAt('/manage/batches')
 
-    expect(await screen.findByTestId('out-of-scope-notice', {}, LAZY_TIMEOUT)).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: '页面不存在' }, LAZY_TIMEOUT)).toBeTruthy()
+    expect(screen.queryByTestId('out-of-scope-notice')).toBeNull()
     expect(screen.queryByTestId('page-placeholder')).toBeNull()
     expect(screen.queryByRole('heading', { name: 'M-20 批次管理/溯源码生成' })).toBeNull()
     expect(screen.queryByRole('heading', { name: '经营工作台布局' })).toBeNull()
     expect(currentPath()).toBe('/manage/batches')
   })
+})
 
-  it('零可挂载条目的前缀不挂空布局:/ops(O-01)直达落到兜底而不是空壳', async () => {
-    expect(outOfScopeRoute(ROUTE_SCOPE.OPS)?.pageId).toBe('O-01')
+/**
+ * trim-pc-to-delivered-scope 任务 2.3（design D8）：`PREFIX_TREES` 的 `ops` / `rider` 两项
+ * 挂在开关之后（用 `offScope` 标记 + 过滤，声明与布局文件都不删）。关闭态两棵树不参与建树，
+ * `/ops`、`/rider` 与未登记路径同语义落全站兜底「页面不存在」，布局壳不启动。
+ */
+describe('运营 / 骑手前缀树由开关摘除:直达落「页面不存在」(任务 2.3)', () => {
+  const OFF_SCOPE_TREES: ReadonlyArray<[RouteScope, string, RoleType]> = [
+    [ROUTE_SCOPE.OPS, '运营工作台', Role.OPERATOR],
+    [ROUTE_SCOPE.RIDER, '骑手工作台', Role.WORKER],
+  ]
 
-    applySession({ token: 'jwt-token', roles: [Role.OPERATOR], primaryRole: Role.OPERATOR })
+  for (const [scope, layoutLabel, role] of OFF_SCOPE_TREES) {
+    it(`${scope} 直达不渲染 ${layoutLabel}布局,落全站兜底 404`, async () => {
+      // 前置事实：该前缀在注册表里确有已登记条目（数据保留，只摘路由树，design D3）
+      expect(outOfScopeRoute(scope)?.pageId).toMatch(/^[OD]-\d{2}$/u)
 
-    renderAt(ROUTE_SCOPE.OPS)
+      applySession({ token: 'jwt-token', roles: [role], primaryRole: role })
 
-    expect(await screen.findByTestId('out-of-scope-notice', {}, LAZY_TIMEOUT)).toBeTruthy()
-    expect(screen.queryByRole('heading', { name: '运营工作台布局' })).toBeNull()
-    expect(currentPath()).toBe(ROUTE_SCOPE.OPS)
-  })
+      renderAt(scope)
+
+      expect(await screen.findByRole('heading', { name: '页面不存在' }, LAZY_TIMEOUT)).toBeTruthy()
+      // 与未登记路径同一结果卡（aria-label 逐字一致），不是承载说明
+      expect(screen.getByLabelText('页面不存在')).toBeTruthy()
+      expect(screen.queryByTestId('out-of-scope-notice')).toBeNull()
+      expect(screen.queryByRole('heading', { name: '该能力由小程序端承载' })).toBeNull()
+      // 布局壳与页面本体都不得启动
+      expect(screen.queryByRole('heading', { name: `${layoutLabel}布局` })).toBeNull()
+      expect(screen.queryByTestId('page-placeholder')).toBeNull()
+      expect(currentPath()).toBe(scope)
+    })
+  }
 })
 
 /**
  * spec Scenario「调整归属不改路由文件」的**集成级**反证（GAP-1）：
  * 谓词级断言（`isRoutableEntry` 翻转）只能证明判据本身，证明不了路由树真的照着注册表重算。
  * 这里沿 `layouts/RootLayout.test.tsx` 的 mutation 写法，临时把一条 out-of-scope 条目改成 in-scope，
- * 重渲染路由树，断言同一条路径从「承载说明」变成页面本体；改回后又变回承载说明。
+ * 重渲染路由树，断言同一条路径从「页面不存在」变成页面本体；改回后又变回 404。
  * 路由生成文件（`router.tsx`）一行未动，改动只落在注册表字段。
  */
 describe('调整交付归属即改路由可达性，不必手改路由文件（spec「调整归属不改路由文件」，GAP-1）', () => {
-  it('把 M-02 改成 in-scope：/manage/onboard 由承载说明变为页面本体，改回即还原', async () => {
+  it('把 M-02 改成 in-scope：/manage/onboard 由 404 变为页面本体，改回即还原', async () => {
     const registry = ROUTE_REGISTRY as unknown as RouteEntry[]
     const index = registry.findIndex((entry) => entry.pageId === 'M-02')
     const original = registry[index]
@@ -326,10 +353,10 @@ describe('调整交付归属即改路由可达性，不必手改路由文件（s
     applySession({ token: 'jwt-token', roles: [Role.MERCHANT], primaryRole: Role.MERCHANT })
 
     try {
-      // 1. 原状：非 PC 承载 → 不挂路由，直达只呈现承载说明
+      // 1. 原状：非 PC 承载 → 不挂路由，直达落全站兜底「页面不存在」
       expect(outOfScopeRoute('/manage/onboard')?.pageId).toBe('M-02')
       renderAt('/manage/onboard')
-      expect(await screen.findByTestId('out-of-scope-notice', {}, LAZY_TIMEOUT)).toBeTruthy()
+      expect(await screen.findByRole('heading', { name: '页面不存在' }, LAZY_TIMEOUT)).toBeTruthy()
       expect(screen.queryByTestId('page-placeholder')).toBeNull()
       cleanup()
 
@@ -337,14 +364,14 @@ describe('调整交付归属即改路由可达性，不必手改路由文件（s
       registry[index] = { ...original, delivery: 'in-scope' }
       renderAt('/manage/onboard')
       await expectPlaceholder('M-02 商户入驻')
-      expect(screen.queryByTestId('out-of-scope-notice')).toBeNull()
+      expect(screen.queryByRole('heading', { name: '页面不存在' })).toBeNull()
       expect(currentPath()).toBe('/manage/onboard')
       cleanup()
 
-      // 3. 改回 out-of-scope → 又变回承载说明（全程未改路由生成文件）
+      // 3. 改回 out-of-scope → 又变回 404（全程未改路由生成文件）
       restore()
       renderAt('/manage/onboard')
-      expect(await screen.findByTestId('out-of-scope-notice', {}, LAZY_TIMEOUT)).toBeTruthy()
+      expect(await screen.findByRole('heading', { name: '页面不存在' }, LAZY_TIMEOUT)).toBeTruthy()
       expect(screen.queryByTestId('page-placeholder')).toBeNull()
     } finally {
       restore()
@@ -353,7 +380,7 @@ describe('调整交付归属即改路由可达性，不必手改路由文件（s
   }, 30_000)
 })
 
-/** 每个前缀一个代表角色(角色集合中的单角色,前缀由 shared 的 ROLE_HOME_ROUTE 反推) */
+/** 每个前缀一个代表角色(角色集合中的单角色;能力域归属按 `scopeOfRole` 显式登记,不从落地路由反推) */
 const SCOPE_CASES: ReadonlyArray<[RouteScope, string, RoleType]> = [
   [ROUTE_SCOPE.MANAGE, '经营工作台', Role.MERCHANT],
   [ROUTE_SCOPE.SUPERVISE, '监管工作台', Role.REGULATOR],
@@ -557,7 +584,7 @@ describe('首页 G-03 骨架(tasks 2.1:spec「首页访问与鉴权引导」)', 
     expect(screen.queryByRole('heading', { name: '石家庄 · 民生甄选' })).toBeNull()
   })
 
-  it('已登录用户访问 / 渲染六分区骨架(城市标题 + 五个模块分区)', async () => {
+  it('已登录用户访问 / 渲染五分区骨架(城市标题 + 四个模块分区;今日提醒已下线)', async () => {
     applySession({ token: 'jwt-token', roles: [Role.CONSUMER], primaryRole: Role.CONSUMER })
 
     renderAt('/')
@@ -568,17 +595,17 @@ describe('首页 G-03 骨架(tasks 2.1:spec「首页访问与鉴权引导」)', 
     expect(
       await screen.findByRole('heading', { name: '石家庄 · 民生甄选' }, HOME_FIRST_LOAD_TIMEOUT),
     ).toBeTruthy()
-    // 六分区(线框 G-03 自上而下):城市标题、页内搜索、快捷入口、优质小店榜单、今日提醒、今日推荐商品
-    for (const label of [
-      '城市标题',
-      '页内搜索',
-      '快捷入口',
-      '优质小店榜单',
-      '今日提醒',
-      '今日推荐商品',
-    ]) {
+    // 五分区(任务 1.3 起):城市标题、页内搜索、快捷入口、优质小店榜单、今日推荐商品。
+    // 「今日提醒」整块随 TICKET 域裁剪下线,连分区地标一起不渲染(不是渲染后隐藏)。
+    for (const label of ['城市标题', '页内搜索', '快捷入口', '优质小店榜单', '今日推荐商品']) {
       expect(screen.getByRole('region', { name: label })).toBeTruthy()
     }
+    expect(screen.queryByRole('region', { name: '今日提醒' })).toBeNull()
+    // 三卡网格与两张已裁卡下线:榜单区只剩红黑榜一卡(分区标题「优质小店榜单」不变)
+    expect(screen.queryByTestId('home-ranking-grid')).toBeNull()
+    expect(screen.queryByTestId('home-trusted-suppliers')).toBeNull()
+    expect(screen.queryByTestId('home-recommended-shops')).toBeNull()
+    expect(await screen.findByTestId('home-redblack', {}, HOME_FIRST_LOAD_TIMEOUT)).toBeTruthy()
     expect(currentPath()).toBe('/')
   }, 25_000)
 
@@ -663,10 +690,16 @@ describe('根路径、别名与兜底', () => {
     ).toBeTruthy()
   })
 
-  it('懒加载回退占位可渲染', () => {
+  it('懒加载回退是骨架件:按 role="status" 定位,行数固定且与最终内容同构(任务 3.3)', () => {
     render(<RouteFallback />)
 
-    expect(screen.getByRole('status').textContent).toBe('页面加载中…')
+    // 唯一的状态锚点(角色 + 可访问名称):不再是纯文本,但仍可被读屏播报
+    const status = screen.getByRole('status', { name: '页面加载中…' })
+    expect(status).toBeTruthy()
+    // 骨架与最终内容同构:固定 3 张卡(不随机),占位块由 @minsheng/ui 的 Skeleton 提供
+    expect(status.querySelectorAll('[data-skeleton-card]')).toHaveLength(3)
+    expect(screen.getByTestId('route-fallback-skeleton')).toBeTruthy()
+    expect(status.textContent).toContain('页面加载中…')
   })
 })
 
@@ -708,13 +741,13 @@ describe('守卫纯函数 resolveGuard', () => {
   })
 
   it('加载中放行;加载结束仍无角色则角色前缀不报文,无需角色的路由照常放行', () => {
-    // 空集合 + 加载中:等待回填,放行
+    // 空集合 + 加载中:等待回填,放行(以监管前缀为角色专属前缀代表,不依赖已摘除的 ops/rider 树)
     expect(
       resolveGuard({
         authenticated: true,
         roles: [],
         roleLoading: true,
-        requiredRoles: rolesForScope(ROUTE_SCOPE.OPS),
+        requiredRoles: rolesForScope(ROUTE_SCOPE.SUPERVISE),
       }),
     ).toBe('allow')
     // 空集合 + 加载已结束:角色专属前缀必须拒绝(没有角色就没有凭据)
@@ -723,7 +756,7 @@ describe('守卫纯函数 resolveGuard', () => {
         authenticated: true,
         roles: [],
         roleLoading: false,
-        requiredRoles: rolesForScope(ROUTE_SCOPE.OPS),
+        requiredRoles: rolesForScope(ROUTE_SCOPE.SUPERVISE),
       }),
     ).toBe('forbidden')
     // 空要求:只判登录
@@ -746,13 +779,30 @@ describe('守卫纯函数 resolveGuard', () => {
   })
 })
 
-describe('角色前缀与角色的映射取自 shared', () => {
-  it('每个前缀只放行 ROLE_HOME_ROUTE 指向它的角色', () => {
-    expect(rolesForScope(ROUTE_SCOPE.SUPERVISE)).toEqual([Role.REGULATOR])
-    expect(rolesForScope(ROUTE_SCOPE.OPS)).toEqual([Role.OPERATOR])
-    expect(rolesForScope(ROUTE_SCOPE.RIDER)).toEqual([Role.WORKER])
+/**
+ * 登录落地与「能力域前缀」是两件事(父 agent 裁决 R-6、trim-pc-to-delivered-scope design D8):
+ * - 落地点只由 `ROLE_HOME_ROUTE` 单独表达:运营 / 骑手也落消费端首页 `/`;
+ * - 前缀放行的角色集合仍按能力域归属派生,**不再从落地路由反推**——否则落地页一改,
+ *   运营 / 骑手两棵前缀树就会变成任何角色都进不去的空域(语义漂移)。
+ * 故本组断言**四棵**前缀树的角色集:经营 / 监管在本期挂载,运营 / 骑手由开关摘除(任务 2.3),
+ * 但四者的能力域归属都由 `routes/paths.ts` 的显式表(`ROLE_SCOPE`)恒定给出 —— `rolesForScope`
+ * 是这条裁决的直接出口,故在此逐条锁定(含本期不挂载的 ops / rider,顺带证明「摘路由树」不等于
+ * 「能力域归属消失」)。
+ */
+describe('能力域前缀的角色集与登录落地解耦(R-6)', () => {
+  it('落地点由 ROLE_HOME_ROUTE 单独表达:运营 / 骑手均落消费端首页', () => {
+    expect(ROLE_HOME_ROUTE[Role.OPERATOR]).toBe(CONSUMER_HOME_PATH)
+    expect(ROLE_HOME_ROUTE[Role.WORKER]).toBe(CONSUMER_HOME_PATH)
+  })
+
+  it('经营 / 监管前缀仍按能力域归属放行', () => {
     // 消费端落在根命名空间(/),不属于经营前缀;经营端 = 商户 + 供应商
     expect(rolesForScope(ROUTE_SCOPE.MANAGE)).toEqual([Role.MERCHANT, Role.SUPPLIER])
+    expect(rolesForScope(ROUTE_SCOPE.SUPERVISE)).toEqual([Role.REGULATOR])
+    // 运营 / 骑手本期不挂载(任务 2.3),但能力域归属不随落地改指而漂移:
+    // R-6 的显式表让 OPERATOR → OPS、WORKER → RIDER 恒成立(顺序按 ROLE_VALUES 的实际顺序)
+    expect(rolesForScope(ROUTE_SCOPE.OPS)).toEqual([Role.OPERATOR])
+    expect(rolesForScope(ROUTE_SCOPE.RIDER)).toEqual([Role.WORKER])
   })
 })
 

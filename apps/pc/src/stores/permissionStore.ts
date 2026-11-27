@@ -26,8 +26,8 @@ export interface PermissionQueries {
   hasRole(role: Role): boolean
   hasAnyRole(roles: readonly Role[]): boolean
   /**
-   * 角色集合中是否存在任一角色其工作台前缀落在该端(design.md D5:
-   * 由 ROLE_HOME_ROUTE 反推前缀,不再直接对前缀表)。
+   * 角色集合中是否存在任一角色其工作台前缀落在该端(裁决 R-6:
+   * 能力域前缀按角色显式登记于 `paths.ts` 的 `ROLE_SCOPE`,不由落地路由反推)。
    */
   canEnterScope(scope: RouteScope): boolean
 }

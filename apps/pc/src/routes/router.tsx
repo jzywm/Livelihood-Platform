@@ -19,7 +19,10 @@
  * - 经营端两个落点（D1/D3）：入口页 `/workspace`（M-01）是根级独立路由；能力页 `/manage/*` 是另一个前缀树，
  *   其 index 不是页面，重定向到入口页；
  * - 经营 / 监管 / 运营 / 骑手各一棵前缀树，index 分别渲染注册表中的入口条目；
- *   零可挂载条目的前缀树不挂载（运营 / 骑手当前全为「非 PC 承载」，见 `prefixTree` 注释）；
+ *   零可挂载条目的前缀树不挂载。运营 / 骑手两棵前缀树在本期**由开关摘除**
+ *   （trim-pc-to-delivered-scope 任务 2.3、design D8）：两端在 PC 端零页面，`/ops`、`/rider`
+ *   与未登记路径同语义落末尾兜底「页面不存在」；布局文件与树声明均保留，开关打开**且**注册表
+ *   条目改为 PC 承载时才恢复挂载（只开开关不恢复：条目仍全为「非 PC 承载」，空树判据照样不建树）；
  * - `/supervise/data-demo` 是基础设施样例路由（不是注册表页面），保留；
  * - 末尾兜底 `NotFoundPage`（全站唯一兜底；非 PC 承载路径的承载说明由该页读注册表判定，不在本文件）。
  */
@@ -32,6 +35,7 @@ import RequireAuth from '../guards/RequireAuth'
 import RootLayout from '../layouts/RootLayout'
 import { NotFoundPage, RouteFallback } from '../pages/placeholders'
 import { PagePlaceholder } from '../pages/PagePlaceholder'
+import { PC_CONSUMER_OFFSCOPE_ENTRIES } from '../features/home/offScopeEntries'
 import { getPageComponent } from './pages'
 import { INFRA_ROUTES, isRoutableEntry, requiredRolesByScope, routesForScope } from './registry'
 import type { InfraRoute, RouteEntry, RouteScopeKey } from './registry'
@@ -194,6 +198,16 @@ interface PrefixTree {
   readonly redirectTo?: string
   /** 该前缀下是否挂载基础设施样例路由（`/supervise/data-demo`） */
   readonly withDemoRegion?: boolean
+  /**
+   * 本期是否由开关摘除挂载（trim-pc-to-delivered-scope 任务 2.3）。
+   *
+   * 标 `true` 的树**声明与布局都保留**，只在 `MOUNTED_PREFIX_TREES` 处按总开关过滤：
+   * 关闭态该前缀不进路由树（直达落末尾兜底「页面不存在」）；恢复挂载要**同时**满足两层判据 ——
+   * 开关打开**且**注册表条目改为 PC 承载，只开开关不恢复（条目全为「非 PC 承载」时
+   * `prefixTree` 的空树判据仍返回 `null`）。
+   * 运营 / 骑手两端在 PC 端零页面（注册表条目全为「非 PC 承载」，design D8），故标 `true`。
+   */
+  readonly offScope?: boolean
 }
 
 /**
@@ -203,8 +217,10 @@ interface PrefixTree {
  *
  * 该前缀下没有可挂载条目时**不挂载这棵树**（`null`）：只挂一座空布局会让 `/ops`、`/rider`
  * 成为「能直达但没有任何内容」的空页，与 Goal「演示时点不到空页」以及「非 PC 承载条目不在路由树中」
- * 冲突；这些路径应落到末尾唯一兜底页，由它读注册表给出承载说明（design.md D2，tasks 2.2）。
+ * 冲突；这些路径应落到末尾唯一兜底页，呈现与未登记路径同语义的「页面不存在」
+ * （trim-pc-to-delivered-scope 任务 1.5 起承载说明已 REMOVED，design D7）。
  * 判据仍是同一次 `routable()` 过滤：条目一旦被改成 PC 承载，这棵树会自动出现，无需改本文件。
+ * 另有一层本期开关：声明 `offScope: true` 的树由 `MOUNTED_PREFIX_TREES` 直接摘除（任务 2.3）。
  */
 function prefixTree(tree: PrefixTree): ReactElement | null {
   const entries = routable(routesForScope(tree.registryKey)).filter(
@@ -250,8 +266,10 @@ function prefixTree(tree: PrefixTree): ReactElement | null {
 
 /**
  * 四棵前缀树的声明：顺序按 IA §4.2 的能力分组（经营 → 监管 → 运营 → 骑手）。
- * 这里声明的是「端 → 布局」的结构，不是页面清单；某棵树当前挂不挂得上由注册表的交付归属决定
- * （见 `prefixTree` 的空树判定），故运营 / 骑手此刻全为「非 PC 承载」时不会挂载。
+ * 这里声明的是「端 → 布局」的结构，不是页面清单；某棵树当前挂不挂得上由两层判据决定：
+ * ① 注册表的交付归属（`prefixTree` 的空树判定：零可挂载条目不挂空布局）；
+ * ② 本期开关标记 `offScope`（任务 2.3：运营 / 骑手两端 PC 零页面，关闭态整棵摘除）。
+ * 两层都**不删声明与布局**：开关打开且注册表条目改成 PC 承载时，树自动重新挂载。
  */
 const PREFIX_TREES: readonly PrefixTree[] = [
   {
@@ -267,9 +285,26 @@ const PREFIX_TREES: readonly PrefixTree[] = [
     layout: <SuperviseLayout />,
     withDemoRegion: true,
   },
-  { registryKey: 'ops', scope: ROUTE_SCOPE.OPS, layout: <OpsLayout /> },
-  { registryKey: 'rider', scope: ROUTE_SCOPE.RIDER, layout: <RiderLayout /> },
+  { registryKey: 'ops', scope: ROUTE_SCOPE.OPS, layout: <OpsLayout />, offScope: true },
+  { registryKey: 'rider', scope: ROUTE_SCOPE.RIDER, layout: <RiderLayout />, offScope: true },
 ]
+
+/**
+ * 实际参与路由树的前缀树（trim-pc-to-delivered-scope 任务 2.3、design D8）。
+ *
+ * 「摘除 ops / rider」采取**开关 + 过滤**而不是物理删除（design D2）：两棵树的声明、布局懒加载
+ * 与 `OpsLayout.tsx` / `RiderLayout.tsx` 文件全部保留，关闭态它们不参与建树，
+ * `/ops`、`/rider` 落到末尾唯一兜底页 —— 与任意未登记路径同语义的「页面不存在」。
+ *
+ * 恢复挂载要**同时**满足两层判据（与上方 `PREFIX_TREES` 的 ①② 同源，缺一不可）：
+ * 总开关 `PC_CONSUMER_OFFSCOPE_ENTRIES` 打开**且**注册表条目改为 PC 承载。
+ * 当前只把开关改回 `true` **不会**恢复：ops / rider 的注册表条目仍全是「非 PC 承载」，
+ * 条目归属没变，`prefixTree` 的空树判据（`entries.length === 0` → 返回 `null`）照样不建树，
+ * `/ops`、`/rider` 仍落「页面不存在」。`.filter` 只读声明的 `offScope` 标记，不另建路径清单。
+ */
+const MOUNTED_PREFIX_TREES: readonly PrefixTree[] = PREFIX_TREES.filter(
+  (tree) => tree.offScope !== true || PC_CONSUMER_OFFSCOPE_ENTRIES,
+)
 
 /** 经营工作台入口页（M-01）的注册表条目：按注册表路径取，不从字面量或页面编号表反推 */
 const WORKSPACE_ENTRY: RoutableEntry | undefined = routable(routesForScope('manage')).find(
@@ -302,7 +337,7 @@ export function AppRoutes() {
         {/* 短别名重定向（任务书用 /login，权威文档用 /auth/login，两者都通）：路径取自 INFRA_ROUTES */}
         <Route path={segment(infraPath('alias'))} element={<Navigate to={LOGIN_PATH} replace />} />
         {workspaceTree()}
-        {PREFIX_TREES.map(prefixTree)}
+        {MOUNTED_PREFIX_TREES.map(prefixTree)}
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

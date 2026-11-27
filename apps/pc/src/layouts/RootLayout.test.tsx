@@ -111,18 +111,33 @@ function sideNavText(): string {
 }
 
 /**
- * 消费端 / 共享能力域的既有分组（IA:342-346）：消费角色与运营 / 骑手侧仍按既有口径渲染。
- * 后台角色（经营 / 监管）改为 R7 的四组口径，见下方 BACKOFFICE 常量。
+ * 消费端 / 共享能力域的侧栏（trim-pc-to-delivered-scope 任务 1.7 / 2.1）：交付归属过滤后只剩
+ * PC 交付面内的三项——找好店（S-01）、红黑榜（S-04）、我的画像（G-08）。
+ * 运营 / 骑手分支与之一致（O-* / D-* 已裁出 PC）；后台角色（经营 / 监管）仍按下面的 BACKOFFICE 口径。
  */
-const SHARED_GROUP_KEYS = ['找好店', '查真伪', '投诉', '热线', '放心进货', '招工求职', '优质小店']
+const SHARED_GROUP_KEYS = ['找好店', '红黑榜', '我的画像']
 /** 经营角色（MERCHANT / SUPPLIER）的后台侧栏：工作台 + 经营（R7、R8b） */
 const BACKOFFICE_MERCHANT_GROUP_KEYS = ['工作台', '经营']
 /** 监管角色的后台侧栏：工作台 + 监管（R7、R8b） */
 const BACKOFFICE_REGULATOR_GROUP_KEYS = ['工作台', '监管']
-/** 骑手分组不在 IA §4.2 的四类里，由 spec「骑手场景导航可见」与 design.md D7 补入 */
+/** 骑手分组：`/rider` 裁出 PC 交付面后 nav 数据仍在，但侧栏不再渲染（任务 1.7 的交付归属过滤） */
 const RIDER_GROUP_KEYS = ['骑手工作台']
-/** 消费端与共享能力入口：后台角色的侧栏 MUST NOT 出现（spec「经营角色只看到后台分组」） */
-const CONSUMER_ENTRY_LABELS = ['找好店', '查真伪', '投诉', '热线', '放心进货', '招工求职', '优质小店']
+/**
+ * 消费端与共享能力入口：后台角色的侧栏 MUST NOT 出现（spec「经营角色只看到后台分组」）。
+ * 前三项是本次过滤后仍可能出现在消费端侧栏的入口，后六项是被摘下的非 PC 承载分组名，
+ * 一并断言可在「过滤被误删」时立刻红（文案按菜单项名称精确比对，避开「红黑榜管理」这类子串）。
+ */
+const CONSUMER_ENTRY_LABELS = [
+  '找好店',
+  '红黑榜',
+  '我的画像',
+  '查真伪',
+  '投诉',
+  '热线',
+  '放心进货',
+  '招工求职',
+  '优质小店',
+]
 
 afterEach(() => {
   cleanup()
@@ -335,12 +350,22 @@ describe('未登录外壳不渲染空导航（design.md D5）', () => {
  * 多一组/少一组都会红,等于同时锁住「共享分组不因多角色重复出现」。
  */
 describe('侧边导航菜单由注册表分组生成、按 canEnterScope 过滤(任务 4.1)', () => {
-  it('CONSUMER:既有消费/共享七组不变(本次不动消费端)', async () => {
+  it('CONSUMER:交付归属过滤后侧栏只剩 PC 交付面三项(找好店/红黑榜/我的画像)', async () => {
     loginAs([Role.CONSUMER], Role.CONSUMER)
 
     renderShell('/')
 
     expect(await navGroupKeys()).toEqual(SHARED_GROUP_KEYS)
+
+    // 两个补登入口(任务 2.1)确实渲染成可点菜单项;路径由注册表决定,点击可达性由 dev 点验(4.4)复核
+    const nav = screen.getByRole('navigation', { name: '侧边导航' })
+    expect(within(nav).getByRole('menuitem', { name: '红黑榜' })).toBeTruthy()
+    expect(within(nav).getByRole('menuitem', { name: '我的画像' })).toBeTruthy()
+
+    // 6 条 out-of-scope 条目虽有 nav 数据(1.7),不再渲染成菜单项
+    for (const offScope of ['查真伪', '投诉', '热线', '放心进货', '招工求职', '优质小店']) {
+      expect(within(nav).queryByRole('menuitem', { name: offScope })).toBeNull()
+    }
   }, 20_000)
 
   it('MERCHANT:后台侧栏恰为「工作台、经营」,不出现消费端 / 共享 / 监管入口', async () => {
@@ -350,11 +375,16 @@ describe('侧边导航菜单由注册表分组生成、按 canEnterScope 过滤(
 
     expect(await navGroupKeys()).toEqual(BACKOFFICE_MERCHANT_GROUP_KEYS)
 
-    const text = sideNavText()
+    const nav = screen.getByRole('navigation', { name: '侧边导航' })
     for (const label of CONSUMER_ENTRY_LABELS) {
-      expect(text, `后台侧栏不应出现消费端入口 ${label}`).not.toContain(label)
+      // 按菜单项名称精确比对:「红黑榜管理」不算「红黑榜」,故不会误红
+      expect(
+        within(nav).queryByRole('menuitem', { name: label }),
+        `后台侧栏不应出现消费端入口 ${label}`,
+      ).toBeNull()
     }
     // 监管组不出现;公共组为空,不渲染
+    const text = sideNavText()
     expect(text).not.toContain('监管')
     expect(text).not.toContain('公共')
   }, 20_000)
@@ -366,11 +396,15 @@ describe('侧边导航菜单由注册表分组生成、按 canEnterScope 过滤(
 
     expect(await navGroupKeys()).toEqual(BACKOFFICE_REGULATOR_GROUP_KEYS)
 
-    const text = sideNavText()
+    const nav = screen.getByRole('navigation', { name: '侧边导航' })
     for (const label of CONSUMER_ENTRY_LABELS) {
-      expect(text, `后台侧栏不应出现消费端入口 ${label}`).not.toContain(label)
+      // 「红黑榜管理」是监管自有入口,与消费端「红黑榜」同名不同项:按菜单项名称精确比对
+      expect(
+        within(nav).queryByRole('menuitem', { name: label }),
+        `后台侧栏不应出现消费端入口 ${label}`,
+      ).toBeNull()
     }
-    expect(text).not.toContain('经营')
+    expect(sideNavText()).not.toContain('经营')
   }, 20_000)
 
   it('[CONSUMER, MERCHANT]:仍是后台口径,消费/共享分组不混入', async () => {
@@ -383,25 +417,22 @@ describe('侧边导航菜单由注册表分组生成、按 canEnterScope 过滤(
     expect(keys).not.toContain('找好店')
   }, 20_000)
 
-  it('[WORKER]:共享分组 + 骑手工作台分组(任务列表/车辆与资质),共享分组仍在', async () => {
+  it('[WORKER]:骑手工作台分组随交付归属过滤不再渲染,消费端三项仍在', async () => {
     loginAs([Role.WORKER], Role.WORKER)
 
     renderShell('/rider')
 
-    // 分组键完整序列:§4.2 的消费/共享七组在前,骑手分组在后(order 27/28)
-    expect(await navGroupKeys()).toEqual([...SHARED_GROUP_KEYS, ...RIDER_GROUP_KEYS])
+    // `/rider`、`/rider/profile` 在 2.3 后不再挂载,D-01 / D-03 仍是 out-of-scope → 不进侧栏(1.7)
+    expect(await navGroupKeys()).toEqual(SHARED_GROUP_KEYS)
 
     const nav = screen.getByRole('navigation', { name: '侧边导航' })
-    const riderGroup = nav.querySelector<HTMLElement>('[data-group-key="骑手工作台"]')
-    expect(riderGroup, 'WORKER 看不到骑手工作台分组').not.toBeNull()
-    if (riderGroup === null) throw new Error('骑手工作台分组未渲染')
-    // 两个入口都有,且都是白话文案(任务列表 = D-01,车辆与资质 = D-03;D-02 详情页不入导航)。
-    // 菜单项自 tasks 2.2 起由 antd Menu 渲染,角色是 `li[role=menuitem]`(不再是 button)
-    expect(within(riderGroup).getByRole('menuitem', { name: '任务列表' })).toBeTruthy()
-    expect(within(riderGroup).getByRole('menuitem', { name: '车辆与资质' })).toBeTruthy()
-    expect(within(riderGroup).getByText('骑手工作台')).toBeTruthy()
-    // 共享分组没有因骑手分组出现而丢失
-    expect(within(nav).getAllByRole('menuitem', { name: '找好店' })).toHaveLength(1)
+    for (const riderGroup of RIDER_GROUP_KEYS) {
+      expect(nav.querySelector(`[data-group-key="${riderGroup}"]`)).toBeNull()
+    }
+    expect(within(nav).queryByRole('menuitem', { name: '任务列表' })).toBeNull()
+    expect(within(nav).queryByRole('menuitem', { name: '车辆与资质' })).toBeNull()
+    // 消费端入口没有因骑手分组消失而丢失
+    expect(within(nav).getByRole('menuitem', { name: '找好店' })).toBeTruthy()
   }, 20_000)
 
   it('菜单文案为白话,不出现「端 / 模块 / 服务」等系统术语', async () => {
@@ -496,13 +527,13 @@ describe('侧边导航菜单由注册表分组生成、按 canEnterScope 过滤(
   it('交付归属过滤:把 out-of-scope 条目改成 in-scope → 侧栏出现该条目', async () => {
     setMerchantSession()
     const registry = ROUTE_REGISTRY as unknown as RouteEntry[]
-    const index = registry.findIndex((entry) => entry.pageId === 'S-17')
+    const index = registry.findIndex((entry) => entry.pageId === 'M-02')
     const original = registry[index]
-    if (original === undefined) throw new Error('注册表缺少 S-17')
+    if (original === undefined) throw new Error('注册表缺少 M-02')
     // 先只把导航分组指到「经营」,交付归属仍是非 PC 承载
     registry[index] = {
       ...original,
-      nav: { group: '经营', label: '选品广场首页', order: 33 },
+      nav: { group: '经营', label: '商户入驻', order: 33 },
     }
     try {
       renderShell('/workspace')
@@ -510,7 +541,7 @@ describe('侧边导航菜单由注册表分组生成、按 canEnterScope 过滤(
       expect(await navGroupKeys()).toEqual(BACKOFFICE_MERCHANT_GROUP_KEYS)
       expect(
         within(screen.getByRole('navigation', { name: '侧边导航' })).queryByRole('menuitem', {
-          name: '选品广场首页',
+          name: '商户入驻',
         }),
       ).toBeNull()
 
@@ -518,14 +549,14 @@ describe('侧边导航菜单由注册表分组生成、按 canEnterScope 过滤(
 
       // 再只改 delivery(out-of-scope → in-scope):侧栏出现该条目
       const patched = registry[index]
-      if (patched === undefined) throw new Error('注册表缺少 S-17')
+      if (patched === undefined) throw new Error('注册表缺少 M-02')
       registry[index] = { ...patched, delivery: 'in-scope' }
       renderShell('/workspace')
 
       expect(await navGroupKeys()).toEqual(BACKOFFICE_MERCHANT_GROUP_KEYS)
       expect(
         within(screen.getByRole('navigation', { name: '侧边导航' })).getByRole('menuitem', {
-          name: '选品广场首页',
+          name: '商户入驻',
         }),
       ).toBeTruthy()
     } finally {
