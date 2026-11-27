@@ -74,11 +74,38 @@
 `AesGcmCipher` 加密后直接 INSERT（`source=MANUAL`，按协议默认已授权）；读取路径与生产完全一致（TypeHandler 解密 → 授权过滤 → 中性权重）。
 详细命令日志见 `.tmp/fanout/implement-profile-core/G12.log`（未提交）。
 
+## 一·续·3、2026-11-26 · 前端门禁复跑与失败分诊（`close-pc-frontend-gate-debt`）
+
+**环境**
+
+| 项 | 值 |
+|---|---|
+| OS | Windows 11 Home China（`10.0.26300`） |
+| Node / pnpm | v24.8.0 / 9.14.0 |
+| JDK / Maven / Python | **本节不适用**：本次只跑前端门禁（`pnpm lint` / `pnpm typecheck` / `pnpm test`），未执行 Java 或 Python 用例，故不登记其版本 |
+| 执行权限 | **完全权限**（danger-full-access）；受限沙箱下 `vitest` 在加载 `vitest.config.ts` 阶段即 `spawn EPERM`、0 条用例执行，属第 16 行同一权限假象 |
+| 备注 | 机器空闲，无其他重负载任务并发；数据只覆盖前端 `pnpm test` / `pnpm lint` / `pnpm typecheck`，不含 Java / Python |
+
+**结果**
+
+| 模块 | 命令 | 退出码 | 总数 | 通过 | 跳过 | 失败 | 备注 |
+|---|---|---|---|---|---|---|---|
+| 前端单测（全量·第 1 次） | `pnpm test` | **0** | 2329 | 2329 | 0 | **0** | 185 文件；耗时 **687.87 s**；`Unhandled Error` 0 |
+| 前端单测（全量·第 2 次） | `pnpm test` | **0** | 2329 | 2329 | 0 | **0** | 185 文件；耗时 **740.28 s**；总数与第 1 次完全一致，无漏跑/跳过 |
+| 前端单测（隔离复跑·旧 5 文件之 4） | `npx vitest run apps/pc/src/pages/ProfilePage.test.tsx apps/pc/src/pages/RankingsPage.test.tsx apps/pc/src/features/profile/sections/SourceSection.test.tsx apps/pc/src/features/shops/data/merchants.test.ts` | **0** | 37 | 37 | 0 | 0 | 耗时 79.66 s |
+| 前端单测（隔离复跑·`assist/sse`） | `npx vitest run packages/api-client/src/endpoints/assist/sse.test.ts` | **0** | 23 | 23 | 0 | 0 | 耗时 3.77 s（首条隔离命令中该文件路径误写为 `apps/api-client/…`，未匹配到，故单独重跑，如实登记） |
+
+**失败分诊（2026-11-26）**
+
+失败数为 0，按「失败数非 0 时才要求逐条分诊」的口径，本轮**分诊表为空**——没有失败条目需要归类，不是「未判」。2026-11-24 20:15 的旧记录（2159 通过 / 2165，6 条失败：`ProfilePage`、`RankingsPage`、`profile/SourceSection`、`shops/merchants`、`assist/sse` 与并发负载型超时）**已被本次两次复跑取代**：该 6 条涉及的文件本次全部通过，旧记录所点名的 `assist/sse` base URL 一项本次无失败；旧记录当时未按台账格式登记（只留在 `add-manage-backoffice-pages` 7.3 的引注与本变更 `proposal.md` 中），故本台账无可删除的对应历史行，此处以本段作为其取代说明。
+
+分诊与证据明细：`openspec/changes/close-pc-frontend-gate-debt/evidence/triage-2026-11-26.md`、`evidence/failures-2026-11-26.md`。
+
 ## 二、红项与归属
 
 | # | 模块 | 现象 | 判定 | 归属 |
 |---|---|---|---|---|
-| R-1 | 前端 | `RankingsList.test.tsx > 3.2 > 外部改 URL 的 page 后列表跟到该页` 在**全量并发**下 5s 超时；隔离复跑 31/31 通过、该用例 602ms；**机器空闲后第二次全量 1533/1533 全绿** | **负载下的偶发超时**，非产品缺陷（已复核）；但 5s 预算在慢机上偏紧 | 后续：`add-rankings-page` 收尾时把该用例改为显式 `waitFor` 超时 |
+| R-1 | 前端 | `RankingsList.test.tsx > 3.2 > 外部改 URL 的 page 后列表跟到该页` 在**全量并发**下 5s 超时；隔离复跑 31/31 通过、该用例 602ms；**机器空闲后第二次全量 1533/1533 全绿** | **负载下的偶发超时**，非产品缺陷（已复核）；但 5s 预算在慢机上偏紧 | 后续：`add-rankings-page` 收尾时把该用例改为显式 `waitFor` 超时。**状态更新 2026-11-26**：已被「一·续·3」的两次全量复跑取代——185 文件 / 2329 用例两跑全绿、无超时失败，R-1 现象未复现；证据见 `openspec/changes/close-pc-frontend-gate-debt/evidence/triage-2026-11-26.md` |
 | R-2 | assist | `tests/contract/test_openapi_contract.py` 在干净环境 collection error：`ModuleNotFoundError: No module named 'yaml'`。`pyproject.toml` 的 `dev` extras 未声明 `pyyaml` | **真实依赖缺口**：干净克隆上该文件必然失败 | 后续变更：在 `services/assist/pyproject.toml` 的 `dev` extras 增 `pyyaml`。本次为取数在本地 venv 临时安装，**不代表干净环境通过** |
 | R-3 | aicore | `tests/unit/test_task_runner.py` 挂起（>9 分钟无进展）；`faulthandler` 栈停在 `aicore/core/task_runner.py:1260 _drain_inflight`（由 `run_forever` 调用），位置在 `test_missing_handler_does_not_break_the_running_loop` 一带 | **产品代码疑似死等**：`_drain_inflight` 的等待条件可能永不满足 | 后续变更：单独排查 `_drain_inflight` 的退出条件与 stop 信号路径 |
 | R-4 | aicore | 除挂起文件外：`test_layering.py` 8 个 error（`import-linter` fixture 起不来）、`test_trace.py` 1 个 error、`test_provider_mock.py` 2 个 failure | 前 9 个 error 更像**环境/依赖缺失**（`import-linter` 未在 venv 生效）；2 个 failure 待定性 | 后续：补齐 `import-linter` 依赖后复跑，再判定 2 个 failure |
