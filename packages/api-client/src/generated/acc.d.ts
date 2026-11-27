@@ -503,6 +503,163 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/acc/auth/miniprogram/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 小程序免密登录（手机号 + 人机验证票据，刷新令牌经响应体下发）
+         * @description 小程序端专用登录（Web 端仍用 `/acc/auth/login`）：登录因子与校验口径与 Web 端完全一致（手机号 +
+         *     人机验证一次性 `verifyToken`），成功后建立**同一个会话族**并签发两个 token。
+         *
+         *     与 Web 端的**唯一差异在于刷新令牌的承载**：小程序运行时无浏览器 Cookie 语义，故
+         *
+         *     - **短 token（access，15 分钟）**：经**响应体**返回，客户端放 `Authorization: Bearer` 使用；
+         *     - **刷新令牌（refresh，7 天）**：经**响应体**返回（与 `refreshExpiresIn` 一并），
+         *       响应 MUST **NOT** 下发刷新令牌 `Set-Cookie`，服务端也 MUST **NOT** 从 Cookie 读取刷新令牌。
+         *       客户端须自行持久化，并在每次轮换后覆盖旧值。
+         *
+         *     这是「刷新令牌不得出现在响应体中」这条红线的**唯一具名例外**，仅限本端点与小程序换发端点；
+         *     刷新令牌 MUST **NOT** 写入任何日志（访问日志与异常日志同样口径），单次使用、轮换与重用检测规则
+         *     与 Web 端一致，有效期不因端点差异而放宽。
+         *
+         *     登录失败（手机号无账户 / 账户已注销 / 已冻结 / 票据无效或已消费）统一 **401 + 2001**
+         *     （不区分失败原因，避免泄露账户是否存在）。两个小程序会话端点均在网关无短 token 白名单内。
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LoginRequest"];
+                };
+            };
+            responses: {
+                /** @description 登录成功，响应体同时返回短 token、刷新令牌与刷新令牌有效期（不下发 Set-Cookie） */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Envelope"] & {
+                            data?: components["schemas"]["ClientSessionView"];
+                        };
+                    };
+                };
+                /** @description 登录因子错误（票据无效/已消费、账户不存在、账户已注销或冻结），统一 2001 */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Envelope"];
+                    };
+                };
+                /** @description 触发限流（网关级 IP 限流，业务码 2004） */
+                429: components["responses"]["RateLimited"];
+                /** @description 会话存储（Redis）不可用，快速失败且不签发任何 token（5003） */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Envelope"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/acc/auth/miniprogram/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 小程序换发 token 对（刷新令牌经请求体传入，单次使用 + 轮换）
+         * @description 小程序端专用换发（Web 端仍用 `/acc/auth/refresh`）：刷新令牌经**请求体**传入，而非 Cookie；
+         *     成功时新的短 token 与**新的刷新令牌**均经**响应体**返回，客户端 MUST 以新值覆盖本地旧值。
+         *
+         *     **会话族与重用检测**：与 Web 端共用同一套实现——旧刷新令牌立即失效（单次使用），重放已轮换的
+         *     刷新令牌视为泄露信号 → 吊销该会话族整体；并发换发在轮换后 5 秒宽限窗口内不判泄露。
+         *     本条端点不得放宽任何有效期（access ≤15 分钟、refresh ≤7 天）。
+         *
+         *     **Cookie 与 CSRF**：本端点不读取任何 Cookie、不下发 `Set-Cookie`；因刷新令牌不经浏览器自动携带，
+         *     Web 端那套 `Origin`/`Referer` 来源校验对本端点不适用，CSRF 风险由「刷新令牌不落 Cookie、
+         *     访问令牌不落 Cookie」消除。除轮换与签发外无其他副作用。
+         *
+         *     刷新令牌缺失/过期/签名非法/未知/族已吊销 → 统一 **401 + 2001**，且不轮换任何 token。
+         *     刷新令牌 MUST **NOT** 写入任何日志。
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RefreshBody"];
+                };
+            };
+            responses: {
+                /** @description 换发成功，响应体返回新短 token 与新刷新令牌（不下发 Set-Cookie） */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Envelope"] & {
+                            data?: components["schemas"]["ClientSessionView"];
+                        };
+                    };
+                };
+                /** @description 刷新令牌缺失/过期/非法/未知/族已吊销，统一 2001（不轮换） */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Envelope"];
+                    };
+                };
+                /** @description 触发限流（网关级 IP 限流，业务码 2004） */
+                429: components["responses"]["RateLimited"];
+                /** @description 会话存储（Redis）不可用，快速失败（5003） */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Envelope"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/acc/me": {
         parameters: {
             query?: never;
@@ -1346,7 +1503,16 @@ export interface components {
              */
             captchaToken: string;
         };
-        /** @description 会话凭据视图；**长 token（refresh）不在本 schema 内**，仅经 Set-Cookie 下发。 */
+        /** @description 小程序换发令牌的请求体：刷新令牌经请求体传入（不经 Cookie），每次换发后旧值立即失效。 */
+        RefreshBody: {
+            /**
+             * @description 登录或上次换发在响应体下发的小程序刷新令牌原文（HS256 JWT）。仅用于换发，单次使用，
+             *     MUST **NOT** 写入任何日志；换发成功后客户端 MUST 用响应体中的新值覆盖本地旧值。
+             * @example eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.***
+             */
+            refreshToken: string;
+        };
+        /** @description 会话凭据视图；**长 token（refresh）不在本 schema 内**，仅经 Set-Cookie 下发。小程序端见 ClientSessionView（小程序会话端点的刷新令牌经响应体下发）。 */
         SessionView: {
             /**
              * @description 短 token（HS256 JWT，`sub`/`role`/`mfa`/`jti`/`iat`/`exp`），有效期 15 分钟
@@ -1378,6 +1544,25 @@ export interface components {
              * @example false
              */
             mfa?: boolean;
+        };
+        /**
+         * @description 小程序端会话凭据视图：含 `SessionView` 的全部字段（短 token 与账户身份），并额外携带刷新令牌
+         *     与其有效期，供小程序一次性拿到完整凭据对。
+         *     刷新令牌仅在本 schema 所属的两个小程序端点出现，是 `SessionView` 之外唯一例外，
+         *     且 MUST NOT 写入任何日志（访问日志与异常日志同口径）。
+         */
+        ClientSessionView: components["schemas"]["SessionView"] & {
+            /**
+             * @description 长 token（refresh，HS256 JWT），有效期 7 天；换发时经请求体回传到小程序换发端点。
+             *     客户端 MUST 自行持久化并在每次轮换后覆盖旧值，MUST NOT 写入任何日志。
+             * @example eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.***
+             */
+            refreshToken: string;
+            /**
+             * @description 刷新令牌剩余有效期（秒），固定 604800（7 天）；小程序端不因端点差异放宽。
+             * @example 604800
+             */
+            refreshExpiresIn: number;
         };
         LogoutResult: {
             /**
