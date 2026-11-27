@@ -1,5 +1,6 @@
 package com.msz.acc.infrastructure.auth;
 
+import com.msz.acc.config.AccConfiguration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -21,6 +22,37 @@ class AuthPathMatcherTest {
 
     private static final Set<String> WHITELIST =
             Set.of("/acc/auth/login", "/acc/auth/refresh", "/acc/captcha");
+
+    @Test
+    @DisplayName("生产白名单：小程序会话前缀一次覆盖 login/refresh；miniprogramX 与 logout 仍非公开")
+    void productionWhitelistCoversMiniprogramSessionPrefix() {
+        // 真机缺陷回归：白名单漏了小程序端点 → 请求在进入 AuthController 之前就被 401。
+        assertThat(AccConfiguration.NO_AUTH_PATHS).contains("/acc/auth/miniprogram");
+        // 独立期望清单全等对拍：不只判「包含」，任何加项/删项都必须显式改测试
+        assertThat(AccConfiguration.NO_AUTH_PATHS).containsExactlyInAnyOrder(
+                "/acc/captcha", "/acc/register", "/acc/realname/status",
+                "/acc/realname/callback", "/acc/internal",
+                "/acc/auth/login", "/acc/auth/refresh", "/acc/auth/miniprogram");
+        // 更短前缀 = 整域放宽（/acc/auth 或 /acc 会把 logout、me 等全部放行），必须钉死
+        assertThat(AccConfiguration.NO_AUTH_PATHS)
+                .as("白名单不得出现 /acc/auth、/acc/auth/ 或 /acc 这类整域前缀")
+                .doesNotContain("/acc/auth", "/acc/auth/", "/acc");
+        // 一条前缀覆盖两条子路径（与 design D4 同机制，将来加第三个端点不用再动白名单）
+        assertThat(AuthPathMatcher.matchesAny("/acc/auth/miniprogram/login", AccConfiguration.NO_AUTH_PATHS))
+                .as("小程序登录端点必须无需身份头即可到达控制器")
+                .isTrue();
+        assertThat(AuthPathMatcher.matchesAny("/acc/auth/miniprogram/refresh", AccConfiguration.NO_AUTH_PATHS))
+                .as("小程序换发端点必须无需身份头即可到达控制器")
+                .isTrue();
+        // 段边界：前缀不得外溢成 /acc/auth/miniprogramX
+        assertThat(AuthPathMatcher.matchesAny("/acc/auth/miniprogramX", AccConfiguration.NO_AUTH_PATHS))
+                .as("miniprogramX 不得蹭 miniprogram 前缀")
+                .isFalse();
+        assertThat(AuthPathMatcher.matchesAny("/acc/auth/miniprogramX/login", AccConfiguration.NO_AUTH_PATHS))
+                .isFalse();
+        // 回归：登出仍需凭据，不在白名单
+        assertThat(AuthPathMatcher.matchesAny("/acc/auth/logout", AccConfiguration.NO_AUTH_PATHS)).isFalse();
+    }
 
     @Test
     @DisplayName("命中白名单项本身及其段边界子路径")

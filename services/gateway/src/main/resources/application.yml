@@ -22,9 +22,9 @@ spring:
       server:
         webflux:
           routes:
-            # 路由清单(7 条):acc / cred / assist / aicore / delivery / prod / trade;
+            # 路由清单(8 条):acc / cred / assist / aicore / delivery / prod / trade / profile;
             # 已被裁剪的服务前缀无路由,命中即 404+3006(spec:未接入的服务前缀被拒绝)。
-            # 业务域:已实现服务各一条路由(ACC/CRED/ASSIST/AICORE);路径重写 /api/v1/{svc}/** → /{svc}/**(D11)
+            # 业务域:已实现服务各一条路由(ACC/CRED/ASSIST/AICORE/PROFILE);路径重写 /api/v1/{svc}/** → /{svc}/**(D11)
             - id: acc
               uri: ${GATEWAY_ACC_URI:http://localhost:8080}
               predicates:
@@ -110,7 +110,6 @@ spring:
                 timeout: 1000
                 weight: 100
                 ready: false         # 就绪标记(任务 2.6):骨架服务仅健康检查级入口,不得记联调通过
-            # 骨架·业务未落地(2026-11-21 复核):PROD 仅健康检查级入口,联调不得据此记通过。
             - id: prod
               uri: ${GATEWAY_PROD_URI:http://localhost:8086}
               predicates:
@@ -125,7 +124,7 @@ spring:
               metadata:
                 timeout: 1000
                 weight: 100
-                ready: false         # 就绪标记(任务 2.6):骨架服务,业务未落地
+                ready: true          # 就绪标记(任务 2.6):已实现服务(PROD 业务已落地)
             # 骨架·业务未落地(2026-11-21 复核):TRADE 仅健康检查级入口,联调不得据此记通过。
             - id: trade
               uri: ${GATEWAY_TRADE_URI:http://localhost:8087}
@@ -142,6 +141,24 @@ spring:
                 timeout: 3000
                 weight: 100
                 ready: false         # 就绪标记(任务 2.6):骨架服务,业务未落地(交易类 3s 档超时不变)
+            # 已实现服务(2026-11-23 接入,design D7):PROFILE 对外暴露画像前端接口(/profile/**);
+            # 服务端间内部端点(/profile/internal/**)由 gateway.internal-paths 单独守卫,不经此路由对外可达。
+            # 端口 8088 与 services/profile 的 server.port 及登记表 E-09 一致;内部服务档超时 1s。
+            - id: profile
+              uri: ${GATEWAY_PROFILE_URI:http://localhost:8088}
+              predicates:
+                - Path=/api/v1/profile/**
+              filters:
+                - PreserveHostHeader
+                - RewritePath=/api/v1/(?<segment>.*), /$\{segment}
+                - name: CircuitBreaker
+                  args:
+                    name: profileCircuitBreaker
+                    fallbackUri: forward:/gateway-fallback
+              metadata:
+                timeout: 1000        # 路由级超时:内部服务 1s(F4)
+                weight: 100
+                ready: true          # 就绪标记(任务 2.6):已实现服务
             # 支付/结算域路由位(M1 后期 settle 就绪后启用,超时 3s 对齐第三方支付分级):
             # - id: settle
             #   uri: http://localhost:8084
@@ -170,13 +187,16 @@ gateway:
     - /api/v1/acc/internal/
     - /api/v1/acc/realname/callback
     # 2026-11-21 接入服务的内部接口:有路由的服务也要显式拦截(SCG 4.3 无法用 negate 谓词排除);
-    # PROFILE 无对外路由,其全部内部端点仍在此整段拦截(spec:内部接口守卫覆盖全部已接入服务)。
+    # PROFILE 已开放对外路由(design D7),内部端点收窄为 /api/v1/profile/internal/,
+    # 画像前端路径(/api/v1/profile/me 等)不再被守卫拦截(spec:画像前端路径不被内部守卫拦截)。
     - /api/v1/assist/internal/
     - /api/v1/aicore/kitchen/anomalies
     - /api/v1/aicore/risk/scan
     - /api/v1/aicore/habit/summarize
-    - /api/v1/profile/
+    - /api/v1/profile/internal/
     - /api/v1/delivery/internal/
+    # 2026-11-27 评价内部读(D5):TRADE 内部接口仅服务端经 X-Internal-Token 调用,网关不可达
+    - /api/v1/trade/internal/
   auth:
     # 白名单 = 公开接口(无 token 放行);callback/internal 不配路由(网关不可达),不进白名单
     # 注:运维接口 /gateway/** 不经网关过滤器链(由网关自身 Controller 处理),故不列入白名单;
@@ -189,12 +209,17 @@ gateway:
     #   - 网关**不解析 Cookie**:refresh 存 Cookie 由浏览器自动携带、原样透传,
     #     鉴权一律只看 Authorization: Bearer(仅 Cookie 不构成认证);
     #   - 会话端点**不获限流豁免**:POST 落 WRITE 档,超限 429 + 2004 且不到下游。
+    # 2026-11-26 小程序会话端点增量(变更 add-miniprogram-session-endpoints,design D4):
+    #   - 小程序登录/换发同为无短 token 的必经入口,按前缀一次覆盖两条子路径;
+    #   - 仍按**路径段边界**匹配:前缀后直接缀字母的形似路径不会被放行,与 login 同理,
+    #     故不写成两条精确项(将来加第三个小程序端点无需再动白名单)。
     whitelist:
       - /api/v1/acc/captcha
       - /api/v1/acc/register
       - /api/v1/acc/realname/status
       - /api/v1/acc/auth/login
       - /api/v1/acc/auth/refresh
+      - /api/v1/acc/auth/miniprogram
     # HS256 签名密钥:env 注入;生产 KMS;REDIS 模式下为空则启动 fail-fast
     jwt-secret: ${GATEWAY_JWT_SECRET:}
     # 令牌策略(2026-09-15 审查 I9 + 用户裁决「双 token」):网关只认**短 token**,

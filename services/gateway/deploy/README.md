@@ -11,10 +11,10 @@
 | 运行时 | Java 17(JRE 即可) |
 | 实例数 | **双实例起步**(A/B),无状态、可水平扩展 |
 | 端口 | `8081`(业务入口 + 运维接口;运维接口另有网段白名单) |
-| 路由 | **7 条**(唯一权威源 `src/main/resources/application.yml`):已实现 `acc` / `cred` / `assist` / `aicore`;骨架·业务未落地 `delivery` / `prod` / `trade`;PROFILE **无对外路由**(`/api/v1/profile/**` 整段由 `gateway.internal-paths` 拦截 = 404+3006)。超时档位:内部服务 `1s`(acc/cred/delivery/prod)、交易 `3s`(trade)、AI `5s`(assist/aicore)。新增路由必须同时补本表、`.env.example`、`application.yml` 与熔断实例名 |
+| 路由 | **8 条**(唯一权威源 `src/main/resources/application.yml`):已实现 `acc` / `assist` / `aicore` / `cred` / `profile`;骨架·业务未落地 `delivery` / `prod` / `trade`;PROFILE 对外暴露 `/api/v1/profile/**`(env `GATEWAY_PROFILE_URI`,缺省 `http://localhost:8088`),内部端点 `/api/v1/profile/internal/**` 仍由 `gateway.internal-paths` 拦截 = 404+3006。超时档位:内部服务 `1s`(acc/cred/delivery/prod/profile)、交易 `3s`(trade)、AI `5s`(assist/aicore)。新增路由必须同时补本表、`.env.example`、`application.yml` 与熔断实例名 |
 | 依赖 | **Redis(必需)** — JWT 吊销名单 + 限流计数;不可用时入口 fail-closed 503。**该 Redis 必须与 ACC 的会话存储同一实例**(`revoked:jti:{jti}` = ACC 写、网关读,2026-09-16 双 token 会话增量)。**该实例必须禁用易失淘汰**(`maxmemory-policy noeviction`;会话族/refresh/吊销键全部带 TTL,`allkeys-lru` 与 `volatile-*` 都会淘汰它们) |
 | 密钥 | `GATEWAY_JWT_SECRET`(env / KMS 注入;**密钥不出网关**);与 ACC 的 `acc.jwt-secret` **同值**(否则 acc 签发的短 token 一律验签失败) |
-| 配置 | `gateway.*`(白名单/内部路径/限流初值/运维网段/**令牌策略** `auth.access-token-max-ttl` + `auth.clock-skew`)、`spring.cloud.gateway.server.webflux.routes`(路由 **7 条**:已实现 `acc`/`cred`/`assist`/`aicore` + **骨架·业务未落地** `delivery`/`prod`/`trade`;7 条均带 `PreserveHostHeader` 过滤器 = 保留原始 Host,R-A16)、`resilience4j.circuitbreaker.configs.default.*`(熔断) |
+| 配置 | `gateway.*`(白名单/内部路径/限流初值/运维网段/**令牌策略** `auth.access-token-max-ttl` + `auth.clock-skew`)、`spring.cloud.gateway.server.webflux.routes`(路由 **8 条**:已实现 `acc`/`assist`/`aicore`/`cred`/`profile` + **骨架·业务未落地** `delivery`/`prod`/`trade`;8 条均带 `PreserveHostHeader` 过滤器 = 保留原始 Host,R-A16)、`resilience4j.circuitbreaker.configs.default.*`(熔断) |
 | 入口 | Nginx(LB + TLS 终结 + `/gateway/**` 不对外) → 网关双实例 |
 | 容器 | `deploy/Dockerfile`(多阶段构建)、`deploy/docker-compose.yml`(本地一键起:redis + mariadb + **acc** + 网关双实例 + nginx)、`deploy/nginx-gateway.conf.example`(入口样例) |
 
@@ -62,7 +62,7 @@ GATEWAY_TRUST_XFF=true                     # 仅当入口只有可信代理时�
 3. **双实例**:起 B 实例,Nginx upstream 同时挂 A/B(健康检查自动摘除);
 4. **全量切换**:`/api/v1/**` 全部指向网关;**保持应用侧原直连入口不变**(过渡期双通道并存),观察 1 个工作日;
 5. **收敛**:确认无回退需求后,下线应用侧的直连入口(仅保留内网调用);
-6. **域服务接入**:已实现域(ACC / CRED / ASSIST / AICORE)的路由已于 2026-11-21 接入;后续新增域按变更新建后在各环境加入路由(各自命名熔断实例),不再各自实现鉴权 Filter;骨架服务(DELIVERY / PROD / TRADE)只有 `/health`,**业务未落地**,其路由上的业务 `404` 记为「服务未就绪」,不得记为联调通过。**PROFILE 是完整版**:11 个 operation 契约、内部读 `GET` + `POST /profile/internal/profile`、3 张主数据表;网关路由留 P3 变更 `add-profile-management-page`(本期不开),`/api/v1/profile/**` 当前仍由 `gateway.internal-paths` 整段拦截(404+3006),内部读由 ASSIST 直连、不经网关。
+6. **域服务接入**:已实现域(ACC / CRED / ASSIST / AICORE / PROFILE)的路由已于 2026-11-21 接入(PROFILE 于 2026-11-23 追加);后续新增域按变更新建后在各环境加入路由(各自命名熔断实例),不再各自实现鉴权 Filter;骨架服务(DELIVERY / PROD / TRADE)只有 `/health`,**业务未落地**,其路由上的业务 `404` 记为「服务未就绪」,不得记为联调通过。**PROFILE 已接入对外路由**:11 个前端 operation、内部读 `GET` + `POST /profile/internal/profile`、3 张主数据表;前端路径 `/api/v1/profile/**` 经网关转发到 `:8088`(env `GATEWAY_PROFILE_URI`,缺省 `http://localhost:8088`),内部端点 `/api/v1/profile/internal/**` 仍由 `gateway.internal-paths` 守卫(`404 + 3006`),内部读由 ASSIST 直连、不经网关。
 
 > 说明:ACC 侧内嵌鉴权 Filter 的移除(任务组 10)在网关接管稳定后执行;在移除前,网关透传身份头的同时**保留原始 `Authorization` 头**,ACC 内嵌 Filter 仍可工作(过渡期双鉴权并存,双保险)。
 
@@ -92,7 +92,7 @@ GATEWAY_TRUST_XFF=true                     # 仅当入口只有可信代理时�
 | 15.5 | `POST /api/v1/acc/auth/logout`(带短 token) | 200 + 清 Cookie(`Max-Age=0`);随后该短 token → 401;**logout 不在白名单**,无 token 时 401 |
 | 15.6 | 会话端点限流 | 不获豁免(落 WRITE 档),超限 429 + 2004 且下游零调用 |
 | 15.7 | **R-A16 默认链路来源校验**:入口只透传 `Host`(如 `Host: api.example.com`)、浏览器同源 `Origin`(**不带任何** `X-Forwarded-*`)经网关换发 | 200 + 新 Cookie(ACC 由保留的 `Host` 推断出同源);同一形态 + `Origin: https://evil.example` → 401 + 2001 且**不轮换**(真机取证见 `services/acc/deploy/drill/README.md` §3.1 的 3.10/3.11/3.12) |
-| 16 | **路由条数与骨架标注**(2026-11-21 收敛后) | `GET /gateway/routes`(仅内网来源)返回 **7 条**路由(acc / cred / assist / aicore / delivery / prod / trade)及各自超时;骨架三条(delivery / prod / trade)标注「骨架·业务未落地」;条数须与 `application.yml` 的 `- id:` 计数一致——`Select-String -Path services\gateway\docs\README.md -Pattern '^\s*- id: '` 与 `Select-String -Path services\gateway\src\main\resources\application.yml -Pattern '^\s*- id: '` 的 Count 均为 7 |
+| 16 | **路由条数与骨架标注**(2026-11-21 收敛、2026-11-23 追加 `profile`) | `GET /gateway/routes`(仅内网来源)返回 **8 条**路由(acc / assist / aicore / cred / delivery / prod / trade / profile)及各自超时;骨架三条(delivery / prod / trade)标注「骨架·业务未落地」;条数须与 `application.yml` 的 `- id:` 计数一致——`Select-String -Path services\gateway\docs\README.md -Pattern '^\s*- id: '` 与 `Select-String -Path services\gateway\src\main\resources\application.yml -Pattern '^\s*- id: '` 的 Count 均为 8 |
 
 ## 4. 回滚
 

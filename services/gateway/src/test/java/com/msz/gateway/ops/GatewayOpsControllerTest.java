@@ -168,13 +168,14 @@ class GatewayOpsControllerTest {
     }
 
     /**
-     * 任务 2.6 验收:解析真实的 application.yml,7 条路由经 /gateway/routes 暴露 ready 标记——
-     * 骨架服务 delivery/prod/trade 为 false,已实现服务 acc/cred/assist/aicore 为 true。
+     * 任务 2.6 验收:解析真实的 application.yml,8 条路由经 /gateway/routes 暴露 ready 标记——
+     * 骨架服务 delivery/trade 为 false,已实现服务 acc/cred/assist/aicore/profile/prod 为 true
+     * (PROD 已落地,其 ready 由 implement-prod-service 任务 12.4 翻为 true)。
      */
     @Test
     void configuredRoutesExposeReadyFlag() throws Exception {
         List<RouteDefinition> definitions = configuredRoutes();
-        assertThat(definitions).as("application.yml 路由清单应为 7 条").hasSize(7);
+        assertThat(definitions).as("application.yml 路由清单应为 8 条").hasSize(8);
 
         @SuppressWarnings("unchecked")
         Map<String, Object> body = client(props(GatewayProperties.Store.MEMORY), Optional.empty(),
@@ -194,14 +195,15 @@ class GatewayOpsControllerTest {
             readyById.put(String.valueOf(route.get("id")), route.get("ready"));
         }
 
-        assertThat(readyById).as("骨架服务必须标注未就绪")
+        assertThat(readyById).as("骨架服务必须标注未就绪,已实现服务必须标注就绪")
                 .containsEntry("delivery", false)
-                .containsEntry("prod", false)
                 .containsEntry("trade", false)
                 .containsEntry("acc", true)
                 .containsEntry("cred", true)
                 .containsEntry("assist", true)
-                .containsEntry("aicore", true);
+                .containsEntry("aicore", true)
+                .containsEntry("profile", true)
+                .containsEntry("prod", true);
     }
 
     /** 从真实 application.yml 构造路由定义(只取 id/uri/metadata,足以走 /gateway/routes 摘要)。 */

@@ -6,6 +6,7 @@ import com.msz.acc.infrastructure.auth.AuthException;
 import com.msz.acc.infrastructure.auth.session.SessionStoreUnavailableException;
 import com.msz.acc.infrastructure.gateway.ChannelTimeoutException;
 import com.msz.acc.infrastructure.gateway.ChannelUnavailableException;
+import com.msz.acc.infrastructure.logging.LogMasker;
 import com.msz.acc.infrastructure.tx.TransactionBoundaryFilter;
 import com.msz.acc.infrastructure.web.TraceIds;
 import com.msz.common.api.Envelope;
@@ -26,6 +27,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.util.concurrent.TimeoutException;
 
 /**
@@ -42,6 +45,12 @@ import java.util.concurrent.TimeoutException;
 public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    /**
+     * 异常消息的日志脱敏器（spec「刷新令牌不落日志」）：异常消息可能携带调用方回显的参数，
+     * 落日志前统一按凭据键（含 {@code refreshToken}）与令牌形态脱敏。
+     */
+    private static final LogMasker LOG_MASKER = new LogMasker();
 
     @ExceptionHandler(AccBusinessException.class)
     public ResponseEntity<Envelope<Object>> handleBusiness(AccBusinessException e, HttpServletRequest request) {
@@ -121,7 +130,9 @@ public class GlobalExceptionHandler {
         // 失败信号：异常已被本处理器转为错误 Envelope，事务边界须据此回滚（否则失败请求会提交半成品）
         TransactionBoundaryFilter.markRollbackOnly(request);
         String traceId = TraceIds.of(request);
-        log.error("未捕获异常 [traceId={}]", traceId, e);
+        // 不把原始 Throwable 交给日志框架：它的 message 与 cause 链可能回显 refreshToken 等凭据原文
+        log.error("未捕获异常 [traceId={}] exception={} message={} stack={}", traceId,
+                e.getClass().getName(), maskedMessage(e), maskedStackTrace(e));
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(ErrorResponse.of(ErrorCode.INTERNAL_ERROR, traceId));
     }
@@ -135,12 +146,35 @@ public class GlobalExceptionHandler {
         // 失败信号：同上——错误 Envelope 一经产出，本请求的事务边界必须回滚而非提交
         TransactionBoundaryFilter.markRollbackOnly(request);
         String traceId = TraceIds.of(request);
+        // 脱敏后再落日志：异常消息可能回显请求参数，MUST NOT 出现 refreshToken 等凭据原文
+        String maskedMessage = maskedMessage(e);
         if (code >= 5000) {
-            log.error("映射 5xxx [traceId={}] code={} message={}", traceId, code, e.getMessage(), e);
+            // 同样不传原始 Throwable：栈里的异常 message 未经脱敏，会绕过上面的处理
+            log.error("映射 5xxx [traceId={}] code={} exception={} message={} stack={}", traceId, code,
+                    e.getClass().getName(), maskedMessage, maskedStackTrace(e));
         } else {
-            log.warn("映射业务码 [traceId={}] code={} message={}", traceId, code, e.getMessage());
+            log.warn("映射业务码 [traceId={}] code={} message={}", traceId, code, maskedMessage);
         }
         return ResponseEntity.status(status).body(ErrorResponse.of(code, traceId));
+    }
+
+    /** 异常消息脱敏（{@code refreshToken} 等凭据原文与其片段不得进入日志）。 */
+    private static String maskedMessage(Throwable e) {
+        return LOG_MASKER.mask(e == null ? null : e.getMessage());
+    }
+
+    /**
+     * 脱敏后的异常栈：仅在 5xx / 兜底分支使用，**不**把原始 {@code Throwable} 交给日志框架。
+     *
+     * <p>栈文本里的异常 message 与 cause 链同样可能携带凭据，故整体再过一遍 {@link LogMasker}。</p>
+     */
+    private static String maskedStackTrace(Throwable e) {
+        if (e == null) {
+            return "";
+        }
+        StringWriter writer = new StringWriter();
+        e.printStackTrace(new PrintWriter(writer));
+        return LOG_MASKER.mask(writer.toString());
     }
 
     private static HttpStatus statusOf(int code) {

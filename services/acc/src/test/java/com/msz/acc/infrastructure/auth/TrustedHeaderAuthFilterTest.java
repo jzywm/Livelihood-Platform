@@ -1,5 +1,6 @@
 package com.msz.acc.infrastructure.auth;
 
+import com.msz.acc.config.AccConfiguration;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
@@ -24,9 +25,11 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class TrustedHeaderAuthFilterTest {
 
-    private static final Set<String> NO_AUTH_PATHS = Set.of(
-            "/acc/captcha", "/acc/register", "/acc/realname/status", "/acc/realname/callback", "/acc/internal",
-            "/acc/auth/login", "/acc/auth/refresh");
+    /**
+     * 直接注入**生产白名单**（{@link AccConfiguration#NO_AUTH_PATHS}），而不是测试内复制一份：
+     * 配置漂移（漏加小程序端点）必须由本类就能测出来——上次真机缺陷正是「本地副本永远不含新项」。
+     */
+    private static final Set<String> NO_AUTH_PATHS = AccConfiguration.NO_AUTH_PATHS;
 
     private final TrustedHeaderAuthFilter filter = new TrustedHeaderAuthFilter(NO_AUTH_PATHS);
 
@@ -115,6 +118,24 @@ class TrustedHeaderAuthFilterTest {
         Result refresh = run("/acc/auth/refresh", java.util.Map.of());
         assertThat(refresh.status()).isEqualTo(200);
         assertThat(refresh.chained()).isTrue();
+    }
+
+    @Test
+    @DisplayName("生产白名单：小程序 login/refresh 无身份头放行到下游，miniprogramX 仍被 401 拦")
+    void productionWhitelistPassesMiniprogramEndpoints() throws Exception {
+        Result login = run("/acc/auth/miniprogram/login", java.util.Map.of());
+        assertThat(login.status()).isEqualTo(200);
+        assertThat(login.chained()).as("小程序登录必须无身份头到达控制器").isTrue();
+
+        Result refresh = run("/acc/auth/miniprogram/refresh", java.util.Map.of());
+        assertThat(refresh.status()).isEqualTo(200);
+        assertThat(refresh.chained()).as("小程序换发必须无身份头到达控制器").isTrue();
+
+        // 段边界：近似路径不得因前缀被放行
+        Result lookAlike = run("/acc/auth/miniprogramX", java.util.Map.of());
+        assertThat(lookAlike.status()).isEqualTo(401);
+        assertThat(lookAlike.chained()).isFalse();
+        assertThat(run("/acc/auth/miniprogramX/login", java.util.Map.of()).status()).isEqualTo(401);
     }
 
     @Test

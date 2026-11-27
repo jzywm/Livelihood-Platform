@@ -47,12 +47,14 @@
 
 ### 3.5 会话凭据（双 token：签发 / 换发轮换 / 重用检测 / 登出吊销，2026-09-16）
 
-免密登录签发**短 token（access，15 分钟，走 `Authorization: Bearer`）**与**长 token（refresh，7 天，仅 `HttpOnly; Secure; SameSite=Lax; Path=/api/v1/acc/auth` Cookie）**；换发**单次使用 + 轮换**，旧长 token 再次出现即判泄露并**吊销整个会话族**（含未过期短 token）；登出把短 token 的 `jti` 写入网关共享吊销名单并清 Cookie。**长 token 原文只经 `Set-Cookie` 下发，永不进响应体与日志**。
+免密登录签发**短 token（access，15 分钟，走 `Authorization: Bearer`）**与**长 token（refresh，7 天）**：Web 端长 token **仅** `HttpOnly; Secure; SameSite=Lax; Path=/api/v1/acc/auth` Cookie；小程序端无浏览器 Cookie 语义，改由独立端点 `POST /api/v1/acc/auth/miniprogram/{login,refresh}` 在响应体返回（`ClientSessionView`，含 `refreshToken` / `refreshExpiresIn`），**不下发也不读取 Cookie**。两端共用同一套会话族、单次使用、轮换与重用检测：换发后旧长 token 再次出现即判泄露并**吊销整个会话族**（含未过期短 token）；登出把短 token 的 `jti` 写入网关共享吊销名单并清 Cookie。**两端的 refresh 原文均不进日志**；Web 端长 token 原文只经 `Set-Cookie` 下发、永不进响应体（小程序两个端点是响应体承载的唯一例外）。
 
 | 接口（openapi v1.2.0，网关对外路径） | 说明 | 关键口径 |
 |---|---|---|
 | `POST /api/v1/acc/auth/login` | 手机号 + 一次性人机验证票据换双 token | 200 响应体只含短 token；长 token 仅 `Set-Cookie`；失败统一 401 + 2001（不区分原因） |
 | `POST /api/v1/acc/auth/refresh` | 以 Cookie 换发新 token 对 | 单次使用 + 轮换；超出 5s 并发宽限窗口的旧 token 重放 → 401 + 2001 且**整族吊销**；来源校验：**同源默认放行**（`Origin` 与请求自身 scheme+host 一致，无需配置），仅**跨源**才要求出现在 `acc.session.allowed-origins`（默认空） |
+| `POST /api/v1/acc/auth/miniprogram/login` | 小程序登录：手机号 + 票据换双 token | 200 响应体含 `accessToken` / `expiresIn`（900）/ `refreshToken` / `refreshExpiresIn`（604800）；**不下发也不读取 Cookie**；失败统一 401 + 2001 |
+| `POST /api/v1/acc/auth/miniprogram/refresh` | 小程序以请求体 `refreshToken` 换发 | 复用 Web 端同一会话族与单次使用/轮换/重用检测；旧 token 在 5s 宽限窗口外重放 → 401 + 2001 且**整族吊销**；不校验来源头（无 Cookie 载体）；**不下发 Cookie** |
 | `POST /api/v1/acc/auth/logout` | 吊销当前会话族（幂等） | 短 token `jti` 入 `revoked:jti:{jti}`（TTL = 剩余有效期）；族置 `REVOKED`；`Max-Age=0` 清 Cookie |
 
 - **数据归属**：会话族 `acc:session:{familyId}`、refresh 映射 `acc:refresh:{jti}`（TTL ≤ 7 天 = 其有效期）、
@@ -84,8 +86,8 @@
 
 - 《产品需求文档》PRD §2 背景与目标、§3.4 红线 R-01~R-16、§5.11（I 组）、§7 非功能需求
 - 《产品设计文档》PDD §2.4 模块与服务映射、§5.1 账户服务、§6.4.1 接口清单、§8 非功能设计
-- 接口文档（**唯一可手改源**）：`services/acc/docs/openapi.yaml`（OpenAPI 3.0，**v1.2.0：前端接口 19 个（按 operation 计）**，含会话三接口 `/acc/auth/{login,refresh,logout}`；公共组件引用 `services/_common/openapi.yaml`，勿复制内联）
-- **契约版本**：v1.2.0；**接口数**：19 个（按 operation 计，不含 x-external-interfaces 附录）
+- 接口文档（**唯一可手改源**）：`services/acc/docs/openapi.yaml`（OpenAPI 3.0，**v1.2.0：前端接口 21 个（按 operation 计）**，含会话三接口 `/acc/auth/{login,refresh,logout}` 与小程序两会话接口 `/acc/auth/miniprogram/{login,refresh}`；公共组件引用 `services/_common/openapi.yaml`，勿复制内联）
+- **契约版本**：v1.2.0；**接口数**：21 个（按 operation 计，不含 x-external-interfaces 附录）
 - 数据库设计说明书（ER + 分库分表 + 数据字典 + 表设计）：`services/acc/docs/er.md`（6 实体：account / realname_record / wallet_flow / wallet_binding / reconcile_task + captcha_challenge(Redis)；口径对齐 openapi.yaml v1.1.0 与《高并发架构演进设计》v1.0 §2）；**会话族/refresh 映射/吊销名单在 Redis，不新增业务表，故 er.md 不变**
 - Apifox 导入产物（**自动生成，禁止手改**）：`services/acc/docs/openapi.apifox.json`（用 `.dsh/regen-apifox.cjs acc --write` 由 openapi.yaml 重打包）
 - 流程时序：`docs/design/diagrams/05-实名认证流程-I1.md`
@@ -173,7 +175,7 @@
   ④ **M3 死类型**：删除 `ConsumeResult.RetryableRace`（从未构造/匹配）并同步 `SessionFlow#refresh` Javadoc。
   ⑤ **M7 配置误导**：`acc.session.access-token-ttl-seconds` 改为**真正生效**并夹紧到 `[60, 900]`（越界启动 WARN，
   上限 = 网关策略），同一有效值同时驱动**签发**与**族内 jti 绑定**；`SessionView.expiresIn` 随之回报有效值。
-  ⑥ **openapi 口径**：前端接口计数按 **operation** 口径为 **19 个**（paths 18 个；本文件、`openapi.yaml` 与 PDD §6.4.1 说明）。
+  ⑥ **openapi 口径**：前端接口计数按 **operation** 口径为 **21 个**（paths 20 个；本文件、`openapi.yaml` 与 PDD §6.4.1 说明）。
   ⑦ **cookie-secure 守门**：`acc.session.cookie-secure=false` 启动 WARN（写明仅本地/测试、生产必须 true；不做 fail-fast）。
   ⑧ **Redis 淘汰策略**：`docker-compose.yml` 由 `allkeys-lru` 改为 `noeviction`（会话族/refresh/吊销键全带 TTL，
   `volatile-*` 同样会淘汰它们；`revoked:jti:*` 被淘汰 = 登出静默 fail-open），前提表加「会话键不得被淘汰」一行。

@@ -37,7 +37,7 @@ class GatewayRouteTargetPortTest {
 
         List<Map<String, Object>> routes = (List<Map<String, Object>>) descend(root,
                 "spring", "cloud", "gateway", "server", "webflux", "routes");
-        assertThat(routes).as("application.yml 必须声明路由清单").isNotNull().hasSize(7);
+        assertThat(routes).as("application.yml 必须声明路由清单").isNotNull().hasSize(8);
 
         List<String> violations = selfLoopingRoutes(routes, gatewayPort);
 

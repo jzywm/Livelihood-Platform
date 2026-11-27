@@ -109,11 +109,16 @@ public class AccConfiguration {
      * 「无短 token 时的必经入口」）。**不含 {@code /acc/auth/logout}**——登出需要有效短 token
      * 或有效长 token Cookie，白名单化只会削弱保护。匹配走**路径段边界**
      * （{@link AuthPathMatcher}），{@code /acc/auth/loginAny} 之类的近似路径不得放行。
+     *
+     * <p><b>小程序会话端点</b>：{@code POST /acc/auth/miniprogram/login} 与
+     * {@code POST /acc/auth/miniprogram/refresh} 同为「无短 token 的必经入口」，故按**路径段前缀**
+     * {@code /acc/auth/miniprogram} 一次覆盖（将来新增第三个子端点无需再改白名单）；
+     * 段边界语义保证 {@code /acc/auth/miniprogramX} 不会被放行。</p>
      */
     public static final Set<String> NO_AUTH_PATHS = Set.of(
             "/acc/captcha", "/acc/register", "/acc/realname/status",
             "/acc/realname/callback", "/acc/internal",
-            "/acc/auth/login", "/acc/auth/refresh");
+            "/acc/auth/login", "/acc/auth/refresh", "/acc/auth/miniprogram");
 
     private static final String KEY_ID = "k1";
     private static final String FINGERPRINT_SECRET = "acc-fingerprint-test-secret";
@@ -594,7 +599,8 @@ public class AccConfiguration {
                                          SessionCookie sessionCookie, JwtCodec jwtCodec,
                                          AccProperties properties, Clock clock) {
         return new AuthController(sessionFlow, originValidator, sessionCookie,
-                new SessionViewAssembler(effectiveAccessTokenTtlSeconds(properties)),
+                new SessionViewAssembler(effectiveAccessTokenTtlSeconds(properties),
+                        properties.getSession().getRefreshTokenTtlSeconds()),
                 jwtCodec, properties.getJwtSecret(), clock);
     }
 

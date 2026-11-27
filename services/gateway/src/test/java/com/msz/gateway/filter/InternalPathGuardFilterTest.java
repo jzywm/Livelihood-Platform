@@ -17,7 +17,8 @@ import java.util.List;
 
 /**
  * 任务 6.2 验证:InternalPathGuardFilter——内部接口网关不可达(404+3006)、
- * 其余路径放行、按「改写前」原始路径识别、internalPaths 为空/null 不误伤。
+ * 其余路径放行、按「改写前」原始路径识别、internalPaths 为空/null 不误伤;
+ * 画像前缀收窄后(/api/v1/profile/internal/)内部端点仍拦截、前端路径(/api/v1/profile/me)正常放行。
  */
 class InternalPathGuardFilterTest {
 
@@ -94,6 +95,23 @@ class InternalPathGuardFilterTest {
                 props(List.of("/api/v1/acc/internal/")), responses);
 
         client(filter).get().uri("/api/v1/acc/me").exchange().expectStatus().isOk();
+    }
+
+    @Test
+    void blocksProfileInternalButPassesProfileFrontendPath() {
+        // 任务 6.1:internal-paths 由 /api/v1/profile/ 收窄为 /api/v1/profile/internal/
+        InternalPathGuardFilter filter = new InternalPathGuardFilter(
+                props(List.of("/api/v1/profile/internal/")), responses);
+
+        client(filter).get().uri("/api/v1/profile/internal/profile")
+                .exchange()
+                .expectStatus().isNotFound()
+                .expectBody().jsonPath("$.code").isEqualTo(3006);
+
+        // spec「画像前端路径不被内部守卫拦截」:前端画像是 /profile/me,不得被收窄后的守卫误伤
+        client(filter).get().uri("/api/v1/profile/me").exchange().expectStatus().isOk();
+        // 段边界匹配:/api/v1/profile/internals 不是内部前缀的子路径,仍放行
+        client(filter).get().uri("/api/v1/profile/internals").exchange().expectStatus().isOk();
     }
 
     @Test

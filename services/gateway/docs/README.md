@@ -37,39 +37,41 @@
 ### 3.1 统一路由与双语言转发
 
 - 统一入口 `api.example.com/api/v1/{svc}/…`；Nginx → GATEWAY → 各域实例。**路径重写**：`/api/v1/{svc}/**` 经 RewritePath 重写为 `/{svc}/**` 后转发（服务内真实路径无 `/api/v1` 前缀）。
-- **路由清单（7 条，2026-11-21 收敛后）**：权威源是 `services/gateway/src/main/resources/application.yml`——已实现服务 4 条（`acc` / `cred` / `assist` / `aicore`）+ 骨架服务 3 条（`delivery` / `prod` / `trade`，标注「骨架·业务未落地」）。
+- **路由清单（8 条，2026-11-21 收敛、2026-11-23 追加 `profile`）**：权威源是 `services/gateway/src/main/resources/application.yml`——已实现服务 5 条（`acc` / `assist` / `aicore` / `cred` / `profile`）+ 骨架服务 3 条（`delivery` / `prod` / `trade`，标注「骨架·业务未落地」）。
 
 | # | 路由 id | 路径前缀 | 语言域 | 目标（env 覆盖键 → 缺省） | 超时 | 状态 |
 |---|---|---|---|---|---|---|
 | 1 | `acc` | `/api/v1/acc/**` | Java | `GATEWAY_ACC_URI` → `http://localhost:8080` | `1000`ms | 已实现 |
-| 2 | `cred` | `/api/v1/cred/**` | Java | `GATEWAY_CRED_URI` → `http://localhost:8085` | `1000`ms | 已实现 |
-| 3 | `assist` | `/api/v1/assist/**` | Python | `GATEWAY_ASSIST_URI` → `http://localhost:8082` | `5000`ms | 已实现（AI 档） |
-| 4 | `aicore` | `/api/v1/aicore/**` | Python | `GATEWAY_AICORE_URI` → `http://localhost:8083` | `5000`ms | 已实现（AI 档） |
+| 2 | `assist` | `/api/v1/assist/**` | Python | `GATEWAY_ASSIST_URI` → `http://localhost:8082` | `5000`ms | 已实现（AI 档） |
+| 3 | `aicore` | `/api/v1/aicore/**` | Python | `GATEWAY_AICORE_URI` → `http://localhost:8083` | `5000`ms | 已实现（AI 档） |
+| 4 | `cred` | `/api/v1/cred/**` | Java | `GATEWAY_CRED_URI` → `http://localhost:8085` | `1000`ms | 已实现 |
 | 5 | `delivery` | `/api/v1/delivery/**` | Java | `GATEWAY_DELIVERY_URI` → `http://localhost:8084` | `1000`ms | **骨架·业务未落地** |
 | 6 | `prod` | `/api/v1/prod/**` | Java | `GATEWAY_PROD_URI` → `http://localhost:8086` | `1000`ms | **骨架·业务未落地** |
 | 7 | `trade` | `/api/v1/trade/**` | Java | `GATEWAY_TRADE_URI` → `http://localhost:8087` | `3000`ms | **骨架·业务未落地** |
+| 8 | `profile` | `/api/v1/profile/**` | Java | `GATEWAY_PROFILE_URI` → `http://localhost:8088` | `1000`ms | 已实现 |
 
 > **骨架服务 = DELIVERY / PROD / TRADE**：只有 `/health`，业务代码未落地；三者各有一条路由（上表 5~7），**其业务接口的 `404` 必须记为「服务未就绪」，不得记为联调通过**。
-> **PROFILE 已是完整版**（不在上表路由内）：11 个 operation 契约（9 个前端 + 2 个在途习惯）、内部读 `GET` + `POST /profile/internal/profile`、3 张主数据表（`profile` / `profile_auth` / `profile_audit`）；网关路由留 P3 开放，`/api/v1/profile/` 整段（含内部读）继续由 `gateway.internal-paths` 拦截（`404 + 3006`）。
-> 运维接口 `GET /gateway/routes` MUST 与上表同口径：返回全部 7 条已启用路由及各自超时，且 DELIVERY / PROD / TRADE 三条 MUST 标注「骨架·业务未落地」（spec：骨架服务不视为就绪，业务 404 不得记为联调通过）。
+> **PROFILE 已接入对外路由（表内第 8 条）**：11 个前端 operation（画像四权、习惯与购买影响因素、个性化信息、商铺画像 M2 占位）、内部读 `GET` + `POST /profile/internal/profile`、3 张主数据表（`profile` / `profile_auth` / `profile_audit`）；前端路径 `/api/v1/profile/**` 经网关转发到 PROFILE（`:8088`），内部端点 `/api/v1/profile/internal/**` 仍由 `gateway.internal-paths` 守卫（`404 + 3006`），内部读由 ASSIST 直连、不经网关。
+> 运维接口 `GET /gateway/routes` MUST 与上表同口径：返回全部 8 条已启用路由及各自超时，且 DELIVERY / PROD / TRADE 三条 MUST 标注「骨架·业务未落地」（spec：骨架服务不视为就绪，业务 404 不得记为联调通过）。
 
-与 `application.yml` 逐条对应、可用于计数比对的 id 清单（共 7 条）：
+与 `application.yml` 逐条对应、可用于计数比对的 id 清单（共 8 条）：
 
 ```text
 - id: acc
-- id: cred
 - id: assist
 - id: aicore
+- id: cred
 - id: delivery
 - id: prod
 - id: trade
+- id: profile
 ```
 
-- 双语言口径：`/api/v1/acc/**`、`/api/v1/cred/**`、`/api/v1/delivery/**`、`/api/v1/prod/**`、`/api/v1/trade/**` → Java 域；`/api/v1/assist/**`、`/api/v1/aicore/**` → Python 服务。7 条路由均带 `PreserveHostHeader`（保留原始 Host，R-A16）与**按路由命名**的熔断实例。
-- 超时按档位：内部服务 `1000`ms（acc / cred / delivery / prod）、交易类 `3000`ms（trade）、AI 服务 `5000`ms（assist / aicore）；超时 → `504 + 5002`。
+- 双语言口径：`/api/v1/acc/**`、`/api/v1/cred/**`、`/api/v1/delivery/**`、`/api/v1/prod/**`、`/api/v1/trade/**`、`/api/v1/profile/**` → Java 域；`/api/v1/assist/**`、`/api/v1/aicore/**` → Python 服务。8 条路由均带 `PreserveHostHeader`（保留原始 Host，R-A16）与**按路由命名**的熔断实例。
+- 超时按档位：内部服务 `1000`ms（acc / cred / delivery / prod / profile）、交易类 `3000`ms（trade）、AI 服务 `5000`ms（assist / aicore）；超时 → `504 + 5002`。
 - **未接入的服务前缀不配路由**：如 `settle`（M1 后期启用，`application.yml` 内仅以注释保留位）等在搬迁前已裁剪或尚未启用的前缀，命中即 `404 + 3006`，请求不到达任何服务实例。
-- M1 初期**静态路由**（配置于 `application.yml`，目标可由环境变量逐条覆盖：`GATEWAY_ACC_URI` / `GATEWAY_CRED_URI`（缺省 `http://localhost:8085`）/ `GATEWAY_ASSIST_URI` / `GATEWAY_AICORE_URI` / `GATEWAY_DELIVERY_URI` / `GATEWAY_PROD_URI` / `GATEWAY_TRADE_URI`）；M1 后期切 Nacos 服务发现 + 配置热更新。
-- **内部接口不可达**：命中 `gateway.internal-paths` 前缀即 404，不转发。当前前缀：`/api/v1/acc/internal/`、`/api/v1/acc/realname/callback`、`/api/v1/assist/internal/`、`/api/v1/aicore/kitchen/anomalies`、`/api/v1/aicore/risk/scan`、`/api/v1/aicore/habit/summarize`、`/api/v1/profile/`、`/api/v1/delivery/internal/`。
+- M1 初期**静态路由**（配置于 `application.yml`，目标可由环境变量逐条覆盖：`GATEWAY_ACC_URI` / `GATEWAY_CRED_URI`（缺省 `http://localhost:8085`）/ `GATEWAY_ASSIST_URI` / `GATEWAY_AICORE_URI` / `GATEWAY_DELIVERY_URI` / `GATEWAY_PROD_URI` / `GATEWAY_TRADE_URI` / `GATEWAY_PROFILE_URI`（缺省 `http://localhost:8088`））；M1 后期切 Nacos 服务发现 + 配置热更新。
+- **内部接口不可达**：命中 `gateway.internal-paths` 前缀即 404，不转发。当前前缀：`/api/v1/acc/internal/`、`/api/v1/acc/realname/callback`、`/api/v1/assist/internal/`、`/api/v1/aicore/kitchen/anomalies`、`/api/v1/aicore/risk/scan`、`/api/v1/aicore/habit/summarize`、`/api/v1/profile/internal/`、`/api/v1/delivery/internal/`。
 
 ### 3.2 统一鉴权链（网关为唯一鉴权点）
 
@@ -167,9 +169,9 @@
 
 - **代码位置**：`services/gateway/`（包 `com.msz.gateway`：`config` / `filter` / `auth` / `ratelimit` / `redis` / `error` / `ops`）。
 - **过滤器顺序（契约，测试锁定）**：`RequestSanitizerFilter(-20)` → `TraceIdFilter(-10)` → `JwtAuthFilter(0)` → `InternalPathGuardFilter(5)` → `RateLimitFilter(10)` → `TimeoutFilter(100)` → 路由过滤器（RewritePath 等）→ R4J 熔断。
-- **配置键**：`gateway.{store,auth.whitelist,auth.jwt-secret,auth.access-token-max-ttl,auth.clock-skew,internal-paths,rate-limit.*,version,instance-id}`；其中 `auth.access-token-max-ttl`（默认 `15m`，env `GATEWAY_ACCESS_TOKEN_MAX_TTL`）与 `auth.clock-skew`（默认 `60s`，env `GATEWAY_CLOCK_SKEW`）为**令牌策略**（见 §3.2）；路由 `spring.cloud.gateway.server.webflux.routes`（7 条，含 `metadata.timeout`、`metadata.weight`；路由目标 env：`GATEWAY_ACC_URI` / `GATEWAY_CRED_URI`（缺省 `http://localhost:8085`）/ `GATEWAY_ASSIST_URI` / `GATEWAY_AICORE_URI` / `GATEWAY_DELIVERY_URI` / `GATEWAY_PROD_URI` / `GATEWAY_TRADE_URI`）；熔断 `resilience4j.circuitbreaker.configs.default.*`；Redis `spring.data.redis.{host,port,username,password,timeout,connect-timeout}`。环境变量模板见 `.env.example`。
+- **配置键**：`gateway.{store,auth.whitelist,auth.jwt-secret,auth.access-token-max-ttl,auth.clock-skew,internal-paths,rate-limit.*,version,instance-id}`；其中 `auth.access-token-max-ttl`（默认 `15m`，env `GATEWAY_ACCESS_TOKEN_MAX_TTL`）与 `auth.clock-skew`（默认 `60s`，env `GATEWAY_CLOCK_SKEW`）为**令牌策略**（见 §3.2）；路由 `spring.cloud.gateway.server.webflux.routes`（8 条，含 `metadata.timeout`、`metadata.weight`；路由目标 env：`GATEWAY_ACC_URI` / `GATEWAY_CRED_URI`（缺省 `http://localhost:8085`）/ `GATEWAY_ASSIST_URI` / `GATEWAY_AICORE_URI` / `GATEWAY_DELIVERY_URI` / `GATEWAY_PROD_URI` / `GATEWAY_TRADE_URI` / `GATEWAY_PROFILE_URI`）；熔断 `resilience4j.circuitbreaker.configs.default.*`；Redis `spring.data.redis.{host,port,username,password,timeout,connect-timeout}`。环境变量模板见 `.env.example`。
 - **部署**：`mvn -f services/gateway/pom.xml verify` 产出可执行 fat jar（`java -jar gateway-*.jar`）；双实例 + Nginx upstream 指向；`gateway.store=redis` 为生产模式（`memory` 仅开发兜底）。
-- **质量基线**：用例数与覆盖率以变更 `establish-runnable-baseline` 的基线台账 `BASELINE.md` 为准（设计 D4：每次执行记录日期 / OS / JDK / Maven / 权限级别 / 用例数 / 退出码）；门槛不变——jacoco 行 ≥80% / 分支 ≥75%。历史值（2026-09-16、路由接入前）：164 用例、行 94.0% / 分支 84.0%，`verify` 一次通过；2026-11-21 路由接入新增 7 用例——已实现服务（ACC / CRED / ASSIST / AICORE）路径改写与四头透传、未认证 401、内部接口守卫 404、按路由超时 504、路由表 7 条与按路由命名的熔断实例。
+- **质量基线**：用例数与覆盖率以变更 `establish-runnable-baseline` 的基线台账 `BASELINE.md` 为准（设计 D4：每次执行记录日期 / OS / JDK / Maven / 权限级别 / 用例数 / 退出码）；门槛不变——jacoco 行 ≥80% / 分支 ≥75%。历史值（2026-09-16、路由接入前）：164 用例、行 94.0% / 分支 84.0%，`verify` 一次通过；2026-11-21 路由接入新增 7 用例——已实现服务（ACC / CRED / ASSIST / AICORE）路径改写与四头透传、未认证 401、内部接口守卫 404、按路由超时 504、路由表 8 条（2026-11-23 追加 `profile`）与按路由命名的熔断实例。
 - **配置绑定陷阱（实测记录）**：`@ConfigurationProperties` 的记录绑定**只允许唯一构造器**——给嵌套记录再加一个构造器会让 Spring 找不到绑定入口，实测 `gateway.auth` 绑定为 `null`（12 个上下文用例同时变红）；需要默认值时应使用**静态工厂**（如 `Auth.of(...)`），不要加第二构造器。
 - **真机双进程联调（2026-09-15，任务组 10.2）**：`curl → 网关(18081，鉴权/限流/熔断/改写) → ACC 真实进程(8080) → MyBatis → MariaDB(33061)` 全链路实测——15 分钟 token 200 / 1 小时 token 401+2001 / 无 `sub` token 401+2001 / 伪造 `X-User-Id:9999` 仍按验签身份 `acc_1001` / 白名单 200 / 内部接口 404（直连 ACC 同路径 200，证明拦截发生在网关）/ 路径混淆 7 变体全部 404。演练桩见 `services/acc/deploy/drill/README.md`。
 - **会话闭环真机演练（2026-09-16，`add-refresh-token-rotation` 任务组 7）**：网关(18081, `GATEWAY_STORE=redis`) + 真实 ACC(8080, `acc.session.store=redis`) + **内嵌真实 Redis(6380)** 三进程，

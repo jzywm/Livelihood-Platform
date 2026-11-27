@@ -32,9 +32,9 @@ import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 2026-11-21 接入验证(ACC/CRED/ASSIST/AICORE 已实现服务;路由表 7 条):
+ * 2026-11-21 接入验证(ACC/CRED/ASSIST/AICORE 已实现服务;2026-11-23 追加 PROFILE,路由表 8 条):
  * 路径重写、四头身份透传、内部接口守卫(404+3006 且下游零请求)、
- * 按路由超时(504+5002)、路由表七条与按路由命名的熔断实例。
+ * 按路由超时(504+5002)、路由表八条与按路由命名的熔断实例。
  * CIVIC 已随裁剪移除:原 civic 的三条断言结构改写为 cred(覆盖不减少),
  * 另保留一条「civic 前缀带 JWT 也 404+3006」的裁剪生效用例。
  */
@@ -62,6 +62,7 @@ class GatewayImplementedServiceRoutesIntegrationTest {
         registry.add("GATEWAY_CRED_URI", () -> base);
         registry.add("GATEWAY_ASSIST_URI", () -> base);
         registry.add("GATEWAY_AICORE_URI", () -> base);
+        registry.add("GATEWAY_PROFILE_URI", () -> base);
     }
 
     @LocalServerPort
@@ -85,6 +86,8 @@ class GatewayImplementedServiceRoutesIntegrationTest {
                 .willReturn(aResponse().withFixedDelay(2500).withBody("slow")));
         downstream.stubFor(post(urlEqualTo("/assist/chat")).willReturn(ok("assist-ok")));
         downstream.stubFor(get(urlEqualTo("/aicore/tasks/t-1")).willReturn(ok("aicore-ok")));
+        downstream.stubFor(get(urlEqualTo("/profile/me")).willReturn(ok("profile-ok")));
+        downstream.stubFor(get(urlEqualTo("/profile/internal/profile")).willReturn(ok("profile-internal-leak")));
     }
 
     @AfterAll
@@ -143,6 +146,27 @@ class GatewayImplementedServiceRoutesIntegrationTest {
     }
 
     @Test
+    void profileRouteRewritesPathAndForwardsIdentityHeaders() {
+        // 预热:首次经网关转发到 WireMock 的 DNS/客户端初始化可能超过 1s 档超时,
+        // 先用已接入的 cred 路由完成预热,避免把环境冷启动误判为画像路由不可达。
+        client.get().uri("/api/v1/cred/merchants")
+                .header("Authorization", "Bearer " + jwt())
+                .exchange().expectBody(String.class);
+
+        client.get().uri("/api/v1/profile/me")
+                .header("Authorization", "Bearer " + jwt())
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(String.class).isEqualTo("profile-ok");
+
+        downstream.verify(getRequestedFor(urlEqualTo("/profile/me"))
+                .withHeader("X-User-Id", equalTo("u1"))
+                .withHeader("X-User-Role", equalTo("CONSUMER"))
+                .withHeader("X-User-Mfa", equalTo("false"))
+                .withHeader("X-User-Jti", equalTo("j-1")));
+    }
+
+    @Test
     void implementedServicesRejectRequestsWithoutBearerToken() {
         client.get().uri("/api/v1/cred/merchants")
                 .exchange()
@@ -156,15 +180,20 @@ class GatewayImplementedServiceRoutesIntegrationTest {
                 .exchange()
                 .expectStatus().isUnauthorized()
                 .expectBody().jsonPath("$.code").isEqualTo(2001);
+        client.get().uri("/api/v1/profile/me")
+                .exchange()
+                .expectStatus().isUnauthorized()
+                .expectBody().jsonPath("$.code").isEqualTo(2001);
 
         downstream.verify(0, anyRequestedFor(urlEqualTo("/cred/merchants")));
         downstream.verify(0, anyRequestedFor(urlEqualTo("/assist/chat")));
         downstream.verify(0, anyRequestedFor(urlEqualTo("/aicore/tasks/t-1")));
+        downstream.verify(0, anyRequestedFor(urlEqualTo("/profile/me")));
     }
 
     /**
      * spec「经网关调用 CIVIC」:civic 已随裁剪移除,即使带有效 JWT 也必须 404 + 3006,
-     * 请求不得到达任何实例(「路由清单中不出现该条目」由本类末的 7 条 id 断言兜住)。
+     * 请求不得到达任何实例(「路由清单中不出现该条目」由本类末的 8 条 id 断言兜住)。
      */
     @Test
     void prunedCivicPrefixReturns404AndNeverForwards() {
@@ -184,6 +213,10 @@ class GatewayImplementedServiceRoutesIntegrationTest {
         assertBlocked(client.post().uri("/api/v1/aicore/kitchen/anomalies"), "/aicore/kitchen/anomalies");
         assertBlocked(client.post().uri("/api/v1/aicore/risk/scan"), "/aicore/risk/scan");
         assertBlocked(client.post().uri("/api/v1/aicore/habit/summarize"), "/aicore/habit/summarize");
+        // 任务 6.2:PROFILE 对外路由开放后,内部端点仍按入口原始路径命中守卫并 404+3006
+        assertBlocked(client.get().uri("/api/v1/profile/internal/profile"), "/profile/internal/profile");
+        // spec「PROFILE 与 DELIVERY 内部接口同样被守卫」:DELIVERY 内部接口同样不经路由转发
+        assertBlocked(client.get().uri("/api/v1/delivery/internal/orders"), "/delivery/internal/orders");
     }
 
     private void assertBlocked(WebTestClient.RequestHeadersSpec<?> spec, String downstreamPath) {
@@ -213,7 +246,7 @@ class GatewayImplementedServiceRoutesIntegrationTest {
                 .block();
 
         assertThat(definitions).containsKeys("acc", "cred", "assist", "aicore",
-                "delivery", "prod", "trade");
+                "delivery", "prod", "trade", "profile");
         assertThat(definitions.get("acc").getMetadata()).containsEntry("timeout", 1000);
         assertThat(definitions.get("cred").getMetadata()).containsEntry("timeout", 1000);
         assertThat(definitions.get("assist").getMetadata()).containsEntry("timeout", 5000);
@@ -221,19 +254,24 @@ class GatewayImplementedServiceRoutesIntegrationTest {
         assertThat(definitions.get("delivery").getMetadata()).containsEntry("timeout", 1000);
         assertThat(definitions.get("prod").getMetadata()).containsEntry("timeout", 1000);
         assertThat(definitions.get("trade").getMetadata()).containsEntry("timeout", 3000);
+        assertThat(definitions.get("profile").getMetadata()).containsEntry("timeout", 1000);
         assertThat(circuitBreakerName(definitions.get("acc"))).isEqualTo("accCircuitBreaker");
         assertThat(circuitBreakerName(definitions.get("cred"))).isEqualTo("credCircuitBreaker");
         assertThat(circuitBreakerName(definitions.get("assist"))).isEqualTo("assistCircuitBreaker");
         assertThat(circuitBreakerName(definitions.get("aicore"))).isEqualTo("aicoreCircuitBreaker");
+        assertThat(circuitBreakerName(definitions.get("profile"))).isEqualTo("profileCircuitBreaker");
+        // spec「路由目标按环境覆盖」:GATEWAY_PROFILE_URI 覆盖后目标即 WireMock 地址
+        assertThat(definitions.get("profile").getUri().toString())
+                .isEqualTo("http://localhost:" + downstream.port());
 
         client.get().uri("/gateway/routes")
                 .exchange()
                 .expectStatus().isOk()
                 .expectBody()
-                .jsonPath("$.routes.length()").isEqualTo(7)
+                .jsonPath("$.routes.length()").isEqualTo(8)
                 .jsonPath("$.routes[*].id").value(ids -> assertThat((List<String>) ids)
                         .containsExactlyInAnyOrder("acc", "cred", "assist", "aicore",
-                                "delivery", "prod", "trade"));
+                                "delivery", "prod", "trade", "profile"));
     }
 
     private String circuitBreakerName(RouteDefinition definition) {

@@ -15,6 +15,7 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 import java.util.Map;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.anyRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.ok;
@@ -24,7 +25,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * 任务 6.1/6.2/6.3 集成验证:真实 SCG 路由——路径重写 /api/v1/{svc}/** → /{svc}/**、
- * 未知服务前缀 404、callback/internal 不配路由不可达、路由级超时 504+5002。
+ * 未知服务前缀 404、callback/internal 不配路由不可达、画像前端路径可达而画像内部端点仍 404+3006、
+ * 路由级超时 504+5002。
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {
@@ -46,6 +48,7 @@ class GatewayRoutingIntegrationTest {
     @DynamicPropertySource
     static void routeProperties(DynamicPropertyRegistry registry) {
         registry.add("GATEWAY_ACC_URI", () -> "http://localhost:" + downstream.port());
+        registry.add("GATEWAY_PROFILE_URI", () -> "http://localhost:" + downstream.port());
     }
 
     @LocalServerPort
@@ -65,6 +68,8 @@ class GatewayRoutingIntegrationTest {
         downstream.stubFor(get("/acc/internal/account/1").willReturn(ok("internal-leak")));
         downstream.stubFor(get("/acc/realname/callback").willReturn(ok("callback")));
         downstream.stubFor(get("/acc/captcha").willReturn(ok("captcha-ok")));
+        downstream.stubFor(get("/profile/me").willReturn(ok("profile-ok")));
+        downstream.stubFor(get("/profile/internal/profile").willReturn(ok("profile-internal-leak")));
     }
 
     @AfterAll
@@ -105,6 +110,30 @@ class GatewayRoutingIntegrationTest {
                 .header("Authorization", "Bearer " + jwt())
                 .exchange()
                 .expectStatus().isNotFound();
+        // 任务 6.2:PROFILE 已开放对外路由,内部端点收窄为 /api/v1/profile/internal/ 后仍必须 404+3006
+        client.get().uri("/api/v1/profile/internal/profile")
+                .header("Authorization", "Bearer " + jwt())
+                .exchange()
+                .expectStatus().isNotFound()
+                .expectBody().jsonPath("$.code").isEqualTo(3006);
+    }
+
+    /** 任务 6.2:画像前端路径不命中内部守卫,按 profile 路由转发并原样返回响应。 */
+    @Test
+    void profileFrontendPathIsForwardedWhileInternalPrefixRemainsBlocked() {
+        // 预热:本环境首次经网关转发到 WireMock 时要付出 DNS/客户端初始化成本(实测 >1s),
+        // 会让 1s 档路由超时先行命中 504,从而掩盖「路由是否可达」这一被测行为。
+        // 先用一条已接入路由(白名单公开路径,无需 JWT)完成预热,再断言画像路由。
+        client.get().uri("/api/v1/acc/captcha").exchange().expectBody(String.class);
+
+        client.get().uri("/api/v1/profile/me")
+                .header("Authorization", "Bearer " + jwt())
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(String.class).isEqualTo("profile-ok");
+        downstream.verify(getRequestedFor(urlEqualTo("/profile/me")));
+        // 内部端点不得到达下游(spec:PROFILE 内部接口同样被守卫)
+        downstream.verify(0, anyRequestedFor(urlEqualTo("/profile/internal/profile")));
     }
 
     @Test
@@ -130,11 +159,11 @@ class GatewayRoutingIntegrationTest {
                 .exchange()
                 .expectStatus().isOk()
                 .expectBody()
-                .jsonPath("$.routes.length()").isEqualTo(7)
+                .jsonPath("$.routes.length()").isEqualTo(8)
                 .jsonPath("$.routes[*].id").value(ids -> assertThat(
                                 ((java.util.List<?>) ids).stream().map(String::valueOf).toList())
                         .containsExactlyInAnyOrder("acc", "cred", "assist", "aicore",
-                                "delivery", "prod", "trade"));
+                                "delivery", "prod", "trade", "profile"));
     }
 
     @Test

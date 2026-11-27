@@ -4,7 +4,7 @@
 > 定位：ACC 测试基线的唯一来源，覆盖单元测试、高并发测试、集成/接口/契约/安全/韧性测试，可直接按节执行。
 > 依据文档：
 > - `services/acc/docs/er.md` v1.1（ER + 分库分表 + 数据字典 + 表设计说明书）
-> - `services/acc/docs/openapi.yaml` v1.1.0（16 个前端接口 + 1 个外部回调，唯一可手改源）+ `services/_common/openapi.yaml`（Envelope / 错误码 / 幂等键 / 分页）
+> - `services/acc/docs/openapi.yaml` v1.2.0（21 个前端接口 + 1 个外部回调，唯一可手改源）+ `services/_common/openapi.yaml`（Envelope / 错误码 / 幂等键 / 分页）
 > - `services/acc/docs/README.md`（功能与质量基线，L1 ≥99.95%）
 > - 《产品需求文档》v2.3 §3.4（红线 R-01~R-16）/ §5.11（I 组）/ §7（非功能需求）
 > - 《产品设计文档》v1.0（基线）§5.1 / §5.14.1（I-06）/ §6.4.1 / §8（非功能设计）
@@ -300,11 +300,11 @@ Testcontainers（MySQL 8 主从 + Redis 7 + RabbitMQ 3.13）+ Flyway；WireMock 
 
 ### 5.1 测试目标
 
-16 个前端接口 + 1 个外部回调与 `services/acc/docs/openapi.yaml`（唯一可手改源）100% 一致；鉴权/错误码矩阵全覆盖。
+21 个前端接口 + 1 个外部回调与 `services/acc/docs/openapi.yaml`（唯一可手改源）100% 一致；鉴权/错误码矩阵全覆盖。
 
 ### 5.2 测试范围
 
-`/acc/captcha`、`/acc/captcha/verify`、`/acc/register`、`/acc/realname/status`、`/acc/realname/nfc`、`/acc/me`、`/acc/wallet/flows`、`/acc/wallet/summary`、`/acc/wallet/flows/export`、`/acc/wallet/bind`、`/acc/wallet/bindings`、`/acc/wallet/bindings/{bindingId}`（PUT/DELETE）、`/acc/funds/audit`、`/acc/funds/reconcile`、`/acc/account/close`，以及 x-external-interfaces 的 `POST /acc/realname/callback`。
+`/acc/captcha`、`/acc/captcha/verify`、`/acc/register`、`/acc/realname/status`、`/acc/realname/nfc`、`/acc/auth/login`、`/acc/auth/refresh`、`/acc/auth/logout`、`/acc/auth/miniprogram/login`、`/acc/auth/miniprogram/refresh`、`/acc/me`、`/acc/wallet/flows`、`/acc/wallet/summary`、`/acc/wallet/flows/export`、`/acc/wallet/bind`、`/acc/wallet/bindings`、`/acc/wallet/bindings/{bindingId}`（PUT/DELETE）、`/acc/funds/audit`、`/acc/funds/reconcile`、`/acc/account/close`，以及 x-external-interfaces 的 `POST /acc/realname/callback`。
 
 ### 5.3 测试方法
 
@@ -318,7 +318,7 @@ REST Assured/MockMvc 逐接口契约测试；spectral 校验 openapi 静态规�
 
 | 维度 | 用例要点 | 预期结果 |
 |---|---|---|
-| 契约 | 16+1 接口请求/响应 schema、必填字段、枚举值 | 与 openapi.yaml 一致；spectral 0 error |
+| 契约 | 21+1 接口请求/响应 schema、必填字段、枚举值 | 与 openapi.yaml 一致；spectral 0 error |
 | 包络 | 成功 `code=0`；失败 code 分段（1xxx 参数/2xxx 鉴权/3xxx 业务/4xxx 依赖/5xxx 系统）+ traceId | Envelope 结构完整 |
 | 错误码矩阵 | 1001/1002/1003 · 2001/2002/2003 · 3001/3002/3006/3008/3009 · 4001/4002 · 5000/5001/5002 | 逐码断言 message 口径（对齐 `_common`） |
 | 鉴权 | 无 token→2001；越权→2002；MFA 敏感操作→2003；监管二次鉴权→403 | 全覆盖 |
