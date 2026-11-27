@@ -18,7 +18,7 @@
 三条决定设计走向的事实：
 
 - **F1**：画像与候选两端是替身，但中间的排序/理由/降级是**真的**。所以本设计的重点不是重写推荐，而是**给两端接真数据源**，并补 ReAct 与购买验证。
-- **F2**：ASSIST 被明确禁止持有长期记忆（`aicore/docs/README.md` §4.2「记忆边界」、边界基准 C16：习惯/影响因素由 PROFILE 唯一权威存储），**而 PROFILE 曾在本轮裁剪中被删**（后由 D27 复活、D33 升级为完整版，见 §1.1）；`profile` 端口仍指向 `http_profile`（`api/deps.py` 的 `_build_profile_port`：**代码缺省路径 `/internal/profile`**，契约目标路径是 `/profile/internal/profile`，两者不一致，联调必须显式配 `ASSIST_PROFILE_PATH`，见 §8 C4）。→ **画像的宿主是 PROFILE**；裁剪期一度无宿主，本版补回。
+- **F2**：ASSIST 被明确禁止持有长期记忆（`aicore/docs/README.md` §4.2「记忆边界」、边界基准 C16：习惯/影响因素由 PROFILE 唯一权威存储），**而 PROFILE 曾在本轮裁剪中被删**（后由 D27 复活、D33 升级为完整版，见 §1.1）；`profile` 端口仍指向 `http_profile`（`api/deps.py` 的 `_build_profile_port`：**代码缺省路径已对齐契约 `/profile/internal/profile`**（2026-11-24 修正），部署仍建议显式设置 `ASSIST_PROFILE_PATH` 便于审计，地址 `ASSIST_PROFILE_BASE_URL` 为空时走 `MockProfile`，见 §8 C4）。→ **画像的宿主是 PROFILE**；裁剪期一度无宿主，本版补回。
 - **F3**：`eligible` 要求 `trace_complete == True`，但 TRACE 域已裁、无数据源。接真商品源后**候选会恒为 0**（`insufficient=true`），推荐"永远推不出来"。必须显式解掉。
 
 # 1. 用户画像
@@ -33,13 +33,13 @@
 
 | 选项 | 做法 | 成本 | 结论 |
 |---|---|---|---|
-| **P1 只做内部端点** | 只实现契约目标路径 `/profile/internal/profile`（ASSIST 代码缺省是 `/internal/profile`，联调须显式配 `ASSIST_PROFILE_PATH`；表结构见 D33） | 2 天 | **采用**（D33 已把交付面扩为完整版） |
+| **P1 只做内部端点** | 只实现契约目标路径 `/profile/internal/profile`（ASSIST 代码缺省已对齐 `/profile/internal/profile`，2026-11-24 修正；部署仍建议显式设置 `ASSIST_PROFILE_PATH` 便于审计；表结构见 D33） | 2 天 | **采用**（D33 已把交付面扩为完整版） |
 | P2 读时计算、不落库 | ASSIST 从 TRADE/PROD 实时派生 | 1.5 天 | 违反"不建记忆表"边界，且衰减/更新无落脚点 |
 | P3 挂到 CRED | 复用档案域 | 1 天 | 行为数据进档案域，越界 |
 
-**决定性理由**：`provider/http_profile.py` 已把调用形状写死——`ASSIST_PROFILE_PATH` 的**代码缺省是 `/internal/profile`**（`api/deps.py:132`），而**契约目标路径是 `/profile/internal/profile`**，两者不一致，所以联调**必须显式设置 `ASSIST_PROFILE_PATH=/profile/internal/profile`**（并配 `ASSIST_PROFILE_BASE_URL`），**不能宣称「ASSIST 零改动」**。字段侧代码同时认 camelCase 与 snake_case（`minorFlag`/`minor`、`factorCode`/`factor_code`），但**入参只发 `account_id`**（`http_profile.py` 的查询参数与 POST 体），契约规范字段是 `accountId`，故 PROFILE 侧按「`accountId` 与 `account_id` 都接受」实现。只要 PROFILE 实现这一个端点、返回 `minor` + `weights[]`，接真画像就只需按上述口径改环境变量（ASSIST 代码不动），`account_id` 的兼容由 PROFILE 侧承担。
+**决定性理由**：`provider/http_profile.py` 已把调用形状写死——`ASSIST_PROFILE_PATH` 的**代码缺省已对齐契约路径 `/profile/internal/profile`**（`api/deps.py` 的 `PROFILE_INTERNAL_PATH`，2026-11-24 修正，此前是 `/internal/profile`），所以联调不必再靠环境变量纠偏，**部署仍建议显式设置 `ASSIST_PROFILE_PATH=/profile/internal/profile` 便于审计**（`ASSIST_PROFILE_BASE_URL` 为空时走 `MockProfile`），**不能宣称「ASSIST 零改动」**。字段侧代码同时认 camelCase 与 snake_case（`minorFlag`/`minor`、`factorCode`/`factor_code`），但**入参只发 `account_id`**（`http_profile.py` 的查询参数与 POST 体），契约规范字段是 `accountId`，故 PROFILE 侧按「`accountId` 与 `account_id` 都接受」实现。只要 PROFILE 实现这一个端点、返回 `minor` + `weights[]`，接真画像就只需按上述口径改环境变量（ASSIST 代码不动），`account_id` 的兼容由 PROFILE 侧承担。
 
-> **现状（D33）**：PROFILE 按完整版交付——3 张主数据表 `profile` / `profile_auth` / `profile_audit`、9 个前端 operation（`/profile/me`、`/profile/me/opt-out`、`/profile/auth`、`/profile/audit`、`/profile/feeds`、`/profile/guidance`、`/profile/merchants/{merchantId}`），内部读仍是 `GET` + `POST /profile/internal/profile` 同路径。**G-08 例外：画像页面与网关路由留 P3，本期不开路由**（`/api/v1/profile/**` 仍在网关 `internal-paths` 守卫内），本节的采集 / 衰减链路仍按 P2 口径（行为事件与习惯四表不在本期）。
+> **现状（D33 + `implement-profile-habits` + `add-profile-management-page`）**：PROFILE 按完整版交付——3 张主数据表 `profile` / `profile_auth` / `profile_audit` + 习惯四表 `behavior_event` / `behavior_daily_agg` / `profile_habit` / `profile_habit_factor`、**11 个前端 operation**（`/profile/me` GET·PUT·DELETE、`/profile/me/opt-out`、`/profile/auth`、`/profile/audit`、`/profile/feeds`、`/profile/guidance`、`/profile/me/habits` GET·DELETE、`/profile/merchants/{merchantId}`），内部读仍是 `GET` + `POST /profile/internal/profile` 同路径。**G-08 消费端页面（D31 的有意例外）已随 `add-profile-management-page` 落地**：页面 `/me/profile` 可用，网关开放 `/api/v1/profile/**`、`internal-paths` 收窄为 `/api/v1/profile/internal/`（内部路径仍 `404 + 3006`）。采集 / 衰减链路已接通（日批重算 + `POST /aicore/habit/summarize`，见 §1.3），**仍缺真实事件生产方**（PROD / TRADE 未接 `POST /profile/internal/events`，见 P-29）。
 
 ### 1.2 表示：直接用既有 `ProfileWeight`，不新造
 
@@ -59,7 +59,7 @@ ProfileWeight(factor_code, weight=1.0,
 | 隐式 | 会话槽位（品类/预算/关键词，见 §4） | ASSIST session（Redis 30 分钟），**不进画像** |
 | 派生 | 日聚合 → 习惯/影响因素 | 调 `POST /aicore/habit/summarize`（**现成端点、只算不存**），结果写 `profile.tags`（加密） |
 
-这条链路本来是设计好的，被裁剪断掉了：`/aicore/habit/summarize` 明确写着"向 PROFILE 提供无状态计算"，在裁剪期因为没有 PROFILE 而成为死端点。PROFILE 已由 D27 复活、D33 升级为完整版，但**接入习惯计算（行为事件 + 习惯四表）留 P2**，本版该端点仍未点亮。
+这条链路本来是设计好的，被裁剪断掉了：`/aicore/habit/summarize` 明确写着"向 PROFILE 提供无状态计算"，在裁剪期因为没有 PROFILE 而成为死端点。PROFILE 已由 D27 复活、D33 升级为完整版，`implement-profile-habits` 又把**习惯计算接入**补齐——PROFILE 触发日批重算并调 `POST /aicore/habit/summarize`（AICORE 只算不存，结论落 `profile_habit` / `profile_habit_factor`，变量口径见 E-38 / E-41 / E-42，契约见 C-17），该端点已点亮；**唯一缺口是行为事件的真实生产方**（PROD / TRADE 尚未接 `POST /profile/internal/events`，见 P-29），当前只有内部入口与演示种子。
 
 ### 1.4 冷启动与稀疏：收缩，不猜
 
@@ -438,7 +438,7 @@ LLM 不可用     → FALLBACK：FAQ 命中则答 FAQ，否则规则 recommend�
 | C1 | 强监管品类枚举不一致：代码 `("农资", "医美")`，文档曾写"农资/食材" | `service/recommend.py` 的 `REGULATED_CATEGORIES` | **以代码为准**，已改 `03`/`11` 为"农资/医美" |
 | C2 | `eligible` 要求 `trace_complete`，但 TRACE 已裁 | `service/ranking.py` + `03` | 按 §2.2 方案 B 降级 → **D28** |
 | C3 | 画像权威存储原定 PROFILE（已裁），ASSIST 不得存记忆 | `aicore/docs/README.md` §4.2、C16 | 复活 PROFILE → **D27**（服务数 8→9）；交付面由 **D33** 升级为完整版 |
-| C4 | `profile` 端口指向已裁服务；**代码缺省路径 `/internal/profile`，契约目标 `/profile/internal/profile`** | `api/deps.py:132` `_build_profile_port` | D27 已实现该端点（D33 扩为完整版）；**联调必须显式配 `ASSIST_PROFILE_PATH=/profile/internal/profile`**（留空会走代码缺省的错误旧路径），并配 `ASSIST_PROFILE_BASE_URL`；**不是「零改动」** |
+| C4 | `profile` 端口指向已裁服务；**代码缺省路径已对齐契约 `/profile/internal/profile`**（2026-11-24 修正，此前为 `/internal/profile`；见 `api/deps.py` 的 `PROFILE_INTERNAL_PATH`） | `api/deps.py` `_build_profile_port` | D27 已实现该端点（D33 扩为完整版）；**部署仍建议显式设置 `ASSIST_PROFILE_PATH=/profile/internal/profile`**（便于审计与回滚；显式注入优先于代码缺省）；`ASSIST_PROFILE_BASE_URL` 为空时走 `MockProfile`（不能算「已联调」）；**不是「零改动」** |
 | C5 | 无 trade 端口，购买验证无法做 | `port/` 目录清单 | 新增 `TradePort`（§6.2）→ **D29** |
 | C6 | 推荐依赖 PROD 的 `review_score`，而它依赖 D23 物化 | D23 | 时序上先有 PROD 评价聚合，再接推荐；否则 `review` 维度只能取全站均值 |
 
@@ -452,7 +452,7 @@ LLM 不可用     → FALLBACK：FAQ 命中则答 FAQ，否则规则 recommend�
 6. （待确认：`MAX_TURNS=20` 是否下调到 12）
 7. （待确认：ReAct 入口判定（全量 vs 仅模糊意图））
 8. （待确认：`trustedOnly` 在 TRACE 裁剪后的判据）
-9. （已定（D33）：`PROFILE` 表结构为 3 张主数据表 `profile` / `profile_auth` / `profile_audit`，以 `services/profile/docs/er.md` 为准；仍待补充：P2 行为事件与习惯四表的来源与写入方）
+9. （已定（D33 + `implement-profile-habits`）：`PROFILE` 表结构为 3 张主数据表 `profile` / `profile_auth` / `profile_audit` + 习惯四表 `behavior_event` / `behavior_daily_agg` / `profile_habit` / `profile_habit_factor`，以 `services/profile/docs/er.md` 为准；仍待补充：行为事件的真实生产方（PROD / TRADE 接 `POST /profile/internal/events`，见 P-29））
 
 # 10. 按依赖排序的下一步
 
@@ -461,8 +461,8 @@ LLM 不可用     → FALLBACK：FAQ 命中则答 FAQ，否则规则 recommend�
          sku/price + review_score 物化 + qualification_ok 映射
 第 2 步  解 C2：eligible 去掉 trace 硬门槛   ← 一行判定 + 一条测试
          测试："新商品无溯源仍可进候选"
-第 3 步  PROFILE 完整版（D33）：/profile/internal/profile（GET+POST）+ 3 张主数据表 + 9 个前端 operation
-         页面与网关路由留 P3（G-08 例外）；接上 ASSIST 现成端口（须显式配 ASSIST_PROFILE_PATH，非零改动）；habit/summarize 接入留 P2
+第 3 步  PROFILE 完整版（D33，已完成）：/profile/internal/profile（GET+POST）+ 3 张主数据表 + 习惯四表 + 11 个前端 operation
+         页面与网关路由已由 add-profile-management-page 开放（G-08 消费端页面例外）；已接上 ASSIST 现成端口（代码缺省已对齐 /profile/internal/profile，2026-11-24 修正；部署仍建议显式配 ASSIST_PROFILE_PATH 便于审计；地址空走 MockProfile；非零改动）；habit/summarize 已由 implement-profile-habits 接入
 第 4 步  TradePort：GET /trade/orders
 第 5 步  上下文层：槽位 + 滚动摘要（只改 ASSIST 内部，可与 1~4 并行）
 第 6 步  受限 ReAct：3 步上限 + 工具白名单（依赖前 5 步工具可用）
