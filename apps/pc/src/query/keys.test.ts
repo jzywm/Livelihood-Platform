@@ -2,7 +2,7 @@
  * 查询键常量集合单测(openspec/changes/add-frontend-api-layer tasks 4.1)。
  *
  * 覆盖口径:
- * - 覆盖全部可查询端点(14 个服务 92 个 GET operation),不多不少;
+ * - 覆盖全部可查询端点(14 个服务 95 个 GET operation),不多不少;
  * - 每个键根 = `[服务名, 端点函数名]`,全局唯一、可稳定比较;
  * - 不同服务的同名端点互不串键(`acc.listMe` ≠ `profile.listMe`);
  * - 参数并进键时字段排序、丢弃 undefined,同义参数得到同一个键,且不改动键根。
@@ -10,8 +10,8 @@
 import { describe, expect, it } from 'vitest'
 import { endpointQueryKey, queryKeys, withQueryParams } from './keys'
 
-/** 可查询端点总数:契约里 14 个服务共 92 个 GET operation(新增端点时须同步登记键) */
-const EXPECTED_QUERY_ENDPOINTS = 92
+/** 可查询端点总数:契约里 14 个服务共 95 个 GET operation(新增端点时须同步登记键) */
+const EXPECTED_QUERY_ENDPOINTS = 95
 
 interface FlatKey {
   readonly service: string
@@ -29,8 +29,19 @@ const flattenKeys = (): readonly FlatKey[] =>
   )
 
 describe('queryKeys · 端点与查询键一一对应(任务 4.1)', () => {
-  it('覆盖全部 92 个可查询端点', () => {
+  it('覆盖全部 95 个可查询端点', () => {
     expect(flattenKeys()).toHaveLength(EXPECTED_QUERY_ENDPOINTS)
+  })
+
+  /**
+   * 经营端六页补登记的三个端点键（openspec 变更 add-manage-backoffice-pages 任务 7.1）：
+   * 秒杀列表 / 详情（PRD-6/7）与订单状态时间轴（TRD-9）。逐条锁定「服务 + 端点函数名」，
+   * 防止把键名写对却把服务域挂错（如 trade.getOrdersEvents 误挂 prod）。
+   */
+  it('经营端任务 7.1 补登记的三个端点键齐备且落在正确服务域', () => {
+    expect(queryKeys.prod.listSeckillActivities).toEqual(['prod', 'listSeckillActivities'])
+    expect(queryKeys.prod.getSeckillActivities).toEqual(['prod', 'getSeckillActivities'])
+    expect(queryKeys.trade.getOrdersEvents).toEqual(['trade', 'getOrdersEvents'])
   })
 
   it('每个键根都是 [服务名, 端点函数名] 且全局唯一', () => {

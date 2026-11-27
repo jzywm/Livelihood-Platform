@@ -45,7 +45,7 @@ const ROUTABLE: ReadonlyArray<RouteEntry & { readonly path: string }> = routable
 
 /**
  * 用例矩阵：每条可路由条目一条**独立**用例，仍然动态取自注册表（不手抄清单）。
- * 原先「一个用例串行渲染 16 条路由」在全量并行跑测时会把前 15 条的耗累积到最后一条上，
+ * 原先「一个用例串行渲染 17 条路由」在全量并行跑测时会把前 16 条的耗累积到最后一条上，
  * 使其在默认等待窗口外超时；拆开以后每条用例各有自己的等待预算与用例级超时。
  */
 const ROUTABLE_CASES: Array<RouteEntry & { readonly path: string }> = [...ROUTABLE]
@@ -73,9 +73,26 @@ const IMPLEMENTED_PAGE_MARKERS: Readonly<
 > = {
   'G-01': { heading: '登录 / 注册' },
   'G-03': { heading: '石家庄 · 民生甄选' },
+  // G-08 画像管理页（add-profile-management-page 任务 1.1）：页面根 testId 由 ProfilePage 固定
+  'G-08': { testId: 'profile-page' },
   'S-01': { heading: '找好店' },
   'S-02': { testId: 'shop-detail-page' },
   'S-04': { heading: '红黑榜' },
+  // 经营端六页（add-manage-backoffice-pages 任务 7.1）：根 testId 由各页 `PageLayout` 固定，
+  // 判据取真实存在的根节点，不用「heading 文案」二次编码页面名（heading 仍会在直达用例里断言）
+  'M-01': { testId: 'manage-dashboard-page' },
+  'M-03': { testId: 'manage-profile-page' },
+  'M-04': { heading: '证照上传 / OCR 预审' },
+  'M-22': { testId: 'manage-products-page' },
+  'M-25': { testId: 'manage-orders-page' },
+  'M-41': { testId: 'manage-seckill-page' },
+  // R-01 监管工作台（add-supervise-workbench-page 任务 3.1）：页面本体已交付，根 testId 由 PageLayout 固定
+  'R-01': { testId: 'supervise-workbench-page' },
+  // 监管四页（add-supervise-pages 任务 5.2）：根 testId 由各页 `PageLayout` 固定
+  'R-02': { testId: 'supervise-archives-page' },
+  'R-04': { testId: 'supervise-credit-page' },
+  'R-11': { testId: 'supervise-funds-page' },
+  'R-22': { testId: 'supervise-rankings-page' },
 }
 
 /**
@@ -209,13 +226,13 @@ async function expectRoutableEntry(
 }
 
 describe('路由树只挂载注册表里 PC 承载的条目(tasks 2.1)', () => {
-  it('可路由集合 = 注册表 16 条(11 条主线 + 5 条底座),路径互不重复', () => {
-    expect(ROUTABLE).toHaveLength(16)
-    expect(new Set(ROUTABLE.map((entry) => entry.path)).size).toBe(16)
-    expect(ROUTABLE.filter((entry) => entry.delivery === 'in-scope')).toHaveLength(11)
+  it('可路由集合 = 注册表 17 条(12 条主线 + 5 条底座),路径互不重复', () => {
+    expect(ROUTABLE).toHaveLength(17)
+    expect(new Set(ROUTABLE.map((entry) => entry.path)).size).toBe(17)
+    expect(ROUTABLE.filter((entry) => entry.delivery === 'in-scope')).toHaveLength(12)
     expect(ROUTABLE.filter((entry) => entry.delivery === 'base')).toHaveLength(5)
-    // 用例矩阵与可路由集合一一对应(16 条一条不少,没有漏挂的用例)
-    expect(ROUTABLE_CASES).toHaveLength(16)
+    // 用例矩阵与可路由集合一一对应(17 条一条不少,没有漏挂的用例)
+    expect(ROUTABLE_CASES).toHaveLength(17)
     expect(ROUTABLE_CASES.map((entry) => entry.pageId)).toEqual(
       ROUTABLE.map((entry) => entry.pageId),
     )
@@ -347,24 +364,55 @@ const SCOPE_CASES: ReadonlyArray<[RouteScope, string, RoleType]> = [
  * `/workspace` 是经营工作台入口页(M-01),与能力页前缀 `/manage/*` 并存且互不重定向;
  * 监管入口页即前缀 `/supervise`,index 渲染注册表的 R-01。
  * 运营 / 骑手两棵前缀树当前零可挂载条目(全为「非 PC 承载」),不挂载,故不在此列。
+ *
+ * `pageTestId` 缺省 = 该条目仍是未实现页(统一占位);给出根 testId = 已实现页,
+ * 按页面本体断言并反向锁定「没有回落到占位」(add-manage-backoffice-pages 任务 7.1 后 M-01 已实现)。
  */
-const ENTRY_CASES: ReadonlyArray<[string, string, RoleType, string]> = [
-  [WORKSPACE_PATH, '经营工作台', Role.MERCHANT, 'M-01 经营工作台'],
-  [ROUTE_SCOPE.SUPERVISE, '监管工作台', Role.REGULATOR, 'R-01 监管工作台'],
+interface EntryCase {
+  readonly path: string
+  readonly label: string
+  readonly role: RoleType
+  /** 未实现页 = 占位标题「页面编号 页面名」;已实现页 = 页面本体 heading */
+  readonly pageHeading: string
+  /** 已实现页的根节点 testId;缺省表示该页仍由统一占位承接 */
+  readonly pageTestId?: string
+}
+
+const ENTRY_CASES: readonly EntryCase[] = [
+  {
+    path: WORKSPACE_PATH,
+    label: '经营工作台',
+    role: Role.MERCHANT,
+    pageHeading: '经营工作台',
+    pageTestId: 'manage-dashboard-page',
+  },
+  {
+    path: ROUTE_SCOPE.SUPERVISE,
+    label: '监管工作台',
+    role: Role.REGULATOR,
+    pageHeading: '监管工作台',
+    pageTestId: 'supervise-workbench-page',
+  },
 ]
 
 describe('PC 主线入口页可直达且渲染在各自布局内(tasks 2.1/3.1)', () => {
-  for (const [path, label, role, pageHeading] of ENTRY_CASES) {
-    it(`${path} 直达并渲染 ${label} 布局内的入口页`, async () => {
-      applySession({ token: 'jwt-token', roles: [role], primaryRole: role })
+  for (const item of ENTRY_CASES) {
+    it(`${item.path} 直达并渲染 ${item.label} 布局内的入口页`, async () => {
+      applySession({ token: 'jwt-token', roles: [item.role], primaryRole: item.role })
 
-      renderAt(path)
+      renderAt(item.path)
 
-      await expectLayout(label)
-      // 布局的 Outlet 生效:入口页渲染在布局内
-      await expectPlaceholder(pageHeading)
+      await expectLayout(item.label)
+      // 布局的 Outlet 生效:入口页渲染在布局内(已实现页断言页面本体,未实现页断言唯一占位)
+      if (item.pageTestId === undefined) {
+        await expectPlaceholder(item.pageHeading)
+      } else {
+        await expectPage(item.pageHeading)
+        expect(await screen.findByTestId(item.pageTestId, {}, LAZY_TIMEOUT)).toBeTruthy()
+        expect(screen.queryByTestId('page-placeholder')).toBeNull()
+      }
       // 入口页可直达、不被重定向到别处(经营入口 /workspace 尤其不能被弹到 /manage)
-      expect(currentPath()).toBe(path)
+      expect(currentPath()).toBe(item.path)
     }, 20_000)
   }
 
@@ -374,7 +422,10 @@ describe('PC 主线入口页可直达且渲染在各自布局内(tasks 2.1/3.1)'
     renderAt(ROUTE_SCOPE.MANAGE)
 
     await expectLayout('经营工作台')
-    await expectPlaceholder('M-01 经营工作台')
+    // M-01 已接入页面本体(add-manage-backoffice-pages 任务 7.1),不再渲染统一占位
+    await expectPage('经营工作台')
+    expect(await screen.findByTestId('manage-dashboard-page', {}, LAZY_TIMEOUT)).toBeTruthy()
+    expect(screen.queryByTestId('page-placeholder')).toBeNull()
     expect(currentPath()).toBe(WORKSPACE_PATH)
   }, 20_000)
 })
@@ -383,25 +434,69 @@ describe('PC 主线入口页可直达且渲染在各自布局内(tasks 2.1/3.1)'
  * PC 主线的深层子路由(tasks 2.1 验证「非 PC 承载路径不再渲染页面本体」后的正面:
  * PC 承载的深链仍可直接访问,刷新不落到全站兜底页)。每条深链都命中自己的 pageId;
  * 覆盖两条新增主线(M-41 / R-22),证明新条目同样由注册表挂载、无需改路由文件。
+ *
+ * M-22 / M-41 已由 add-manage-backoffice-pages 任务 7.1 接入页面本体,故按页面本体断言;
+ * R-11 / R-22 自 add-supervise-pages 任务 5.2 起同样接入页面本体(注册表 pageId 已有映射),
+ * 判据改取各自页面根 testId,h1 仍逐字断言。
  */
-const DEEP_CASES: ReadonlyArray<[string, string, RoleType, string]> = [
-  ['/manage/products', '经营工作台', Role.MERCHANT, 'M-22 商品上架管理'],
-  ['/manage/seckill', '经营工作台', Role.MERCHANT, 'M-41 秒杀活动配置'],
-  ['/supervise/funds', '监管工作台', Role.REGULATOR, 'R-11 资金流水审计'],
-  ['/supervise/rankings', '监管工作台', Role.REGULATOR, 'R-22 红黑榜管理'],
+interface DeepCase {
+  readonly path: string
+  readonly label: string
+  readonly role: RoleType
+  /** 未实现页 = 占位标题「页面编号 页面名」;已实现页 = 页面本体 heading */
+  readonly pageHeading: string
+  /** 已实现页的根节点 testId;缺省表示该页仍由统一占位承接 */
+  readonly pageTestId?: string
+}
+
+const DEEP_CASES: readonly DeepCase[] = [
+  {
+    path: '/manage/products',
+    label: '经营工作台',
+    role: Role.MERCHANT,
+    pageHeading: '商品上架管理',
+    pageTestId: 'manage-products-page',
+  },
+  {
+    path: '/manage/seckill',
+    label: '经营工作台',
+    role: Role.MERCHANT,
+    pageHeading: '秒杀活动配置',
+    pageTestId: 'manage-seckill-page',
+  },
+  {
+    path: '/supervise/funds',
+    label: '监管工作台',
+    role: Role.REGULATOR,
+    pageHeading: '资金流水审计',
+    pageTestId: 'supervise-funds-page',
+  },
+  {
+    path: '/supervise/rankings',
+    label: '监管工作台',
+    role: Role.REGULATOR,
+    pageHeading: '红黑榜公示查询',
+    pageTestId: 'supervise-rankings-page',
+  },
 ]
 
 describe('PC 主线深层子路由可直接访问并留在各自布局内(tasks 2.1)', () => {
-  for (const [path, label, role, pageHeading] of DEEP_CASES) {
-    it(`${path} 直达并渲染在 ${label} 布局内`, async () => {
-      applySession({ token: 'jwt-token', roles: [role], primaryRole: role })
+  for (const item of DEEP_CASES) {
+    it(`${item.path} 直达并渲染在 ${item.label} 布局内`, async () => {
+      applySession({ token: 'jwt-token', roles: [item.role], primaryRole: item.role })
 
-      renderAt(path)
+      renderAt(item.path)
 
-      await expectLayout(label)
-      await expectPlaceholder(pageHeading)
+      await expectLayout(item.label)
+      if (item.pageTestId === undefined) {
+        await expectPlaceholder(item.pageHeading)
+      } else {
+        await expectPage(item.pageHeading)
+        expect(await screen.findByTestId(item.pageTestId, {}, LAZY_TIMEOUT)).toBeTruthy()
+        expect(screen.queryByTestId('page-placeholder')).toBeNull()
+      }
       // 深链刷新后仍停留原地址,不落到全站兜底页
-      expect(currentPath()).toBe(path)
+      expect(currentPath()).toBe(item.path)
       expect(screen.queryByRole('heading', { name: '页面不存在' })).toBeNull()
     }, 20_000)
   }

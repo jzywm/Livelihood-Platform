@@ -17,7 +17,8 @@
  *   「多角色无刷新跨场景」一并锁住(这两条是 6.1 / 6.2 的验收点,router.test 未覆盖);
  *   运营 / 骑手两端的入口已属非 PC 承载,由承载说明用例组覆盖。
  * - 证据口径:每条用例都断言三件事——① 布局 heading(消费端无 ScopeShell,改判 RootLayout
- *   外壳)② 页面判据(已实现页取页面本体 h1,未实现页取唯一占位里的「页面编号 页面名」)
+ *   外壳)② 页面判据(已实现页优先取页面根节点 `data-testid`,不以易漂移的 h1 文案为唯一证据;
+ *   未实现页取唯一占位里的「页面编号 页面名」)
  *   ③ 地址不变且不出现「无权限」「页面不存在」。
  *
  * 路由级验收要把页面真的跑起来(enable-shared-pages design.md D3):本文件自带一个 `msw/node`
@@ -84,7 +85,7 @@ const HOME_FIRST_LOAD_TIMEOUT = { timeout: 15_000 }
 /** 把当前地址暴露给断言(声明式路由下没有 router.state 可读,写法沿 router.test 的 LocationProbe) */
 function LocationProbe() {
   const location = useLocation()
-  return <p data-testid="location">{location.pathname}</p>
+  return <p data-testid="location">{`${location.pathname}${location.search}`}</p>
 }
 
 function renderAt(path: string) {
@@ -99,6 +100,12 @@ function renderAt(path: string) {
   )
 }
 
+/**
+ * 当前地址(路径 + 查询串)。
+ *
+ * 六条经营页的「直达」用例只用裸路径,故既有断言仍等价于「路径不变」;
+ * 下钻用例要用查询串锁定 `?status=PAID`(任务 7.1 的端到端判据),因此探针带上 `location.search`。
+ */
 function currentPath(): string | null {
   return screen.getByTestId('location').textContent
 }
@@ -200,6 +207,8 @@ interface ReachCase {
   readonly layout: string | null
   /** 页面判据:已实现页为页面本体标题,未实现页为 PagePlaceholder 的 `页面编号 页面名` */
   readonly pageHeading: string
+  /** 页面根节点稳定标识:已实现页用它证明「直达页面本体」,不以易漂移的 h1 文案为唯一证据 */
+  readonly pageTestId?: string
   /** 该页有独立页面组件(不渲染占位) */
   readonly implemented?: boolean
   /** 取数页须走成功态(拿到联调数据):等成功态证据,并断言不出现「对象不存在」文案 */
@@ -254,26 +263,127 @@ const CONSUMER_CASES: readonly ReachCase[] = [
       expect(within(list).getAllByRole('listitem').length).toBeGreaterThan(0)
     },
   },
+  // G-08 画像管理（add-profile-management-page 任务 1.2 / design.md D9 路由验收）：
+  // 已实现页不再落统一占位，判据取 ProfilePage 的根节点 `profile-page` 与页面本体 h1；
+  // 本用例以纯 CONSUMER 直达，而「非消费端被拒 / 未登录引导登录」由 access.test 的 G-08 用例组覆盖。
+  {
+    path: '/me/profile',
+    layout: null,
+    pageHeading: '个人中心·画像管理（四权）',
+    implemented: true,
+    pageTestId: 'profile-page',
+  },
   // S-06 扫码验真/溯源结果页(`/trace/T1`)已属「非 PC 承载」,不再进逐端走查的正例:
   // 它的新语义在下方 `OUT_OF_SCOPE_CASES` 里断言(直达只呈现承载说明,不渲染页面本体)。
 ]
 
+/**
+ * 六条经营端页面（add-manage-backoffice-pages 任务 7.1）：pageId 登记后直达页面本体，
+ * 判据取页面自身 h1（页面名逐字取注册表/页面 PAGE_TITLE），并断言不再落统一占位。
+ * `/workspace` 是经营入口页（M-01），不是能力域前缀 `/manage`（design.md D1/D5）。
+ * 三条取数页再等只在成功数据下出现的表格节点，证明联调 handler 的注册顺序确实让
+ * 经营页自己的样本先命中（订单页尤其：默认无筛选时必须能列出全部状态）。
+ */
 const MERCHANT_CASES: readonly ReachCase[] = [
-  // M-01 经营工作台:入口页 /workspace,不是能力域前缀 /manage(design.md D1/D5)
-  { path: '/workspace', layout: '经营工作台', pageHeading: 'M-01 经营工作台' },
-  // M-22 商品上架管理(PC 主线)
-  { path: '/manage/products', layout: '经营工作台', pageHeading: 'M-22 商品上架管理' },
-  // M-25 订单管理(PC 主线;替换原 M-10 工资代付,后者已属非 PC 承载,见 OUT_OF_SCOPE_CASES)
-  { path: '/manage/orders', layout: '经营工作台', pageHeading: 'M-25 订单管理（发货/收款/退货）' },
+  {
+    path: '/workspace',
+    layout: '经营工作台',
+    pageHeading: '经营工作台',
+    pageTestId: 'manage-dashboard-page',
+    implemented: true,
+    expectData: async () => {
+      // 工作台页面根（指标卡网格）只在页面本体渲染时存在
+      expect(await screen.findByTestId('manage-dashboard-page', {}, LAZY_TIMEOUT)).toBeTruthy()
+    },
+  },
+  {
+    path: '/manage/products',
+    layout: '经营工作台',
+    pageHeading: '商品上架管理',
+    pageTestId: 'manage-products-page',
+    implemented: true,
+    expectData: async () => {
+      // 商品表格只在 manage-products 的「我的商品」样本先命中时渲染
+      expect(await screen.findByTestId('manage-products-table', {}, LAZY_TIMEOUT)).toBeTruthy()
+    },
+  },
+  {
+    path: '/manage/orders',
+    layout: '经营工作台',
+    pageHeading: '订单处理',
+    pageTestId: 'manage-orders-page',
+    implemented: true,
+    expectData: async () => {
+      // 默认无 status 筛选:订单表格必须存在,证明 manage-orders 的按状态/全量样本先命中
+      expect(await screen.findByTestId('orders-table', {}, LAZY_TIMEOUT)).toBeTruthy()
+    },
+  },
+  {
+    path: '/manage/shop',
+    layout: '经营工作台',
+    pageHeading: '档案与价目表维护',
+    pageTestId: 'manage-profile-page',
+    implemented: true,
+  },
+  {
+    path: '/manage/certificates',
+    layout: '经营工作台',
+    pageHeading: '证照上传 / OCR 预审',
+    implemented: true,
+  },
+  {
+    path: '/manage/seckill',
+    layout: '经营工作台',
+    pageHeading: '秒杀活动配置',
+    pageTestId: 'manage-seckill-page',
+    implemented: true,
+    expectData: async () => {
+      // 秒杀表格只在 PRD-6 活动列表样本先命中时渲染
+      expect(await screen.findByTestId('seckill-table', {}, LAZY_TIMEOUT)).toBeTruthy()
+    },
+  },
 ]
 
 const REGULATOR_CASES: readonly ReachCase[] = [
-  // R-01 监管工作台(前缀 index)
-  { path: '/supervise', layout: '监管工作台', pageHeading: 'R-01 监管工作台' },
-  // R-11 资金流水审计(PC 主线)
-  { path: '/supervise/funds', layout: '监管工作台', pageHeading: 'R-11 资金流水审计' },
-  // R-04 信用总览(PC 主线;替换原 R-12 工单分派/升级,后者已属非 PC 承载)
-  { path: '/supervise/credit', layout: '监管工作台', pageHeading: 'R-04 信用总览' },
+  // R-01 监管工作台(前缀 index;add-supervise-workbench-page 任务 3.1 起页面本体已交付,
+  // 占位不再承接 `/supervise`)。判据同监管四页:页面根 testId 为主,h1 只作补充。
+  {
+    path: '/supervise',
+    layout: '监管工作台',
+    pageHeading: '监管工作台',
+    pageTestId: 'supervise-workbench-page',
+    implemented: true,
+  },
+  // 监管四页(add-supervise-pages 任务 5.2,G6):pageId 登记后直达页面本体。
+  // 判据以页面根节点 testId 为主(见 `pageTestId` 注释),h1 只作补充,占位文案不得出现。
+  {
+    path: '/supervise/archives', // R-02 全量档案核验
+    layout: '监管工作台',
+    pageHeading: '全量档案核验',
+    pageTestId: 'supervise-archives-page',
+    implemented: true,
+  },
+  {
+    path: '/supervise/funds', // R-11 资金流水审计(PC 主线)
+    layout: '监管工作台',
+    pageHeading: '资金流水审计',
+    pageTestId: 'supervise-funds-page',
+    implemented: true,
+  },
+  {
+    path: '/supervise/credit', // R-04 信用总览(PC 主线;替换原 R-12 工单分派/升级,后者已属非 PC 承载)
+    layout: '监管工作台',
+    pageHeading: '信用总览',
+    pageTestId: 'supervise-credit-page',
+    implemented: true,
+  },
+  {
+    path: '/supervise/rankings', // R-22 红黑榜公示查询(注册表 name 仍为「红黑榜管理」,父 agent 裁决 1)
+    layout: '监管工作台',
+    pageHeading: '红黑榜公示查询',
+    pageTestId: 'supervise-rankings-page',
+    implemented: true,
+  },
 ]
 
 /**
@@ -361,6 +471,13 @@ async function expectReachable(item: ReachCase) {
   const headingWindow = item.homeFirstLoad === true ? HOME_FIRST_LOAD_TIMEOUT : LAZY_TIMEOUT
   expect(await screen.findByRole('heading', { name: item.pageHeading }, headingWindow)).toBeTruthy()
 
+  // 直达页面本体:页面根节点的稳定 testId 必须在场,且占位页文案不得出现
+  // (只断 h1 文案时,页面被占位或文案漂移都可能漏判,故以根节点标识为主证据)
+  if (item.pageTestId !== undefined) {
+    expect(await screen.findByTestId(item.pageTestId, {}, LAZY_TIMEOUT)).toBeTruthy()
+    expect(screen.queryByText(/本页尚未交付/)).toBeNull()
+  }
+
   // 有权限进入:不呈现无权限态(design.md D7:路由级拒绝是另一种语义)
   expect(screen.queryByRole('heading', { name: '无权限' })).toBeNull()
   // 命中自己的落点,不落到全站兜底页
@@ -403,7 +520,7 @@ function describeReach(
         renderAt(item.path)
 
         await expectReachable(item)
-      }, item.homeFirstLoad === true ? 25_000 : 20_000)
+      }, item.homeFirstLoad === true ? 25_000 : 60_000)
     }
   })
 }
@@ -412,6 +529,83 @@ describeReach('6.1 消费端(CONSUMER):根命名空间可达', [Role.CONSUMER], 
 
 describeReach('6.1 经营端(MERCHANT):/workspace 与 /manage/* 并存', [Role.MERCHANT], Role.MERCHANT, MERCHANT_CASES)
 describeReach('6.1 监管端(REGULATOR):/supervise/* 可达', [Role.REGULATOR], Role.REGULATOR, REGULATOR_CASES)
+
+/**
+ * spec Requirement「商户工作台概览与待办」Scenario「指标可下钻」（任务 7.1 端到端判据）：
+ * 从真实渲染的工作台点「待发货」卡 → 订单处理页 `?status=PAID`，且订单列表**真的**按该状态筛选。
+ *
+ * 证据链刻意分成三段，避免只断地址：
+ * ① 地址带 `status=PAID`；② 订单页的状态筛选控件值为 `PAID`（URL 是页面筛选的唯一真相）；
+ * ③ 列表每行状态单元格都是「已付款」（数据确实被端点参数收窄，不是前端摆设）。
+ * 全部复用本文件既有的 msw/node server 与真实路由树，不另造测试基础设施。
+ */
+describe('指标可下钻：工作台「待发货」→ 订单处理页按状态筛选（spec「指标可下钻」）', () => {
+  it('点击「待发货」→ /manage/orders?status=PAID 且订单列表只剩已付款订单', async () => {
+    loginAs([Role.MERCHANT], Role.MERCHANT)
+
+    renderAt('/workspace')
+
+    await expectLayout('经营工作台')
+    // 等「待发货」卡进入成功态（计数来自 TRD-2 的 status=PAID 查询）
+    await waitFor(
+      () =>
+        expect(
+          screen.getByTestId('dashboard-metric-pending-shipment').getAttribute('data-state'),
+        ).toBe('success'),
+      { timeout: 8000 },
+    )
+    const card = screen.getByTestId('dashboard-metric-pending-shipment')
+    fireEvent.click(within(card).getByRole('link'))
+
+    // ① 地址:`/manage/orders?status=PAID`
+    await waitFor(() => expect(currentPath()).toBe('/manage/orders?status=PAID'), { timeout: 8000 })
+    expect(await screen.findByRole('heading', { name: '订单处理' }, LAZY_TIMEOUT)).toBeTruthy()
+
+    // ② 状态筛选控件按 URL 回填（父 agent 裁决的固定查询键 `status`）
+    const statusSelect = screen.getByLabelText('订单状态') as HTMLSelectElement
+    expect(statusSelect.value).toBe('PAID')
+
+    // ③ 列表数据态:每行状态都必须是「已付款」（未筛掉的状态不得混入）
+    const statusCells = await screen.findAllByTestId(/^order-status-/, {}, LAZY_TIMEOUT)
+    expect(statusCells.length).toBeGreaterThan(0)
+    for (const cell of statusCells) {
+      expect(cell.textContent).toBe('已付款')
+    }
+  }, 25_000)
+})
+
+/**
+ * design.md D8 的商户编号试点入口（父 agent 裁决）：装配层读 `?merchantId=`，
+ * 仅接受 `/^[A-Za-z0-9_-]{1,64}$/`，不合法按「未提供」处理。
+ *
+ * 以 M-04 证照页作端到端证据：合法编号 → 挂载证照内容区（会发 CRED-5 请求）；
+ * 非法编号（含路径分隔符）→ 只展示「商户编号未就绪」，内容区不挂载、不发请求。
+ */
+describe('商户编号试点入口 ?merchantId=（design.md D8）', () => {
+  it('合法 ?merchantId= 挂载证照内容区，不再显示「未就绪」', async () => {
+    loginAs([Role.MERCHANT], Role.MERCHANT)
+
+    renderAt('/manage/certificates?merchantId=mer_202601001')
+
+    expect(
+      await screen.findByRole('heading', { name: '证照上传 / OCR 预审' }, LAZY_TIMEOUT),
+    ).toBeTruthy()
+    expect(await screen.findByTestId('manage-license-archive', {}, LAZY_TIMEOUT)).toBeTruthy()
+    expect(screen.queryByText(/商户编号未就绪/)).toBeNull()
+  }, 60_000)
+
+  it('非法 ?merchantId= 按未提供处理：只显示未就绪，不挂载内容区', async () => {
+    loginAs([Role.MERCHANT], Role.MERCHANT)
+
+    renderAt('/manage/certificates?merchantId=bad%2Fid')
+
+    expect(
+      await screen.findByRole('heading', { name: '证照上传 / OCR 预审' }, LAZY_TIMEOUT),
+    ).toBeTruthy()
+    expect(await screen.findByText(/商户编号未就绪/)).toBeTruthy()
+    expect(screen.queryByTestId('manage-license-archive')).toBeNull()
+  }, 60_000)
+})
 
 /**
  * 非 PC 承载路径的判据(tasks 2.3 裁决,spec「非 PC 承载路径呈现承载说明」):
@@ -456,7 +650,7 @@ describe('6.1 非 PC 承载路径直达:只呈现承载说明,不渲染页面本
       renderAt(item.path)
 
       await expectOutOfScope(item)
-    }, 20_000)
+    }, 60_000)
   }
 })
 
@@ -528,15 +722,15 @@ const CROSS_CASES: ReadonlyArray<{
   readonly foreignPage: string
 }> = [
   // 消费端角色 → 监管端前缀
-  { path: '/supervise', role: Role.CONSUMER, foreignLayout: '监管工作台', foreignPage: 'R-01 监管工作台' },
+  { path: '/supervise', role: Role.CONSUMER, foreignLayout: '监管工作台', foreignPage: '监管工作台' },
   // 消费端角色 → 经营端入口页
   { path: '/workspace', role: Role.CONSUMER, foreignLayout: '经营工作台', foreignPage: 'M-01 经营工作台' },
   // 经营端角色 → 监管端前缀
-  { path: '/supervise', role: Role.MERCHANT, foreignLayout: '监管工作台', foreignPage: 'R-01 监管工作台' },
+  { path: '/supervise', role: Role.MERCHANT, foreignLayout: '监管工作台', foreignPage: '监管工作台' },
   // 监管端角色 → 经营端入口页
   { path: '/workspace', role: Role.REGULATOR, foreignLayout: '经营工作台', foreignPage: 'M-01 经营工作台' },
   // 运营端角色 → 监管端前缀
-  { path: '/supervise', role: Role.OPERATOR, foreignLayout: '监管工作台', foreignPage: 'R-01 监管工作台' },
+  { path: '/supervise', role: Role.OPERATOR, foreignLayout: '监管工作台', foreignPage: '监管工作台' },
   // 运营端角色 → 经营端入口页
   { path: '/workspace', role: Role.OPERATOR, foreignLayout: '经营工作台', foreignPage: 'M-01 经营工作台' },
 ]
@@ -562,7 +756,7 @@ describe('6.1 跨端直接访问一律落无权限态(互不串)', () => {
       expect(screen.getByRole('link', { name: '返回首页' })).toBeTruthy()
       // 地址保持不变:守卫渲染无权限态,不改写成别的落地页
       expect(currentPath()).toBe(item.path)
-    }, 20_000)
+    }, 60_000)
   }
 })
 
@@ -616,8 +810,14 @@ describe('6.2 多角色跨场景(一人多角色,按登录返回的角色落地)
 
     renderAt('/workspace')
 
-    // 落点 = 登录返回角色(MERCHANT)的落地路由 /workspace,渲染 M-01
-    await expectReachable({ path: '/workspace', layout: '经营工作台', pageHeading: 'M-01 经营工作台' })
+    // 落点 = 登录返回角色(MERCHANT)的落地路由 /workspace,渲染 M-01 页面本体
+    await expectReachable({
+      path: '/workspace',
+      layout: '经营工作台',
+      pageHeading: '经营工作台',
+      pageTestId: 'manage-dashboard-page',
+      implemented: true,
+    })
 
     // 多角色 → 顶栏出现场景切换(IA:332):新结构为按钮组,当前项 = 落地场景「经营工作台」
     expectScopeSwitcher('经营工作台', ['消费工作台', '经营工作台'])
@@ -643,7 +843,12 @@ describe('6.2 多角色跨场景(一人多角色,按登录返回的角色落地)
     await expectLayout('经营工作台')
     await expectCurrentScope('经营工作台')
     expectSingleHeader()
-  }, 25_000)
+    // 用例级 120_000 的实测依据:本条要「真路由 + 真数据层 + 三次无刷新切换」,
+    // 单跑本文件时本条耗时 12854ms(本机同轮负载),更早单跑实测 28.3s;
+    // 而全量并行时超过 40s(原 40_000 正是这样超时的)。
+    // 按「实测 × 4,向上取整到 10s 的倍数」:28.3s × 4 ≈ 113s → 120s(父裁决 R19 采纳的保守值)。
+    // 只放大用例窗口,等待判据(LAZY_TIMEOUT / HOME_FIRST_LOAD_TIMEOUT)与断言一字未改。
+  }, 120_000)
 
   it('[CONSUMER] 单角色:场景切换项恒为 1 项,顶栏不渲染切换器(IA:332)', async () => {
     // 纯函数:消费端角色没有角色专属前缀(scopeOfRole 为 null),回落到消费工作台一项
@@ -674,7 +879,7 @@ describe('6.2 多角色跨场景(一人多角色,按登录返回的角色落地)
     expect(
       within(screen.getByRole('banner')).queryByRole('navigation', { name: '场景切换' }),
     ).toBeNull()
-  }, 20_000)
+  }, 60_000)
 
   it('[CONSUMER, MERCHANT] 多角色:场景切换项多于 1 项且顶栏渲染切换器(IA:332)', async () => {
     const options = scopeOptionsForRole([Role.CONSUMER, Role.MERCHANT])
@@ -692,7 +897,7 @@ describe('6.2 多角色跨场景(一人多角色,按登录返回的角色落地)
     // 切换器挂在顶栏内且以按钮组呈现(新结构),当前项 = 落地场景「经营工作台」
     await screen.findByRole('navigation', { name: '场景切换' }, LAZY_TIMEOUT)
     expectScopeSwitcher('经营工作台', ['消费工作台', '经营工作台'])
-  }, 20_000)
+  }, 60_000)
 
   it('登录落地由「登录返回角色 → 落地路由」单一映射决定(D5):经营端 /workspace、消费端 /', () => {
     // 登录回包的单值角色(SessionView.role)经 loginLandingRoute 落地

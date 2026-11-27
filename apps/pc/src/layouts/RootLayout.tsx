@@ -3,6 +3,7 @@ import { AppHeader, AppShell, SideNav } from '@minsheng/ui'
 import type { AppHeaderScope, SideNavGroup } from '@minsheng/ui'
 import { ROUTE_SCOPE } from '@minsheng/shared'
 import type { Role } from '@minsheng/shared'
+import { AssistantDock } from '../features/assistant/AssistantDock'
 import { CONSUMER_HOME_PATH, SCOPE_LABEL, WORKSPACE_PATH, scopeOfRole } from '../routes/paths'
 import { navGroupsFor } from '../routes/registry'
 import type { NavGroup } from '../routes/registry'
@@ -28,6 +29,11 @@ import { selectSidebarCollapsed, useUiStore } from '../stores/uiStore'
  *
  * 空角色不渲染导航(spec「未登录不渲染后台导航」):未登录访问 `/auth/*` 或角色尚未回填时,
  * 侧栏与折叠控件都不渲染(`sider` 槽缺省),外壳只剩顶栏与内容(design.md D5)。
+ *
+ * 助手浮窗(add-assistant-dock 任务 2.2):`<AssistantDock />` 与路由出口同槽渲染,
+ * 用 `position: fixed` 贴右侧,不占独立路由(design.md D1)。可见性只在本层判定一次:
+ * 未登录(角色集合为空)或 `/auth/*` 登录 / 注册页时不渲染;浮窗自身不再维护第二份角色清单。
+ * 挂在内容槽而非 `createPortal(document.body)`,是为了让浮窗拿到路由上下文与角色 store(D1)。
  */
 
 /**
@@ -130,6 +136,9 @@ export default function RootLayout() {
   // `sider` 槽缺省 → AppShell 既不渲染侧栏、也不渲染 Sider 的折叠控件,顶栏与内容保留——
   // 把 /auth/* 移出 RootLayout 会改动根路由树与既有外壳测试。
   const showNav = roles.length > 0
+  // 助手浮窗可见性(spec「助手浮窗的全局挂载与可见性」):已登录且不在 `/auth/*` 登录 / 注册页。
+  // 角色尚未回填(roles 为空)与未登录是同一种判定,故一并排除。
+  const showAssistant = showNav && !location.pathname.startsWith('/auth')
 
   return (
     <AppShell
@@ -161,6 +170,7 @@ export default function RootLayout() {
       onCollapse={setSidebarCollapsed}
     >
       <Outlet />
+      {showAssistant ? <AssistantDock /> : null}
     </AppShell>
   )
 }

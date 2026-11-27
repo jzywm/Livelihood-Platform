@@ -11,6 +11,10 @@
  * - 商户详情从列表数据派生(名称/分数/品类与列表一致),列表里的每个
  *   `merchantId` 都能打开,只有未知 id 才返 3006;
  * - 红黑榜按 `type`/`listType` 过滤,上榜阈值沿用契约定档(≥85 红榜、<60 黑榜)。
+ *
+ * 本变更(add-supervise-pages · Ruling 8)补齐监管核验列表:`/cred/merchants/audit` 按契约
+ * query(industry / certStatus / keyword + page / pageSize)真正过滤与分页,数据覆盖
+ * `CertStatus` 全四值;仅扩既有 handler 的数据与过滤,不新增 handler 文件、不新增端点。
  */
 import { http } from 'msw'
 import type { cred } from '@minsheng/api-client'
@@ -158,6 +162,15 @@ const merchants: MerchantItem[] = [
   },
 ]
 
+/**
+ * 监管全量档案核验列表的联调数据(openspec 变更 add-supervise-pages · Ruling 8):
+ * 4 条、覆盖契约 `CertStatus` 的全四值(VALID / EXPIRING / EXPIRED / UNDER_REVIEW),
+ * 其中 EXPIRING 一条带两条 `anomalyTags`、VALID 一条不带异常标记(空数组语义),
+ * 供 R-02 演示「临期徽章 + 逐条异常标签」与「无异常不渲染标签容器」。
+ *
+ * 每条 `merchantId` 都取自上面的 `merchants` 列表:行点击抽屉走 CRED-4
+ * (`GET /cred/merchants/{merchantId}`),因此每一条都能打开真实档案。
+ */
 const merchantAudits: MerchantAuditItem[] = [
   {
     merchantId: 'mer_202601003',
@@ -168,6 +181,34 @@ const merchantAudits: MerchantAuditItem[] = [
     anomalyTags: ['证照 30 天内到期', '近 90 天有 2 次投诉'],
     updatedAt: '2026-01-15T02:00:00Z',
   },
+  {
+    merchantId: 'mer_202601004',
+    name: '陈*饭店',
+    industry: '餐饮',
+    certStatus: 'EXPIRED',
+    creditScore: 86,
+    anomalyTags: ['证照已过期，待补传'],
+    updatedAt: '2026-01-14T06:30:00Z',
+  },
+  {
+    merchantId: 'mer_202601005',
+    name: '刘*家政',
+    industry: '家政',
+    certStatus: 'VALID',
+    creditScore: 85,
+    // 无异常:空数组(与缺省同义),R-02 不渲染标签容器
+    anomalyTags: [],
+    updatedAt: '2026-01-13T09:00:00Z',
+  },
+  {
+    merchantId: 'mer_202601001',
+    name: '张*农资',
+    industry: '农资',
+    certStatus: 'UNDER_REVIEW',
+    creditScore: 92,
+    anomalyTags: ['年检材料待复核'],
+    updatedAt: '2026-01-12T03:00:00Z',
+  },
 ]
 
 /** 读取查询参数:缺省或空白一律视为「未传该筛选」 */
@@ -175,6 +216,19 @@ const queryParam = (url: URL, name: string): string | null => {
   const value = url.searchParams.get(name)
   return value === null || value.trim() === '' ? null : value.trim()
 }
+
+/**
+ * 证照状态:契约 `CertStatus` 的四个枚举(`services/cred/docs/openapi.yaml:598-602`)。
+ * 契约只声明这四个值、没有「忽略非法值」语义,真实后端也对枚举外取值抛参数错误
+ * (`MerchantAuditService.java` 的 `PARAM_RANGE` → `1003`);mock 因此同口径:
+ * 枚举外 → `fail(1003)`,缺省(不传)仍表示「不筛选」。
+ */
+const CERT_STATUSES = ['VALID', 'EXPIRING', 'EXPIRED', 'UNDER_REVIEW'] as const
+
+type CertStatus = (typeof CERT_STATUSES)[number]
+
+const isCertStatus = (value: string | null): value is CertStatus =>
+  value !== null && (CERT_STATUSES as readonly string[]).includes(value)
 
 /**
  * 按契约声明的筛选参数过滤商户列表(design.md D4:过滤在 handler 侧完成)。
@@ -192,6 +246,36 @@ const filterMerchants = (items: readonly MerchantItem[], request: Request): Merc
     if (keyword !== null && !item.name.includes(keyword)) return false
     if (category !== null && item.category !== category) return false
     if (minScore !== null && Number.isFinite(minScore) && item.creditScore < minScore) return false
+    return true
+  })
+}
+
+/**
+ * 按契约声明的筛选参数过滤核验列表(openspec/changes/add-supervise-workbench-page 任务 4.1)。
+ *
+ * 本次改动只补证照状态枚举校验:监管工作台四卡计数按 design.md D2 用
+ * `page=1&pageSize=1` 读 `total`(不新增统计端点);`certStatus` 的枚举校验在 handler
+ * 入口完成(枚举外 → 1003,与真实后端同口径),这里只做等值过滤,缺省即不筛选。
+ * 契约 query 其余参数逐条落地:`industry`(等值)、`keyword`(商户名包含 **或** 商户编号
+ * 包含,对齐契约 description「商户名/编号关键词」);过滤后的集合才交给 `paginate`,
+ * 因此 `total` 是过滤后的总数,`pageSize=1` 时 `list.length === 1` 而 `total` 仍是全量,
+ * `page` / `pageSize` 照常生效(工作台的「证照临期」卡靠这条口径读总数)。
+ */
+const filterMerchantAudits = (
+  items: readonly MerchantAuditItem[],
+  request: Request,
+): MerchantAuditItem[] => {
+  const url = new URL(request.url)
+  const industry = queryParam(url, 'industry')
+  const certStatus = queryParam(url, 'certStatus')
+  const keyword = queryParam(url, 'keyword')
+
+  return items.filter((item) => {
+    if (industry !== null && item.industry !== industry) return false
+    if (certStatus !== null && item.certStatus !== certStatus) return false
+    if (keyword !== null && !item.name.includes(keyword) && !item.merchantId.includes(keyword)) {
+      return false
+    }
     return true
   })
 }
@@ -379,7 +463,13 @@ export const credHandlers = [
   http.get(apiPattern('/cred/merchants/audit'), async ({ request }) => {
     const blocked = await applyScenario()
     if (blocked !== null) return blocked
-    const page: MerchantAuditPage = paginate(merchantAudits, request)
+    // 契约 `CertStatus` 只声明四个枚举,枚举外取值与真实后端一致回 1003(参数校验错);
+    // 缺省 / 空白仍表示「不筛选」,不能误判成非法
+    const rawCertStatus = queryParam(new URL(request.url), 'certStatus')
+    if (rawCertStatus !== null && !isCertStatus(rawCertStatus)) {
+      return fail(1003, `证照状态不合法:${rawCertStatus}`)
+    }
+    const page: MerchantAuditPage = paginate(filterMerchantAudits(merchantAudits, request), request)
     return ok(page)
   }),
 

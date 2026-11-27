@@ -135,6 +135,10 @@ export const queryKeys = {
     getSuppliers: endpointQueryKey('prod', 'getSuppliers'),
     listFavorites: endpointQueryKey('prod', 'listFavorites'),
     listItemsRecommended: endpointQueryKey('prod', 'listItemsRecommended'),
+    // 秒杀活动（PRD-6 / PRD-7）：经营端秒杀配置页的列表与详情
+    // （openspec 变更 add-manage-backoffice-pages 任务 7.1 补登记）
+    listSeckillActivities: endpointQueryKey('prod', 'listSeckillActivities'),
+    getSeckillActivities: endpointQueryKey('prod', 'getSeckillActivities'),
   },
   // ── profile 个人中心 ─────────────────────────────────────────────────────────
   profile: {
@@ -179,6 +183,9 @@ export const queryKeys = {
     getOrders: endpointQueryKey('trade', 'getOrders'),
     getDisputes: endpointQueryKey('trade', 'getDisputes'),
     listHomeServices: endpointQueryKey('trade', 'listHomeServices'),
+    // 订单状态事件时间轴（TRD-9）：经营端订单页的状态流转查询
+    // （openspec 变更 add-manage-backoffice-pages 任务 7.1 补登记）
+    getOrdersEvents: endpointQueryKey('trade', 'getOrdersEvents'),
   },
 } as const
 

@@ -106,13 +106,13 @@ function entryElement(entry: RouteEntry): ReactElement {
 }
 
 /**
- * 根命名空间守卫的角色集合：消费端与共享能力域**条目自身的** `requiredRoles` 一律为空数组
+ * 根命名空间守卫的角色集合：消费端与共享能力域**条目自身的** `requiredRoles` 缺省为空数组
  * （语义 = 全员、只判登录；由 `registry.test.ts` 逐条锁定），故这里不再另建第二份角色清单。
  * 非前缀条目按自身声明放行，前缀树的角色集合才走 `requiredRolesByScope`（design.md D4）。
  */
 const NO_REQUIRED_ROLES: readonly Role[] = []
 
-/** 根命名空间条目：消费端 + 共享能力域，两者都只判登录、不判角色 */
+/** 根命名空间条目：消费端 + 共享能力域；缺省只判登录，个别条目可按自身声明限定角色 */
 const ROOT_NAMESPACE_ENTRIES: readonly RoutableEntry[] = routable([
   ...routesForScope('consumer'),
   ...routesForScope('shared'),
@@ -121,8 +121,21 @@ const ROOT_NAMESPACE_ENTRIES: readonly RoutableEntry[] = routable([
 /** 免登录条目：仅 `public` 的 G-01 */
 const PUBLIC_ENTRIES: readonly RoutableEntry[] = ROOT_NAMESPACE_ENTRIES.filter((entry) => entry.public)
 
-/** 其余根命名空间条目：统一由一层只判登录的守卫包裹 */
-const LOGIN_ONLY_ENTRIES: readonly RoutableEntry[] = ROOT_NAMESPACE_ENTRIES.filter((entry) => !entry.public)
+/**
+ * 需要角色限定的根命名空间条目（`requiredRoles` 非空）。
+ *
+ * 本变更（add-profile-management-page D8）新增的唯一例外是 G-08 画像管理：spec「页面准入与路由」
+ * 要求它 MUST 受消费端角色守卫，故由注册表条目声明 `[CONSUMER]`，这里按条目逐条挂 `RequireAuth`。
+ * 判定仍走同一个 `RequireAuth` / `resolveGuard`——不新写守卫、也不在页面内自行判角色。
+ */
+const ROLE_GATED_ENTRIES: readonly RoutableEntry[] = ROOT_NAMESPACE_ENTRIES.filter(
+  (entry) => !entry.public && entry.requiredRoles.length > 0,
+)
+
+/** 其余根命名空间条目：统一由一层只判登录的守卫包裹（行为与引入逐条目覆盖前完全一致） */
+const LOGIN_ONLY_ENTRIES: readonly RoutableEntry[] = ROOT_NAMESPACE_ENTRIES.filter(
+  (entry) => !entry.public && entry.requiredRoles.length === 0,
+)
 
 /** 根命名空间的一条路由：消费工作台入口（`/`）用 index，其余用相对段 */
 function rootEntryRoute(entry: RoutableEntry): ReactElement {
@@ -131,6 +144,24 @@ function rootEntryRoute(entry: RoutableEntry): ReactElement {
     <Route key={entry.pageId} index element={element} />
   ) : (
     <Route key={entry.pageId} path={segment(entry.path)} element={element} />
+  )
+}
+
+/**
+ * 需要角色限定的根命名空间条目：外面套一层该条目自己声明的 `RequireAuth`，页面本体挂在其 index。
+ *
+ * 只服务 `ROLE_GATED_ENTRIES`（当前仅 G-08）；登录判定、角色集合求交与无权限态全部复用同一条守卫，
+ * 与 `/manage/*`、`/supervise/*` 的拒绝语义完全一致（spec「页面准入与路由」Scenario「非消费端角色被拒绝」）。
+ */
+function roleGatedEntryRoute(entry: RoutableEntry): ReactElement {
+  return (
+    <Route
+      key={entry.pageId}
+      path={segment(entry.path)}
+      element={<RequireAuth requiredRoles={entry.requiredRoles} />}
+    >
+      <Route index element={entryElement(entry)} />
+    </Route>
   )
 }
 
@@ -266,6 +297,8 @@ export function AppRoutes() {
         <Route element={<RequireAuth requiredRoles={NO_REQUIRED_ROLES} />}>
           {LOGIN_ONLY_ENTRIES.map(rootEntryRoute)}
         </Route>
+        {/* 逐条目角色限定（当前仅 G-08）：守卫按条目声明的 requiredRoles 判定，仍走同一个 RequireAuth */}
+        {ROLE_GATED_ENTRIES.map(roleGatedEntryRoute)}
         {/* 短别名重定向（任务书用 /login，权威文档用 /auth/login，两者都通）：路径取自 INFRA_ROUTES */}
         <Route path={segment(infraPath('alias'))} element={<Navigate to={LOGIN_PATH} replace />} />
         {workspaceTree()}

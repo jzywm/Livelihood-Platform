@@ -131,15 +131,18 @@ describe('isPlatformRoute：查询串与尾斜杠', () => {
 })
 
 describe('路径集合口径（tasks 1.3、spec「注册表条目声明交付归属」）', () => {
-  it('可路由条目 16 条、基础设施路由 2 条', () => {
-    // 16 = 交付归属 in-scope 的 12 条里 11 条有独立路由（G-10 无 path）+ base 5 条。
+  it('可路由条目 17 条、基础设施路由 2 条', () => {
+    // 17 = 交付归属 in-scope 的 13 条里 12 条有独立路由（G-10 无 path）+ base 5 条。
     // 任务书写的「18」把 G-10（无独立路由）与 ADR 里的「异常页」（注册表无条目）也算了进去；
-    // 111 条注册表条目中由 PC 承载且可直达的只有这 16 条，结论由 registry.ts 单一事实源派生。
-    expect(routableRoutes()).toHaveLength(16)
+    // 111 条注册表条目中由 PC 承载且可直达的只有这 17 条，结论由 registry.ts 单一事实源派生。
+    // 相比本变更前的 16 条，+1 来自 add-profile-management-page 的 G-08 画像管理页
+    // （任务 1.2：由非 PC 承载改为 in-scope 并受 CONSUMER 角色守卫）。
+    expect(routableRoutes()).toHaveLength(17)
     // 固定 pageId 集合断言（不再用 isRoutableEntry 自证循环，强覆盖见 registry.test 的交付归属用例）
     expect(routableRoutes().map((entry) => entry.pageId)).toEqual([
       'G-01',
       'G-03',
+      'G-08',
       'S-01',
       'S-02',
       'S-04',

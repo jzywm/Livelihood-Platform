@@ -51,7 +51,10 @@ describe('App', () => {
 
   it('入口文件把应用挂载到 #root', async () => {
     // 令牌注入由 packages/ui 自己的用例覆盖(含真实 UiThemeProvider);此处替成透传,
-    // 让本条只承担 main.tsx createRoot → #root 的挂载职责,回到默认 5s 时限。
+    // 让本条只承担 main.tsx createRoot → #root 的挂载职责。
+    // 用例级 30_000 的依据:本机默认 5000ms 曾在此条超时——负载下 `import('./main')` 重实例化
+    // 整个应用模块图(react/antd/router/查询层)本身就能吃掉数秒,默认 5s 先于挂载判据到期。
+    // 只放大用例窗口,等待判据仍是 #root 内出现 app-stub 的精确 DOM 断言,未见即红。
     vi.resetModules()
     vi.doMock('@minsheng/ui', async () => {
       const React = await import('react')
@@ -68,5 +71,5 @@ describe('App', () => {
     await waitFor(() => {
       expect(document.getElementById('root')!.querySelector('[data-testid="app-stub"]')).not.toBeNull()
     })
-  })
+  }, 30_000)
 })

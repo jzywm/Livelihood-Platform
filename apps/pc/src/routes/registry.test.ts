@@ -148,15 +148,17 @@ const IA_SECTION_3: readonly (readonly [string, string, string | null, string])[
  * - `base` 5 条 = `docs/adr/03-裁剪说明.md` §3.1.1 保留的 5 个既有页面资产
  *   （HomePage `/` → G-03、LoginPage `/login` → G-01、ShopsPage `/shops` → S-01、
  *   ShopDetailPage `/shops/:id` → S-02、RankingsPage `/rankings` → S-04）；
- * - `in-scope` 12 条 = D31 的 13 页逐条对齐注册表后的落位，另加 R-01 监管工作台
+ * - `in-scope` 13 条 = D31 的 13 页逐条对齐注册表后的落位，另加 R-01 监管工作台
  *   （spec「演示身份可回填且不绕过守卫」要求监管身份落地监管工作台，而 R-01 不在 ADR §3.1.2 的 4 条监管页里）；
+ *   G-08 画像管理（add-profile-management-page 任务 1.2）由非 PC 承载改为 PC 主线，是消费端的唯一在册页面；
  *   D31 公共组的「异常页（403/404/无权限）」在注册表中没有条目，故无对应行。
  *
- * 其余 94 条一律 `out-of-scope`。手工逐条抄表（不从注册表反抄），归属漂移时测试即红。
+ * 其余 93 条一律 `out-of-scope`。手工逐条抄表（不从注册表反抄），归属漂移时测试即红。
  */
 const DELIVERED_ENTRIES: ReadonlyArray<readonly [string, RouteDelivery]> = [
   ['G-01', 'base'],
   ['G-03', 'base'],
+  ['G-08', 'in-scope'],
   ['G-10', 'in-scope'],
   ['S-01', 'base'],
   ['S-02', 'base'],
@@ -275,11 +277,11 @@ function pageIdsOf(entries: readonly RouteEntry[]): readonly string[] {
 }
 
 describe('注册表与 IA §3 逐条对齐（tasks 2.1）', () => {
-  it('条数口径：共 111 条（109 + D31 两条），可路由 16 条，M1 50 / M2 55 / M3 6', () => {
+  it('条数口径：共 111 条（109 + D31 两条），可路由 17 条，M1 50 / M2 55 / M3 6', () => {
     expect(ROUTE_REGISTRY).toHaveLength(111)
-    // 可路由 = 交付归属 ∈ {in-scope, base} 且 path 非空：12 条 in-scope 中 G-10 无独立路由，
-    // 故 11 + 5 base = 16（详见「交付归属」describe）
-    expect(routableRoutes()).toHaveLength(16)
+    // 可路由 = 交付归属 ∈ {in-scope, base} 且 path 非空：13 条 in-scope 中 G-10 无独立路由，
+    // 故 12 + 5 base = 17（G-08 在 add-profile-management-page 任务 1.2 改为 PC 主线后计入）
+    expect(routableRoutes()).toHaveLength(17)
     expect(ROUTE_REGISTRY.filter((entry) => entry.milestone === 'M1')).toHaveLength(50)
     expect(ROUTE_REGISTRY.filter((entry) => entry.milestone === 'M2')).toHaveLength(55)
     expect(ROUTE_REGISTRY.filter((entry) => entry.milestone === 'M3')).toHaveLength(6)
@@ -342,7 +344,7 @@ describe('注册表与 IA §3 逐条对齐（tasks 2.1）', () => {
 })
 
 describe('交付归属（tasks 1.1、design.md D1、spec「注册表条目声明交付归属」）', () => {
-  it('逐条：17 条非 out-of-scope 的归属与 D31 一致，其余 94 条一律 out-of-scope', () => {
+  it('逐条：18 条非 out-of-scope 的归属与 D31 一致，其余 93 条一律 out-of-scope', () => {
     const delivered = ROUTE_REGISTRY.filter((entry) => entry.delivery !== 'out-of-scope').map(
       (entry) => [entry.pageId, entry.delivery],
     )
@@ -356,12 +358,12 @@ describe('交付归属（tasks 1.1、design.md D1、spec「注册表条目声明
     }
   })
 
-  it('三态计数：in-scope 12 / base 5 / out-of-scope 94，取值只有三种', () => {
+  it('三态计数：in-scope 13 / base 5 / out-of-scope 93，取值只有三种', () => {
     const counts = ROUTE_REGISTRY.reduce<Record<string, number>>((accumulated, entry) => {
       accumulated[entry.delivery] = (accumulated[entry.delivery] ?? 0) + 1
       return accumulated
     }, {})
-    expect(counts).toEqual({ 'in-scope': 12, base: 5, 'out-of-scope': 94 })
+    expect(counts).toEqual({ 'in-scope': 13, base: 5, 'out-of-scope': 93 })
     for (const entry of ROUTE_REGISTRY) {
       expect(DELIVERY_VALUES, `${entry.pageId} 的交付归属越界`).toContain(entry.delivery)
     }
@@ -370,7 +372,7 @@ describe('交付归属（tasks 1.1、design.md D1、spec「注册表条目声明
   it('场景「非 PC 承载的条目不挂路由」：in-scope / base 之外一律不进可路由集合', () => {
     const routableIds = new Set(routableRoutes().map((entry) => entry.pageId))
     const outOfScope = ROUTE_REGISTRY.filter((entry) => entry.delivery === 'out-of-scope')
-    expect(outOfScope).toHaveLength(94)
+    expect(outOfScope).toHaveLength(93)
     for (const entry of outOfScope) {
       expect(routableIds.has(entry.pageId), `${entry.pageId} 不应进入路由树`).toBe(false)
     }
@@ -529,12 +531,27 @@ describe('共享能力域不施加角色守卫（design.md D2、spec「共享能
     }
   })
 
-  it('全部 consumer 与 shared 条目的 requiredRoles 为空', () => {
+  it('除 G-08 外，consumer 与 shared 条目的 requiredRoles 为空（语义 = 全员、只判登录）', () => {
     for (const entry of ROUTE_REGISTRY) {
       if (entry.scope === 'consumer' || entry.scope === 'shared') {
+        // G-08 是根命名空间唯一的逐条目角色覆盖，由下一条用例单独锁定
+        if (entry.pageId === 'G-08') continue
         expect(entry.requiredRoles, `${entry.pageId} 不得施加角色守卫`).toEqual([])
       }
     }
+  })
+
+  it('根命名空间唯一的角色限定：G-08 声明 [CONSUMER]，不波及其它 consumer / shared 条目', () => {
+    // spec「页面准入与路由」：画像管理页 MUST 受消费端角色守卫；design.md D8 同向。
+    expect(entryById('G-08').requiredRoles).toEqual([Role.CONSUMER])
+    // 例外只此一条：其余根命名空间条目 MUST NOT 因本次改动获得角色限定
+    const overridden = ROUTE_REGISTRY.filter(
+      (entry) =>
+        (entry.scope === 'consumer' || entry.scope === 'shared') && entry.requiredRoles.length > 0,
+    ).map((entry) => entry.pageId)
+    expect(overridden).toEqual(['G-08'])
+    // 角色专属域不受影响：仍按能力域派生
+    expect(entryById('M-22').requiredRoles).toEqual([Role.MERCHANT, Role.SUPPLIER])
   })
 
   it('角色专属域按能力域派生：manage = 商户 + 供应商，supervise / ops / rider 各一个角色', () => {
@@ -566,14 +583,31 @@ describe('守卫角色由条目派生：requiredRolesByScope（tasks 2.2、spec�
     rider: [Role.WORKER],
   }
 
-  it('六个能力域的角色集合取自条目，且与该 scope 逐条 requiredRoles 完全相同', () => {
+  /** 根命名空间的作用域键：没有前缀树，守卫按条目挂，scope 级集合恒为空（G-08 的覆盖不参与派生） */
+  const ROOT_SCOPES: readonly RouteScopeKey[] = ['consumer', 'shared']
+
+  it('六个能力域的角色集合与 design.md D4 一致（根命名空间恒为空集合）', () => {
+    for (const scope of SCOPES) {
+      expect(requiredRolesByScope(scope), `${scope} 的角色集合与 design.md D4 不符`).toEqual(
+        EXPECTED_BY_SCOPE[scope],
+      )
+      // 根命名空间的空集合不因逐条目覆盖而改变：G-08 由 router 按条目单独挂守卫
+      if (ROOT_SCOPES.includes(scope)) {
+        expect(requiredRolesByScope(scope)).toEqual([])
+      }
+    }
+  })
+
+  it('角色专属域内逐条 requiredRoles 与该域派生集合相同（根命名空间允许唯一的 G-08 覆盖）', () => {
     for (const scope of SCOPES) {
       const derived = requiredRolesByScope(scope)
-      expect(derived, `${scope} 的角色集合与 design.md D4 不符`).toEqual(EXPECTED_BY_SCOPE[scope])
-
       const entries = ROUTE_REGISTRY.filter((entry) => entry.scope === scope)
       expect(entries.length, `${scope} 下没有任何条目`).toBeGreaterThan(0)
       for (const entry of entries) {
+        if (entry.pageId === 'G-08') {
+          expect(entry.requiredRoles).toEqual([Role.CONSUMER])
+          continue
+        }
         expect(entry.requiredRoles, `${entry.pageId} 的角色集合与该能力域其余条目不一致`).toEqual(
           derived,
         )
@@ -581,13 +615,19 @@ describe('守卫角色由条目派生：requiredRolesByScope（tasks 2.2、spec�
     }
   })
 
-  it('同一 scope 的条目角色集合唯一（排序后只有一个取值）', () => {
+  it('同一 scope 的条目角色集合唯一（根命名空间仅 G-08 一条覆盖）', () => {
     for (const scope of SCOPES) {
       const keys = new Set(
         ROUTE_REGISTRY.filter((entry) => entry.scope === scope).map((entry) =>
           [...entry.requiredRoles].sort().join(','),
         ),
       )
+      if (ROOT_SCOPES.includes(scope)) {
+        // 根命名空间按条目判定：consumer 恰有两个取值（空集合 + G-08 的 [CONSUMER]），
+        // shared 仍只有空集合；用取值锁定，多出一个覆盖就会红。
+        expect([...keys].sort()).toEqual(scope === 'consumer' ? ['', 'CONSUMER'] : [''])
+        continue
+      }
       expect(keys.size, `${scope} 内出现了多个角色集合`).toBe(1)
     }
   })
@@ -817,7 +857,7 @@ describe('选择器：routesForScope（tasks 2.2）', () => {
 describe('选择器：routableRoutes（tasks 1.1 / 1.3、spec「注册表条目声明交付归属」）', () => {
   it('只返回交付归属为 in-scope / base 的条目，全部 path 非空', () => {
     const routes = routableRoutes()
-    expect(routes).toHaveLength(16)
+    expect(routes).toHaveLength(17)
     for (const entry of routes) {
       expect(entry.path, `${entry.pageId} 不应进入路由树`).not.toBeNull()
       expect(['in-scope', 'base'], `${entry.pageId} 的交付归属不是 PC 承载`).toContain(

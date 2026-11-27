@@ -65,7 +65,12 @@ export interface RouteEntry {
   /** 交付归属：路由树只挂 `in-scope` / `base`，其余不进路由（design.md D1、D2） */
   readonly delivery: RouteDelivery
   readonly scope: RouteScopeKey
-  /** 进入该路由所需的角色集合；空数组 = 全员、只判登录（共享能力域与消费端） */
+  /**
+   * 进入该路由所需的角色集合；空数组 = 全员、只判登录（共享能力域与消费端）。
+   *
+   * 逐条目覆盖（`RouteSeed.requiredRoles`，本变更 add-profile-management-page D8）：极少数根命名空间页面
+   * 需要真正的角色限定（当前仅 G-08 画像管理 = `[CONSUMER]`），由条目显式声明，其余条目仍按 `scope` 派生。
+   */
   readonly requiredRoles: readonly Role[]
   readonly milestone: 'M1' | 'M2' | 'M3'
   /** 是否可被助手 J-02 跳转（IA:374） */
@@ -79,6 +84,9 @@ export interface RouteEntry {
 /**
  * 各能力域的守卫角色集合（tasks 2.1 验证口径：`manage` = 商户 + 供应商，`supervise` = 监管，
  * `ops` = 运营，`rider` = 骑手；consumer / shared 空集合）。逐条派生，避免 109 条重复同一数组而漂移。
+ *
+ * 极少数根命名空间条目可用 `RouteSeed.requiredRoles` 逐条覆盖（当前仅 G-08 = `[CONSUMER]`）；
+ * 覆盖只影响该条目自身，不改变本表，也不影响同域其它条目。
  */
 const REQUIRED_ROLES_BY_SCOPE: Record<RouteScopeKey, readonly Role[]> = {
   consumer: [],
@@ -107,6 +115,15 @@ interface RouteSeed {
   readonly scope: RouteScopeKey
   /** 交付归属；缺省 = `out-of-scope`（未标注即非 PC 承载，D31 的 16 条逐一显式标注） */
   readonly delivery?: RouteDelivery
+  /**
+   * 逐条目角色覆盖（缺省 = 按 `scope` 从 `REQUIRED_ROLES_BY_SCOPE` 派生）。
+   *
+   * 仅用于「根命名空间中确需角色限定」的例外：消费端 / 共享能力域默认只判登录（全员），
+   * 但 spec「页面准入与路由」要求画像管理页 MUST 受消费端角色守卫（design.md D8），
+   * 故 G-08 显式声明 `[Role.CONSUMER]`。其余条目 MUST NOT 使用本字段，避免把
+   * 「同一能力域角色集合统一」的口径悄悄拆成逐条各写一份。
+   */
+  readonly requiredRoles?: readonly Role[]
   readonly milestone: RouteEntry['milestone']
   readonly assistantWhitelist?: boolean
   readonly nav?: RouteNav
@@ -121,7 +138,8 @@ function defineRoute(seed: RouteSeed): RouteEntry {
     path: seed.path,
     delivery: seed.delivery ?? 'out-of-scope',
     scope: seed.scope,
-    requiredRoles: REQUIRED_ROLES_BY_SCOPE[seed.scope],
+    // 逐条目覆盖优先（当前仅 G-08）；未声明时完全沿用按能力域派生的既有行为
+    requiredRoles: seed.requiredRoles ?? REQUIRED_ROLES_BY_SCOPE[seed.scope],
     milestone: seed.milestone,
     assistantWhitelist: seed.assistantWhitelist ?? false,
     nav: seed.nav ?? null,
@@ -183,7 +201,12 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   defineRoute({ pageId: 'G-05', name: '消息/通知中心', path: '/me/notifications', scope: 'consumer', milestone: 'M1' }),
   defineRoute({ pageId: 'G-06', name: '个人中心·账号与安全', path: '/me/account', scope: 'consumer', milestone: 'M1' }),
   defineRoute({ pageId: 'G-07', name: '个人中心·钱包与流水', path: '/me/wallet', scope: 'consumer', milestone: 'M1' }),
-  defineRoute({ pageId: 'G-08', name: '个人中心·画像管理（四权）', path: '/me/profile', scope: 'consumer', milestone: 'M1' }),
+  // G-08 是消费端唯一「必须由本人进入」的页面（四权只对本人开放，design.md D1/D8）：
+  // - `delivery: 'in-scope'` 把它从非 PC 承载改为 PC 主线，路由树才会挂载；
+  // - `requiredRoles: [CONSUMER]` 是根命名空间唯一的逐条目角色覆盖——其余 consumer / shared 条目
+  //   仍为全员只判登录（MUST NOT 顺手给它们加角色限定）；
+  // - 不加 `nav` / `assistantWhitelist`：画像管理是个人中心深链，不进后台侧栏与助手白名单。
+  defineRoute({ pageId: 'G-08', name: '个人中心·画像管理（四权）', path: '/me/profile', scope: 'consumer', delivery: 'in-scope', requiredRoles: [Role.CONSUMER], milestone: 'M1' }),
   defineRoute({ pageId: 'G-09', name: '个人中心·存证与出证', path: '/me/evidence', scope: 'consumer', milestone: 'M1' }),
   // IA:197「非独立路由」：助手是右侧常驻侧边组件，占独立路由会与主内容抢层级，故 path 为空；
   // 交付归属仍是 D31 公共组的「助手浮层（复用 G-10 / AssistantDock）」，无 path 故不进可路由集合。
@@ -432,8 +455,16 @@ export function mergeUniformRoles(
  * 条目字段是唯一事实源，MUST NOT 再用独立的前缀→角色映射替代
  * （`rolesForScope` 是「角色 → 落地路由」反推的旁路，不是守卫的事实源）。
  * consumer / shared 为空数组（语义 = 全员、只判登录，design.md D2）。
+ *
+ * 根命名空间的逐条目覆盖（G-08 = `[CONSUMER]`，本变更 D8）不参与本函数：那条例外由
+ * `router.tsx` 按条目单独挂 `RequireAuth`；本函数只服务**前缀树**的守卫集合，
+ * 故 consumer / shared 一律返回空集合（与覆盖前行为一致），前缀树角色仍严格统一。
  */
 export function requiredRolesByScope(scope: RouteScopeKey): readonly Role[] {
+  // 根命名空间没有前缀树，守卫按条目挂（见上）；提前返回也避免把逐条目覆盖当成「能力域不一致」抛错
+  if (SCOPE_PREFIX[scope] === null) {
+    return []
+  }
   return mergeUniformRoles(
     ROUTE_REGISTRY.filter((entry) => entry.scope === scope),
     scope,

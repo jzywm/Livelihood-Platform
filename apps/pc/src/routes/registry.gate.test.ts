@@ -178,8 +178,13 @@ export async function collectRouteSources(baseDir?: string): Promise<RouteSource
   return files
 }
 
-/** 一个标识符的绑定：来自哪个模块的导入，或本文件内的 `const` 及其初始化器 */
-type Binding =
+/**
+ * 一个标识符的绑定：来自哪个模块的导入，或本文件内的 `const` 及其初始化器。
+ *
+ * 取名 `IdentifierBinding` 而非 `Binding`：`Binding` 是 ACC 契约里的钱包绑定 schema 名，
+ * 手写同名但语义无关的字面量类型会命中「同名同形」门禁（`scripts/check-handwritten-api-types.mjs` 维度 A）。
+ */
+type IdentifierBinding =
   | { readonly kind: 'import'; readonly from: string }
   | { readonly kind: 'const'; readonly initializer: ts.Expression }
 
@@ -201,10 +206,10 @@ function isConstDeclaration(node: ts.VariableDeclaration): boolean {
  * 同名以先出现者为准（再声明同名是源码错误，门禁不替 TS 猜）；函数声明、参数都不入表，因此它们
  * 在来源校验里落到「解析不到 → 放行」。
  */
-function collectBindings(sourceFile: ts.SourceFile): Map<string, Binding> {
-  const bindings = new Map<string, Binding>()
+function collectBindings(sourceFile: ts.SourceFile): Map<string, IdentifierBinding> {
+  const bindings = new Map<string, IdentifierBinding>()
 
-  const remember = (name: string, binding: Binding): void => {
+  const remember = (name: string, binding: IdentifierBinding): void => {
     if (!bindings.has(name)) bindings.set(name, binding)
   }
 
@@ -299,7 +304,7 @@ interface SourceViolation {
  */
 function findSourceViolations(
   expression: ts.Expression,
-  bindings: ReadonlyMap<string, Binding>,
+  bindings: ReadonlyMap<string, IdentifierBinding>,
   visiting: readonly string[] = [],
 ): SourceViolation[] {
   const violations: SourceViolation[] = []
@@ -350,7 +355,7 @@ function attributeViolations(
   element: string,
   attribute: string,
   initializer: ts.JsxAttributeValue,
-  bindings: ReadonlyMap<string, Binding>,
+  bindings: ReadonlyMap<string, IdentifierBinding>,
 ): GateViolation[] {
   const expression = pathExpression(initializer)
   if (expression === null) return []

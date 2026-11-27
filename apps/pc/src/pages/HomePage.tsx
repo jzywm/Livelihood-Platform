@@ -2,14 +2,17 @@
  * G-03 首页(消费工作台 · 角色化落地,路由 `/` · M1 · P-05)页面。
  * 出处:
  * - openspec/changes/add-frontend-home-page/tasks.md 2.1(六模块分区 + 城市标题区)、
- *   2.2 页面级收口(页头与内容区收口;complete-frontend-visual-baseline 任务 3.3 起改由 PageLayout 承载)、5.1(问一问挂载位)
+ *   2.2 页面级收口(页头与内容区收口;complete-frontend-visual-baseline 任务 3.3 起改由 PageLayout 承载);
+ *   该变更 5.1 的「问一问挂载位」已由 add-assistant-dock 任务 2.4 从本页移除
  * - openspec/changes/add-frontend-home-page/design.md D7(页面落 pages/HomePage.tsx,模块落 features/home/)
  * - apps/docs/线框图/01-全局公共区-M1.md G-03:主内容区自上而下 = 城市标题区「石家庄 · 民生甄选」
  *   → 页内搜索框 → 快捷入口四枚 → 优质小店榜单 → 今日提醒 → 今日推荐
  *
  * 壳装配口径(任务 2.2 的页面级收口):AppHeader / SideNav 已由 add-frontend-shell-components
- * 变更在 RootLayout 装配完成(顶栏与侧栏全应用只渲染一次),本页只收两件事——页头 h1
- * 与问一问挂载位;搜索/扫码等全局槽位按 RootLayout 口径「无后台能力不接线」缺省。
+ * 变更在 RootLayout 装配完成(顶栏与侧栏全应用只渲染一次),本页只收页头 h1;问一问挂载位
+ * 已由 add-assistant-dock 任务 2.4 移交 RootLayout 的全局助手浮窗(features/assistant/
+ * AssistantDock),页面内不再挂载助手入口——否则首页会出现两个重叠入口。
+ * 搜索/扫码等全局槽位按 RootLayout 口径「无后台能力不接线」缺省。
  *
  * 版式容器选型(complete-frontend-visual-baseline · 任务 3.3;design.md D7):
  * - 首页没有页头主操作槽(页内搜索与快捷入口均为导航行为,spec「快捷入口首屏直达」;
@@ -61,7 +64,6 @@
 import type { CSSProperties } from 'react'
 import { PageLayout, SectionTitle, designTokens } from '@minsheng/ui'
 import { useAccountProfile } from '../features/home/useAccountProfile'
-import { AssistantDock } from '../features/home/AssistantDock'
 import { HomeSearchBar } from '../features/home/HomeSearchBar'
 import { QuickEntries } from '../features/home/QuickEntries'
 import { RecommendedProducts } from '../features/home/RecommendedProducts'
@@ -170,10 +172,10 @@ export function HomePage() {
           </div>
         </PageLayout>
       </section>
-      {/* 问一问挂载位(任务 5.1 / G-10):常驻按钮为 position: fixed,不受文档流影响,
-          DOM 序放 main 末尾——页面内容先于挂载件,读屏顺序与视觉顺序一致;线框 README §1
-          的全局常驻口径将来由布局层统一收口时上移(见 AssistantDock 文件头说明) */}
-      <AssistantDock />
+      {/* 问一问挂载位(add-frontend-home-page 任务 5.1 / G-10)已由 add-assistant-dock
+          任务 2.4 收口:首页旧的局部占位组件(原 features/home 下的 AssistantDock)已连同
+          其测试一并删除,改由 RootLayout 全局挂载的 features/assistant/AssistantDock 浮窗
+          接管——全应用只保留这一个助手入口,首页不再出现「问一问」与「打开民生小助手」两个重叠按钮 */}
     </div>
   )
 }

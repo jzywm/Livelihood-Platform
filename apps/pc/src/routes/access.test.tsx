@@ -32,7 +32,7 @@ import { Role, clearSession, setSession } from '@minsheng/shared'
 import { createQueryClient } from '../query/client'
 import { useSessionStore } from '../stores/sessionStore'
 import { assistantTargets, isAssistantTarget } from '../features/assistant/whitelist'
-import { CONSUMER_HOME_PATH, WORKSPACE_PATH } from './paths'
+import { CONSUMER_HOME_PATH, LOGIN_PATH, WORKSPACE_PATH } from './paths'
 import { outOfScopeRoute } from './registry'
 import { AppRoutes } from './router'
 
@@ -48,6 +48,12 @@ const PAYROLL_PATH = '/manage/payroll'
 const TICKETS_PATH = '/supervise/tickets'
 const PRODUCTS_PATH = '/manage/products'
 const FUNDS_PATH = '/supervise/funds'
+
+/**
+ * G-08 画像管理（IA:186、注册表 registry.ts:186 的 `path`）：同样用字面量，模拟用户在地址栏敲地址。
+ * 页面本体（`data-testid="profile-page"`）与五分区由 ProfilePage 提供，本文件只判「进不进得来」。
+ */
+const PROFILE_PATH = '/me/profile'
 
 /** 角色布局是懒加载 chunk，jsdom 下首次解析慢于 `findBy*` 默认的 1s 窗口（沿 router.test 口径） */
 const LAZY_TIMEOUT = { timeout: 8000 }
@@ -243,7 +249,7 @@ describe('一人多角色跨场景不被拦截（tasks 3.5）', () => {
     expect(currentPath()).toBe(CONSUMER_HOME_PATH)
   }, 25_000)
 
-  it('多角色 [CONSUMER, MERCHANT] 访问 /workspace → 经营布局 + M-01 占位，不出现无权限', async () => {
+  it('多角色 [CONSUMER, MERCHANT] 访问 /workspace → 经营布局 + M-01 页面本体，不出现无权限', async () => {
     loginAs([Role.CONSUMER, Role.MERCHANT], Role.MERCHANT)
 
     renderAt(WORKSPACE_PATH)
@@ -252,12 +258,77 @@ describe('一人多角色跨场景不被拦截（tasks 3.5）', () => {
     expect(
       await screen.findByRole('heading', { name: '经营工作台布局' }, LAZY_TIMEOUT),
     ).toBeTruthy()
+    // M-01 已接入页面本体（add-manage-backoffice-pages 任务 7.1），不再渲染统一占位：
+    // 页面 h1 为「经营工作台」，根节点 testId 由 ManageDashboardPage 的 PageLayout 固定
     expect(
-      await screen.findByRole('heading', { name: 'M-01 经营工作台' }, LAZY_TIMEOUT),
+      await screen.findByRole('heading', { name: '经营工作台' }, LAZY_TIMEOUT),
     ).toBeTruthy()
-    expect(screen.getByTestId('page-placeholder')).toBeTruthy()
+    expect(await screen.findByTestId('manage-dashboard-page', {}, LAZY_TIMEOUT)).toBeTruthy()
+    expect(screen.queryByTestId('page-placeholder')).toBeNull()
     expect(screen.queryByRole('heading', { name: '无权限' })).toBeNull()
     expect(currentPath()).toBe(WORKSPACE_PATH)
+  }, 20_000)
+})
+
+/**
+ * G-08 页面准入（openspec 变更 add-profile-management-page 任务 1.2；design.md D1「消费端归属」、
+ * D8「消费端角色 + 网关 JWT：未登录引导登录、非消费端角色无权限并给返回入口」）。
+ *
+ * 本组不新写守卫：G-08 与既有消费端条目同挂根命名空间（`router.tsx`），判定全部交给
+ * `RequireAuth`。因此三条用例分别锁住守卫的三个出口，并用「页面本体不在场」证明拒绝时确实没渲染内容：
+ * - 非消费端角色 → 无权限态（`ForbiddenPage`）+ 返回首页出口；
+ * - 未登录 → 守卫现状是 `Navigate` 到登录页并保留来路（spec「未登录被引导登录」的落点即登录入口）；
+ * - 消费端角色 → 放行，渲染 `profile-page`。
+ *
+ * 与 router.test 的分工：那边按「每条可路由条目一个断言」验注册表驱动，本文件验越权语义；
+ * 故这里只取直达行为，不重抄注册表清单。
+ */
+describe('G-08 画像管理页准入：非消费端拒绝、未登录引导登录、消费端放行（任务 1.2）', () => {
+  it('仅 MERCHANT 直达 /me/profile → 无权限态 + 返回首页，且不渲染画像页本体与占位', async () => {
+    loginAs([Role.MERCHANT], Role.MERCHANT)
+
+    renderAt(PROFILE_PATH)
+
+    // 无权限态：heading + region「无权限态」+ 返回首页链接（文本与 href 由 expectForbidden 一并断言）
+    await expectForbidden()
+    // 拒绝必须发生在页面渲染之前：画像页根节点与统一占位都不得漏出
+    expect(screen.queryByTestId('profile-page')).toBeNull()
+    expect(screen.queryByTestId('page-placeholder')).toBeNull()
+    // 也不得把「无权限」误呈现成「非 PC 承载」或「页面不存在」——三种落空语义互斥
+    expect(screen.queryByTestId('out-of-scope-notice')).toBeNull()
+    expect(screen.queryByRole('heading', { name: '页面不存在' })).toBeNull()
+    // 停在原地址呈现无权限态，不重定向成别的内容
+    expect(currentPath()).toBe(PROFILE_PATH)
+  }, 20_000)
+
+  it('未登录直达 /me/profile → 被引导到登录页，画像页本体不渲染', async () => {
+    // 不注入会话：RequireAuth 的 `authenticated=false` 分支先于角色判定，一律跳登录
+    clearSession()
+
+    renderAt(PROFILE_PATH)
+
+    // 登录入口即 G-01 登录页（`LOGIN_PATH`，与守卫同一常量口径），懒加载 chunk 给足窗口
+    expect(
+      await screen.findByRole('heading', { name: '登录 / 注册' }, LAZY_TIMEOUT),
+    ).toBeTruthy()
+    expect(currentPath()).toBe(LOGIN_PATH)
+    // 页面本体不得在登录页背后渲染，也不得呈现「无权限」（那是已登录但角色不符的语义）
+    expect(screen.queryByTestId('profile-page')).toBeNull()
+    expect(screen.queryByRole('heading', { name: '无权限' })).toBeNull()
+  }, 20_000)
+
+  it('仅 CONSUMER 直达 /me/profile → 渲染画像页本体，不出现无权限', async () => {
+    loginAs([Role.CONSUMER], Role.CONSUMER)
+
+    renderAt(PROFILE_PATH)
+
+    // 正向放行：页面根节点由 ProfilePage 的 PageLayout 固定（与 router.test 的地标同源）
+    expect(await screen.findByTestId('profile-page', {}, LAZY_TIMEOUT)).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: '无权限' })).toBeNull()
+    // 页面已实现，不得回落到统一占位，也不得被当成非 PC 承载
+    expect(screen.queryByTestId('page-placeholder')).toBeNull()
+    expect(screen.queryByTestId('out-of-scope-notice')).toBeNull()
+    expect(currentPath()).toBe(PROFILE_PATH)
   }, 20_000)
 })
 

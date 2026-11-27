@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { setupServer } from 'msw/node'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClientProvider } from '@tanstack/react-query'
@@ -13,6 +13,16 @@ import { setMockScenario } from '../mocks/scenario'
 import { scopeOptionsForRole } from './RootLayout'
 import { ROUTE_REGISTRY } from '../routes/registry'
 import type { RouteEntry, RouteNav } from '../routes/registry'
+
+/**
+ * 浮窗挂载点断言(add-assistant-dock tasks 2.2)只需要「渲染了没有」这一条信息:
+ * 把 `AssistantDock` 整体换成一个带 testid 的占位,既隔离它自己的取数/会话副作用,
+ * 也让本文件继续只测外壳装配(不重复测浮窗内部行为)。
+ */
+vi.mock('../features/assistant/AssistantDock', () => ({
+  AssistantDock: () => <div data-testid="assistant-dock" />,
+  default: () => <div data-testid="assistant-dock" />,
+}))
 
 /** 角色布局是懒加载 chunk,jsdom 下首次解析慢于 findBy 默认的 1s 窗口(沿 router.test 口径) */
 const LAZY_TIMEOUT = { timeout: 8000 }
@@ -246,6 +256,42 @@ describe('RootLayout 外壳装配(tasks 2.2)', () => {
     expect(useUiStore.getState().sidebarCollapsed).toBe(true)
 
     expect(useSessionStore.getState().role).toBe(Role.MERCHANT)
+  }, 20_000)
+})
+
+/**
+ * 助手浮窗的全局挂载与可见性(add-assistant-dock tasks 2.2,spec「助手浮窗的全局挂载与可见性」):
+ * - 已登录用户在任意页面可见(spec「已登录用户在任意页面可唤起」);
+ * - 未登录(角色集合为空)不渲染(spec「未登录不渲染浮窗」);
+ * - 登录 / 注册页不渲染(spec「登录页不渲染浮窗」),即使会话仍在。
+ */
+describe('助手浮窗挂载点(add-assistant-dock tasks 2.2)', () => {
+  it('已登录用户在任意页面可见', async () => {
+    setMerchantSession()
+
+    renderShell('/workspace')
+
+    expect(await screen.findByTestId('assistant-dock')).toBeTruthy()
+  }, 20_000)
+
+  it('未登录(角色集合为空)不渲染浮窗', async () => {
+    clearSession()
+    useSessionStore.getState().logout()
+
+    renderShell('/')
+
+    // 外壳照常渲染(spec「页面其余内容不受影响」),只是没有浮窗
+    expect(await screen.findByTestId('app-header')).toBeTruthy()
+    expect(screen.queryByTestId('assistant-dock')).toBeNull()
+  }, 20_000)
+
+  it('登录页不渲染浮窗(已登录访问 /auth/login 也不渲染)', async () => {
+    setMerchantSession()
+
+    renderShell('/auth/login')
+
+    expect(await screen.findByTestId('app-header')).toBeTruthy()
+    expect(screen.queryByTestId('assistant-dock')).toBeNull()
   }, 20_000)
 })
 

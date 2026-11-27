@@ -56,6 +56,29 @@ export const MANAGE_SECKILL_PATH = '/manage/seckill'
 export const MANAGE_PROFILE_PATH = '/manage/shop'
 export const MANAGE_LICENSE_PATH = '/manage/certificates'
 
+/**
+ * 监管端五条路径常量(openspec 变更 add-supervise-workbench-page · 任务 1.2,父 agent 裁决追加)。
+ *
+ * 取值逐条来自注册表(唯一事实源,`routes/registry.ts` 的 `path` 字段):
+ * - R-01 监管工作台 → `/supervise`(registry.ts:302;值复用 `ROUTE_SCOPE.SUPERVISE`,
+ *   与 `MANAGE_DASHBOARD_PATH = WORKSPACE_PATH` 是同一条复用先例,不保留第二个字面量);
+ * - R-02 全量档案核验 → `/supervise/archives`(registry.ts:303);
+ * - R-04 信用总览 → `/supervise/credit`(registry.ts:305);
+ * - R-11 资金流水审计 → `/supervise/funds`(registry.ts:311);
+ * - R-22 红黑榜管理 → `/supervise/rankings`(registry.ts:324)。
+ *
+ * 为什么加在这里:监管工作台的入口卡要下钻到四个监管页并带筛选参数(spec「下钻保留筛选条件」,
+ * design.md D4「下钻链接由常量派生」);字面量若散落在 `features/supervise/**`,改注册表或改本
+ * 文件时会各改一处、漏一处。故与上方 MANAGE_* 同理,路径常量仍只在本文件维护。
+ * 本组只追加常量:不改 `routes/registry.ts`(design.md D5 明确不改注册表),也不改任何既有
+ * 常量的值与 `scopeOfRole` / `rolesForScope` 逻辑。
+ */
+export const SUPERVISE_WORKBENCH_PATH = ROUTE_SCOPE.SUPERVISE
+export const SUPERVISE_ARCHIVES_PATH = '/supervise/archives'
+export const SUPERVISE_CREDIT_PATH = '/supervise/credit'
+export const SUPERVISE_FUNDS_PATH = '/supervise/funds'
+export const SUPERVISE_RANKINGS_PATH = '/supervise/rankings'
+
 /** 消费端根命名空间的路径(消费工作台入口) */
 export const CONSUMER_HOME_PATH = '/'
 

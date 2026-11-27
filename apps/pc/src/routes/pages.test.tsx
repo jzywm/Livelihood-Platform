@@ -9,14 +9,26 @@
  * 三条各自非 null、互不共用、重复取值复用同一懒加载对象，且**解析后与各自目标模块的具名导出同一引用**
  * （只断言「非 null + typeof object」时，把两条 import 对调也照样绿，故必须锁模块身份）。
  * 三条键在注册表内的交叉校验由「映射中的 pageId 全部存在于注册表」用例承担，本文件不做自证。
+ *
+ * `add-profile-management-page` 任务 1.1 补 G-08：映射值解析到 `ProfilePage` 的具名导出、
+ * 渲染后不再落到统一占位；并在「路径改名」用例里证明入口只由注册表派生
+ * （spec「页面准入与路由」Scenario「路由来自注册表」）。
  */
-import { afterEach, describe, expect, it } from 'vitest'
+import { createElement, Suspense } from 'react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router-dom'
+import { createQueryClient } from '../query/client'
 import { ROUTE_REGISTRY } from './registry'
 import type { RouteEntry } from './registry'
 import { MAPPED_PAGE_IDS, getPageComponent } from './pages'
 import type { PageComponent } from './pages'
+import { SUPERVISE_WORKBENCH_PATH } from './paths'
+import { parseMerchantIdParam } from './ManagePageEntries'
 import { PagePlaceholder } from '../pages/PagePlaceholder'
+
+vi.setConfig({ testTimeout: 20_000 })
 
 afterEach(() => {
   cleanup()
@@ -138,8 +150,27 @@ describe('页面组件映射的唯一入口（tasks 2.5）', () => {
       )
     }
 
-    // ④ 映射的全量键精确为已知六条（与具名清单比对；不用 MAPPED_PAGE_IDS 自己的 toContain 自证）
-    expect([...MAPPED_PAGE_IDS].sort()).toEqual(['G-01', 'G-03', 'S-01', 'S-02', 'S-04', 'S-21'])
+    // ④ 映射的全量键精确为已知十八条（与具名清单比对；不用 MAPPED_PAGE_IDS 自己的 toContain 自证）
+    expect([...MAPPED_PAGE_IDS].sort()).toEqual([
+      'G-01',
+      'G-03',
+      'G-08',
+      'M-01',
+      'M-03',
+      'M-04',
+      'M-22',
+      'M-25',
+      'M-41',
+      'R-01',
+      'R-02',
+      'R-04',
+      'R-11',
+      'R-22',
+      'S-01',
+      'S-02',
+      'S-04',
+      'S-21',
+    ])
     // ⑤ 三条键在注册表里都有可路由条目；「映射键全部存在于注册表」的交叉校验由前一条用例承担
     for (const pageId of sharedPageIds) {
       expect(entryById(pageId).path, `${pageId} 在注册表里没有可路由路径`).not.toBeNull()
@@ -180,6 +211,158 @@ describe('页面组件映射的唯一入口（tasks 2.5）', () => {
     expect(getPageComponent('s-01')).toBeNull()
     // 非字符串键按未登记回落（调用方只会传 pageId 字符串，这里显式模拟异常输入）
     expect(getPageComponent(Symbol('S-01') as unknown as string)).toBeNull()
+  })
+})
+
+describe('G-08 画像管理页接入（add-profile-management-page 任务 1.1）', () => {
+  it('G-08 命中懒加载组件，且解析到 ProfilePage 的具名导出（不与既有已实现页共用）', async () => {
+    const profilePage = await import('../pages/ProfilePage')
+
+    expect(getPageComponent('G-08'), 'G-08 画像管理页应有组件').not.toBeNull()
+    // 锁定模块身份：换错 import 时这条会红，而不是只比较「非 null」
+    await expect(lazyExportOf('G-08')).resolves.toBe(profilePage.ProfilePage)
+    // 与既有映射互不复用（lazy 组件是常量表里的同一对象，故可比较引用）
+    for (const pageId of ['G-01', 'G-03', 'S-01', 'S-02', 'S-04', 'S-21']) {
+      expect(getPageComponent('G-08')).not.toBe(getPageComponent(pageId))
+    }
+    // 映射是常量表：重复取值返回同一 lazy 对象，不在每次调用时另建
+    expect(getPageComponent('G-08')).toBe(getPageComponent('G-08'))
+  })
+
+  it('G-08 不再渲染占位：渲染映射到的组件出现页面本体，且没有统一占位', async () => {
+    const component = getPageComponent('G-08')
+    if (component === null) throw new Error('G-08 未命中组件')
+
+    render(
+      // 分区组件会经 `useApiQuery` 取数（后续波次实现），故与页面在应用里的前提一致地提供查询客户端；
+      // 本用例只断言「渲染出页面本体、不落占位」，请求失败由各分区自己的错误态承接
+      <QueryClientProvider client={createQueryClient({ retry: 0 })}>
+        <Suspense fallback={<p>加载中</p>}>{createElement(component)}</Suspense>
+      </QueryClientProvider>,
+    )
+
+    // 页面本体的稳定标识（页面根 testId 由 `pages/ProfilePage.tsx` 固定）
+    expect(await screen.findByTestId('profile-page')).toBeTruthy()
+    expect(screen.queryByTestId('page-placeholder')).toBeNull()
+    // 占位页的判据文本（「本页尚未交付」）同样不得出现
+    expect(screen.queryByText(/本页尚未交付/)).toBeNull()
+  })
+
+  /**
+   * spec「页面准入与路由」Scenario「路由来自注册表」的映射层证据：
+   * 入口由注册表条目的 `pageId` 派生，页面内不保存路径常量——把注册表里的 G-08 路径改名后，
+   * 新路径仍解析到同一页面组件（旧路径不再有登记），页面文件一行未改。
+   */
+  it('注册表里 G-08 的路径变化后，页面入口仍随注册表派生', () => {
+    const registry = ROUTE_REGISTRY as unknown as RouteEntry[]
+    const index = registry.findIndex((entry) => entry.pageId === 'G-08')
+    const original = registry[index]
+    if (original === undefined) throw new Error('注册表缺少 G-08')
+
+    const renamedPath = '/me/profile-renamed'
+    registry[index] = { ...original, path: renamedPath }
+    try {
+      // 新路径 → 同一条目 → 同一页面组件：路径只是注册表字段，不是页面常量
+      const renamed = ROUTE_REGISTRY.find((entry) => entry.path === renamedPath)
+      expect(renamed?.pageId).toBe('G-08')
+      expect(getPageComponent(renamed?.pageId ?? '')).not.toBeNull()
+      expect(getPageComponent(renamed?.pageId ?? '')).toBe(getPageComponent('G-08'))
+      // 旧路径不再是任何注册表条目的路径（唯一来源是注册表）
+      expect(ROUTE_REGISTRY.some((entry) => entry.path === original.path)).toBe(false)
+    } finally {
+      registry[index] = original
+    }
+  })
+})
+
+/**
+ * 监管端四页的映射验收（openspec 变更 add-supervise-pages 任务 5.2）。
+ *
+ * 四条 pageId 必须解析到各自页面文件的具名导出——只断言「非 null」时把两条 import 对调
+ * 也照样绿，故逐条锁模块身份；同时证明四页是四个独立 lazy 条目、互不共用。
+ */
+describe('监管端四页映射到页面本体（add-supervise-pages 任务 5.2）', () => {
+  it('R-02 / R-11 / R-04 / R-22 各自解析到页面文件的具名导出，且互不共用', async () => {
+    const archives = await import('../pages/SuperviseArchivesPage')
+    const funds = await import('../pages/SuperviseFundsPage')
+    const credit = await import('../pages/SuperviseCreditPage')
+    const rankings = await import('../pages/SuperviseRankingsPage')
+
+    await expect(lazyExportOf('R-02'), 'R-02 应解析到 SuperviseArchivesPage').resolves.toBe(
+      archives.SuperviseArchivesPage,
+    )
+    await expect(lazyExportOf('R-11'), 'R-11 应解析到 SuperviseFundsPage').resolves.toBe(
+      funds.SuperviseFundsPage,
+    )
+    await expect(lazyExportOf('R-04'), 'R-04 应解析到 SuperviseCreditPage').resolves.toBe(
+      credit.SuperviseCreditPage,
+    )
+    await expect(lazyExportOf('R-22'), 'R-22 应解析到 SuperviseRankingsPage').resolves.toBe(
+      rankings.SuperviseRankingsPage,
+    )
+
+    // 四页是四个独立映射项；键都在注册表内且可路由
+    const supervisePageIds = ['R-02', 'R-04', 'R-11', 'R-22'] as const
+    expect(new Set(supervisePageIds.map((pageId) => getPageComponent(pageId))).size).toBe(
+      supervisePageIds.length,
+    )
+    for (const pageId of supervisePageIds) {
+      expect(entryById(pageId).path, `${pageId} 在注册表里没有可路由路径`).not.toBeNull()
+    }
+  })
+})
+
+/**
+ * R-01 监管工作台的映射验收（openspec 变更 add-supervise-workbench-page · 任务 3.1）。
+ *
+ * 注册表条目早已是 `in-scope` + `assistantWhitelist: true`，design.md D5 明确不改注册表，
+ * 本组只补 `pages.ts` 的「pageId → 组件」这一层。故这里锁两件事：
+ * 1. 映射解析到 `SuperviseWorkbenchPage` 的具名导出（换错 import 时这条会红，而不是只比较「非 null」）；
+ * 2. 渲染映射到的组件时出现页面本体，且占位页与它的「里程碑」文案都不出现
+ * （`/supervise` 不再由占位承接）。
+ */
+describe('R-01 监管工作台映射到页面本体（add-supervise-workbench-page 任务 3.1）', () => {
+  it('R-01 解析到 SuperviseWorkbenchPage 的具名导出，且与监管四页互不共用', async () => {
+    const workbench = await import('../pages/SuperviseWorkbenchPage')
+    const archives = await import('../pages/SuperviseArchivesPage')
+
+    expect(getPageComponent('R-01'), 'R-01 监管工作台应有页面组件').not.toBeNull()
+    // 锁定模块身份：把 R-01 的 import 换成任一监管子页时这里会红
+    await expect(lazyExportOf('R-01')).resolves.toBe(workbench.SuperviseWorkbenchPage)
+    await expect(lazyExportOf('R-01')).resolves.not.toBe(archives.SuperviseArchivesPage)
+
+    // 与监管四页是五个独立映射项；R-01 在注册表内且落到监管前缀 index
+    for (const pageId of ['R-02', 'R-04', 'R-11', 'R-22']) {
+      expect(getPageComponent('R-01'), `R-01 与 ${pageId} 命中了同一个组件`).not.toBe(
+        getPageComponent(pageId),
+      )
+    }
+    expect(entryById('R-01').path).toBe(SUPERVISE_WORKBENCH_PATH)
+    // 映射是常量表：重复取值返回同一 lazy 对象，不在每次调用时另建
+    expect(getPageComponent('R-01')).toBe(getPageComponent('R-01'))
+  })
+
+  it('R-01 不再渲染占位：页面本体 h1「监管工作台」在场，且没有占位页与「里程碑」文案', async () => {
+    const component = getPageComponent('R-01')
+    if (component === null) throw new Error('R-01 未命中组件')
+
+    render(
+      // 四卡会经 `useApiQuery` 取数（生产分支），故与页面在应用里的前提一致地提供查询客户端；
+      // 本用例只断言「渲染出页面本体、不落占位」，请求失败由各卡自己的降级承接
+      <QueryClientProvider client={createQueryClient({ retry: 0 })}>
+        <MemoryRouter initialEntries={[SUPERVISE_WORKBENCH_PATH]}>
+          <Suspense fallback={<p>加载中</p>}>{createElement(component)}</Suspense>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+
+    // 页面本体的稳定标识（页面根 testId 由 `pages/SuperviseWorkbenchPage.tsx` 固定）
+    expect(await screen.findByTestId('supervise-workbench-page')).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: '监管工作台' })).toBeTruthy()
+    // 统一占位的节点与判据文案都不得出现；「里程碑：M1」是占位页独有的行
+    expect(screen.queryByTestId('page-placeholder')).toBeNull()
+    expect(screen.queryByText(/里程碑/)).toBeNull()
+    expect(screen.queryByText(/本页尚未交付/)).toBeNull()
   })
 })
 
@@ -242,5 +425,83 @@ describe('未实现页回落占位而非全站兜底（tasks 2.5 验收）', () 
     // 占位不是「页面不存在」：不复用 NotFoundPage 的文案
     expect(screen.queryByRole('heading', { name: '页面不存在' })).toBeNull()
     expect(screen.queryByLabelText('页面不存在')).toBeNull()
+  })
+})
+
+/**
+ * 经营端六页的映射验收（openspec 变更 add-manage-backoffice-pages 任务 7.1）。
+ *
+ * 六条 pageId 的映射值**不是页面本身**，而是 `routes/ManagePageEntries.tsx` 的薄装配组件
+ * （页面保持纯 props 接口，`?merchantId=` 的读取与校验只在装配层做）。因此这里锁两件事：
+ * - 映射 → 装配组件的模块身份（只断言「非 null」时把两条 import 对调也照样绿）；
+ * - 装配层的入参白名单是纯函数，可逐值覆盖合法 / 非法 / 缺失三类。
+ */
+describe('经营端六页映射到薄装配组件（add-manage-backoffice-pages 任务 7.1）', () => {
+  /** pageId → 装配组件具名导出（componentName 用于失败信息，非断言数据源） */
+  const MANAGE_ENTRIES = [
+    { pageId: 'M-01', exportName: 'ManageDashboardEntry' },
+    { pageId: 'M-03', exportName: 'ManageProfileEntry' },
+    { pageId: 'M-04', exportName: 'ManageLicenseEntry' },
+    { pageId: 'M-22', exportName: 'ManageProductsEntry' },
+    { pageId: 'M-25', exportName: 'ManageOrdersEntry' },
+    { pageId: 'M-41', exportName: 'ManageSeckillEntry' },
+  ] as const
+
+  it('六条映射各自非 null、互不共用，且解析到 ManagePageEntries 的对应装配组件（锁定模块身份）', async () => {
+    const entries = await import('./ManagePageEntries')
+    const components = MANAGE_ENTRIES.map(({ pageId }) => getPageComponent(pageId))
+
+    // ① 六条映射各自非 null，且都是 React.lazy 返回的可挂载对象形态
+    for (const [index, component] of components.entries()) {
+      expect(component, `${MANAGE_ENTRIES[index]?.pageId} 应有装配组件`).not.toBeNull()
+      expect(typeof component, `${MANAGE_ENTRIES[index]?.pageId} 应可挂载`).toBe('object')
+    }
+    // ② 六条互不共用（也不得与既有映射撞车）
+    expect(new Set(components).size, '六条经营端映射命中了同一个组件').toBe(MANAGE_ENTRIES.length)
+    for (const { pageId } of MANAGE_ENTRIES) {
+      expect(getPageComponent(pageId), `${pageId} 重复取值返回了新对象`).toBe(
+        getPageComponent(pageId),
+      )
+      expect(getPageComponent(pageId)).not.toBe(getPageComponent('G-01'))
+      // ③ 六条键都在注册表内且可路由
+      expect(entryById(pageId).path, `${pageId} 在注册表里没有可路由路径`).not.toBeNull()
+    }
+
+    // ④ 模块身份：M-01 解析到 ManageDashboardEntry、M-41 解析到 ManageSeckillEntry 等，
+    //    换错 import 时这里会红（不是比较「非 null」的弱证据）
+    await expect(lazyExportOf('M-01')).resolves.toBe(entries.ManageDashboardEntry)
+    await expect(lazyExportOf('M-03')).resolves.toBe(entries.ManageProfileEntry)
+    await expect(lazyExportOf('M-04')).resolves.toBe(entries.ManageLicenseEntry)
+    await expect(lazyExportOf('M-22')).resolves.toBe(entries.ManageProductsEntry)
+    await expect(lazyExportOf('M-25')).resolves.toBe(entries.ManageOrdersEntry)
+    await expect(lazyExportOf('M-41')).resolves.toBe(entries.ManageSeckillEntry)
+    // 交叉反向：映射不得解析成另一条装配组件
+    await expect(lazyExportOf('M-01')).resolves.not.toBe(entries.ManageOrdersEntry)
+    await expect(lazyExportOf('M-41')).resolves.not.toBe(entries.ManageProductsEntry)
+  })
+
+  it('parseMerchantIdParam 仅接受白名单形态，非法 / 缺失按未提供处理（design.md D8）', () => {
+    // 合法：1~64 位字母、数字、下划线、连字符
+    expect(parseMerchantIdParam('mer_202601001')).toBe('mer_202601001')
+    expect(parseMerchantIdParam('a-b_C9')).toBe('a-b_C9')
+    expect(parseMerchantIdParam('a'.repeat(64))).toBe('a'.repeat(64))
+
+    // 非法：空串、超长、路径分隔符、空格、非 ASCII、前后空白、点号
+    for (const invalid of [
+      '',
+      'a'.repeat(65),
+      'mer/1',
+      'mer 1',
+      '商户',
+      ' m_1',
+      'm_1 ',
+      'm.1',
+    ]) {
+      expect(parseMerchantIdParam(invalid), `「${invalid}」应被拒绝`).toBeUndefined()
+    }
+
+    // 缺失：地址栏没有参数时按未提供处理（页面展示「商户编号未就绪」且不发请求）
+    expect(parseMerchantIdParam(null)).toBeUndefined()
+    expect(parseMerchantIdParam(undefined)).toBeUndefined()
   })
 })
