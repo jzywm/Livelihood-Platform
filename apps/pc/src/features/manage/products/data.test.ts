@@ -15,25 +15,33 @@
  *
  * 端点模块用模块替身:只替换 `prod.delistItems`,其余导出保留真实实现。
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
+import { createElement } from 'react'
+import type { ReactNode } from 'react'
+import { QueryClientProvider } from '@tanstack/react-query'
+import type { QueryClient } from '@tanstack/react-query'
 import { ApiError, IDEMPOTENCY_KEY_MAX_LENGTH, prod as prodApi } from '@minsheng/api-client'
+import { createQueryClient } from '../../../query'
 import {
   DELIST_DERIVED_KEY_MAX_LENGTH,
   DELIST_ITEM_ID_MAX_LENGTH,
   assertDelistItemId,
   delistItemIntentKey,
   delistProducts,
+  useProductSkus,
 } from './data'
 
 vi.mock('@minsheng/api-client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@minsheng/api-client')>()
   return {
     ...actual,
-    prod: { ...actual.prod, delistItems: vi.fn() },
+    prod: { ...actual.prod, delistItems: vi.fn(), getItemsSkus: vi.fn() },
   }
 })
 
 const delistItems = vi.mocked(prodApi.delistItems)
+const getItemsSkus = vi.mocked(prodApi.getItemsSkus)
 
 /** 两个不同批次的 uuid 与批次键(批次键形态与 `useIntentKey` 生成的一致) */
 const UUID_A = '123e4567-e89b-42d3-a456-426614174000'
@@ -54,12 +62,15 @@ function delistKeys(): string[] {
 
 beforeEach(() => {
   delistItems.mockReset()
+  getItemsSkus.mockReset()
   delistItems.mockImplementation(async (itemId: string) => ({
     itemId,
     status: 'DELISTED',
     delistedAt: '2026-11-23T10:00:00Z',
   }))
 })
+
+afterEach(cleanup)
 
 describe('delistProducts(批量下架编排)', () => {
   it('同批次两件:逐件调用单件端点,每件派生出不同且合规的幂等键', async () => {
@@ -179,5 +190,48 @@ describe('assertDelistItemId(商品号形态守卫)', () => {
     expect(() => assertDelistItemId(`item_${'a'.repeat(16)}`)).toThrow(ApiError) // 21 字符
     expect(() => assertDelistItemId('item_1/2')).toThrow(ApiError)
     expect(() => assertDelistItemId('item_..')).toThrow(ApiError)
+  })
+})
+
+/**
+ * 规格与库存取数(任务 5.1):`GET /prod/items/{itemId}/skus` 不分页全量返回,
+ * 抽屉打开时才按 itemId 请求;itemId 为空(抽屉关闭)时查询层 `enabled=false` 不发请求。
+ */
+describe('useProductSkus(规格与库存取数)', () => {
+  const wrapperFor = (client: QueryClient) =>
+    ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client }, children)
+
+  const SKU_PAYLOAD = {
+    itemId: 'item_1',
+    skus: [
+      { skuId: 'sku_1', spec: '10kg/袋', price: '30.00', stock: 0, available: false },
+    ],
+  }
+
+  it('按 itemId 请求规格端点,查询键落在 prod.getItemsSkus 并带 itemId 参数', async () => {
+    getItemsSkus.mockResolvedValue(SKU_PAYLOAD)
+    const client = createQueryClient({ retry: 0 })
+
+    const { result } = renderHook(() => useProductSkus('item_1'), {
+      wrapper: wrapperFor(client),
+    })
+
+    await waitFor(() => expect(result.current.state.status).toBe('success'))
+    expect(getItemsSkus).toHaveBeenCalledTimes(1)
+    expect(getItemsSkus).toHaveBeenCalledWith('item_1')
+    expect(client.getQueryCache().getAll().map((query) => query.queryKey)).toEqual([
+      ['prod', 'getItemsSkus', { itemId: 'item_1' }],
+    ])
+  })
+
+  it('itemId 为空串(抽屉关闭)时不发请求', async () => {
+    const client = createQueryClient({ retry: 0 })
+    renderHook(() => useProductSkus(''), { wrapper: wrapperFor(client) })
+
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(getItemsSkus).not.toHaveBeenCalled()
   })
 })

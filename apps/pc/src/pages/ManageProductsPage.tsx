@@ -5,11 +5,12 @@
  * 页面职责(装配层,不写列数组、不直连请求):
  * 1. 列表与状态筛选:经 `useProductsQuery` 取 PROD-2「我的商品」,四态交给
  *    `DataStateBoundary`(与 S-01 同款),筛选用 `FilterBar`,列由 `createProductColumns` 产出;
- * 2. 规格:列表契约没有 `spec`,点「详情」时由 `ProductSpecDrawer` 按需请求
- *    `getItems(itemId)` 并缓存 —— 列表渲染不逐行预取(design.md D8);
- * 3. 库存:契约没有库存字段,列表列与详情抽屉都明确标注
- *    `PRODUCT_STOCK_UNAVAILABLE`,不伪造数值、不显示空白;「库存为 0 可辨识」Scenario
- *    因无数据源不实现(tasks.md 已知缺口);
+ * 2. 规格与库存:列表契约没有 `spec` 也没有库存字段,点「详情」时由 `ProductSpecDrawer`
+ *    按需请求 `getItems(itemId)`(商品级规格)与 `getItemsSkus(itemId)`
+ *    (`SkuView{spec,price,stock,available}`,不分页全量)并缓存 —— 列表渲染不逐行预取(design.md D8);
+ * 3. 库存呈现:列表不设库存列(库存是规格级数据,逐行取 SKU 会变成 N+1),
+ *    库存统一在详情抽屉按 SKU 展示;售罄以服务端 `available === false` 为准呈现「售罄」,
+ *    不空白、不伪造数值(spec Scenario「库存为 0 可辨识」);
  * 4. 批量下架(写操作,两次确认):选中 ≥1 行后 `DataTable` 的批量条出现;点击「批量下架」
  *    先弹 `DangerConfirm`,影响说明含「下架数量 / 下架后不可售 / 影响公示页」;
  *    **确认前不调用任何写函数**,确认后经 `useIntentKey` 取一把非空键、调用一次
@@ -194,7 +195,7 @@ export function ManageProductsPage() {
     <PageLayout title={PAGE_TITLE} testId="manage-products-page">
       <SectionTitle>商品列表</SectionTitle>
       <p style={HINT_STYLE}>
-        规格：列表接口不返回，点击「详情」按需读取；库存：当前契约未提供库存字段，统一标注不可用。
+        规格：列表接口不返回，点击「详情」按需读取；库存：点击「详情」按 SKU 查看。
       </p>
 
       <div style={TOOLBAR_STYLE}>

@@ -11,7 +11,8 @@
  *   - `manage-orders` 的 `GET /trade/orders`(按 `status` 收窄后再分页,`total` 是收窄后总数)
  *     先于 `handlers/trade.ts`(不按状态收窄)与 `manage-dashboard`(只认两个状态,缺省会清空列表);
  *   - `manage-products` 的 `GET /prod/items/mine`、`GET /prod/items/:itemId`
- *     先于 `handlers/prod.ts`;
+ *     先于 `handlers/prod.ts`(`GET /prod/items/:itemId/skus` 是 G2 补齐的规格列表端点,
+ *     `prod.ts` 没有同路径,只需排在 `fallbackHandlers` 之前即可,随本组一起前置);
  *   - `manage-seckill` 先于 `handlers/prod.ts`(目前无重叠,按父 agent 裁决保持前置);
  * - 既有域 handler 未覆盖的方法 / 路径(`manage-profile` 的两个 PUT、`manage-license`
  *   的 aicore 两个端点)只需排在 `fallbackHandlers` 之前,避免抢走别的页面的通用数据;
@@ -72,7 +73,7 @@ export const handlers = [
   ...manageOrdersHandlers,
   // 首页推荐须早于 manage-products 的 /prod/items/:itemId(见上方常量注释)
   ...prodRecommendedHandlers,
-  // 商品页的「我的商品 / 详情 / 下架」须早于 prod.ts 的同名 GET
+  // 商品页的「我的商品 / 详情 / 规格库存 / 下架」:前两条须早于 prod.ts 的同名 GET
   ...manageProductsHandlers,
   // 秒杀页的 PRD-6/7 端点(prod.ts 未覆盖),按裁决仍放在通用商品 handler 之前
   ...manageSeckillHandlers,

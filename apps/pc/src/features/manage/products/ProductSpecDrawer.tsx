@@ -1,21 +1,31 @@
 /**
  * 商品详情抽屉(openspec 变更 add-manage-backoffice-pages · 任务 5.1)。
  *
- * 规格的唯一入口:列表契约 `ItemListItem` 没有 `spec`,design.md D8 的裁决是
- * 「规格经详情端点按需展示」。本组件只在抽屉打开(**选中某一行**)时调用
- * `useProductDetail(itemId)`,同一商品在新鲜期内复用查询缓存,因此:
- * - 列表渲染期间不发任何详情请求(禁止逐行 N 次请求);
- * - 点「详情」才发一次,换商品按新 `itemId` 各取一次;
- * - 详情端点没有 `spec` 或值为空时显示「规格未填写」,不显示空白。
+ * 规格与库存的唯一入口:列表契约 `ItemListItem` 既没有 `spec` 也没有库存字段,
+ * design.md D8 的裁决是「规格经详情端点按需展示」,库存则由规格端点
+ * `GET /prod/items/{itemId}/skus`(`SkuView{skuId,spec,price,stock,available}`,不分页)提供。
+ * 本组件因此只在抽屉打开(**选中某一行**)时发起这两个查询:
+ * - `useProductDetail(itemId)` 取商品级规格,同一商品在新鲜期内复用缓存;
+ * - `useProductSkus(itemId)` 取该商品全部 SKU(规格级 spec / price / stock / available);
+ * - 列表渲染期间不发任何逐行请求(禁止 N+1),itemId 为空时两个查询层 `enabled=false`。
  *
- * 库存同样没有数据源(列表与详情契约都没有库存字段),抽屉里与列表列一致地
- * 明确标注「库存信息暂不可用（契约未提供）」,不用 0 / 占位数字冒充。
+ * 售罄呈现(spec Scenario「库存为 0 可辨识」)以服务端 `available === false` 为准,
+ * 显示固定标记「售罄」,MUST NOT 空白;`stock` 只作数字展示,不参与售罄推导。
+ * 可售 SKU 在状态列显示「可售」(不得留空的 dd),两者同一展示位置、同一样式族。
+ * SKU 列表为空时显示「该商品暂无规格」,同样不留空白。
  */
 import { DataStateBoundary } from '../../../components/DataStateBoundary'
 import { Drawer, designTokens } from '@minsheng/ui'
-import type { ProductListItem } from './data'
-import { useProductDetail } from './data'
-import { PRODUCT_STOCK_UNAVAILABLE, formatProductSpec } from './display'
+import type { ProductListItem, ProductSku } from './data'
+import { useProductDetail, useProductSkus } from './data'
+import {
+  PRODUCT_AVAILABLE,
+  PRODUCT_SKU_EMPTY,
+  PRODUCT_SOLD_OUT,
+  formatProductSpec,
+  formatSkuStock,
+  isSkuSoldOut,
+} from './display'
 
 /** 详情字段的布局:两列(名称 / 取值),间距取间距令牌,不写裸数值 */
 const FIELD_ROW_STYLE = {
@@ -25,6 +35,39 @@ const FIELD_ROW_STYLE = {
   margin: 0,
 } as const
 
+/**
+ * 单个 SKU 的字段布局:四组「名称 / 取值」(规格、价格、库存、状态)。
+ * 用 8 列网格保证同一行内 dt/dd 成对对齐;间距同样取令牌。
+ */
+const SKU_ROW_STYLE = {
+  display: 'grid',
+  gridTemplateColumns: 'auto 1fr auto 1fr auto auto auto auto',
+  alignItems: 'center',
+  gap: designTokens.space['2'],
+  margin: 0,
+} as const
+
+/** 状态徽标公共样式(售罄 / 可售同一展示位置与尺寸):色值只取语义令牌 */
+const BADGE_STYLE = {
+  display: 'inline-block',
+  padding: `0 ${designTokens.space['1']}`,
+  borderRadius: designTokens.radius.tag,
+} as const
+
+/** 售罄标记:浅底 + 深字 */
+const SOLD_OUT_BADGE_STYLE = {
+  ...BADGE_STYLE,
+  color: designTokens.color.error,
+  background: designTokens.color.errorBg,
+} as const
+
+/** 可售标记:与售罄同一样式族,取成功语义色 */
+const AVAILABLE_BADGE_STYLE = {
+  ...BADGE_STYLE,
+  color: designTokens.color.success,
+  background: designTokens.color.successBg,
+} as const
+
 export interface ProductSpecDrawerProps {
   /** 当前查看的商品;`null` 表示抽屉关闭 */
   readonly item: ProductListItem | null
@@ -32,7 +75,7 @@ export interface ProductSpecDrawerProps {
   readonly onClose: () => void
 }
 
-/** 规格与库存两个字段:库存恒为缺口标注,规格按详情返回值展示 */
+/** 商品级规格字段(详情端点);规格缺省显示「规格未填写」 */
 function ProductSpecFields({ spec }: { readonly spec: string | null | undefined }) {
   return (
     <dl
@@ -49,19 +92,84 @@ function ProductSpecFields({ spec }: { readonly spec: string | null | undefined 
           {formatProductSpec(spec)}
         </dd>
       </div>
-      <div style={FIELD_ROW_STYLE}>
-        <dt>库存</dt>
-        <dd data-testid="product-stock-value" style={{ margin: 0 }}>
-          {PRODUCT_STOCK_UNAVAILABLE}
-        </dd>
-      </div>
     </dl>
+  )
+}
+
+/**
+ * SKU 列表:逐条渲染规格 / 价格 / 库存 / 可售状态。
+ *
+ * 空数组是合法的「该商品没有规格」,用固定文案呈现,不留空白。
+ * 售罄只在 `available === false` 时出现;非售罄 SKU 不渲染该标记(不显示「售罄」)。
+ */
+function ProductSkuList({ skus }: { readonly skus: readonly ProductSku[] }) {
+  if (skus.length === 0) {
+    return (
+      <p data-testid="product-sku-empty" style={{ margin: 0 }}>
+        {PRODUCT_SKU_EMPTY}
+      </p>
+    )
+  }
+
+  return (
+    <ul
+      data-testid="product-sku-list"
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: designTokens.space['3'],
+        listStyle: 'none',
+        margin: 0,
+        padding: 0,
+      }}
+    >
+      {skus.map((sku) => {
+        const soldOut = isSkuSoldOut(sku)
+        return (
+          <li
+            key={sku.skuId}
+            data-testid="product-sku-row"
+            data-sku-id={sku.skuId}
+            data-sold-out={soldOut ? 'true' : 'false'}
+          >
+            <dl style={SKU_ROW_STYLE}>
+              <dt>规格</dt>
+              <dd data-testid="product-sku-spec" style={{ margin: 0 }}>
+                {formatProductSpec(sku.spec)}
+              </dd>
+              <dt>价格（元）</dt>
+              <dd data-testid="product-sku-price" style={{ margin: 0 }}>
+                {sku.price}
+              </dd>
+              <dt>库存</dt>
+              <dd data-testid="product-sku-stock" style={{ margin: 0 }}>
+                {formatSkuStock(sku.stock)}
+              </dd>
+              <dt>状态</dt>
+              <dd data-testid="product-sku-availability" style={{ margin: 0 }}>
+                {soldOut ? (
+                  <strong data-testid="product-sku-sold-out" style={SOLD_OUT_BADGE_STYLE}>
+                    {PRODUCT_SOLD_OUT}
+                  </strong>
+                ) : (
+                  <strong data-testid="product-sku-available" style={AVAILABLE_BADGE_STYLE}>
+                    {PRODUCT_AVAILABLE}
+                  </strong>
+                )}
+              </dd>
+            </dl>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 
 export function ProductSpecDrawer({ item, onClose }: ProductSpecDrawerProps) {
   // hook 调用顺序恒定:抽屉关闭时 itemId 为空串,查询层 `enabled=false`,不发请求
-  const detail = useProductDetail(item?.itemId ?? '')
+  const itemId = item?.itemId ?? ''
+  const detail = useProductDetail(itemId)
+  const skus = useProductSkus(itemId)
 
   return (
     <Drawer
@@ -71,16 +179,34 @@ export function ProductSpecDrawer({ item, onClose }: ProductSpecDrawerProps) {
       testId="product-spec-drawer"
     >
       {item === null ? null : (
-        <DataStateBoundary
-          state={detail.state}
-          label="商品规格"
-          testId="product-spec"
-          shape={{ rows: 2, columns: 2 }}
-          onRetry={detail.retry}
-          errorTitle="规格加载失败"
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: designTokens.space['5'],
+          }}
         >
-          {(data) => <ProductSpecFields spec={data.item?.spec} />}
-        </DataStateBoundary>
+          <DataStateBoundary
+            state={detail.state}
+            label="商品规格"
+            testId="product-spec"
+            shape={{ rows: 1, columns: 2 }}
+            onRetry={detail.retry}
+            errorTitle="规格加载失败"
+          >
+            {(data) => <ProductSpecFields spec={data.item?.spec} />}
+          </DataStateBoundary>
+          <DataStateBoundary
+            state={skus.state}
+            label="规格与库存"
+            testId="product-sku"
+            shape={{ rows: 3, columns: 4 }}
+            onRetry={skus.retry}
+            errorTitle="规格加载失败"
+          >
+            {(data) => <ProductSkuList skus={data.skus} />}
+          </DataStateBoundary>
+        </div>
       )}
     </Drawer>
   )

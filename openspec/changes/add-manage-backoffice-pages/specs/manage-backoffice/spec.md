@@ -34,7 +34,7 @@
 - **WHEN** 某规格库存为 0
 - **THEN** 以明确状态呈现售罄，MUST NOT 显示为空白
 
-> **D8 注记（2026-11-23 经用户确认）**：PROD 契约当前无 SKU/库存字段（`ItemListItem` 只有 `itemId/name/category/price/unit/status/createdAt`），本变更**不实现**该 Scenario，任务 5.1 保持未勾选；页面以「库存信息暂不可用（契约未提供）」如实呈现，不伪造数值。待 PROD 契约补 SKU/库存字段后另立变更补齐。
+> **D8 注记（2026-11-23 经用户确认；2026-11-29 补正并经用户确认）**：`ItemListItem` 与 `ItemDetail` 都不含库存字段，但 PROD 另有 `GET /prod/items/{itemId}/skus`（`SkuList` / `SkuView{skuId,spec,price,stock,available}`，见 `services/prod/docs/openapi.yaml:1062-1101`）。本变更据该端点实现本 Scenario 与「查看规格与库存」：详情抽屉打开时按商品取一次 SKU（列表不逐行请求、不设库存列），`available === false` 呈现「售罄」且不留空白，`stock` 只作数字展示（`available` 由服务端派生，前端 MUST NOT 自行计算）；SKU 列表为空时呈现「该商品暂无规格」。
 
 ### Requirement: 订单处理
 

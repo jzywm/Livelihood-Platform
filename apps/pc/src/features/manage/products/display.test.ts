@@ -4,18 +4,23 @@
  * 覆盖:
  * - 状态筛选项逐条取契约 `ItemStatus` 的五个实际值(不多造、不漏项),文案来自 shared 词表;
  * - `isProductStatus` 只认契约值;
- * - 库存缺口文案:契约无库存字段(D8),文案必须明确说明不可用,不得是空白或 0;
- * - 规格缺省(undefined / null / 空白串)统一为「规格未填写」。
+ * - 售罄口径(spec Scenario「库存为 0 可辨识」):标记文案固定、判定只看服务端
+ *   `available === false`,`stock` 不参与推导;
+ * - 库存数字照实展示(0 就是 0,不用空白或占位符代替);
+ * - 空 SKU 文案固定;规格缺省(undefined / null / 空白串)统一为「规格未填写」。
  */
 import { describe, expect, it } from 'vitest'
 import {
+  PRODUCT_SKU_EMPTY,
+  PRODUCT_SOLD_OUT,
   PRODUCT_SPEC_MISSING,
   PRODUCT_STATUS_FILTER_ALL,
   PRODUCT_STATUS_FILTER_OPTIONS,
   PRODUCT_STATUS_VALUES,
-  PRODUCT_STOCK_UNAVAILABLE,
   formatProductSpec,
+  formatSkuStock,
   isProductStatus,
+  isSkuSoldOut,
   productStatusLabel,
 } from './display'
 
@@ -54,13 +59,36 @@ describe('商品状态词与筛选项', () => {
   })
 })
 
-describe('库存缺口与规格展示', () => {
-  it('库存文案明确说明契约未提供,不是空白也不是 0', () => {
-    expect(PRODUCT_STOCK_UNAVAILABLE).toBe('库存信息暂不可用（契约未提供）')
-    expect(PRODUCT_STOCK_UNAVAILABLE).not.toBe('')
-    expect(PRODUCT_STOCK_UNAVAILABLE).not.toBe('0')
+describe('库存为 0 可辨识(spec Scenario)', () => {
+  it('售罄标记固定为「售罄」,空 SKU 文案固定为「该商品暂无规格」,都不是空白', () => {
+    expect(PRODUCT_SOLD_OUT).toBe('售罄')
+    expect(PRODUCT_SOLD_OUT).not.toBe('')
+    expect(PRODUCT_SKU_EMPTY).toBe('该商品暂无规格')
+    expect(PRODUCT_SKU_EMPTY).not.toBe('')
   })
 
+  it('售罄判定只认服务端 available === false', () => {
+    expect(isSkuSoldOut({ available: false })).toBe(true)
+    expect(isSkuSoldOut({ available: true })).toBe(false)
+  })
+
+  it('stock 不参与售罄推导:stock:0 但 available:true 时不算售罄(契约矛盾以 available 为准)', () => {
+    // 契约明示 available 由服务端派生,前端 MUST NOT 自行用 stock 计算;
+    // 矛盾数据(available:true 且 stock:0)仍按 available 呈现,不在前端改判
+    const contradictory = { available: true, stock: 0 }
+    expect(isSkuSoldOut(contradictory)).toBe(false)
+    const soldOut = { available: false, stock: 0 }
+    expect(isSkuSoldOut(soldOut)).toBe(true)
+  })
+
+  it('库存数字照实展示:0 显示 0,非 0 显示数字', () => {
+    expect(formatSkuStock(0)).toBe('0')
+    expect(formatSkuStock(120)).toBe('120')
+    expect(formatSkuStock(0)).not.toBe('')
+  })
+})
+
+describe('规格展示', () => {
   it('规格缺省统一为「规格未填写」;有值去首尾空白', () => {
     expect(PRODUCT_SPEC_MISSING).toBe('规格未填写')
     expect(formatProductSpec(undefined)).toBe(PRODUCT_SPEC_MISSING)

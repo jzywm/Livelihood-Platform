@@ -3,17 +3,18 @@
  *
  * 只做「契约枚举 / 缺省字段 → 界面文案」的映射,不取数、不发请求:
  * - 状态文案取 `packages/shared` 的 `prod` 域状态词表(唯一词表来源),本文件不另写一份中文;
- * - 状态筛选项的取值逐条取自契约 `ItemStatus`(prod.d.ts:965 的五个值),顺序与契约一致;
- * - 库存:PROD 契约(列表与详情)都没有库存字段(design.md D8 裁决),界面 MUST 明确标注
- *   「库存信息暂不可用（契约未提供）」,不得显示空白、更不得用 0 / 占位数字冒充;
- * - 规格:只有商品详情端点返回 `spec`,缺省时统一显示「规格未填写」。
+ * - 状态筛选项的取值逐条取自契约 `ItemStatus`(prod.d.ts 的五个值),顺序与契约一致;
+ * - 库存:契约 `SkuView` 提供 `stock`(可售库存)与 `available`(服务端派生的可售标记),
+ *   库存只在详情抽屉按 SKU 展示;售罄判定**只看 `available === false`**,
+ *   `stock` 仅作数字展示,不参与推导(契约明示前端 MUST NOT 自行计算,避免与扣减时序打架);
+ * - 规格:详情端点返回商品级 `spec`,SKU 端点返回规格级 `spec`,缺省时统一显示「规格未填写」。
  */
 import { getStatusEntry } from '@minsheng/shared'
 import type { FilterOption } from '@minsheng/ui'
-import type { ProductStatus } from './data'
+import type { ProductSku, ProductStatus } from './data'
 
 /**
- * 契约 `ItemStatus` 的五个实际取值(prod.d.ts:965:
+ * 契约 `ItemStatus` 的五个实际取值(prod.d.ts:
  * `DRAFT | REVIEWING | LISTED | DELISTED | FORCE_DELISTED`)。
  *
  * 生成物是 `.d.ts`,没有运行期枚举对象可直接遍历;这里用 `satisfies` 把字面量数组
@@ -50,15 +51,43 @@ export function productStatusLabel(status: string): string {
 }
 
 /**
- * 库存列的固定文案(design.md D8:契约无库存字段)。
+ * 库存为 0 的状态标记(spec Scenario「库存为 0 可辨识」):MUST NOT 显示为空白。
  *
- * 这条文案是**如实呈现缺口**,不是占位数字:列表与详情两处共用同一常量,
- * 测试引用常量而非硬编码字面量。
+ * 判定入口是 `isSkuSoldOut`,依据契约 `SkuView.available`(服务端派生,= `stock > 0`);
+ * 本常量只是文案,不参与判定。
  */
-export const PRODUCT_STOCK_UNAVAILABLE = '库存信息暂不可用（契约未提供）'
+export const PRODUCT_SOLD_OUT = '售罄'
 
-/** 详情端点取不到规格时的统一文案(不显示空白) */
+/** SKU 列表为空时的空态文案(spec:MUST NOT 显示为空白) */
+export const PRODUCT_SKU_EMPTY = '该商品暂无规格'
+
+/**
+ * 可售 SKU 的状态标记:与 `PRODUCT_SOLD_OUT` 同一展示位置(状态列),不留空的 `<dd>`。
+ * 同样只由服务端派生的 `available` 决定(见 `isSkuSoldOut`)。
+ */
+export const PRODUCT_AVAILABLE = '可售'
+
+/** 详情端点 / SKU 端点取不到规格时的统一文案(不显示空白) */
 export const PRODUCT_SPEC_MISSING = '规格未填写'
+
+/**
+ * 售罄判定:只认服务端派生的 `available === false`。
+ *
+ * 契约 `SkuView.available` 明示由服务端派生,前端 MUST NOT 自行用 `stock` 计算;
+ * 因此即使出现 `available: true` 而 `stock: 0` 的矛盾数据,也按 `available` 呈现为可售
+ * (该矛盾已记入交付 DEVIATION,由服务端修数据)。
+ */
+export function isSkuSoldOut(sku: Pick<ProductSku, 'available'>): boolean {
+  return sku.available === false
+}
+
+/**
+ * 库存数字展示:契约 `stock` 是 `minimum: 0` 的整数,照实呈现(0 也显示为 `0`,
+ * 售罄状态由 `PRODUCT_SOLD_OUT` 另行标记,不由数字推导)。
+ */
+export function formatSkuStock(stock: number): string {
+  return String(stock)
+}
 
 /** 规格展示:去掉首尾空白后为空即视为未填写 */
 export function formatProductSpec(spec: string | null | undefined): string {

@@ -72,7 +72,7 @@
 ### D8 契约与 spec 冲突的裁决（2026-11-23，经用户确认）
 
 - **取消订单的幂等**：`POST /trade/orders/{orderId}/cancel` 的客户端与契约都明确不接受幂等键（非资金流写操作，重复取消由状态机 `3007` 拒绝）。裁决：不改 TRADE 契约，改本变更 spec 的 Scenario 措辞为「重复提交不产生第二次状态迁移」；页面仍经 `useIntentKey` 防连点。依据：`packages/api-client/src/endpoints/trade/index.ts` 取消函数注释、`services/trade/docs/openapi.yaml` 仅下单声明 `Idempotency-Key`。
-- **商品规格与库存**：`ItemListItem` 只有 `itemId/name/category/price/unit/status/createdAt`，无 `spec`、无任何 `sku/stock` 字段（`ItemDetail` 有 `spec` 但同样无库存）。裁决：5.1 按现有契约交付——状态筛选、规格经详情端点按需展示、批量下架二次确认照做；「库存为 0 可辨识」因无数据源不实现，任务 5.1 不勾选，缺口登记在 tasks.md 的「已知缺口」并要求另立 PROD 契约变更（补 SKU/库存）。
+- **商品规格与库存**：`ItemListItem` 只有 `itemId/name/category/price/unit/status/createdAt`，无 `spec`、无库存字段（`ItemDetail` 有 `spec` 但同样无库存）。原裁决：5.1 按现有契约交付——状态筛选、规格经详情端点按需展示、批量下架二次确认照做；「库存为 0 可辨识」因无数据源不实现，任务 5.1 不勾选，缺口登记在 tasks.md 的「已知缺口」并要求另立 PROD 契约变更。**补正（2026-11-29 实测，经用户确认）**：上述「全仓 PROD 契约均无库存字段」只核了列表与详情两个端点，结论不成立——`GET /prod/items/{itemId}/skus` 一直存在（`SkuList` / `SkuView{skuId,spec,price,stock,available}`，`services/prod/docs/openapi.yaml:1062-1101`），且 `packages/api-client/src/endpoints/prod/index.ts:115` 已导出 `getItemsSkus`，其注释即写明供「商品与规格库存管理」页使用。故「库存为 0 可辨识」改由该端点实现，不再另立契约变更：详情抽屉打开时按商品取一次 SKU（`enabled` 控制，禁止列表逐行请求，列表不设库存列），`available === false` 呈现「售罄」，`stock` 只作数字展示（`available` 由服务端派生，前端 MUST NOT 自行计算），SKU 为空呈现「该商品暂无规格」。任务 5.1 据此勾选。
 - **商户编号来源**：会话 store 只有 `userId`，契约无「我的商户编号」端点。裁决：页面以可选 `merchantId` 入参承接；缺失时展示「商户编号未就绪」且不发请求，不臆造编号；7.1 登记路由时允许页面读取 `?merchantId=` 作为试点演示入口，缺口登记为 follow-up。
 - **信用分来源**：ACC 的 `Account` 契约无信用分字段，改用 CRED-13（`cred.listScoreMine`）；ACC 契约补字段前不引用 ACC-9。
 - **秒杀状态词**：`UPCOMING/ONGOING/ENDED` 暂在 `features/manage/seckill/display.ts` 本地映射，待 `packages/shared` 登记后再收归。

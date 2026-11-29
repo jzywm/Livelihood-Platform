@@ -5,10 +5,10 @@
  * 字段一律取契约 `ItemListItem` 已有字段,不自造列:
  * - 商品 / 品类 / 价格 / 单位 / 状态 / 创建时间直接来自列表响应;
  * - 状态走 `createStatusColumn` + `packages/shared` 的 `prod` 域词表;
- * - 库存列是**缺口标注**而非数值:PROD 契约没有库存字段(design.md D8),
- *   固定呈现 `PRODUCT_STOCK_UNAVAILABLE`,不留空白、不显示 0;
- * - 规格不在列表契约里,操作列只给「详情」入口,由页面按需调用详情端点
- *   (`getItems`)读取规格,不在列渲染里逐行发请求。
+ * - **不设库存列**:库存属于规格级数据(`SkuView.stock` / `available`),只能经
+ *   `GET /prod/items/{itemId}/skus` 按商品取;若逐行请求就是 N+1。故库存与规格一样
+ *   统一在详情抽屉(`ProductSpecDrawer`)按 SKU 展示,列表只保留「详情」入口。
+ * - 规格不在列表契约里,操作列只给「详情」入口,由页面按需调用详情 / SKU 端点读取。
  */
 import {
   createActionColumn,
@@ -19,12 +19,12 @@ import {
 } from '@minsheng/ui'
 import type { DataColumn } from '@minsheng/ui'
 import type { ProductListItem } from './data'
-import { PRODUCT_STOCK_UNAVAILABLE } from './display'
 
 /**
  * 生成商品列表列。
  *
- * @param onViewDetail 打开某件商品的详情(页面据此按需请求 `getItems` 读取规格)
+ * @param onViewDetail 打开某件商品的详情(页面据此按需请求 `getItems` / `getItemsSkus`
+ *   读取规格与库存)
  */
 export function createProductColumns(
   onViewDetail: (item: ProductListItem) => void,
@@ -55,12 +55,6 @@ export function createProductColumns(
       title: '状态',
       domain: 'prod',
       getValue: (item) => item.status,
-    }),
-    createTextColumn<ProductListItem>({
-      key: 'stock',
-      title: '库存',
-      // 缺口标注:契约没有库存字段,不伪造数值、不显示空白(D8)
-      getValue: () => PRODUCT_STOCK_UNAVAILABLE,
     }),
     createDateColumn<ProductListItem>({
       key: 'createdAt',

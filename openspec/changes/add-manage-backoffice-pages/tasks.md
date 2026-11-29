@@ -22,8 +22,9 @@
 
 ## 5. 商品与订单
 
-- [ ] 5.1 商品列表：状态筛选、规格与库存展示、批量下架（二次确认）；验证：选中后批量条出现，确认前后各一条断言（**未勾选**：库存 Scenario 受 D8 契约缺口限制，见文末「已知契约缺口」；其余子项已交付）
-      **⏸ 保持未勾（2026-11-27 裁决 R-1）**：库存 Scenario 依赖 PROD `ItemListItem` 增加 `sku/stock` 字段，属契约变更，按「另立契约变更补齐」处理，不在本变更内偷补字段。除该 Scenario 外的子项（状态筛选、规格展示、批量下架二次确认）已交付并有测试；待契约变更落地后回勾本条。
+- [x] 5.1 商品列表：状态筛选、规格与库存展示、批量下架（二次确认）；验证：选中后批量条出现，确认前后各一条断言
+      **✅ 已完成（2026-11-29 补正 R-1）**：状态筛选、批量下架二次确认此前已交付；「库存为 0 可辨识」原按 2026-11-23 的 D8 裁决不实现，2026-11-29 实测发现 `GET /prod/items/{itemId}/skus`（`SkuView{skuId,spec,price,stock,available}`）一直存在，经用户确认改由现有契约补齐，**不另立契约变更**。实现口径：详情抽屉打开时按商品取一次 SKU（`enabled` 控制，列表不逐行请求、不设库存列，避免 N+1），逐条展示规格/价格/库存，`available === false` 呈现「售罄」、可售呈现「可售」（不留空 `<dd>`），SKU 为空呈现「该商品暂无规格」；`stock` 只作数字展示，前端不计算 `available`。
+      **证据**：`pnpm vitest run apps/pc/src/features/manage/products` → 0（4 files / 39 tests）；`pnpm vitest run apps/pc/src/pages` → 0（18 files / 261 tests）；`pnpm vitest run apps/pc/src/query` → 0（6 files / 30 tests，`prod.getItemsSkus` 已登记为第 96 个查询键）；`pnpm typecheck` → 0；`pnpm lint` → 0。
 - [x] 5.2 订单处理：状态筛选与动作可用性；验证：未支付订单只呈现取消，发货与验收禁用并说明原因
 
 ## 6. 秒杀活动配置
@@ -37,6 +38,7 @@
 - [x] 7.2 每页四态验收（加载/空/错误/无权限）；验证：逐页手测记录写入变更说明
 - [x] 7.3 跑全量门禁；验证：`pnpm lint` / `pnpm typecheck` / `pnpm test` 三条 exit 0
       **✅ 已完成（2026-11-27）**：`pnpm lint` exit 0；`pnpm typecheck` exit 0；`pnpm test` exit 0（185 文件 / 2332 用例，276.46 s）。
+      **✅ 5.1 补正后复跑（2026-11-29，原生命令、真实退出码）**：`pnpm lint` exit 0；`pnpm typecheck` exit 0；`pnpm test` exit 0（185 文件 / 2364 用例，262.63 s）；`openspec validate add-manage-backoffice-pages --strict` → valid（exit 0）。日志：`.tmp/fanout/add-manage-backoffice-pages/final-test2.log`（测试）、`.tmp/.../final-test.log`（首跑，同结果）。
 
 > **7.3 曾未勾选的原因（2026-11-24 20:15 实测；2026-11-27 已转绿，见上条）**：`pnpm lint` → 0、`pnpm typecheck` → 0、六页 99 tests → 0、`routes+query+mocks` 370 tests → 0；`pnpm test` 为 2159/2165，6 条失败**全在其他变更的文件**（`ProfilePage`、`RankingsPage`、`profile/SourceSection`、`shops/merchants`、`assist/sse`）或并发负载型超时。其中 `packages/api-client/src/endpoints/assist/sse.test.ts` 是真失败（期望 `https://gw.example/api/assist/chat`、实得 `/assist/chat`，base URL 未复用 `resolveApiConfig`）。把这 6 个文件单独一起跑为 99/100 通过（唯一失败仍是 assist/sse）。**待外部变更修完后重跑 `pnpm test` 全绿再勾选**。
 
@@ -44,7 +46,7 @@
 
 以下缺口已影响任务完成判定，实现按 D4/D8 的裁决降级交付，**不臆造端点、不伪造字段**：
 
-- **5.1 库存为 0 可辨识**：PROD `ItemListItem` 无 `sku/stock` 字段（`packages/api-client/src/generated/prod.d.ts:966-986`），全仓 PROD 契约均无库存字段 → 该 Scenario 不实现，任务 5.1 保持未勾选，待 PROD 契约补 SKU/库存后另立变更。
+- ~~**5.1 库存为 0 可辨识**~~ → **已关闭（2026-11-29）**：原判定「全仓 PROD 契约均无库存字段」有误——`ItemListItem`/`ItemDetail` 确实没有，但 `GET /prod/items/{itemId}/skus` 一直提供 `SkuView{skuId,spec,price,stock,available}`（`services/prod/docs/openapi.yaml:1062-1101`，`packages/api-client/src/endpoints/prod/index.ts:115` 已导出）。已按现有契约补齐该 Scenario，任务 5.1 勾选，**无需另立 PROD 契约变更**。
 - **6.1/6.2 秒杀 admin 写端点**：PROD 秒杀仅有列表 / 详情 / 买家下单三端点（`services/prod/docs/openapi.yaml:593-702`），无新建/编辑/改库存 → 已按 D4 以只读契约 + 客户端冲突校验 + `PROD_WRITE_ENABLED = false` 交付，真实持久化待 PROD 补端点。
 - **商户编号来源**：会话 store 只有 `userId`，契约无「我的商户编号」 → 页面以 `merchantId` 入参承接，缺失显示「商户编号未就绪」，7.1 允许 `?merchantId=` 演示入口。
 - **CRED-5 档案字段回显**：CRED-5 不回显 `scope`/`contact`，档案编辑区初始为空（不伪造）；CRED-5/7 契约也未声明 `Idempotency-Key` 头（请求头由意图层透传）。

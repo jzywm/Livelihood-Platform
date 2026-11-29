@@ -5,7 +5,7 @@
  * 因此本文件是**唯一**的查询键来源:
  * - 键根 = `[服务名, 端点函数名]`,与 `@minsheng/api-client` 的服务命名空间 / 端点函数名一一对应
  *   (端点函数名由 `internal/naming.ts` 机械派生,见各服务端点模块文件头);
- * - 只登记 GET 类可查询端点(14 个服务共 92 个);写操作不需要键,只声明它影响哪些键;
+ * - 只登记 GET 类可查询端点(14 个服务共 96 个);写操作不需要键,只声明它影响哪些键;
  * - 带筛选 / 分页参数的查询用 `withQueryParams(root, params)` 把参数并进键,
  *   于是「同一端点不同参数」各自缓存,而失效时用键根做前缀匹配即可一并失效。
  *
@@ -132,6 +132,9 @@ export const queryKeys = {
     listItems: endpointQueryKey('prod', 'listItems'),
     listItemsMine: endpointQueryKey('prod', 'listItemsMine'),
     getItems: endpointQueryKey('prod', 'getItems'),
+    // 商品规格列表（PRD-4，不分页）：经营端商品详情抽屉按需读取规格与库存
+    // （openspec 变更 add-manage-backoffice-pages 任务 5.1 补登记）
+    getItemsSkus: endpointQueryKey('prod', 'getItemsSkus'),
     getSuppliers: endpointQueryKey('prod', 'getSuppliers'),
     listFavorites: endpointQueryKey('prod', 'listFavorites'),
     listItemsRecommended: endpointQueryKey('prod', 'listItemsRecommended'),

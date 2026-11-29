@@ -6,8 +6,9 @@
  * 断言响应确实是 `{ code: 0, data: … }` 且分页字段齐备 —— 这才是「结构合法」的运行期证据。
  *
  * 覆盖:
- * - 9 个无后端服务的**全部 63 个 GET 端点**(列表断言分页结构 / 其余断言单实体非空);
+ * - 9 个无后端服务的**全部 64 个 GET 端点**(列表断言分页结构 / 其余断言单实体非空);
  * - 每个服务至少一个「详情/单实体」的关键字段断言;
+ * - 商品规格列表 `/prod/items/{itemId}/skus`(G2 补齐):售罄 / 可售两类与 3006 分支;
  * - `empty` / `error` / `slow` 三态;
  * - `fallback` 兜底(未注册端点返 5000,且不会漏到网络);
  * - 关键写端点的成功与业务错误(`dash/coupons/claim`、`trade/orders`)。
@@ -172,7 +173,7 @@ const expectPage = (result: MockCall<MockPageSlice<unknown>>): void => {
   expect(typeof data?.pageSize).toBe('number')
 }
 
-// ── 9 个服务的全部 GET 端点(63 个,与契约逐条对齐)───────────────────────────
+// ── 9 个服务的全部 GET 端点(64 个,与契约逐条对齐)───────────────────────────
 
 /** 分页列表端点(响应为 PageResult 派生结构) */
 const LIST_PATHS: readonly string[] = [
@@ -229,6 +230,8 @@ const SINGLE_PATHS: readonly string[] = [
   '/trace/suppliers/sup_202601001',
   '/trace/scan/TRC20260115001',
   '/prod/items/item_20261123001',
+  // 详情抽屉的规格与库存(契约 SkuList,不分页):G2 补齐的开发态端点
+  '/prod/items/item_20261123001/skus',
   '/prod/suppliers/sup_202601001',
   '/trade/orders/order_20260115001',
   '/trade/disputes/dsp_20260115001',
@@ -361,6 +364,86 @@ describe('联调 handler:详情的错误分支与分页参数', () => {
     expectPage(beyond)
     expect(beyond.body.data?.list).toHaveLength(0)
     expect(beyond.body.data?.total).toBe(2)
+  })
+})
+
+// ── 商品规格列表(openspec 变更 add-manage-backoffice-pages · G2 补齐开发态 mock)──
+//
+// 商品页的库存只在详情抽屉经 `GET /prod/items/{itemId}/skus` 展示(G1 已接上
+// `api-client` 的 `getItemsSkus`),而此前 mock 缺这条端点:抽屉在开发态只能读到兜底 5000。
+// 补齐后的断言不是「有数据」,而是「同时有售罄与可售,且 `available` 与 `stock` 自洽」——
+// 页面只按 `available` 判定售罄,样本若自相矛盾,「售罄」就永远演示不出来。
+// 覆盖:三件样本商品各一条,未知商品与 `constructor` / `__proto__` 走 3006。
+
+/** 契约 `SkuList`(PRD-4,不分页):`itemId` + 全部 `skus` */
+type SkuListResult = MockData<prod.ContractPaths, '/prod/items/{itemId}/skus', 'get'>
+
+describe('联调 handler:商品规格列表(PRD-4,G2 补齐)', () => {
+  it('返回 SkuList:itemId 回显,skus 同时含售罄与可售且 available 与 stock 自洽', async () => {
+    const { status, body } = await call<SkuListResult>('/prod/items/item_20261123001/skus')
+    expect(status).toBe(200)
+    expect(body.code).toBe(0)
+
+    const data = body.data
+    expect(data?.itemId).toBe('item_20261123001')
+    const skus = data?.skus ?? []
+    expect(skus.length).toBeGreaterThan(1)
+
+    // 售罄样本:stock 0 —— 页面据 available=false 显示「售罄」而不是空白
+    const soldOut = skus.filter((sku) => sku.stock === 0)
+    expect(soldOut.length).toBeGreaterThan(0)
+    for (const sku of soldOut) expect(sku.available).toBe(false)
+
+    // 可售样本:stock > 0 —— 同一商品里两种状态同屏,抽屉可对照演示
+    const onSale = skus.filter((sku) => sku.stock > 0)
+    expect(onSale.length).toBeGreaterThan(0)
+    for (const sku of onSale) expect(sku.available).toBe(true)
+
+    // 响应键集合就是契约声明的两项;每条 sku 恰好五项(不臆造额外字段)
+    expect(Object.keys(data ?? {}).sort()).toEqual(['itemId', 'skus'])
+    for (const sku of skus) {
+      expect(Object.keys(sku).sort()).toEqual(['available', 'price', 'skuId', 'spec', 'stock'])
+      expect(typeof sku.skuId).toBe('string')
+      expect(typeof sku.spec).toBe('string')
+      expect(typeof sku.price).toBe('string')
+      expect(Number.isInteger(sku.stock)).toBe(true)
+      expect(sku.stock).toBeGreaterThanOrEqual(0)
+      // 契约:available 由服务端派生 = stock > 0,样本不得自相矛盾
+      expect(sku.available).toBe(sku.stock > 0)
+    }
+  })
+
+  it('三件商品都有规格,未知商品与原型键一律 3006(与商品详情同码)', async () => {
+    for (const [itemId, expectedSkus] of [
+      ['item_20261123001', 3],
+      ['item_20261123002', 1],
+      ['item_20261123003', 1],
+    ] as const) {
+      const { body } = await call<SkuListResult>(`/prod/items/${itemId}/skus`)
+      expect(body.code, itemId).toBe(0)
+      expect(body.data?.itemId, itemId).toBe(itemId)
+      expect(body.data?.skus, itemId).toHaveLength(expectedSkus)
+    }
+
+    for (const itemId of ['item_not_exist', 'constructor', '__proto__']) {
+      const missing = await call<never>(`/prod/items/${itemId}/skus`)
+      expect(missing.status, itemId).toBe(200)
+      expect(missing.body.code, itemId).toBe(3006)
+      expect(missing.body.data, itemId).toBeNull()
+    }
+  })
+
+  it('empty 场景返回空规格列表(抽屉显示「该商品暂无规格」),error 场景 5000', async () => {
+    setMockScenario('empty')
+    const empty = await call<SkuListResult>('/prod/items/item_20261123001/skus')
+    expect(empty.body.code).toBe(0)
+    expect(empty.body.data?.itemId).toBe('item_20261123001')
+    expect(empty.body.data?.skus).toHaveLength(0)
+
+    setMockScenario('error')
+    const failed = await call<never>('/prod/items/item_20261123001/skus')
+    expect(failed.body.code).toBe(5000)
+    expect(failed.body.data).toBeNull()
   })
 })
 
@@ -1360,6 +1443,9 @@ const COVERED_ENDPOINTS: readonly CoveredEndpoint[] = [
   { method: 'GET', path: '/prod/items/mine', firstOwner: 'manage-products' },
   { method: 'GET', path: '/prod/items/:itemId', firstOwner: 'manage-products' },
   { method: 'POST', path: '/prod/items/:itemId/delist', firstOwner: 'manage-products' },
+  // 商品详情抽屉的规格与库存(PRD-4,不分页):prod.ts 未覆盖,由 manage-products 承接,
+  // 只需排在 fallback 之前(G2 补齐开发态 mock)
+  { method: 'GET', path: '/prod/items/:itemId/skus', firstOwner: 'manage-products' },
   // 秒杀页的两个只读端点:prod.ts 未覆盖,仍按裁决前置
   { method: 'GET', path: '/prod/seckill/activities', firstOwner: 'manage-seckill' },
   { method: 'GET', path: '/prod/seckill/activities/:actId', firstOwner: 'manage-seckill' },

@@ -4,15 +4,15 @@
  *
  * 取数只经端点函数(页面不直连 `request()`,D2):
  * - 列表:`prod.listItemsMine`(PROD-2 我的商品列表,支持状态筛选),经 `useApiPagedQuery`;
- * - 规格:`prod.getItems`(PROD-4 商品详情)按需读取 —— 列表契约 `ItemListItem` 没有 `spec`,
+ * - 商品级规格:`prod.getItems`(PROD-4 商品详情)按需读取 —— 列表契约 `ItemListItem` 没有 `spec`,
  *   design.md D8 的裁决是「规格经详情端点按需展示」,故本模块提供 `useProductDetail`:
- *   只有打开某件商品的详情抽屉时才发一次请求,同一商品在新鲜期内复用缓存(禁止逐行 N 次请求)。
+ *   只有打开某件商品的详情抽屉时才发一次请求,同一商品在新鲜期内复用缓存(禁止逐行 N 次请求);
+ * - 规格与库存:`prod.getItemsSkus`(PRD-4 商品规格列表,`SkuView{skuId,spec,price,stock,available}`,
+ *   **不分页**,全量返回)。库存数据源就是这个端点(此前「契约无库存字段」的判断已被实测推翻),
+ *   故本模块提供 `useProductSkus`:同样只在详情抽屉打开时按 `itemId` 请求,
+ *   itemId 为空时 `enabled=false` 不发请求;列表页不逐行取 SKU(禁止 N+1 请求)。
  *
- * 已知契约缺口(design.md D8 裁决;不在本组写域,记入交付 NEEDS):
- * - `ItemListItem` 只有 `name / category / price / unit / status / createdAt`
- *   (prod.d.ts:966-986),**没有任何库存字段**;`ItemDetail` 同样没有库存。
- *   因此「库存为 0 可辨识」Scenario 无数据源可依,本模块不伪造 `stock` / `sku`,
- *   库存一律由展示层标注「契约未提供」。
+ * `available` 由服务端派生(= `stock > 0`),前端 MUST NOT 自行计算售罄(见 display.ts)。
  *
  * 批量下架的幂等键(父 agent 裁决:幂等域 = 每件一把派生键,派生键去掉域前缀):
  * 一次确认 = 一个批次键,页面经 `useIntentKey` 取到形如 `prod.delist:<uuid v4>` 的批次键;
@@ -50,6 +50,12 @@ export type ProductDetail = prod.components['schemas']['ItemDetailResult']
 
 /** 下架结果(契约 `DelistResult`:商品号 + 固定 `DELISTED` + 下架时间) */
 export type ProductDelistResult = prod.components['schemas']['DelistResult']
+
+/** 单个规格(契约 `SkuView`:skuId / spec / price / stock / available) */
+export type ProductSku = prod.components['schemas']['SkuView']
+
+/** 商品规格全量列表(契约 `SkuList`,**不分页**:skus 为该商品全部规格) */
+export type ProductSkuList = prod.components['schemas']['SkuList']
 
 /** 列表每页条数(页面给值;契约上限 100 由查询层收敛) */
 export const PRODUCT_PAGE_SIZE = 10
@@ -124,6 +130,24 @@ export function useProductDetail(itemId: string): UseApiQueryResult<ProductDetai
   return useApiQuery<ProductDetail>({
     queryKey: withQueryParams(queryKeys.prod.getItems, { itemId }),
     query: () => prodApi.getItems(itemId),
+    enabled: itemId !== '',
+  })
+}
+
+/**
+ * 商品规格与库存查询(库存的唯一来源)。
+ *
+ * 端点 `GET /prod/items/{itemId}/skus` 不分页,一次拿到该商品全部 SKU
+ * (`spec` / `price` / `stock` / 服务端派生的 `available`);查询键 =
+ * `queryKeys.prod.getItemsSkus` + `{ itemId }`,同一商品在新鲜期内只请求一次。
+ *
+ * 与 `useProductDetail` 同一口径:`itemId` 为空(抽屉关闭)时 `enabled=false` 不发请求;
+ * 只在抽屉打开时调用,列表渲染期间不逐行预取(禁止 N+1)。
+ */
+export function useProductSkus(itemId: string): UseApiQueryResult<ProductSkuList> {
+  return useApiQuery<ProductSkuList>({
+    queryKey: withQueryParams(queryKeys.prod.getItemsSkus, { itemId }),
+    query: () => prodApi.getItemsSkus(itemId),
     enabled: itemId !== '',
   })
 }

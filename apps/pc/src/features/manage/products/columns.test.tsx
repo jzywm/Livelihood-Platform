@@ -1,13 +1,13 @@
 /**
  * 商品列表列工厂用例(openspec 变更 add-manage-backoffice-pages · 任务 5.1)。
  *
- * 覆盖:列集合与契约字段一致、状态列走 shared 词表、库存列是缺口标注(不是数值)、
- * 操作列回调携带整条商品(页面据此按需请求详情读规格)。
+ * 覆盖:列集合与契约字段一致、状态列走 shared 词表、**列表不设库存列**
+ * (库存是规格级数据,逐行取 SKU 会造成 N+1,统一在详情抽屉展示)、
+ * 操作列回调携带整条商品(页面据此按需请求详情与 SKU)。
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { ProductListItem } from './data'
-import { PRODUCT_STOCK_UNAVAILABLE } from './display'
 import { createProductColumns } from './columns'
 
 afterEach(cleanup)
@@ -32,17 +32,23 @@ function renderCell(key: string, item: ProductListItem = ITEM) {
 }
 
 describe('商品列表列', () => {
-  it('列集合取契约字段:商品 / 品类 / 价格 / 单位 / 状态 / 库存 / 创建时间 / 操作', () => {
+  it('列集合取契约字段:商品 / 品类 / 价格 / 单位 / 状态 / 创建时间 / 操作', () => {
     expect(columns.map((column) => column.key)).toEqual([
       'name',
       'category',
       'price',
       'unit',
       'status',
-      'stock',
       'createdAt',
       'actions',
     ])
+  })
+
+  it('列表不设库存列:库存是规格级数据,逐行取 SKU 会变成 N+1,统一在详情抽屉展示', () => {
+    // 列表契约 `ItemListItem` 没有库存字段;SKU 端点按 itemId 取全量,
+    // 列里再放「库存」只能逐行请求或不实标注,两者都不可接受
+    expect(columns.some((column) => column.key === 'stock')).toBe(false)
+    expect(columns.some((column) => column.title === '库存')).toBe(false)
   })
 
   it('状态列按 shared 词表呈现中文', () => {
@@ -50,19 +56,12 @@ describe('商品列表列', () => {
     expect(screen.getByText('已上架')).toBeTruthy()
   })
 
-  it('库存列是缺口标注:没有库存字段时明确写不可用,不是空白也不是 0', () => {
-    const { container } = renderCell('stock')
-    expect(container.textContent).toBe(PRODUCT_STOCK_UNAVAILABLE)
-    expect(container.textContent).not.toBe('')
-    expect(container.textContent).not.toBe('0')
-  })
-
   it('价格列走金额格式化(两位小数)', () => {
     renderCell('price')
     expect(screen.getByText('168.50')).toBeTruthy()
   })
 
-  it('操作列「详情」回调携带整条商品,由页面按需请求规格', () => {
+  it('操作列「详情」回调携带整条商品,由页面按需请求规格与库存', () => {
     const onViewDetail = vi.fn()
     const actionColumn = createProductColumns(onViewDetail).find(
       (candidate) => candidate.key === 'actions',

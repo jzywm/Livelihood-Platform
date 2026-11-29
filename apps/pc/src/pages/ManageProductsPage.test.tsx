@@ -3,10 +3,10 @@
  *
  * 覆盖:
  * - 列表:唯一 h1、状态筛选取契约 `ItemStatus`、页码归 1、分页按服务端 total;
- * - 规格按需读取:列表渲染期间不逐行请求详情,点「详情」才以该 `itemId` 取一次;
- *   详情无 `spec` 时显示「规格未填写」;
- * - 库存:契约无库存字段(D8),列表与详情都明确标注「库存信息暂不可用（契约未提供）」,
- *   不是空白、不是 0;「库存为 0 可辨识」Scenario 无数据源,未覆盖(tasks.md 已知缺口);
+ * - 规格与库存按需读取:列表渲染期间不逐行请求详情 / SKU,点「详情」才以该 `itemId` 取一次;
+ *   详情无 `spec` 时显示「规格未填写」;列表**不设库存列**(库存是规格级数据,逐行取 SKU 会 N+1);
+ * - spec Scenario「库存为 0 可辨识」:抽屉里 SKU `stock:0 / available:false` 渲染出「售罄」,
+ *   非零库存 SKU 显示数字且不出现「售罄」,多 SKU 逐条渲染;
  * - spec Scenario「批量下架二次确认」:
  *   1) 选中 2 行后批量条出现;
  *   2) 点击批量下架只打开影响说明,**确认前写函数 0 次调用**;
@@ -35,17 +35,17 @@ import type {
   ProductDetail,
   ProductListItem,
   ProductListPage,
+  ProductSku,
+  ProductSkuList,
 } from '../features/manage/products/data'
 import {
   PRODUCT_PAGE_SIZE,
   delistProducts,
   useProductDetail,
+  useProductSkus,
   useProductsQuery,
 } from '../features/manage/products/data'
-import {
-  PRODUCT_STATUS_FILTER_OPTIONS,
-  PRODUCT_STOCK_UNAVAILABLE,
-} from '../features/manage/products/display'
+import { PRODUCT_SOLD_OUT, PRODUCT_STATUS_FILTER_OPTIONS } from '../features/manage/products/display'
 import { ManageProductsPage } from './ManageProductsPage'
 
 vi.mock('../features/manage/products/data', async (importOriginal) => {
@@ -54,6 +54,7 @@ vi.mock('../features/manage/products/data', async (importOriginal) => {
     ...actual,
     useProductsQuery: vi.fn(),
     useProductDetail: vi.fn(),
+    useProductSkus: vi.fn(),
     delistProducts: vi.fn(),
   }
 })
@@ -110,6 +111,28 @@ function serveDetail(state: RequestState<ProductDetail>): void {
   } satisfies UseApiQueryResult<ProductDetail>)
 }
 
+/** 契约 `SkuView` 工厂:字段逐字对齐,未给的取可售默认值 */
+function makeSku(overrides: Partial<ProductSku> = {}): ProductSku {
+  return {
+    skuId: 'sku_20261123001',
+    spec: '50kg/袋',
+    price: '128.00',
+    stock: 120,
+    available: true,
+    ...overrides,
+  }
+}
+
+/** SKU 查询替身:默认加载态(抽屉不打开时页面也不会读数据) */
+function serveSkus(state: RequestState<ProductSkuList>): void {
+  vi.mocked(useProductSkus).mockReturnValue({
+    state,
+    data: state.status === 'success' ? state.data : undefined,
+    error: state.status === 'error' ? state.error : null,
+    retry: vi.fn(),
+  } satisfies UseApiQueryResult<ProductSkuList>)
+}
+
 /** 页面最近一次交给取数层的参数 */
 function lastParams() {
   const calls = vi.mocked(useProductsQuery).mock.calls
@@ -121,6 +144,11 @@ function lastParams() {
 /** 当前详情查询收到的所有 itemId(用于证明「不逐行预取」) */
 function detailRequestedIds(): string[] {
   return vi.mocked(useProductDetail).mock.calls.map(([itemId]) => itemId)
+}
+
+/** 当前 SKU 查询收到的所有 itemId(用于证明「不逐行取 SKU」) */
+function skuRequestedIds(): string[] {
+  return vi.mocked(useProductSkus).mock.calls.map(([itemId]) => itemId)
 }
 
 /** 选中指定数量的行(索引 0 是全选,行复选框从 1 开始) */
@@ -142,16 +170,18 @@ function renderPage() {
 beforeEach(() => {
   vi.mocked(useProductsQuery).mockReset()
   vi.mocked(useProductDetail).mockReset()
+  vi.mocked(useProductSkus).mockReset()
   vi.mocked(delistProducts).mockReset()
   vi.mocked(delistProducts).mockResolvedValue([] as ProductDelistResult[])
   retryMock.mockReset()
   serveDetail(toLoading<ProductDetail>())
+  serveSkus(toLoading<ProductSkuList>())
 })
 
 afterEach(cleanup)
 
 describe('列表与状态筛选(任务 5.1)', () => {
-  it('唯一 h1 为「商品上架管理」,按契约字段展示商品,库存明确标注契约未提供', () => {
+  it('唯一 h1 为「商品上架管理」,按契约字段展示商品,列表不含库存列', () => {
     mockList(toSuccess(pageOf([makeItem(1)])))
     renderPage()
 
@@ -165,10 +195,13 @@ describe('列表与状态筛选(任务 5.1)', () => {
     expect(within(table).getByText('168.50')).toBeTruthy()
     expect(within(table).getByText('已上架')).toBeTruthy()
 
-    // 库存没有数据源:必须明确写出不可用,不是空白也不是 0
-    const stockTexts = within(table).getAllByText(PRODUCT_STOCK_UNAVAILABLE)
-    expect(stockTexts.length).toBeGreaterThan(0)
-    expect(within(table).queryByText('0')).toBeNull()
+    // R-2:库存是规格级数据,逐行取 SKU 会变成 N+1,故列表不设库存列;
+    // 库存统一在详情抽屉按 SKU 展示(见下方「库存为 0 可辨识」用例)
+    const headers = within(table)
+      .getAllByRole('columnheader')
+      .map((header) => header.textContent)
+    expect(headers).not.toContain('库存')
+    expect(within(table).queryByText(PRODUCT_SOLD_OUT)).toBeNull()
   }, 20_000)
 
   it('状态筛选项取 ItemStatus 实际值;筛选变化把 status 交给取数层且页码归 1', () => {
@@ -213,8 +246,8 @@ describe('列表与状态筛选(任务 5.1)', () => {
   })
 })
 
-describe('规格按需读取与库存缺口(D8)', () => {
-  it('列表渲染期间不逐行请求详情;点「详情」才按该 itemId 取一次并展示规格', () => {
+describe('规格与库存按需读取(spec Scenario「库存为 0 可辨识」)', () => {
+  it('列表渲染期间不逐行请求详情 / SKU;点「详情」才按该 itemId 各取一次,抽屉逐条展示 SKU', () => {
     mockList(toSuccess(pageOf([makeItem(1), makeItem(2), makeItem(3)])))
     serveDetail(
       toSuccess<ProductDetail>({
@@ -228,20 +261,47 @@ describe('规格按需读取与库存缺口(D8)', () => {
         },
       }),
     )
+    serveSkus(
+      toSuccess<ProductSkuList>({
+        itemId: 'item_1',
+        skus: [
+          // 库存为 0 可辨识:服务端 available:false
+          makeSku({ skuId: 'sku_a', spec: '10kg/袋', price: '30.00', stock: 0, available: false }),
+          // 非零库存:显示数字,不出现售罄
+          makeSku({ skuId: 'sku_b', spec: '50kg/袋', price: '128.00', stock: 120 }),
+        ],
+      }),
+    )
     renderPage()
 
-    // 详情抽屉关闭态只以空串调用查询层(enabled=false):列表没有逐行预取
+    // 抽屉关闭态只以空串调用查询层(enabled=false):列表没有逐行预取详情,也没有逐行取 SKU
     expect(detailRequestedIds().every((itemId) => itemId === '')).toBe(true)
+    expect(skuRequestedIds().every((itemId) => itemId === '')).toBe(true)
 
     const table = screen.getByTestId('manage-products-table')
     fireEvent.click(within(table).getByRole('button', { name: '查看商品详情：商品1' }))
 
     expect(detailRequestedIds()).toContain('item_1')
     expect(detailRequestedIds()).not.toContain('item_2')
+    expect(skuRequestedIds()).toContain('item_1')
+    expect(skuRequestedIds()).not.toContain('item_2')
     expect(screen.getByTestId('product-spec-value').textContent).toBe('50kg/袋')
-    expect(screen.getByTestId('product-stock-value').textContent).toBe(
-      PRODUCT_STOCK_UNAVAILABLE,
-    )
+
+    // 多 SKU 逐条渲染,售罄与库存数字都落在可见文本上
+    const rows = screen.getAllByTestId('product-sku-row')
+    expect(rows).toHaveLength(2)
+    expect(rows.map((row) => row.getAttribute('data-sku-id'))).toEqual(['sku_a', 'sku_b'])
+
+    const soldOutRow = rows[0] as HTMLElement
+    expect(within(soldOutRow).getByTestId('product-sku-stock').textContent).toBe('0')
+    const soldOutBadge = within(soldOutRow).getByTestId('product-sku-sold-out')
+    expect(soldOutBadge.textContent).toBe(PRODUCT_SOLD_OUT)
+    expect(soldOutBadge.textContent).toBe('售罄')
+    expect(soldOutBadge.textContent).not.toBe('')
+
+    const availableRow = rows[1] as HTMLElement
+    expect(within(availableRow).getByTestId('product-sku-stock').textContent).toBe('120')
+    expect(within(availableRow).queryByText(PRODUCT_SOLD_OUT)).toBeNull()
   }, 20_000)
 
   it('详情端点没有 spec 时展示「规格未填写」,不显示空白', () => {
@@ -257,6 +317,7 @@ describe('规格按需读取与库存缺口(D8)', () => {
         },
       }),
     )
+    serveSkus(toSuccess<ProductSkuList>({ itemId: 'item_1', skus: [] }))
     renderPage()
 
     fireEvent.click(
