@@ -1,13 +1,19 @@
-# apps/mobile · 移动端(uni-app Vue3)
+# apps/miniprogram · 移动端(uni-app Vue3)
 
-uni-app(Vue 3 + Vite)移动端。
+uni-app(Vue 3 + Vite)移动端。技术选型与目录骨架见 [docs/03-技术选型与目录骨架.md](docs/03-技术选型与目录骨架.md)(已定档 uni-app,不再是待选项)。
 
 ## 开发
 
+脚本都定义在**仓库根** `package.json`,在仓库根执行:
+
 ```bash
-pnpm dev:mobile              # H5
-pnpm dev:mobile:mp-weixin    # 微信小程序(产物在 dist/dev/mp-weixin,用微信开发者工具打开)
+pnpm dev:mp            # H5 开发(转发到本工程 dev:h5)
+pnpm dev:mp:weixin     # 微信小程序开发(转发到本工程 dev:mp-weixin;产物在 dist/dev/mp-weixin,用微信开发者工具打开)
+pnpm build:mp          # H5 构建(转发到本工程 build:h5)
+pnpm build:mp:weixin   # 微信小程序构建(转发到本工程 build:mp-weixin)
 ```
+
+工程内脚本(如 `dev:h5` / `dev:mp-weixin` / `build:h5` / `build:mp-weixin`)是上述根脚本的转发目标,只供根脚本与 CI 调用,不要对外当成公共命令名引用。
 
 ## ⚠️ 依赖版本说明(重要)
 

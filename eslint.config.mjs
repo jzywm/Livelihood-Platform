@@ -41,6 +41,17 @@ const restrictedNetwork = {
   ],
 }
 
+// 规则 3(小程序端,与规则 2 同构):页面目录内禁止直连小程序网络 API
+const MINI_PROGRAM_REQUEST_HINT =
+  '页面不得直连 uni.request / wx.request,请改经 apps/miniprogram/src/request 的统一请求层,见 miniprogram-runtime spec「统一请求出口与鉴权注入」'
+const restrictedMiniProgramNetwork = {
+  'no-restricted-properties': [
+    'error',
+    { object: 'uni', property: 'request', message: MINI_PROGRAM_REQUEST_HINT },
+    { object: 'wx', property: 'request', message: MINI_PROGRAM_REQUEST_HINT },
+  ],
+}
+
 // 组件库层受限导入(任务 1.2、spec「装配与展示分离」):antd 仍放行,但三禁令生效
 const UI_NO_ROUTER_HINT =
   'packages/ui 不得依赖路由环境(react-router*):装配在 apps/pc,组件只接受数据与回调(spec「装配与展示分离」)'
@@ -68,14 +79,15 @@ const uiLayerRestrictedImports = [
 
 export default tseslint.config(
   {
-    // apps/mobile 是 uni-app(Vue 3)工程,本规则集为 TS/React 向,移动端由后续变更单独接入
+    // apps/miniprogram 是 uni-app(Vue 3)工程:逻辑层(ts/js)已纳入门禁,
+    // 仅排除 `.vue` 模板(本仓无 vue-eslint 解析器,正确性由逐页点验清单兜底,见 design.md D8)
     // apps/pc/electron 为 Electron 主进程 CJS 脚本,不属前端源码门禁范围
     ignores: [
       '**/node_modules/**',
       '**/dist/**',
       '**/coverage/**',
       '**/target/**',
-      'apps/miniprogram/**',
+      'apps/miniprogram/**/*.vue',
       'apps/pc/electron/**',
     ],
   },
@@ -116,6 +128,12 @@ export default tseslint.config(
     // 规则 2 作用域:页面层(公共请求层另见下方豁免)
     files: ['apps/pc/**/*.{ts,tsx}'],
     rules: restrictedNetwork,
+  },
+  {
+    // 规则 3 作用域:小程序页面目录。唯一合法发起处是 src/request/**(统一请求层)
+    // 与 src/demo/**(演示数据通道,同签名替身),两者都在本作用域之外,不会被误伤。
+    files: ['apps/miniprogram/src/pages/**/*.{ts,js}'],
+    rules: restrictedMiniProgramNetwork,
   },
   {
     // 豁免:packages/ui 是第三方组件库的二次封装层,它必须能引用 antd;

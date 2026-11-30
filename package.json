@@ -16,15 +16,16 @@
     "dev:mp:weixin": "pnpm --filter @minsheng/miniprogram dev:mp-weixin",
     "build:mp": "pnpm --filter @minsheng/miniprogram build:h5",
     "build:mp:weixin": "pnpm --filter @minsheng/miniprogram build:mp-weixin",
-    "lint": "eslint --no-error-on-unmatched-pattern eslint.config.mjs vitest.config.ts apps/pc/src apps/pc/vitest.setup.ts apps/pc/vite.config.ts packages/*/src/**/*.{ts,tsx,js,mjs,cjs} scripts/**/*.mjs",
+    "lint": "eslint --no-error-on-unmatched-pattern eslint.config.mjs vitest.config.ts apps/pc/src apps/pc/vitest.setup.ts apps/pc/vite.config.ts apps/miniprogram/src packages/*/src/**/*.{ts,tsx,js,mjs,cjs} scripts/**/*.mjs",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "typecheck": "tsc -p apps/pc/tsconfig.json --noEmit --strict --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch && tsc -p packages/shared/tsconfig.json --noEmit --strict --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch && tsc -p packages/api-client/tsconfig.json --noEmit --strict --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch && tsc -p packages/ui/tsconfig.json --noEmit --strict --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch"
+    "typecheck": "tsc -p apps/pc/tsconfig.json --noEmit --strict --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch && tsc -p packages/shared/tsconfig.json --noEmit --strict --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch && tsc -p packages/api-client/tsconfig.json --noEmit --strict --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch && tsc -p packages/ui/tsconfig.json --noEmit --strict --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch && tsc -p apps/miniprogram/tsconfig.json --noEmit --strict --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
+    "@vitejs/plugin-vue": "^5.2.4",
     "@vitest/coverage-v8": "^2.1.9",
     "eslint": "^9.39.5",
     "eslint-config-prettier": "^9.1.2",
@@ -35,6 +36,7 @@
     "prettier": "^3.9.10",
     "typescript": "^5.6.3",
     "typescript-eslint": "^8.72.1",
-    "vitest": "^2.1.9"
+    "vitest": "^2.1.9",
+    "vue": "^3.4.21"
   }
 }

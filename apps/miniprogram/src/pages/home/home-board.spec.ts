@@ -1,0 +1,259 @@
+/**
+ * 首页展示层单测(P-02;tasks 2.2;design D8:`.vue` 不进 lint/tsc,组件正确性由本文件兜底)。
+ *
+ * 覆盖四条验收:
+ * 1. 「无今日提醒」:渲染后的文本不含「今日提醒」(queryByText 为空);
+ * 2. 「快捷入口不依赖接口」:两个接口都失败时 4 个入口仍渲染,点击走已注册路由
+ *    (tab 走 switchTab、页面栈页走 navigateTo);
+ * 3. 「单卡失败不影响其余」:红黑榜失败时该卡 errorKind = network、账户区正常;反之账户区
+ *    service 错误时红黑榜照常渲染;
+ * 4. 「红黑榜摘要卡数据」:成功时按契约字段渲染(名称 / 分数 / 红黑档 / 主体类型 / 上榜原因)。
+ */
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { mount } from '@vue/test-utils'
+import type { VueWrapper } from '@vue/test-utils'
+import HomeBoard from './HomeBoard.vue'
+import { PAGE_PATHS, isRegisteredRoute } from '../../router'
+import {
+  configureSessionHooks,
+  installMiniProgramTransport,
+  setRequestLogger,
+} from '../../request'
+import { installFakeUni, uninstallFakeUni } from '../../request/test-utils/fake-uni'
+import type {
+  AccountSummary,
+  HomeSectionView,
+  RedBlackSummary,
+} from './home-data'
+import {
+  createHomeSections,
+  loadHomeSections,
+  toSectionView,
+} from './home-data'
+import { QUICK_ENTRIES, openQuickEntry } from './quick-entries'
+
+/** 账户区就绪数据(契约字段) */
+const ACCOUNT_READY: HomeSectionView<AccountSummary> = {
+  state: 'ready',
+  data: { role: 'CONSUMER', realNameStatus: 'REALNAMED', mobile: '138****8000' },
+  errorKind: null,
+  errorMessage: null,
+}
+
+/** 红黑榜摘要就绪数据(只含契约字段) */
+const RED_BLACK_READY: HomeSectionView<readonly RedBlackSummary[]> = {
+  state: 'ready',
+  data: [
+    {
+      subjectId: 'm_20260825001',
+      name: '张*饭馆',
+      subjectType: 'MERCHANT',
+      score: 92,
+      listType: 'RED',
+      reason: '放心供应商',
+    },
+  ],
+  errorKind: null,
+  errorMessage: null,
+}
+
+/** 契约成功信封 */
+const successEnvelope = (data: unknown) => ({
+  statusCode: 200,
+  data: { code: 0, message: 'ok', data, traceId: 'trace-home' },
+})
+
+/** 按文本找节点;找不到返回 null(验收要求「queryByText 为空」的同一语义) */
+const queryByText = (wrapper: VueWrapper, text: string) =>
+  wrapper.findAll('*').find((node) => node.text().includes(text)) ?? null
+
+interface MountHandlers {
+  readonly onRetryAccount?: () => void
+  readonly onRetryRedBlack?: () => void
+}
+
+/** 装配 HomeBoard:入口常量与两区快照都由页面注入,这里只替换回调 */
+const mountBoard = (
+  account: HomeSectionView<AccountSummary>,
+  redBlack: HomeSectionView<readonly RedBlackSummary[]>,
+  handlers: MountHandlers = {},
+) =>
+  mount(HomeBoard, {
+    props: {
+      account,
+      redBlack,
+      entries: QUICK_ENTRIES,
+      onRetryAccount: handlers.onRetryAccount ?? (() => {}),
+      onRetryRedBlack: handlers.onRetryRedBlack ?? (() => {}),
+      // 页面装配的顺序:入口点击 → openQuickEntry(纯导航逻辑)
+      onSelect: openQuickEntry,
+    },
+  })
+
+beforeEach(() => {
+  setRequestLogger(() => {})
+  configureSessionHooks({ getAccessToken: null, refreshToken: null, onUnauthorized: null })
+  installMiniProgramTransport()
+})
+
+afterEach(() => {
+  uninstallFakeUni()
+  setRequestLogger(null)
+  configureSessionHooks({ getAccessToken: null, refreshToken: null, onUnauthorized: null })
+})
+
+/** 在 fake uni 上补导航 API,用于断言入口点击的真实落点 */
+const installNavigation = () => {
+  const navigateTo = vi.fn((options: { url: string }) => options.url)
+  const switchTab = vi.fn((options: { url: string }) => options.url)
+  const runtime = (globalThis as unknown as { uni: Record<string, unknown> }).uni
+  runtime.navigateTo = navigateTo
+  runtime.switchTab = switchTab
+  return { navigateTo, switchTab }
+}
+
+describe('首页:不出现今日提醒', () => {
+  it('就绪渲染后文本不含「今日提醒」,queryByText 为空', () => {
+    const wrapper = mountBoard(ACCOUNT_READY, RED_BLACK_READY)
+
+    expect(queryByText(wrapper, '今日提醒')).toBeNull()
+    expect(wrapper.text()).not.toContain('今日提醒')
+  })
+
+  it('两个数据区都失败时也不出现「今日提醒」', async () => {
+    installFakeUni(() => ({ fail: 'request:fail' }))
+    const sections = createHomeSections()
+    await loadHomeSections(sections)
+
+    const wrapper = mountBoard(toSectionView(sections.account), toSectionView(sections.redBlack))
+
+    expect(queryByText(wrapper, '今日提醒')).toBeNull()
+  })
+})
+
+describe('首页:快捷入口不依赖接口', () => {
+  it('两个接口都失败时,4 个入口仍渲染且点击跳已注册路由', async () => {
+    installFakeUni(() => ({ fail: 'request:fail' }))
+    const sections = createHomeSections()
+    await loadHomeSections(sections)
+    expect(sections.account.state.value).toBe('error')
+    expect(sections.redBlack.state.value).toBe('error')
+
+    const { navigateTo, switchTab } = installNavigation()
+    const wrapper = mountBoard(toSectionView(sections.account), toSectionView(sections.redBlack))
+
+    const entries = wrapper.findAll('[data-entry]')
+    expect(entries).toHaveLength(4)
+
+    for (const key of ['shops', 'rankings', 'mine', 'assistant']) {
+      await wrapper.find(`[data-entry="${key}"]`).trigger('click')
+    }
+
+    // tab 页走 switchTab,页面栈页走 navigateTo(微信平台约束),落点全部是已注册路径
+    expect(switchTab).toHaveBeenCalledWith({ url: PAGE_PATHS.shops })
+    expect(switchTab).toHaveBeenCalledWith({ url: PAGE_PATHS.rankings })
+    expect(switchTab).toHaveBeenCalledWith({ url: PAGE_PATHS.mine })
+    expect(navigateTo).toHaveBeenCalledWith({ url: PAGE_PATHS.assistant })
+    expect(navigateTo).toHaveBeenCalledTimes(1)
+    expect(switchTab).toHaveBeenCalledTimes(3)
+
+    const urls = [
+      ...switchTab.mock.calls.map(([options]) => options.url),
+      ...navigateTo.mock.calls.map(([options]) => options.url),
+    ]
+    expect(urls.every((url) => isRegisteredRoute(url))).toBe(true)
+    expect(new Set(urls).size).toBe(4)
+  })
+})
+
+describe('首页:单卡失败不影响其余区域', () => {
+  it('红黑榜失败 → 该卡 DataState 呈 error(network),账户区正常渲染', async () => {
+    installFakeUni((call) =>
+      call.url.startsWith('/cred/redblack')
+        ? { fail: 'request:fail' }
+        : successEnvelope({
+            accountId: 'acc_6d5e4f3a2b1c',
+            role: 'CONSUMER',
+            realNameStatus: 'REALNAMED',
+            walletStatus: 'ACTIVE',
+            mobile: '138****8000',
+          }),
+    )
+    const sections = createHomeSections()
+    await loadHomeSections(sections)
+
+    const onRetryRedBlack = vi.fn()
+    const onRetryAccount = vi.fn()
+    const wrapper = mountBoard(toSectionView(sections.account), toSectionView(sections.redBlack), {
+      onRetryRedBlack,
+      onRetryAccount,
+    })
+
+    const redBlackState = wrapper.find('.home-section--redblack .data-state')
+    expect(redBlackState.attributes('data-state')).toBe('error')
+    expect(redBlackState.text()).toContain('网络连接失败')
+    expect(wrapper.find('.home-section--redblack').text()).toContain('网络异常,请检查网络后重试')
+
+    const accountState = wrapper.find('.home-section--account .data-state')
+    expect(accountState.attributes('data-state')).toBe('ready')
+    expect(wrapper.find('.home-section--account').text()).toContain('138****8000')
+
+    // 重试只作用于失败的那一区
+    await wrapper.find('.home-section--redblack .data-state__retry').trigger('click')
+    expect(onRetryRedBlack).toHaveBeenCalledTimes(1)
+    expect(onRetryAccount).not.toHaveBeenCalled()
+  })
+
+  it('账户区失败(service)→ 该卡呈服务错误态,红黑榜照常渲染', () => {
+    const accountError: HomeSectionView<AccountSummary> = {
+      state: 'error',
+      data: null,
+      errorKind: 'service',
+      errorMessage: '请求失败(HTTP 500)',
+    }
+
+    const wrapper = mountBoard(accountError, RED_BLACK_READY)
+
+    const accountState = wrapper.find('.home-section--account .data-state')
+    expect(accountState.attributes('data-state')).toBe('error')
+    expect(accountState.text()).toContain('服务暂时不可用')
+    expect(wrapper.find('.home-section--account').text()).toContain('请求失败(HTTP 500)')
+
+    const redBlackState = wrapper.find('.home-section--redblack .data-state')
+    expect(redBlackState.attributes('data-state')).toBe('ready')
+    expect(wrapper.find('.home-section--redblack').text()).toContain('张*饭馆')
+  })
+})
+
+describe('首页:红黑榜摘要卡按契约字段渲染', () => {
+  it('成功时渲染名称 / 红黑档 / 主体类型 / 分数 / 上榜原因', () => {
+    const wrapper = mountBoard(ACCOUNT_READY, RED_BLACK_READY)
+
+    expect(wrapper.find('.home-section--redblack').text()).toContain('张*饭馆')
+    expect(wrapper.find('.home-section--redblack').text()).toContain('红榜')
+    expect(wrapper.find('.home-section--redblack').text()).toMatch(/商户\s*·\s*信用分\s*92/)
+    expect(wrapper.find('.home-section--redblack').text()).toContain('放心供应商')
+  })
+
+  it('红黑榜为空 → 该卡呈空态并提供重新加载动作', async () => {
+    const empty: HomeSectionView<readonly RedBlackSummary[]> = {
+      state: 'empty',
+      data: [],
+      errorKind: null,
+      errorMessage: null,
+    }
+    const onRetryRedBlack = vi.fn()
+
+    const wrapper = mountBoard(ACCOUNT_READY, empty, { onRetryRedBlack })
+
+    const redBlackState = wrapper.find('.home-section--redblack .data-state')
+    expect(redBlackState.attributes('data-state')).toBe('empty')
+    const action = wrapper.find('.home-section--redblack .data-state__empty-action')
+    expect(action.exists()).toBe(true)
+    expect(action.text()).toContain('重新加载')
+
+    await action.trigger('click')
+    expect(onRetryRedBlack).toHaveBeenCalledTimes(1)
+  })
+})

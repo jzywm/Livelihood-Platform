@@ -1,0 +1,246 @@
+/**
+ * 一店一档(P-04,任务 2.4)的逻辑层:取数、分态与视图模型。
+ *
+ * 本文件只做四件事,`.vue` 只负责装配(R8):
+ * 1. 契约取数:主信息 `GET /cred/merchants/{merchantId}` 一次取全档案
+ *    (`MerchantDetail.archive` / `commitment` / `ageGate`);价目表按契约既有
+ *    `GET /cred/merchants/{merchantId}/price` 独立装载(docs/02 §五 P-04 的第二个数据块,
+ *    非本页自造接口),主信息不因价目表失败而回退;
+ * 2. 分态:`3006`(业务码)/ HTTP 404 → 专用「店不存在」态;`200` 但 `archive` 为空 → 空态;
+ *    其余错误 → 错误态(`describeRequestError` 出文案);两者 MUST 分开,不把不存在画成空档案;
+ * 3. 视图模型:只输出契约字段的白名单(证照 / 处罚 / 抽检 / 投诉率 / 好评率 / 信用分 /
+ *    异常标记 / 承诺 / 禁购),契约外字段(联系方式、证件号等)一律不进入模板;
+ * 4. 口径 P-20:溯源/后厨入口按前端固定路由拼接、不做本人视图分叉;本页引用处标注
+ *    `口径 P-20`(小程序路由表当前没有这两页,故不渲染假入口,见 NEEDS)。
+ * 5. 口径 P-41:`MerchantArchive` / `MerchantDetail` 没有实名状态或脱敏标记字段,前端
+ *    **不判定**「未实名脱敏版」;白名单字段原样展示服务端返回值(服务端已脱敏则即为脱敏值),
+ *    契约补齐标记后再接入判定。引用处标注 `口径 P-41`。
+ *
+ * 类型全部取自契约生成物(`@minsheng/api-client` 的 cred 端点返回值),不手写同形 DTO。
+ */
+
+import { ApiError, cred } from '@minsheng/api-client'
+import type { RequestErrorCopy } from '../../request'
+import { describeRequestError } from '../../request'
+import { parseMerchantDetailQuery } from '../../router'
+import type { RawQuery } from '../../router'
+
+/** `GET /cred/merchants/{merchantId}` 的成功数据(`MerchantDetail`) */
+export type MerchantDetail = Awaited<ReturnType<typeof cred.getMerchants>>
+
+/** `GET /cred/merchants/{merchantId}/price` 的成功数据(`PriceListQueryResult`) */
+export type PriceListQueryResult = Awaited<ReturnType<typeof cred.getMerchantsPrice>>
+
+/** 档案主体(`MerchantArchive`) */
+export type MerchantArchive = NonNullable<MerchantDetail['archive']>
+
+/** 价目条目(`PriceListItem`) */
+export type PriceListItem = NonNullable<NonNullable<PriceListQueryResult['items']>[number]>
+
+/** 主信息区的五种状态:比四态容器多一个「店不存在」专用态 */
+export type ShopMainState = 'loading' | 'ready' | 'empty' | 'error' | 'not-found'
+
+/** 价目表区独立装载的四种状态 */
+export type ShopPriceState = 'loading' | 'ready' | 'empty' | 'error'
+
+/** 四态容器 `DataState` 接受的状态名 */
+export type DataViewState = 'loading' | 'ready' | 'empty' | 'error'
+
+/** 错误态归类的两种文案档位(与 `DataState` 的 `errorKind` 同口径) */
+export type DataErrorKind = 'network' | 'service'
+
+/** 「店不存在」业务码(services/_common/openapi.yaml 的 ErrorCode:3006 对象不存在) */
+export const SHOP_NOT_FOUND_CODE = 3006
+
+/** 专用「店不存在」态文案:与空态 MUST 不同 */
+export const SHOP_NOT_FOUND_TITLE = '店不存在'
+export const SHOP_NOT_FOUND_DESC = '该店铺可能已下架，或链接缺少有效的店铺编号。'
+
+/** 空档案态引导动作文案 */
+export const SHOP_EMPTY_ACTION_TEXT = '返回找好店'
+
+/** 价目表空态说明(不与主信息空态共用一句话) */
+export const SHOP_PRICE_EMPTY_HINT = '该店暂未公示价目表'
+
+/** 视图层的一条档案信息:只含契约字段,不含联系方式 / 证件号等契约外字段 */
+export interface ArchiveView {
+  readonly merchantId: string
+  readonly name: string
+  readonly category: string
+  readonly licenseNo: string | null
+  readonly licenseValidTo: string | null
+  readonly punishments: readonly string[]
+  readonly inspections: readonly string[]
+  readonly complaintRateText: string
+  readonly reviewRateText: string
+  readonly creditScoreText: string
+  readonly anomalyTags: readonly string[]
+}
+
+/** 视图层的一条价目 */
+export interface PriceItemView {
+  readonly name: string
+  readonly spec: string
+  readonly unit: string
+  readonly priceText: string
+}
+
+/** 页面渲染所需的完整视图模型(计算属性产出,模板不读原始契约对象) */
+export interface ShopDetailModel {
+  readonly merchantId: string | null
+  readonly mainState: ShopMainState
+  readonly mainDataState: DataViewState
+  readonly errorKind: DataErrorKind
+  readonly errorMessage: string | null
+  readonly archive: ArchiveView | null
+  readonly commitmentText: string | null
+  readonly ageGateText: string | null
+  readonly priceState: ShopPriceState
+  readonly priceItems: readonly PriceItemView[]
+  readonly priceVersionText: string | null
+  readonly priceErrorMessage: string | null
+  readonly priceErrorKind: DataErrorKind
+}
+
+/**
+ * `merchantId` 是路径参数(docs/02 §五:must encodeURIComponent);端点函数只做契约路径拼接,
+ * 编码留在页面逻辑层,避免特殊字符把路径打断成两段。
+ */
+export const encodeMerchantId = (merchantId: string): string => encodeURIComponent(merchantId)
+
+/** 主信息一次取全:一个请求拿 `archive` / `commitment` / `ageGate` */
+export const fetchMerchantDetail = (merchantId: string): Promise<MerchantDetail> =>
+  cred.getMerchants(encodeMerchantId(merchantId))
+
+/** 价目表独立装载:契约既有 `/price`(含更新历史),与主信息分开发请求 */
+export const fetchPriceList = (merchantId: string): Promise<PriceListQueryResult> =>
+  cred.getMerchantsPrice(encodeMerchantId(merchantId))
+
+/** 契约 `NotFound` 的判据:业务码 3006 或 HTTP 404(与 PC `DataStateBoundary` 缺省判据同源) */
+export const isShopNotFound = (error: unknown): boolean =>
+  error instanceof ApiError &&
+  (error.code === SHOP_NOT_FOUND_CODE || error.status === 404)
+
+/** 业务码 / HTTP 状态之外的错误归为服务错误;只有网络与超时才算网络错误 */
+export const toDataErrorKind = (copy: RequestErrorCopy | null): DataErrorKind =>
+  copy?.kind === 'network' || copy?.kind === 'timeout' ? 'network' : 'service'
+
+/** 主信息状态 → `DataState` 状态(不存在态由页面自己的专用面板渲染,不进四态容器) */
+export const toMainDataState = (state: ShopMainState): DataViewState =>
+  state === 'not-found' ? 'empty' : state
+
+/** 空串按缺失处理,模板不渲染空白行 */
+const readText = (value: string | undefined): string | null =>
+  typeof value === 'string' && value.trim() !== '' ? value : null
+
+/**
+ * `200` 但档案为空:与「店不存在」分开判,避免把存在但无公示的店画成不存在。
+ *
+ * 「空」按可展示字段判定:证照 / 处罚 / 抽检 / 三项比率 / 异常标记全无才算空。
+ * 只在别的聚合字段(如 priceList)有值、archive 缺失时也算空,不拿其它区冒充档案。
+ */
+export const isEmptyArchive = (detail: MerchantDetail | null | undefined): boolean => {
+  if (detail === null || detail === undefined) return true
+  const archive = detail.archive
+  if (archive === undefined) return true
+  const hasText =
+    readText(archive.merchantId) !== null ||
+    readText(archive.name) !== null ||
+    readText(archive.category) !== null
+  const hasNumber =
+    typeof archive.creditScore === 'number' ||
+    typeof archive.complaintRate === 'number' ||
+    typeof archive.reviewRate === 'number'
+  const hasLists =
+    (archive.punishments?.length ?? 0) > 0 ||
+    (archive.inspections?.length ?? 0) > 0 ||
+    (archive.anomalyTags?.length ?? 0) > 0
+  const hasLicense =
+    readText(archive.license?.licenseNo) !== null || readText(archive.license?.validTo) !== null
+  return !hasText && !hasNumber && !hasLists && !hasLicense
+}
+
+/** 百分比:契约是 0~1 小数(好评率 0.95 → 95.00%);缺失显示破折号 */
+export const formatRate = (value: number | undefined): string =>
+  typeof value === 'number' && Number.isFinite(value) ? `${(value * 100).toFixed(2)}%` : '—'
+
+/** 信用分:整数不补小数位,带小数保留一位(90 → 90,90.5 → 90.5) */
+export const formatScore = (value: number | undefined): string => {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '—'
+  return Number.isInteger(value) ? String(value) : value.toFixed(1)
+}
+
+/** 金额:契约是 number(元),统一两位小数展示 */
+export const formatMoney = (value: number | undefined): string =>
+  typeof value === 'number' && Number.isFinite(value) ? `¥${value.toFixed(2)}` : '—'
+
+/** 档案主体 → 视图模型:字段白名单,契约外字段不进入模板 */
+export const toArchiveView = (detail: MerchantDetail): ArchiveView | null => {
+  const archive = detail.archive
+  if (archive === undefined) return null
+  return {
+    merchantId: archive.merchantId,
+    name: archive.name,
+    category: archive.category,
+    licenseNo: readText(archive.license?.licenseNo),
+    licenseValidTo: readText(archive.license?.validTo),
+    punishments: [...(archive.punishments ?? [])],
+    inspections: [...(archive.inspections ?? [])],
+    complaintRateText: formatRate(archive.complaintRate),
+    reviewRateText: formatRate(archive.reviewRate),
+    creditScoreText: formatScore(archive.creditScore),
+    anomalyTags: [...(archive.anomalyTags ?? [])],
+  }
+}
+
+/** 履约承诺(`CommitmentResult.status`)的展示文案;缺失返回 null */
+export const toCommitmentText = (commitment: MerchantDetail['commitment']): string | null => {
+  if (commitment === undefined) return null
+  if (commitment.status === 'COMMITTED') return '未成年人禁入承诺：已签署'
+  if (commitment.status === 'REVOKED') return '未成年人禁入承诺：已撤销'
+  return `未成年人禁入承诺：${commitment.status}`
+}
+
+/** 禁购标记(`AgeGateResult.restricted`)的展示文案;缺失返回 null */
+export const toAgeGateText = (ageGate: MerchantDetail['ageGate']): string | null => {
+  if (ageGate === undefined) return null
+  return ageGate.restricted ? '未成年人禁购标记：已开启' : '未成年人禁购标记：未开启'
+}
+
+/** 价目条目 → 视图模型 */
+export const toPriceItemViews = (
+  items: PriceListQueryResult['items'],
+): readonly PriceItemView[] =>
+  (items ?? []).map((item: PriceListItem) => ({
+    name: item.name,
+    spec: readText(item.spec) ?? '',
+    unit: readText(item.unit) ?? '',
+    priceText: formatMoney(item.price),
+  }))
+
+/** 价目表版本行:版本号 + 更新日期(只取日期,避免时区差异让单测漂移) */
+export const toPriceVersionText = (result: PriceListQueryResult | null): string | null => {
+  if (result === null) return null
+  const updatedAt = readText(result.updatedAt)
+  const updatedDate = updatedAt === null ? null : updatedAt.slice(0, 10)
+  return updatedDate === null ? `版本 v${result.version}` : `版本 v${result.version} · 更新于 ${updatedDate}`
+}
+
+/** 把任意异常翻译成页面文案(401 / 429 等分流口径由请求层唯一提供) */
+export const describeShopError = (error: unknown): RequestErrorCopy =>
+  describeRequestError(error)
+
+/**
+ * 解析页面 query:只认契约路径参数名 `merchantId`;缺失 / 空串 / 非契约名(`id`)均返回 null,
+ * 页面据此落「店不存在」态(不白屏、不发无意义请求)。
+ */
+export const parseShopQuery = (query: RawQuery = {}): string | null =>
+  parseMerchantDetailQuery(query)?.merchantId ?? null
+
+/*
+ * 口径 P-20:溯源/后厨入口按前端固定路由拼接、不做本人视图分叉。
+ * 契约 `MerchantArchive` 没有入口标识字段,P-20 的默认取值是「前端固定拼接」;但小程序
+ * 14 条路由(`pages.json` / `router/routes.ts`,本组只读)里没有溯源页与后厨页,
+ * 现在渲染入口只会产出死链。故本页不渲染假入口,待路由补齐后在此追加固定路径即可,
+ * 仍不按登录者是否店主分叉。
+ */

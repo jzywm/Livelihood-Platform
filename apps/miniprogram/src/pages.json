@@ -1,12 +1,120 @@
 {
   "pages": [
     {
-      "path": "pages/index/index",
+      "path": "pages/home/index",
       "style": {
-        "navigationBarTitleText": "民生甄选"
+        "navigationBarTitleText": "首页"
+      }
+    },
+    {
+      "path": "pages/shops/index",
+      "style": {
+        "navigationBarTitleText": "找好店"
+      }
+    },
+    {
+      "path": "pages/rankings/index",
+      "style": {
+        "navigationBarTitleText": "红黑榜"
+      }
+    },
+    {
+      "path": "pages/mine/index",
+      "style": {
+        "navigationBarTitleText": "我的"
+      }
+    },
+    {
+      "path": "pages/login/index",
+      "style": {
+        "navigationBarTitleText": "登录"
+      }
+    },
+    {
+      "path": "pages/shop/detail",
+      "style": {
+        "navigationBarTitleText": "一店一档"
+      }
+    },
+    {
+      "path": "pages/assistant/index",
+      "style": {
+        "navigationBarTitleText": "助手"
+      }
+    },
+    {
+      "path": "pages/merchant/ocr/index",
+      "style": {
+        "navigationBarTitleText": "证照上传"
+      }
+    },
+    {
+      "path": "pages/logistics/index",
+      "style": {
+        "navigationBarTitleText": "实时物流"
+      }
+    },
+    {
+      "path": "pages/item/detail",
+      "style": {
+        "navigationBarTitleText": "商品详情"
+      }
+    },
+    {
+      "path": "pages/seckill/index",
+      "style": {
+        "navigationBarTitleText": "秒杀会场"
+      }
+    },
+    {
+      "path": "pages/order/confirm",
+      "style": {
+        "navigationBarTitleText": "下单确认"
+      }
+    },
+    {
+      "path": "pages/order/list",
+      "style": {
+        "navigationBarTitleText": "我的订单"
+      }
+    },
+    {
+      "path": "pages/review/index",
+      "style": {
+        "navigationBarTitleText": "评价"
+      }
+    },
+    {
+      "path": "pages/dev/states/index",
+      "style": {
+        "navigationBarTitleText": "数据区四态示例"
       }
     }
   ],
+  "tabBar": {
+    "color": "#666666",
+    "selectedColor": "#2F6FED",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/home/index",
+        "text": "首页"
+      },
+      {
+        "pagePath": "pages/shops/index",
+        "text": "找好店"
+      },
+      {
+        "pagePath": "pages/rankings/index",
+        "text": "红黑榜"
+      },
+      {
+        "pagePath": "pages/mine/index",
+        "text": "我的"
+      }
+    ]
+  },
   "globalStyle": {
     "navigationBarTextStyle": "black",
     "navigationBarTitleText": "民生甄选",

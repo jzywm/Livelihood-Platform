@@ -1,0 +1,350 @@
+/**
+ * P-14 评价页的状态机(任务 3.4;R8:逻辑在本文件,`.vue` 只装配)。
+ *
+ * 进入即校验(P-14 验收「仅已收货可进入」):
+ * 1. 解析 `orderId` —— 缺参直接拒绝,不发请求;
+ * 2. `GET /trade/orders/{orderId}` 读订单状态 —— **非 `COMPLETED`(已收货/已完成)直接拒绝**,
+ *    渲染拒绝态且**不渲染提交表单**(不是渲染后点击才报错);
+ * 3. 只有 `COMPLETED` 才进入就绪态,渲染订单摘要 + 评价表单。
+ *
+ * 提交(P-14 验收「提交走交易侧」+ R14 幂等):
+ * - 只调 `POST /trade/orders/{orderId}/review`(TRADE),MUST NOT 调 PROD;
+ * - 幂等键经 `@minsheng/api-client` 的既有能力生成(`newIdempotencyKey` 形态 `<slug>:<uuid v4>`),
+ *   并用 `fingerprint` + `createIntentKeyState` / `nextKeyState` 做「同一意图复用同一键」:
+ *   重试(内容未变)复用同一个键,内容改了才换键(**重试 MUST NOT 换新键**,否则会变成第二条评价);
+ * - 提交中按钮即时置灰(`canSubmit=false`),重复点击在 `submitting` 阶段直接返回,只发一次请求;
+ * - 成功后只提示成功 + 展示契约返回的 `reviewId`,不臆造本地回显(回显属商品详情 P-10,需真实后端)。
+ *
+ * 四态交给 `DataState.vue`:拒绝态映射为 `forbidden`(带原因、可返回),错误文案一律来自
+ * `describeRequestError`,不在这里硬编码另一套错误串。
+ */
+
+import { reactive } from 'vue'
+import {
+  createIntentKeyState,
+  fingerprint,
+  newIdempotencyKey,
+  nextKeyState,
+} from '@minsheng/api-client'
+import type { IntentKeyState } from '@minsheng/api-client'
+import { request } from '../../request'
+import type { RequestOptions } from '../../request'
+import { describeRequestError } from '../../request'
+import { readDataChannelStatus } from '../../demo'
+import type { RawQuery } from '../../router'
+import { parseReviewQuery } from './params'
+import {
+  COMMENT_MAX_LENGTH,
+  DEFAULT_RATING,
+  RATING_MAX,
+  RATING_MIN,
+  REVIEW_INTENT,
+  buildOrderDetailPath,
+  buildReviewSubmitPath,
+  describeOrderStatus,
+  isReviewableStatus,
+  ratingOptions,
+  toReviewOrderView,
+  toReviewRequestBody,
+  validateReviewDraft,
+} from './data'
+import type {
+  OrderDetailResult,
+  RatingOption,
+  ReviewOrderView,
+  ReviewRequestBody,
+  ReviewResult,
+} from './data'
+
+/** 请求注入点:生产用统一请求层,单测注入假函数并记录 path / 幂等键 */
+export type ReviewRequest = <T>(path: string, options?: RequestOptions) => Promise<T>
+
+/** 页面装载阶段:拒绝态不是错误态,单独一档(渲染「不可评价」原因,可返回) */
+export type ReviewPhase = 'loading' | 'ready' | 'rejected' | 'error'
+
+/** 错误两档文案(与 `DataState.vue` 的 `errorKind` 同口径) */
+export type ReviewErrorKind = 'network' | 'service'
+
+/** 提交阶段:成功后不再允许重复提交 */
+export type ReviewSubmitPhase = 'idle' | 'submitting' | 'success' | 'failed'
+
+/** 拒绝原因分类(单测与文案都从这里分派) */
+export type ReviewRejectCode = 'MISSING_ORDER_ID' | 'NOT_RECEIVED' | 'ORDER_FORBIDDEN'
+
+/** 交给 `DataState.vue` 的四态取值(拒绝态映射为 `forbidden`,带原因且不渲染表单) */
+export type ReviewDataState = 'loading' | 'ready' | 'error' | 'forbidden'
+
+/** 提交区状态 */
+export interface ReviewSubmitState {
+  phase: ReviewSubmitPhase
+  errorMessage: string
+  /** 契约 `TradeReviewResult.reviewId`;未成功时为 null */
+  reviewId: string | null
+}
+
+/** 页面可用的状态与动作(模板只从这里取值,不直接发请求) */
+export interface ReviewController {
+  readonly orderId: string | null
+  readonly phase: ReviewPhase
+  readonly rejectCode: ReviewRejectCode | null
+  readonly rejectReason: string
+  readonly errorKind: ReviewErrorKind
+  readonly errorMessage: string
+  /** 演示数据通道是否开启(P-14 属 5 处演示数据块之一,开启时渲染 DemoBadge) */
+  readonly isDemo: boolean
+  readonly order: ReviewOrderView | null
+  readonly rating: number
+  readonly comment: string
+  readonly commentMaxLength: number
+  readonly ratingOptions: readonly RatingOption[]
+  readonly draftError: string
+  readonly submit: ReviewSubmitState
+  /** `DataState.vue` 的状态取值(拒绝态 → `forbidden`) */
+  readonly dataState: ReviewDataState
+  /** 提交按钮可点性(提交中 / 已成功 / 未就绪一律 false → 按钮即时置灰) */
+  readonly canSubmit: boolean
+  /** 是否渲染提交表单(拒绝态、错误态、加载中、已成功都不渲染) */
+  readonly showForm: boolean
+  load: (raw?: RawQuery) => Promise<void>
+  retry: () => Promise<void>
+  selectRating: (rating: number) => void
+  updateComment: (comment: string) => void
+  submitReview: () => Promise<void>
+}
+
+/** 创建依赖:请求、演示开关、幂等键随机源均可注入(单测不起 H5、不连后端) */
+export interface ReviewControllerOptions {
+  readonly request?: ReviewRequest
+  /** 演示通道判定;缺省读 `src/demo` 的通道状态(唯一入口) */
+  readonly isDemo?: () => boolean
+  /** 幂等键的 uuid v4 随机源;缺省用 `@minsheng/api-client` 的默认实现 */
+  readonly uuid?: () => string
+}
+
+/** 拒绝态文案:缺参 */
+const MISSING_ORDER_REASON = '缺少订单参数，无法评价'
+
+/** 服务端返回空订单时按服务错误处理(拿不到状态就不能放行,失败关闭) */
+const EMPTY_ORDER_MESSAGE = '订单详情为空，请稍后重试'
+
+/**
+ * 建一个评价页控制器。
+ *
+ * `load` 只应由 `onLoad` 调一次;页内重试走 `retry`(复用同一 `orderId`,不重新解析 query)。
+ */
+export const createReviewController = (
+  options: ReviewControllerOptions = {},
+): ReviewController => {
+  const resolveRequest: ReviewRequest = options.request ?? request
+  const resolveIsDemo: () => boolean =
+    options.isDemo ?? (() => readDataChannelStatus().isDemo)
+  const generateKey = (intent: string): string =>
+    options.uuid === undefined ? newIdempotencyKey(intent) : newIdempotencyKey(intent, options.uuid)
+
+  /** 幂等键状态:同一意图(订单 + 评分 + 内容指纹)持同一把键 */
+  let keyState: IntentKeyState | null = null
+
+  const controller = reactive({
+    orderId: null as string | null,
+    phase: 'loading' as ReviewPhase,
+    rejectCode: null as ReviewRejectCode | null,
+    rejectReason: '',
+    errorKind: 'service' as ReviewErrorKind,
+    errorMessage: '',
+    isDemo: resolveIsDemo(),
+    order: null as ReviewOrderView | null,
+    rating: DEFAULT_RATING,
+    comment: '',
+    commentMaxLength: COMMENT_MAX_LENGTH,
+    ratingOptions: ratingOptions(DEFAULT_RATING),
+    draftError: '',
+    submit: {
+      phase: 'idle' as ReviewSubmitPhase,
+      errorMessage: '',
+      reviewId: null as string | null,
+    },
+    canSubmit: false,
+    showForm: false,
+    dataState: 'loading' as ReviewDataState,
+
+    load,
+    retry,
+    selectRating,
+    updateComment,
+    submitReview,
+  })
+
+  /** 派生字段统一在一处刷新,避免模板各自拼状态 */
+  const syncDerived = (): void => {
+    controller.canSubmit =
+      controller.phase === 'ready' &&
+      controller.submit.phase !== 'submitting' &&
+      controller.submit.phase !== 'success'
+    controller.showForm = controller.phase === 'ready' && controller.submit.phase !== 'success'
+    controller.dataState = controller.phase === 'rejected' ? 'forbidden' : controller.phase
+    controller.ratingOptions = ratingOptions(controller.rating)
+  }
+
+  /** 进入拒绝态:清掉订单摘要与表单相关状态,保证不渲染提交表单 */
+  const reject = (code: ReviewRejectCode, reason: string): void => {
+    controller.phase = 'rejected'
+    controller.rejectCode = code
+    controller.rejectReason = reason
+    controller.order = null
+    controller.draftError = ''
+    syncDerived()
+  }
+
+  /** 错误态:文案一律来自 `describeRequestError`,`2002` 等无权限落拒绝态 */
+  const fail = (error: unknown): void => {
+    const copy = describeRequestError(error)
+    controller.errorKind =
+      copy.kind === 'network' || copy.kind === 'timeout' ? 'network' : 'service'
+    controller.errorMessage = copy.message
+    if (copy.kind === 'forbidden') {
+      reject('ORDER_FORBIDDEN', copy.message)
+      return
+    }
+    controller.phase = 'error'
+    syncDerived()
+  }
+
+  /** 按 `orderId` 读订单详情并做「仅已收货可进入」判定 */
+  const loadOrder = async (orderId: string): Promise<void> => {
+    controller.orderId = orderId
+    controller.phase = 'loading'
+    controller.rejectCode = null
+    controller.rejectReason = ''
+    controller.errorMessage = ''
+    controller.draftError = ''
+    syncDerived()
+
+    let result: OrderDetailResult
+    try {
+      result = await resolveRequest<OrderDetailResult>(buildOrderDetailPath(orderId), {
+        method: 'GET',
+      })
+    } catch (error) {
+      fail(error)
+      return
+    }
+
+    const order = result?.order
+    if (order === undefined || order === null) {
+      controller.phase = 'error'
+      controller.errorKind = 'service'
+      controller.errorMessage = EMPTY_ORDER_MESSAGE
+      syncDerived()
+      return
+    }
+
+    controller.order = toReviewOrderView(order)
+    if (!isReviewableStatus(order.status)) {
+      reject(
+        'NOT_RECEIVED',
+        `订单当前状态为「${describeOrderStatus(order.status)}」，仅已收货订单可评价`,
+      )
+      return
+    }
+
+    controller.phase = 'ready'
+    syncDerived()
+  }
+
+  /** 进入页:解析 query 后按订单状态放行或拒绝 */
+  async function load(raw: RawQuery = {}): Promise<void> {
+    const query = parseReviewQuery(raw)
+    if (query === null) {
+      controller.orderId = null
+      reject('MISSING_ORDER_ID', MISSING_ORDER_REASON)
+      return
+    }
+    await loadOrder(query.orderId)
+  }
+
+  /** 页内重试:复用同一个 `orderId`,不重新解析 query */
+  async function retry(): Promise<void> {
+    if (controller.orderId === null) {
+      reject('MISSING_ORDER_ID', MISSING_ORDER_REASON)
+      return
+    }
+    await loadOrder(controller.orderId)
+  }
+
+  function selectRating(rating: number): void {
+    if (!Number.isInteger(rating) || rating < RATING_MIN || rating > RATING_MAX) return
+    controller.rating = rating
+    controller.draftError = ''
+    syncDerived()
+  }
+
+  function updateComment(comment: string): void {
+    controller.comment = comment
+    controller.draftError = ''
+  }
+
+  /**
+   * 取本次提交的幂等键:同一意图(订单 + 评分 + 内容)复用同一把键。
+   * 内容变了视为新意图才换键(api-client `nextKeyState` 的既有语义)。
+   */
+  const resolveIdempotencyKey = (orderId: string, body: ReviewRequestBody): string => {
+    const signature = fingerprint({
+      orderId,
+      rating: body.rating,
+      comment: body.comment ?? '',
+    })
+    keyState =
+      keyState === null
+        ? createIntentKeyState(REVIEW_INTENT, signature, { generateKey })
+        : nextKeyState(keyState, signature, { generateKey })
+    return keyState.key
+  }
+
+  /** 提交评价:校验 → 置灰 → 一次 POST(带幂等键)→ 成功提示 */
+  async function submitReview(): Promise<void> {
+    if (controller.phase !== 'ready' || controller.orderId === null) return
+    // 重复点击 / 成功后再点:直接返回,不再发请求(只发一次)
+    if (controller.submit.phase === 'submitting' || controller.submit.phase === 'success') {
+      return
+    }
+
+    const draftError = validateReviewDraft({
+      rating: controller.rating,
+      comment: controller.comment,
+    })
+    if (draftError !== null) {
+      // 就地提示,不发请求
+      controller.draftError = draftError
+      return
+    }
+
+    const orderId = controller.orderId
+    const body = toReviewRequestBody({ rating: controller.rating, comment: controller.comment })
+    const idempotencyKey = resolveIdempotencyKey(orderId, body)
+
+    controller.draftError = ''
+    controller.submit.phase = 'submitting'
+    controller.submit.errorMessage = ''
+    syncDerived()
+
+    let result: ReviewResult
+    try {
+      result = await resolveRequest<ReviewResult>(buildReviewSubmitPath(orderId), {
+        method: 'POST',
+        body,
+        idempotencyKey,
+      })
+    } catch (error) {
+      controller.submit.errorMessage = describeRequestError(error).message
+      controller.submit.phase = 'failed'
+      syncDerived()
+      return
+    }
+
+    controller.submit.reviewId = typeof result?.reviewId === 'string' ? result.reviewId : null
+    controller.submit.phase = 'success'
+    syncDerived()
+  }
+
+  return controller
+}
