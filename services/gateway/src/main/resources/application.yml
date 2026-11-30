@@ -24,7 +24,7 @@ spring:
           routes:
             # 路由清单(8 条):acc / cred / assist / aicore / delivery / prod / trade / profile;
             # 已被裁剪的服务前缀无路由,命中即 404+3006(spec:未接入的服务前缀被拒绝)。
-            # 业务域:已实现服务各一条路由(ACC/CRED/ASSIST/AICORE/PROFILE);路径重写 /api/v1/{svc}/** → /{svc}/**(D11)
+            # 业务域:已实现服务各一条路由(ACC/CRED/ASSIST/AICORE/PROD/TRADE/PROFILE);路径重写 /api/v1/{svc}/** → /{svc}/**(D11)
             - id: acc
               uri: ${GATEWAY_ACC_URI:http://localhost:8080}
               predicates:
@@ -125,7 +125,8 @@ spring:
                 timeout: 1000
                 weight: 100
                 ready: true          # 就绪标记(任务 2.6):已实现服务(PROD 业务已落地)
-            # 骨架·业务未落地(2026-11-21 复核):TRADE 仅健康检查级入口,联调不得据此记通过。
+            # 已实现服务(2026-11-29 接入,implement-trade-service 任务 9.3):trade 已完成脚手架并可启动,
+            # 业务接口随本变更落地;就绪标记由骨架期 false 翻为 true(交易类 3s 档超时不变)。
             - id: trade
               uri: ${GATEWAY_TRADE_URI:http://localhost:8087}
               predicates:
@@ -140,7 +141,7 @@ spring:
               metadata:
                 timeout: 3000
                 weight: 100
-                ready: false         # 就绪标记(任务 2.6):骨架服务,业务未落地(交易类 3s 档超时不变)
+                ready: true          # 就绪标记(任务 9.3):trade 已完成脚手架并可启动,业务接口随本变更落地
             # 已实现服务(2026-11-23 接入,design D7):PROFILE 对外暴露画像前端接口(/profile/**);
             # 服务端间内部端点(/profile/internal/**)由 gateway.internal-paths 单独守卫,不经此路由对外可达。
             # 端口 8088 与 services/profile 的 server.port 及登记表 E-09 一致;内部服务档超时 1s。
@@ -197,6 +198,9 @@ gateway:
     - /api/v1/delivery/internal/
     # 2026-11-27 评价内部读(D5):TRADE 内部接口仅服务端经 X-Internal-Token 调用,网关不可达
     - /api/v1/trade/internal/
+    # 2026-11-29 秒杀凭证内部核销(C-18):PROD 该接口只允许 TRADE 直连,前端持 Bearer 亦不得经网关到达;
+    # 服务侧 X-Internal-Token fail-closed 401 只是兜底,网关必须不可达(404+3006 且不转发下游)。
+    - /api/v1/prod/internal/
   auth:
     # 白名单 = 公开接口(无 token 放行);callback/internal 不配路由(网关不可达),不进白名单
     # 注:运维接口 /gateway/** 不经网关过滤器链(由网关自身 Controller 处理),故不列入白名单;

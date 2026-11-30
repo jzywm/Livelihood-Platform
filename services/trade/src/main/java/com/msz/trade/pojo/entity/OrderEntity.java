@@ -1,0 +1,202 @@
+package com.msz.trade.pojo.entity;
+
+import com.baomidou.mybatisplus.annotation.TableName;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+/**
+ * {@code order_YYYYMM} 行载体（er.md §6.1 数据字典 / §7.1 表设计说明书，<b>按月分表</b>）。
+ *
+ * <p><b>表名</b>：裸表名 {@code order}（{@link TableName}）——物理表按 {@code created_at} 的
+ * UTC 月份路由到 {@code order_YYYYMM}（{@code com.msz.common.sharding.MonthlyShardingInterceptor}，
+ * 装配见 {@code config/TradeShardingConfiguration}）。{@code @TableName} 只声明「逻辑裸表名」，
+ * SQL 一律手写在 {@code repository/OrderMapper}，<b>不</b>依赖 MyBatis-Plus 的 CRUD / 逻辑删除 /
+ * 多租户 / 自动填充（父 agent Ruling 7）。</p>
+ *
+ * <p><b>时间类型</b>：一律 {@link LocalDateTime}，语义是 UTC 墙钟（数据源 {@code serverTimezone=UTC}，
+ * er.md §6「UTC 存储」）；拦截器把 {@code LocalDateTime} 原样当 UTC 归月
+ * （{@code ldt.toInstant(ZoneOffset.UTC)}），因此调用方必须传 UTC 墙钟值。</p>
+ *
+ * <p><b>金额类型</b>：{@code totalAmount} / {@code feeRate} 一律 {@link BigDecimal}，与库表
+ * {@code decimal(18,2)} / {@code decimal(6,4)} 对齐，<b>禁止</b> {@code double}/{@code float} 中转
+ * （design D13）。本类只有属性访问器、无业务方法（07 号 G-08 / C-1）。</p>
+ */
+@TableName("order")
+public class OrderEntity {
+
+    /** 订单 ID（雪花）；API 输出 {@code O-} 前缀业务号字符串（er.md §5.4）。 */
+    private long orderId;
+
+    /** 买家账号，分片键之一。 */
+    private long buyerId;
+
+    /** 卖家账号（仅卖家本人可发货/审核）。 */
+    private long sellerId;
+
+    /** 商品编号（只读引用 PROD）。 */
+    private String itemId;
+
+    /** 商品名称快照（脱敏展示）。 */
+    private String itemName;
+
+    /** 数量（≥1）。 */
+    private int qty;
+
+    /** 订单总额（元，含服务费）：decimal(18,2) ↔ BigDecimal。 */
+    private BigDecimal totalAmount;
+
+    /** 服务费率（0.5%~1% 分品类公开，P-01）：decimal(6,4) ↔ BigDecimal。 */
+    private BigDecimal feeRate;
+
+    /** 备注（下单可选）。 */
+    private String remark;
+
+    /** 订单状态机 9 态（{@code PENDING_PAYMENT} 等），以字符串承载。 */
+    private String status;
+
+    /** 幂等键 Idempotency-Key；{@code uk_idem(buyer_id, idem_key)} NULL 豁免。 */
+    private String idemKey;
+
+    /** 买方名称（脱敏快照，权威实名在 ACC）。 */
+    private String buyerName;
+
+    /** 卖方名称（脱敏快照）。 */
+    private String sellerName;
+
+    /** 下单时间（UTC 墙钟），分片键之一 + 分表路由依据。 */
+    private LocalDateTime createdAt;
+
+    /** 发货时间。 */
+    private LocalDateTime shippedAt;
+
+    /** 验收时间。 */
+    private LocalDateTime acceptedAt;
+
+    public long getOrderId() {
+        return orderId;
+    }
+
+    public void setOrderId(long orderId) {
+        this.orderId = orderId;
+    }
+
+    public long getBuyerId() {
+        return buyerId;
+    }
+
+    public void setBuyerId(long buyerId) {
+        this.buyerId = buyerId;
+    }
+
+    public long getSellerId() {
+        return sellerId;
+    }
+
+    public void setSellerId(long sellerId) {
+        this.sellerId = sellerId;
+    }
+
+    public String getItemId() {
+        return itemId;
+    }
+
+    public void setItemId(String itemId) {
+        this.itemId = itemId;
+    }
+
+    public String getItemName() {
+        return itemName;
+    }
+
+    public void setItemName(String itemName) {
+        this.itemName = itemName;
+    }
+
+    public int getQty() {
+        return qty;
+    }
+
+    public void setQty(int qty) {
+        this.qty = qty;
+    }
+
+    public BigDecimal getTotalAmount() {
+        return totalAmount;
+    }
+
+    public void setTotalAmount(BigDecimal totalAmount) {
+        this.totalAmount = totalAmount;
+    }
+
+    public BigDecimal getFeeRate() {
+        return feeRate;
+    }
+
+    public void setFeeRate(BigDecimal feeRate) {
+        this.feeRate = feeRate;
+    }
+
+    public String getRemark() {
+        return remark;
+    }
+
+    public void setRemark(String remark) {
+        this.remark = remark;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public String getIdemKey() {
+        return idemKey;
+    }
+
+    public void setIdemKey(String idemKey) {
+        this.idemKey = idemKey;
+    }
+
+    public String getBuyerName() {
+        return buyerName;
+    }
+
+    public void setBuyerName(String buyerName) {
+        this.buyerName = buyerName;
+    }
+
+    public String getSellerName() {
+        return sellerName;
+    }
+
+    public void setSellerName(String sellerName) {
+        this.sellerName = sellerName;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public LocalDateTime getShippedAt() {
+        return shippedAt;
+    }
+
+    public void setShippedAt(LocalDateTime shippedAt) {
+        this.shippedAt = shippedAt;
+    }
+
+    public LocalDateTime getAcceptedAt() {
+        return acceptedAt;
+    }
+
+    public void setAcceptedAt(LocalDateTime acceptedAt) {
+        this.acceptedAt = acceptedAt;
+    }
+}

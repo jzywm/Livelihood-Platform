@@ -9,6 +9,7 @@
 - **服务定位**：担保交易、货款托管、验收退款、争议仲裁与交易互评，实现「透明交易」闭环。
 - **对应模块**：T4 担保撮合 + B2C 购买（T-11 / T-12 / T-14 / T-15 / T-13 / T-16 / T-20）；D-04 退货退款、T-23 上门服务、A-09 禁购下单拦截【均 §5.14】；**F-01 货源发布与司机自由接单（C05 已决策归 TRADE，M2 随交付设计接口）**。
 - **里程碑**：M2（设计先行，交付后置）。
+- **实现程度（2026-11-29）**：**最小实现**（不再是骨架）——契约 **19 个公开 operation**；**本期交付面 9 个公开 + 1 个服务端间内部读**（`GET /trade/internal/items/{itemId}/reviews`，内部读**不计入 19**；review 与内部评价读已随 7.1/7.2 落地）；**未实现 10 个公开 operation**（refund×1、dispute×2、return×3、home-service×3、age-check×1）；已落 **4 张表**（`order`/`escrow` 按月分表 + `trade_review` + `order_event`）；网关 `trade` 路由 `ready: true`。`REFUNDING` 为本期**事实终态**（退款链路未交付）。
 - **实现载体 / 技术栈**：Java 17 + Spring Boot 3.5（模块化单体；M2 交易 / 结算按域**优先拆分独立部署**）。
 - **三端分布**：消费端（担保下单 / 退款）· 经营端（采购 / 收款）· 监管端（交易合规监控 / 资金审计）。
 - **未成年人保护环节**：本服务承担「未成年人交易下单拦截（A-09 校验）」；跨服务统一出口见 DASH（A-08 违规入场高频举报聚合）。
@@ -28,6 +29,8 @@
 - **里程碑边界**：M2 交付；农资 + 食材先行，B2C 购买链路与 B2B 选品采购链路同核设计。
 
 ## 3. 主要功能
+
+> **实现口径（2026-11-29）**：本节是**功能基线**（契约与 PDD 口径）。契约 **19 个公开 operation**，**本期交付面 9 个公开 + 1 个服务端间内部读**（内部读**不计入 19**；**review 与内部评价读已随 7.1/7.2 落地**）：下单、模拟支付、列表、详情、取消、发货、验收、互评、时间轴 + 单品评价内部读。**未实现 10 个公开 operation**：refund×1、dispute×2、return×3、home-service×3、age-check×1；另「超时自动催发 / 超时自动确认」系统动作也未交付（§3.5，P-35）；货款托管**无真实通道**（`escrow` 只落表，`SplitPort`/`DeliveryPort` 为桩，见 P-34）；拒收后停在 `REFUNDING`（事实终态，见 §1）。
 
 ### 3.1 担保交易与货款托管
 
@@ -73,7 +76,8 @@
 - 《产品需求文档》PRD §2 背景与目标、§3.4 红线、§5.10（T 组）、§7 非功能需求
 - 《产品设计文档》PDD §2.4 模块与服务映射、§5.9 交易服务、§6.4.8 接口清单、§8 非功能设计
 - 接口文档（**唯一可手改源**）：`services/trade/docs/openapi.yaml`（OpenAPI 3.0.3，前端接口 19 个（按 operation 计）；公共组件引用 `services/_common/openapi.yaml`，勿复制内联；支付回调等服务端间接口见文末 x-external-interfaces 附录）
-- **契约版本**：v1.1.0；**接口数**：19 个（按 operation 计，不含 x-external-interfaces 附录）
-- 数据库设计说明书（ER + 分库分表 + 数据字典 + 表设计）：`services/trade/docs/er.md`（交易域 6 表 + Redis 辅助结构；order/escrow 按月分表+buyer_id hash 二级；`split_record` 已按 §4-C07 迁 SETTLE ⑨ 结算域、本服务只触发不落表；P2 独立库第二顺位）
+- **契约版本**：v1.1.0；**接口数**：19 个（按 operation 计，不含 x-external-interfaces 附录；19 个均为**公开** operation）；**本期交付面 9 个公开 + 1 个服务端间内部读**（内部读不计入 19；review 与内部评价读已随 7.1/7.2 落地），**未实现 10 个公开 operation**（refund×1、dispute×2、return×3、home-service×3、age-check×1）
+- 数据库设计说明书（ER + 分库分表 + 数据字典 + 表设计）：`services/trade/docs/er.md`（**v1.2**；交易域 **8 表**——`order`/`escrow`/`dispute`/`return_order`/`trade_review`/`home_service`/`order_event` + `split_record`〔逻辑标注，权威在 SETTLE〕，另 Redis 辅助结构；`order`/`escrow` 按月分表 + `buyer_id` hash 二级，V1 只建当月 `order_202611`/`escrow_202611`；`trade_review` 含冗余 `item_id` + `idx_item_created`；`order_event` 不分片、只增不改；`split_record` 已按 §4-C07 迁 SETTLE ⑨ 结算域、本服务只触发不落表；P2 独立库第二顺位）
+- 库表结构（**唯一 DDL 事实**，列/索引以它为准）：`services/trade/src/main/resources/db/migration/V1__trade_schema.sql`（4 张物理表：`order_202611`、`escrow_202611`、`trade_review`、`order_event`；不预建未来月表、运行期无自动 DDL）
 - Apifox 导入产物（**自动生成，禁止手改**）：`services/trade/docs/openapi.apifox.json`
 - 流程时序：`docs/design/diagrams/10-B2C购买流程.md`、`docs/design/diagrams/11-B2B选品采购撮合流程-T4.md`

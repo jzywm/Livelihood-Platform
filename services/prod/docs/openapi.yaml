@@ -1749,12 +1749,77 @@ components:
 
 x-external-interfaces:
   description: |
-    本服务无服务端间进向接口（endpoints 为空）。
+    本服务的服务端间进向接口见下方 `endpoints`（**1 个**：秒杀凭证核销，TRADE → PROD，内部 Token，
+    一次性；口径 **C-18**、设计裁决 D6）。此前「endpoints 为空」的口径已随之作废。
+    进向接口不出现在上方 `paths`，口径上不给前端调用。**网关侧已闭环（2026-11-29）**：
+    `gateway.internal-paths` 已登记 `/api/v1/prod/internal/`，命中即 `404 + 3006`、不经路由转发到本服务
+    （见 `services/gateway/src/main/resources/application.yml` 的 `internal-paths`）；服务侧缺/错
+    `X-Internal-Token` 的 `401 + 2001` 仅作兜底，不是唯一防线。
     出方向依赖：
     - 数据源：TRACE（批次/资质关联/溯源码）、CRED（供应商信用分权威存储/红黑榜）、AICORE（商品图片审核/OCR）；
     - 强制下架为平台事件触发（资质临期/投诉激增，MQ 事件 + 留痕 + 通知，无前端接口）；
       C-12 已废弃、无写入路径：本服务不实现 `prod.force_delist` 消费，`ItemStatus.FORCE_DELISTED` 仅保留枚举值。
     - 评价只读聚合：TRADE 的 `GET /trade/internal/items/{itemId}/reviews`（服务端间通道，X-Internal-Token 鉴权；
       写入归 TRADE，D23；PROD 按「取不到就是没有」降级为 reviewCount=0 的空聚合，MUST NOT 因评价读失败让详情页 5xx）。
-    - 被依赖：TRADE 下单商品来源（担保下单衔接）。
-  endpoints: []
+    - 被依赖：TRADE 下单商品来源（担保下单衔接）；TRADE 建单前核销秒杀凭证（下方 `endpoints`，C-18）。
+  endpoints:
+    - method: POST
+      path: /prod/internal/seckill/vouchers/{voucher}/consume
+      tags: [seckill]
+      summary: 秒杀凭证核销（服务端间，TRADE → PROD，一次性）
+      description: |
+        核销 `POST /prod/seckill/activities/{actId}/order` 签发的秒杀凭证（口径 **C-18**；设计
+        `implement-trade-service` **D6** 裁决 D-A「核销由 PROD 提供」）。调用方为 TRADE（服务端间直连，
+        不经网关）；**经网关形态已闭环（2026-11-29）**：`gateway.internal-paths` 命中
+        `/api/v1/prod/internal/` 前缀即 `404 + 3006`、不经路由转发到本服务；服务侧
+        `X-Internal-Token` 的 `401 + 2001` 仅兜底。
+        凭证载体是 Redis Hash `prod:seckill:voucher:{voucher}`（字段 `actId`/`itemId`/`quantity`/`issued_at`，
+        TTL 900s），**一次性**＝单条 Lua `HMGET` + `DEL` 在同一次 `EVAL` 内原子完成。为什么不是 Redis 原生
+        `GETDEL`：`GETDEL` 只对 string 键有效，对 Hash 键会 `WRONGTYPE`；本实现的原子性与 GETDEL 等价，
+        且**不是**「先 GET 再 DEL」两次调用（两次调用之间会给并发调用方留出双花窗口）。
+        鉴权：`X-Internal-Token`（缺/错 → `401 + 2001`；未配置即 fail-closed，不放行）。
+        `itemId` 是否与下单商品一致由调用方按 C-16 自校验，PROD 不代判；本接口不回补活动库存
+        （`P-30` 待裁，不得在此擅自回补）。响应字段与凭证 Hash 字段同名，调用方不必做名称映射。
+      parameters:
+        - name: voucher
+          in: path
+          required: true
+          description: 凭证号（`POST /prod/seckill/activities/{actId}/order` 返回的 `seckillVoucher`，`skv_` 前缀）
+          schema:
+            type: string
+            maxLength: 64
+            example: skv_8f7e6d5c4b3a
+      responses:
+        '200':
+          description: 核销成功（凭证已被原子取走并删除；同一凭证再次调用必为 422 + 3007）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [actId, itemId, quantity]
+                        properties:
+                          actId:
+                            type: string
+                            description: 活动编号（凭证 Hash `actId`）
+                            example: act_20261111
+                          itemId:
+                            type: string
+                            description: 活动关联商品（凭证 Hash `itemId`；调用方据此做与下单商品的匹配校验）
+                            example: item_9f2c1e
+                          quantity:
+                            type: integer
+                            format: int32
+                            minimum: 1
+                            description: 凭证件数（凭证 Hash `quantity`）
+                            example: 1
+        '401':
+          description: 内部凭据缺失或无效（`X-Internal-Token`）→ `2001`；未配置 Token 即 fail-closed
+        '422':
+          description: 凭证不存在 / 已核销 / 件数字段坏 / 凭证号超长 → `3007`（不新增错误码）
+        '504':
+          description: Redis 不可用 → `5002`（不降级为「核销成功」，否则同一凭证可被二次消费）

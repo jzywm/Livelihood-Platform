@@ -46,3 +46,10 @@ prod:
   # 依赖桩开关（E-18）：空/未设置 = 关闭；只有字面量 true 在构建/启动层翻译为 -Pstub +
   # spring.profiles.active=stub。服务代码不读该键决定用哪个实现（生产构建物检索不到 stub 标识）。
   dep-stub: ${PROD_DEP_STUB:false}
+
+  # 进向内部 Token（本变更 8.1 的秒杀凭证核销端点 /prod/internal/seckill/vouchers/{voucher}/consume）：
+  # 守卫 /prod/internal/** 的 X-Internal-Token。变量名沿用 {SVC}_INTERNAL_TOKEN 惯例（同 E-35
+  # PROFILE_INTERNAL_TOKEN），与上面两个「出向」Token 分属两个方向、不复用变量；
+  # 缺省空串 = 未注入 → 内部端点一律 401（fail-closed，口径 C-18；变量登记见 E-50，
+  # 必须与 TRADE 侧 TRADE_INTERNAL_TOKEN（E-44）同值，否则必 401）。
+  internal-token: "${PROD_INTERNAL_TOKEN:}"

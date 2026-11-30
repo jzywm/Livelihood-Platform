@@ -28,6 +28,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  *   <tr><td>{@code prod.aicore.base-url} / {@code .internal-token} / {@code .read-timeout-ms}</td>
  *       <td>{@code http://localhost:8083} / 空串 / {@code 3000}</td>
  *       <td>AICORE 出向端口（C-11 / E-19 / E-20 / E-21）</td></tr>
+ *   <tr><td>{@code prod.internal-token}</td><td>空串（= fail-closed）</td>
+ *       <td><b>进向</b>内部 Token：守卫 {@code /prod/internal/**}（本变更 8.1 的秒杀凭证核销，口径 C-18）；
+ *       与上两行的出向 Token 分属两个方向，不复用变量</td></tr>
  * </table>
  *
  * <p><b>启动期校验</b>（{@link #afterPropertiesSet()}）：Redis URI 非空且必须是
@@ -50,6 +53,15 @@ public class ProdProperties implements InitializingBean {
     private final EvidenceSettings evidence = new EvidenceSettings();
     private final CreditSettings credit = new CreditSettings();
     private final AiCoreSettings aicore = new AiCoreSettings();
+
+    /**
+     * 进向内部 Token（{@code X-Internal-Token}，守卫 {@code /prod/internal/**}；本变更 8.1 的核销端点）。
+     *
+     * <p>缺省空串 = 未注入 → 内部端点<b>一律 401</b>（fail-closed，同 E-35 的 PROFILE 口径：
+     * 「为空即 fail-closed 401，禁止免鉴权放行」）。与 {@code credit/aicore} 两个<b>出向</b> Token
+     * 分属两个方向，不复用同一变量。</p>
+     */
+    private String internalToken = "";
 
     /** 启动期校验入口（{@code @ConfigurationProperties} Bean 初始化时由容器调用）。 */
     @Override
@@ -90,6 +102,10 @@ public class ProdProperties implements InitializingBean {
         warnIfTokenMissing("prod.credit.internal-token", credit.getInternalToken(), "PROD_CRED_INTERNAL_TOKEN");
         warnIfTokenMissing("prod.aicore.internal-token", aicore.getInternalToken(),
                 "PROD_AICORE_INTERNAL_TOKEN");
+        if (internalToken == null || internalToken.isBlank()) {
+            log.warn("prod.internal-token 未配置：/prod/internal/** 一律返回 401 fail-closed"
+                    + "（环境变量 PROD_INTERNAL_TOKEN，口径 C-18）");
+        }
     }
 
     /** 出向基址必填且必须是 http(s)：缺值/写错协议即启动失败，不静默放过。 */
@@ -128,6 +144,22 @@ public class ProdProperties implements InitializingBean {
 
     public AiCoreSettings getAicore() {
         return aicore;
+    }
+
+    /**
+     * 进向内部 Token（{@code X-Internal-Token}）；缺省空串 = 未注入，{@code /prod/internal/**} 一律 401。
+     *
+     * @return 期望的内部 Token（可能是空串，空串即 fail-closed）
+     */
+    public String getInternalToken() {
+        return internalToken;
+    }
+
+    /**
+     * @param internalToken 内部 Token（{@code prod.internal-token} ← {@code PROD_INTERNAL_TOKEN}）
+     */
+    public void setInternalToken(String internalToken) {
+        this.internalToken = internalToken;
     }
 
     /** Redis 连接配置。 */

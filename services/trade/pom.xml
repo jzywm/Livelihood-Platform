@@ -2,20 +2,84 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
-  <modelVersion>4.0.0</modelVersion>
-  <parent>
-    <groupId>com.msz</groupId>
-    <artifactId>msz-platform</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
-    <relativePath>../../pom.xml</relativePath>
-  </parent>
-  <artifactId>trade</artifactId>
-  <name>trade</name>
-  <description>trade 服务骨架（P2 建业务；契约见 docs/openapi.yaml）</description>
-  <dependencies>
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-web</artifactId>
-    </dependency>
-  </dependencies>
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.msz</groupId>
+        <artifactId>msz-platform</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+    <artifactId>trade</artifactId>
+    <name>trade</name>
+    <description>trade 服务骨架（P2 建业务；契约见 docs/openapi.yaml）</description>
+
+    <properties>
+        <!-- MyBatis-Plus 未被聚合根 dependencyManagement 管理，版本只能在本模块声明。
+             3.5.9 依赖 mybatis 3.5.16，与聚合根 mybatis.version 一致，不覆盖平台版本。 -->
+        <mybatis-plus.version>3.5.9</mybatis-plus.version>
+        <!-- wiremock-standalone 未被聚合根 dependencyManagement 与 Spring Boot BOM 管理，
+             版本与 gateway / acc 同口径（3.9.1），保留版本字面量。 -->
+        <wiremock.version>3.9.1</wiremock.version>
+    </properties>
+
+    <dependencies>
+        <!-- 平台公共库：Envelope / ErrorCode / PageResult / 分表 / 幂等 / 发号（design D14：与 prod、cred 同构） -->
+        <dependency>
+            <groupId>com.msz</groupId>
+            <artifactId>common</artifactId>
+            <version>${common.version}</version>
+        </dependency>
+
+        <!-- 入站适配：spring-boot-starter-web 只带 Jackson / Tomcat，不含 validator -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
+        <!-- 持久化：MyBatis-Plus（Spring Boot 3 专用 starter；版本由本模块属性管理） -->
+        <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+            <version>${mybatis-plus.version}</version>
+        </dependency>
+        <!-- MySQL 驱动：版本由 Spring Boot BOM 管理，运行时才需要；不引入 H2 / PostgreSQL 等其他关系库引擎 -->
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- 数据库迁移：V1__trade_schema.sql 由后续任务落位；版本由聚合根 dependencyManagement 管理 -->
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-mysql</artifactId>
+        </dependency>
+
+        <!-- Redis：只装配连接工厂 Bean，不建连接、不 ping；测试用 fake 存储，不依赖 live Redis -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+
+        <!-- 测试：spring-boot-test + wiremock-standalone（版本与 gateway / acc 同口径） -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.wiremock</groupId>
+            <artifactId>wiremock-standalone</artifactId>
+            <version>${wiremock.version}</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
 </project>

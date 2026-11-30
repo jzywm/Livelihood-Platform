@@ -35,6 +35,13 @@ public final class SeckillRedisKeys {
     /** 凭证号前缀（契约 {@code seckillVoucher} 示例 {@code skv_8f7e6d5c4b3a}；与 {@code ProdIdGenerator.VOUCHER_PREFIX} 逐字一致）。 */
     public static final String VOUCHER_ID_PREFIX = "skv_";
 
+    /**
+     * 凭证号最大长度（字符）：口径取契约 C-16 的 {@code OrderCreateRequest.seckillVoucher}
+     * {@code maxLength: 64}。核销入口按此上限做入参拒斥，超长直接按无效凭证 {@code 3007}
+     * （不拼进 Redis 键、不产生任何读写）。
+     */
+    public static final int VOUCHER_MAX_LENGTH = 64;
+
     /** 凭证取号的 {@code bizTag}（与 {@code ProdIdGenerator.SECKILL_BIZ_TAG} 逐字一致）。 */
     public static final String VOUCHER_BIZ_TAG = "seckill";
 

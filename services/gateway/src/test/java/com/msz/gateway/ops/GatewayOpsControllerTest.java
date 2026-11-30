@@ -29,7 +29,7 @@ import static org.mockito.Mockito.when;
 /**
  * 任务 8.1/8.2 验证:运维接口——health(status/redis/version/instanceId,DOWN 时 503)
  * 与 routes(id/order/uri 脱敏/predicates/timeout/weight/ready 摘要);
- * 任务 2.6:骨架服务(delivery/prod/trade)ready=false,已实现服务 ready=true。
+ * 任务 2.6 / 9.3:骨架服务 delivery 仍 ready=false;trade 已接入并翻为 true,其余已实现服务 ready=true。
  */
 class GatewayOpsControllerTest {
 
@@ -154,8 +154,8 @@ class GatewayOpsControllerTest {
         skeleton.setMetadata(Map.of("timeout", 1000, "weight", 100, "ready", false));
 
         RouteDefinition stringFlag = new RouteDefinition();
-        stringFlag.setId("trade");
-        stringFlag.setUri(URI.create("http://localhost:8087"));
+        stringFlag.setId("legacy-skeleton");
+        stringFlag.setUri(URI.create("http://localhost:8099"));
         stringFlag.setMetadata(Map.of("ready", "false"));
 
         client(props(GatewayProperties.Store.MEMORY), Optional.empty(), locator(skeleton, stringFlag))
@@ -168,9 +168,9 @@ class GatewayOpsControllerTest {
     }
 
     /**
-     * 任务 2.6 验收:解析真实的 application.yml,8 条路由经 /gateway/routes 暴露 ready 标记——
-     * 骨架服务 delivery/trade 为 false,已实现服务 acc/cred/assist/aicore/profile/prod 为 true
-     * (PROD 已落地,其 ready 由 implement-prod-service 任务 12.4 翻为 true)。
+     * 任务 2.6 / 9.3 验收:解析真实的 application.yml,8 条路由经 /gateway/routes 暴露 ready 标记——
+     * 骨架服务 delivery 保持 false;已实现服务 acc/cred/assist/aicore/profile/prod/trade 为 true
+     * (PROD 由 implement-prod-service 任务 12.4 翻为 true;TRADE 由本变更任务 9.3 翻为 true)。
      */
     @Test
     void configuredRoutesExposeReadyFlag() throws Exception {
@@ -197,7 +197,8 @@ class GatewayOpsControllerTest {
 
         assertThat(readyById).as("骨架服务必须标注未就绪,已实现服务必须标注就绪")
                 .containsEntry("delivery", false)
-                .containsEntry("trade", false)
+                // 任务 9.3:trade 已完成脚手架并可启动,业务接口随本变更落地 → ready=true
+                .containsEntry("trade", true)
                 .containsEntry("acc", true)
                 .containsEntry("cred", true)
                 .containsEntry("assist", true)

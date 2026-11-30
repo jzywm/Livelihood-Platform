@@ -1,6 +1,66 @@
+# TRADE 交易服务 · 基线配置
+# 口径：端口见 docs/联调口径/env.md E-09（TRADE 8087）；数据源 / Redis / 费率见 E-48；
+# 出向地址见 E-43、读超时见 E-45；内部头见 E-44；幂等 TTL 见 E-46；实例 / worker 见 E-47。
+# 金额口径见 design D13；出向超时档位见 design D11。
+# 密钥/口令一律环境变量注入（DEVELOPMENT_CONSTRAINTS §6），仓库内不落真实值。
 server:
-  # 端口口径见 docs/联调口径/env.md E-09；可用 SERVER_PORT 覆盖（与 .env.example 一致）
+  # 口径 E-09：端口 8087（与 .env.example 的 SERVER_PORT 一致，可用 SERVER_PORT 覆盖）
   port: ${SERVER_PORT:8087}
+
 spring:
   application:
     name: trade
+
+  # 口径 E-48：缺省 3306 / 本地模板 3307（本机 MySQL 8.0.35 映射在 3307），启动验证用
+  # TRADE_DB_URL 覆盖；口令缺省为空，真实值由部署方注入。
+  datasource:
+    url: "${TRADE_DB_URL:jdbc:mysql://127.0.0.1:3306/trade?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true}"
+    username: ${TRADE_DB_USER:root}
+    password: ${TRADE_DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  # Flyway：迁移脚本位置固定 classpath:db/migration；V1__trade_schema.sql 由任务 2.1 落位。
+  # 本组只配置、不落脚本：fail-on-missing-locations=false 保证「空迁移目录 / 目录尚未创建」
+  # 不会让启动失败（Ruling 3）；baseline 口径沿用 prod / cred（非空 schema 也能启动）。
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+    baseline-version: 0
+    fail-on-missing-locations: false
+
+  # 口径 E-48：Redis 只装配连接工厂 Bean，不建连接、不在 @PostConstruct ping；本机无 Redis
+  # 也不影响启动，测试用 fake 存储、不依赖 live Redis（Ruling 2）。键空间由后续任务定义。
+  data:
+    redis:
+      url: ${TRADE_REDIS_URI:redis://localhost:6379/0}
+
+# 本服务自有配置（前缀 trade）
+trade:
+  # 口径 E-44：服务端间共享内部 Token（头名 X-Internal-Token，一个变量两用：守卫
+  # /trade/internal/** + 出向 CRED / PROFILE）；缺省是明显占位，生产必须由
+  # TRADE_INTERNAL_TOKEN 注入；校验按 fail-closed（缺失/不符 → 401）。
+  internal-token: ${TRADE_INTERNAL_TOKEN:your_internal_token}
+  # 口径 E-48：单一费率常量（design Open Questions），本期取区间 0.5%~1% 的 0.01，
+  # 定档后只改这一处。
+  fee-rate: ${TRADE_FEE_RATE:0.01}
+  # 口径 E-46：下单幂等键在 Redis 的存活期（键形 trade:idem:{Idempotency-Key}，design D4），
+  # 与 DB 侧 uk_idem 组成双层幂等。
+  idempotency-ttl: ${TRADE_IDEMPOTENCY_TTL:24h}
+  # 口径 E-47：实例标识（多副本必须互不相同，用于幂等归属 / 持有者校验）。
+  instance-id: ${TRADE_INSTANCE_ID:trade-local}
+  # 口径 E-47：雪花号段 worker 号（0~31，多实例必须互不相同，冲突即重复订单号）。
+  worker-id: ${TRADE_WORKER_ID:1}
+
+  # 口径 E-43：出向依赖基址（PROD / CRED / PROFILE，服务间直连、不经网关）。
+  # 口径 E-45：读超时统一 2000ms；连接超时 1000ms 是代码常量、不入环境变量（design D11）。
+  # DELIVERY / SETTLE 本期不登记地址：DeliveryPort 与 SplitPort 均为桩（design D9 / D10）。
+  prod:
+    base-url: ${TRADE_PROD_BASE_URL:http://localhost:8086}
+    read-timeout-ms: ${TRADE_PROD_READ_TIMEOUT_MS:2000}
+  cred:
+    base-url: ${TRADE_CRED_BASE_URL:http://localhost:8085}
+    read-timeout-ms: ${TRADE_CRED_READ_TIMEOUT_MS:2000}
+  profile:
+    base-url: ${TRADE_PROFILE_BASE_URL:http://localhost:8088}
+    read-timeout-ms: ${TRADE_PROFILE_READ_TIMEOUT_MS:2000}

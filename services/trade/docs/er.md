@@ -2,16 +2,17 @@
 
 > 内容：**ER 图 + 分库分表方案 + 数据字典 + 表设计说明书**（§1 图 / §2 实体清单 / §3 设计约定 / §4 关系说明 / §5 分库分表 / §6 数据字典 / §7 表设计说明书）。
 > 依据文档：`docs/design/产品设计文档.md` v1.0（基线）（§5.9 / §6.4.8 / §8.3.1）、`docs/design/微服务边界与职责基准.md` v1.6（§2.9 / §3 / §4.5）、
-> `docs/design/高并发架构演进设计.md` v1.0（§2.1~§2.6）、`services/trade/docs/openapi.yaml` v1.0.0（**唯一可手改源**）。
-> 数据域归属：⑧ 交易域（`order`、`escrow`，M2）。分账记录 `split_record` 已按 §4-C07 决策（2026-09-08）迁入 ⑨ 结算域 SETTLE——本服务**只触发分账、不落表**（2026-09-11 终审回改）。
-> 口径：与 openapi.yaml 冲突时以 openapi.yaml 为准。
-> 版本：v1.1 · 2026-09-11（v1.0 首版 2026-09-10：七章齐全；**终审回改**——`split_record` 按 §4-C07 迁出本域（权威在 SETTLE ⑨ 结算域，本服务只触发不落表），交易域 6 表 + Redis 辅助结构；D-04 退货状态机按基线补齐 6 态）。
+> `docs/design/高并发架构演进设计.md` v1.0（§2.1~§2.6）、`services/trade/docs/openapi.yaml` v1.1.0（**唯一可手改源**）、`services/trade/src/main/resources/db/migration/V1__trade_schema.sql`（**唯一 DDL 事实**，本版列与索引以其实读为准）。
+> 数据域归属：⑧ 交易域（`order`、`escrow`、`order_event`，M2；本域设计口径 **8 表**——`order` / `escrow` / `dispute` / `return_order` / `trade_review` / `home_service` / `order_event` + `split_record`〔逻辑标注，权威在 SETTLE〕，与 §2 实体清单计数一致）。分账记录 `split_record` 已按 §4-C07 决策（2026-09-08）迁入 ⑨ 结算域 SETTLE——本服务**只触发分账、不落表**（2026-09-11 终审回改）。
+> 口径：与 openapi.yaml 冲突时以 openapi.yaml 为准；与 `V1__trade_schema.sql` 冲突时以该 DDL 为准（列类型/长度/可空/默认值/索引逐项对齐）。
+> 版本：v1.2 · 2026-11-29（**最小实现回写**：① 补 `order_event` 表——**设计表数 7 → 8**（v1.1 行「6 表」为不含 `split_record` 逻辑标注的计数口径，本文统一按 §2 清单 8 表计），§1 图 / §2 清单 / §4 关系 / §5.2+§5.4 / §6.8 字典 / §7.8 说明书六处同步；② `trade_review` 增列 `item_id varchar(64)` + `KEY idx_item_created(item_id, created_at)`（7.2 商品维度评价聚合，跨月 `order` JOIN 被 §5.3 禁止，故冗余商品号）；③ 状态与生命周期口径回写——`REFUNDING` 为本期**事实终态**（D8，退款链路未交付）、验收同时受理 `SHIPPED`（D9 实现回注，DELIVERY 回调缺口 P-34）、月表只建当月 `order_202611`/`escrow_202611`（§5.2 / §5.7））。
+> 版本（历史）：v1.1 · 2026-09-11（v1.0 首版 2026-09-10：七章齐全；**终审回改**——`split_record` 按 §4-C07 迁出本域（权威在 SETTLE ⑨ 结算域，本服务只触发不落表），交易域 6 表 + Redis 辅助结构；D-04 退货状态机按基线补齐 6 态）。
 
 ## 1. ER 图（Mermaid）
 
 ```mermaid
 erDiagram
-    %% TRADE 交易域 ER 图 · 担保交易 + 货款托管 + 分账触发 + 争议仲裁 + 退货退款 + 交易互评 + 上门服务(T-11~T-15/D-04/T-23/A-09)
+    %% TRADE 交易域 ER 图 · 担保交易 + 货款托管 + 分账触发 + 争议仲裁 + 退货退款 + 交易互评 + 上门服务 + 订单时间轴(T-11~T-15/D-04/T-23/A-09/TRD-9)
     %% 分表：order/escrow 按月分表 + 按买家 buyer_id hash 二级(buyer_id + created_at,M2,高并发§2.2)
     %% 权威数据(实名/商品/信用分)经内部接口只读引用；分账记录 split_record 权威在 SETTLE(⑨ 结算域,C07 已决策),本服务经 POST /settle/split/execute 触发；证据附件仅存 OSS 对象键——逻辑关联、非外键
 
@@ -79,7 +80,8 @@ erDiagram
 
     TRADE_REVIEW {
         bigint review_id PK "互评号,API输出trev_前缀"
-        bigint order_id "关联订单"
+        bigint order_id "关联订单(逻辑关联,非FK)"
+        varchar item_id "商品编号,冗余自订单,按商品聚合评价(idx_item_created)"
         bigint reviewer_id "评价方账号"
         bigint reviewee_id "被评价方账号"
         int rating "评分1~5星"
@@ -100,14 +102,28 @@ erDiagram
         datetime accepted_at "接单时间"
     }
 
+    ORDER_EVENT {
+        bigint event_id PK "事件ID,雪花ID(API输出evt_前缀字符串,DB存bigint;时间轴按orderId聚合)"
+        bigint order_id "关联订单(逻辑关联,非FK;idx_order_time)"
+        varchar event_type "事件类型:CREATED/PAID/CANCELLED/SHIPPED/ACCEPTED/REJECTED/COMPLETED/REVIEWED(varchar非ENUM)"
+        varchar actor_role "操作者角色:ACC六方CONSUMER/MERCHANT/SUPPLIER/WORKER/REGULATOR/OPERATOR"
+        bigint actor_id "操作者账号,系统动作为NULL"
+        varchar note "备注≤255,可空,时间轴原样回给调用方"
+        datetime occurred_at "业务发生时刻,时间轴升序依据"
+        datetime created_at "落库时刻"
+    }
+
     ORDER ||--|| ESCROW : "下单即托管,1:1,同分片"
     ORDER ||--o| SPLIT_RECORD : "验收通过触发分账,1:1(权威在SETTLE⑨结算域,§4-C07)"
     ORDER ||--o| DISPUTE : "争议仲裁,1:0..1"
     ORDER ||--o| RETURN_ORDER : "退货退款,1:0..1"
     ORDER ||--o{ TRADE_REVIEW : "双方互评,1:0..2"
+    ORDER ||--o{ ORDER_EVENT : "订单时间轴,1:0..n,只增不改"
 
     %% 外部逻辑关联(经内部接口/事件,非外键):
     %% ORDER.buyer_id/seller_id → ACC(实名/账号只读); ORDER.item_id → PROD(商品只读)
+    %% ORDER_EVENT.actor_id → ACC(账号只读,系统动作 NULL); ORDER_EVENT 不分片,按 order_id 聚合成时间轴
+    %% 「事件后状态」不落列:由 event_type 确定性派生(CREATED→PENDING_PAYMENT、PAID→PAID、CANCELLED→CLOSED、SHIPPED→SHIPPED、ACCEPTED→COMPLETED、REJECTED→REFUNDING、REVIEWED→COMPLETED)
     %% SPLIT_RECORD 为逻辑标注(非本域表):权威在 SETTLE(⑨ 结算域,§4-C07 已决策迁入),本服务经 POST /settle/split/execute 触发、不落表
     %% TRADE_REVIEW/DISPUTE.verdict → CRED(/cred/score/events 评分事件,信用联动)
     %% 防刷单/合规监控 → DASH; 托管结果回调 ← 支付分账通道; 证据附件仅存 OSS 对象键
@@ -125,6 +141,7 @@ erDiagram
 | `return_order` | MySQL（不分片） | 退货退款（D-04）：验收通过后申请 → 审核 → 寄回/上门取 → 退款 |
 | `trade_review` | MySQL（暂不分片） | 交易互评（T-13）：双方互评 1~5 星，评分事件上报 CRED（信用联动） |
 | `home_service` | MySQL（不分片） | 上门服务单（T-23）：预约 → 接单 → 上门 → 完成，扫码核验复用 TRACE |
+| `order_event` | MySQL（不分片） | 订单时间轴（TRD-9，design D2）：状态事件的**只增流水**——`event_type` + `actor_role` + `occurred_at` + `note`；「事件后状态」由 `event_type` 确定性派生、不落列；`order` 的三个时刻列派生不出「谁在何时做了什么」 |
 | `trade:idem:{Idempotency-Key}` | Redis（不入库） | 资金类接口幂等缓存（下单/退款/申诉），防跨月重放 |
 | 防刷计数器 | Redis（不入库） | R-15 同 IP/设备高频、价格异常拦截计数（系统动作） |
 
@@ -135,10 +152,11 @@ erDiagram
 - **R-01 不碰货款 = 不二清**：货款托管于持牌机构（`escrow`，非平台账户），平台仅收服务费（`fee_rate` 0.5%~1% 分品类公开，P-01）；`order.total_amount = escrow.amount`（全额托管 → 验收后由 SETTLE 拆分 `goods_amount + fee_amount` 入 `split_record`）；不设平台资金余额字段。
 - **R-15 防刷单防作弊**：同 IP/设备高频、价格异常拦截（Redis 计数，系统动作无前端接口）；风控拦截留痕、违规商家计入信用分（上报 CRED）。
 - **R-03 数据分级授权**：争议仲裁结论（`dispute.verdict`）脱敏公示；买卖双方名称（`buyer_name`/`seller_name`）脱敏快照展示（如 李\*店）；`home_service.address` L1 敏感，AES-256-GCM 加密存储 + 脱敏输出。
-- **分表定位**：`order`/`escrow` 按月分表 + 按买家 `buyer_id` hash 二级（分片键 `buyer_id + created_at`，M2，高并发 §2.2 已定）；分账记录 `split_record` 落 SETTLE 结算域（同按月口径，权威在 SETTLE）；其余工作单/主数据不分片（详见 §5）。
+- **分表定位**：`order`/`escrow` 按月分表 + 按买家 `buyer_id` hash 二级（分片键 `buyer_id + created_at`，M2，高并发 §2.2 已定）；分账记录 `split_record` 落 SETTLE 结算域（同按月口径，权威在 SETTLE）；其余工作单/主数据不分片（详见 §5）。**月表按自然月产生**：`V1__trade_schema.sql` 只建编写当月 `order_202611` / `escrow_202611`，**不预建未来月表、无自动 DDL 调度**——后续月表创建由运维 / 后续任务承接，本期实现固定当月（§5.2 / §5.7）。
 - **分库定位**：P1 共享主库 + `trade_` schema 前缀隔离；P2 交易/结算独立库（SETTLE 先拆、TRADE 随后独立部署）（详见 §5.1）。
 - **幂等**：下单携带 `Idempotency-Key`，`order.idem_key` 唯一键（`uk_idem(buyer_id, idem_key)` NULL 豁免），重复下单 3008 幂等返回；重复争议/互评由状态机拦截（3007）；支付通道回调服务端验签 + 幂等（x-external-interfaces）；资金类接口幂等键 + 状态机 + 对账补偿最终一致。
-- **状态机**：订单 `PENDING_PAYMENT → PAID(托管) → SHIPPED(在途) → PENDING_ACCEPTANCE(48h) → COMPLETED(放款+互评)`；分支 `REFUNDING → REFUNDED`、`DISPUTING → CLOSED`；托管 `FROZEN → RELEASED/REFUNDED`；分账状态机（`PENDING → SUCCESS/FAILED`）在 SETTLE；争议 `DISPUTING → ARBITRATED`；退货 `PENDING_REVIEW → APPROVED → RETURNED → REFUNDING → REFUNDED / REJECTED`（D-04 基线 6 态，2026-09-11 补齐）；上门服务 `PENDING_ACCEPT → ACCEPTED → SERVING → COMPLETED`。超时未发货自动催发/可取消、验收超期自动确认（系统动作 JOB/MQ）。
+- **状态机**：订单 `PENDING_PAYMENT → PAID(托管) → SHIPPED(在途) → PENDING_ACCEPTANCE(48h) → COMPLETED(放款+互评)`；分支 `REFUNDING → REFUNDED`、`DISPUTING → CLOSED`；托管 `FROZEN → RELEASED/REFUNDED`；分账状态机（`PENDING → SUCCESS/FAILED`）在 SETTLE；争议 `DISPUTING → ARBITRATED`；退货 `PENDING_REVIEW → APPROVED → RETURNED → REFUNDING → REFUNDED / REJECTED`（D-04 基线 6 态，2026-09-11 补齐）；上门服务 `PENDING_ACCEPT → ACCEPTED → SERVING → COMPLETED`。超时未发货自动催发/可取消、验收超期自动确认（系统动作 JOB/MQ）。**本期最小实现口径**：① `REFUNDING` 为**事实终态**（退款链路 `/refund` 未交付，design D8）——拒收/部分拒收停在 `REFUNDING`，后续退款由后续变更承接；② 验收同时受理 `PENDING_ACCEPTANCE` 与 `SHIPPED`（design D9 实现回注）：DELIVERY 到货回调缺口（P-34）导致 `SHIPPED → PENDING_ACCEPTANCE` 本期无系统动作，验收在同一事务内两跳推进、不跳过链上状态；③ 「超时未支付自动关单」「验收超期自动确认」本期**未交付**（P-35，无调度框架）。
+- **订单时间轴（只增不改）**：`order_event` 记录「谁在什么时候对哪张订单做了什么」——下单/支付/取消/发货/验收/互评各写一条，`event_type` 取 `CREATED/PAID/CANCELLED/SHIPPED/ACCEPTED/REJECTED/COMPLETED/REVIEWED`，`actor_role` 取 ACC 六方角色词表（本期实际写 `CONSUMER`/`MERCHANT`，系统动作 `OPERATOR` + `actor_id=NULL`），`occurred_at` 为业务发生时刻、与落库时刻 `created_at` 可不同；**「事件后状态」不落列**，由 `event_type` 确定性派生（CREATED→PENDING_PAYMENT、PAID→PAID、CANCELLED→CLOSED、SHIPPED→SHIPPED、ACCEPTED→COMPLETED、REJECTED→REFUNDING、REVIEWED→COMPLETED）；时间轴按 `idx_order_time(order_id, occurred_at)` 升序读取，仅交易双方/监管可见（2002）。
 - **越权（IDOR）**：订单详情/发货/验收/退款仅交易双方/监管可见（2002）；卖家发货、退货审核仅卖家本人；互评仅交易双方；上门服务接单仅服务方角色。
 - **敏感操作 MFA**：放款/退款/申诉类敏感操作强制 MFA（2003 拦截）。
 - **存证（P-02）**：`escrow.hash` SHA-256 哈希链 + `channel_order_no` 通道交易号，证据链只增不改、可出证。
@@ -153,7 +171,8 @@ erDiagram
 | ORDER — SPLIT_RECORD | 1 : 1 | 验收通过触发分账（PENDING→SUCCESS/FAILED）；**split_record 权威在 SETTLE（⑨ 结算域，§4-C07 已决策），本服务只触发不落表** |
 | ORDER — DISPUTE | 1 : 0..1 | 争议仲裁（T-15）；重复争议 3007（状态机拦截）；DISPUTING→ARBITRATED，结论脱敏公示 |
 | ORDER — RETURN_ORDER | 1 : 0..1 | 验收通过后退货（D-04）；状态机 申请→审核→寄回/上门取→退款→完成/驳回 |
-| ORDER — TRADE_REVIEW | 1 : 0..2 | 双方互评（T-13），每方至多一条（uk 约束），重复互评 3007；评分事件上报 CRED |
+| ORDER — TRADE_REVIEW | 1 : 0..2 | 双方互评（T-13），每方至多一条（uk 约束），重复互评 3007；评分事件上报 CRED；`item_id` 为冗余商品号，支撑 7.2 内部读按商品聚合 |
+| ORDER — ORDER_EVENT | 1 : 0..n | 订单时间轴（TRD-9）：每次状态动作**只增**一条，不物理删除；按 `order_id + occurred_at` 升序读；`event_type` 派生「事件后状态」，不另落状态列 |
 | HOME_SERVICE | 独立 | 上门服务单（T-23），与担保订单无外键（独立服务单流，同用 O- 前缀，待评审） |
 | → ACC / PROD / SETTLE / CRED / DASH / 支付通道 / OSS | 逻辑关联 | 实名账号、商品（只读引用）；分账执行（SETTLE）；信用联动（评分事件）；合规监控（上报 DASH）；托管回调（通道）；证据附件（OSS 键） |
 
@@ -182,9 +201,11 @@ erDiagram
 | `return_order` | 不分片（工作单类） | — | `return_order` | 不归档（退款留痕） | M2 |
 | `trade_review` | 暂不分片（阈值触发再分，预留 `order_id` + `created_at`） | `order_id` + `created_at`（预留） | `trade_review` | 审计留痕 ≥6 月 | M2 |
 | `home_service` | 不分片（工作单类） | — | `home_service` | 完成单归档 | M2 |
+| `order_event` | **不分片**（纯只增事件流水，单订单行数可控，按 `order_id` 聚合） | — | `order_event` | 不归档（随订单审计留痕 ≥6 月，只增不改） | M2 |
 
 > **分片阈值**（平台级建议初值，压测/数据增长标定）：单表 >2000 万行 或 >20GB 触发再分；`order`/`escrow` 按月分表天然可控，冷数据到点即归档，避免单表膨胀到亿级。
 > **二级 hash 分片说明**：`order`/`escrow` 在「按月分表（时间一级）」之上，M2 分库时再按买家 `buyer_id` hash 二级分库；`escrow` 冗余 `buyer_id`，随订单落同分片，保证「订单 + 托管」详情聚合不跨分片 JOIN（分账记录 `split_record` 在 SETTLE 同月分表，金额拆分经 `POST /settle/split/execute` 回执留痕，不参与本域聚合）。
+> **月表创建口径（本期实现）**：`V1__trade_schema.sql` **只建编写当月** `order_202611` / `escrow_202611`，不预建未来月表、运行期不做自动 DDL；后续月表按自然月创建，**由运维 / 后续任务承接，本期实现固定当月**（待标定项见 §5.7）。`order_event` 为不分片单表，无月表创建问题。
 
 ### 5.3 分表路由规则
 
@@ -205,6 +226,7 @@ erDiagram
 | `return_order.return_id` | bigint 雪花 ID | `infra-idgen` | API 输出 `R-` 前缀业务号 |
 | `trade_review.review_id` | bigint 雪花 ID | `infra-idgen` | API 输出 `trev_` 前缀 |
 | `home_service.order_id` | bigint 雪花 ID | `infra-idgen` | API 输出 `O-` 前缀（服务单） |
+| `order_event.event_id` | bigint 雪花 ID | `infra-idgen` | 对外以 `evt_<雪花ID>` 字符串返回（**接口层加前缀，DB 存 bigint**），示例 `evt_202611300000000001`（十进制雪花；openapi 里的 `evt_8f7e6d5c4b3a` 仅为示意）；时间轴对外按 `orderId` 聚合 |
 
 - **主键与分片键解耦**：主键雪花 ID（全局唯一、趋势递增），分片用业务键 `buyer_id` + 时间 `created_at`；**严禁把雪花 ID 直接当 hash 分片键**（低 12 位是毫秒内自增序列，会打散热点）。
 - workerId：Redis `INCR` 分配 + 实例重启复用（租约），撞车 → 拒绝发号 + P0 告警。
@@ -237,6 +259,8 @@ erDiagram
 | `home_service` 与 `order` 是否共表/共用 O- 前缀 | 独立表 + 共用 O- 前缀（本文档初设） | 评审 |
 | 验收结果（AcceptType）留痕 | 瞬态不落列；如需审计留痕加列 | 评审 |
 | 互评分表触发阈值 | 单表逼近 2000 万行 | 数据增长标定 |
+| 月表创建（后续月份） | `V1__trade_schema.sql` **只建当月** `order_202611`/`escrow_202611`；后续月表按自然月创建，**月表创建由运维 / 后续任务承接，本期实现固定当月**（不预建、无自动 DDL 调度） | 评审（是否补调度任务 / 运维 SOP） |
+| `REFUNDING` 事实终态 | 本期停在中态、前端只展示不驱动（design D8；退款链路由后续变更承接，P-30 同线收口） | 后续变更（退款链路交付时改回可流转中态） |
 
 ---
 
@@ -257,7 +281,7 @@ erDiagram
 | total_amount | decimal(18,2) | NO | — | — | 订单总额（元，含服务费）；API 输出 string |
 | fee_rate | decimal(6,4) | NO | — | — | 服务费率 0.5%~1% 分品类公开（P-01） |
 | remark | varchar(200) | YES | — | NULL | 备注（下单可选） |
-| status | enum('PENDING_PAYMENT','PAID','SHIPPED','PENDING_ACCEPTANCE','COMPLETED','REFUNDING','REFUNDED','DISPUTING','CLOSED') | NO | — | PENDING_PAYMENT | 订单状态机（PDD §5.9.2）：待付款→已付款(托管)→已发货→待验收(48h)→已完成(放款+互评)；分支 退款中→已退款 / 争议中→已关闭 |
+| status | enum('PENDING_PAYMENT','PAID','SHIPPED','PENDING_ACCEPTANCE','COMPLETED','REFUNDING','REFUNDED','DISPUTING','CLOSED') | NO | — | PENDING_PAYMENT | 订单状态机（PDD §5.9.2）：待付款→已付款(托管)→已发货→待验收(48h)→已完成(放款+互评)；分支 退款中→已退款 / 争议中→已关闭。**本期 `REFUNDING` 为事实终态**（退款链路未交付，design D8） |
 | idem_key | varchar(64) | YES | UK(联合) | NULL | 幂等键 Idempotency-Key；`uk_idem(buyer_id, idem_key)` NULL 豁免（同月表内唯一） |
 | buyer_name | varchar(64) | YES | — | NULL | 买方名称（脱敏快照，如 李\*店；权威实名在 ACC） |
 | seller_name | varchar(64) | YES | — | NULL | 卖方名称（脱敏快照，如 XX农资） |
@@ -318,6 +342,7 @@ erDiagram
 |---|---|---|---|---|---|
 | review_id | bigint UNSIGNED | NO | PK | — | 互评号，雪花 ID；API 输出 `trev_` 前缀 |
 | order_id | bigint UNSIGNED | NO | — | — | 关联订单 |
+| item_id | varchar(64) | NO | — | — | 商品编号（**冗余自订单 `order.item_id`**，只读引用 PROD）；支撑 7.2 内部读按商品聚合，配 `idx_item_created(item_id, created_at)` |
 | reviewer_id | bigint UNSIGNED | NO | — | — | 评价方账号 |
 | reviewee_id | bigint UNSIGNED | NO | — | — | 被评价方账号 |
 | rating | tinyint UNSIGNED | NO | — | — | 评分 1~5 星 |
@@ -326,6 +351,7 @@ erDiagram
 | created_at | datetime(3) | NO | — | CURRENT_TIMESTAMP(3) | 评价时间 |
 
 > 防刷（R-15）+ 重复互评（3007）：UNIQUE KEY `uk_order_reviewer(order_id, reviewer_id)`——每单每方至多一条；恶意差评走 TICKET D-03 申诉（复用，不建第二套）。
+> **`item_id` 冗余说明（2026-11-29，父裁决 / design D2 实现回注）**：7.2 的服务端间内部读 `GET /trade/internal/items/{itemId}/reviews` 必须**按商品聚合**，而本节原无该列；跨月 `order_YYYYMM` 表 JOIN 被 §5.3「禁止跨分片 JOIN」明确禁止，故在**下单/互评写入时从 `order.item_id` 复制**一列商品号，并以 `idx_item_created(item_id, created_at)` 支撑商品维度聚合。列与索引以 `V1__trade_schema.sql` 为准（`item_id varchar(64) NOT NULL`；`KEY idx_item_created (item_id, created_at)`）。
 
 ### 6.7 home_service（上门服务单，不分片）
 
@@ -342,7 +368,23 @@ erDiagram
 | created_at | datetime(3) | NO | — | CURRENT_TIMESTAMP(3) | 预约时间 |
 | accepted_at | datetime(3) | YES | — | NULL | 接单时间 |
 
-### 6.8 辅助结构（Redis / MQ / OSS）
+### 6.8 order_event（订单时间轴事件，不分片）
+
+| 字段 | 类型 | 空 | 键 | 默认 | 说明 |
+|---|---|---|---|---|---|
+| event_id | bigint UNSIGNED | NO | PK | — | 事件 ID，雪花 ID（**DB 存 bigint**）；对外以 `evt_<雪花ID>` 字符串返回（**接口层加前缀**，时间轴内唯一，openapi `OrderEvent.eventId`），示例 `evt_202611300000000001`（十进制雪花；openapi 示例 `evt_8f7e6d5c4b3a` 仅为示意） |
+| order_id | bigint UNSIGNED | NO | — | — | 关联订单（**逻辑关联、非外键**）；`idx_order_time(order_id, occurred_at)` 的联合首列 |
+| event_type | varchar(32) | NO | — | — | 事件类型：`CREATED`/`PAID`/`CANCELLED`/`SHIPPED`/`ACCEPTED`/`REJECTED`/`COMPLETED`/`REVIEWED` 等；**用 varchar 不用 ENUM**——后续状态扩展不改 DDL |
+| actor_role | varchar(16) | NO | — | — | 操作者角色，取 ACC 六方角色词表 `CONSUMER`/`MERCHANT`/`SUPPLIER`/`WORKER`/`REGULATOR`/`OPERATOR`（openapi `ActorRole`）；本期实际写 `CONSUMER`/`MERCHANT`，系统动作写 `OPERATOR` |
+| actor_id | bigint UNSIGNED | YES | — | NULL | 操作者账号（只读引用 ACC）；系统动作为 NULL |
+| note | varchar(255) | YES | — | NULL | 备注（可空，时间轴原样回给调用方）；系统动作写原因（openapi 示例「超时未支付自动关闭」；该定时系统动作本期未交付，见 P-35） |
+| occurred_at | datetime(3) | NO | — | — | **业务发生时刻**（时间轴按它升序，UTC 存储；与落库时刻 `created_at` 可不同） |
+| created_at | datetime(3) | NO | — | CURRENT_TIMESTAMP(3) | 落库时刻 |
+
+> **「事件后状态」不落列**：由 `event_type` **确定性派生**——`CREATED`→`PENDING_PAYMENT`、`PAID`→`PAID`、`CANCELLED`→`CLOSED`、`SHIPPED`→`SHIPPED`、`ACCEPTED`→`COMPLETED`、`REJECTED`→`REFUNDING`、`REVIEWED`→`COMPLETED`（openapi `OrderEvent.status`，事件发生后的订单状态）。**只增不改**：不 UPDATE、不物理删除；不分片，单订单时间轴按 `order_id + occurred_at` 直接扫描。
+> 为何独立建表（design D2）：`order` 只有 `created_at`/`shipped_at`/`accepted_at` 三个时刻列，**派生不出「谁在什么时候做了什么」**，也装不下 `note` 与六方角色；复用审计日志则与「按订单升序、可对买家展示」的语义不符（R-03 分级授权会被搅浑）。
+
+### 6.9 辅助结构（Redis / MQ / OSS）
 
 | 结构 | 类型 | 说明 |
 |---|---|---|
@@ -362,7 +404,7 @@ erDiagram
 - **用途**：担保交易订单主数据（T-11/T-12/T-14）——下单托管、发货、验收、退款、争议的状态机载体；订单详情聚合 {order, escrow} + SETTLE 分账回执（PDD §6.4.8）。
 - **主键（策略）**：`order_id` bigint 雪花 ID（`infra-idgen`），API 输出 `O-` 前缀业务号字符串。
 - **索引**：PRIMARY KEY(`order_id`)；KEY `idx_buyer_created`(`buyer_id`, `created_at`)——买家列表 + **分片键剪枝**；KEY `idx_seller_created`(`seller_id`, `created_at`)——卖家列表；KEY `idx_status_created`(`status`, `created_at`)——状态筛选/超时扫描（催发/自动确认 JOB）；UNIQUE KEY `uk_idem`(`buyer_id`, `idem_key`)——**幂等键**，NULL 豁免（同月表内唯一）。
-- **约束**：订单状态机（9 态，PDD §5.9.2）；`buyer_id`/`seller_id` 只读引用 ACC、`item_id` 只读引用 PROD（不复制权威数据）；状态流转校验（非已付款不可发货 3007、非待验收不可验收 3007）；敏感操作（放款/退款）强制 MFA（2003）；越权 2002。
+- **约束**：订单状态机（9 态，PDD §5.9.2）；`buyer_id`/`seller_id` 只读引用 ACC、`item_id` 只读引用 PROD（不复制权威数据）；状态流转校验（非已付款不可发货 3007、非待验收不可验收 3007；**本期验收同时受理 `SHIPPED`**——D9 实现回注，同事务两跳、不跳过链上状态，DELIVERY 回调缺口 P-34）；敏感操作（放款/退款）强制 MFA（2003）；越权 2002。
 - **安全**：`buyer_name`/`seller_name` 脱敏快照（权威实名在 ACC）；备注无敏感信息要求。
 - **生命周期**：>12 月热转冷 OSS（Parquet/压缩），保留热表 12 个月；对账/审计按需回捞。
 - **接口映射**：POST /trade/orders（下单）、GET /trade/orders（列表）、GET /trade/orders/{orderId}（详情聚合）、POST /trade/orders/{orderId}/ship（发货）、POST /trade/orders/{orderId}/accept（验收）、POST /trade/orders/{orderId}/refund（拒收退款）。
@@ -406,11 +448,11 @@ erDiagram
 
 - **用途**：交易完成双方互评（T-13）——评分 + 评价 + 可附证据，评分事件上报 CRED（更新 T-05 供应商信用与 A-07 商户信用）；恶意差评走 TICKET D-03 申诉。
 - **主键（策略）**：`review_id` 雪花 ID，API 输出 `trev_` 前缀。
-- **索引**：PRIMARY KEY(`review_id`)；UNIQUE KEY `uk_order_reviewer`(`order_id`, `reviewer_id`)——**每单每方至多一条**（重复互评 3007）；KEY `idx_order`(`order_id`)；KEY `idx_reviewee`(`reviewee_id`, `created_at`)——被评价方聚合。
-- **约束**：评分 1~5 星；仅交易双方可评（2002）；防刷拦截（R-15）；评分事件上报 CRED（异步，不直接写信用分表）；恶意差评走 TICKET D-03 申诉（复用）。
+- **索引**：PRIMARY KEY(`review_id`)；UNIQUE KEY `uk_order_reviewer`(`order_id`, `reviewer_id`)——**每单每方至多一条**（重复互评 3007）；KEY `idx_order`(`order_id`)；KEY `idx_reviewee`(`reviewee_id`, `created_at`)——被评价方聚合；KEY `idx_item_created`(`item_id`, `created_at`)——**商品维度评价聚合**（7.2 内部读 `GET /trade/internal/items/{itemId}/reviews`，2026-11-29 增列后补的索引）。
+- **约束**：评分 1~5 星；仅交易双方可评（2002）；防刷拦截（R-15）；评分事件上报 CRED（异步，不直接写信用分表）；恶意差评走 TICKET D-03 申诉（复用）。**`item_id` 为冗余列**（非外键）：下单/互评写入时从 `order.item_id` 复制，理由是 7.2 必须按商品聚合、而跨月 `order_YYYYMM` JOIN 被 §5.3 禁止（列表与索引以 `V1__trade_schema.sql` 为准）。
 - **安全**：证据仅 OSS 键；评价内容敏感词 + 人工复核（如需）。
 - **生命周期**：审计留痕 ≥6 月；暂不分片（阈值触发再分）。
-- **接口映射**：POST /trade/orders/{orderId}/review（互评，返回互评号）。
+- **接口映射**：POST /trade/orders/{orderId}/review（互评，返回互评号）；服务端间 `GET /trade/internal/items/{itemId}/reviews`（单品评价聚合读，PROD → TRADE，内部 Token、不进网关，x-external-interfaces）。
 
 ### 7.7 home_service（上门服务单，不分片）
 
@@ -422,7 +464,17 @@ erDiagram
 - **生命周期**：完成单归档；不物理删除。
 - **接口映射**：POST /trade/home-service（预约）、GET /trade/home-services（列表）、POST /trade/home-services/{orderId}/accept（服务方接单）。
 
-### 7.8 出方向依赖（跨服务，逻辑关联）
+### 7.8 order_event（订单时间轴事件，不分片）
+
+- **用途**：订单状态时间轴（TRD-9）——记录「谁在什么时候对哪张订单做了什么」，供「我的订单」详情页渲染状态机可视化（P-13）与审计留痕；每次状态动作写一条（下单 / 支付 / 取消 / 发货 / 验收 / 互评），**不承载业务状态本身**（状态仍在 `order.status`）。
+- **主键（策略）**：`event_id` bigint 雪花 ID（`infra-idgen`，**DB 存 bigint**）；对外以 `evt_<雪花ID>` 字符串返回（**接口层加前缀**），示例 `evt_202611300000000001`（十进制雪花；openapi 示例 `evt_8f7e6d5c4b3a` 仅为示意）。
+- **索引**：PRIMARY KEY(`event_id`)；KEY `idx_order_time`(`order_id`, `occurred_at`)——**单订单时间轴升序扫描**（design D2 指定，唯一二级索引）。
+- **约束**：**只增不改**——无 UPDATE、无物理删除；写事件与状态条件更新（`UPDATE ... WHERE status = 期望旧值`）**同一事务**，0 行即 3007、事件不落库；`event_type` 与动作一一对应（CREATED/PAID/CANCELLED/SHIPPED/ACCEPTED/REJECTED/COMPLETED/REVIEWED），**「事件后状态」由 `event_type` 确定性派生、不落列**；`actor_role` 只接受 ACC 六方角色词表，`actor_id` 在系统动作时为 NULL；不分片、无外键。
+- **安全**：无 L1 敏感字段；`note` 由服务端生成（动作原因 / 系统动作原因），不接收前端自由文本；时间轴仅交易双方 / 监管可见（越权 2002，订单不存在 3006）。
+- **生命周期**：不归档；随订单审计留痕 ≥6 月，跨归档前后只增不改、可回溯。
+- **接口映射**：GET /trade/orders/{orderId}/events（时间轴，openapi `OrderEventsResult`，按 `occurredAt` 升序）；写入方为 POST /trade/orders（CREATED）、/pay（PAID）、/cancel（CANCELLED）、/ship（SHIPPED）、/accept（ACCEPTED 或 REJECTED）、/review（REVIEWED）——均为同事务内部写，无独立写接口。
+
+### 7.9 出方向依赖（跨服务，逻辑关联）
 
 - **取数（只读引用）**：ACC（买卖双方实名/账号，`buyer_id`/`seller_id`）、PROD（商品信息，`item_id`）。
 - **分账执行**：SETTLE（`POST /settle/split/execute`）——验收通过触发、拒收/退货反向退款；**分账记录 `split_record` 权威在 SETTLE（⑨ 结算域，§4-C07 已决策），本服务只触发不落表**。
@@ -430,8 +482,8 @@ erDiagram
 - **合规监控**：DASH——防刷单风控 + 交易合规监控上报（A-08 聚合）。
 - **外部通道**：支付分账通道——货款托管 + 托管结果回调（POST /trade/order/callback，验签 + 幂等）。
 - **附件**：OSS 前端直传后回传对象键，本服务不存储证据媒体原文。
-- **系统动作（JOB/MQ）**：超时未发货自动催发/可取消、验收超期自动确认、同 IP/设备高频/价格异常拦截（无前端接口）。
+- **系统动作（JOB/MQ）**：超时未发货自动催发/可取消、验收超期自动确认、同 IP/设备高频/价格异常拦截（无前端接口）。**本期未交付**：前两项系统动作无调度框架（P-35），验收超期不自动确认、超时未支付不自动关单。
 
 ---
 
-*文档结束 · 与 `services/trade/docs/openapi.yaml`（唯一可手改源）、《高并发架构演进设计》v1.0 §2、《产品设计文档》v1.0（基线） §5.x/§6.4.x、《微服务边界与职责基准》v1.6 §2.x 同步维护。*
+*文档结束 · 与 `services/trade/docs/openapi.yaml`（唯一可手改源）、`services/trade/src/main/resources/db/migration/V1__trade_schema.sql`（唯一 DDL 事实）、《高并发架构演进设计》v1.0 §2、《产品设计文档》v1.0（基线） §5.x/§6.4.x、《微服务边界与职责基准》v1.6 §2.x 同步维护。*

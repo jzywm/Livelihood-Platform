@@ -63,6 +63,8 @@ class GatewayImplementedServiceRoutesIntegrationTest {
         registry.add("GATEWAY_ASSIST_URI", () -> base);
         registry.add("GATEWAY_AICORE_URI", () -> base);
         registry.add("GATEWAY_PROFILE_URI", () -> base);
+        registry.add("GATEWAY_PROD_URI", () -> base);
+        registry.add("GATEWAY_TRADE_URI", () -> base);
     }
 
     @LocalServerPort
@@ -88,6 +90,12 @@ class GatewayImplementedServiceRoutesIntegrationTest {
         downstream.stubFor(get(urlEqualTo("/aicore/tasks/t-1")).willReturn(ok("aicore-ok")));
         downstream.stubFor(get(urlEqualTo("/profile/me")).willReturn(ok("profile-ok")));
         downstream.stubFor(get(urlEqualTo("/profile/internal/profile")).willReturn(ok("profile-internal-leak")));
+        // G5(任务 9.3 / 7.3):trade 对外下单可转发;两侧内部接口在 WireMock 上故意给出 200,
+        // 一旦守卫失效,断言会看到 200/下游命中,而不是仅靠 404 兜底。
+        downstream.stubFor(get(urlEqualTo("/trade/orders")).willReturn(ok("trade-ok")));
+        downstream.stubFor(get(urlEqualTo("/trade/internal/items/i-1/reviews")).willReturn(ok("trade-internal-leak")));
+        downstream.stubFor(post(urlEqualTo("/prod/internal/seckill/vouchers/v1/consume"))
+                .willReturn(ok("prod-internal-leak")));
     }
 
     @AfterAll
@@ -166,6 +174,25 @@ class GatewayImplementedServiceRoutesIntegrationTest {
                 .withHeader("X-User-Jti", equalTo("j-1")));
     }
 
+    /**
+     * 任务 9.3 spec「交易服务就绪后路由可用」:有效 JWT 下 GET /api/v1/trade/orders 被改写为
+     * /trade/orders 转发到 TRADE(8087 档,测试以 WireMock 覆盖),身份四头原样注入。
+     */
+    @Test
+    void tradeRouteRewritesPathAndForwardsIdentityHeaders() {
+        client.get().uri("/api/v1/trade/orders")
+                .header("Authorization", "Bearer " + jwt())
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(String.class).isEqualTo("trade-ok");
+
+        downstream.verify(getRequestedFor(urlEqualTo("/trade/orders"))
+                .withHeader("X-User-Id", equalTo("u1"))
+                .withHeader("X-User-Role", equalTo("CONSUMER"))
+                .withHeader("X-User-Mfa", equalTo("false"))
+                .withHeader("X-User-Jti", equalTo("j-1")));
+    }
+
     @Test
     void implementedServicesRejectRequestsWithoutBearerToken() {
         client.get().uri("/api/v1/cred/merchants")
@@ -184,11 +211,17 @@ class GatewayImplementedServiceRoutesIntegrationTest {
                 .exchange()
                 .expectStatus().isUnauthorized()
                 .expectBody().jsonPath("$.code").isEqualTo(2001);
+        // 任务 9.3:TRADE 就绪后同样受 JWT 链保护(trade 路由可达 ≠ 免鉴权)
+        client.get().uri("/api/v1/trade/orders")
+                .exchange()
+                .expectStatus().isUnauthorized()
+                .expectBody().jsonPath("$.code").isEqualTo(2001);
 
         downstream.verify(0, anyRequestedFor(urlEqualTo("/cred/merchants")));
         downstream.verify(0, anyRequestedFor(urlEqualTo("/assist/chat")));
         downstream.verify(0, anyRequestedFor(urlEqualTo("/aicore/tasks/t-1")));
         downstream.verify(0, anyRequestedFor(urlEqualTo("/profile/me")));
+        downstream.verify(0, anyRequestedFor(urlEqualTo("/trade/orders")));
     }
 
     /**
@@ -217,6 +250,26 @@ class GatewayImplementedServiceRoutesIntegrationTest {
         assertBlocked(client.get().uri("/api/v1/profile/internal/profile"), "/profile/internal/profile");
         // spec「PROFILE 与 DELIVERY 内部接口同样被守卫」:DELIVERY 内部接口同样不经路由转发
         assertBlocked(client.get().uri("/api/v1/delivery/internal/orders"), "/delivery/internal/orders");
+    }
+
+    /**
+     * 任务 7.3:TRADE 内部评价读(/api/v1/trade/internal/**)已登记 gateway.internal-paths,
+     * 经网关命中即 404+3006,且不得到达下游实例。
+     */
+    @Test
+    void tradeInternalReviewPathReturns404AndNeverForwards() {
+        assertBlocked(client.get().uri("/api/v1/trade/internal/items/i-1/reviews"),
+                "/trade/internal/items/i-1/reviews");
+    }
+
+    /**
+     * 任务 7.3 追加(8.1 验收缺口):PROD 内部凭证核销 C-18 的 /api/v1/prod/internal/** 必须经网关
+     * 不可达——404+3006 且不转发下游;服务侧 X-Internal-Token 401 只是兜底,不作为网关放行的理由。
+     */
+    @Test
+    void prodInternalSeckillConsumePathReturns404AndNeverForwards() {
+        assertBlocked(client.post().uri("/api/v1/prod/internal/seckill/vouchers/v1/consume"),
+                "/prod/internal/seckill/vouchers/v1/consume");
     }
 
     private void assertBlocked(WebTestClient.RequestHeadersSpec<?> spec, String downstreamPath) {
@@ -259,6 +312,7 @@ class GatewayImplementedServiceRoutesIntegrationTest {
         assertThat(circuitBreakerName(definitions.get("cred"))).isEqualTo("credCircuitBreaker");
         assertThat(circuitBreakerName(definitions.get("assist"))).isEqualTo("assistCircuitBreaker");
         assertThat(circuitBreakerName(definitions.get("aicore"))).isEqualTo("aicoreCircuitBreaker");
+        assertThat(circuitBreakerName(definitions.get("trade"))).isEqualTo("tradeCircuitBreaker");
         assertThat(circuitBreakerName(definitions.get("profile"))).isEqualTo("profileCircuitBreaker");
         // spec「路由目标按环境覆盖」:GATEWAY_PROFILE_URI 覆盖后目标即 WireMock 地址
         assertThat(definitions.get("profile").getUri().toString())
@@ -272,6 +326,35 @@ class GatewayImplementedServiceRoutesIntegrationTest {
                 .jsonPath("$.routes[*].id").value(ids -> assertThat((List<String>) ids)
                         .containsExactlyInAnyOrder("acc", "cred", "assist", "aicore",
                                 "delivery", "prod", "trade", "profile"));
+    }
+
+    /**
+     * 任务 9.3:内网来源(测试直连 127.0.0.1 端口)读取 /gateway/routes,trade 条目 ready=true;
+     * 同时断言真实路由元数据已翻为 true,避免「运维视图与路由配置不一致」。
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void tradeReadyFlagIsTrueForInternalSource() {
+        Map<String, Object> body = client.get().uri("/gateway/routes")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(Map.class)
+                .returnResult().getResponseBody();
+        assertThat(body).isNotNull();
+
+        List<Map<String, Object>> routes = (List<Map<String, Object>>) body.get("routes");
+        Map<String, Object> trade = routes.stream()
+                .filter(route -> "trade".equals(route.get("id")))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("/gateway/routes 缺少 trade 条目"));
+        assertThat(trade.get("ready")).as("trade 条目就绪标记").isEqualTo(true);
+        assertThat(trade.get("timeout")).as("trade 路由超时保持 3s").isEqualTo(3000);
+
+        Map<String, RouteDefinition> definitions = routeDefinitionLocator.getRouteDefinitions()
+                .collectMap(RouteDefinition::getId)
+                .block();
+        assertThat(definitions).isNotNull();
+        assertThat(definitions.get("trade").getMetadata()).containsEntry("ready", true);
     }
 
     private String circuitBreakerName(RouteDefinition definition) {

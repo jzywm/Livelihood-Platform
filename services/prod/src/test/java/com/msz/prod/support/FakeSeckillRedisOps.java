@@ -18,6 +18,10 @@ import java.util.Map;
  *       一人一单键 {@code → -3}；成功返回扣减后余量。</li>
  *   <li><b>compensate</b>：{@code INCRBY} 库存 + {@code DEL} 一人一单键。</li>
  *   <li><b>voucher</b>：{@code HSET} 四字段 + {@code EXPIRE}。</li>
+ *   <li><b>consume</b>（本变更 8.1 的核销）：{@code HMGET actId/itemId/quantity} + {@code DEL}
+ *       在<b>一次 {@code eval}</b> 内完成——语义等价于 Redis {@code GETDEL}（Hash 键无法用原生
+ *       {@code GETDEL}），{@code actId} 缺失即返回空表<b>且不删键</b>，与生产脚本逐行对应；
+ *       第二次调用必然返回空表（键已删），用于断言「二次核销 3007」。</li>
  * </ul>
  *
  * <p>{@link #unavailable()} 让所有原语抛异常，用于断言「Redis 不可用即拒绝服务、不降级为无限购」。</p>
@@ -96,6 +100,9 @@ public final class FakeSeckillRedisOps implements StringRedisOps {
         if (script.contains("seckill:compensate")) {
             return compensate(keys, args);
         }
+        if (script.contains("seckill:consume")) {
+            return consume(keys);
+        }
         if (script.contains("seckill:voucher")) {
             return voucher(keys, args);
         }
@@ -154,6 +161,43 @@ public final class FakeSeckillRedisOps implements StringRedisOps {
         hashes.put(voucherKey, fields);
         ttls.put(voucherKey, parse(args.get(4)));
         return 1L;
+    }
+
+    /**
+     * 核销：{@code HMGET actId/itemId/quantity} + {@code DEL}，同一脚本内原子完成。
+     *
+     * <p>与生产脚本 {@code SeckillVoucherConsumeFlow.CONSUME_SCRIPT} 逐条对应：
+     * {@code actId} 取不到（键不存在 / 字段缺失）→ 返回空表且<b>不删键</b>；取到则删键（含 TTL）
+     * 并回三字段。因此同一凭证第二次核销必然返回空表 → 应用层 {@code 3007}。</p>
+     */
+    private List<String> consume(List<String> keys) {
+        String voucherKey = keys.get(0);
+        Map<String, String> fields = hashes.get(voucherKey);
+        if (fields == null || !fields.containsKey("actId")) {
+            return List.of();
+        }
+        ttls.remove(voucherKey);
+        hashes.remove(voucherKey);
+        // 字段缺失一律返回 null（不是空串）：真实 Redis `HMGET` 对缺失字段回 nil，
+        // 生产侧据此判「凭证字段坏」。用 Arrays.asList 而非 List.of —— 后者不接受 null 元素。
+        return java.util.Arrays.asList(
+                fields.get("actId"),
+                fields.get("itemId"),
+                fields.get("quantity"));
+    }
+
+    /**
+     * 直接写入一条 Hash（<b>仅供构造脏数据 / 边界态</b>，不模拟任何 Redis 命令、不参与脚本语义）。
+     *
+     * <p>用途：生产脚本只会写「四字段齐全」的凭证，而「缺字段」这类坏数据必须能造出来，
+     * 否则「坏 Hash → {@code 3007}」这条用例无法验证。</p>
+     *
+     * @param key    凭证键
+     * @param fields 任意字段集（可缺字段，值可为 {@code null}）
+     */
+    public synchronized void putHash(String key, Map<String, String> fields) {
+        guard();
+        hashes.put(key, new LinkedHashMap<>(fields));
     }
 
     /** 库存键当前值（不存在按 0）。 */

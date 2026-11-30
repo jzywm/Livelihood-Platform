@@ -101,6 +101,45 @@
 
 分诊与证据明细：`openspec/changes/close-pc-frontend-gate-debt/evidence/triage-2026-11-26.md`、`evidence/failures-2026-11-26.md`。
 
+## 一·续·4、2026-11-30 · TRADE 最小实现门禁与真机联调（`implement-trade-service` 任务 10.1 / 10.2）
+
+**环境**
+
+| 项 | 值 |
+|---|---|
+| OS / JDK / Maven / Node | Windows 10.0.26300.9974 / 17.0.2 / 3.8.1 / 24.8.0 |
+| MySQL | 用户级 `mysqld` **8.0.35** @ `127.0.0.1:3307`（root 空口令，datadir `D:\minsheng\.tmp\mysql-data`）；TRADE 库 `trade` 由 Flyway `V1__trade_schema.sql` 建 4 张表（`order_202611` / `escrow_202611` / `trade_review` / `order_event`） |
+| 本机缺件 | **无 Redis**、无 Docker；TRADE 的 Redis 幂等为 fail-open（DB `uk_idem` 兜底），ACC 会话存储不可用 |
+| TRADE 启动 | `java -cp "services/trade/target/classes;<deps>" com.msz.trade.TradeApplication`（pom 无 spring-boot 插件，沿用 profile 的 classpath 启动法），`SERVER_PORT=8087`、`TRADE_DB_URL` 指 3307、`TRADE_PROD_BASE_URL=http://127.0.0.1:8086` |
+
+**结果（10.1 全量门禁）**
+
+| 模块 | 命令 | 退出码 | 总数 | 通过 | 跳过 | 失败 | 备注 |
+|---|---|---|---|---|---|---|---|
+| TRADE 全量 | `mvn -q -B -pl services/trade -am verify` | 0 | 239 | 239 | 30 | 0 | 30 跳过 = `TRADE_IT_MYSQL` 门控；`-am` 同 reactor 的 `msz-common` 亦绿 |
+| PROD 全量（8.1 改动） | `mvn -q -B -pl services/prod -am verify` | 0 | 413 | 413 | 5 | 0 | **首跑 exit 1**：`jacoco:check` 对 `SeckillVoucherConsumeFlow` 判 LINE 83.3% / BRANCH 61.5%（<90%）；补 12 例 Flow 单测后复跑 line/branch/method 均 100%，**exit 0** |
+| TRADE 真库门控 | `TRADE_IT_MYSQL=true mvn -B -pl services/trade test` | 0 | 239 | 239 | 0 | 0 | 跨月/分表/金额/并发/验收真库用例全跑 |
+| Java 落位 | `node scripts/check-java-layering.mjs --service trade` | 0 | — | — | — | — | `files=106 violations=0 exempted=0 baselineEntries=0` |
+| 契约漂移 | `node scripts/check-contract-drift.mjs` | 0 | — | — | — | — | PASS 8 / FAIL 0 / SKIP 1；trade 19/19 |
+| 文档一致性 | `node scripts/check-doc-consistency.mjs` | 0 | — | — | — | — | PASS 19 / FAIL 0 / SKIP 3 |
+| OpenSpec | `openspec validate implement-trade-service --strict`；`openspec validate --changes --strict` | 0 | — | — | — | — | `Change 'implement-trade-service' is valid`；changes 2 passed / 0 failed |
+
+**结果（10.2 真机联调）**
+
+| 验证点 | 操作 | 结果 |
+|---|---|---|
+| 关 MSW 起 PC | `VITE_MSW_ENABLED=false VITE_API_BASE_URL=http://127.0.0.1:8090/api/v1 pnpm --filter @minsheng/pc dev --port 5173` | PC 起在 `http://localhost:5173`；无 mocks chunk，登录/列表均走真实 HTTP |
+| 经营端登录 | 手机号 + 图形码（本地 ACC 登录桩，仅验证通路）→ 角色 `MERCHANT` | 落地 `/workspace`，侧栏显示「经营工作台 / 订单管理」 |
+| 商户工作台 | 打开 `/workspace` | 「待发货：1 单」「待验收：1 单」均为真实 TRADE 列表计数（与库内 `PAID`/`PENDING_ACCEPTANCE` 一致） |
+| 订单处理列表 | 打开 `/manage/orders` | 5 张真实订单（`CLOSED`/`PENDING_PAYMENT`/`SHIPPED`/`PAID`/`COMPLETED`），金额 51.20 / 64.00 / 12.80 / 38.40 / 25.60 与库一致 |
+| 发货动作 | 对 `PAID` 单 `O-120783742087204864` 点「发货」 | 200，列表状态变「已发货」，提示「订单 … 已发货」；库 `shipped_at` 有值 |
+| 验收动作 | 对 `PENDING_ACCEPTANCE` 单 `O-120783742582132736` 点「验收」 | 200，列表状态变「已完成」，提示「订单 … 已验收」；库 `status=COMPLETED`、`accepted_at` 有值 |
+| 详情（真实 API） | `GET /trade/orders/O-120783742582132736` | `order.status=COMPLETED`、`escrow.status=RELEASED`、`split={goodsAmount:12.67,feeAmount:0.13,status:PENDING}`，金额为 number |
+| 时间轴（真实 API） | `GET /trade/orders/O-120783742582132736/events` | 4 条按 `occurredAt` 升序：`PENDING_PAYMENT`(CONSUMER) → `PAID`(CONSUMER) → `SHIPPED`(MERCHANT, note 物流单号) → `COMPLETED`(CONSUMER) |
+| 截图 | 4 张（工作台 / 订单列表 / 发货成功 / 验收成功） | 已随会话展示；截图对应时间 2026-11-30 15:11–15:15 |
+
+**已知限制（如实登记，不当作通过）**：PC 的「订单处理」页只实现了列表 + 取消/发货/验收，**没有详情与时间轴入口**（`ManageOrdersPage.tsx` 未消费 `trade.getOrders` / `trade.getOrdersEvents`），故 10.2 的详情/时间轴以**真实 TRADE API** 验证而非页面点击；这属前端未交付项，非 TRADE 服务缺陷（`apps/pc` 不在本变更交付面）。本地 ACC 登录桩与身份注入代理仅用于绕开「无 Redis → ACC 会话不可用」，**未改产品代码**。
+
 ## 二、红项与归属
 
 | # | 模块 | 现象 | 判定 | 归属 |

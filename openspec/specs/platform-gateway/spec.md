@@ -6,7 +6,7 @@
 ## Requirements
 
 ### Requirement: 统一路由与双语言转发
-网关 SHALL 作为四端客户端的唯一入口，把 `api.example.com/api/v1/{svc}/...` 路由到对应领域服务。已实现并接入网关的服务（ACC、CRED、ASSIST、AICORE）MUST 各有独立路由条目；`/assist/*` 与 `/aicore/*` MUST 转发到 Python 服务，`/acc/*`、`/cred/*` MUST 转发到 Java 服务。仅有骨架代码的服务（PROD、TRADE、DELIVERY、PROFILE）MUST 只暴露健康检查级入口，其路由条目 MUST 标注为未就绪。已被裁剪的服务 MUST NOT 保留路由，命中即返回 `404 + 3006`，请求 MUST NOT 到达任何服务实例。服务端间接口（x-external-interfaces）MUST NOT 经网关对外暴露。
+网关 SHALL 作为四端客户端的唯一入口，把 `api.example.com/api/v1/{svc}/...` 路由到对应领域服务。已实现并接入网关的服务（ACC、CRED、ASSIST、AICORE、PROD、TRADE、PROFILE）MUST 各有独立路由条目；`/assist/*` 与 `/aicore/*` MUST 转发到 Python 服务，其余 MUST 转发到 Java 服务。仅有骨架代码的服务（DELIVERY）MUST 只暴露健康检查级入口，其路由条目 MUST 标注为未就绪。已被裁剪的服务 MUST NOT 保留路由，命中即返回 `404 + 3006`，请求 MUST NOT 到达任何服务实例。服务端间接口（x-external-interfaces）MUST NOT 经网关对外暴露。
 
 #### Scenario: 业务请求路由到领域服务
 - **WHEN** 客户端向 `/api/v1/{svc}/...` 发送请求
@@ -25,8 +25,12 @@
 - **THEN** 网关返回 `404 + 3006`，且运维接口的路由清单中不出现该条目
 
 #### Scenario: 骨架服务不视为就绪
-- **WHEN** 客户端请求一个只有骨架代码的服务的业务接口（如 `/api/v1/prod/items`）
-- **THEN** 该请求可被转发，但其 `404` MUST 被记为「服务未就绪」，不得记为联调通过
+- **WHEN** 客户端请求仍只有骨架代码的服务（DELIVERY）的业务接口，如 `/api/v1/delivery/quote`
+- **THEN** 该请求可被转发，但其结果 MUST 记为「服务未就绪」，不得记为联调通过
+
+#### Scenario: 交易服务就绪后路由可用
+- **WHEN** 客户端携带有效 JWT 向 `GET /api/v1/trade/orders` 发送请求
+- **THEN** 网关转发到 TRADE 的 `/trade/orders`，且 `GET /gateway/routes` 中该条目的就绪标记为真
 
 ### Requirement: 统一鉴权链
 网关 SHALL 在转发前校验 Bearer JWT（签名与有效期）并检查 Redis 吊销名单。白名单公开路径（如 captcha、register、status）MUST 无需令牌即可放行。签名失败、过期或已吊销 MUST 返回 401 与错误码 2001。签名密钥 MUST 由 KMS 注入，且 MUST NOT 离开网关。校验通过后网关 MUST 向下游服务透传已认证身份，业务级越权校验（2002）MUST 在服务内部执行，而非在网关。
@@ -151,17 +155,21 @@
 - **WHEN** 客户端携带有效 JWT 向 `GET /api/v1/cred/merchants` 发送请求
 - **THEN** 网关转发到 CRED 的 `/cred/merchants`，响应经网关原样返回
 
+#### Scenario: 经网关调用画像前端接口
+- **WHEN** 客户端携带有效 JWT 向 `GET /api/v1/profile/me` 发送请求
+- **THEN** 网关转发到 PROFILE 的 `/profile/me`，响应经网关原样返回
+
 #### Scenario: AI 路由使用 AI 档超时
 - **WHEN** ASSIST 或 AICORE 的下游处理超过 `5000`ms
 - **THEN** 网关返回 `504 + 5002`，而不是无限等待
 
 #### Scenario: 路由目标按环境覆盖
-- **WHEN** 部署侧设置 `GATEWAY_CRED_URI`、`GATEWAY_ASSIST_URI`、`GATEWAY_AICORE_URI`
+- **WHEN** 部署侧设置 `GATEWAY_CRED_URI`、`GATEWAY_ASSIST_URI`、`GATEWAY_AICORE_URI`、`GATEWAY_PROFILE_URI`
 - **THEN** 网关按覆盖后的地址转发，未设置时使用登记端口
 
 #### Scenario: 运维接口反映全部路由
 - **WHEN** 内网调用 `GET /gateway/routes`
-- **THEN** 返回全部已启用路由（acc / cred / assist / aicore / delivery / prod / trade）及各自超时，不含内网明文凭据
+- **THEN** 返回全部已启用路由（acc / cred / assist / aicore / delivery / prod / trade / profile）及各自超时，不含内网明文凭据
 
 ### Requirement: 路由目标与端口登记一致
 各服务的监听端口 MUST 与 `docs/联调口径/env.md` 的 E-09 登记值一致，网关路由目标的缺省值 MUST 取该登记值。端口变更 MUST 在同一次改动内同步四处：登记表、网关路由缺省目标、该服务 `.env.example`、端口说明文档。网关路由目标 MUST NOT 指向网关自身的监听端口。服务代码缺省端口与登记值不一致时（如 ASSIST 代码缺省 `8000`、登记 `8082`），部署侧 MUST 显式设置端口变量；未显式对齐时 MUST NOT 视为联调就绪。
@@ -179,7 +187,7 @@
 - **THEN** 该配置 MUST 被判为缺陷并要求修正，不得以「先跑起来」为由保留
 
 ### Requirement: 内部接口守卫覆盖全部已接入服务
-网关 SHALL 在转发前按入口原始路径做前缀守卫。命中 `gateway.internal-paths` 的请求 MUST 返回 `404 + 3006`，且 MUST NOT 转发到下游。守卫 MUST 覆盖每个已接入服务的内部接口：ACC 的内部接口与实名回调、ASSIST 内部指标、AICORE 的异常识别 / 批量风险扫描 / 习惯汇总、PROFILE 的全部内部端点、DELIVERY 的内部接口。
+网关 SHALL 在转发前按入口原始路径做前缀守卫。命中 `gateway.internal-paths` 的请求 MUST 返回 `404 + 3006`，且 MUST NOT 转发到下游。守卫 MUST 覆盖每个已接入服务的内部接口：ACC 的内部接口与实名回调、ASSIST 内部指标、AICORE 的异常识别 / 批量风险扫描 / 习惯汇总、PROFILE 的内部端点（`/profile/internal/**`）、DELIVERY 的内部接口。
 
 #### Scenario: ASSIST 内部指标不可经网关访问
 - **WHEN** 客户端请求 `GET /api/v1/assist/internal/metrics`
@@ -190,8 +198,12 @@
 - **THEN** 网关返回 `404 + 3006`，即使请求携带有效 JWT 也不转发
 
 #### Scenario: PROFILE 与 DELIVERY 内部接口同样被守卫
-- **WHEN** 客户端请求 `/api/v1/profile/**` 或 `/api/v1/delivery/internal/**`
+- **WHEN** 客户端请求 `/api/v1/profile/internal/profile` 或 `/api/v1/delivery/internal/**`
 - **THEN** 网关返回 `404 + 3006`，请求不转发
+
+#### Scenario: 画像前端路径不被内部守卫拦截
+- **WHEN** 客户端请求 `/api/v1/profile/me`
+- **THEN** 请求不命中内部接口守卫，按画像路由转发
 
 #### Scenario: 路径改写不影响守卫判断
 - **WHEN** 内部接口请求同时命中路由的路径改写规则
