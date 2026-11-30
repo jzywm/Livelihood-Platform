@@ -593,3 +593,82 @@
 | 日期 | 主题 | 关键产出 |
 | --- | --- | --- |
 | 2026-11-26 · 会话 1 | PC 消费端交付面收口（`trim-pc-to-delivered-scope`）：19 条任务里 15 条实现项按文件归属切成 11 个实现组（G0~G13）+ 3 支只读验收者并发，父 agent 只拆组 / 裁决 / 凭证据勾选 | `apps/pc` 25 个文件改动（+1100 余行；收尾盘面 26 改 + 1 新增、+1435 / −617）；消费端侧栏只剩 3 项、首页 3 入口 + 推荐卡去跳转标「演示数据」、`/orders` 与 `/inspections` 落居中 404、异常页三态重做；`docs/adr/03-裁剪说明.md` §3.2 四行「已执行」+ Ops/Rider 布局结论修订；`design.md` 新增 R-4 / R-10 / R-11 / R-12 / R-13 留痕；门禁 `pnpm lint` / `pnpm typecheck` / `pnpm test`（**185 文件 / 2346 用例**，196.56 s）/ `openspec validate --all --strict` / `git diff --check` 全 **exit 0**；dev 逐屏点验 **11/11 全验**（会话不落盘，用 `javascript:` + `pushState`/`popstate` 做 SPA 导航、`loginAsDemo` 注入经营/监管身份，不改代码也不绕守卫）；详见 `AI_DEV_LOG/2026-11-26.md` |
+
+## 会话索引（续：2026-11-29 · 会话 2 · 监管端 4 页）
+
+| 日期 | 主题 | 关键产出 |
+| --- | --- | --- |
+| 2026-11-29 · 会话 2 | 归档 `add-supervise-pages`（监管端 4 页）：5 条 ADDED / 10 个 Scenario，主 spec `supervise-console` 首次建立，按指引手写中文 H1 + 正式 Purpose | 新建 `openspec/specs/supervise-console/spec.md`（中文 H1「监管端业务页能力规范」，**5 Requirement / 10 Scenario**：全量档案核验列表、资金审计与对账、信用总览、红黑榜查询为只读、监管越权分层与整页拦截分离）；变更移入 `openspec/changes/archive/2026-11-29-add-supervise-pages/`（`.openspec.yaml` 随目录保留）。门禁：`openspec validate add-supervise-pages --strict` valid、`--specs --strict` **15/15**、归档后 `--all --strict` **18/18**；delta/主 spec 比对 requirements **5/5**、scenarios **10/10**、无 delta 头、无 `TBD` 占位。监管 4 页实现仍在工作区未提交 |
+
+## 复刻要点（2026-11-29 会话 2 追加 · 并发会话与移动权限）
+
+- **同一工作区可能有并发会话**：本次归档期间另一会话正在归档 `add-profile-management-page`，同日 `AI_DEV_LOG/2026-11-29.md` 已被创建；正确做法是先读再「追加 `## 会话 N`」，不要覆盖，也不要新开日文件。
+- **`git mv` 在本仓不可用**：`.git` 写域被沙箱封闭，`git mv` 报 `Unable to create '.git/index.lock': Permission denied`；探针（在 `.git` 下建临时文件）可确认真因。按流程用文件系统移动即可，rename 识别留给提交会话（`git add -A`）。
+- **移动被 `DENY (DC)` 拦住时的最窄突围**：`Everyone:(I)(CI)(DENY)(DC)` 使 rename 需要删除源子项而被拒；对**同一条移动命令**申请一次 `danger-full-access` 重试，比改 DACL 或绕行更窄、也可复核。
+
+## 下一步（2026-11-29 会话 2 · 监管 4 页已归档）
+
+1. **提交监管 4 页与主 spec**：`openspec/specs/supervise-console/spec.md`、`openspec/changes/archive/2026-11-29-add-supervise-pages/`、`apps/pc/src/pages/Supervise*`、`apps/pc/src/features/supervise/*`、`apps/pc/src/routes/pages.ts`，走 `commit-check`；`git status` 当前为「`D` + 同内容未跟踪」形态，需 `git add -A openspec` 让 git 识别 rename。
+2. **清掉探针残留**：`openspec/changes/__probe.txt`（3 B）未跟踪，收尾删除，勿随提交入库。
+3. **在途变更**：`trim-pc-to-delivered-scope`（19/19）、`close-contract-gap-followups`（11/11）已达 complete 未归档；`add-manage-backoffice-pages`（14/15）仍差 1 项。
+
+## 会话索引（续：2026-11-29）
+
+| 日期 | 主题 | 关键产出 |
+| --- | --- | --- |
+| 2026-11-29 · 会话 1 | 归档 `add-profile-management-page`（G-08 画像管理页）：6 条 ADDED 首次建立 `platform-frontend-profile`，另有 `platform-gateway` 2 条 MODIFIED 原地合并；手写中文主 spec，未用 `openspec archive --yes` | 新建 `openspec/specs/platform-frontend-profile/spec.md`（中文 H1「PC 端画像管理能力规范」+ 中文 Purpose + **6 Requirement / 12 Scenario**：四权入口与状态呈现、数据源授权切换、习惯与影响因素可读呈现、审计与来源可查、画像不可用降级、页面准入与路由）；`openspec/specs/platform-gateway/spec.md` 合并 2 条 Requirement（新增「经网关调用画像前端接口」「画像前端路径不被内部守卫拦截」，`GATEWAY_PROFILE_URI` 纳入环境覆盖、`profile` 纳入 `/gateway/routes` 清单，守卫描述收紧为 `/profile/internal/**`）；变更移入 `openspec/changes/archive/2026-11-29-add-profile-management-page/`（`.openspec.yaml` 随目录保留）。门禁：`openspec validate add-profile-management-page --strict` valid、`--specs --strict` 归档前后均 **15/15**、`openspec show` 场景比对 gateway **6/5** 条、profile **12/12**、无 delta 头、无 `TBD` 占位；归档移动首次被 Low 完整性令牌拒绝，同命令一次性更宽权限重试成功 |
+
+## 复刻要点（2026-11-29 会话 1 追加 · 归档移动的低完整性拒绝）
+
+- **`Access is denied` 先分层归因**：`icacls <dir>` 看有无 `Mandatory Label\Low Mandatory Level`。沙箱令牌是 Low 完整性，对**无标签**对象属「禁止上写」，对**带 Low 标签**对象可写；本例 `openspec/changes` 有标签可写、`changes/archive` 与变更目录本体无标签不可写，修 DACL 无效。
+- **用兄弟目录做对照探针**：在 `changes` 与 `changes/archive` 各试建一个目录，一次就把问题夹到标签层，避免逐位猜权限。
+- **同一条命令一次性更宽权限重试，不改 ACL**：把 `Move-Item` 原样重发并申请一次性更宽权限，比手工改权限窄且可复核；移动后必须复核源 False / 目标 True / 文件数齐 / `.openspec.yaml` 在。
+- **既有主 spec 合并按场景名逐条核**：同一 Requirement 内「既有场景被改写」时只看需求名会误判已同步，用 `openspec show <cap> --json` 打印场景清单与 delta 对齐。
+
+## 下一步（2026-11-29 会话 1 · 画像页已归档）
+
+1. **提交本变更产物**：`openspec/specs/platform-frontend-profile/spec.md`（新增）、`openspec/specs/platform-gateway/spec.md`（合并）、`openspec/changes/archive/2026-11-29-add-profile-management-page/` 与画像页/网关实现代码，按写域分开、走 `commit-check`。
+2. **两个已达 complete 未归档**：`trim-pc-to-delivered-scope`（19/19）、`close-contract-gap-followups`（11/11）。
+3. **仍差任务**：`add-manage-backoffice-pages`（14/15）。
+
+## 会话索引（续：2026-11-29 · 会话 3 · PC 交付面收敛）
+
+| 日期 | 主题 | 关键产出 |
+| --- | --- | --- |
+| 2026-11-29 · 会话 3 | 归档 `trim-pc-to-delivered-scope`（PC 交付面收敛到 19 页）：两份 delta 合入**既有**主 spec（`consumer-home` 2 ADDED / 2 MODIFIED / 3 REMOVED，`platform-frontend-routing` 1 ADDED / 1 MODIFIED / 1 REMOVED） | `openspec/specs/consumer-home/spec.md` 整文件重写（**5 Requirement / 12 Scenario**：三入口只指向 PC 已交付页面、红黑榜单卡透明展示、推荐卡只展示不跨载体跳转、四态数据区收缩为「红黑榜卡 + 推荐流」；Purpose 改写为不含已下线的「今日提醒」）；`openspec/specs/platform-frontend-routing/spec.md` 三处定点合并（新增「消费端侧边导航只列 PC 交付面内的页面」、登录落地补「不得指向零页面的端」+ 运营/骑手落 `/` 场景、删除「非 PC 承载路径呈现承载说明」，其余 13 条 Requirement 一字未动）；变更移入 `openspec/changes/archive/2026-11-29-trim-pc-to-delivered-scope/`（`.openspec.yaml` 随目录保留）。门禁：`openspec validate trim-pc-to-delivered-scope --strict` valid、归档前 `--all --strict` **18/18**、同步后 `--specs --strict` **15/15**、归档后 `--all --strict` **17/17**；残留关键词扫描（今日提醒条 / 优质小店榜单透明展示 / 非 PC 承载路径呈现承载说明 / 四入口首屏）**0 命中**；归档移动首次被 Low 完整性令牌拒绝，同命令一次性更宽权限重试成功 |
+
+## 复刻要点（2026-11-29 会话 3 追加 · 既有能力的 delta 同步与归档）
+
+- **既有能力的 delta 故意不带 `## Purpose`**：只有新能力才在 delta 写 Purpose；归档指引里「Purpose 不得留占位 / 旧口径」的要求，对既有能力只能直接改 `<planningHome.root>/openspec/specs/<capability>/spec.md` 本体，别指望 delta 带过去。
+- **三张清单核同步**：ADDED（新需求是否已落地）、MODIFIED（描述是否改到、既有场景是否保住、新场景是否加上）、REMOVED（整块连同场景是否消失）。最后用 `Select-String` 扫被删需求的关键词，0 命中才算干净；只核需求名会漏「场景被吞」。
+- **整文件重写 vs 定点 `edit` 的取舍**：删得多、顺序要重排（本例 consumer-home 3 删 2 增 2 改）就整文件重写；只动三四处（本例 routing）就定点替换，保住其余十几条 Requirement 的原文与顺序，diff 也更可审。
+- **ACL 修复脚本的结论要当「排除法」用**：`VERDICT=NOT_THIS_CLASS` + `changes: []` + `rollback: not-needed` 说明 DACL 上已无问题，剩下的原因通常是对象缺 `Mandatory Label\Low Mandatory Level`（沙箱令牌是 Low 完整性）；此时不要改 ACL，对**原命令**申请一次性更宽权限重试，再用复跑结果验证。
+
+## 下一步（2026-11-29 会话 3 · PC 交付面收敛已归档）
+
+1. **提交本变更产物**：`openspec/specs/consumer-home/spec.md`、`openspec/specs/platform-frontend-routing/spec.md`、`openspec/changes/archive/2026-11-29-trim-pc-to-delivered-scope/`，按写域分开、走 `commit-check`；`git status` 当前为「`D` + 同内容未跟踪」形态，需 `git add -A openspec` 让 git 识别 rename。
+2. **清理残留**：`openspec/changes/__probe.txt`（探针留下，未跟踪）、`D:\minsheng\acl-reports\`（权限报告，非交付物）。
+3. **在途变更**：`close-contract-gap-followups`（11/11，已达 complete 未归档）、`add-manage-backoffice-pages`（14/15）。
+
+## 会话索引（续：2026-11-30 · 会话 1 · 小程序消费端交付并归档）
+
+| 日期 · 会话 | 主题 | 产出物 | 验证 |
+|---|---|---|---|
+| 2026-11-30 · 会话 1 | 执行并归档 `add-miniprogram-consumer`：运行地基（请求适配器 / 会话静默换发 / 四态容器 / 4 tab + 10 非 tab 路由壳 / 契约演示数据通道 / 门禁接入）+ 14 页（P-01~P-14，含可选 P-08）+ 集成验收（4.1 根门禁纳入小程序、4.2 逐页点验清单、4.3 六条门禁与交付记录）。25 条任务拆 40+ 子 agent（含 7 个只读验收/复验），父 agent 只拆组、派发、凭命令+exit code 勾选与收口 | `apps/miniprogram/src/**`（request/session/router/components/demo/pages 与 14 页）、`src/pages.json`、`apps/miniprogram/{tsconfig.json,vitest.config.ts,.env.example}`、`docs/{01,02,03,04,05}`、根 `vitest.config.ts`/`package.json`/`eslint.config.mjs`、`docs/联调口径/*`（P-40~P-45、E-49）、`openspec/specs/{miniprogram-runtime,miniprogram-consumer}/spec.md`（6/21、14/41）、归档目录 `openspec/changes/archive/2026-11-30-add-miniprogram-consumer/` | `pnpm test` **244 files / 2998 tests** 0；`pnpm lint` 0；`pnpm typecheck` 0；`pnpm run test:coverage` lines 96.92 / funcs 95.24 / branches 88.10；`check-doc-operation-refs` PASS 42；`openspec validate --specs --strict` **18 passed 0 failed**；小程序单独 59 files / 634 tests 0 |
+| 2026-11-30 · 会话 2 | 实现并归档 `implement-trade-service`：TRADE 从骨架到最小实现（9 公开 + 1 内部 operation、4 表 DDL 与月表路由、三出向客户端、状态机/幂等/越权/验收放款/互评/时间轴/秒杀三性），并翻转网关就绪、补 PROD 内部核销与内部路径守卫；33 条任务拆 18 个子 agent（11 实现/文档 + 7 只读验收），父 agent 只拆组、派发、凭 EVIDENCE 勾选 | `services/trade/**`（六层实现 + `V1__trade_schema.sql` + `docs/er.md` v1.2 8 表七章）、`services/prod` 内部核销接口、`services/gateway/application.yml`（trade ready + prod internal 守卫）、`docs/联调口径/*`（E-43~E-50、P-33~P-47、C-18）、`openspec/specs/trade-service/spec.md`（11 Requirement）、`openspec/specs/platform-gateway/spec.md`（1 MODIFIED + 1 新场景）、`BASELINE.md` §一·续·4、归档目录 `openspec/changes/archive/2026-11-30-implement-trade-service/` | `mvn -pl services/trade -am verify` 0（239/30 skip）；`mvn -pl services/prod -am verify` 0（413）；`TRADE_IT_MYSQL=true` 0（239/0/0/0）；layering 0；drift PASS 8；doc 19；`openspec validate --specs --strict` 19/19、`--changes --strict` 1/1；真机 8087+5173 列表/发货/验收通，详情/时间轴真实 API 验证 |
+
+## 复刻要点（2026-11-30 追加 · 小程序端）
+
+- **fan-out 拆组按写域，不按任务号**：同一文件被两组改就会互相覆盖；`pages.json` 这类共享文件要指定唯一 owner（本变更 1.4 先建示例页条目、1.5 再在其上注册 14 条路由并保留前者）。
+- **无后端环境下的「点验」条款**：一律由单测/fake transport 等价覆盖，并在交付记录与逐页清单写「未联调」；MUST NOT 用截图或文字冒充已联调。
+- **演示数据通道只做注入层**：`installMiniProgramDataChannel()` 在开关关闭时回落真实适配器，页面代码零改动即可切换；`DemoBadge` 不随四态隐藏。
+- **服务端时间基准**：倒计时 = 服务端 `serverTime` 锚点 + 单调经过时间（`performance.now` 差值），设备时钟前后跳变都不影响。
+- **幂等键**：复用 `@minsheng/api-client` 的 `createIntentKeyState(slug, fingerprint)`，重试同键、新一笔换键、按钮即时置灰；契约未声明幂等头的写接口照常透传并登记 `P-xx`。
+- **测试命令写法**：定向用 `pnpm -F <pkg> exec vitest run src/pages/x`；`pnpm --filter <pkg> test src/pages/x` 会空跑 exit 0，不能作为绿灯证据。
+
+## 下一步（2026-11-30 · 小程序消费端已归档）
+
+1. **提交本变更产物**：`apps/miniprogram/**`（169 条路径）、根 `vitest.config.ts`/`package.json`/`pnpm-lock.yaml`、`eslint.config.mjs`、`docs/联调口径/*`、`openspec/specs/{miniprogram-runtime,miniprogram-consumer}/`、`openspec/changes/archive/2026-11-30-add-miniprogram-consumer/`；工作区另有 `implement-trade-service` 会话在改 `services/**`，按写域分开提交并走 `commit-check`。
+2. **人工点验**：起后端 + 安装微信开发者工具后，按 `apps/miniprogram/docs/04-逐页点验清单.md` 的 8 项待办逐条点验。
+3. **后续增强**：api-client 根导出与直连适配器注入缝（去 axios 壳）、`DataState` 增 `emptyTitle/emptyDesc`、`docs/01` 状态矩阵扩到 14 页、`docs/03` 分包/H5/design tokens 结论待定。
+4. **未收口口径**：P-40~P-45 待 ACC / CRED / AICORE / TRADE / PROD 会话裁决。

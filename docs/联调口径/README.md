@@ -53,10 +53,10 @@
 | P-03 | AICORE OCR 成功码:`202`(openapi 权威) vs `200`(Apifox 产物) | 待定 ★ | aicore openapi、前端 OCR 分支 | 2026-11-11 |
 | P-04 | 习惯因素码:PROFILE 与 AICORE 各 10 值,3 个码不一致 | 已定 | profile/aicore openapi、画像页 | 2026-11-11 |
 | P-05 | 网关未启用 delivery 路由(前端调报价会 404/502) | 待定 ★ | gateway 配置、apps/pc 报价入口 | 2026-11-11 |
-| P-06 | `apps/mobile` 与 `services/delivery` 缺 `.env.example` 模板 | 待定 ★ | root `.env.example`、新端/新服务 | 2026-11-11 |
+| P-06 | `apps/miniprogram` 模板已建(2026-11-29);`services/delivery` 模板已存在(2026-11-21 入库),两处均已收口 | 已落地 | root `.env.example`、apps/miniprogram、services/delivery | 2026-11-29 |
 | C-01 | 前端 → 网关 → 各服务的统一入口与错误信封 | 已定 | 全部前端、全部服务 | 2026-11-11 |
 | C-02 | PC → DELIVERY 报价 `POST /api/v1/delivery/quote` | 已定 | apps/pc、delivery、gateway 路由 | 2026-11-11 |
-| E-01 | `VITE_API_BASE_URL`(前端唯一入口地址;作用域 2026-11-26 由 `apps/pc` 扩至 `apps/pc` + `apps/miniprogram`,小程序须绝对地址) | 待定 ★ | apps/pc、apps/miniprogram | 2026-11-26 |
+| E-01 | `VITE_API_BASE_URL`(前端唯一入口地址;作用域 2026-11-26 由 `apps/pc` 扩至 `apps/pc` + `apps/miniprogram`,小程序须绝对地址;2026-11-29 起两端各有独立模板) | 待定 ★ | apps/pc、apps/miniprogram | 2026-11-29 |
 | E-02 | `VITE_API_TIMEOUT_MS`(前端请求超时) | 已定 | apps/pc | 2026-11-11 |
 | E-03 | `VITE_MAP_KEY`(地图 key,只在前端) | 已定 | apps/pc | 2026-11-11 |
 | E-04 | `GATEWAY_ACC_URI`(网关转发 ACC 的地址) | 已定 | services/gateway | 2026-11-11 |
@@ -112,6 +112,7 @@
 | E-27 | `CRED_OSS_*`（对象键 stub，不接真实桶） | 待定 ★ | services/cred/.env.example、StubOssPort | 2026-11-21 |
 | E-28 | `CRED_CRYPTO_KEY` / `CRED_HMAC_KEY`（L1/L2 加密与指纹） | 待定 ★ | services/cred/.env.example、CredProperties | 2026-11-21 |
 | E-29 | `CRED_INSTANCE_ID` / `CRED_WORKER_ID` / `CRED_IDEMPOTENCY_TTL` / `CRED_ALLOW_IN_MEMORY_REDIS` | 已定 | services/cred/.env.example、CredProperties | 2026-11-21 |
+| E-30 | `EMP_SERVER_PORT` / `EMP_ACC_BASE_URL` / `EMP_CRED_BASE_URL` / `EMP_SETTLE_BASE_URL` / `EMP_INTERNAL_TOKEN`（EMP 服务变量组） | 已废弃（随裁剪移除,编号保留不复用） | services/emp | 2026-11-21（2026-11-29 索引补登） |
 | E-31 | `GATEWAY_CRED_URI` / `GATEWAY_ASSIST_URI` / `GATEWAY_AICORE_URI` / `GATEWAY_DELIVERY_URI` / `GATEWAY_PROD_URI` / `GATEWAY_TRADE_URI` / `GATEWAY_PROFILE_URI`(网关各路由目标;`profile` 2026-11-23 增) | 已定 | services/gateway、E-09 端口表 | 2026-11-23 |
 | P-23 | CRED 本地 MySQL/Redis 真实值缺失；用户选定 Docker 但本机未安装 | 已定(本地 Docker) | services/cred/.env.example、E-23~E-29、DEV_ENV.md | 2026-11-21 |
 | P-24 | CRED 人员档案不开放「雇主视角」:`GET /cred/persons/{personId}` 仅本人或 `REGULATOR` 可读(design D14,EMP 雇佣关系接口定档后另开变更) | 已定(D14:仅本人 + `REGULATOR`) | apps/pc 人员档案页、services/cred(CRED-10/CRED-11 鉴权分支)、EMP 雇佣关系契约 | 2026-11-21 |
@@ -127,7 +128,7 @@
 | C-14 | ASSIST → PROFILE 内部读(GET 取未成年标识/年龄段、POST 取权重;同路径 `/profile/internal/profile`,不经网关) | 已定 | services/profile、services/assist | 2026-11-22 |
 | C-15 | PROFILE → CRED 出向只读(商户档案 + 信用分,直连;内部 Token + 转发身份头;商户 404→3006、信用分 404→UNKNOWN、其余 5002) | 已定 | services/profile、services/cred、E-37 | 2026-11-22 |
 | P-28 | ACC 内部实名无出生日期 → PROFILE 首版 `minorFlag=false` / `ageBand=null`(未知从严) | 待定 ★ | services/acc 内部接口、services/profile(C-14)、ASSIST 未成年人限制 | 2026-11-22 |
-| P-29 | 事件生产方缺口:PROD / TRADE 尚未接 `POST /profile/internal/events`(习惯链路仅有内部入口 + 演示种子) | 待定(待接入) | services/prod、services/trade、习惯与因素链路(`implement-profile-habits` D2) | 2026-11-22 |
+| P-29 | 事件生产方缺口:**TRADE 已接入** `POST /profile/internal/events`(下单/支付/验收三处各发一条,`eventType` 三值待定档)、**PROD 待接** | 部分接入(TRADE 已接入;PROD 待接) | services/prod、services/trade、习惯与因素链路(`implement-profile-habits` D2) | 2026-11-29 |
 | C-16 | PROD → TRADE 秒杀凭证 `OrderCreateRequest.seckillVoucher`(可选;一次性 / 未过期 / 与 `itemId` 匹配;失败 422 + 3007) | 已定 | services/prod、services/trade、P-30 | 2026-11-22 |
 | P-30 | 取消 / 超时关单的库存回补机制待定(责任方 PROD + TRADE;候选:事件 / 内部 HTTP / 对账补偿) | 待定 ★（`add-ecommerce-contract`：**首次产生真实 `sku.stock` 后必须收口**；回补方案仍未定） | services/trade(取消与超时关单)、services/prod(活动库存账本)、C-16 | 2026-11-27 |
 | — | `contract.md` 新增两条**归属口径行**(编号列 `—`,不占 `C-xx`):① `sku` 表归 **PROD**(商品域自有主数据;共享主库 + `prod_` schema 前缀、不分片;表数 **6 → 7**;`uk_item_spec`;`sku.stock` 与 `seckill_sku.stock` 两套账;DDL 归后续实施变更);② 评价内部读 `GET /trade/internal/items/{itemId}/reviews`(写入归 TRADE、PROD 只做只读聚合;`X-Internal-Token`;网关命中 `/api/v1/trade/internal/` 即 `404 + 3006`) | 已定(待落地) | `docs/联调口径/contract.md` 登记表末两行、`services/prod/docs/er.md`、`services/trade/docs/openapi.yaml`、P-30 | 2026-11-27 |
@@ -138,9 +139,34 @@
 | E-41 | `PROFILE_HABIT_ENABLED` / `_DAILY_CRON` / `_WEEKLY_CRON` / `_ZONE`(调度开关与跑批时点) | 已落地 | services/profile、习惯重算调度 | 2026-11-23 |
 | E-42 | `PROFILE_HABIT_WINDOW_DAYS` / `_MIN_SAMPLE_COUNT` / `_LEASE_TTL_SECONDS` / `_INCREMENTAL_LOOKBACK_DAYS`(窗口 90 / 样本 20 / 租约 3600 / 回看 1) | 已落地 | services/profile、AICORE 请求参数 | 2026-11-23 |
 | C-17 | PROFILE → AICORE 习惯计算 `POST /aicore/habit/summarize`(日批重算触发;AICORE 只算不存,失败保留上一版结论、不用本地默认值伪造) | 已定 | services/profile、services/aicore、E-38 | 2026-11-23 |
+| C-18 | TRADE → PROD 秒杀凭证核销 `POST /prod/internal/seckill/vouchers/{voucher}/consume`（一次性、3007、401） | 已落地 | services/trade、services/prod | 2026-11-29 |
 
 | P-31 | PROFILE 习惯侧拿不到可信未成年标识:事件采集侧 `3010` 与「未成年人返回空列表」运行时**默认不启用**(`MinorStatusPort` 恒 `false`,仅单测替身覆盖),不猜年龄 | 待定 ★ | services/profile(`application/port/MinorStatusPort`、`config/ProfileMinorConfiguration`、事件入口 `3010` 分支、`GET /profile/me/habits` 空列表分支)、ACC 内部实名接口(已由 P-28 跟踪同一缺口) | 2026-11-23 |
 | P-32 | 小程序会话凭据承载(D2 落号):新增小程序专用登录/换发端点,刷新令牌登录与换发时经响应体下发、换发时经请求体传递(闭合 `docs/adr/11-决策记录.md` §六 第一条遗留) | 已定(本变更 `add-miniprogram-session-endpoints`) | `services/acc/docs/openapi.yaml`(+2 operation、+1 schema `ClientSessionView`)、`services/gateway` 的 `gateway.auth.whitelist`(+1 路径段前缀 `/api/v1/acc/auth/miniprogram`)、`packages/api-client` 生成物与 `acc` 端点封装、`services/acc/docs/openapi.apifox.json`(重导不手改)、`apps/miniprogram/docs/01-页面清单与路由.md` §七 与 `02-页面接口映射.md` §九/§十三、`docs/adr/11-决策记录.md` §六(编号回填) | 2026-11-26 |
+
+| E-43 | `TRADE_PROD_BASE_URL` / `TRADE_CRED_BASE_URL` / `TRADE_PROFILE_BASE_URL`（TRADE 三项出向基址，缺省 `8086` / `8085` / `8088`，直连不经网关） | 待定 ★ | services/trade、E-09 端口表 | 2026-11-29 |
+| E-44 | `TRADE_INTERNAL_TOKEN`（`X-Internal-Token`：守卫 `/trade/internal/**`，并复用于出向 CRED / PROFILE） | 待定 ★ | services/trade、C-13 / C-14 | 2026-11-29 |
+| E-45 | `TRADE_*_READ_TIMEOUT_MS`（仅 PROD / CRED / PROFILE 三项，读超时 `2000`；连接超时 `1000` 为代码常量不入环境变量；DELIVERY / SETTLE 两组不登记） | 已落地 | services/trade、design D11 | 2026-11-29 |
+| E-46 | `TRADE_IDEMPOTENCY_TTL`（下单幂等 `24h`：`trade:idem:{key}` + DB `uk_idem` 双层） | 已落地 | services/trade、design D4 | 2026-11-29 |
+| E-47 | `TRADE_INSTANCE_ID` / `TRADE_WORKER_ID`（实例标识与雪花 worker 号，缺省 `trade-local` / `1`） | 已落地 | services/trade | 2026-11-29 |
+| E-48 | `TRADE_DB_URL` / `TRADE_DB_USER` / `TRADE_DB_PASSWORD` / `TRADE_REDIS_URI` / `TRADE_FEE_RATE`（数据源三项 + Redis + 费率常量；模板取本机 `3307`，yml 缺省 `3306` 为平台惯例兜底，**不是两份口径**） | 待定 ★ | services/trade、E-09、E-23 / E-24 | 2026-11-29 |
+| E-49 | `VITE_MP_DEMO_ENABLED`(小程序演示数据通道:只有字面量 `true` 启用、未设置 = 关闭,生产构建必须空 / `false`,演示数据不得记为联调通过) | 已落地(模板 2026-11-29 建;消费方 `src/demo/**` 已随任务 1.6 落地,2026-11-30 回写) | apps/miniprogram、design D3 / 任务 1.6 | 2026-11-30 |
+| E-50 | `PROD_INTERNAL_TOKEN`（PROD 入向内部 Token，守卫 `/prod/internal/**`；须与 TRADE 的 `TRADE_INTERNAL_TOKEN` 同值，C-18） | 待定 ★ | services/prod、E-44、C-18 | 2026-11-29 |
+| P-33 | 普通库存不扣减：下单只读商品、按起售价成交，`sku.stock` 不因下单/取消改变（design D7） | 待定 ★ | services/trade、services/prod、P-30 | 2026-11-29 |
+| P-34 | DELIVERY 建单契约缺口：`POST /delivery/internal/orders` 未声明，`DeliveryPort` 走 `NoopDeliveryPort` 桩（design D9） | 待定 ★ | services/trade、services/delivery openapi | 2026-11-29 |
+| P-35 | 超时未支付自动关单、验收超期自动确认两个系统动作未做（无调度框架） | 待定 ★ | services/trade、P-30 | 2026-11-29 |
+| P-36 | 退款链路未交付：`REFUNDING` 为事实终态，`/refund` 不在本期（design D8） | 待定 ★ | services/trade、SETTLE（已裁） | 2026-11-29 |
+| P-37 | 卖家列表无分片键可用：只能按 `created_at` 逐月扫描、内存合并分页（design D3） | 待定 ★ | services/trade、`er.md`、PC 商户订单页 | 2026-11-29 |
+| P-38 | TRADE → CRED 互评评分事件 `points` 量纲：`rating>=4 → +5`、`=3 → 0`、`<=2 → -5`，待 CRED 定档（同 P-25③ ±5） | 待定 ★ | services/trade、services/cred、C-13、P-25 | 2026-11-29 |
+| P-39 | 卖家账户映射缺口：PROD `supplierId`(`s_` 前缀）→ `order.seller_id`(bigint ACC 账户号) 无权威映射，临时取尾部数字、解析失败下单 `504 + 5002` | 待定 ★ | services/trade、services/prod、services/acc、P-34 | 2026-11-29 |
+| P-40 | ACC `CaptchaChallenge` 无 IMAGE 验证码专用图片字段（小程序登录页只能复用 `backgroundImage`） | 待定 ★ | acc openapi、小程序登录页 | 2026-11-29 |
+| P-41 | CRED `MerchantArchive` 无实名/脱敏标记（小程序一店一档无法判定「未实名脱敏版」） | 待定 ★ | cred openapi、小程序一店一档 | 2026-11-29 |
+| P-42 | AICORE OCR 缺口：无图片直传端点、无「采纳/确认」写入口（小程序证照页只能占位 + 本地状态） | 待定 ★ | aicore openapi、小程序证照页、PC M-04 | 2026-11-29 |
+| P-43 | TRADE `review` / `cancel` / `accept` 三个写操作未声明 `Idempotency-Key`（前端已置灰防重，服务端是否回放未定） | 待定 ★ | trade openapi、小程序评价页与订单页 | 2026-11-29 |
+| P-44 | PROD 秒杀扣减未声明 `Idempotency-Key`（超时结果未知时无法幂等重放，靠一人一单兜） | 待定 ★ | prod openapi、小程序秒杀页 | 2026-11-29 |
+| P-45 | TRADE 建单/详情缺收货人·电话·地址字段（小程序下单确认页只能展示买卖方名称） | 待定 ★ | trade openapi、小程序下单确认/订单页 | 2026-11-29 |
+| P-46 | 订单详情可见范围不一致：openapi 写「仅交易双方/监管可见」vs spec + Ruling 4「仅买家本人」；本期按仅买家、卖家/监管 `403 + 2002`，契约待升版 | 待定 ★ | services/trade、P-34 | 2026-11-29 |
+| P-47 | 秒杀凭证「先核销后报错」不可回滚：先 `consume`（C-18 原子取删）再校验/落库，失败则凭证已消失；本期接受该窗口、只写 WARN、不做补偿 | 待定 ★ | services/trade、services/prod、C-18、design D6 | 2026-11-30 |
 
 ## 6. 待确认队列(状态 `待定`,按影响面从大到小)
 
