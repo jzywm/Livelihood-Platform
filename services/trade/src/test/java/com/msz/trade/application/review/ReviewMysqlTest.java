@@ -81,7 +81,7 @@ class ReviewMysqlTest {
         orderDao = new OrderDao(sessionFactory);
         tradeReviewDao = new TradeReviewDao(sessionFactory);
 
-        commandService = new ReviewCommandService(
+        commandService = com.msz.trade.testsupport.TradeServiceFixture.reviewService(
                 orderDao, () -> java.util.List.of(java.time.YearMonth.of(2026, 11)),
                 tradeReviewDao, new RecordingCredScorePort(), new SequenceIdGenerator());
         queryService = new ItemReviewQueryService(tradeReviewDao);

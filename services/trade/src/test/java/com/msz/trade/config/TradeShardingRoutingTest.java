@@ -164,9 +164,16 @@ class TradeShardingRoutingTest {
      * 只拿 {@code order_id} 的月表扫描/条件更新方法（任务 3.2/3.3 / Ruling 2、Ruling 4）：
      * buyerId <b>在进入方法时不可知</b>（否则就不需要「逐月试查」），因此这些方法不声明 buyerId
      * 入参，只保留 {@code createdAt} 驱动月表改写；分片键语义仍由 {@code @ShardingKey} 声明为 buyerId。
+     *
+     * <p><b>为何也包含时效扫描（任务 5.2 / 5.3）</b>：{@code selectExpiredPendingPayment} /
+     * {@code selectExpiredPendingAcceptance} 是<b>全库级</b>按月表扫描（「哪些待支付/待验收订单过期了」
+     * 本来就没有买家维度），同样只能靠 {@code createdAt}（该月首日）驱动月表改写；
+     * 为满足「参数必须有 buyerId」而伪造一个买家号会让 SQL 变成按买家过滤、扫不到其它买家的订单，
+     * 所以这两个方法与只带 {@code order_id} 的月表方法同档处理。
      */
     private static final Set<String> MONTH_SCAN_WITHOUT_BUYER_PARAM =
-            Set.of("selectByOrderIdOnly", "updateStatus", "updateStatusWithShippedAt");
+            Set.of("selectByOrderIdOnly", "updateStatus", "updateStatusWithShippedAt",
+                    "selectExpiredPendingPayment", "selectExpiredPendingAcceptance");
 
     /**
      * 卖家视角方法（任务 6.1）：没有 {@code buyer_id}（卖家列表本来就用不上买家分片键），

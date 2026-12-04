@@ -63,6 +63,25 @@ public class OrderEntity {
     /** 卖方名称（脱敏快照）。 */
     private String sellerName;
 
+    /**
+     * 收货人姓名（下单快照，design D3；V2 migration 新增列 {@code receiver_name varchar(64) NULL}）。
+     *
+     * <p>历史订单没有该快照，读回为 {@code null}——<b>不</b>用买家名称等字段回填（假地址比空值更糟）。
+     * 仅买家本人可见（R-03）。</p>
+     */
+    private String receiverName;
+
+    /** 收货人联系电话（下单快照，design D3；{@code receiver_phone varchar(32) NULL}；仅买家本人可见）。 */
+    private String receiverPhone;
+
+    /**
+     * 收货地址（下单快照，design D3；{@code receiver_address varchar(255) NULL}）。
+     *
+     * <p>与提交值逐字一致往返（utf8mb4，中文按字符计长）；历史订单为 {@code null}。
+     * 仅买家本人可见，输出按 R-03 脱敏（脱敏在接口层做，实体存原值）。</p>
+     */
+    private String receiverAddress;
+
     /** 下单时间（UTC 墙钟），分片键之一 + 分表路由依据。 */
     private LocalDateTime createdAt;
 
@@ -174,6 +193,30 @@ public class OrderEntity {
 
     public void setSellerName(String sellerName) {
         this.sellerName = sellerName;
+    }
+
+    public String getReceiverName() {
+        return receiverName;
+    }
+
+    public void setReceiverName(String receiverName) {
+        this.receiverName = receiverName;
+    }
+
+    public String getReceiverPhone() {
+        return receiverPhone;
+    }
+
+    public void setReceiverPhone(String receiverPhone) {
+        this.receiverPhone = receiverPhone;
+    }
+
+    public String getReceiverAddress() {
+        return receiverAddress;
+    }
+
+    public void setReceiverAddress(String receiverAddress) {
+        this.receiverAddress = receiverAddress;
     }
 
     public LocalDateTime getCreatedAt() {

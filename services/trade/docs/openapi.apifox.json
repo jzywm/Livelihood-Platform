@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "交易服务 TRADE · 接口文档",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "description": "交易服务（TRADE）前端接口文档。模块 T4 担保撮合 + B2C 购买：T-11 担保交易与货款托管、T-12 到货验收与拒收退款、\nT-13 交易互评与信用联动、T-14 履约异常处置与防刷单风控、T-15 争议仲裁与结果公示；\nD-04 退货/退款【§5.14】、T-23 上门服务【§5.14】、A-09 未成年人交易拦截（下单校验部分）、\nT-20 消费者选购与扫码验真（B2C 延伸，复用选品/溯源/担保下单链路，【延伸·待确认】，无独立接口）。\n口径对齐：PDD v1.0（基线）§5.9 / §6.4.8 / §5.14.5 / §5.14.7；需求口径 PRD v2.3 §5.10（T 组）；边界依据 SSOT v1.6 §2.9。\n- 本文件 paths 仅含前端可调接口，可直接喂 packages/api-client 生成 TS 类型。\n- 服务端间接口（支付回调、SETTLE 分账触发）见文末 x-external-interfaces 附录，前端勿调。\n- 公共组件（Envelope / PageResult / 错误码 / 分页 / 鉴权 / 幂等键）引用 ../../_common/openapi.yaml，勿复制内联。\n- 红线：R-01 货款托管于持牌机构（非平台账户）、平台仅收服务费（0.5%~1% 分品类公开）、不碰货款 = 不二清；\n  R-15 防刷单防作弊（同 IP/设备高频、价格异常拦截）；R-03 仲裁结果脱敏公示。\n- 里程碑：本服务为 M2 交付（设计先行），全部接口为 M2 占位——里程碑交付前口径以评审为准。\n"
   },
   "servers": [
@@ -73,9 +73,13 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "description": "担保下单入参。收货信息三项（`receiverName` / `receiverPhone` / `receiverAddress`）**下单必填**：\n缺任一项返回 `400 + 1001` 且不落单（订单表不新增行）；三字段作为订单快照随订单落库（D3）。\nR-03：收货地址与联系电话仅买家本人可见，非买家本人不返回。\n",
                 "required": [
                   "itemId",
-                  "qty"
+                  "qty",
+                  "receiverName",
+                  "receiverPhone",
+                  "receiverAddress"
                 ],
                 "properties": {
                   "itemId": {
@@ -89,6 +93,21 @@
                     "minimum": 1,
                     "description": "数量",
                     "example": 20
+                  },
+                  "receiverName": {
+                    "type": "string",
+                    "description": "收货人姓名（下单必填；缺任一项返回 `400 + 1001` 且不落单；作为订单快照落库，D3）",
+                    "example": "李四"
+                  },
+                  "receiverPhone": {
+                    "type": "string",
+                    "description": "收货人联系电话（下单必填；缺任一项返回 `400 + 1001` 且不落单；R-03：仅买家本人可见，非买家本人不返回）",
+                    "example": "13800138000"
+                  },
+                  "receiverAddress": {
+                    "type": "string",
+                    "description": "收货地址（下单必填；缺任一项返回 `400 + 1001` 且不落单；R-03：仅买家本人可见，非买家本人不返回）",
+                    "example": "河北省石家庄市裕华区 XX 路 88 号"
                   },
                   "remark": {
                     "type": "string",
@@ -933,7 +952,7 @@
           "order"
         ],
         "summary": "订单详情（托管/验收/分账状态）【M2 · T-11 占位】",
-        "description": "订单详情（PDD §6.4.8 order/{id}）：订单信息 + 托管状态 + 分账状态聚合（{order, escrow, split}）；\n仅交易双方/监管可见（2002 拦截）。M2 占位。\n",
+        "description": "订单详情（PDD §6.4.8 order/{id}）：订单信息 + 托管状态 + 分账状态聚合（{order, escrow, split}）。\n可见范围：仅买家本人（P-46）；非买家本人 → `403 + 2002`，且响应不含收货地址与联系电话（R-03）。\n分账 `split` 为展示口径（P-36 / D9），不表示已执行分账。M2 占位。\n",
         "parameters": [
           {
             "name": "orderId",
@@ -1027,6 +1046,7 @@
                           "properties": {
                             "order": {
                               "type": "object",
+                              "description": "订单详情。收货信息三项（`receiverName` / `receiverPhone` / `receiverAddress`）随订单快照回显，\n买家本人可见；R-03：收货地址与联系电话仅买家本人可见，非买家本人读取详情 → `403 + 2002` 且响应不含这两项。\n",
                               "required": [
                                 "orderId",
                                 "itemId",
@@ -1057,6 +1077,21 @@
                                   "type": "string",
                                   "description": "卖方名称（脱敏展示）",
                                   "example": "XX农资"
+                                },
+                                "receiverName": {
+                                  "type": "string",
+                                  "description": "收货人姓名（随订单快照回显，买家本人可见）",
+                                  "example": "李四"
+                                },
+                                "receiverPhone": {
+                                  "type": "string",
+                                  "description": "收货人联系电话（R-03：仅买家本人可见）",
+                                  "example": "13800138000"
+                                },
+                                "receiverAddress": {
+                                  "type": "string",
+                                  "description": "收货地址（R-03：地址仅买家本人可见）",
+                                  "example": "河北省石家庄市裕华区 XX 路 88 号"
                                 },
                                 "qty": {
                                   "type": "integer",
@@ -1143,7 +1178,7 @@
                             },
                             "split": {
                               "type": "object",
-                              "description": "分账信息（验收通过后 SETTLE 执行）",
+                              "description": "展示口径（P-36 / D9）：按费率计算的应分金额，执行方随 SETTLE 裁剪移除。\n本结构只用于展示应分金额，**不代表**已执行分账；`status` 维持 `PENDING` 并保持可扩展。\n",
                               "properties": {
                                 "splitId": {
                                   "type": "string",
@@ -1883,8 +1918,8 @@
         "tags": [
           "order"
         ],
-        "summary": "取消未支付订单（取消后异步回补库存）【本期新增 · 来源 TRD-8 / D20】",
-        "description": "取消待支付订单（本期新增，契约原无；来源 `docs/api/04-接口文档.md` §九 TRD-8，决策记录 D20）。\n状态机（订单状态机归 TRADE，D2/D20、PDD §5.9.2）：仅 `PENDING_PAYMENT` 待付款可取消，\n取消后订单状态置 `CLOSED`（取消落 `CLOSED`，与仲裁关闭同值不同因，见 `OrderStatus` 的双重语义）。\n取消成功即**触发库存回补**：秒杀活动库存与普通 SKU 可售库存的回收由服务端异步执行\n（D21/D22 活动库存独立分配，回补不改动其他活动的分配量）。回补是异步动作，\n本接口响应不含回补结果/回补字段，前端不得在响应里等库存数——库存以商品/SKU 查询接口为准。\n库存回补机制待定，见 P-30。\n权限：仅订单买家本人（经营端为下单商户）可取消，非本人 → 2002（403）；订单不存在 → 3006（404）；\n非待付款状态（已支付/已发货/待验收/已完成/已关闭）→ 3007（422）状态不允许，重复取消同样按 3007 返回。\n",
+        "summary": "取消未支付订单（回补经单一出口，机制待定 P-30）【本期新增 · 来源 TRD-8 / D20】",
+        "description": "取消待支付订单（本期新增，契约原无；来源 `docs/api/04-接口文档.md` §九 TRD-8，决策记录 D20）。\n状态机（订单状态机归 TRADE，D2/D20、PDD §5.9.2）：仅 `PENDING_PAYMENT` 待付款可取消，\n取消后订单状态置 `CLOSED`（取消落 `CLOSED`，与仲裁关闭同值不同因，见 `OrderStatus` 的双重语义）。\n取消成功即**触发库存回补出口**：回补经单一可替换出口执行、对外幂等（同一订单不得二次回补）；\n回补机制尚未定档（P-30），默认实现只记「回补待定 P-30」可辨识日志并返回「未执行」，取消请求仍返回成功。\n回补是异步动作，本接口响应不含回补结果/回补字段、也不含任何库存数字，前端不得在响应里等库存数——\n库存以商品/SKU 查询接口为准。\n幂等（D6）：`Idempotency-Key` **必填**——同键重放返回首次结果；缺键返回 `400 + 1001`。\n重放时订单状态不变、不写第二次时间轴事件。\n权限：仅订单买家本人（经营端为下单商户）可取消，非本人 → 2002（403）；订单不存在 → 3006（404）；\n非待付款状态（已支付/已发货/待验收/已完成/已关闭）→ 3007（422）状态不允许，重复取消同样按 3007 返回。\n",
         "parameters": [
           {
             "name": "orderId",
@@ -1895,11 +1930,22 @@
               "type": "string",
               "example": "O-20260901001"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "幂等键，资金类写操作强制；重复提交返回原结果（code=3008 幂等键冲突）",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "example": "7f3a2b1c-9d8e-4f0a-8b7c-6d5e4f3a2b1c"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "成功，订单已关闭（status=CLOSED），库存回补异步触发",
+            "description": "成功，订单已关闭（status=CLOSED）；回补经单一出口异步触发（P-30 待定，默认未执行）",
             "content": {
               "application/json": {
                 "schema": {
@@ -1978,6 +2024,7 @@
                           "allOf": [
                             {
                               "type": "object",
+                              "description": "订单详情。收货信息三项（`receiverName` / `receiverPhone` / `receiverAddress`）随订单快照回显，\n买家本人可见；R-03：收货地址与联系电话仅买家本人可见，非买家本人读取详情 → `403 + 2002` 且响应不含这两项。\n",
                               "required": [
                                 "orderId",
                                 "itemId",
@@ -2008,6 +2055,21 @@
                                   "type": "string",
                                   "description": "卖方名称（脱敏展示）",
                                   "example": "XX农资"
+                                },
+                                "receiverName": {
+                                  "type": "string",
+                                  "description": "收货人姓名（随订单快照回显，买家本人可见）",
+                                  "example": "李四"
+                                },
+                                "receiverPhone": {
+                                  "type": "string",
+                                  "description": "收货人联系电话（R-03：仅买家本人可见）",
+                                  "example": "13800138000"
+                                },
+                                "receiverAddress": {
+                                  "type": "string",
+                                  "description": "收货地址（R-03：地址仅买家本人可见）",
+                                  "example": "河北省石家庄市裕华区 XX 路 88 号"
                                 },
                                 "qty": {
                                   "type": "integer",
@@ -2470,7 +2532,7 @@
           "order"
         ],
         "summary": "订单事件时间轴（状态机可视化）【本期新增 · 来源 TRD-9 / D20】",
-        "description": "订单状态时间轴（本期新增，契约原无；来源 `docs/api/04-接口文档.md` §九 TRD-9，决策记录 D20）：\n返回该订单的全部状态事件，按 `occurredAt` 升序排列，供「我的订单」详情页渲染状态机可视化（P-13）。\n每条事件必带 `actorRole`（操作者角色，沿用 ACC 六方角色口径，不新增角色词）与 `occurredAt`\n（发生时间，date-time）；`note` 为可空备注（系统动作写原因，如超时未支付自动关闭）。\n状态机口径同 `OrderStatus`（PENDING_PAYMENT → PAID → SHIPPED → PENDING_ACCEPTANCE → COMPLETED，\n分支 REFUNDING/REFUNDED/DISPUTING/CLOSED）；以 `status` 记录事件发生后的订单状态。\n权限：仅交易双方/监管可见（2002 拦截，403）；订单不存在 → 3006（404）。\n",
+        "description": "订单状态时间轴（本期新增，契约原无；来源 `docs/api/04-接口文档.md` §九 TRD-9，决策记录 D20）：\n返回该订单的全部状态事件，按 `occurredAt` 升序排列，供「我的订单」详情页渲染状态机可视化（P-13）。\n每条事件必带 `actorRole`（操作者角色，沿用 ACC 六方角色口径，不新增角色词）与 `occurredAt`\n（发生时间，date-time）；`note` 为可空备注（系统动作写原因，如超时未支付自动关闭）。\n状态机口径同 `OrderStatus`（PENDING_PAYMENT → PAID → SHIPPED → PENDING_ACCEPTANCE → COMPLETED，\n分支 REFUNDING/REFUNDED/DISPUTING/CLOSED）；以 `status` 记录事件发生后的订单状态。\n权限：仅交易双方与监管可见；无关账户 → `403 + 2002`；订单不存在 → 3006（404）。\n",
         "parameters": [
           {
             "name": "orderId",
@@ -3443,7 +3505,7 @@
           "order"
         ],
         "summary": "到货验收（48h，可部分/全额拒收）【M2 · T-12 占位】",
-        "description": "收货后 48h 验收期（已确认，生鲜/农资品类可差异化调整）：确认/部分拒收/全额拒收并附证据；\n验收通过触发 SETTLE 分账放款 + 互评入口，拒收转退款；超期未确认自动确认并提示（系统动作）。\n放款类敏感操作强制 MFA（2003 拦截）；非待验收状态 → 3007。M2 占位。\n",
+        "description": "收货后 48h 验收期（已确认，生鲜/农资品类可差异化调整）：确认/部分拒收/全额拒收并附证据；\n验收通过放款（托管 RELEASED）+ 互评入口，拒收转退款；超期未确认自动确认并提示（系统动作）。\n分账为展示口径（P-36 / D9）：`split` 只展示按费率计算的应分金额，执行方随 SETTLE 裁剪移除。\n兼容路径（P-34）：DELIVERY 到货回调缺失期间 `SHIPPED` 直连验收为兼容路径，回调补齐后必须删除。\n幂等（D6）：`Idempotency-Key` **必填**——同键重放返回首次结果；缺键返回 `400 + 1001`。\n重放时时间轴只新增一条事件、托管状态只变更一次。\n放款类敏感操作强制 MFA（2003 拦截）；非待验收状态 → 3007。M2 占位。\n",
         "parameters": [
           {
             "name": "orderId",
@@ -3453,6 +3515,17 @@
             "schema": {
               "type": "string",
               "example": "O-20260901001"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "幂等键，资金类写操作强制；重复提交返回原结果（code=3008 幂等键冲突）",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "example": "7f3a2b1c-9d8e-4f0a-8b7c-6d5e4f3a2b1c"
             }
           }
         ],
@@ -4019,7 +4092,7 @@
           "order"
         ],
         "summary": "拒收退款【M2 · T-12 占位】",
-        "description": "拒收转退款（T-12）：拒收 → 退款中 → 已完成(退款)，退款经持牌通道分账反向（SETTLE 执行）；\n退款敏感操作强制 MFA（2003）；非拒收/待验收状态 → 3007。M2 占位。\n",
+        "description": "**【裁剪版不实现】** 依据 `docs/adr/03-裁剪说明.md` §六：本 operation 保留在契约中仅为类型完整性，裁剪版不实现、不建表、前端不得依赖（D1）。\n拒收转退款（T-12）：拒收 → 退款中 → 已完成(退款)，退款经持牌通道分账反向（SETTLE 执行）；\n退款敏感操作强制 MFA（2003）；非拒收/待验收状态 → 3007。M2 占位。\n",
         "parameters": [
           {
             "name": "orderId",
@@ -4566,7 +4639,7 @@
           "dispute"
         ],
         "summary": "发起争议【M2 · T-15 占位】",
-        "description": "验收分歧/货款争议进入存证仲裁（T-15）：双方提交证据、平台给出结论并公示（脱敏，R-03）；\n证据不足提示补充（1001）；重复争议 → 3007。M2 占位。\n",
+        "description": "**【裁剪版不实现】** 依据 `docs/adr/03-裁剪说明.md` §六：本 operation 保留在契约中仅为类型完整性，裁剪版不实现、不建表、前端不得依赖（D1）。\n验收分歧/货款争议进入存证仲裁（T-15）：双方提交证据、平台给出结论并公示（脱敏，R-03）；\n证据不足提示补充（1001）；重复争议 → 3007。M2 占位。\n",
         "parameters": [
           {
             "name": "orderId",
@@ -5114,7 +5187,7 @@
           "dispute"
         ],
         "summary": "争议详情与仲裁结论公示【M2 · T-15 占位】",
-        "description": "争议详情（T-15）：双方主张与证据 + 平台仲裁结论（放款/退款），结论脱敏公示（R-03）、\n计入双方信用分（评分事件上报 CRED）；仅当事双方/监管可见（2002）。M2 占位。\n",
+        "description": "**【裁剪版不实现】** 依据 `docs/adr/03-裁剪说明.md` §六：本 operation 保留在契约中仅为类型完整性，裁剪版不实现、不建表、前端不得依赖（D1）。\n争议详情（T-15）：双方主张与证据 + 平台仲裁结论（放款/退款），结论脱敏公示（R-03）、\n计入双方信用分（评分事件上报 CRED）；仅当事双方/监管可见（2002）。M2 占位。\n",
         "parameters": [
           {
             "name": "disputeId",
@@ -5504,7 +5577,7 @@
           "return"
         ],
         "summary": "退货申请（验收通过后）【M2 · D-04 占位】",
-        "description": "验收通过后买家申请退货（D-04）：状态机 申请 → 审核 → 寄回/上门取 → 退款（分账反向）→\n完成/驳回；争议复用 T-15 仲裁；非已完成状态 → 3007。M2 占位。\n",
+        "description": "**【裁剪版不实现】** 依据 `docs/adr/03-裁剪说明.md` §六：本 operation 保留在契约中仅为类型完整性，裁剪版不实现、不建表、前端不得依赖（D1）。\n验收通过后买家申请退货（D-04）：状态机 申请 → 审核 → 寄回/上门取 → 退款（分账反向）→\n完成/驳回；争议复用 T-15 仲裁；非已完成状态 → 3007。M2 占位。\n",
         "parameters": [
           {
             "name": "orderId",
@@ -6052,7 +6125,7 @@
           "return"
         ],
         "summary": "商家审核退货【M2 · D-04 占位】",
-        "description": "商家审核退货申请（D-04 状态机：申请 → 审核 → 寄回 → 退款完成/驳回）：通过后买家寄回/上门取，\n退款经 SETTLE 分账反向；仅卖家本人可审核（2002）；已审核 → 3007。M2 占位。\n",
+        "description": "**【裁剪版不实现】** 依据 `docs/adr/03-裁剪说明.md` §六：本 operation 保留在契约中仅为类型完整性，裁剪版不实现、不建表、前端不得依赖（D1）。\n商家审核退货申请（D-04 状态机：申请 → 审核 → 寄回 → 退款完成/驳回）：通过后买家寄回/上门取，\n退款经 SETTLE 分账反向；仅卖家本人可审核（2002）；已审核 → 3007。M2 占位。\n",
         "parameters": [
           {
             "name": "returnId",
@@ -6599,7 +6672,7 @@
           "return"
         ],
         "summary": "买家寄回/上门取确认【M2 · D-04 占位】",
-        "description": "审核通过后买家寄回或预约上门取，确认货品已退回（D-04 状态机：APPROVED → RETURNED）：\n退货单进入退款环节（REFUNDING → REFUNDED 由 SETTLE 分账反向驱动、服务端流转）；仅买家本人可操作（2002）；\n非 APPROVED 状态 → 3007。M2 占位。\n",
+        "description": "**【裁剪版不实现】** 依据 `docs/adr/03-裁剪说明.md` §六：本 operation 保留在契约中仅为类型完整性，裁剪版不实现、不建表、前端不得依赖（D1）。\n审核通过后买家寄回或预约上门取，确认货品已退回（D-04 状态机：APPROVED → RETURNED）：\n退货单进入退款环节（REFUNDING → REFUNDED 由 SETTLE 分账反向驱动、服务端流转）；仅买家本人可操作（2002）；\n非 APPROVED 状态 → 3007。M2 占位。\n",
         "parameters": [
           {
             "name": "returnId",
@@ -7149,7 +7222,7 @@
           "review"
         ],
         "summary": "交易互评（信用联动）【M2 · T-13 占位】",
-        "description": "交易完成双方互评（T-13）：评分 + 评价 + 可附证据，更新 T-05 供应商信用与 A-07 商户信用\n（评分事件上报 CRED）；恶意差评走 TICKET D-03 申诉；重复互评 → 3007；防刷单拦截（R-15）。\n仅交易双方可评（2002）。M2 占位。\n",
+        "description": "交易完成双方互评（T-13）：评分 + 评价 + 可附证据，更新 T-05 供应商信用与 A-07 商户信用\n（评分事件上报 CRED）；恶意差评走 TICKET D-03 申诉；重复互评 → 3007；防刷单拦截（R-15）。\n幂等（D6）：`Idempotency-Key` **必填**——同键重放返回首次结果；缺键返回 `400 + 1001`。\n重放时该方评价行仍为 1 条，不重复写评价与信用事件。\n仅买卖双方可评（2002）。M2 占位。\n",
         "parameters": [
           {
             "name": "orderId",
@@ -7159,6 +7232,17 @@
             "schema": {
               "type": "string",
               "example": "O-20260901001"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "幂等键，资金类写操作强制；重复提交返回原结果（code=3008 幂等键冲突）",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "example": "7f3a2b1c-9d8e-4f0a-8b7c-6d5e4f3a2b1c"
             }
           }
         ],
@@ -7697,7 +7781,7 @@
           "homeservice"
         ],
         "summary": "上门服务预约【M2 · T-23 占位】",
-        "description": "消费者浏览上门服务（家政/维修等）→ 预约（T-23）：服务方接单 → 上门服务 → 双方扫码核验\n（复用 TRACE 溯源/信用链路）；服务方建立信用档案（复用 T-05 思路）；服务类型不存在 → 3006。\nM2 占位。\n",
+        "description": "**【裁剪版不实现】** 依据 `docs/adr/03-裁剪说明.md` §六：本 operation 保留在契约中仅为类型完整性，裁剪版不实现、不建表、前端不得依赖（D1）。\n消费者浏览上门服务（家政/维修等）→ 预约（T-23）：服务方接单 → 上门服务 → 双方扫码核验\n（复用 TRACE 溯源/信用链路）；服务方建立信用档案（复用 T-05 思路）；服务类型不存在 → 3006。\nM2 占位。\n",
         "requestBody": {
           "required": true,
           "content": {
@@ -8080,7 +8164,7 @@
           "homeservice"
         ],
         "summary": "上门服务列表（消费者预约/服务方接单）【M2 · T-23 占位】",
-        "description": "上门服务单列表：消费者（我的预约）与服务方（待接单/进行中）按角色过滤，分页；M2 占位。\n",
+        "description": "**【裁剪版不实现】** 依据 `docs/adr/03-裁剪说明.md` §六：本 operation 保留在契约中仅为类型完整性，裁剪版不实现、不建表、前端不得依赖（D1）。\n上门服务单列表：消费者（我的预约）与服务方（待接单/进行中）按角色过滤，分页；M2 占位。\n",
         "parameters": [
           {
             "name": "page",
@@ -8393,7 +8477,7 @@
           "homeservice"
         ],
         "summary": "服务方接单【M2 · T-23 占位】",
-        "description": "服务方接单（T-23 流程：预约 → 接单 → 上门）；超时未接单 → 取消/重新匹配（系统动作）；\n仅服务方角色可接单（2002）；已接单 → 3007。上门扫码核验复用 TRACE 溯源链路（不另建接口）。\nM2 占位。\n",
+        "description": "**【裁剪版不实现】** 依据 `docs/adr/03-裁剪说明.md` §六：本 operation 保留在契约中仅为类型完整性，裁剪版不实现、不建表、前端不得依赖（D1）。\n服务方接单（T-23 流程：预约 → 接单 → 上门）；超时未接单 → 取消/重新匹配（系统动作）；\n仅服务方角色可接单（2002）；已接单 → 3007。上门扫码核验复用 TRACE 溯源链路（不另建接口）。\nM2 占位。\n",
         "parameters": [
           {
             "name": "orderId",
@@ -8833,7 +8917,7 @@
           "agegate"
         ],
         "summary": "未成年人下单拦截校验【M2 · A-09 占位】",
-        "description": "商品/店铺带「禁未成年」标记（CRED A-09 标记）时下单前校验买家实名年龄（A-09）：\n<18 岁拦截下单并提示（3010）；无标记商品直接放行；违规商家计入信用分（A-07）。\n仅作下单校验，下单执行在 POST /trade/orders。M2 占位。\n",
+        "description": "**【裁剪版不实现】** 依据 `docs/adr/03-裁剪说明.md` §六：本 operation 保留在契约中仅为类型完整性，裁剪版不实现、不建表、前端不得依赖（D1）。\n商品/店铺带「禁未成年」标记（CRED A-09 标记）时下单前校验买家实名年龄（A-09）：\n<18 岁拦截下单并提示（3010）；无标记商品直接放行；违规商家计入信用分（A-07）。\n仅作下单校验，下单执行在 POST /trade/orders。M2 占位。\n",
         "requestBody": {
           "required": true,
           "content": {
@@ -9205,9 +9289,13 @@
     "schemas": {
       "OrderCreateRequest": {
         "type": "object",
+        "description": "担保下单入参。收货信息三项（`receiverName` / `receiverPhone` / `receiverAddress`）**下单必填**：\n缺任一项返回 `400 + 1001` 且不落单（订单表不新增行）；三字段作为订单快照随订单落库（D3）。\nR-03：收货地址与联系电话仅买家本人可见，非买家本人不返回。\n",
         "required": [
           "itemId",
-          "qty"
+          "qty",
+          "receiverName",
+          "receiverPhone",
+          "receiverAddress"
         ],
         "properties": {
           "itemId": {
@@ -9221,6 +9309,21 @@
             "minimum": 1,
             "description": "数量",
             "example": 20
+          },
+          "receiverName": {
+            "type": "string",
+            "description": "收货人姓名（下单必填；缺任一项返回 `400 + 1001` 且不落单；作为订单快照落库，D3）",
+            "example": "李四"
+          },
+          "receiverPhone": {
+            "type": "string",
+            "description": "收货人联系电话（下单必填；缺任一项返回 `400 + 1001` 且不落单；R-03：仅买家本人可见，非买家本人不返回）",
+            "example": "13800138000"
+          },
+          "receiverAddress": {
+            "type": "string",
+            "description": "收货地址（下单必填；缺任一项返回 `400 + 1001` 且不落单；R-03：仅买家本人可见，非买家本人不返回）",
+            "example": "河北省石家庄市裕华区 XX 路 88 号"
           },
           "remark": {
             "type": "string",
@@ -9437,6 +9540,7 @@
       },
       "OrderDetail": {
         "type": "object",
+        "description": "订单详情。收货信息三项（`receiverName` / `receiverPhone` / `receiverAddress`）随订单快照回显，\n买家本人可见；R-03：收货地址与联系电话仅买家本人可见，非买家本人读取详情 → `403 + 2002` 且响应不含这两项。\n",
         "required": [
           "orderId",
           "itemId",
@@ -9467,6 +9571,21 @@
             "type": "string",
             "description": "卖方名称（脱敏展示）",
             "example": "XX农资"
+          },
+          "receiverName": {
+            "type": "string",
+            "description": "收货人姓名（随订单快照回显，买家本人可见）",
+            "example": "李四"
+          },
+          "receiverPhone": {
+            "type": "string",
+            "description": "收货人联系电话（R-03：仅买家本人可见）",
+            "example": "13800138000"
+          },
+          "receiverAddress": {
+            "type": "string",
+            "description": "收货地址（R-03：地址仅买家本人可见）",
+            "example": "河北省石家庄市裕华区 XX 路 88 号"
           },
           "qty": {
             "type": "integer",
@@ -9522,6 +9641,7 @@
         "allOf": [
           {
             "type": "object",
+            "description": "订单详情。收货信息三项（`receiverName` / `receiverPhone` / `receiverAddress`）随订单快照回显，\n买家本人可见；R-03：收货地址与联系电话仅买家本人可见，非买家本人读取详情 → `403 + 2002` 且响应不含这两项。\n",
             "required": [
               "orderId",
               "itemId",
@@ -9552,6 +9672,21 @@
                 "type": "string",
                 "description": "卖方名称（脱敏展示）",
                 "example": "XX农资"
+              },
+              "receiverName": {
+                "type": "string",
+                "description": "收货人姓名（随订单快照回显，买家本人可见）",
+                "example": "李四"
+              },
+              "receiverPhone": {
+                "type": "string",
+                "description": "收货人联系电话（R-03：仅买家本人可见）",
+                "example": "13800138000"
+              },
+              "receiverAddress": {
+                "type": "string",
+                "description": "收货地址（R-03：地址仅买家本人可见）",
+                "example": "河北省石家庄市裕华区 XX 路 88 号"
               },
               "qty": {
                 "type": "integer",
@@ -9640,7 +9775,7 @@
       },
       "SplitInfo": {
         "type": "object",
-        "description": "分账信息（验收通过后 SETTLE 执行）",
+        "description": "展示口径（P-36 / D9）：按费率计算的应分金额，执行方随 SETTLE 裁剪移除。\n本结构只用于展示应分金额，**不代表**已执行分账；`status` 维持 `PENDING` 并保持可扩展。\n",
         "properties": {
           "splitId": {
             "type": "string",
@@ -9673,6 +9808,7 @@
         "properties": {
           "order": {
             "type": "object",
+            "description": "订单详情。收货信息三项（`receiverName` / `receiverPhone` / `receiverAddress`）随订单快照回显，\n买家本人可见；R-03：收货地址与联系电话仅买家本人可见，非买家本人读取详情 → `403 + 2002` 且响应不含这两项。\n",
             "required": [
               "orderId",
               "itemId",
@@ -9703,6 +9839,21 @@
                 "type": "string",
                 "description": "卖方名称（脱敏展示）",
                 "example": "XX农资"
+              },
+              "receiverName": {
+                "type": "string",
+                "description": "收货人姓名（随订单快照回显，买家本人可见）",
+                "example": "李四"
+              },
+              "receiverPhone": {
+                "type": "string",
+                "description": "收货人联系电话（R-03：仅买家本人可见）",
+                "example": "13800138000"
+              },
+              "receiverAddress": {
+                "type": "string",
+                "description": "收货地址（R-03：地址仅买家本人可见）",
+                "example": "河北省石家庄市裕华区 XX 路 88 号"
               },
               "qty": {
                 "type": "integer",
@@ -9789,7 +9940,7 @@
           },
           "split": {
             "type": "object",
-            "description": "分账信息（验收通过后 SETTLE 执行）",
+            "description": "展示口径（P-36 / D9）：按费率计算的应分金额，执行方随 SETTLE 裁剪移除。\n本结构只用于展示应分金额，**不代表**已执行分账；`status` 维持 `PENDING` 并保持可扩展。\n",
             "properties": {
               "splitId": {
                 "type": "string",
@@ -10875,7 +11026,7 @@
     }
   },
   "x-external-interfaces": {
-    "description": "服务端间接口（内部/外部回调），前端勿调，不在上方 paths 中。\n出方向依赖：\n- 验收通过 → 触发 SETTLE 分账（POST /settle/split/execute，已在 SETTLE 文档附录定义）；\n- 交易互评/仲裁结论 → 评分事件上报 CRED（/cred/score/events，更新 T-05 供应商信用与 A-07 商户信用）；\n- 商品信息来自 PROD（下单商品来源）；防刷单风控与交易合规监控上报 DASH；\n- 超时未发货自动催发/可取消、验收超期自动确认、同 IP/设备高频/价格异常拦截为系统动作（JOB/MQ，无前端接口）。\n",
+    "description": "服务端间接口（内部/外部回调），前端勿调，不在上方 paths 中。\n裁剪口径（D1 / `docs/adr/03-裁剪说明.md` §六）：标注「裁剪版不实现」的 10 个公开 operation\n（refund ×1、dispute ×2、return ×3、home-service ×3、age-check ×1）仍保留在上方 `paths`，\n只为保住 `packages/api-client` 的类型来源与契约完整性；逐条描述已标「裁剪版不实现」，\n不代表承诺交付，也不建对应表。\n出方向依赖：\n- 验收通过 → 触发 SETTLE 分账（POST /settle/split/execute，已在 SETTLE 文档附录定义）；\n- 交易互评/仲裁结论 → 评分事件上报 CRED（/cred/score/events，更新 T-05 供应商信用与 A-07 商户信用）；\n- 商品信息来自 PROD（下单商品来源）；防刷单风控与交易合规监控上报 DASH；\n- 超时未发货自动催发/可取消、验收超期自动确认、同 IP/设备高频/价格异常拦截为系统动作（JOB/MQ，无前端接口）。\n",
     "endpoints": [
       {
         "method": "POST",

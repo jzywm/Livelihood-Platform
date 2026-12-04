@@ -96,7 +96,7 @@ class OrderConcurrencyMysqlTest {
 
         StubProdItemPort prodItems = new StubProdItemPort().put(new ProdItemInfo(
                 ITEM_ID, "小麦种子（50kg/袋）", new BigDecimal("128.50"), "s_" + SELLER, "LISTED", "农资"));
-        service = new OrderCommandService(
+        service = com.msz.trade.testsupport.TradeServiceFixture.service(
                 orderDao, orderEventDao, prodItems,
                 new RecordingDeliveryPort(), new RecordingSplitPort(), new RecordingProfileEventPort(),
                 new FakeOrderIdempotencyGuard(true), new OrderMonthCatalog(dataSource, 1L),

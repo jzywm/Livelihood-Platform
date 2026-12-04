@@ -11,23 +11,34 @@ import jakarta.validation.constraints.Size;
  * <p><b>为什么是 record</b>：07 号 G-08 禁止 {@code pojo/} 下出现非 static 实例方法，record 的
  * 访问器是编译器派生方法、不参与该规则；DTO 只承载形状，不含业务方法。</p>
  *
- * <p><b>校验边界</b>：{@code itemId} 非空、{@code qty ≥ 1}（契约 {@code minimum: 1}）、
- * {@code remark ≤ 200}（契约 {@code maxLength: 200}，也是库列宽度）、{@code seckillVoucher ≤ 64}。
- * 违反 Bean Validation → {@code 1002}（{@code GlobalExceptionHandler} 既有映射）。
+ * <p><b>收货信息三项必填（任务 3.1 / Ruling B / design D3）</b>：
+ * {@code receiverName} / {@code receiverPhone} / {@code receiverAddress} 是契约 {@code required}
+ * 的五项中的三项。<b>缺失语义取「空白即缺失」</b>：{@code null}、空串、纯空白都按缺失处理，
+ * 由应用层抛 {@code 400 + 1001}（{@code ErrorCode.PARAM_MISSING}），<b>不落单</b>。</p>
+ *
+ * <p><b>为什么这里不用 {@code @NotBlank}</b>：Bean Validation 失败在
+ * {@code GlobalExceptionHandler} 统一翻 {@code 1002}，而契约与 spec 要求「缺任一项 → {@code 400 + 1001}」。
+ * 因此「必填」判定放在应用层（{@code OrderCommandService#create}），本 DTO 只声明长度上限，
+ * 超长由 Bean Validation 翻 {@code 1002}（与库列宽 {@code varchar(64/32/255)} 对齐，避免落到 500）。</p>
  *
  * <p><b>{@code seckillVoucher} 的三性校验在应用层</b>（任务 8.2）：携带时由
  * {@code OrderCommandService} 在幂等预占之后、订单落库之前调 PROD 内部核销，校验「一次性 /
- * 未过期 / 与 {@code itemId} 匹配」；<b>缺省即普通下单</b>，行为与 3.1 逐字不变。
- * 本 DTO 只做长度约束（{@code ≤64}），不做业务判定。</p>
+ * 未过期 / 与 {@code itemId} 匹配」；<b>缺省即普通下单</b>，行为与 3.1 逐字不变。</p>
  *
- * @param itemId         PROD 商品编号（契约示例 {@code item_20260901001}）
- * @param qty            数量（≥1）
- * @param remark         备注（可选，≤200）
- * @param seckillVoucher 秒杀凭证（可选，≤64；携带时由 8.2 三性校验，缺省即普通下单）
+ * @param itemId          PROD 商品编号（契约示例 {@code item_20260901001}）
+ * @param qty             数量（≥1）
+ * @param receiverName    收货人姓名（必填；空白 → 1001；≤64 字符）
+ * @param receiverPhone   收货人联系电话（必填；空白 → 1001；≤32 字符；仅买家本人可见）
+ * @param receiverAddress 收货地址（必填；空白 → 1001；≤255 字符；仅买家本人可见）
+ * @param remark          备注（可选，≤200）
+ * @param seckillVoucher  秒杀凭证（可选，≤64；携带时由 8.2 三性校验，缺省即普通下单）
  */
 public record OrderCreateBody(
         @NotBlank(message = "itemId 不能为空") String itemId,
         @NotNull(message = "qty 不能为空") @Min(value = 1, message = "qty 必须 ≥ 1") Integer qty,
+        @Size(max = 64, message = "receiverName 超长（≤64）") String receiverName,
+        @Size(max = 32, message = "receiverPhone 超长（≤32）") String receiverPhone,
+        @Size(max = 255, message = "receiverAddress 超长（≤255）") String receiverAddress,
         @Size(max = 200, message = "remark 超长（≤200）") String remark,
         @Size(max = 64, message = "seckillVoucher 超长（≤64）") String seckillVoucher) {
 }

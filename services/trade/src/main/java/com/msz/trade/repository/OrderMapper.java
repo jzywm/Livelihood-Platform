@@ -36,9 +36,14 @@ import org.apache.ibatis.annotations.Update;
  */
 public interface OrderMapper {
 
-    /** er.md §6.1 的 16 列，显式列清单（禁 {@code SELECT *}）。 */
+    /**
+     * 显式列清单（禁 {@code SELECT *}）：V1 的 16 列 + V2 收货信息三列
+     * （{@code receiver_name} / {@code receiver_phone} / {@code receiver_address}，design D3）。
+     */
     String COLUMNS = "order_id, buyer_id, seller_id, item_id, item_name, qty, total_amount, fee_rate, "
-            + "remark, status, idem_key, buyer_name, seller_name, created_at, shipped_at, accepted_at";
+            + "remark, status, idem_key, buyer_name, seller_name, "
+            + "receiver_name, receiver_phone, receiver_address, "
+            + "created_at, shipped_at, accepted_at";
 
     /**
      * 订单落库（写作路由：{@code created_at} 的 UTC 月份）。
@@ -50,9 +55,11 @@ public interface OrderMapper {
      */
     @ShardingKey(businessKeyField = "buyerId", createdAtField = "createdAt")
     @Insert("INSERT INTO `order` (order_id, buyer_id, seller_id, item_id, item_name, qty, total_amount, "
-            + "fee_rate, remark, status, idem_key, buyer_name, seller_name, created_at, shipped_at, accepted_at) "
+            + "fee_rate, remark, status, idem_key, buyer_name, seller_name, "
+            + "receiver_name, receiver_phone, receiver_address, created_at, shipped_at, accepted_at) "
             + "VALUES (#{orderId}, #{buyerId}, #{sellerId}, #{itemId}, #{itemName}, #{qty}, #{totalAmount}, "
-            + "#{feeRate}, #{remark}, #{status}, #{idemKey}, #{buyerName}, #{sellerName}, #{createdAt}, "
+            + "#{feeRate}, #{remark}, #{status}, #{idemKey}, #{buyerName}, #{sellerName}, "
+            + "#{receiverName}, #{receiverPhone}, #{receiverAddress}, #{createdAt}, "
             + "#{shippedAt}, #{acceptedAt})")
     int insert(OrderEntity order);
 
@@ -210,4 +217,51 @@ public interface OrderMapper {
     OrderEntity selectByBuyerAndIdemKey(@Param("buyerId") long buyerId,
                                        @Param("idemKey") String idemKey,
                                        @Param("createdAt") LocalDateTime createdAt);
+
+    // ------------------------------------------------------------------
+    // 5.2 / 5.3 履约时效扫描（design D4；单月表单批条件查询，逐月由应用层驱动）
+    // ------------------------------------------------------------------
+
+    /**
+     * 超时未支付候选：{@code status = 'PENDING_PAYMENT' AND created_at <= 截止时刻}，
+     * 按 {@code created_at} 升序取一批（任务 5.2）。
+     *
+     * <p><b>为什么条件写在 SQL 里</b>：刚创建的订单在数据库层就被排除，「不误伤」（任务 5.4）
+     * 不依赖应用层的二次判断；走 {@code idx_status_created(status, created_at)}。
+     * {@code LIMIT} 是父裁决的硬要求——禁止全表扫，单轮最多 {@code batchSize} 行。</p>
+     *
+     * <p>{@code createdAt} 只驱动月表路由（拦截器按它的 UTC 月份改写裸表名），不进 WHERE。</p>
+     *
+     * @param deadline  截止时刻（{@code now - 15m}，UTC 墙钟）
+     * @param createdAt 月表路由键（该月首日 00:00）
+     * @param limit     单批上限（{@code LIMIT}）
+     * @return 候选订单（可能为空列表）
+     */
+    @ShardingKey(businessKeyField = "buyerId", createdAtField = "createdAt")
+    @Select("SELECT " + COLUMNS + " FROM `order` WHERE status = 'PENDING_PAYMENT' "
+            + "AND created_at <= #{deadline} ORDER BY created_at ASC LIMIT #{limit}")
+    List<OrderEntity> selectExpiredPendingPayment(@Param("deadline") LocalDateTime deadline,
+                                                  @Param("createdAt") LocalDateTime createdAt,
+                                                  @Param("limit") int limit);
+
+    /**
+     * 待验收超期候选：{@code status = 'PENDING_ACCEPTANCE' AND COALESCE(shipped_at, created_at) <= 截止时刻}，
+     * 按 {@code created_at} 升序取一批（任务 5.3）。
+     *
+     * <p><b>为什么用 {@code COALESCE(shipped_at, created_at)}</b>：{@code order} 表没有「进入待验收」
+     * 的独立时间列（加列不在本组写域，{@code db/migration/**} 已冻结），而 48h 验收期在业务上从
+     * 「发货/到货」起算；本期订单进入待验收的唯一来源就是发货，故以 {@code shipped_at} 为准、
+     * {@code created_at} 兜底（历史行/直接置位的测试数据）。<b>刚发货的订单不会被扫出来</b>。</p>
+     *
+     * <p>代价：{@code COALESCE} 让 {@code created_at} 上的索引范围条件失效，靠
+     * {@code idx_status_created} 的 {@code status} 前缀收窄候选 + {@code LIMIT} 截断，
+     * 单轮扫描量仍是恒定的。</p>
+     */
+    @ShardingKey(businessKeyField = "buyerId", createdAtField = "createdAt")
+    @Select("SELECT " + COLUMNS + " FROM `order` WHERE status = 'PENDING_ACCEPTANCE' "
+            + "AND COALESCE(shipped_at, created_at) <= #{deadline} "
+            + "ORDER BY created_at ASC LIMIT #{limit}")
+    List<OrderEntity> selectExpiredPendingAcceptance(@Param("deadline") LocalDateTime deadline,
+                                                     @Param("createdAt") LocalDateTime createdAt,
+                                                     @Param("limit") int limit);
 }

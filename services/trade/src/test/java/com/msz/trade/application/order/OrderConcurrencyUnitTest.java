@@ -62,7 +62,7 @@ class OrderConcurrencyUnitTest {
             InMemoryTradeDb db = new InMemoryTradeDb();
             StubProdItemPort prod = new StubProdItemPort().put(new ProdItemInfo(
                     ITEM_ID, "小麦种子（50kg/袋）", new BigDecimal("128.50"), "s_" + SELLER, "LISTED", "农资"));
-            OrderCommandService service = new OrderCommandService(
+            OrderCommandService service = com.msz.trade.testsupport.TradeServiceFixture.service(
                     db.orderDao(), db.orderEventDao(), prod,
                     new RecordingDeliveryPort(), new RecordingSplitPort(), new RecordingProfileEventPort(),
                     new FakeOrderIdempotencyGuard(true), db, new SequenceIdGenerator(),
@@ -113,7 +113,7 @@ class OrderConcurrencyUnitTest {
             InMemoryTradeDb db = new InMemoryTradeDb();
             StubProdItemPort prod = new StubProdItemPort().put(new ProdItemInfo(
                     ITEM_ID, "小麦种子（50kg/袋）", new BigDecimal("128.50"), "s_" + SELLER, "LISTED", "农资"));
-            OrderCommandService service = new OrderCommandService(
+            OrderCommandService service = com.msz.trade.testsupport.TradeServiceFixture.service(
                     db.orderDao(), db.orderEventDao(), prod, new RecordingDeliveryPort(), new RecordingSplitPort(),
                     new RecordingProfileEventPort(), new FakeOrderIdempotencyGuard(true), db,
                     new SequenceIdGenerator(), new HashChainService(), new BigDecimal("0.01"));
@@ -147,7 +147,7 @@ class OrderConcurrencyUnitTest {
             InMemoryTradeDb db = new InMemoryTradeDb();
             StubProdItemPort prod = new StubProdItemPort().put(new ProdItemInfo(
                     ITEM_ID, "小麦种子（50kg/袋）", new BigDecimal("128.50"), "s_" + SELLER, "LISTED", "农资"));
-            OrderCommandService service = new OrderCommandService(
+            OrderCommandService service = com.msz.trade.testsupport.TradeServiceFixture.service(
                     db.orderDao(), db.orderEventDao(), prod, new RecordingDeliveryPort(), new RecordingSplitPort(),
                     new RecordingProfileEventPort(), new FakeOrderIdempotencyGuard(true), db,
                     new SequenceIdGenerator(), new HashChainService(), new BigDecimal("0.01"));
@@ -195,7 +195,7 @@ class OrderConcurrencyUnitTest {
             InMemoryTradeDb db = new InMemoryTradeDb();
             StubProdItemPort prod = new StubProdItemPort().put(new ProdItemInfo(
                     ITEM_ID, "小麦种子（50kg/袋）", new BigDecimal("128.50"), "s_" + SELLER, "LISTED", "农资"));
-            OrderCommandService service = new OrderCommandService(
+            OrderCommandService service = com.msz.trade.testsupport.TradeServiceFixture.service(
                     db.orderDao(), db.orderEventDao(), prod, new RecordingDeliveryPort(), new RecordingSplitPort(),
                     new RecordingProfileEventPort(), new FakeOrderIdempotencyGuard(true), db,
                     new SequenceIdGenerator(), new HashChainService(), new BigDecimal("0.01"));
@@ -265,7 +265,7 @@ class OrderConcurrencyUnitTest {
         return () -> {
             barrier.await(5, TimeUnit.SECONDS);
             try {
-                service.create(BUYER, key, new OrderCreateBody(ITEM_ID, 1, null, null));
+                service.create(BUYER, key, new OrderCreateBody(ITEM_ID, 1, "李四", "13800138000", "河北省石家庄市裕华区 XX 路 88 号", null, null));
                 return new Outcome(true, ErrorCode.OK);
             } catch (TradeBusinessException e) {
                 return new Outcome(false, e.code());

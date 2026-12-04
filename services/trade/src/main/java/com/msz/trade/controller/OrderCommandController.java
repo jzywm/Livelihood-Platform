@@ -43,8 +43,10 @@ import org.springframework.web.bind.annotation.RestController;
  * 且拒绝发生在构造任何业务视图之前，响应体只剩统一错误信封（不含商品名/金额）。</p>
  *
  * <h2>幂等键</h2>
- * <p>下单要求 {@code Idempotency-Key}（缺失 → {@code 400 + 1001}，由 application 的
- * {@code requireIdempotencyKey} 判定并抛出）；支付/取消/发货按契约<b>不</b>读写该头。</p>
+ * <p>下单与 {@code /cancel}、{@code /accept}、{@code /review} 四个写操作要求 {@code Idempotency-Key}
+ * （缺失 → {@code 400 + 1001}，由应用层的幂等闸门判定并抛出）；三个后置写操作的键作用域是
+ * {@code orderId + operation}，同键重放返回首次结果。{@code /pay}、{@code /ship} 按契约<b>不</b>
+ * 读写该头（支付由状态机保证幂等，发货重复即 {@code 3007}）。</p>
  */
 @RestController
 public class OrderCommandController {
@@ -75,7 +77,7 @@ public class OrderCommandController {
      * 担保下单（{@code POST /trade/orders}）。
      *
      * @param idempotencyKey 客户端幂等键（必填，≤64）
-     * @param body           商品 / 数量 / 可选备注
+     * @param body           商品 / 数量 / 收货信息三项 / 可选备注
      * @param request        用于取身份与 traceId
      * @return 订单号 + 托管状态（{@code FROZEN}）
      */
@@ -106,14 +108,18 @@ public class OrderCommandController {
     /**
      * 取消待支付订单（{@code POST /trade/orders/{orderId}/cancel}）。
      *
-     * @param orderId 订单号
-     * @param request 用于取身份与 traceId
+     * @param orderId        订单号
+     * @param idempotencyKey 客户端幂等键（必填；作用域 orderId + cancel）
+     * @param request        用于取身份与 traceId
      * @return 取消后的订单视图（{@code status=CLOSED}，不含库存字段）
      */
     @PostMapping(path = "/trade/orders/{orderId}/cancel")
-    public Envelope<OrderView> cancel(@PathVariable("orderId") String orderId, HttpServletRequest request) {
+    public Envelope<OrderView> cancel(
+            @PathVariable("orderId") String orderId,
+            @RequestHeader(value = IDEMPOTENCY_KEY_HEADER, required = false) String idempotencyKey,
+            HttpServletRequest request) {
         OrderActor actor = actor(request);
-        OrderView view = orderCommandService.cancel(orderId, actor);
+        OrderView view = orderCommandService.cancel(orderId, actor, idempotencyKey);
         return Envelope.ok(view, TraceId.read(request.getHeader(TraceId.HEADER_NAME)));
     }
 
@@ -141,17 +147,20 @@ public class OrderCommandController {
      * {@code "true"}。口径只有一处：{@link OrderActor#mfaGranted}——过滤器与 controller 兜底解析
      * 都调它，{@code "TRUE"} / {@code "1"} 一律不通过。</p>
      *
-     * @param orderId 订单号
-     * @param body    验收请求（{@code result} 三值 + 可选 note）
-     * @param request 用于取身份与 traceId
+     * @param orderId        订单号
+     * @param body           验收请求（{@code result} 三值 + 可选 note）
+     * @param idempotencyKey 客户端幂等键（必填；作用域 orderId + accept）
+     * @param request        用于取身份与 traceId
      * @return 验收结果（{@code status} + {@code action}）
      */
     @PostMapping(path = "/trade/orders/{orderId}/accept", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public Envelope<AcceptResultView> accept(@PathVariable("orderId") String orderId,
-                                             @Valid @RequestBody AcceptBody body,
-                                             HttpServletRequest request) {
+    public Envelope<AcceptResultView> accept(
+            @PathVariable("orderId") String orderId,
+            @Valid @RequestBody AcceptBody body,
+            @RequestHeader(value = IDEMPOTENCY_KEY_HEADER, required = false) String idempotencyKey,
+            HttpServletRequest request) {
         OrderActor actor = actor(request);
-        AcceptResultView view = orderCommandService.accept(orderId, actor, body);
+        AcceptResultView view = orderCommandService.accept(orderId, actor, body, idempotencyKey);
         return Envelope.ok(view, TraceId.read(request.getHeader(TraceId.HEADER_NAME)));
     }
 
@@ -161,17 +170,20 @@ public class OrderCommandController {
      * <p>仅交易双方本人、仅 {@code COMPLETED} 订单、每方一次；状态 / 唯一键 / 评分区间与 CRED
      * 上报全部在 {@link ReviewCommandService}。评分越界由 Bean Validation 翻 {@code 400 + 1002}。</p>
      *
-     * @param orderId 订单号
-     * @param body    评分 / 评价内容 / 证据
-     * @param request 用于取身份与 traceId
+     * @param orderId        订单号
+     * @param body           评分 / 评价内容 / 证据
+     * @param idempotencyKey 客户端幂等键（必填；作用域 orderId + review）
+     * @param request        用于取身份与 traceId
      * @return 互评结果（{@code reviewId = trev_ + 雪花 id}）
      */
     @PostMapping(path = "/trade/orders/{orderId}/review", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public Envelope<TradeReviewResultView> review(@PathVariable("orderId") String orderId,
-                                                  @Valid @RequestBody TradeReviewBody body,
-                                                  HttpServletRequest request) {
+    public Envelope<TradeReviewResultView> review(
+            @PathVariable("orderId") String orderId,
+            @Valid @RequestBody TradeReviewBody body,
+            @RequestHeader(value = IDEMPOTENCY_KEY_HEADER, required = false) String idempotencyKey,
+            HttpServletRequest request) {
         OrderActor actor = actor(request);
-        String reviewId = reviewCommandService.review(orderId, actor, body);
+        String reviewId = reviewCommandService.review(orderId, actor, body, idempotencyKey);
         return Envelope.ok(new TradeReviewResultView(reviewId),
                 TraceId.read(request.getHeader(TraceId.HEADER_NAME)));
     }

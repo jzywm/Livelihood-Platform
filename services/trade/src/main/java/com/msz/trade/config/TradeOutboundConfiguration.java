@@ -5,13 +5,17 @@ import com.msz.trade.application.port.DeliveryPort;
 import com.msz.trade.application.port.ProdItemPort;
 import com.msz.trade.application.port.ProfileEventPort;
 import com.msz.trade.application.port.SeckillVoucherPort;
+import com.msz.trade.application.port.SellerAccountPort;
 import com.msz.trade.application.port.SplitPort;
+import com.msz.trade.application.port.StockBackfillPort;
 import com.msz.trade.infrastructure.client.CredScoreClient;
 import com.msz.trade.infrastructure.client.NoopDeliveryPort;
 import com.msz.trade.infrastructure.client.NoopSplitPort;
+import com.msz.trade.infrastructure.client.NoopStockBackfillPort;
 import com.msz.trade.infrastructure.client.ProdItemClient;
 import com.msz.trade.infrastructure.client.ProfileEventClient;
 import com.msz.trade.infrastructure.client.SeckillVoucherClient;
+import com.msz.trade.infrastructure.client.SellerAccountClient;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -23,7 +27,9 @@ import org.springframework.web.client.RestClient;
 /**
  * TRADE 出向端口装配点（任务 4.3 / 5.1 / 5.2 / 5.3；design D9 / D10 / D11）。
  *
- * <p><b>装配什么</b>：五个端口 Bean——{@link ProdItemPort}（PROD 商品读）、
+ * <p><b>装配什么</b>：七个端口 Bean——{@link ProdItemPort}（PROD 商品读）、
+ * {@link SellerAccountPort}（PROD 卖家账户权威映射，任务 7.2）、
+ * {@link StockBackfillPort}（库存回补默认桩，任务 6.1）、
  * {@link CredScorePort}（CRED 评分事件）、{@link ProfileEventPort}（PROFILE 行为事件）、
  * {@link SplitPort}（分账桩）、{@link DeliveryPort}（建配送单桩），以及它们依赖的
  * {@link TradeOutboundProperties} 绑定（{@code trade.*}）。</p>
@@ -32,7 +38,7 @@ import org.springframework.web.client.RestClient;
  * （代码常量，<b>不入环境变量</b>）；读超时取各依赖的 {@code trade.*.read-timeout-ms}，
  * 缺省 {@value #DEFAULT_READ_TIMEOUT_MS}ms。DELIVERY / SETTLE 不出向，不建 {@code RestClient}。</p>
  *
- * <p><b>可替换性</b>：五个 Bean 都标 {@link ConditionalOnMissingBean}；测试或后续组注册同类型
+ * <p><b>可替换性</b>：七个 Bean 都标 {@link ConditionalOnMissingBean}；测试或后续组注册同类型
  * Bean（如真实的 SETTLE / DELIVERY 适配器、W4/W5 的 Failing* / Recording* 替身）时自动退让，
  * 不会出现两个候选。{@code RestClient} <b>不</b>声明成 Bean：它是通用客户端，暴露成 Bean 会让
  * 其它客户端误用同一 base URL / Token，每个端口各建一个（与 prod 同口径）。</p>
@@ -117,6 +123,40 @@ public class TradeOutboundConfiguration {
                 restClient("trade.profile.base-url", endpoint == null ? null : endpoint.baseUrl(),
                         endpoint == null ? 0 : endpoint.readTimeoutMs()),
                 properties.internalToken());
+    }
+
+    /**
+     * 卖家账户权威映射端口（任务 7.2 / design D5 / C-19）：与商品读共用 PROD base URL 与读超时，
+     * 鉴权用 {@code X-Internal-Token}（内部 operation）。
+     *
+     * <p>失败语义 fail-closed：未绑定 / {@code DISABLED} / 超时 / {@code 5xx} / 响应不可解析
+     * → {@code 5002}（HTTP 504），调用方据此不落单；<b>没有</b>任何猜账户号的兜底分支。</p>
+     *
+     * @param properties 出向属性（PROD base URL / 读超时 / 内部 Token）
+     * @return 卖家账户映射端口
+     */
+    @Bean
+    @ConditionalOnMissingBean(SellerAccountPort.class)
+    public SellerAccountPort sellerAccountPort(TradeOutboundProperties properties) {
+        TradeOutboundProperties.ProdEndpoint endpoint = properties.prod();
+        return new SellerAccountClient(
+                restClient("trade.prod.base-url", endpoint == null ? null : endpoint.baseUrl(),
+                        endpoint == null ? 0 : endpoint.readTimeoutMs()),
+                properties.internalToken());
+    }
+
+    /**
+     * 库存回补出口默认实现（任务 6.1 / design D7 / P-30）：只记「回补待定 P-30」、返回未执行。
+     *
+     * <p>替换成真实实现时只换这个 Bean，取消/超时关单的调用点与「同一订单只调用一次」的
+     * 幂等由 {@code application/order/StockBackfillOutlet} 保持不变。</p>
+     *
+     * @return 回补出口（桩）
+     */
+    @Bean
+    @ConditionalOnMissingBean(StockBackfillPort.class)
+    public StockBackfillPort stockBackfillPort() {
+        return new NoopStockBackfillPort();
     }
 
     /**

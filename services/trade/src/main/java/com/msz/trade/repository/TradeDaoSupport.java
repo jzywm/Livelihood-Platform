@@ -25,7 +25,9 @@ import org.apache.ibatis.transaction.jdbc.JdbcTransactionFactory;
  *   <li><b>两个</b> {@link MonthlyShardingInterceptor} 实例：{@code tableName=order}、
  *       {@code tableName=escrow}（一个实例只认一张裸表名，父 agent Ruling 2）；</li>
  *   <li>4 个注解式 Mapper：{@code OrderMapper} / {@code EscrowMapper} / {@code TradeReviewMapper} /
- *       {@code OrderEventMapper}（er.md 一表一个 + design D2 的 {@code order_event}）。</li>
+ *       {@code OrderEventMapper}（er.md 一表一个 + design D2 的 {@code order_event}）</li>
+ *   <li>{@code WriteIdempotencyMapper}（V3 写操作幂等，design D6）与 {@code ScheduledTaskLeaseMapper}
+ *       （V2 调度任务数据库租约，design D4）——两张基础设施表都<b>不分片</b>，SQL 不被任何拦截器改写</li>
  * </ul>
  *
  * <p><b>不建连接池、不做事务管理</b>：{@link DataSource} 由装配层注入；事务边界由 DAO 自己持有
@@ -73,6 +75,9 @@ public final class TradeDaoSupport {
         configuration.addMapper(EscrowMapper.class);
         configuration.addMapper(TradeReviewMapper.class);
         configuration.addMapper(OrderEventMapper.class);
+        configuration.addMapper(WriteIdempotencyMapper.class);
+        // 5.1 调度任务数据库租约（design D4）：scheduled_task_lease 不分片，不进月表拦截器
+        configuration.addMapper(ScheduledTaskLeaseMapper.class);
         return new SqlSessionFactoryBuilder().build(configuration);
     }
 }

@@ -22,9 +22,9 @@ const FIXED_UUID = '123e4567-e89b-42d3-a456-426614174000'
 const UUID_V4_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 
-describe('8 条幂等写接口表 · matchIdempotentWrite', () => {
-  it('8 条表项全部命中，动态段按具体值回溯', () => {
-    expect(IDEMPOTENT_WRITES).toHaveLength(8)
+describe('12 条幂等写接口表 · matchIdempotentWrite', () => {
+  it('12 条表项全部命中，动态段按具体值回溯', () => {
+    expect(IDEMPOTENT_WRITES).toHaveLength(12)
 
     for (const entry of IDEMPOTENT_WRITES) {
       const concrete = entry.pattern.replace(/\{[^/{}]+\}/g, 'binding-1')
@@ -63,8 +63,12 @@ describe('8 条幂等写接口表 · matchIdempotentWrite', () => {
       'settle.gig',
       'settle.freight',
       'trade.order',
+      'trade.review',
+      'trade.cancel',
+      'trade.accept',
+      'prod.seckill',
     ])
-    expect(new Set(IDEMPOTENT_WRITES.map((entry) => entry.slug)).size).toBe(7)
+    expect(new Set(IDEMPOTENT_WRITES.map((entry) => entry.slug)).size).toBe(11)
   })
 })
 
@@ -73,7 +77,7 @@ describe('newIdempotencyKey · 键形态与长度', () => {
     expect(IDEMPOTENCY_KEY_HEADER).toBe('Idempotency-Key')
   })
 
-  it('键为 <slug>:<uuid v4>，8 条表项均不超过 57 字符', () => {
+  it('键为 <slug>:<uuid v4>，12 条表项均不超过 57 字符', () => {
     for (const entry of IDEMPOTENT_WRITES) {
       const key = newIdempotencyKey(entry.slug, () => FIXED_UUID)
       expect(key).toBe(`${entry.slug}:${FIXED_UUID}`)

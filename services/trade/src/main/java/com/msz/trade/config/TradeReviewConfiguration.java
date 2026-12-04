@@ -2,6 +2,7 @@ package com.msz.trade.config;
 
 import com.msz.common.idgen.IdGenerator;
 import com.msz.trade.application.order.OrderMonthLocator;
+import com.msz.trade.application.order.OrderWriteIdempotency;
 import com.msz.trade.application.port.CredScorePort;
 import com.msz.trade.application.review.ItemReviewQueryService;
 import com.msz.trade.application.review.ReviewCommandService;
@@ -34,6 +35,7 @@ public class TradeReviewConfiguration {
      * @param tradeReviewDao 互评表（唯一键兜底重复互评）
      * @param credScorePort  CRED 评分事件（best-effort）
      * @param idGenerator    互评号雪花 / 号段号源
+     * @param orderWriteIdempotency 互评写操作幂等闸门（任务 4.1；作用域 orderId + review）
      * @return 互评写用例
      */
     @Bean
@@ -42,8 +44,10 @@ public class TradeReviewConfiguration {
                                                      OrderMonthLocator monthLocator,
                                                      TradeReviewDao tradeReviewDao,
                                                      CredScorePort credScorePort,
-                                                     IdGenerator idGenerator) {
-        return new ReviewCommandService(orderDao, monthLocator, tradeReviewDao, credScorePort, idGenerator);
+                                                     IdGenerator idGenerator,
+                                                     OrderWriteIdempotency orderWriteIdempotency) {
+        return new ReviewCommandService(orderDao, monthLocator, tradeReviewDao, credScorePort,
+                idGenerator, orderWriteIdempotency);
     }
 
     /**

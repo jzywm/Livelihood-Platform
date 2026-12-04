@@ -21,14 +21,16 @@ import org.springframework.boot.test.context.SpringBootTest;
 
 /**
  * 任务 2.1 的「起服务式」验收：<b>真实 Spring 上下文</b>（不是切片）启动后，
- * Boot 的 Flyway 自动迁移把 {@code V1__trade_schema.sql} 落到真实库，{@code SHOW TABLES}
- * （排除 {@code flyway_schema_history}）恰为 4 张；并顺带证明生产装配（{@code config/
- * TradeShardingConfiguration} + MyBatis 工厂 + 两个月表拦截器）在容器里可用、且订单能落进
- * {@code order_202611}。
+ * Boot 的 Flyway 自动迁移把 {@code V1__trade_schema.sql} + {@code V2__trade_order_receiver.sql}
+ * 落到真实库，{@code SHOW TABLES}（排除 {@code flyway_schema_history}）为
+ * <b>业务表 4 张 + 基础设施表 2 张</b>（{@code scheduled_task_lease}、design D4；
+ * {@code trade_write_idempotency}、design D6/V3）；并顺带证明生产装配
+ * （{@code config/TradeShardingConfiguration} + MyBatis 工厂 + 两个月表拦截器）在容器里可用、
+ * 且订单能落进 {@code order_202611}。
  *
  * <p><b>默认跳过</b>：需要本地 3307 的 MySQL（root 空口令）。设 {@code TRADE_IT_MYSQL=true} 启用。
  * 使用独立库 {@code trade_boot}：Flyway 的 {@code createSchemas} 会自动建库（MySQL 的 schema 即
- * database），因此首次运行即为「空库 + V1」；不碰 {@code trade}（G1 起服库）与 {@code trade_it}
+ * database），因此首次运行即为「空库 + V1 + V2」；不碰 {@code trade}（G1 起服库）与 {@code trade_it}
  * （DAO 级 IT 库）。端口随机，不与 8087 冲突。</p>
  *
  * <p>之所以需要这条用例：DAO 级 IT 是手写装配（{@code TradeDaoSupport}），验证不到
@@ -47,6 +49,15 @@ class TradeApplicationMysqlTest {
 
     /** 独立库名：与 G1 起服库 {@code trade}、DAO 级 IT 库 {@code trade_it} 互不干扰。 */
     private static final String DATABASE = "trade_boot";
+
+    /**
+     * 基础设施表（非业务月表 / 非业务单表）：V2 的调度任务数据库租约（design D4）与
+     * V3 的写操作幂等记录（design D6）。
+     *
+     * <p>与业务表分开断言：业务表口径仍严格为 4 张，新增基础设施表不会让「业务表是否多建」失去守护。</p>
+     */
+    private static final List<String> INFRASTRUCTURE_TABLES = List.of("scheduled_task_lease",
+            "trade_write_idempotency");
 
     /** 建库连接（不带库名）：Hikari 建池时会立即取连接，故库必须先存在，Flyway 才能接管迁移。 */
     private static final String SERVER_URL =
@@ -71,14 +82,28 @@ class TradeApplicationMysqlTest {
     private OrderDao orderDao;
 
     @Test
-    @DisplayName("起服务（Spring 上下文）后 Flyway 迁移完成：SHOW TABLES（排除 flyway_schema_history）恰为 4 张；"
-            + "订单可落 order_202611 并读回")
+    @DisplayName("起服务（Spring 上下文）后 Flyway 迁移完成：业务表 4 张 + 基础设施表 2 张"
+            + "（scheduled_task_lease / trade_write_idempotency）；订单可落 order_202611 并读回")
     void springContextStartsFlywayMigratesAndOrderRoundTrips() throws SQLException {
         List<String> tables = tables(DATABASE);
-        assertThat(tables).as("Flyway 自建库 + V1 迁移").contains("flyway_schema_history");
-        assertThat(tables.stream().filter(table -> !"flyway_schema_history".equals(table)).sorted().toList())
-                .as("Ruling 1：order_202611 / escrow_202611 / trade_review / order_event，共 4 张")
+        assertThat(tables).as("Flyway 自建库 + V1/V2 迁移").contains("flyway_schema_history");
+
+        List<String> businessTables = tables.stream()
+                .filter(table -> !"flyway_schema_history".equals(table))
+                .filter(table -> !INFRASTRUCTURE_TABLES.contains(table))
+                .sorted()
+                .toList();
+        assertThat(businessTables)
+                .as("Ruling 1：业务表 4 张——order_202611 / escrow_202611 / trade_review / order_event")
                 .containsExactly("escrow_202611", "order_202611", "order_event", "trade_review");
+
+        List<String> infrastructureTables = tables.stream()
+                .filter(INFRASTRUCTURE_TABLES::contains)
+                .sorted()
+                .toList();
+        assertThat(infrastructureTables)
+                .as("基础设施表 2 张：V2 调度租约 + V3 写操作幂等（design D4 / D6）")
+                .containsExactly("scheduled_task_lease", "trade_write_idempotency");
 
         long buyerId = System.nanoTime();
         long orderId = System.nanoTime() + 7L;

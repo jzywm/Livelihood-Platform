@@ -357,4 +357,48 @@ public class OrderDao {
             return session.getMapper(OrderMapper.class).selectByBuyerAndIdemKey(buyerId, idemKey, createdAt);
         }
     }
+
+    // ------------------------------------------------------------------
+    // 5.2 / 5.3 履约时效扫描（单月表单批条件查询；分页由应用层逐月驱动）
+    // ------------------------------------------------------------------
+
+    /**
+     * 超时未支付候选（任务 5.2）：{@code status = 'PENDING_PAYMENT' AND created_at <= deadline}，
+     * 升序取至多 {@code limit} 行。
+     *
+     * <p><b>只读</b>：本方法不做任何状态判断之外的事，关单仍由
+     * {@link #updateStatusWithEvent} 的条件更新决定成败（扫描结果只是候选，不是「该关」的结论）。</p>
+     *
+     * @param createdAt 月表路由键（该月首日 00:00；只驱动改写，不进 WHERE）
+     * @param deadline  截止时刻（{@code now - payTimeout}）
+     * @param limit     单批上限（{@code LIMIT}，父裁决：分批扫描、不全表扫）
+     * @return 候选订单（可能为空）
+     * @throws com.msz.trade.domain.support.TradeBusinessException 1003（{@code createdAt} 缺失）
+     */
+    public List<OrderEntity> selectExpiredPendingPayment(LocalDateTime createdAt, LocalDateTime deadline,
+                                                         int limit) {
+        ShardingKeySupport.requireCreatedAt("order", createdAt);
+        try (SqlSession session = sessionFactory.openSession()) {
+            return session.getMapper(OrderMapper.class)
+                    .selectExpiredPendingPayment(deadline, createdAt, limit);
+        }
+    }
+
+    /**
+     * 待验收超期候选（任务 5.3）：{@code status = 'PENDING_ACCEPTANCE'}
+     * 且 {@code COALESCE(shipped_at, created_at) <= deadline}，升序取至多 {@code limit} 行。
+     *
+     * @param createdAt 月表路由键（该月首日 00:00）
+     * @param deadline  截止时刻（{@code now - acceptanceTimeout}）
+     * @param limit     单批上限
+     * @return 候选订单（可能为空）
+     */
+    public List<OrderEntity> selectExpiredPendingAcceptance(LocalDateTime createdAt, LocalDateTime deadline,
+                                                            int limit) {
+        ShardingKeySupport.requireCreatedAt("order", createdAt);
+        try (SqlSession session = sessionFactory.openSession()) {
+            return session.getMapper(OrderMapper.class)
+                    .selectExpiredPendingAcceptance(deadline, createdAt, limit);
+        }
+    }
 }

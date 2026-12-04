@@ -95,7 +95,7 @@ class OrderCommandHttpTest {
     @Test
     @DisplayName("3.1 缺 Idempotency-Key → 400 + 1001（data=null），订单表无新行")
     void createWithoutIdempotencyKeyReturns400And1001() throws Exception {
-        mockMvc.perform(json(post("/trade/orders"), "{\"itemId\":\"" + ITEM_ID + "\",\"qty\":1}")
+        mockMvc.perform(json(post("/trade/orders"), "{\"itemId\":\"" + ITEM_ID + "\",\"qty\":1,\"receiverName\":\"李四\",\"receiverPhone\":\"13800138000\",\"receiverAddress\":\"河北省石家庄市裕华区 XX 路 88 号\"}")
                         .header("X-User-Id", Long.toString(BUYER))
                         .header("X-Request-Id", "trace-create-1001"))
                 .andExpect(status().isBadRequest())
@@ -109,7 +109,7 @@ class OrderCommandHttpTest {
     @Test
     @DisplayName("3.1 同键重放 → 409 + 3008（data=null），订单数仍为 1")
     void sameKeyReplayReturns409And3008WithSingleOrder() throws Exception {
-        String body = "{\"itemId\":\"" + ITEM_ID + "\",\"qty\":2}";
+        String body = "{\"itemId\":\"" + ITEM_ID + "\",\"qty\":2,\"receiverName\":\"李四\",\"receiverPhone\":\"13800138000\",\"receiverAddress\":\"河北省石家庄市裕华区 XX 路 88 号\"}";
         mockMvc.perform(json(post("/trade/orders"), body)
                         .header("X-User-Id", Long.toString(BUYER))
                         .header("Idempotency-Key", "http-replay"))
@@ -132,12 +132,12 @@ class OrderCommandHttpTest {
     @Test
     @DisplayName("3.1 同键不同商品 → 409 + 3008，原订单不被覆盖")
     void sameKeyDifferentItemReturns409And3008() throws Exception {
-        mockMvc.perform(json(post("/trade/orders"), "{\"itemId\":\"" + ITEM_ID + "\",\"qty\":1}")
+        mockMvc.perform(json(post("/trade/orders"), "{\"itemId\":\"" + ITEM_ID + "\",\"qty\":1,\"receiverName\":\"李四\",\"receiverPhone\":\"13800138000\",\"receiverAddress\":\"河北省石家庄市裕华区 XX 路 88 号\"}")
                         .header("X-User-Id", Long.toString(BUYER))
                         .header("Idempotency-Key", "http-different"))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(json(post("/trade/orders"), "{\"itemId\":\"" + ITEM_ID_2 + "\",\"qty\":5}")
+        mockMvc.perform(json(post("/trade/orders"), "{\"itemId\":\"" + ITEM_ID_2 + "\",\"qty\":5,\"receiverName\":\"李四\",\"receiverPhone\":\"13800138000\",\"receiverAddress\":\"河北省石家庄市裕华区 XX 路 88 号\"}")
                         .header("X-User-Id", Long.toString(BUYER))
                         .header("Idempotency-Key", "http-different"))
                 .andExpect(status().isConflict())
@@ -183,7 +183,7 @@ class OrderCommandHttpTest {
     @Test
     @DisplayName("3.5 缺 X-User-Id → 401 + 2001（fail-closed，不进入业务逻辑）")
     void missingUserIdReturns401And2001() throws Exception {
-        mockMvc.perform(json(post("/trade/orders"), "{\"itemId\":\"" + ITEM_ID + "\",\"qty\":1}")
+        mockMvc.perform(json(post("/trade/orders"), "{\"itemId\":\"" + ITEM_ID + "\",\"qty\":1,\"receiverName\":\"李四\",\"receiverPhone\":\"13800138000\",\"receiverAddress\":\"河北省石家庄市裕华区 XX 路 88 号\"}")
                         .header("Idempotency-Key", "http-no-identity"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value(ErrorCode.UNAUTHORIZED))
@@ -207,13 +207,13 @@ class OrderCommandHttpTest {
     @Test
     @DisplayName("3.3 取消成功 → 200 + status=CLOSED，响应无库存字段")
     void cancelReturns200AndClosedWithoutStockFields() throws Exception {
-        mockMvc.perform(json(post("/trade/orders"), "{\"itemId\":\"" + ITEM_ID + "\",\"qty\":1}")
+        mockMvc.perform(json(post("/trade/orders"), "{\"itemId\":\"" + ITEM_ID + "\",\"qty\":1,\"receiverName\":\"李四\",\"receiverPhone\":\"13800138000\",\"receiverAddress\":\"河北省石家庄市裕华区 XX 路 88 号\"}")
                         .header("X-User-Id", Long.toString(BUYER))
                         .header("Idempotency-Key", "http-cancel"))
                 .andExpect(status().isOk());
         long orderId = db.selectAnyOrderId();
 
-        mockMvc.perform(post("/trade/orders/" + OrderNumbers.toApi(orderId) + "/cancel")
+        mockMvc.perform(idem(post("/trade/orders/" + OrderNumbers.toApi(orderId) + "/cancel"), "it-w3-10")
                         .header("X-User-Id", Long.toString(BUYER)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(ErrorCode.OK))
@@ -226,7 +226,7 @@ class OrderCommandHttpTest {
     @Test
     @DisplayName("3.2/3.3 支付 200 后卖家发货 200：状态依次 PAID → SHIPPED")
     void payThenShipSucceeds() throws Exception {
-        mockMvc.perform(json(post("/trade/orders"), "{\"itemId\":\"" + ITEM_ID + "\",\"qty\":1}")
+        mockMvc.perform(json(post("/trade/orders"), "{\"itemId\":\"" + ITEM_ID + "\",\"qty\":1,\"receiverName\":\"李四\",\"receiverPhone\":\"13800138000\",\"receiverAddress\":\"河北省石家庄市裕华区 XX 路 88 号\"}")
                         .header("X-User-Id", Long.toString(BUYER))
                         .header("Idempotency-Key", "http-pay-ship"))
                 .andExpect(status().isOk());
@@ -262,7 +262,7 @@ class OrderCommandHttpTest {
     @Test
     @DisplayName("GAP6 Idempotency-Key 超过 64 字符 → 400 + 1002，不落单")
     void idempotencyKeyTooLongReturns400And1002() throws Exception {
-        mockMvc.perform(json(post("/trade/orders"), "{\"itemId\":\"" + ITEM_ID + "\",\"qty\":1}")
+        mockMvc.perform(json(post("/trade/orders"), "{\"itemId\":\"" + ITEM_ID + "\",\"qty\":1,\"receiverName\":\"李四\",\"receiverPhone\":\"13800138000\",\"receiverAddress\":\"河北省石家庄市裕华区 XX 路 88 号\"}")
                         .header("X-User-Id", Long.toString(BUYER))
                         .header("Idempotency-Key", "k".repeat(65)))
                 .andExpect(status().isBadRequest())
@@ -272,28 +272,65 @@ class OrderCommandHttpTest {
     }
 
     @Test
-    @DisplayName("GAP9 取消响应字段集合 == 契约 OrderView（12 字段，多/少都失败）")
+    @DisplayName("GAP9 取消响应字段集合 == 契约 OrderView（OrderDetail 同形，含收货三项共 15 字段）")
     void cancelResponseFieldsMatchContractOrderView() throws Exception {
-        mockMvc.perform(json(post("/trade/orders"), "{\"itemId\":\"" + ITEM_ID + "\",\"qty\":1}")
+        mockMvc.perform(json(post("/trade/orders"), "{\"itemId\":\"" + ITEM_ID + "\",\"qty\":1,\"receiverName\":\"李四\",\"receiverPhone\":\"13800138000\",\"receiverAddress\":\"河北省石家庄市裕华区 XX 路 88 号\"}")
                         .header("X-User-Id", Long.toString(BUYER))
                         .header("Idempotency-Key", "http-fields-cancel"))
                 .andExpect(status().isOk());
         long orderId = db.selectAnyOrderId();
 
-        MvcResult result = mockMvc.perform(post("/trade/orders/" + OrderNumbers.toApi(orderId) + "/cancel")
+        MvcResult result = mockMvc.perform(idem(post("/trade/orders/" + OrderNumbers.toApi(orderId) + "/cancel"), "it-w3-11")
                         .header("X-User-Id", Long.toString(BUYER)))
                 .andExpect(status().isOk())
                 .andReturn();
 
         assertThat(fieldNames(dataOf(result))).containsExactlyInAnyOrder(
-                "orderId", "itemId", "itemName", "buyerName", "sellerName", "qty",
+                "orderId", "itemId", "itemName", "buyerName", "sellerName",
+                "receiverName", "receiverPhone", "receiverAddress", "qty",
                 "totalAmount", "feeRate", "status", "createdAt", "shippedAt", "acceptedAt");
+    }
+
+    @Test
+    @DisplayName("4.1 取消缺 Idempotency-Key → 400 + 1001（data=null），订单状态不变")
+    void cancelWithoutIdempotencyKeyReturns400And1001() throws Exception {
+        long orderId = seedOrder("PENDING_PAYMENT");
+
+        mockMvc.perform(post("/trade/orders/" + OrderNumbers.toApi(orderId) + "/cancel")
+                        .header("X-User-Id", Long.toString(BUYER)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(ErrorCode.PARAM_MISSING))
+                .andExpect(jsonPath("$.data").value(nullValue()));
+
+        assertThat(db.selectOrder(orderId).getStatus()).isEqualTo("PENDING_PAYMENT");
+        assertThat(db.selectEscrow(orderId).getStatus()).isEqualTo("FROZEN");
+    }
+
+    @Test
+    @DisplayName("4.1 取消同键重放 → 两次 200 且响应体一致，CANCELLED 事件只有一条")
+    void cancelReplayReturnsSameBodyAndSingleEvent() throws Exception {
+        long orderId = seedOrder("PENDING_PAYMENT");
+        String url = "/trade/orders/" + OrderNumbers.toApi(orderId) + "/cancel";
+
+        MvcResult first = mockMvc.perform(idem(post(url), "http-cancel-replay")
+                        .header("X-User-Id", Long.toString(BUYER)))
+                .andExpect(status().isOk())
+                .andReturn();
+        MvcResult second = mockMvc.perform(idem(post(url), "http-cancel-replay")
+                        .header("X-User-Id", Long.toString(BUYER)))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        assertThat(dataOf(second)).as("同键重放必须返回首次结果（同一响应体）").isEqualTo(dataOf(first));
+        assertThat(db.eventsOf(orderId)).filteredOn(e -> "CANCELLED".equals(e.getEventType()))
+                .as("重放不得多写时间轴事件").hasSize(1);
+        assertThat(db.selectEscrow(orderId).getStatus()).isEqualTo("REFUNDED");
     }
 
     @Test
     @DisplayName("GAP9 支付响应字段集合 == 契约 PayView（4 字段，多/少都失败）")
     void payResponseFieldsMatchContractPayView() throws Exception {
-        mockMvc.perform(json(post("/trade/orders"), "{\"itemId\":\"" + ITEM_ID + "\",\"qty\":1}")
+        mockMvc.perform(json(post("/trade/orders"), "{\"itemId\":\"" + ITEM_ID + "\",\"qty\":1,\"receiverName\":\"李四\",\"receiverPhone\":\"13800138000\",\"receiverAddress\":\"河北省石家庄市裕华区 XX 路 88 号\"}")
                         .header("X-User-Id", Long.toString(BUYER))
                         .header("Idempotency-Key", "http-fields-pay"))
                 .andExpect(status().isOk());
@@ -312,7 +349,7 @@ class OrderCommandHttpTest {
     @DisplayName("GAP9 下单/发货响应字段集合 == 契约（OrderSubmitResult 2 字段 / ShipResult 3 字段）")
     void createAndShipResponseFieldsMatchContract() throws Exception {
         MvcResult created = mockMvc.perform(json(post("/trade/orders"),
-                        "{\"itemId\":\"" + ITEM_ID + "\",\"qty\":1}")
+                        "{\"itemId\":\"" + ITEM_ID + "\",\"qty\":1,\"receiverName\":\"李四\",\"receiverPhone\":\"13800138000\",\"receiverAddress\":\"河北省石家庄市裕华区 XX 路 88 号\"}")
                         .header("X-User-Id", Long.toString(BUYER))
                         .header("Idempotency-Key", "http-fields-create"))
                 .andExpect(status().isOk())
@@ -335,7 +372,7 @@ class OrderCommandHttpTest {
     void cancelByOtherUserReturns403And2002WithoutBusinessFields() throws Exception {
         long orderId = seedOrder("PENDING_PAYMENT");
 
-        mockMvc.perform(post("/trade/orders/" + OrderNumbers.toApi(orderId) + "/cancel")
+        mockMvc.perform(idem(post("/trade/orders/" + OrderNumbers.toApi(orderId) + "/cancel"), "it-w3-12")
                         .header("X-User-Id", Long.toString(OTHER))
                         .header("X-Request-Id", "trace-cancel-403"))
                 .andExpect(status().isForbidden())
@@ -443,7 +480,7 @@ class OrderCommandHttpTest {
                                                 SplitPort splitPort,
                                                 ProfileEventPort profileEventPort,
                                                 OrderIdempotencyGuard orderIdempotencyGuard) {
-            return new OrderCommandService(
+            return com.msz.trade.testsupport.TradeServiceFixture.service(
                     db.orderDao(), db.orderEventDao(), prodItemPort, deliveryPort, splitPort,
                     profileEventPort, orderIdempotencyGuard, db, new SequenceIdGenerator(),
                     new HashChainService(), new BigDecimal("0.01"));
@@ -451,8 +488,13 @@ class OrderCommandHttpTest {
 
         @Bean
         ReviewCommandService reviewCommandService(InMemoryTradeDb db) {
-            return new ReviewCommandService(db.orderDao(), db, db.tradeReviewDao(),
+            return com.msz.trade.testsupport.TradeServiceFixture.reviewService(db.orderDao(), db, db.tradeReviewDao(),
                     new RecordingCredScorePort(), new SequenceIdGenerator());
         }
+    }
+
+    /** 契约要求写操作携带 Idempotency-Key：统一在请求构建器上补头（用例只关心业务断言）。 */
+    private static MockHttpServletRequestBuilder idem(MockHttpServletRequestBuilder builder, String key) {
+        return builder.header("Idempotency-Key", key);
     }
 }

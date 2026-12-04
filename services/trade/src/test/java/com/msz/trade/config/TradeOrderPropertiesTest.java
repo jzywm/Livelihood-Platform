@@ -70,7 +70,7 @@ class TradeOrderPropertiesTest {
                     .hasMessageContaining("trade.fee-rate");
 
             assertThatThrownBy(() -> new TradeOrderConfiguration().orderCommandService(
-                    null, null, null, null, null, null, null, null, null, null, null, properties))
+                    null, null, null, null, null, null, null, null, null, null, null, null, null, null, properties))
                     .as("装配 OrderCommandService 时（应用启动）就该失败，而不是请求期")
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("trade.fee-rate");

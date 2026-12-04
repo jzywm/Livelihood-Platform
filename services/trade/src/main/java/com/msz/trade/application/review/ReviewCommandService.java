@@ -8,6 +8,7 @@ import com.msz.trade.application.order.OrderActor;
 import com.msz.trade.application.order.OrderLocator;
 import com.msz.trade.application.order.OrderMonthLocator;
 import com.msz.trade.application.order.OrderNumbers;
+import com.msz.trade.application.order.OrderWriteIdempotency;
 import com.msz.trade.application.port.CredScorePort;
 import com.msz.trade.application.port.ReviewScoreCommand;
 import com.msz.trade.domain.support.TradeBusinessException;
@@ -82,6 +83,7 @@ public class ReviewCommandService {
     private final TradeReviewDao tradeReviewDao;
     private final CredScorePort credScorePort;
     private final IdGenerator idGenerator;
+    private final OrderWriteIdempotency writeIdempotency;
 
     /**
      * @param orderDao       订单月表（按订单号定位，取 {@code buyer_id}/{@code seller_id}/{@code item_id}）
@@ -89,30 +91,59 @@ public class ReviewCommandService {
      * @param tradeReviewDao 互评表（不分片；唯一键冲突翻 3007）
      * @param credScorePort  CRED 评分事件（best-effort，永不阻断）
      * @param idGenerator    互评号雪花 | 号段号源
+     * @param writeIdempotency 互评写操作的幂等闸门（任务 4.1；作用域 orderId + review）
      */
     public ReviewCommandService(OrderDao orderDao,
                                 OrderMonthLocator monthLocator,
                                 TradeReviewDao tradeReviewDao,
                                 CredScorePort credScorePort,
-                                IdGenerator idGenerator) {
+                                IdGenerator idGenerator,
+                                OrderWriteIdempotency writeIdempotency) {
         this.orderDao = Objects.requireNonNull(orderDao, "orderDao");
         this.monthLocator = Objects.requireNonNull(monthLocator, "monthLocator");
         this.tradeReviewDao = Objects.requireNonNull(tradeReviewDao, "tradeReviewDao");
         this.credScorePort = Objects.requireNonNull(credScorePort, "credScorePort");
         this.idGenerator = Objects.requireNonNull(idGenerator, "idGenerator");
+        this.writeIdempotency = Objects.requireNonNull(writeIdempotency, "writeIdempotency");
     }
 
     /**
-     * 提交一条交易互评（{@code POST /trade/orders/{orderId}/review}）。
+     * 提交一条交易互评（不带幂等键的兼容入口；仅供内部调用与既有单测）。
+     *
+     * <p>HTTP 入口必须走 {@link #review(String, OrderActor, TradeReviewBody, String)}——
+     * 契约要求 {@code Idempotency-Key} 必填。</p>
      *
      * @param apiOrderId 订单号（{@code O-<雪花 id>}）
      * @param actor      调用者（必须是该订单的买家或卖家本人）
      * @param body       评分 / 评价内容 / 证据（{@code rating} 必填 1~5）
      * @return 互评结果（{@code reviewId = trev_ + review_id}）
-     * @throws TradeBusinessException 3006 订单不存在 / 2002 非双方 / 3007 未完成或重复 / 1002 评分越界
      */
     public String review(String apiOrderId, OrderActor actor, TradeReviewBody body) {
         long orderId = OrderNumbers.parse(apiOrderId);
+        return doReview(apiOrderId, orderId, actor, body);
+    }
+
+    /**
+     * 提交一条交易互评（带 {@code Idempotency-Key}，契约入口；任务 4.1 / 4.2 / design D6）。
+     *
+     * <p>幂等作用域 {@code orderId + review}：同键重放直接返回首次 {@code reviewId}，
+     * <b>不写第二条评价、不重复上报 CRED</b>。若 Redis 不可用（fail-open），重放会走到业务层，
+     * 由 {@code uk_order_reviewer} 兜底为 {@code 3007}——仍然只有一条评价行（无二次副作用）。</p>
+     *
+     * @param apiOrderId     订单号
+     * @param actor          调用者（必须是该订单的买家或卖家本人）
+     * @param body           评分 / 评价内容 / 证据
+     * @param idempotencyKey 客户端 {@code Idempotency-Key}（缺失 → {@code 400 + 1001}）
+     * @return 首次结果或重放的首次结果（{@code reviewId}）
+     */
+    public String review(String apiOrderId, OrderActor actor, TradeReviewBody body, String idempotencyKey) {
+        long orderId = OrderNumbers.parse(apiOrderId);
+        return writeIdempotency.execute(OrderWriteIdempotency.OPERATION_REVIEW, orderId, idempotencyKey,
+                () -> doReview(apiOrderId, orderId, actor, body));
+    }
+
+    /** 互评的实际业务动作（身份 / 状态 / 唯一键 / CRED 上报）。 */
+    private String doReview(String apiOrderId, long orderId, OrderActor actor, TradeReviewBody body) {
         OrderEntity order = OrderLocator.locate(orderDao, monthLocator, orderId);
         int rating = requireRating(body);
 

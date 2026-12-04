@@ -128,7 +128,7 @@ class ReviewCredWireMockTest {
     private ReviewCommandService service(int readTimeoutMs) {
         CredScoreClient cred = new CredScoreClient(
                 HttpTestClients.restClient(server.baseUrl(), 300, readTimeoutMs), TOKEN);
-        return new ReviewCommandService(db.orderDao(), db, db.tradeReviewDao(), cred,
+        return com.msz.trade.testsupport.TradeServiceFixture.reviewService(db.orderDao(), db, db.tradeReviewDao(), cred,
                 new SequenceIdGenerator());
     }
 

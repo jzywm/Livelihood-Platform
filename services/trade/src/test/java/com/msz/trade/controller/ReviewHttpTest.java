@@ -96,7 +96,7 @@ class ReviewHttpTest {
     void firstReviewReturns200WithTrevId() throws Exception {
         long orderId = seedOrder("COMPLETED");
 
-        mockMvc.perform(json(post("/trade/orders/" + OrderNumbers.toApi(orderId) + "/review"),
+        mockMvc.perform(json(idem(post("/trade/orders/" + OrderNumbers.toApi(orderId) + "/review"), "it-w3-15"),
                         "{\"rating\":5,\"comment\":\"货真价实\"}")
                         .header("X-User-Id", Long.toString(BUYER))
                         .header("X-Request-Id", "trace-review-ok"))
@@ -117,7 +117,7 @@ class ReviewHttpTest {
         long orderId = seedOrder("COMPLETED");
         review(orderId, "{\"rating\":5}");
 
-        mockMvc.perform(json(post("/trade/orders/" + OrderNumbers.toApi(orderId) + "/review"),
+        mockMvc.perform(json(idem(post("/trade/orders/" + OrderNumbers.toApi(orderId) + "/review"), "it-w3-16"),
                         "{\"rating\":4}")
                         .header("X-User-Id", Long.toString(BUYER)))
                 .andExpect(status().isUnprocessableEntity())
@@ -132,7 +132,7 @@ class ReviewHttpTest {
     void reviewOnUncompletedOrderReturns422And3007() throws Exception {
         long orderId = seedOrder("PENDING_ACCEPTANCE");
 
-        mockMvc.perform(json(post("/trade/orders/" + OrderNumbers.toApi(orderId) + "/review"),
+        mockMvc.perform(json(idem(post("/trade/orders/" + OrderNumbers.toApi(orderId) + "/review"), "it-w3-17"),
                         "{\"rating\":5}")
                         .header("X-User-Id", Long.toString(BUYER)))
                 .andExpect(status().isUnprocessableEntity())
@@ -146,7 +146,7 @@ class ReviewHttpTest {
     void reviewByNonParticipantReturns403WithoutBusinessFields() throws Exception {
         long orderId = seedOrder("COMPLETED");
 
-        mockMvc.perform(json(post("/trade/orders/" + OrderNumbers.toApi(orderId) + "/review"),
+        mockMvc.perform(json(idem(post("/trade/orders/" + OrderNumbers.toApi(orderId) + "/review"), "it-w3-18"),
                         "{\"rating\":5}")
                         .header("X-User-Id", Long.toString(OTHER)))
                 .andExpect(status().isForbidden())
@@ -162,7 +162,7 @@ class ReviewHttpTest {
     void ratingOutOfRangeReturns400And1002() throws Exception {
         long orderId = seedOrder("COMPLETED");
 
-        mockMvc.perform(json(post("/trade/orders/" + OrderNumbers.toApi(orderId) + "/review"),
+        mockMvc.perform(json(idem(post("/trade/orders/" + OrderNumbers.toApi(orderId) + "/review"), "it-w3-19"),
                         "{\"rating\":6}")
                         .header("X-User-Id", Long.toString(BUYER)))
                 .andExpect(status().isBadRequest())
@@ -264,7 +264,7 @@ class ReviewHttpTest {
     // ------------------------------------------------------------------
 
     private void review(long orderId, String body) throws Exception {
-        mockMvc.perform(json(post("/trade/orders/" + OrderNumbers.toApi(orderId) + "/review"), body)
+        mockMvc.perform(json(idem(post("/trade/orders/" + OrderNumbers.toApi(orderId) + "/review"), "it-w3-20"), body)
                         .header("X-User-Id", Long.toString(BUYER)))
                 .andExpect(status().isOk());
     }
@@ -363,7 +363,7 @@ class ReviewHttpTest {
                                                 SeckillVoucherPort seckillVoucherPort,
                                                 IdGenerator idGenerator,
                                                 InMemoryTradeDb db) {
-            return new OrderCommandService(
+            return com.msz.trade.testsupport.TradeServiceFixture.service(
                     db.orderDao(), db.orderEventDao(), prodItemPort, deliveryPort, splitPort,
                     profileEventPort, seckillVoucherPort, guard, db, idGenerator,
                     new HashChainService(), new BigDecimal("0.01"));
@@ -373,7 +373,7 @@ class ReviewHttpTest {
         ReviewCommandService reviewCommandService(CredScorePort credScorePort,
                                                   IdGenerator idGenerator,
                                                   InMemoryTradeDb db) {
-            return new ReviewCommandService(
+            return com.msz.trade.testsupport.TradeServiceFixture.reviewService(
                     db.orderDao(), db, db.tradeReviewDao(), credScorePort, idGenerator);
         }
 
@@ -381,5 +381,10 @@ class ReviewHttpTest {
         ItemReviewQueryService itemReviewQueryService(InMemoryTradeDb db) {
             return new ItemReviewQueryService(db.tradeReviewDao());
         }
+    }
+
+    /** 契约要求写操作携带 Idempotency-Key：统一在请求构建器上补头（用例只关心业务断言）。 */
+    private static MockHttpServletRequestBuilder idem(MockHttpServletRequestBuilder builder, String key) {
+        return builder.header("Idempotency-Key", key);
     }
 }

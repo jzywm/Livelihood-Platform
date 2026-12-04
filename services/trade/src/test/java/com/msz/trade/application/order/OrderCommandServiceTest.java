@@ -22,15 +22,19 @@ import com.msz.trade.application.port.ProdItemInfo;
 import com.msz.trade.application.port.ProfileEventCommand;
 import com.msz.trade.application.port.SplitPort;
 import com.msz.trade.testsupport.FailingDeliveryPort;
+import com.msz.trade.testsupport.FailingSeckillVoucherPort;
 import com.msz.trade.testsupport.FailingSplitPort;
 import com.msz.trade.testsupport.FakeOrderIdempotencyGuard;
+import com.msz.trade.testsupport.InMemoryIdempotencyStore;
 import com.msz.trade.testsupport.InMemoryTradeDb;
 import com.msz.trade.testsupport.LogCapture;
 import com.msz.trade.testsupport.RecordingDeliveryPort;
 import com.msz.trade.testsupport.RecordingProfileEventPort;
 import com.msz.trade.testsupport.RecordingSplitPort;
+import com.msz.trade.testsupport.RecordingStockBackfillPort;
 import com.msz.trade.testsupport.SequenceIdGenerator;
 import com.msz.trade.testsupport.StubProdItemPort;
+import com.msz.trade.testsupport.StubSellerAccountPort;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -66,6 +70,11 @@ class OrderCommandServiceTest {
     private RecordingSplitPort split;
     private FakeOrderIdempotencyGuard guard;
     private SequenceIdGenerator idGenerator;
+    private StubSellerAccountPort sellerAccounts;
+    private RecordingStockBackfillPort stockBackfill;
+    private StockBackfillOutlet backfillOutlet;
+    private InMemoryIdempotencyStore idempotencyStore;
+    private OrderWriteIdempotency writeIdempotency;
     private OrderCommandService service;
 
     @BeforeEach
@@ -78,6 +87,12 @@ class OrderCommandServiceTest {
         delivery = new RecordingDeliveryPort();
         split = new RecordingSplitPort();
         guard = new FakeOrderIdempotencyGuard();
+        // 7.2：卖家账户由 PROD supplier_binding 权威解析，测试里预置 s_2001 → 2001
+        sellerAccounts = new StubSellerAccountPort().bind("s_" + SELLER, SELLER);
+        stockBackfill = new RecordingStockBackfillPort();
+        backfillOutlet = new StockBackfillOutlet(stockBackfill);
+        idempotencyStore = new InMemoryIdempotencyStore();
+        writeIdempotency = new OrderWriteIdempotency(idempotencyStore);
         // 同一个内存库内必须共用号源：两个 service 各自从 1001 起号会撞主键（真库同样会）
         idGenerator = new SequenceIdGenerator();
         service = serviceWith(guard);
@@ -86,7 +101,9 @@ class OrderCommandServiceTest {
     private OrderCommandService serviceWith(OrderIdempotencyGuard effectiveGuard) {
         return new OrderCommandService(
                 db.orderDao(), db.orderEventDao(), prod, delivery, split, profile,
-                effectiveGuard, db, idGenerator, new HashChainService(), FEE_RATE);
+                FailingSeckillVoucherPort.invalid("本用例不携带凭证"),
+                effectiveGuard, db, idGenerator, new HashChainService(),
+                sellerAccounts, backfillOutlet, writeIdempotency, FEE_RATE);
     }
 
     private static ProdItemInfo item(String itemId, String name, String price) {
@@ -318,18 +335,12 @@ class OrderCommandServiceTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("3.3 取消成功：CLOSED + 托管 REFUNDED，响应无库存字段，日志含「回补待定 P-30」")
-    void cancelSucceedsClosesOrderRefundsEscrowAndLogsP30() {
+    @DisplayName("3.3 取消成功：CLOSED + 托管 REFUNDED，响应无库存字段，回补出口恰好触发一次")
+    void cancelSucceedsClosesOrderRefundsEscrowAndTriggersBackfillOnce() {
         String orderNo = service.create(BUYER, "idem-cancel-ok", body(ITEM_ID, 1)).orderId();
         long orderId = OrderNumbers.parse(orderNo);
 
-        OrderView view;
-        try (LogCapture logs = new LogCapture(OrderCommandService.class)) {
-            view = service.cancel(orderNo, buyer());
-            assertThat(logs.hasMessage("回补待定 P-30"))
-                    .as("回补机制未裁决：日志必须含「回补待定 P-30」，不得写「已回补」")
-                    .isTrue();
-        }
+        OrderView view = service.cancel(orderNo, buyer());
 
         assertThat(view.status()).isEqualTo("CLOSED");
         assertThat(view.totalAmount()).isEqualByComparingTo("128.50");
@@ -337,6 +348,8 @@ class OrderCommandServiceTest {
         assertThat(db.selectEscrow(orderId).getStatus()).as("取消释放托管（er.md §6.2 既有枚举值）")
                 .isEqualTo("REFUNDED");
         assertThat(db.firstEvent(orderId, "CANCELLED")).isNotNull();
+        assertThat(stockBackfill.callCount()).as("取消只触发一次回补出口（6.1）").isEqualTo(1);
+        assertThat(stockBackfill.commands().get(0).trigger()).isEqualTo(StockBackfillOutlet.TRIGGER_CANCEL);
     }
 
     @Test
@@ -456,7 +469,9 @@ class OrderCommandServiceTest {
         InMemoryTradeDb twoMonths = new InMemoryTradeDb(YearMonth.of(2026, 10), YearMonth.of(2026, 11));
         OrderCommandService multiMonth = new OrderCommandService(
                 twoMonths.orderDao(), twoMonths.orderEventDao(), prod, delivery, split,
-                profile, guard, twoMonths, idGenerator, new HashChainService(), FEE_RATE);
+                profile, FailingSeckillVoucherPort.invalid("本用例不携带凭证"),
+                guard, twoMonths, idGenerator, new HashChainService(),
+                sellerAccounts, backfillOutlet, writeIdempotency, FEE_RATE);
         OrderEntity earlierMonth = seed(twoMonths, "PENDING_PAYMENT",
                 LocalDateTime.of(2026, 10, 5, 8, 0));
 
@@ -805,7 +820,8 @@ class OrderCommandServiceTest {
     // ------------------------------------------------------------------
 
     private OrderCreateBody body(String itemId, int qty) {
-        return new OrderCreateBody(itemId, qty, null, null);
+        return new OrderCreateBody(itemId, qty, "李四", "13800138000",
+                "河北省石家庄市裕华区 XX 路 88 号", null, null);
     }
 
     private static OrderActor buyer() {
@@ -819,7 +835,9 @@ class OrderCommandServiceTest {
     private OrderCommandService serviceWithPorts(DeliveryPort effectiveDelivery, SplitPort effectiveSplit) {
         return new OrderCommandService(
                 db.orderDao(), db.orderEventDao(), prod, effectiveDelivery, effectiveSplit, profile,
-                guard, db, idGenerator, new HashChainService(), FEE_RATE);
+                FailingSeckillVoucherPort.invalid("本用例不携带凭证"),
+                guard, db, idGenerator, new HashChainService(),
+                sellerAccounts, backfillOutlet, writeIdempotency, FEE_RATE);
     }
 
     private static OrderActor seller() {

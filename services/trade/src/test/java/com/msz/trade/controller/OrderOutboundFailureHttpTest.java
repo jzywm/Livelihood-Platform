@@ -74,7 +74,7 @@ class OrderOutboundFailureHttpTest {
     @DisplayName("4.3 配送端口抛异常 → 下单仍 200 + FROZEN，日志含「配送单未建」")
     void failingDeliveryPortDoesNotBlockCreate() throws Exception {
         try (LogCapture logs = new LogCapture(OrderCommandService.class)) {
-            mockMvc.perform(json(post("/trade/orders"), "{\"itemId\":\"" + ITEM_ID + "\",\"qty\":1}")
+            mockMvc.perform(json(post("/trade/orders"), "{\"itemId\":\"" + ITEM_ID + "\",\"qty\":1,\"receiverName\":\"李四\",\"receiverPhone\":\"13800138000\",\"receiverAddress\":\"河北省石家庄市裕华区 XX 路 88 号\"}")
                             .header("X-User-Id", Long.toString(BUYER))
                             .header("Idempotency-Key", "e2e-delivery-fail"))
                     .andExpect(status().isOk())
@@ -92,7 +92,7 @@ class OrderOutboundFailureHttpTest {
     void failingSplitPortDoesNotBlockAccept() throws Exception {
         long orderId = seed("PENDING_ACCEPTANCE");
         try (LogCapture logs = new LogCapture(OrderCommandService.class)) {
-            mockMvc.perform(json(post("/trade/orders/" + OrderNumbers.toApi(orderId) + "/accept"),
+            mockMvc.perform(json(idem(post("/trade/orders/" + OrderNumbers.toApi(orderId) + "/accept"), "it-w3-13"),
                             "{\"result\":\"ACCEPTED\"}")
                             .header("X-User-Id", Long.toString(BUYER))
                             .header("X-User-Mfa", "true"))
@@ -183,7 +183,7 @@ class OrderOutboundFailureHttpTest {
                                                 SplitPort splitPort,
                                                 ProfileEventPort profileEventPort,
                                                 OrderIdempotencyGuard orderIdempotencyGuard) {
-            return new OrderCommandService(
+            return com.msz.trade.testsupport.TradeServiceFixture.service(
                     db.orderDao(), db.orderEventDao(), prodItemPort, deliveryPort, splitPort,
                     profileEventPort, orderIdempotencyGuard, db, new SequenceIdGenerator(),
                     new HashChainService(), new BigDecimal("0.01"));
@@ -191,8 +191,13 @@ class OrderOutboundFailureHttpTest {
 
         @Bean
         ReviewCommandService reviewCommandService(InMemoryTradeDb db) {
-            return new ReviewCommandService(db.orderDao(), db, db.tradeReviewDao(),
+            return com.msz.trade.testsupport.TradeServiceFixture.reviewService(db.orderDao(), db, db.tradeReviewDao(),
                     new RecordingCredScorePort(), new SequenceIdGenerator());
         }
+    }
+
+    /** 契约要求写操作携带 Idempotency-Key：统一在请求构建器上补头（用例只关心业务断言）。 */
+    private static MockHttpServletRequestBuilder idem(MockHttpServletRequestBuilder builder, String key) {
+        return builder.header("Idempotency-Key", key);
     }
 }

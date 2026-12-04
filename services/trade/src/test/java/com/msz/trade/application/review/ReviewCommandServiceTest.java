@@ -50,7 +50,7 @@ class ReviewCommandServiceTest {
     }
 
     private ReviewCommandService newService(com.msz.trade.application.port.CredScorePort port) {
-        return new ReviewCommandService(db.orderDao(), db, db.tradeReviewDao(), port,
+        return com.msz.trade.testsupport.TradeServiceFixture.reviewService(db.orderDao(), db, db.tradeReviewDao(), port,
                 new SequenceIdGenerator());
     }
 

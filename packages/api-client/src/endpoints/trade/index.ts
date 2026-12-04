@@ -32,16 +32,24 @@
  * - GET 用 `query`、写操作用 `body`;路径参数手工拼进 URL(契约路径里的 `{param}` 只是类型键);
  * - 返回值是 `request()` 已解包的 `Envelope.data`(design.md D4),调用方不再判 `code`。
  *
- * 幂等(design.md D7 / `src/idempotency.ts`):本服务只有 `POST /trade/orders` 在契约里声明
- * `Idempotency-Key`(slug `trade.order`),故 `createOrders` 必须由意图层给键并原样透传;
- * 同属资金流向的 `POST /trade/orders/{orderId}/accept`(放款/退款二选一)与
- * `.../refund`(拒收退款)也接受同一选项——但契约未为这两条声明表头,键只在调用方给出时透传,
- * 缺省时仍由传输层按既有规则处理(见交付 NEEDS)。
+ * 幂等(design.md D7 / `src/idempotency.ts`;`complete-trade-service` 1.2/1.6):本服务在契约里声明
+ * `Idempotency-Key` 的写操作有 `POST /trade/orders`(slug `trade.order`)与
+ * `POST /trade/orders/{orderId}/review`、`/cancel`、`/accept`(slug `trade.review` / `trade.cancel` /
+ * `trade.accept`,键作用域 `orderId + operation`)。这四条必须由意图层给键并原样透传,
+ * 端点函数不生成兜底键;`.../refund`(拒收退款)契约未声明表头(且属裁剪版不实现),
+ * 仅在调用方给出时透传。
  */
 
 import type { trade } from '../../generated'
 import type { ApiBody, ApiData } from '../../internal'
 import { request } from '../../request'
+
+/**
+ * 本服务的契约命名空间随端点函数一起从包根导出(complete-miniprogram-consumer 7.1):
+ * 端侧写 `import type { trade } from '@minsheng/api-client'`,再取 `trade.components` /
+ * `trade.paths`,不再深导入 `src/generated/trade`。
+ */
+export type * from '../../generated/trade'
 
 /** 本服务的契约 `paths` 类型(端点函数 Path 参数的来源;服务前缀 trade 已含在其中) */
 export type ContractPaths = trade.paths
@@ -126,15 +134,18 @@ export const createOrdersPay = (
  *
  * 仅 `PENDING_PAYMENT` 可取消,成功后 `status` 固定为 `CLOSED`;库存回补由服务端异步执行,
  * 响应不含回补结果,库存以商品/SKU 查询接口为准。非本人 → 2002,订单不存在 → 3006,
- * 非待付款状态(含重复取消)→ 3007,均由 `request()` 统一抛 `ApiError`。无请求体,不是资金流向
- * 写操作(未支付订单不产生资金流),故不接受幂等键。
+ * 非待付款状态(含重复取消)→ 3007,均由 `request()` 统一抛 `ApiError`。无请求体。
+ *
+ * 契约要求 `Idempotency-Key`(键作用域 `orderId + operation`,`complete-trade-service` 1.2),
+ * 同键重放返回首次结果、不写第二次时间轴事件;键由意图层给出并原样透传。
  */
 export const cancelOrders = (
   orderId: string,
+  options: TradeWriteOptions = {},
 ): Promise<ApiData<'/trade/orders/{orderId}/cancel', 'post'>> =>
   request<ApiData<'/trade/orders/{orderId}/cancel', 'post'>>(
     `/trade/orders/${orderId}/cancel`,
-    { method: 'POST' },
+    { method: 'POST', idempotencyKey: options.idempotencyKey },
   )
 
 /**
@@ -164,7 +175,8 @@ export const shipOrders = (
 
 /**
  * 到货验收(48h 内可部分/全额拒收):`action` 为 `RELEASE`(放款给卖方)或 `REFUND`(退回买家),
- * 属资金流向写操作,故接受并透传幂等键(契约未声明表头,见文件头「幂等」)。
+ * 属资金流向写操作,契约已声明 `Idempotency-Key`(`complete-trade-service` 1.2,键作用域
+ * `orderId + operation`),故接受并透传幂等键;同键重放返回首次结果、不重复写事件与托管变更。
  */
 export const acceptOrders = (
   orderId: string,
@@ -249,14 +261,21 @@ export const shipBackReturns = (
 
 // ── 交易互评(T-13)───────────────────────────────────────────────────────────
 
-/** 交易互评(评分 + 评价内容 + 可选证据),信用联动;`orderId` 是路径参数。 */
+/**
+ * 交易互评(评分 + 评价内容 + 可选证据),信用联动;`orderId` 是路径参数。
+ *
+ * 契约要求 `Idempotency-Key`(`complete-trade-service` 1.2,键作用域 `orderId + operation`):
+ * 同键重放返回首次结果,该方评价行仍为 1 条、不重复写评价与信用事件;键由意图层给出并原样透传。
+ */
 export const reviewOrders = (
   orderId: string,
   body: ApiBody<'/trade/orders/{orderId}/review', 'post'>,
+  options: TradeWriteOptions = {},
 ): Promise<ApiData<'/trade/orders/{orderId}/review', 'post'>> =>
   request<ApiData<'/trade/orders/{orderId}/review', 'post'>>(`/trade/orders/${orderId}/review`, {
     method: 'POST',
     body,
+    idempotencyKey: options.idempotencyKey,
   })
 
 // ── 上门服务(T-23)───────────────────────────────────────────────────────────

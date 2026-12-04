@@ -146,6 +146,9 @@ const homeServiceOrderId = 'HS-20260901001'
 const orderCreateBody: ApiBody<'/trade/orders', 'post'> = {
   itemId: 'item_20260901001',
   qty: 2,
+  receiverName: '王小明',
+  receiverPhone: '13800138000',
+  receiverAddress: '河北省石家庄市裕华区 XX 路 88 号',
   remark: '工作日送货',
 }
 
@@ -177,6 +180,9 @@ const orderDetail: ApiData<'/trade/orders/{orderId}', 'get'> = {
     itemName: '有机蔬菜礼盒',
     buyerName: '王*',
     sellerName: '张*饭馆',
+    receiverName: '王小明',
+    receiverPhone: '13800138000',
+    receiverAddress: '河北省石家庄市裕华区 XX 路 88 号',
     qty: 2,
     totalAmount: 199,
     feeRate: 0.005,
@@ -366,6 +372,8 @@ const ageCheckResult: ApiData<'/trade/order/age-check', 'post'> = {
 const ORDER_IDEMPOTENCY_KEY = 'trade.order:11111111-2222-4333-8444-555555555555'
 const ACCEPT_IDEMPOTENCY_KEY = 'trade.accept:66666666-7777-4888-8999-000000000000'
 const REFUND_IDEMPOTENCY_KEY = 'trade.refund:99999999-aaaa-4bbb-8ccc-dddddddddddd'
+const CANCEL_IDEMPOTENCY_KEY = 'trade.cancel:aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee'
+const REVIEW_IDEMPOTENCY_KEY = 'trade.review:bbbbbbbb-cccc-4ddd-8eee-ffffffffffff'
 
 // ── 用例表:每个导出函数一条「路径 / 方法 / 参数正确 + 返回值解包」────────────────
 
@@ -418,8 +426,9 @@ const endpointCases: readonly EndpointCase[] = [
     name: 'cancelOrders',
     method: 'POST',
     url: `/trade/orders/${orderId}/cancel`,
+    idempotencyKey: CANCEL_IDEMPOTENCY_KEY,
     data: orderCancelResult,
-    call: () => cancelOrders(orderId),
+    call: () => cancelOrders(orderId, { idempotencyKey: CANCEL_IDEMPOTENCY_KEY }),
   },
   {
     name: 'getOrdersEvents',
@@ -498,8 +507,9 @@ const endpointCases: readonly EndpointCase[] = [
     method: 'POST',
     url: `/trade/orders/${orderId}/review`,
     body: tradeReviewBody,
+    idempotencyKey: REVIEW_IDEMPOTENCY_KEY,
     data: tradeReviewResult,
-    call: () => reviewOrders(orderId, tradeReviewBody),
+    call: () => reviewOrders(orderId, tradeReviewBody, { idempotencyKey: REVIEW_IDEMPOTENCY_KEY }),
   },
   {
     name: 'createHomeService',

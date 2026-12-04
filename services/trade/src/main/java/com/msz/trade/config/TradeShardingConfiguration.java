@@ -2,8 +2,10 @@ package com.msz.trade.config;
 
 import com.msz.common.sharding.MonthlyShardingInterceptor;
 import com.msz.trade.repository.EscrowDao;
+import com.msz.trade.repository.JdbcWriteIdempotencyStore;
 import com.msz.trade.repository.OrderDao;
 import com.msz.trade.repository.OrderEventDao;
+import com.msz.trade.repository.ScheduledTaskLeaseDao;
 import com.msz.trade.repository.TradeDaoSupport;
 import com.msz.trade.repository.TradeReviewDao;
 import java.util.Properties;
@@ -95,6 +97,30 @@ public class TradeShardingConfiguration {
     @Bean
     public OrderEventDao orderEventDao(SqlSessionFactory tradeSqlSessionFactory) {
         return new OrderEventDao(tradeSqlSessionFactory);
+    }
+
+    /**
+     * 写操作幂等记录存储（任务 4.1 / 4.2 / design D6 / Ruling G12）：数据库承载，
+     * 正确性不依赖 Redis（本机无 Redis 时「同键重放返回首次结果」仍成立）。
+     *
+     * @param tradeSqlSessionFactory 5 表共享工厂（幂等表不分片）
+     * @return 幂等存储
+     */
+    @Bean
+    public JdbcWriteIdempotencyStore writeIdempotencyStore(SqlSessionFactory tradeSqlSessionFactory) {
+        return new JdbcWriteIdempotencyStore(tradeSqlSessionFactory);
+    }
+
+    /**
+     * 调度任务数据库租约的 DAO（任务 5.1 / design D4）：{@code scheduled_task_lease} 不分片，
+     * 与月表共用一个 MyBatis 工厂，但 SQL 不会被月表拦截器改写。
+     *
+     * @param tradeSqlSessionFactory 共享工厂
+     * @return 租约 DAO
+     */
+    @Bean
+    public ScheduledTaskLeaseDao scheduledTaskLeaseDao(SqlSessionFactory tradeSqlSessionFactory) {
+        return new ScheduledTaskLeaseDao(tradeSqlSessionFactory);
     }
 
     /**

@@ -86,7 +86,7 @@ class OrderAcceptHttpTest {
     void acceptWithMfaReturns200AndCompletes() throws Exception {
         long orderId = seed("PENDING_ACCEPTANCE");
 
-        mockMvc.perform(json(post("/trade/orders/" + OrderNumbers.toApi(orderId) + "/accept"),
+        mockMvc.perform(json(idem(post("/trade/orders/" + OrderNumbers.toApi(orderId) + "/accept"), "it-w3-1"),
                         "{\"result\":\"ACCEPTED\",\"note\":\"包装完好\"}")
                         .header("X-User-Id", Long.toString(BUYER))
                         .header("X-User-Mfa", "true"))
@@ -102,11 +102,33 @@ class OrderAcceptHttpTest {
     }
 
     @Test
+    @DisplayName("4.2 验收同键重放 → 两次 200 + COMPLETED，事件/托管/分账各只变更一次")
+    void acceptReplayReturnsFirstResultWithoutSecondSideEffect() throws Exception {
+        long orderId = seed("PENDING_ACCEPTANCE");
+        String url = "/trade/orders/" + OrderNumbers.toApi(orderId) + "/accept";
+
+        for (int i = 0; i < 2; i++) {
+            mockMvc.perform(json(idem(post(url), "http-accept-replay"),
+                            "{\"result\":\"ACCEPTED\"}")
+                            .header("X-User-Id", Long.toString(BUYER))
+                            .header("X-User-Mfa", "true"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.status").value("COMPLETED"))
+                    .andExpect(jsonPath("$.data.action").value("RELEASE"));
+        }
+
+        assertThat(db.eventsOf(orderId)).as("重放不得多写时间轴事件").hasSize(1);
+        assertThat(db.selectOrder(orderId).getStatus()).isEqualTo("COMPLETED");
+        assertThat(db.selectEscrow(orderId).getStatus()).as("托管只释放一次").isEqualTo("RELEASED");
+        assertThat(split.commands()).as("分账出口只调用一次").hasSize(1);
+    }
+
+    @Test
     @DisplayName("4.1 无 MFA → 403 + 2003（data=null），订单与托管均不变")
     void acceptWithoutMfaReturns403And2003() throws Exception {
         long orderId = seed("PENDING_ACCEPTANCE");
 
-        mockMvc.perform(json(post("/trade/orders/" + OrderNumbers.toApi(orderId) + "/accept"),
+        mockMvc.perform(json(idem(post("/trade/orders/" + OrderNumbers.toApi(orderId) + "/accept"), "it-w3-2"),
                         "{\"result\":\"ACCEPTED\"}")
                         .header("X-User-Id", Long.toString(BUYER)))
                 .andExpect(status().isForbidden())
@@ -123,7 +145,7 @@ class OrderAcceptHttpTest {
         long orderId = seed("PENDING_ACCEPTANCE");
 
         for (String mfa : List.of("TRUE", "True", "1", " true")) {
-            mockMvc.perform(json(post("/trade/orders/" + OrderNumbers.toApi(orderId) + "/accept"),
+            mockMvc.perform(json(idem(post("/trade/orders/" + OrderNumbers.toApi(orderId) + "/accept"), "it-w3-3"),
                             "{\"result\":\"ACCEPTED\"}")
                             .header("X-User-Id", Long.toString(BUYER))
                             .header("X-User-Mfa", mfa))
@@ -138,7 +160,7 @@ class OrderAcceptHttpTest {
     void acceptByOtherUserReturns403And2002WithoutBusinessFields() throws Exception {
         long orderId = seed("PENDING_ACCEPTANCE");
 
-        mockMvc.perform(json(post("/trade/orders/" + OrderNumbers.toApi(orderId) + "/accept"),
+        mockMvc.perform(json(idem(post("/trade/orders/" + OrderNumbers.toApi(orderId) + "/accept"), "it-w3-4"),
                         "{\"result\":\"ACCEPTED\"}")
                         .header("X-User-Id", Long.toString(OTHER))
                         .header("X-User-Mfa", "true"))
@@ -157,7 +179,7 @@ class OrderAcceptHttpTest {
         long orderId = seed("PENDING_ACCEPTANCE");
         String orderNo = OrderNumbers.toApi(orderId);
 
-        mockMvc.perform(json(post("/trade/orders/" + orderNo + "/accept"), "{\"result\":\"FULL_REJECT\"}")
+        mockMvc.perform(json(idem(post("/trade/orders/" + orderNo + "/accept"), "it-w3-5"), "{\"result\":\"FULL_REJECT\"}")
                         .header("X-User-Id", Long.toString(BUYER))
                         .header("X-User-Mfa", "true"))
                 .andExpect(status().isOk())
@@ -167,7 +189,7 @@ class OrderAcceptHttpTest {
         assertThat(db.selectEscrow(orderId).getStatus()).isEqualTo("FROZEN");
         assertThat(split.commands()).isEmpty();
 
-        mockMvc.perform(json(post("/trade/orders/" + orderNo + "/accept"), "{\"result\":\"ACCEPTED\"}")
+        mockMvc.perform(json(idem(post("/trade/orders/" + orderNo + "/accept"), "it-w3-6"), "{\"result\":\"ACCEPTED\"}")
                         .header("X-User-Id", Long.toString(BUYER))
                         .header("X-User-Mfa", "true"))
                 .andExpect(status().isUnprocessableEntity())
@@ -180,7 +202,7 @@ class OrderAcceptHttpTest {
     void acceptFromShippedMakesTwoHops() throws Exception {
         long orderId = seed("SHIPPED");
 
-        mockMvc.perform(json(post("/trade/orders/" + OrderNumbers.toApi(orderId) + "/accept"),
+        mockMvc.perform(json(idem(post("/trade/orders/" + OrderNumbers.toApi(orderId) + "/accept"), "it-w3-7"),
                         "{\"result\":\"ACCEPTED\"}")
                         .header("X-User-Id", Long.toString(BUYER))
                         .header("X-User-Mfa", "true"))
@@ -200,13 +222,13 @@ class OrderAcceptHttpTest {
         long orderId = seed("PENDING_ACCEPTANCE");
         String orderNo = OrderNumbers.toApi(orderId);
 
-        mockMvc.perform(json(post("/trade/orders/" + orderNo + "/accept"), "{\"result\":\"PARTIAL\"}")
+        mockMvc.perform(json(idem(post("/trade/orders/" + orderNo + "/accept"), "it-w3-8"), "{\"result\":\"PARTIAL\"}")
                         .header("X-User-Id", Long.toString(BUYER))
                         .header("X-User-Mfa", "true"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(ErrorCode.PARAM_RANGE));
 
-        mockMvc.perform(json(post("/trade/orders/" + orderNo + "/accept"), "{}")
+        mockMvc.perform(json(idem(post("/trade/orders/" + orderNo + "/accept"), "it-w3-9"), "{}")
                         .header("X-User-Id", Long.toString(BUYER))
                         .header("X-User-Mfa", "true"))
                 .andExpect(status().isBadRequest())
@@ -290,7 +312,7 @@ class OrderAcceptHttpTest {
                                                 SplitPort splitPort,
                                                 ProfileEventPort profileEventPort,
                                                 OrderIdempotencyGuard orderIdempotencyGuard) {
-            return new OrderCommandService(
+            return com.msz.trade.testsupport.TradeServiceFixture.service(
                     db.orderDao(), db.orderEventDao(), prodItemPort, deliveryPort, splitPort,
                     profileEventPort, orderIdempotencyGuard, db, new SequenceIdGenerator(),
                     new HashChainService(), new BigDecimal("0.01"));
@@ -298,8 +320,13 @@ class OrderAcceptHttpTest {
 
         @Bean
         ReviewCommandService reviewCommandService(InMemoryTradeDb db) {
-            return new ReviewCommandService(db.orderDao(), db, db.tradeReviewDao(),
+            return com.msz.trade.testsupport.TradeServiceFixture.reviewService(db.orderDao(), db, db.tradeReviewDao(),
                     new RecordingCredScorePort(), new SequenceIdGenerator());
         }
+    }
+
+    /** 契约要求写操作携带 Idempotency-Key：统一在请求构建器上补头（用例只关心业务断言）。 */
+    private static MockHttpServletRequestBuilder idem(MockHttpServletRequestBuilder builder, String key) {
+        return builder.header("Idempotency-Key", key);
     }
 }

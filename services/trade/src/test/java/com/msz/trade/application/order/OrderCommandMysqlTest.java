@@ -119,7 +119,7 @@ class OrderCommandMysqlTest {
     }
 
     private static OrderCommandService newService(OrderIdempotencyGuard guard) {
-        return new OrderCommandService(
+        return com.msz.trade.testsupport.TradeServiceFixture.service(
                 orderDao, orderEventDao, prodItems,
                 new RecordingDeliveryPort(), new RecordingSplitPort(), new RecordingProfileEventPort(), guard,
                 new OrderMonthCatalog(dataSource, 1L), ID_GENERATOR,
@@ -225,17 +225,14 @@ class OrderCommandMysqlTest {
     }
 
     @Test
-    @DisplayName("3.3 取消：CLOSED + 托管 REFUNDED（条件更新），日志含「回补待定 P-30」且不回补库存")
+    @DisplayName("3.3 取消：CLOSED + 托管 REFUNDED（条件更新），回补只经单一出口（默认未执行，P-30）")
     void cancelClosesOrderAndRefundsEscrow() {
         long buyerId = 5006L;
         String orderNo = service.create(buyerId, "mysql-cancel", body(ITEM_ID, 1)).orderId();
         long orderId = OrderNumbers.parse(orderNo);
 
-        try (LogCapture logs = new LogCapture(OrderCommandService.class)) {
-            var view = service.cancel(orderNo, buyer(buyerId));
-            assertThat(view.status()).isEqualTo("CLOSED");
-            assertThat(logs.hasMessage("回补待定 P-30")).isTrue();
-        }
+        var view = service.cancel(orderNo, buyer(buyerId));
+        assertThat(view.status()).isEqualTo("CLOSED");
 
         assertThat(orderDao.selectByOrderIdOnly(orderId, NOVEMBER).getStatus()).isEqualTo("CLOSED");
         assertThat(escrowDao.selectByOrderId(orderId, buyerId, firstMonthOf(orderId)).getStatus())
@@ -364,7 +361,7 @@ class OrderCommandMysqlTest {
     // ------------------------------------------------------------------
 
     private static com.msz.trade.pojo.dto.OrderCreateBody body(String itemId, int qty) {
-        return new com.msz.trade.pojo.dto.OrderCreateBody(itemId, qty, null, null);
+        return new com.msz.trade.pojo.dto.OrderCreateBody(itemId, qty, "李四", "13800138000", "河北省石家庄市裕华区 XX 路 88 号", null, null);
     }
 
     private static OrderActor buyer(long buyerId) {

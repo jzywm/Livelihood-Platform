@@ -64,7 +64,7 @@ class OrderSeckillCommandTest {
 
     private OrderCommandService serviceWith(com.msz.trade.application.port.SeckillVoucherPort port,
                                             OrderIdempotencyGuard effectiveGuard) {
-        return new OrderCommandService(
+        return com.msz.trade.testsupport.TradeServiceFixture.service(
                 db.orderDao(), db.orderEventDao(), prod,
                 new RecordingDeliveryPort(), new RecordingSplitPort(), new RecordingProfileEventPort(),
                 port, effectiveGuard, db, idGenerator, new HashChainService(), FEE_RATE);
@@ -143,7 +143,7 @@ class OrderSeckillCommandTest {
     @Test
     @DisplayName("8.2 普通下单（不带 seckillVoucher）行为不变：不调核销、仍 PENDING_PAYMENT + FROZEN")
     void plainOrderDoesNotTouchVoucherPort() {
-        OrderSubmitView view = service.create(BUYER, "idem-plain", new OrderCreateBody(ITEM_ID, 2, null, null));
+        OrderSubmitView view = service.create(BUYER, "idem-plain", new OrderCreateBody(ITEM_ID, 2, "李四", "13800138000", "河北省石家庄市裕华区 XX 路 88 号", null, null));
 
         assertThat(view.escrowStatus()).isEqualTo("FROZEN");
         assertThat(db.orderCount()).isEqualTo(1);
@@ -154,7 +154,7 @@ class OrderSeckillCommandTest {
     @Test
     @DisplayName("8.2 空白 seckillVoucher 视为未携带：不调核销，正常建单")
     void blankVoucherIsTreatedAsAbsent() {
-        service.create(BUYER, "idem-blank", new OrderCreateBody(ITEM_ID, 1, null, "   "));
+        service.create(BUYER, "idem-blank", new OrderCreateBody(ITEM_ID, 1, "李四", "13800138000", "河北省石家庄市裕华区 XX 路 88 号", null, "   "));
 
         assertThat(db.orderCount()).isEqualTo(1);
         assertThat(seckill.consumeCount()).isZero();
@@ -206,6 +206,6 @@ class OrderSeckillCommandTest {
     }
 
     private static OrderCreateBody body(String voucher) {
-        return new OrderCreateBody(ITEM_ID, 1, null, voucher);
+        return new OrderCreateBody(ITEM_ID, 1, "李四", "13800138000", "河北省石家庄市裕华区 XX 路 88 号", null, voucher);
     }
 }

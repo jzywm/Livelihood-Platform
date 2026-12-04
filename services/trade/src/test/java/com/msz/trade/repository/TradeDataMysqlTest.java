@@ -49,9 +49,10 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
  * <p><b>覆盖</b>：</p>
  * <ol>
  *   <li>{@code flywayMigrationCreatesExactlyFourBusinessTablesAndRequiredKeys}——SHOW TABLES 排除
- *       {@code flyway_schema_history} 恰为 4 张，且 {@code uk_idem} / {@code uk_order} /
- *       {@code uk_order_reviewer} / {@code idx_order_time} / {@code idx_item_created}（trade_review
- *       的 schema 增补列）存在（任务 2.1）；</li>
+ *       {@code flyway_schema_history} 后为业务表 4 张 + 基础设施表 2 张
+ *       （V2 的 {@code scheduled_task_lease}、V3 的 {@code trade_write_idempotency}），且
+ *       {@code uk_idem} / {@code uk_order} / {@code uk_order_reviewer} / {@code idx_order_time} /
+ *       {@code idx_item_created}（trade_review 的 schema 增补列）存在（任务 2.1）；</li>
  *   <li>{@code sameMonthInsertLandsInOrder202611} / {@code crossMonthInsertLandsInOrder202610} /
  *       {@code missingCreatedAtIsRejectedWith1003AndWritesNoRow}——按月路由三条用例（任务 2.2）；
  *       跨月表在用例内 {@code CREATE TABLE order_202610 LIKE order_202611} 现造、用例末尾删除；</li>
@@ -116,19 +117,30 @@ class TradeDataMysqlTest {
 
     @Test
     @Order(1)
-    @DisplayName("任务 2.1：Flyway 后 SHOW TABLES（排除 flyway_schema_history）恰为 4 张，"
-            + "uk_idem / uk_order / uk_order_reviewer / idx_order_time 全部存在")
+    @DisplayName("任务 2.1：Flyway 后 SHOW TABLES（排除 flyway_schema_history）为业务表 4 张 + 基础设施表 2 张"
+            + "（scheduled_task_lease / trade_write_idempotency），uk_idem / uk_order / uk_order_reviewer / "
+            + "idx_order_time 全部存在")
     void flywayMigrationCreatesExactlyFourBusinessTablesAndRequiredKeys() throws SQLException {
         List<String> allTables = tables();
         assertThat(allTables).as("迁移历史表由 Flyway 自己维护，不计入业务表").contains("flyway_schema_history");
 
+        List<String> infrastructureTables = allTables.stream()
+                .filter(table -> "scheduled_task_lease".equals(table) || "trade_write_idempotency".equals(table))
+                .sorted()
+                .toList();
+        assertThat(infrastructureTables)
+                .as("基础设施表 2 张：V2 调度租约 + V3 写操作幂等")
+                .containsExactly("scheduled_task_lease", "trade_write_idempotency");
+
         List<String> businessTables = allTables.stream()
                 .filter(table -> !"flyway_schema_history".equals(table))
+                .filter(table -> !infrastructureTables.contains(table))
                 .sorted()
                 .toList();
         assertThat(businessTables)
                 .as("Ruling 1：当前月两张月表 + 两张单表，共 4 张，不预建未来月表")
-                .containsExactly("escrow_" + CURRENT_MONTH, "order_" + CURRENT_MONTH, "order_event", "trade_review");
+                .containsExactly("escrow_" + CURRENT_MONTH, "order_" + CURRENT_MONTH, "order_event",
+                        "trade_review");
 
         Map<String, IndexInfo> orderIndexes = indexes("order_" + CURRENT_MONTH);
         assertThat(orderIndexes.get("uk_idem").columns()).as("uk_idem(buyer_id, idem_key)")

@@ -64,3 +64,21 @@ trade:
   profile:
     base-url: ${TRADE_PROFILE_BASE_URL:http://localhost:8088}
     read-timeout-ms: ${TRADE_PROFILE_READ_TIMEOUT_MS:2000}
+
+  # 履约时效自动流转（任务 5.1 ~ 5.4；spec「履约时效自动流转」/ design D4）。
+  # 调度**默认开启**（本变更为一次性交付，不留开关）；下面六项都可配、都有缺省值：
+  #   ① pay-timeout        PENDING_PAYMENT 超时关单阈值（spec 15 分钟）
+  #   ② acceptance-timeout PENDING_ACCEPTANCE 验收超期自动确认阈值（spec 48 小时）
+  #   ③ scan-interval-ms   两轮扫描间隔（上一轮跑完再计时，避免堆积）
+  #   ④ initial-delay-ms   启动后首次扫描延迟（避开迁移/预热）
+  #   ⑤ batch-size         单张月表单轮扫描上限（LIMIT，禁止全表扫）
+  #   ⑥ lease-ttl          scheduled_task_lease 数据库租约存活时长（多副本互斥，不依赖 Redis）
+  # 注：六项已登记 docs/联调口径/env.md 的 E-51 与 services/trade/.env.example；
+  # 本文件按既有 ${ENV:default} 风格给出缺省值，缺省即上表口径。
+  schedule:
+    pay-timeout: ${TRADE_PAY_TIMEOUT:15m}
+    acceptance-timeout: ${TRADE_ACCEPTANCE_TIMEOUT:48h}
+    scan-interval-ms: ${TRADE_SCAN_INTERVAL_MS:60000}
+    initial-delay-ms: ${TRADE_SCAN_INITIAL_DELAY_MS:60000}
+    batch-size: ${TRADE_SCAN_BATCH_SIZE:100}
+    lease-ttl: ${TRADE_SCAN_LEASE_TTL:5m}

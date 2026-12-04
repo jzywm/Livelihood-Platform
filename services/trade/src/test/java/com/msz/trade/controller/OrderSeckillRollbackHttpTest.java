@@ -77,7 +77,7 @@ class OrderSeckillRollbackHttpTest {
 
         try (LogCapture logs = new LogCapture(OrderCommandService.class)) {
             mockMvc.perform(json(post("/trade/orders"),
-                            "{\"itemId\":\"" + ITEM_ID + "\",\"qty\":1,\"seckillVoucher\":\"" + VOUCHER + "\"}")
+                            "{\"itemId\":\"" + ITEM_ID + "\",\"qty\":1,\"receiverName\":\"李四\",\"receiverPhone\":\"13800138000\",\"receiverAddress\":\"河北省石家庄市裕华区 XX 路 88 号\",\"seckillVoucher\":\"" + VOUCHER + "\"}")
                             .header("X-User-Id", Long.toString(BUYER))
                             .header("Idempotency-Key", "seckill-db-fail"))
                     .andExpect(status().isInternalServerError())
@@ -140,7 +140,7 @@ class OrderSeckillRollbackHttpTest {
 
         @Bean
         ReviewCommandService reviewCommandService(InMemoryTradeDb db) {
-            return new ReviewCommandService(db.orderDao(), db, db.tradeReviewDao(),
+            return com.msz.trade.testsupport.TradeServiceFixture.reviewService(db.orderDao(), db, db.tradeReviewDao(),
                     new RecordingCredScorePort(), new SequenceIdGenerator());
         }
 
@@ -152,7 +152,7 @@ class OrderSeckillRollbackHttpTest {
                                                 ProfileEventPort profileEventPort,
                                                 SeckillVoucherPort seckillVoucherPort,
                                                 OrderIdempotencyGuard orderIdempotencyGuard) {
-            return new OrderCommandService(
+            return com.msz.trade.testsupport.TradeServiceFixture.service(
                     db.orderDao(), db.orderEventDao(), prodItemPort, deliveryPort, splitPort,
                     profileEventPort, seckillVoucherPort, orderIdempotencyGuard, db,
                     new SequenceIdGenerator(), new HashChainService(), new BigDecimal("0.01"));

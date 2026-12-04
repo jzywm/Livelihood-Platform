@@ -1,6 +1,7 @@
 package com.msz.trade.config;
 
 import com.msz.common.evidence.HashChainService;
+import com.msz.common.idempotency.IdempotencyStore;
 import com.msz.common.idgen.DefaultIdGenMetrics;
 import com.msz.common.idgen.IdGenAlert;
 import com.msz.common.idgen.IdGenerator;
@@ -10,11 +11,15 @@ import com.msz.common.redis.StringRedisOps;
 import com.msz.trade.application.order.OrderCommandService;
 import com.msz.trade.application.order.OrderIdempotencyGuard;
 import com.msz.trade.application.order.OrderMonthLocator;
+import com.msz.trade.application.order.OrderWriteIdempotency;
+import com.msz.trade.application.order.StockBackfillOutlet;
 import com.msz.trade.application.port.DeliveryPort;
 import com.msz.trade.application.port.ProdItemPort;
 import com.msz.trade.application.port.ProfileEventPort;
 import com.msz.trade.application.port.SeckillVoucherPort;
+import com.msz.trade.application.port.SellerAccountPort;
 import com.msz.trade.application.port.SplitPort;
+import com.msz.trade.application.port.StockBackfillPort;
 import com.msz.trade.application.query.OrderQueryService;
 import com.msz.trade.infrastructure.idempotency.RedisOrderIdempotencyGuard;
 import com.msz.trade.infrastructure.redis.SpringStringRedisOps;
@@ -84,6 +89,33 @@ public class TradeOrderConfiguration {
         return new OrderMonthCatalog(dataSource, OrderMonthCatalog.DEFAULT_CACHE_MILLIS);
     }
 
+    /**
+     * 写操作幂等闸门（任务 4.1 / 4.2 / design D6 / Ruling G12）：作用域 {@code orderId + operation}。
+     *
+     * <p>存储是数据库实现（{@code JdbcWriteIdempotencyStore}，由 {@code TradeShardingConfiguration}
+     * 装配），<b>正确性不依赖 Redis</b>——本机无 Redis 时同键重放仍返回首次结果。</p>
+     *
+     * @param idempotencyStore 幂等记录存储（{@code trade_write_idempotency}）
+     * @return 写操作幂等闸门
+     */
+    @Bean
+    @ConditionalOnMissingBean(OrderWriteIdempotency.class)
+    public OrderWriteIdempotency orderWriteIdempotency(IdempotencyStore idempotencyStore) {
+        return new OrderWriteIdempotency(idempotencyStore);
+    }
+
+    /**
+     * 库存回补唯一出口（任务 6.1 / design D7）：同一订单只触发一次，出口异常不影响取消/关单。
+     *
+     * @param stockBackfillPort 回补端口（默认桩，P-30 定档后替换实现）
+     * @return 回补出口
+     */
+    @Bean
+    @ConditionalOnMissingBean(StockBackfillOutlet.class)
+    public StockBackfillOutlet stockBackfillOutlet(StockBackfillPort stockBackfillPort) {
+        return new StockBackfillOutlet(stockBackfillPort);
+    }
+
     /** 雪花 + 号段双轨号源（订单/托管/事件三个号同一号源；L2 号段表 {@code id_allocator}）。 */
     @Bean
     @ConditionalOnMissingBean(IdGenerator.class)
@@ -119,6 +151,9 @@ public class TradeOrderConfiguration {
                                                    OrderMonthLocator orderMonthLocator,
                                                    IdGenerator tradeIdGenerator,
                                                    HashChainService hashChainService,
+                                                   SellerAccountPort sellerAccountPort,
+                                                   StockBackfillOutlet stockBackfillOutlet,
+                                                   OrderWriteIdempotency orderWriteIdempotency,
                                                    TradeOrderProperties properties) {
         return new OrderCommandService(
                 orderDao,
@@ -132,6 +167,9 @@ public class TradeOrderConfiguration {
                 orderMonthLocator,
                 tradeIdGenerator,
                 hashChainService,
+                sellerAccountPort,
+                stockBackfillOutlet,
+                orderWriteIdempotency,
                 properties.effectiveFeeRate());
     }
 

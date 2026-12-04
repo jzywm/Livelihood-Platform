@@ -52,6 +52,8 @@ export interface paths {
          *     （货款→卖方、服务费→平台，费率 0.5%~1% 分品类公开，P-01），分账执行经 SETTLE
          *     （服务端间触发，见附录）。携带幂等键（Idempotency-Key 头）提交，重复下单 → 3008 幂等返回；
          *     通道失败/超时 → 4002 重试。放款类敏感操作后续环节强制 MFA。
+         *     收货信息三项（`receiverName` / `receiverPhone` / `receiverAddress`）为**下单必填**：
+         *     缺失或格式不合法 → `400 + 1001` 且不落单（该必填为本变更 `complete-trade-service` D3 声明的 BREAKING）。
          *     请求携带可选 `seckillVoucher`（秒杀凭证）时，凭证校验失败（一次性/过期/与 itemId 不匹配）→ 422（3007）。M2 占位。
          */
         post: {
@@ -154,8 +156,9 @@ export interface paths {
         };
         /**
          * 订单详情（托管/验收/分账状态）【M2 · T-11 占位】
-         * @description 订单详情（PDD §6.4.8 order/{id}）：订单信息 + 托管状态 + 分账状态聚合（{order, escrow, split}）；
-         *     仅交易双方/监管可见（2002 拦截）。M2 占位。
+         * @description 订单详情（PDD §6.4.8 order/{id}）：订单信息 + 托管状态 + 分账状态聚合（{order, escrow, split}）。
+         *     可见范围：仅买家本人（P-46）；非买家本人 → `403 + 2002`，且响应不含收货地址与联系电话（R-03）。
+         *     分账 `split` 为展示口径（P-36 / D9），不表示已执行分账。M2 占位。
          */
         get: {
             parameters: {
@@ -280,21 +283,26 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * 取消未支付订单（取消后异步回补库存）【本期新增 · 来源 TRD-8 / D20】
+         * 取消未支付订单（回补经单一出口，机制待定 P-30）【本期新增 · 来源 TRD-8 / D20】
          * @description 取消待支付订单（本期新增，契约原无；来源 `docs/api/04-接口文档.md` §九 TRD-8，决策记录 D20）。
          *     状态机（订单状态机归 TRADE，D2/D20、PDD §5.9.2）：仅 `PENDING_PAYMENT` 待付款可取消，
          *     取消后订单状态置 `CLOSED`（取消落 `CLOSED`，与仲裁关闭同值不同因，见 `OrderStatus` 的双重语义）。
-         *     取消成功即**触发库存回补**：秒杀活动库存与普通 SKU 可售库存的回收由服务端异步执行
-         *     （D21/D22 活动库存独立分配，回补不改动其他活动的分配量）。回补是异步动作，
-         *     本接口响应不含回补结果/回补字段，前端不得在响应里等库存数——库存以商品/SKU 查询接口为准。
-         *     库存回补机制待定，见 P-30。
+         *     取消成功即**触发库存回补出口**：回补经单一可替换出口执行、对外幂等（同一订单不得二次回补）；
+         *     回补机制尚未定档（P-30），默认实现只记「回补待定 P-30」可辨识日志并返回「未执行」，取消请求仍返回成功。
+         *     回补是异步动作，本接口响应不含回补结果/回补字段、也不含任何库存数字，前端不得在响应里等库存数——
+         *     库存以商品/SKU 查询接口为准。
+         *     幂等（D6）：`Idempotency-Key` **必填**——同键重放返回首次结果；缺键返回 `400 + 1001`。
+         *     重放时订单状态不变、不写第二次时间轴事件。
          *     权限：仅订单买家本人（经营端为下单商户）可取消，非本人 → 2002（403）；订单不存在 → 3006（404）；
          *     非待付款状态（已支付/已发货/待验收/已完成/已关闭）→ 3007（422）状态不允许，重复取消同样按 3007 返回。
          */
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header: {
+                    /** @description 幂等键，资金类写操作强制；重复提交返回原结果（code=3008 幂等键冲突） */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
                 path: {
                     /** @description 订单号 */
                     orderId: string;
@@ -303,7 +311,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description 成功，订单已关闭（status=CLOSED），库存回补异步触发 */
+                /** @description 成功，订单已关闭（status=CLOSED）；回补经单一出口异步触发（P-30 待定，默认未执行） */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -359,7 +367,7 @@ export interface paths {
          *     （发生时间，date-time）；`note` 为可空备注（系统动作写原因，如超时未支付自动关闭）。
          *     状态机口径同 `OrderStatus`（PENDING_PAYMENT → PAID → SHIPPED → PENDING_ACCEPTANCE → COMPLETED，
          *     分支 REFUNDING/REFUNDED/DISPUTING/CLOSED）；以 `status` 记录事件发生后的订单状态。
-         *     权限：仅交易双方/监管可见（2002 拦截，403）；订单不存在 → 3006（404）。
+         *     权限：仅交易双方与监管可见；无关账户 → `403 + 2002`；订单不存在 → 3006（404）。
          */
         get: {
             parameters: {
@@ -481,13 +489,20 @@ export interface paths {
         /**
          * 到货验收（48h，可部分/全额拒收）【M2 · T-12 占位】
          * @description 收货后 48h 验收期（已确认，生鲜/农资品类可差异化调整）：确认/部分拒收/全额拒收并附证据；
-         *     验收通过触发 SETTLE 分账放款 + 互评入口，拒收转退款；超期未确认自动确认并提示（系统动作）。
+         *     验收通过放款（托管 RELEASED）+ 互评入口，拒收转退款；超期未确认自动确认并提示（系统动作）。
+         *     分账为展示口径（P-36 / D9）：`split` 只展示按费率计算的应分金额，执行方随 SETTLE 裁剪移除。
+         *     兼容路径（P-34）：DELIVERY 到货回调缺失期间 `SHIPPED` 直连验收为兼容路径，回调补齐后必须删除。
+         *     幂等（D6）：`Idempotency-Key` **必填**——同键重放返回首次结果；缺键返回 `400 + 1001`。
+         *     重放时时间轴只新增一条事件、托管状态只变更一次。
          *     放款类敏感操作强制 MFA（2003 拦截）；非待验收状态 → 3007。M2 占位。
          */
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header: {
+                    /** @description 幂等键，资金类写操作强制；重复提交返回原结果（code=3008 幂等键冲突） */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
                 path: {
                     /** @description 订单号 */
                     orderId: string;
@@ -552,7 +567,8 @@ export interface paths {
         put?: never;
         /**
          * 拒收退款【M2 · T-12 占位】
-         * @description 拒收转退款（T-12）：拒收 → 退款中 → 已完成(退款)，退款经持牌通道分账反向（SETTLE 执行）；
+         * @description **【裁剪版不实现】** 依据 `docs/adr/03-裁剪说明.md` §六：本 operation 保留在契约中仅为类型完整性，裁剪版不实现、不建表、前端不得依赖（D1）。
+         *     拒收转退款（T-12）：拒收 → 退款中 → 已完成(退款)，退款经持牌通道分账反向（SETTLE 执行）；
          *     退款敏感操作强制 MFA（2003）；非拒收/待验收状态 → 3007。M2 占位。
          */
         post: {
@@ -623,7 +639,8 @@ export interface paths {
         put?: never;
         /**
          * 发起争议【M2 · T-15 占位】
-         * @description 验收分歧/货款争议进入存证仲裁（T-15）：双方提交证据、平台给出结论并公示（脱敏，R-03）；
+         * @description **【裁剪版不实现】** 依据 `docs/adr/03-裁剪说明.md` §六：本 operation 保留在契约中仅为类型完整性，裁剪版不实现、不建表、前端不得依赖（D1）。
+         *     验收分歧/货款争议进入存证仲裁（T-15）：双方提交证据、平台给出结论并公示（脱敏，R-03）；
          *     证据不足提示补充（1001）；重复争议 → 3007。M2 占位。
          */
         post: {
@@ -692,7 +709,8 @@ export interface paths {
         };
         /**
          * 争议详情与仲裁结论公示【M2 · T-15 占位】
-         * @description 争议详情（T-15）：双方主张与证据 + 平台仲裁结论（放款/退款），结论脱敏公示（R-03）、
+         * @description **【裁剪版不实现】** 依据 `docs/adr/03-裁剪说明.md` §六：本 operation 保留在契约中仅为类型完整性，裁剪版不实现、不建表、前端不得依赖（D1）。
+         *     争议详情（T-15）：双方主张与证据 + 平台仲裁结论（放款/退款），结论脱敏公示（R-03）、
          *     计入双方信用分（评分事件上报 CRED）；仅当事双方/监管可见（2002）。M2 占位。
          */
         get: {
@@ -742,7 +760,8 @@ export interface paths {
         put?: never;
         /**
          * 退货申请（验收通过后）【M2 · D-04 占位】
-         * @description 验收通过后买家申请退货（D-04）：状态机 申请 → 审核 → 寄回/上门取 → 退款（分账反向）→
+         * @description **【裁剪版不实现】** 依据 `docs/adr/03-裁剪说明.md` §六：本 operation 保留在契约中仅为类型完整性，裁剪版不实现、不建表、前端不得依赖（D1）。
+         *     验收通过后买家申请退货（D-04）：状态机 申请 → 审核 → 寄回/上门取 → 退款（分账反向）→
          *     完成/驳回；争议复用 T-15 仲裁；非已完成状态 → 3007。M2 占位。
          */
         post: {
@@ -813,7 +832,8 @@ export interface paths {
         put?: never;
         /**
          * 商家审核退货【M2 · D-04 占位】
-         * @description 商家审核退货申请（D-04 状态机：申请 → 审核 → 寄回 → 退款完成/驳回）：通过后买家寄回/上门取，
+         * @description **【裁剪版不实现】** 依据 `docs/adr/03-裁剪说明.md` §六：本 operation 保留在契约中仅为类型完整性，裁剪版不实现、不建表、前端不得依赖（D1）。
+         *     商家审核退货申请（D-04 状态机：申请 → 审核 → 寄回 → 退款完成/驳回）：通过后买家寄回/上门取，
          *     退款经 SETTLE 分账反向；仅卖家本人可审核（2002）；已审核 → 3007。M2 占位。
          */
         post: {
@@ -884,7 +904,8 @@ export interface paths {
         put?: never;
         /**
          * 买家寄回/上门取确认【M2 · D-04 占位】
-         * @description 审核通过后买家寄回或预约上门取，确认货品已退回（D-04 状态机：APPROVED → RETURNED）：
+         * @description **【裁剪版不实现】** 依据 `docs/adr/03-裁剪说明.md` §六：本 operation 保留在契约中仅为类型完整性，裁剪版不实现、不建表、前端不得依赖（D1）。
+         *     审核通过后买家寄回或预约上门取，确认货品已退回（D-04 状态机：APPROVED → RETURNED）：
          *     退货单进入退款环节（REFUNDING → REFUNDED 由 SETTLE 分账反向驱动、服务端流转）；仅买家本人可操作（2002）；
          *     非 APPROVED 状态 → 3007。M2 占位。
          */
@@ -958,12 +979,17 @@ export interface paths {
          * 交易互评（信用联动）【M2 · T-13 占位】
          * @description 交易完成双方互评（T-13）：评分 + 评价 + 可附证据，更新 T-05 供应商信用与 A-07 商户信用
          *     （评分事件上报 CRED）；恶意差评走 TICKET D-03 申诉；重复互评 → 3007；防刷单拦截（R-15）。
-         *     仅交易双方可评（2002）。M2 占位。
+         *     幂等（D6）：`Idempotency-Key` **必填**——同键重放返回首次结果；缺键返回 `400 + 1001`。
+         *     重放时该方评价行仍为 1 条，不重复写评价与信用事件。
+         *     仅买卖双方可评（2002）。M2 占位。
          */
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header: {
+                    /** @description 幂等键，资金类写操作强制；重复提交返回原结果（code=3008 幂等键冲突） */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
                 path: {
                     /** @description 订单号 */
                     orderId: string;
@@ -1028,7 +1054,8 @@ export interface paths {
         put?: never;
         /**
          * 上门服务预约【M2 · T-23 占位】
-         * @description 消费者浏览上门服务（家政/维修等）→ 预约（T-23）：服务方接单 → 上门服务 → 双方扫码核验
+         * @description **【裁剪版不实现】** 依据 `docs/adr/03-裁剪说明.md` §六：本 operation 保留在契约中仅为类型完整性，裁剪版不实现、不建表、前端不得依赖（D1）。
+         *     消费者浏览上门服务（家政/维修等）→ 预约（T-23）：服务方接单 → 上门服务 → 双方扫码核验
          *     （复用 TRACE 溯源/信用链路）；服务方建立信用档案（复用 T-05 思路）；服务类型不存在 → 3006。
          *     M2 占位。
          */
@@ -1076,7 +1103,8 @@ export interface paths {
         };
         /**
          * 上门服务列表（消费者预约/服务方接单）【M2 · T-23 占位】
-         * @description 上门服务单列表：消费者（我的预约）与服务方（待接单/进行中）按角色过滤，分页；M2 占位。
+         * @description **【裁剪版不实现】** 依据 `docs/adr/03-裁剪说明.md` §六：本 operation 保留在契约中仅为类型完整性，裁剪版不实现、不建表、前端不得依赖（D1）。
+         *     上门服务单列表：消费者（我的预约）与服务方（待接单/进行中）按角色过滤，分页；M2 占位。
          */
         get: {
             parameters: {
@@ -1127,7 +1155,8 @@ export interface paths {
         put?: never;
         /**
          * 服务方接单【M2 · T-23 占位】
-         * @description 服务方接单（T-23 流程：预约 → 接单 → 上门）；超时未接单 → 取消/重新匹配（系统动作）；
+         * @description **【裁剪版不实现】** 依据 `docs/adr/03-裁剪说明.md` §六：本 operation 保留在契约中仅为类型完整性，裁剪版不实现、不建表、前端不得依赖（D1）。
+         *     服务方接单（T-23 流程：预约 → 接单 → 上门）；超时未接单 → 取消/重新匹配（系统动作）；
          *     仅服务方角色可接单（2002）；已接单 → 3007。上门扫码核验复用 TRACE 溯源链路（不另建接口）。
          *     M2 占位。
          */
@@ -1194,7 +1223,8 @@ export interface paths {
         put?: never;
         /**
          * 未成年人下单拦截校验【M2 · A-09 占位】
-         * @description 商品/店铺带「禁未成年」标记（CRED A-09 标记）时下单前校验买家实名年龄（A-09）：
+         * @description **【裁剪版不实现】** 依据 `docs/adr/03-裁剪说明.md` §六：本 operation 保留在契约中仅为类型完整性，裁剪版不实现、不建表、前端不得依赖（D1）。
+         *     商品/店铺带「禁未成年」标记（CRED A-09 标记）时下单前校验买家实名年龄（A-09）：
          *     <18 岁拦截下单并提示（3010）；无标记商品直接放行；违规商家计入信用分（A-07）。
          *     仅作下单校验，下单执行在 POST /trade/orders。M2 占位。
          */
@@ -1254,6 +1284,12 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * @description 担保下单入参。收货信息三项（`receiverName` / `receiverPhone` / `receiverAddress`）**下单必填**
+         *     （该必填为本变更 `complete-trade-service` D3 声明的 BREAKING）：缺失或格式不合法返回 `400 + 1001`
+         *     且不落单（订单表不新增行）；三字段作为订单快照随订单落库（D3）。
+         *     R-03：收货地址与联系电话仅买家本人可见，非买家本人不返回。
+         */
         OrderCreateRequest: {
             /**
              * @description 商品编号（PROD）
@@ -1266,6 +1302,21 @@ export interface components {
              * @example 20
              */
             qty: number;
+            /**
+             * @description 收货人姓名（下单必填；缺失或格式不合法返回 `400 + 1001`；该必填为本变更 `complete-trade-service` D3 声明的 BREAKING）
+             * @example 李四
+             */
+            receiverName: string;
+            /**
+             * @description 收货人联系电话（下单必填；缺失或格式不合法返回 `400 + 1001`；该必填为本变更 `complete-trade-service` D3 声明的 BREAKING；R-03：仅买家本人可见，非买家本人不返回）
+             * @example 13800138000
+             */
+            receiverPhone: string;
+            /**
+             * @description 收货地址（下单必填；缺失或格式不合法返回 `400 + 1001`；该必填为本变更 `complete-trade-service` D3 声明的 BREAKING；R-03：仅买家本人可见，非买家本人不返回）
+             * @example 河北省石家庄市裕华区 XX 路 88 号
+             */
+            receiverAddress: string;
             /**
              * @description 备注（可选）
              * @example 请按批次发货
@@ -1332,6 +1383,10 @@ export interface components {
         OrderPage: components["schemas"]["PageResult"] & {
             list?: components["schemas"]["OrderItem"][];
         };
+        /**
+         * @description 订单详情。收货信息三项（`receiverName` / `receiverPhone` / `receiverAddress`）随订单快照回显，
+         *     买家本人可见；R-03：收货地址与联系电话仅买家本人可见，非买家本人读取详情 → `403 + 2002` 且响应不含这两项。
+         */
         OrderDetail: {
             /** @example O-20260901001 */
             orderId: string;
@@ -1349,6 +1404,21 @@ export interface components {
              * @example XX农资
              */
             sellerName?: string;
+            /**
+             * @description 收货人姓名（随订单快照回显，买家本人可见）
+             * @example 李四
+             */
+            receiverName?: string;
+            /**
+             * @description 收货人联系电话（R-03：仅买家本人可见）
+             * @example 13800138000
+             */
+            receiverPhone?: string;
+            /**
+             * @description 收货地址（R-03：地址仅买家本人可见）
+             * @example 河北省石家庄市裕华区 XX 路 88 号
+             */
+            receiverAddress?: string;
             /**
              * Format: int32
              * @example 20
@@ -1402,7 +1472,10 @@ export interface components {
              */
             channelOrderNo?: string;
         };
-        /** @description 分账信息（验收通过后 SETTLE 执行） */
+        /**
+         * @description 展示口径（P-36 / D9）：按费率计算的应分金额，执行方随 SETTLE 裁剪移除。
+         *     本结构只用于展示应分金额，**不代表**已执行分账；`status` 维持 `PENDING` 并保持可扩展。
+         */
         SplitInfo: {
             /** @example spl_8f7e6d5c4b3a */
             splitId?: string;

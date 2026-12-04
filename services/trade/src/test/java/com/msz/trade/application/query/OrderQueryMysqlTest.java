@@ -338,7 +338,7 @@ class OrderQueryMysqlTest {
             com.msz.trade.application.port.DeliveryPort delivery, SplitPort split) {
         StubProdItemPort prod = new StubProdItemPort().put(new ProdItemInfo(
                 ITEM_ID, ITEM_NAME, new BigDecimal("128.50"), "s_" + SELLER, "LISTED", "农资"));
-        return new OrderCommandService(
+        return com.msz.trade.testsupport.TradeServiceFixture.service(
                 orderDao, orderEventDao, prod, delivery, split,
                 new RecordingProfileEventPort(), new FakeOrderIdempotencyGuard(true),
                 new OrderMonthCatalog(dataSource, 1L), ID_GENERATOR,

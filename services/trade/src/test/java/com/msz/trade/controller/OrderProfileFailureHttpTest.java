@@ -76,7 +76,7 @@ class OrderProfileFailureHttpTest {
     @DisplayName("5.3 PROFILE 抛异常：create→pay→ship→accept 全部成功（accept=COMPLETED）")
     void profileFailureDoesNotBlockCreatePayOrAccept() throws Exception {
         String createBody = mockMvc.perform(json(post("/trade/orders"),
-                        "{\"itemId\":\"" + ITEM_ID + "\",\"qty\":1}")
+                        "{\"itemId\":\"" + ITEM_ID + "\",\"qty\":1,\"receiverName\":\"李四\",\"receiverPhone\":\"13800138000\",\"receiverAddress\":\"河北省石家庄市裕华区 XX 路 88 号\"}")
                         .header("X-User-Id", Long.toString(BUYER))
                         .header("Idempotency-Key", "profile-fail-create"))
                 .andExpect(status().isOk())
@@ -95,7 +95,7 @@ class OrderProfileFailureHttpTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("SHIPPED"));
 
-        mockMvc.perform(json(post("/trade/orders/" + orderNo + "/accept"),
+        mockMvc.perform(json(idem(post("/trade/orders/" + orderNo + "/accept"), "it-w3-14"),
                         "{\"result\":\"ACCEPTED\"}")
                         .header("X-User-Id", Long.toString(BUYER))
                         .header("X-User-Mfa", "true"))
@@ -153,7 +153,7 @@ class OrderProfileFailureHttpTest {
 
         @Bean
         ReviewCommandService reviewCommandService(InMemoryTradeDb db) {
-            return new ReviewCommandService(db.orderDao(), db, db.tradeReviewDao(),
+            return com.msz.trade.testsupport.TradeServiceFixture.reviewService(db.orderDao(), db, db.tradeReviewDao(),
                     new RecordingCredScorePort(), new SequenceIdGenerator());
         }
 
@@ -164,10 +164,15 @@ class OrderProfileFailureHttpTest {
                                                 SplitPort splitPort,
                                                 ProfileEventPort profileEventPort,
                                                 OrderIdempotencyGuard orderIdempotencyGuard) {
-            return new OrderCommandService(
+            return com.msz.trade.testsupport.TradeServiceFixture.service(
                     db.orderDao(), db.orderEventDao(), prodItemPort, deliveryPort, splitPort,
                     profileEventPort, orderIdempotencyGuard, db, new SequenceIdGenerator(),
                     new HashChainService(), new BigDecimal("0.01"));
         }
+    }
+
+    /** 契约要求写操作携带 Idempotency-Key：统一在请求构建器上补头（用例只关心业务断言）。 */
+    private static MockHttpServletRequestBuilder idem(MockHttpServletRequestBuilder builder, String key) {
+        return builder.header("Idempotency-Key", key);
     }
 }

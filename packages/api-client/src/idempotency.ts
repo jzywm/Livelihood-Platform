@@ -3,7 +3,9 @@
  * design.md D2–D5)。
  *
  * 本文件只放「与 React 和传输实现无关」的部分:
- * - 契约要求 `Idempotency-Key` 的 8 条写接口表(表由本变更持有,传输层不得替换键,D7);
+ * - 契约要求 `Idempotency-Key` 的 12 条写接口表(表由本变更持有,传输层不得替换键,D7;
+ *   `complete-trade-service` 1.2/1.6 追加 `/review`、`/cancel`、`/accept` 三条;
+ *   `complete-miniprogram-consumer` 7.4 补登秒杀扣减 `/prod/seckill/activities/{actId}/order`);
  * - 键形态 `<场景 slug>:<uuid v4>`(D2);
  * - 请求体指纹的规范化序列化与不可逆短哈希(D3、D4);
  * - 结果三分类:成功 / 明确失败 / 未知(D5);
@@ -37,7 +39,10 @@ export interface IdempotentWrite {
 }
 
 /**
- * 8 条契约声明了 `Idempotency-Key` 的写接口(顺序与 tasks.md 3.1 一致)。
+ * 12 条契约声明了 `Idempotency-Key` 的写接口(前 8 条见 `add-frontend-utils` 3.1;
+ * 第 9–11 条由 `complete-trade-service` 1.2 声明、1.6 登记,键作用域 `orderId + operation`;
+ * 第 12 条由 `complete-miniprogram-consumer` 7.4 登记,是秒杀扣活动库存,键作用域 `actId + accountId`,
+ * 同键重放返回同一凭证、不二次扣减)。
  *
  * ACC 的 bind / replace 共用一个场景 slug:`acc.bind`——两者是同一业务意图的
  * 「首次绑定」与「换绑」,同场景复用键才能让后端按场景回放(design.md Context)。
@@ -51,6 +56,10 @@ export const IDEMPOTENT_WRITES = [
   { method: 'POST', pattern: '/settle/gig/disburse', slug: 'settle.gig' },
   { method: 'POST', pattern: '/settle/freight/release', slug: 'settle.freight' },
   { method: 'POST', pattern: '/trade/orders', slug: 'trade.order' },
+  { method: 'POST', pattern: '/trade/orders/{orderId}/review', slug: 'trade.review' },
+  { method: 'POST', pattern: '/trade/orders/{orderId}/cancel', slug: 'trade.cancel' },
+  { method: 'POST', pattern: '/trade/orders/{orderId}/accept', slug: 'trade.accept' },
+  { method: 'POST', pattern: '/prod/seckill/activities/{actId}/order', slug: 'prod.seckill' },
 ] as const satisfies readonly IdempotentWrite[]
 
 /** 表项的精确类型(方法/路径/slug 都是字面量) */

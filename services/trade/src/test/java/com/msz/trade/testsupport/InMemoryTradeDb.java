@@ -456,6 +456,63 @@ public final class InMemoryTradeDb implements OrderMonthLocator {
     }
 
     // ------------------------------------------------------------------
+    // 5.2 / 5.3 履约时效扫描（生产是单月表条件查询 + LIMIT，这里同义模拟）
+    // ------------------------------------------------------------------
+
+    /**
+     * 超时未支付候选（与生产 SQL 同义）：{@code status='PENDING_PAYMENT'} 且
+     * {@code created_at <= deadline}，按 {@code created_at} 升序取前 {@code limit} 行。
+     *
+     * <p>「刚创建的订单不被扫出来」由 {@code createdAt <= deadline} 这一条决定——替身不另做时间判断，
+     * 保证用例验证的是生产同形的条件。</p>
+     */
+    public synchronized List<OrderEntity> expiredPendingPayment(LocalDateTime routing, LocalDateTime deadline,
+                                                                int limit) {
+        List<OrderEntity> rows = new ArrayList<>();
+        for (OrderEntity order : orders.values()) {
+            if (!inMonth(order, routing) || !"PENDING_PAYMENT".equals(order.getStatus())) {
+                continue;
+            }
+            if (deadline == null || order.getCreatedAt() == null
+                    || order.getCreatedAt().isAfter(deadline)) {
+                continue;
+            }
+            rows.add(order);
+        }
+        rows.sort(java.util.Comparator
+                .comparing(OrderEntity::getCreatedAt)
+                .thenComparingLong(OrderEntity::getOrderId));
+        return slice(rows, limit, 0);
+    }
+
+    /**
+     * 待验收超期候选（与生产 SQL 同义）：{@code status='PENDING_ACCEPTANCE'} 且
+     * {@code COALESCE(shipped_at, created_at) <= deadline}，按 {@code created_at} 升序取前
+     * {@code limit} 行。
+     */
+    public synchronized List<OrderEntity> expiredPendingAcceptance(LocalDateTime routing, LocalDateTime deadline,
+                                                                   int limit) {
+        List<OrderEntity> rows = new ArrayList<>();
+        for (OrderEntity order : orders.values()) {
+            if (!inMonth(order, routing) || !"PENDING_ACCEPTANCE".equals(order.getStatus())) {
+                continue;
+            }
+            if (deadline == null || order.getCreatedAt() == null) {
+                continue;
+            }
+            LocalDateTime entered = order.getShippedAt() != null ? order.getShippedAt() : order.getCreatedAt();
+            if (entered.isAfter(deadline)) {
+                continue;
+            }
+            rows.add(order);
+        }
+        rows.sort(java.util.Comparator
+                .comparing(OrderEntity::getCreatedAt)
+                .thenComparingLong(OrderEntity::getOrderId));
+        return slice(rows, limit, 0);
+    }
+
+    // ------------------------------------------------------------------
     // DAO 替身
     // ------------------------------------------------------------------
 
@@ -545,6 +602,18 @@ public final class InMemoryTradeDb implements OrderMonthLocator {
             @Override
             public OrderEntity selectByBuyerAndIdemKey(long buyerId, String idemKey, LocalDateTime createdAt) {
                 return InMemoryTradeDb.this.selectByBuyerAndIdemKey(buyerId, idemKey);
+            }
+
+            @Override
+            public List<OrderEntity> selectExpiredPendingPayment(LocalDateTime createdAt, LocalDateTime deadline,
+                                                                 int limit) {
+                return expiredPendingPayment(createdAt, deadline, limit);
+            }
+
+            @Override
+            public List<OrderEntity> selectExpiredPendingAcceptance(LocalDateTime createdAt,
+                                                                    LocalDateTime deadline, int limit) {
+                return expiredPendingAcceptance(createdAt, deadline, limit);
             }
         };
     }

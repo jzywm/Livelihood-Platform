@@ -12,6 +12,7 @@ import com.msz.trade.application.port.ProfileEventPort;
 import com.msz.trade.application.port.SeckillVoucherCommand;
 import com.msz.trade.application.port.SeckillVoucherPort;
 import com.msz.trade.application.port.SeckillVoucherResult;
+import com.msz.trade.application.port.SellerAccountPort;
 import com.msz.trade.application.port.SplitCommand;
 import com.msz.trade.application.port.SplitPort;
 import com.msz.trade.domain.support.TradeBusinessException;
@@ -75,10 +76,21 @@ import org.slf4j.LoggerFactory;
  * <b>best-effort</b>：异常只记 WARN、不阻断也不回滚（埋点/建单失败不能吃掉一笔成交）。</p>
  *
  * <h2>本类不做的事</h2>
- * <p>不扣减/不回补库存（{@code P-30} / {@code P-33}，取消日志固定含「回补待定 P-30」、不写「已回补」）；
+ * <p>不扣减/不回补库存（{@code P-30} / {@code P-33}）：取消只经
+ * {@link StockBackfillOutlet} 触发一次「未执行」的回补出口（默认实现记「回补待定 P-30」，
+ * 不写「已回补」、不返回任何库存数字）；
  * 不做互评（7.1，见 {@code application/review/ReviewCommandService}）、详情/列表/时间轴
  * （6.1~6.3，见 {@code application/query/OrderQueryService}）。秒杀凭证三性校验（8.2）在下单链路内，
  * 但<b>只在请求携带 {@code seckillVoucher}</b> 时生效，普通下单行为不变。</p>
+ *
+ * <h2>收货信息（任务 3.1 / Ruling B）</h2>
+ * <p>三项（姓名 / 电话 / 地址）任一为 {@code null}、空串或纯空白 → {@code 400 + 1001}，
+ * 且在抢占幂等槽位之前就抛出（不落单、不占用键）。三项随订单快照落库，详情按 R-03 仅买家本人可见。</p>
+ *
+ * <h2>写操作幂等键（任务 4.1 / 4.2 / design D6）</h2>
+ * <p>取消与验收要求 {@code Idempotency-Key}，作用域 {@code orderId + operation}；同键重放返回首次
+ * 结果、不重复写事件/变更托管。不带键的历史调用形态（{@code cancel(orderId, actor)} 等）保留给
+ * 内部用例与既有单测，<b>HTTP 入口一律走带键重载</b>（见 {@code OrderCommandController}）。</p>
  */
 public class OrderCommandService {
 
@@ -146,6 +158,18 @@ public class OrderCommandService {
     /** 「已 PAID 但事件尚未落库」的等待窗（并发重复支付时，让首次请求先把事件写完）。 */
     private static final long PAID_EVENT_WAIT_MILLIS = 1_000L;
 
+    /** 收货人姓名列宽（V2 {@code receiver_name varchar(64)}，design D3）。 */
+    static final int MAX_RECEIVER_NAME_LENGTH = 64;
+
+    /** 收货电话列宽（V2 {@code receiver_phone varchar(32)}）。 */
+    static final int MAX_RECEIVER_PHONE_LENGTH = 32;
+
+    /** 收货地址列宽（V2 {@code receiver_address varchar(255)}）。 */
+    static final int MAX_RECEIVER_ADDRESS_LENGTH = 255;
+
+    /** 验收幂等结果编码分隔符：{@code <status>|<action>}（如 {@code COMPLETED|RELEASE}）。 */
+    static final String ACCEPT_PAYLOAD_SEPARATOR = "|";
+
     private final OrderDao orderDao;
     private final OrderEventDao orderEventDao;
     private final ProdItemPort prodItemPort;
@@ -157,6 +181,9 @@ public class OrderCommandService {
     private final OrderMonthLocator monthLocator;
     private final IdGenerator idGenerator;
     private final HashChainService hashChainService;
+    private final SellerAccountPort sellerAccountPort;
+    private final StockBackfillOutlet stockBackfillOutlet;
+    private final OrderWriteIdempotency writeIdempotency;
     private final BigDecimal feeRate;
 
     /**
@@ -171,6 +198,9 @@ public class OrderCommandService {
      * @param monthLocator      现有月表目录（Ruling 2，短缓存）
      * @param idGenerator       雪花号源（订单/托管/事件三个号）
      * @param hashChainService  托管存证哈希（er.md §6.2 {@code hash} NOT NULL）
+     * @param sellerAccountPort 卖家账户权威映射（任务 7.2；fail-closed 5002）
+     * @param stockBackfillOutlet 库存回补唯一出口（任务 6.1；同一订单只触发一次）
+     * @param writeIdempotency  取消/验收的写操作幂等闸门（任务 4.1；作用域 orderId + operation）
      * @param feeRate           服务费率（{@code trade.fee-rate} 单一常量，design Open Questions）
      */
     public OrderCommandService(OrderDao orderDao,
@@ -184,6 +214,9 @@ public class OrderCommandService {
                                OrderMonthLocator monthLocator,
                                IdGenerator idGenerator,
                                HashChainService hashChainService,
+                               SellerAccountPort sellerAccountPort,
+                               StockBackfillOutlet stockBackfillOutlet,
+                               OrderWriteIdempotency writeIdempotency,
                                BigDecimal feeRate) {
         this.orderDao = Objects.requireNonNull(orderDao, "orderDao");
         this.orderEventDao = Objects.requireNonNull(orderEventDao, "orderEventDao");
@@ -196,37 +229,10 @@ public class OrderCommandService {
         this.monthLocator = Objects.requireNonNull(monthLocator, "monthLocator");
         this.idGenerator = Objects.requireNonNull(idGenerator, "idGenerator");
         this.hashChainService = Objects.requireNonNull(hashChainService, "hashChainService");
+        this.sellerAccountPort = Objects.requireNonNull(sellerAccountPort, "sellerAccountPort");
+        this.stockBackfillOutlet = Objects.requireNonNull(stockBackfillOutlet, "stockBackfillOutlet");
+        this.writeIdempotency = Objects.requireNonNull(writeIdempotency, "writeIdempotency");
         this.feeRate = Objects.requireNonNull(feeRate, "feeRate");
-    }
-
-    /**
-     * 兼容既有调用方（W1~W5 的用例与旧装配）的构造器：秒杀端口缺省为「未装配」。
-     *
-     * <p><b>为什么保留</b>：8.2 之前的所有用例都不携带 {@code seckillVoucher}，多一个强制参数会让
-     * 十余处历史用例只因签名变化而改写；未装配的端口一旦被真正调用会<b>立即失败</b>
-     * （{@code 5000}），不会静默放行一张未核销的凭证。</p>
-     *
-     * @deprecated 新代码请用带 {@link SeckillVoucherPort} 的完整构造器（生产装配走完整构造器）
-     */
-    @Deprecated
-    public OrderCommandService(OrderDao orderDao,
-                               OrderEventDao orderEventDao,
-                               ProdItemPort prodItemPort,
-                               DeliveryPort deliveryPort,
-                               SplitPort splitPort,
-                               ProfileEventPort profileEventPort,
-                               OrderIdempotencyGuard idempotencyGuard,
-                               OrderMonthLocator monthLocator,
-                               IdGenerator idGenerator,
-                               HashChainService hashChainService,
-                               BigDecimal feeRate) {
-        this(orderDao, orderEventDao, prodItemPort, deliveryPort, splitPort, profileEventPort,
-                command -> {
-                    throw new TradeBusinessException(ErrorCode.INTERNAL_ERROR,
-                            "秒杀凭证端口未装配：请使用带 SeckillVoucherPort 的构造器（voucher="
-                                    + (command == null ? "" : command.voucher()) + "）");
-                },
-                idempotencyGuard, monthLocator, idGenerator, hashChainService, feeRate);
     }
 
     // ------------------------------------------------------------------
@@ -242,19 +248,27 @@ public class OrderCommandService {
      *
      * @param buyerId        买家账号（{@code X-User-Id}）
      * @param idempotencyKey 客户端 {@code Idempotency-Key}（必填）
-     * @param body           请求体（{@code itemId} / {@code qty} / 可选备注）
+     * @param body           请求体（{@code itemId} / {@code qty} / 收货信息三项 / 可选备注）
      * @return 订单号 + 托管状态（{@code FROZEN}）
      */
     public OrderSubmitView create(long buyerId, String idempotencyKey, OrderCreateBody body) {
         String idemKey = requireIdempotencyKey(idempotencyKey);
         String itemId = requireItemId(body);
         int qty = requireQty(body);
+        // 收货信息三项必填（Ruling B）：任一缺失/空白 → 400 + 1001，且在抢占幂等槽位之前拒绝
+        String receiverName = requireReceiver("receiverName",
+                body.receiverName(), MAX_RECEIVER_NAME_LENGTH);
+        String receiverPhone = requireReceiver("receiverPhone",
+                body.receiverPhone(), MAX_RECEIVER_PHONE_LENGTH);
+        String receiverAddress = requireReceiver("receiverAddress",
+                body.receiverAddress(), MAX_RECEIVER_ADDRESS_LENGTH);
 
         if (!idempotencyGuard.tryClaim(buyerId, idemKey)) {
             throw idempotencyConflict("同键已被占用", buyerId, idemKey);
         }
         try {
-            return doCreate(buyerId, idemKey, itemId, qty, body.remark(), normalizeVoucher(body.seckillVoucher()));
+            return doCreate(buyerId, idemKey, itemId, qty, receiverName, receiverPhone, receiverAddress,
+                    body.remark(), normalizeVoucher(body.seckillVoucher()));
         } catch (TradeBusinessException e) {
             // 3008 是「键确实被占用」的事实：保留槽位，后续重放直接被 Redis 挡下，不再打 DB
             if (e.code() != ErrorCode.IDEMPOTENCY_CONFLICT) {
@@ -267,8 +281,9 @@ public class OrderCommandService {
         }
     }
 
-    private OrderSubmitView doCreate(long buyerId, String idemKey, String itemId, int qty, String remark,
-                                     String seckillVoucher) {
+    private OrderSubmitView doCreate(long buyerId, String idemKey, String itemId, int qty,
+                                     String receiverName, String receiverPhone, String receiverAddress,
+                                     String remark, String seckillVoucher) {
         // 8.2 幂等前置：带凭证时先判「同键订单是否已存在」，命中即 3008 且不再调 PROD 核销
         if (seckillVoucher != null) {
             requireNoExistingIdemOrder(buyerId, idemKey);
@@ -279,7 +294,8 @@ public class OrderCommandService {
         if (seckillVoucher != null) {
             consumeSeckillVoucher(seckillVoucher, itemId);
         }
-        long sellerId = sellerAccountOf(item);
+        // 任务 7.2：卖家账户由 PROD 的 supplier_binding 权威解析；失败 fail-closed 5002 且不落单
+        long sellerId = sellerAccountPort.resolveAccountId(item.sellerId());
         BigDecimal totalAmount = item.price()
                 .multiply(BigDecimal.valueOf(qty))
                 .setScale(2, RoundingMode.HALF_UP);
@@ -299,6 +315,10 @@ public class OrderCommandService {
         order.setRemark(normalizeRemark(remark));
         order.setStatus(STATUS_PENDING_PAYMENT);
         order.setIdemKey(idemKey);
+        // 收货信息随订单快照落库（design D3；V2 三列可空，历史行读回 null 不回填）
+        order.setReceiverName(receiverName);
+        order.setReceiverPhone(receiverPhone);
+        order.setReceiverAddress(receiverAddress);
         order.setCreatedAt(now);
 
         EscrowEntity escrow = new EscrowEntity();
@@ -496,9 +516,8 @@ public class OrderCommandService {
     /**
      * 取消待支付订单（{@code POST .../cancel}）：仅 {@code PENDING_PAYMENT → CLOSED}，并释放托管。
      *
-     * <p>条件更新 0 行即 {@code 3007}（重复取消、已支付、已发货…全部落这一条）；成功后托管
-     * {@code FROZEN → REFUNDED}（er.md §6.2 既有枚举值，语义是「钱回到买家」）。<b>不回补库存</b>：
-     * 回补机制未裁决（{@code P-30} / {@code P-33}），日志固定含「回补待定 P-30」，禁止写「已回补」。</p>
+     * <p><b>不带幂等键的重载</b>：仅供内部调用与既有单测；HTTP 入口必须走
+     * {@link #cancel(String, OrderActor, String)}（契约要求 {@code Idempotency-Key} 必填）。</p>
      *
      * @param apiOrderId 订单号
      * @param actor      调用者（仅买家本人）
@@ -506,7 +525,43 @@ public class OrderCommandService {
      */
     public OrderView cancel(String apiOrderId, OrderActor actor) {
         long orderId = OrderNumbers.parse(apiOrderId);
+        return doCancel(apiOrderId, orderId, locate(orderId), actor);
+    }
+
+    /**
+     * 取消待支付订单（带 {@code Idempotency-Key}，契约入口）。
+     *
+     * <p><b>幂等作用域 {@code orderId + cancel}</b>（design D6）：同键重放直接返回首次结果，
+     * 不再走条件更新、不写第二条时间轴事件；同订单的 accept 即使复用同一把键也互不干扰。
+     * <b>先做身份判定再读幂等记录</b>：重放也要过「仅买家本人」，不让其他人凭一把键读到订单视图。</p>
+     *
+     * @param apiOrderId     订单号
+     * @param actor          调用者（仅买家本人）
+     * @param idempotencyKey 客户端 {@code Idempotency-Key}（缺失 → {@code 400 + 1001}）
+     * @return 首次结果或重放的首次结果（{@code status=CLOSED}）
+     */
+    public OrderView cancel(String apiOrderId, OrderActor actor, String idempotencyKey) {
+        long orderId = OrderNumbers.parse(apiOrderId);
         OrderEntity order = locate(orderId);
+        requireBuyer(order, actor);
+        String payload = writeIdempotency.execute(OrderWriteIdempotency.OPERATION_CANCEL, orderId,
+                idempotencyKey, () -> doCancel(apiOrderId, orderId, order, actor).status());
+        if (!STATUS_CLOSED.equals(payload)) {
+            throw new TradeBusinessException(ErrorCode.INTERNAL_ERROR,
+                    "取消幂等结果不可解析：orderId=" + apiOrderId + " payload=" + payload);
+        }
+        return toOrderView(order);
+    }
+
+    /**
+     * 取消的实际业务动作（条件更新 + 托管释放 + 事件 + 回补出口）。
+     *
+     * <p>条件更新 0 行即 {@code 3007}（重复取消、已支付、已发货…全部落这一条）；成功后托管
+     * {@code FROZEN → REFUNDED}（er.md §6.2 既有枚举值，语义是「钱回到买家」）。<b>不回补库存</b>：
+     * 回补机制未裁决（{@code P-30} / {@code P-33}），只经 {@link StockBackfillOutlet} 触发一次
+     * 「未执行」出口（默认实现记「回补待定 P-30」），响应不含任何库存数字。</p>
+     */
+    private OrderView doCancel(String apiOrderId, long orderId, OrderEntity order, OrderActor actor) {
         requireBuyer(order, actor);
         LocalDateTime now = utcNow();
 
@@ -528,9 +583,9 @@ public class OrderCommandService {
         if (rows == 0) {
             throw statusNotAllowed("取消", orderId, order.getStatus());
         }
-        // 回补出口收敛为此一行日志：机制未裁决（P-30），不得写成「已回补」
-        log.info("取消成功 orderId={} buyerId={}；库存回补待定 P-30（本接口不回补库存，P-33）",
-                apiOrderId, actor.userId());
+        log.info("取消成功 orderId={} buyerId={}", apiOrderId, actor.userId());
+        // 回补只经单一出口，且同一订单只触发一次（任务 6.1）；出口异常由 outlet 吞掉，不影响取消成功
+        stockBackfillOutlet.backfillOnce(orderId, StockBackfillOutlet.TRIGGER_CANCEL);
         order.setStatus(STATUS_CLOSED);
         return toOrderView(order);
     }
@@ -606,13 +661,63 @@ public class OrderCommandService {
      */
     public AcceptResultView accept(String apiOrderId, OrderActor actor, AcceptBody body) {
         long orderId = OrderNumbers.parse(apiOrderId);
+        return doAccept(apiOrderId, orderId, locate(orderId), actor, body);
+    }
+
+    /**
+     * 到货验收（带 {@code Idempotency-Key}，契约入口；任务 4.1 / 4.2 / design D6）。
+     *
+     * <p>幂等作用域 {@code orderId + accept}：同键重放返回首次结果（{@code status|action}），
+     * <b>不再走两跳状态更新、不再写第二条事件、托管只变更一次</b>。身份与 MFA 闸门在重放时同样生效
+     * （先校验再读幂等记录），避免他人凭一把键探测验收结果。</p>
+     *
+     * @param apiOrderId     订单号
+     * @param actor          调用者（仅买家本人且 MFA 通过）
+     * @param body           验收请求
+     * @param idempotencyKey 客户端 {@code Idempotency-Key}（缺失 → {@code 400 + 1001}）
+     * @return 首次结果或重放的首次结果
+     */
+    public AcceptResultView accept(String apiOrderId, OrderActor actor, AcceptBody body, String idempotencyKey) {
+        long orderId = OrderNumbers.parse(apiOrderId);
         OrderEntity order = locate(orderId);
         // Ruling 2：身份先于 MFA —— 非买家一律 2002，拿不到「MFA 未通过」这条旁路
-        OrderAccess.requireBuyer(order, actor);
-        if (!actor.mfa()) {
+        requireBuyer(order, actor);
+        requireMfa(actor, apiOrderId);
+        String payload = writeIdempotency.execute(OrderWriteIdempotency.OPERATION_ACCEPT, orderId,
+                idempotencyKey, () -> {
+                    AcceptResultView view = doAccept(apiOrderId, orderId, order, actor, body);
+                    return view.status() + ACCEPT_PAYLOAD_SEPARATOR + view.action();
+                });
+        return decodeAcceptResult(apiOrderId, payload);
+    }
+
+    /** 验收的 MFA 闸门：{@code X-User-Mfa} 必须逐字 {@code "true"}（Ruling 2），否则 {@code 403 + 2003}。 */
+    private static void requireMfa(OrderActor actor, String apiOrderId) {
+        if (actor == null || !actor.mfa()) {
             throw new TradeBusinessException(ErrorCode.MFA_REQUIRED,
                     "验收为放款类敏感操作，X-User-Mfa 必须为 true：orderId=" + apiOrderId);
         }
+    }
+
+    /** 验收幂等结果解码：{@code <status>|<action>}，格式非法按内部错误暴露（不猜状态）。 */
+    static AcceptResultView decodeAcceptResult(String apiOrderId, String payload) {
+        int separator = payload == null ? -1 : payload.indexOf(ACCEPT_PAYLOAD_SEPARATOR);
+        if (separator <= 0 || separator == payload.length() - ACCEPT_PAYLOAD_SEPARATOR.length()) {
+            throw new TradeBusinessException(ErrorCode.INTERNAL_ERROR,
+                    "验收幂等结果不可解析：orderId=" + apiOrderId + " payload=" + payload);
+        }
+        return new AcceptResultView(
+                apiOrderId,
+                payload.substring(0, separator),
+                payload.substring(separator + ACCEPT_PAYLOAD_SEPARATOR.length()));
+    }
+
+    /** 验收的实际业务动作（状态机 + 托管 + 事件 + 分账/PROFILE 出口）。 */
+    private AcceptResultView doAccept(String apiOrderId, long orderId, OrderEntity order,
+                                      OrderActor actor, AcceptBody body) {
+        // Ruling 2：身份先于 MFA —— 非买家一律 2002，拿不到「MFA 未通过」这条旁路
+        OrderAccess.requireBuyer(order, actor);
+        requireMfa(actor, apiOrderId);
         String result = requireAcceptResult(body);
         if (body.evidenceKeys() != null && !body.evidenceKeys().isEmpty()) {
             // 证据只留条数：order_event 没有证据列（加列不在本组写域），不伪造成「证据已保存」
@@ -747,6 +852,9 @@ public class OrderCommandService {
                 order.getItemName(),
                 order.getBuyerName(),
                 order.getSellerName(),
+                order.getReceiverName(),
+                order.getReceiverPhone(),
+                order.getReceiverAddress(),
                 order.getQty(),
                 order.getTotalAmount(),
                 order.getFeeRate(),
@@ -886,6 +994,28 @@ public class OrderCommandService {
         return qty;
     }
 
+    /**
+     * 收货信息必填校验（任务 3.1 / Ruling B）：{@code null}、空串、纯空白一律视为缺失 →
+     * {@code 400 + 1001}；超过列宽 → {@code 400 + 1002}（不落库、不静默截断）。
+     *
+     * @param field     字段名（错误消息用，与契约字段逐字一致）
+     * @param raw       请求体原值
+     * @param maxLength 库列宽（V2 migration）
+     * @return 去首尾空白后的值
+     * @throws TradeBusinessException 缺失 1001 / 超长 1002
+     */
+    static String requireReceiver(String field, String raw, int maxLength) {
+        String value = raw == null ? "" : raw.trim();
+        if (value.isEmpty()) {
+            throw new TradeBusinessException(ErrorCode.PARAM_MISSING, "缺少 " + field + "（收货信息三项必填）");
+        }
+        if (value.length() > maxLength) {
+            throw new TradeBusinessException(ErrorCode.PARAM_FORMAT,
+                    field + " 超过 " + maxLength + " 字符");
+        }
+        return value;
+    }
+
     private static String normalizeRemark(String remark) {
         if (!hasText(remark)) {
             return null;
@@ -914,39 +1044,6 @@ public class OrderCommandService {
     // ------------------------------------------------------------------
     // 共用：杂项
     // ------------------------------------------------------------------
-
-    /**
-     * 卖家账户号 ← PROD 供应商号。
-     *
-     * <p><b>临时口径（见报告 NEEDS）</b>：{@code ProdItemInfo.sellerId} 是 PROD 的 {@code s_} 前缀
-     * 供应商号（如 {@code s_20260825001}），而 {@code order.seller_id} 是 bigint 账户号（er.md §6.1
-     * 只读引用 ACC）；二者之间的权威映射（ACC 账户 ↔ supplier_binding）本服务没有读取通道。
-     * 本组取供应商号尾部的十进制数字作为卖家账户号，保证发货鉴权可判定、可测试；映射口径需父裁决。</p>
-     */
-    static long sellerAccountOf(ProdItemInfo item) {
-        String raw = item == null ? null : item.sellerId();
-        if (!hasText(raw)) {
-            throw new TradeBusinessException(ErrorCode.DEPENDENCY_TIMEOUT,
-                    "PROD 商品缺少供应商号（sellerId），无法建单");
-        }
-        String value = raw.trim();
-        int end = value.length();
-        int start = end;
-        while (start > 0 && Character.isDigit(value.charAt(start - 1))) {
-            start--;
-        }
-        String digits = value.substring(start, end);
-        if (digits.isEmpty() || digits.length() > 19) {
-            throw new TradeBusinessException(ErrorCode.DEPENDENCY_TIMEOUT,
-                    "PROD 供应商号不含可用账户号：" + value);
-        }
-        try {
-            return Long.parseLong(digits);
-        } catch (NumberFormatException e) {
-            throw new TradeBusinessException(ErrorCode.DEPENDENCY_TIMEOUT,
-                    "PROD 供应商号无法解析为账户号：" + value);
-        }
-    }
 
     /**
      * 在售校验（父验收 GAP2）：PROD 契约 {@code ItemStatus} 五值
