@@ -4,6 +4,13 @@ import java.util.List;
 
 /**
  * 字符串 Redis 操作抽象（最小版），供 infra-idgen workerId 租约及后续 Lua（2.2）复用。
+ *
+ * <p>原语清单：{@code incr / expire / get / getDel / setNx / eval} 六个抽象方法，
+ * 外加 {@link #set(String, String, long)}（覆盖写 + 秒级 TTL）——后者以 <b>default 方法</b>加入
+ * （design D10），只有实现了 SET 的客户端覆盖，未覆盖的实现调用即抛。</p>
+ *
+ * <p><b>谁在用 {@code set}</b>：DELIVERY 的心跳刷新骑手实时位置（{@code rider:loc:{rider_id}}）
+ * 用 {@code set}；其余实现若不覆盖，调用即抛 {@link UnsupportedOperationException}（不静默 no-op）。</p>
  */
 public interface StringRedisOps {
 
@@ -24,4 +31,31 @@ public interface StringRedisOps {
 
     /** EVAL：执行 Lua 脚本，keys/args 为脚本入参。 */
     Object eval(String script, List<String> keys, List<String> args);
+
+    /**
+     * SET（覆盖写 + 秒级 TTL）：等价 {@code SET key value EX ttlSeconds}，已存在的键整串覆盖，
+     * 不做 NX 判断（需要「仅当不存在才写」用 {@link #setNx(String, String, long)}）。
+     *
+     * <p><b>为何是 default 方法</b>：本原语按 design D10 后补到既有的六原语之后，而
+     * ACC / CRED / PROD / TRADE / PROFILE 的服务代码与测试替身共有十几个 {@code implements
+     * StringRedisOps} 实现类；若加成抽象方法，全仓 {@code mvn verify} 会因编译失败而红。
+     * 加到接口上必须保证「只加方法、不改既有六个原语的签名」，default 方法把回归面收在
+     * {@code services/_common} 本模块内。</p>
+     *
+     * <p><b>未覆盖即抛</b>：只有实现了 SET 的客户端覆盖本方法（目前为
+     * {@code LettuceStringRedisOps}）；未覆盖的实现调用即抛 {@link UnsupportedOperationException}，
+     * 不做静默 no-op。因此调用方不得假定任意 {@code StringRedisOps} 实例都支持覆盖写：
+     * 需要该原语的业务应显式捕获该异常或只在已覆盖的实现上使用。</p>
+     *
+     * @param key       键
+     * @param value     值（整串覆盖）
+     * @param ttlSeconds 过期时间，单位<b>秒</b>（Redis {@code EX}，不做毫秒换算）
+     * @throws UnsupportedOperationException 当前实现未覆盖 SET 时
+     */
+    default void set(String key, String value, long ttlSeconds) {
+        throw new UnsupportedOperationException(
+                "当前 StringRedisOps 实现未覆盖 SET（覆盖写 + 秒级 TTL）："
+                        + getClass().getName()
+                        + "；只有实现了 SET 的客户端覆盖，未覆盖的实现调用即抛");
+    }
 }

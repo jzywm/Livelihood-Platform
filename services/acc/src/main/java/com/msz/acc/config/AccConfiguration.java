@@ -70,8 +70,10 @@ import com.msz.common.redis.StringRedisOps;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.DispatcherType;
 import org.apache.ibatis.session.SqlSessionFactory;
+import org.flywaydb.core.Flyway;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
@@ -152,10 +154,43 @@ public class AccConfiguration {
         return new DaoSupport(cipher, KEY_ID);
     }
 
-    /** M1 占位数据源：真实 DataSource 由部署环境注入；工厂/映射器创建不触连，任何 DB 调用即明确失败。 */
+    /**
+     * 数据源：`acc.db-url` 为空时返回 M1 占位实现（工厂/映射器创建不触连，任何 DB 调用即明确失败）；
+     * 非空时返回真实连接池，并由下方的 {@code accFlyway} 在启动期执行 `db/migration` 建表
+     * （变更 enable-acc-real-datasource：真库迁移失败即启动失败，不静默退回占位）。
+     */
     @Bean
-    public DataSource accDataSource() {
-        return new PlaceholderDataSource();
+    public DataSource accDataSource(AccProperties properties) {
+        String dbUrl = properties.getDbUrl();
+        if (dbUrl == null || dbUrl.isBlank()) {
+            return new PlaceholderDataSource();
+        }
+        return org.springframework.boot.jdbc.DataSourceBuilder.create()
+                // ACC 只依赖 mariadb-java-client（见 pom），故驱动显式固定；
+                // 连接 MySQL 8 时 URL 用 jdbc:mariadb://（MariaDB 驱动兼容 MySQL 8）。
+                .driverClassName("org.mariadb.jdbc.Driver")
+                .url(dbUrl)
+                .username(properties.getDbUser())
+                .password(properties.getDbPassword())
+                .build();
+    }
+
+    /**
+     * 真库形态的迁移入口：只在 `acc.db-url` 非空时装配。
+     *
+     * <p><b>为什么不走自动配置</b>：占位数据源的 {@code getConnection()} 必抛
+     * 「ACC M1 未配置真实数据源」；Flyway 自动配置只要看到 DataSource bean 就会在启动期迁移，
+     * 于是无库形态连上下文都起不来（2026-12-04 实测 80 个 @SpringBootTest 用例全红）。
+     * 自动配置已在 {@code application.yml} 的 {@code spring.autoconfigure.exclude} 中排除，
+     * 迁移改由本 bean 承担，`initMethod = "migrate"` 保持「连不上/迁移失败即启动失败」的口径。</p>
+     */
+    @Bean(initMethod = "migrate")
+    @ConditionalOnExpression("'${acc.db-url:}'.length() > 0")
+    public Flyway accFlyway(DataSource dataSource) {
+        return Flyway.configure()
+                .dataSource(dataSource)
+                .locations("classpath:db/migration")
+                .load();
     }
 
     @Bean

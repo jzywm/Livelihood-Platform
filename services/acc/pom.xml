@@ -50,7 +50,8 @@
       <groupId>org.mariadb.jdbc</groupId>
       <artifactId>mariadb-java-client</artifactId>
       <version>3.4.1</version>
-      <scope>test</scope>
+      <!-- 变更 enable-acc-real-datasource：真库模式需要运行期驱动（占位模式不触连，但仍需随包分发） -->
+      <scope>runtime</scope>
     </dependency>
     <!-- 真机联调桩（deploy/drill）内嵌**真实 Redis**（任务组 7，裁定 R-A2）：jar 内含 Windows 原生
          redis-server-5.0.14.1-windows-amd64.exe，进程内启动即可验证「ACC 写 / 网关读」跨进程吊销链路
@@ -143,10 +144,23 @@
       <version>3.9.1</version>
       <scope>test</scope>
     </dependency>
+  <!-- 真实数据源接线（变更 enable-acc-real-datasource）：提供 DataSourceBuilder 与 Hikari 连接池。
+         版本由根 pom 的 spring-boot-dependencies 统一管理，本文件不写字面量。 -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-jdbc</artifactId>
+    </dependency>
   </dependencies>
 
   <build>
     <plugins>
+      <plugin>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-maven-plugin</artifactId>
+        <configuration>
+          <mainClass>com.msz.acc.AccApplication</mainClass>
+        </configuration>
+      </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>

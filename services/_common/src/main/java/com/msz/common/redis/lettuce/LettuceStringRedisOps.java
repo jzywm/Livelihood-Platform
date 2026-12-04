@@ -60,6 +60,18 @@ public final class LettuceStringRedisOps implements StringRedisOps, AutoCloseabl
         return sync.eval(script, ScriptOutputType.VALUE, keysArray, argsArray);
     }
 
+    /**
+     * SET 覆盖原语（D10）：同步 {@code SET key value EX ttlSeconds}。
+     *
+     * <p>不带 {@code NX}/{@code XX}：已存在的键整串覆盖；TTL 走 {@link SetArgs.Builder#ex(long)}
+     * 的<b>秒</b>语义（非 {@code px} 毫秒），与接口 javadoc 的 {@code ttlSeconds} 一致。
+     * 返回的 {@code "OK"} 不向调用方暴露，接口契约为 {@code void}。</p>
+     */
+    @Override
+    public void set(String key, String value, long ttlSeconds) {
+        sync.set(key, value, SetArgs.Builder.ex(ttlSeconds));
+    }
+
     @Override
     public void close() {
         connection.close();

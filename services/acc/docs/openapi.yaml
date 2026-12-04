@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: 账户服务 ACC · 接口文档
-  version: 1.2.0
+  version: 1.3.0
   description: |
     账户服务（ACC）前端接口文档。模块 I1 实名账户 + 钱包记账（= 功能点 I-01；含 I-06 强实名增强、
     登录页人机验证——页面码 G-01，与 TICKET 功能点 G-01 群众热线无关）。
@@ -949,6 +949,14 @@ components:
         sliderImage:
           type: string
           description: 滑块缺口图（base64 或 URL，仅 SLIDER）
+          nullable: true
+        image:
+          type: string
+          description: |
+            图形验证码图片（base64 或 URL，仅 IMAGE）。
+            与 `backgroundImage` 的分工：`backgroundImage` 只服务 `SLIDER` 滑块背景图，
+            `image` 只服务 `IMAGE` 图形验证码；两者按 `type` 互斥使用。
+            可选；缺省时前端回退占位图并保留「换一张」重取能力。
           nullable: true
         expireAt:
           type: string

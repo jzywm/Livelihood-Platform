@@ -1,0 +1,36 @@
+# ACC 运行配置（变更 add-service-launch · 任务 6.1）
+#
+# 设计口径：
+# - 数据源是「占位实现」（真实 DataSource 由部署环境注入，任何 DB 调用即明确失败），启动不需要数据库；
+# - Redis 未配置 host 时回退进程内实现（M1 无 Redis 部署也能跑通会话链）；
+# - 密钥类字段【不在本文件覆盖】：`AccProperties` 已有可运行的本地缺省值，若在此写 `${VAR:}`
+#   会把缺省值覆盖成空串，导致 HMAC 验签器以 "Empty key" 启动失败（2026-12-02 实测）。
+#   生产用环境变量覆盖：ACC_INTERNAL_TOKEN / ACC_CALLBACK_SECRET / ACC_JWT_SECRET。
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: acc
+  # 无库形态（acc.db-url 为空）下占位数据源的 getConnection() 必抛，Flyway 自动配置只要看到
+  # DataSource bean 就会在启动期迁移，导致上下文起不来。迁移改由 AccConfiguration.accFlyway 承担
+  # （仅在 acc.db-url 非空时装配），此处显式排除自动配置。
+  autoconfigure:
+    exclude: org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration
+
+acc:
+  # 真实数据源（变更 enable-acc-real-datasource）：
+  # - 留空 = M1 占位数据源（服务可启动，任何 DB 调用明确失败）；
+  # - 填 jdbc URL = 真实连接池，启动期由 Flyway 执行 db/migration 建表，连不上/迁移失败即启动失败。
+  #   URL MUST 用 jdbc:mariadb:// 前缀：本模块只依赖 mariadb-java-client（驱动已固定为该驱动），
+  #   用 jdbc:mysql:// 会因找不到 com.mysql.cj.jdbc.Driver 而启动失败。
+  db-url: ${ACC_DB_URL:}
+  db-user: ${ACC_DB_USER:root}
+  db-password: ${ACC_DB_PASSWORD:}
+  # Redis：留空即回退进程内实现；配置 host 即切到 Lettuce 真连（此时须同时设 ACC_SESSION_STORE=redis）
+  redis:
+    host: ${ACC_REDIS_HOST:}
+    port: ${ACC_REDIS_PORT:6379}
+    password: ${ACC_REDIS_PASSWORD:}
+  session:
+    store: ${ACC_SESSION_STORE:memory}

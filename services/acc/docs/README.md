@@ -43,13 +43,13 @@
 
 ### 3.4 登录人机验证（防机器人）
 
-登录 / 注册页（页面码 G-01）人机验证：默认滑块拼图，滑块失败降级图形验证码；校验通过下发一次性凭证 verifyToken，注册接口回填 captchaToken 完成防机器人校验（登录爆破限速）。接口：`GET /acc/captcha`（下发挑战，正确结果仅存服务端）、`POST /acc/captcha/verify`（校验，挑战一次性消费防暴力枚举）。异常处理：答案错误 / 过期 → success=false，前端重取或降级图形验证码。
+登录 / 注册页（页面码 G-01）人机验证：默认滑块拼图，滑块失败降级图形验证码；校验通过下发一次性凭证 verifyToken，注册接口回填 captchaToken 完成防机器人校验（登录爆破限速）。接口：`GET /acc/captcha`（下发挑战，正确结果仅存服务端）、`POST /acc/captcha/verify`（校验，挑战一次性消费防暴力枚举）。异常处理：答案错误 / 过期 → success=false，前端重取或降级图形验证码。挑战字段：`backgroundImage`（滑块背景图，仅 `SLIDER`）与 `image`（图形验证码图片，仅 `IMAGE`）按 `type` 互斥使用；二者均可选，缺省时前端回退占位并保留「换一张」。
 
 ### 3.5 会话凭据（双 token：签发 / 换发轮换 / 重用检测 / 登出吊销，2026-09-16）
 
 免密登录签发**短 token（access，15 分钟，走 `Authorization: Bearer`）**与**长 token（refresh，7 天）**：Web 端长 token **仅** `HttpOnly; Secure; SameSite=Lax; Path=/api/v1/acc/auth` Cookie；小程序端无浏览器 Cookie 语义，改由独立端点 `POST /api/v1/acc/auth/miniprogram/{login,refresh}` 在响应体返回（`ClientSessionView`，含 `refreshToken` / `refreshExpiresIn`），**不下发也不读取 Cookie**。两端共用同一套会话族、单次使用、轮换与重用检测：换发后旧长 token 再次出现即判泄露并**吊销整个会话族**（含未过期短 token）；登出把短 token 的 `jti` 写入网关共享吊销名单并清 Cookie。**两端的 refresh 原文均不进日志**；Web 端长 token 原文只经 `Set-Cookie` 下发、永不进响应体（小程序两个端点是响应体承载的唯一例外）。
 
-| 接口（openapi v1.2.0，网关对外路径） | 说明 | 关键口径 |
+| 接口（openapi v1.3.0，网关对外路径） | 说明 | 关键口径 |
 |---|---|---|
 | `POST /api/v1/acc/auth/login` | 手机号 + 一次性人机验证票据换双 token | 200 响应体只含短 token；长 token 仅 `Set-Cookie`；失败统一 401 + 2001（不区分原因） |
 | `POST /api/v1/acc/auth/refresh` | 以 Cookie 换发新 token 对 | 单次使用 + 轮换；超出 5s 并发宽限窗口的旧 token 重放 → 401 + 2001 且**整族吊销**；来源校验：**同源默认放行**（`Origin` 与请求自身 scheme+host 一致，无需配置），仅**跨源**才要求出现在 `acc.session.allowed-origins`（默认空） |
@@ -86,8 +86,8 @@
 
 - 《产品需求文档》PRD §2 背景与目标、§3.4 红线 R-01~R-16、§5.11（I 组）、§7 非功能需求
 - 《产品设计文档》PDD §2.4 模块与服务映射、§5.1 账户服务、§6.4.1 接口清单、§8 非功能设计
-- 接口文档（**唯一可手改源**）：`services/acc/docs/openapi.yaml`（OpenAPI 3.0，**v1.2.0：前端接口 21 个（按 operation 计）**，含会话三接口 `/acc/auth/{login,refresh,logout}` 与小程序两会话接口 `/acc/auth/miniprogram/{login,refresh}`；公共组件引用 `services/_common/openapi.yaml`，勿复制内联）
-- **契约版本**：v1.2.0；**接口数**：21 个（按 operation 计，不含 x-external-interfaces 附录）
+- 接口文档（**唯一可手改源**）：`services/acc/docs/openapi.yaml`（OpenAPI 3.0，**v1.3.0：前端接口 21 个（按 operation 计）**，含会话三接口 `/acc/auth/{login,refresh,logout}` 与小程序两会话接口 `/acc/auth/miniprogram/{login,refresh}`；公共组件引用 `services/_common/openapi.yaml`，勿复制内联）
+- **契约版本**：v1.3.0（2026-11-30 升版：`CaptchaChallenge` 补可选 `image`（仅 `IMAGE` 图形验证码，与 `backgroundImage` 按 `type` 分工），纯增量）；**接口数**：21 个（按 operation 计，不含 x-external-interfaces 附录）
 - 数据库设计说明书（ER + 分库分表 + 数据字典 + 表设计）：`services/acc/docs/er.md`（6 实体：account / realname_record / wallet_flow / wallet_binding / reconcile_task + captcha_challenge(Redis)；口径对齐 openapi.yaml v1.1.0 与《高并发架构演进设计》v1.0 §2）；**会话族/refresh 映射/吊销名单在 Redis，不新增业务表，故 er.md 不变**
 - Apifox 导入产物（**自动生成，禁止手改**）：`services/acc/docs/openapi.apifox.json`（用 `.dsh/regen-apifox.cjs acc --write` 由 openapi.yaml 重打包）
 - 流程时序：`docs/design/diagrams/05-实名认证流程-I1.md`

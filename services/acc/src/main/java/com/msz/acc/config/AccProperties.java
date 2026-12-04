@@ -27,6 +27,15 @@ public class AccProperties {
     private String internalToken = "acc-internal-test-token";
     private String callbackSecret = "acc-callback-test-secret";
     private String jwtSecret = "acc-jwt-test-secret-0123456789abcdef";
+    /**
+     * 真实数据源（变更 enable-acc-real-datasource）：
+     * 为空时沿用 M1 的占位数据源（任何 DB 调用明确失败）；非空时建连接池并由 Flyway 建表。
+     */
+    private String dbUrl = "";
+    /** 真实数据源账号；仅在 {@link #dbUrl} 非空时使用。 */
+    private String dbUser = "";
+    /** 真实数据源口令；仅在 {@link #dbUrl} 非空时使用。 */
+    private String dbPassword = "";
     private String realnameAuthorizeUrlTemplate =
             "https://open.weixin.qq.com/connect/oauth2/authorize?bizId={bizId}";
     private final Channel channel = new Channel();
@@ -51,6 +60,30 @@ public class AccProperties {
 
     public String getJwtSecret() {
         return jwtSecret;
+    }
+
+    public String getDbUrl() {
+        return dbUrl;
+    }
+
+    public void setDbUrl(String dbUrl) {
+        this.dbUrl = dbUrl;
+    }
+
+    public String getDbUser() {
+        return dbUser;
+    }
+
+    public void setDbUser(String dbUser) {
+        this.dbUser = dbUser;
+    }
+
+    public String getDbPassword() {
+        return dbPassword;
+    }
+
+    public void setDbPassword(String dbPassword) {
+        this.dbPassword = dbPassword;
     }
 
     public void setJwtSecret(String jwtSecret) {
