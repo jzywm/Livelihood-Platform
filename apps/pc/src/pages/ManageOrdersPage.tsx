@@ -13,8 +13,15 @@
  * 4. 3007(订单状态已变更 / 重复取消)按 D8 处理:刷新列表 + 文案「订单状态已变更，已刷新列表」,
  *    MUST NOT 再提示一次「取消成功」。
  *
- * 不展示订单事件时间轴(`getOrdersEvents` 不在任务 5.2 范围);路由不归本页(任务 7.1),
- * 本文件只导出组件,路径常量取 `routes/paths.ts` 的 `MANAGE_ORDERS_PATH`。
+ * 详情与时间轴入口(openspec 变更 complete-trade-service · 任务 8.1 / 8.2):
+ * - 列表每行给一个「详情」按钮,点开由 `OrderDetailDrawer` **按需**请求
+ *   `trade.getOrders`(订单 + 托管 + `split`)与 `trade.getOrdersEvents`(事件时间轴);
+ *   列表渲染期间不发起任何逐单请求(N+1 禁止),关闭抽屉即回到列表;
+ * - 订单处理页是经营端(卖家侧)入口,默认视角是**非买家视角**,收货信息整块不渲染;
+ *   视角由当前会话角色经 `resolveOrderPerspective` 判定(持有 `CONSUMER` 才是买家视角),
+ *   这是 R-03 在前端的唯一开关;
+ * - **路由不归本页**(任务 7.1):详情不做成新路由,沿用商品页「列表 + 详情抽屉」的既有形态,
+ *   本文件只导出组件,路径常量取 `routes/paths.ts` 的 `MANAGE_ORDERS_PATH`。
  */
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -28,9 +35,13 @@ import {
 import type { FilterItem } from '@minsheng/ui'
 import { DataStateBoundary } from '../components/DataStateBoundary'
 import { normalizePage } from '../query'
+import { selectRoles, useSessionStore } from '../stores'
 import type { OrderActionOutcome } from '../features/manage/orders/actions'
 import { createOrderColumns } from '../features/manage/orders/columns'
 import { ORDER_PAGE_SIZE, useOrdersQuery } from '../features/manage/orders/data'
+import type { OrderListItem } from '../features/manage/orders/data'
+import { resolveOrderPerspective } from '../features/manage/orders/detailDisplay'
+import { OrderDetailDrawer } from '../features/manage/orders/OrderDetailDrawer'
 import {
   ORDER_STATUS_ALL,
   ORDER_STATUS_FILTER_OPTIONS,
@@ -57,7 +68,7 @@ const STATUS_FILTER_ITEMS: readonly FilterItem[] = [
   },
 ]
 
-const HINT = '动作按订单状态开放：待付款仅可取消，已付款可发货，待验收可验收。'
+const HINT = '动作按订单状态开放：待付款仅可取消，已付款可发货，待验收可验收；点「详情」查看订单详情与状态时间轴。'
 
 const hintStyle = {
   margin: 0,
@@ -77,6 +88,13 @@ const NOTICE_COLOR: Readonly<Record<OrderActionOutcome['kind'], string>> = {
 export function ManageOrdersPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [notice, setNotice] = useState<OrderActionOutcome | null>(null)
+  /** 详情抽屉当前查看的订单;`null` 表示抽屉关闭 */
+  const [detailOrder, setDetailOrder] = useState<OrderListItem | null>(null)
+
+  // 视角(任务 8.2):持有 CONSUMER 才是买家视角,才允许渲染收货信息(R-03)。
+  // 经营端页面默认是非买家视角 —— 后端对非买家本人读详情直接 403 + 2002,前端不越权展示。
+  const roles = useSessionStore(selectRoles)
+  const perspective = resolveOrderPerspective(roles)
 
   // status 只认契约枚举:非法值(手改地址栏 / 历史链接)按未筛选处理,不发给端点
   const rawStatus = searchParams.get('status')
@@ -166,7 +184,10 @@ export function ManageOrdersPage() {
       >
         {(pageData) => (
           <DataTable
-            columns={createOrderColumns({ onOutcome: handleOutcome })}
+            columns={createOrderColumns({
+              onOutcome: handleOutcome,
+              onViewDetail: setDetailOrder,
+            })}
             dataSource={pageData.list ?? []}
             rowKey={(order) => order.orderId}
             testId="orders-table"
@@ -186,6 +207,13 @@ export function ManageOrdersPage() {
           />
         )}
       </DataStateBoundary>
+
+      {/* 详情 + 时间轴:仅选中某行时打开并按单请求,列表渲染期间不发逐行请求(任务 8.1) */}
+      <OrderDetailDrawer
+        order={detailOrder}
+        perspective={perspective}
+        onClose={() => setDetailOrder(null)}
+      />
     </PageLayout>
   )
 }

@@ -5,8 +5,10 @@
  * 三件事:
  * 1. 可用性:三项动作(取消 / 发货 / 验收)一律渲染,不允许的动作走 `disabled` 并附可见原因;
  *    判定只来自 `actions.ts` 的 `resolveOrderActions`,本组件不写第二套状态矩阵;
- * 2. 防重复:三个动作各经 `useIntentKey` 取键(D6)。契约的取消端点**不接受幂等键**(D8),
- *    因此同一次点击的「在途」由本组件的同步闸门(`busyRef`)守住:在途期间再次点击不再发请求;
+ * 2. 防重复:三个动作各经 `useIntentKey` 取键(D6)。契约对取消与验收均已声明
+ *    `Idempotency-Key`(complete-trade-service 1.2,键作用域 `orderId + operation`),
+ *    两把键都经数据层原样透传为请求头:同键重放由服务端返回首次结果、不重复写时间轴事件。
+ *    本组件的同步闸门(`busyRef`)只额外挡住「同一把键在途时重复点击」,不替代幂等键;
  *    服务端对第二次提交返回 3007 时按「订单状态已变更，已刷新列表」处理,MUST NOT 再提示成功;
  * 3. 结果回报:把「成功 / 状态已变更 / 失败 / 未知」连同可核对文案交给页面,页面负责提示与刷新。
  *
@@ -117,8 +119,9 @@ export function OrderActions({ order, onOutcome }: OrderActionsProps) {
   })
 
   /**
-   * 同步在途闸门:取消端点不接受幂等键(D8),`phase` 要等 React 重渲染后才变成 submitting,
+   * 同步在途闸门:`phase` 要等 React 重渲染后才变成 submitting,
    * 连点时第二次点击可能读到旧渲染;因此用 ref 在事件处理函数内同步上锁,发完请求才释放。
+   * 它只防「同一个键在途时重复点击」,幂等由透传给端点的意图键承担(D6)。
    */
   const busyRef = useRef(false)
 
@@ -141,9 +144,9 @@ export function OrderActions({ order, onOutcome }: OrderActionsProps) {
     const holder: ResultHolder<OrderCancelResult> = { value: null }
     let failure: unknown = null
     try {
-      const outcome = await cancelIntent.submit(async () => {
+      const outcome = await cancelIntent.submit(async ({ key }) => {
         try {
-          holder.value = await cancelOrder(orderId)
+          holder.value = await cancelOrder(orderId, key)
           return { status: 200, code: 0 }
         } catch (cause) {
           failure = cause

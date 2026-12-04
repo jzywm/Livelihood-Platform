@@ -6,13 +6,14 @@
  * - 列表:`trade.listOrders` + `useApiPagedQuery`,按状态筛选、地址栏页码受控;
  * - 详情:`trade.getOrders`;状态时间轴:`trade.getOrdersEvents`(TRD-9)。
  *
- * 写操作与幂等(design.md D6 / D8):
- * - 取消 / 发货 / 验收三个动作都由页面经 `useIntentKey` 取键(D6),页面不自行生成键;
- * - 其中**取消订单的端点不接受幂等键**(`trade/index.ts:97-112`,契约未给该 operation 声明
- *   `Idempotency-Key`;D8 裁决:不改契约,由状态机 `3007` 兜底):键只用于客户端防连点与
- *   结果分类,不会成为请求头;
- * - 发货不是资金流向写操作(契约未声明键),端点函数不接收键;验收接受并透传键;
- * - 3007(订单非待付款 / 重复取消)= 订单状态已变更,页面刷新列表后不提示成功(D8)。
+ * 写操作与幂等(design.md D6;complete-trade-service 1.2 / 1.6 已把契约补齐):
+ * - 取消 / 验收两个动作都由页面经 `useIntentKey` 取键(D6),页面不自行生成键;
+ * - 契约对 `POST /trade/orders/{orderId}/cancel` 与 `/accept` 均已声明 `Idempotency-Key`
+ *   (`$ref` 到 `_common`,键作用域 `orderId + operation`),`packages/api-client` 的
+ *   `cancelOrders` / `acceptOrders` 都接受 `{ idempotencyKey }` 并原样透传为请求头;
+ *   因此本模块两个写函数都把键作为必填参数透传,不生成兜底键、不绕过端点层;
+ * - 发货(契约未声明键)不接收键;3007(订单非待付款 / 重复取消)= 订单状态已变更,
+ *   页面刷新列表后不提示成功(D8)。
  *
  * 签名约定(六个经营端数据模块一致):
  * - 读:`useXxx(...)` → `UseApiPagedQueryResult<T>` / `UseApiQueryResult<T>`;
@@ -142,11 +143,15 @@ export function useOrderEvents(orderId: string): UseApiQueryResult<OrderEvents> 
  * 契约只允许 `PENDING_PAYMENT` 取消,成功后状态固定 `CLOSED`,库存回补由服务端异步执行;
  * 服务端拒绝(3007 / 2002 / 3006)由 `request()` 统一抛 `ApiError`,本函数不判码。
  *
- * 该端点函数不接受幂等键(见文件头与 design.md D8):防重复提交由页面的意图键 + 在途闸门
- * 与状态机 3007 共同承担,本模块不绕过端点层去直发请求。
+ * 契约已声明 `Idempotency-Key`(complete-trade-service 1.2,键作用域 `orderId + operation`):
+ * `intentKey` 由 `useIntentKey` 给出并经 `cancelOrders` 透传为请求头,同键重放返回首次结果、
+ * 不重复写时间轴事件;本函数**不生成兜底键**,重试必须复用同一把键。
  */
-export function cancelOrder(orderId: string): Promise<OrderCancelResult> {
-  return tradeApi.cancelOrders(orderId)
+export function cancelOrder(
+  orderId: string,
+  intentKey: string,
+): Promise<OrderCancelResult> {
+  return tradeApi.cancelOrders(orderId, { idempotencyKey: intentKey })
 }
 
 /**

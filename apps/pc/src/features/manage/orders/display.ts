@@ -4,8 +4,14 @@
  *
  * 文案逐条取契约 description(`packages/api-client/src/generated/trade.d.ts:1220-1228`
  * 的 `OrderStatus`):PENDING_PAYMENT 待付款、PAID 已付款(托管)、SHIPPED 已发货(在途)、
- * PENDING_ACCEPTANCE 待验收(48h)、COMPLETED 已完成、REFUNDING 退款中、REFUNDED 已退款、
- * DISPUTING 争议中、CLOSED 已关闭;不翻译、不自造状态词。
+ * PENDING_ACCEPTANCE 待验收(48h)、COMPLETED 已完成、REFUNDED 已退款、DISPUTING 争议中、
+ * CLOSED 已关闭;不翻译、不自造状态词。
+ *
+ * **唯一的例外:`REFUNDING`**(openspec 变更 complete-trade-service · 任务 8.2,
+ * design.md Risks「裁剪口径下 `REFUNDING` 仍是终态」):契约 description 写的是「退款中」,
+ * 但裁剪版没有退款执行方,该状态**不会自动走完**,继续写「退款中」会让用户等一个不会到来的
+ * 退款。故文案按 design 裁决改为「售后处理中（裁剪版无自动退款）」——这是唯一一处
+ * 有意偏离契约 description 的状态词,且偏离方向是「不承诺做不到的事」。
  *
  * 为什么在本地映射而不是 `packages/shared` 的状态字典:该字典只登记 ticket / delivery /
  * settle / prod / cred / acc 等既有域,没有 trade 域(见 `packages/shared/src/status.ts`
@@ -34,14 +40,17 @@ export const ORDER_STATUS_VALUES = [
   'CLOSED',
 ] as const satisfies readonly OrderStatus[]
 
-/** 状态 → 中文文案:字符串逐条照抄契约 description,不做同义改写 */
+/**
+ * 状态 → 中文文案:字符串逐条照抄契约 description,不做同义改写;
+ * 仅 `REFUNDING` 按 design.md Risks 改为「售后处理中（裁剪版无自动退款）」(理由见文件头)。
+ */
 const ORDER_STATUS_LABEL: Readonly<Record<OrderStatus, string>> = {
   PENDING_PAYMENT: '待付款',
   PAID: '已付款',
   SHIPPED: '已发货',
   PENDING_ACCEPTANCE: '待验收',
   COMPLETED: '已完成',
-  REFUNDING: '退款中',
+  REFUNDING: '售后处理中（裁剪版无自动退款）',
   REFUNDED: '已退款',
   DISPUTING: '争议中',
   CLOSED: '已关闭',

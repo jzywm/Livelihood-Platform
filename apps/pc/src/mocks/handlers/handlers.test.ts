@@ -1439,6 +1439,9 @@ const COVERED_ENDPOINTS: readonly CoveredEndpoint[] = [
   { method: 'POST', path: '/trade/orders/:orderId/cancel', firstOwner: 'manage-orders' },
   { method: 'POST', path: '/trade/orders/:orderId/ship', firstOwner: 'manage-orders' },
   { method: 'POST', path: '/trade/orders/:orderId/accept', firstOwner: 'manage-orders' },
+  // 详情与时间轴(complete-trade-service 8.1):订单页详情抽屉按单读取,先于 trade.ts 的同路径样本
+  { method: 'GET', path: '/trade/orders/:orderId', firstOwner: 'manage-orders' },
+  { method: 'GET', path: '/trade/orders/:orderId/events', firstOwner: 'manage-orders' },
   // 商品页需要本商户样本与规格详情:必须先于 prod.ts
   { method: 'GET', path: '/prod/items/mine', firstOwner: 'manage-products' },
   { method: 'GET', path: '/prod/items/:itemId', firstOwner: 'manage-products' },

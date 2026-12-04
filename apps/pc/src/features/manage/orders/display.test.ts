@@ -22,7 +22,8 @@ describe('订单状态文案(契约 OrderStatus 九值)', () => {
     ['SHIPPED', '已发货'],
     ['PENDING_ACCEPTANCE', '待验收'],
     ['COMPLETED', '已完成'],
-    ['REFUNDING', '退款中'],
+    // complete-trade-service 8.2 / design.md Risks:裁剪版 REFUNDING 是终态,不写「退款中」
+    ['REFUNDING', '售后处理中（裁剪版无自动退款）'],
     ['REFUNDED', '已退款'],
     ['DISPUTING', '争议中'],
     ['CLOSED', '已关闭'],

@@ -9,7 +9,10 @@
  * - spec Scenario「重复提交不产生第二次状态迁移」:连点只发一次请求;服务端 3007 时提示
  *   「订单状态已变更，已刷新列表」并刷新列表,不出现「取消成功」;
  * - 写操作经意图层:验收请求携带 `manage.order.accept:` 前缀的键;发货 / 取消成功给可核对提示;
- * - 列表四态(加载 / 空 / 错误 / 无权限)与分页。
+ * - 列表四态(加载 / 空 / 错误 / 无权限)与分页;
+ * - complete-trade-service 8.1 / 8.2:列表 → 详情 → 时间轴可达(详情字段、托管状态、
+ *   `split` 展示口径按契约渲染);收货信息只在买家视角渲染,非买家视角整块不出现;
+ *   时间轴里系统动作(超时关单 / 自动确认)与普通事件文案不同。
  *
  * 取数层与写函数用模块替身;页面、四态容器、意图层与动作区用真实实现——本文件驱动的是
  * 「URL → 取数参数」「状态 → 动作可用性」「点击 → 意图键 → 写函数 → 结果提示 + 刷新」这三条链路。
@@ -17,19 +20,24 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
-import { ApiError, fromError } from '@minsheng/api-client'
+import { ApiError, fromError, toSuccess } from '@minsheng/api-client'
 import type { RequestState } from '@minsheng/api-client'
-import type { UseApiPagedQueryResult } from '../query'
+import type { UseApiPagedQueryResult, UseApiQueryResult } from '../query'
+import { useSessionStore } from '../stores'
 import {
   ORDER_PAGE_SIZE,
   acceptOrder,
   cancelOrder,
   shipOrder,
+  useOrderDetail,
+  useOrderEvents,
   useOrdersQuery,
 } from '../features/manage/orders/data'
 import type {
   OrderAcceptResult,
   OrderCancelResult,
+  OrderDetail,
+  OrderEvents,
   OrderListItem,
   OrderListPage,
   OrderListParams,
@@ -42,6 +50,8 @@ vi.mock('../features/manage/orders/data', async (importOriginal) => {
   return {
     ...actual,
     useOrdersQuery: vi.fn(),
+    useOrderDetail: vi.fn(),
+    useOrderEvents: vi.fn(),
     cancelOrder: vi.fn(),
     shipOrder: vi.fn(),
     acceptOrder: vi.fn(),
@@ -98,6 +108,79 @@ function queryResult(
 
 function serve(state: RequestState<OrderListPage>, payload?: OrderListPage): void {
   vi.mocked(useOrdersQuery).mockReturnValue(queryResult(state, payload))
+}
+
+/** 详情 / 时间轴替身(任务 8.1):两个查询各自吃一份四态 */
+const detailRetryMock = vi.fn()
+const eventsRetryMock = vi.fn()
+
+function serveDetail(state: RequestState<OrderDetail>): void {
+  vi.mocked(useOrderDetail).mockReturnValue({
+    state,
+    data: state.status === 'success' ? state.data : undefined,
+    error: state.status === 'error' ? state.error : null,
+    retry: detailRetryMock,
+  } satisfies UseApiQueryResult<OrderDetail>)
+}
+
+function serveEvents(state: RequestState<OrderEvents>): void {
+  vi.mocked(useOrderEvents).mockReturnValue({
+    state,
+    data: state.status === 'success' ? state.data : undefined,
+    error: state.status === 'error' ? state.error : null,
+    retry: eventsRetryMock,
+  } satisfies UseApiQueryResult<OrderEvents>)
+}
+
+const RECEIVER_ADDRESS = '河北省石家庄市裕华区 XX 路 88 号'
+const RECEIVER_PHONE = '13800138000'
+
+/** 契约 `OrderDetailResult` 工厂:订单 + 托管 + 应分金额(字段逐字对齐生成物) */
+function detailOf(order: OrderListItem): OrderDetail {
+  return {
+    order: {
+      orderId: order.orderId,
+      itemId: `item_${order.orderId}`,
+      itemName: order.itemName,
+      buyerName: '李*华',
+      sellerName: '张*农资',
+      receiverName: '李四',
+      receiverPhone: RECEIVER_PHONE,
+      receiverAddress: RECEIVER_ADDRESS,
+      qty: 2,
+      totalAmount: order.totalAmount,
+      feeRate: 0.01,
+      status: order.status,
+      createdAt: order.createdAt,
+    },
+    escrow: { escrowId: 'esc_test_001', status: 'FROZEN', amount: order.totalAmount },
+    split: { goodsAmount: 333.63, feeAmount: 3.37, status: 'PENDING' },
+  }
+}
+
+/** 时间轴样本:一条买家事件 + 一条系统动作(超时关单),两条文案必须可区分 */
+function eventsOf(order: OrderListItem): OrderEvents {
+  return {
+    orderId: order.orderId,
+    events: [
+      {
+        eventId: 'evt_test_1',
+        orderId: order.orderId,
+        status: 'PENDING_PAYMENT',
+        actorRole: 'CONSUMER',
+        occurredAt: '2026-01-15T02:00:00Z',
+        note: '买家下单',
+      },
+      {
+        eventId: 'evt_test_2',
+        orderId: order.orderId,
+        status: 'CLOSED',
+        actorRole: 'OPERATOR',
+        occurredAt: '2026-01-15T02:15:00Z',
+        note: null,
+      },
+    ],
+  }
 }
 
 /** 页面最近一次交给取数层的参数(URL → 请求参数这条链的断言口径) */
@@ -167,12 +250,21 @@ const ACCEPTED: OrderAcceptResult = {
 
 beforeEach(() => {
   vi.mocked(useOrdersQuery).mockReset()
+  vi.mocked(useOrderDetail).mockReset()
+  vi.mocked(useOrderEvents).mockReset()
   vi.mocked(cancelOrder).mockReset()
   vi.mocked(shipOrder).mockReset()
   vi.mocked(acceptOrder).mockReset()
   retryMock.mockReset()
+  detailRetryMock.mockReset()
+  eventsRetryMock.mockReset()
+
+  // 视角判定取会话角色(任务 8.2):用例默认是经营端(非买家视角),需要买家视角的那条自己注入
+  useSessionStore.setState({ roles: [], role: null, primaryRole: null })
 
   serve({ status: 'success', data: pageOf([PENDING_PAYMENT_ORDER]) })
+  serveDetail(toSuccess(detailOf(PENDING_PAYMENT_ORDER)))
+  serveEvents(toSuccess(eventsOf(PENDING_PAYMENT_ORDER)))
   vi.mocked(cancelOrder).mockResolvedValue(CANCELLED)
   vi.mocked(shipOrder).mockResolvedValue(SHIPPED)
   vi.mocked(acceptOrder).mockResolvedValue(ACCEPTED)
@@ -345,6 +437,20 @@ describe('取消订单(spec Scenario「重复提交不产生第二次状态迁�
     expect(retryMock).toHaveBeenCalledTimes(1)
   })
 
+  it('取消请求携带意图层生成的幂等键(与验收同一套写法,G3)', async () => {
+    renderPage()
+
+    fireEvent.click(buttonOf(ORDER_ID, 'cancel'))
+    await screen.findByTestId('order-write-notice')
+
+    // 页面 → 意图层 → 数据层:键由 useIntentKey 给出,数据层原样透传给端点
+    const call = vi.mocked(cancelOrder).mock.calls[0]
+    expect(call?.[0]).toBe(ORDER_ID)
+    expect(call?.[1]).toMatch(
+      /^manage\.order\.cancel:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+    )
+  })
+
   it('明确失败:提示失败原因,不冒充成功、不刷新列表', async () => {
     vi.mocked(cancelOrder).mockRejectedValue(
       new ApiError('订单不存在', { kind: 'business', code: 3006 }),
@@ -444,5 +550,158 @@ describe('列表四态(S-01 同款)', () => {
     expect(screen.getByTestId('orders-list').dataset.state).toBe('forbidden')
     expect(screen.getByRole('heading', { level: 3 }).textContent).toBe('无权限')
     expect(screen.queryByTestId('orders-table')).toBeNull()
+  })
+})
+
+describe('列表 → 详情 → 时间轴(任务 8.1 / 8.2)', () => {
+  it('列表不预取详情:抽屉关闭时两个详情查询都收到空串(enabled=false)', () => {
+    renderPage()
+
+    expect(useOrderDetail).toHaveBeenLastCalledWith('')
+    expect(useOrderEvents).toHaveBeenLastCalledWith('')
+    expect(screen.queryByTestId('order-detail-fields')).toBeNull()
+    expect(screen.queryByTestId('order-timeline')).toBeNull()
+  })
+
+  it('点「详情」打开抽屉:按订单号取详情与时间轴,详情字段 / 托管状态 / 应分金额展示口径渲染正确', () => {
+    renderPage()
+    fireEvent.click(screen.getByTestId('order-detail-open'))
+
+    // 列表 → 详情:两个端点都按该行订单号取数
+    expect(useOrderDetail).toHaveBeenLastCalledWith(ORDER_ID)
+    expect(useOrderEvents).toHaveBeenLastCalledWith(ORDER_ID)
+
+    expect(screen.getByTestId('order-detail-order-id').textContent).toBe(ORDER_ID)
+    expect(screen.getByTestId('order-detail-item-name').textContent).toBe('有机复合肥')
+    expect(screen.getByTestId('order-detail-qty').textContent).toBe('2')
+    expect(screen.getByTestId('order-detail-total-amount').textContent).toBe('337.00')
+    expect(screen.getByTestId('order-detail-status').textContent).toBe('待付款')
+
+    // 托管状态(契约 EscrowStatus 三值之一的中文表达)
+    expect(screen.getByTestId('order-escrow-status').textContent).toContain('资金托管中')
+
+    // split 展示口径:应分金额 / 服务费 + 固定说明,不出现「已分账 / 已结算」
+    expect(screen.getByTestId('split-goods-amount').textContent).toBe('333.63')
+    expect(screen.getByTestId('split-fee-amount').textContent).toBe('3.37')
+    const splitNote = screen.getByTestId('split-note').textContent ?? ''
+    expect(splitNote).toContain('展示口径')
+    expect(splitNote).not.toMatch(/已分账|已结算/)
+
+    // 详情 → 时间轴:事件逐条渲染
+    expect(screen.getAllByTestId('order-event')).toHaveLength(2)
+  })
+
+  it('非买家视角(经营端查看他人订单):不渲染收货信息,详情其余字段与时间轴照常', () => {
+    renderPage()
+    fireEvent.click(screen.getByTestId('order-detail-open'))
+
+    // R-03:非买家视角不展示地址与电话,也不渲染占位
+    expect(screen.queryByTestId('order-receiver')).toBeNull()
+    expect(screen.queryByText(RECEIVER_ADDRESS)).toBeNull()
+    expect(screen.queryByText(RECEIVER_PHONE)).toBeNull()
+
+    // 隐藏的只有收货信息,详情主体与时间轴不受影响
+    expect(screen.getByTestId('order-detail-order-id').textContent).toBe(ORDER_ID)
+    expect(screen.getByTestId('order-timeline-list')).toBeTruthy()
+  })
+
+  it('买家视角(会话持有 CONSUMER):收货人 / 电话 / 地址渲染出来', () => {
+    useSessionStore.setState({ roles: ['CONSUMER'] })
+    renderPage()
+    fireEvent.click(screen.getByTestId('order-detail-open'))
+
+    const receiver = screen.getByTestId('order-receiver')
+    expect(within(receiver).getByTestId('order-receiver-name').textContent).toBe('李四')
+    expect(within(receiver).getByTestId('order-receiver-phone').textContent).toBe(RECEIVER_PHONE)
+    expect(within(receiver).getByTestId('order-receiver-address').textContent).toBe(
+      RECEIVER_ADDRESS,
+    )
+  })
+
+  it('非买家视角详情返回 403 + 2002(Ruling E):P-46 说明 + 时间轴正常,不出现通用错误提示', () => {
+    serveDetail(
+      fromError<OrderDetail>(
+        new ApiError('仅买家本人可操作该订单', { kind: 'forbidden', code: 2002, status: 403 }),
+      ),
+    )
+    // 时间轴对买卖双方与监管可读:详情被拒不影响它
+    serveEvents(toSuccess(eventsOf(PENDING_PAYMENT_ORDER)))
+    renderPage()
+    fireEvent.click(screen.getByTestId('order-detail-open'))
+
+    expect(useOrderDetail).toHaveBeenLastCalledWith(ORDER_ID)
+    expect(useOrderEvents).toHaveBeenLastCalledWith(ORDER_ID)
+
+    // 明确说明代替通用错误态
+    expect(screen.getByTestId('order-detail-buyer-only').textContent).toBe(
+      '详情仅买家本人可查看（P-46）',
+    )
+    expect(screen.queryByText('订单详情加载失败')).toBeNull()
+    expect(screen.queryByText('服务暂时不可用,请稍后重试')).toBeNull()
+
+    // 时间轴正常渲染,收货信息整块不出现
+    expect(screen.getByTestId('order-timeline-list')).toBeTruthy()
+    expect(screen.getAllByTestId('order-event')).toHaveLength(2)
+    expect(screen.queryByTestId('order-receiver')).toBeNull()
+    expect(screen.queryByText(RECEIVER_ADDRESS)).toBeNull()
+  })
+
+  it('时间轴系统动作与普通事件文案不同:超时关单带「系统动作」徽标与专属标题', () => {
+    renderPage()
+    fireEvent.click(screen.getByTestId('order-detail-open'))
+
+    const events = screen.getAllByTestId('order-event')
+    const participant = events[0] as HTMLElement
+    const system = events[1] as HTMLElement
+
+    expect(participant.dataset.kind).toBe('participant')
+    expect(within(participant).getByTestId('order-event-title').textContent).toBe('待付款')
+    expect(within(participant).queryByTestId('order-event-system-badge')).toBeNull()
+
+    expect(system.dataset.kind).toBe('system')
+    expect(system.dataset.systemAction).toBe('auto-close')
+    expect(within(system).getByTestId('order-event-title').textContent).toBe('系统自动关单')
+    expect(within(system).getByTestId('order-event-system-badge').textContent).toBe('系统动作')
+    expect(within(system).getByTestId('order-event-note').textContent).toContain(
+      '超过 15 分钟未支付',
+    )
+  })
+
+  it('自动确认时间轴:标题为「系统自动确认」并给出 48 小时阈值', () => {
+    const completed = makeOrder({ orderId: 'order_test_completed', status: 'COMPLETED' })
+    serve({ status: 'success', data: pageOf([completed]) })
+    serveDetail(toSuccess(detailOf(completed)))
+    serveEvents(
+      toSuccess({
+        orderId: completed.orderId,
+        events: [
+          {
+            eventId: 'evt_c_1',
+            orderId: completed.orderId,
+            status: 'COMPLETED',
+            actorRole: 'OPERATOR',
+            occurredAt: '2026-01-17T02:00:00Z',
+            note: null,
+          },
+        ],
+      }),
+    )
+    renderPage()
+    fireEvent.click(screen.getByTestId('order-detail-open'))
+
+    const event = screen.getByTestId('order-event')
+    expect(event.dataset.systemAction).toBe('auto-accept')
+    expect(within(event).getByTestId('order-event-title').textContent).toBe('系统自动确认')
+    expect(within(event).getByTestId('order-event-note').textContent).toContain('48 小时未验收')
+  })
+
+  it('REFUNDING 列表文案按「售后处理中（裁剪版无自动退款）」,不写「退款中」', () => {
+    const refunding = makeOrder({ orderId: 'order_test_refunding', status: 'REFUNDING' })
+    serve({ status: 'success', data: pageOf([refunding]) })
+    renderPage()
+
+    const label = screen.getByTestId(`order-status-${refunding.orderId}`).textContent ?? ''
+    expect(label).toBe('售后处理中（裁剪版无自动退款）')
+    expect(label).not.toBe('退款中')
   })
 })
