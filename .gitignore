@@ -82,6 +82,8 @@ Thumbs.db
 /.mirror-*/
 /.acc-build/
 /.acl-probe-dir/
+/.dsh-tmp-build/
+/acl-reports/
 /.dsh-backup/
 /.jqwik-database
 /.pnpm-store/
