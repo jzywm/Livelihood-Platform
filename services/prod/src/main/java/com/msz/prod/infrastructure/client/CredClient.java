@@ -83,7 +83,6 @@ public class CredClient implements CreditReadPort {
         this.internalToken = internalToken;
     }
 
-    @Override
     public Optional<CreditProfile> findCreditProfile(String subjectId) {
         String subject = trimToEmpty(subjectId);
         if (subject.isEmpty()) {

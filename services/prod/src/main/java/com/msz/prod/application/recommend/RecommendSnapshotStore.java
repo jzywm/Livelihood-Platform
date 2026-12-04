@@ -18,10 +18,11 @@ import org.springframework.stereotype.Component;
  * {@code Asia/Shanghai} 的<b>生成日</b>（由 {@link RecommendClock} 给出）。版本号可由时钟推出，
  * 所以不需要「当前版本指针」键——不覆盖写、不跨日混批。</p>
  *
- * <p><b>为什么只用 {@code setNx} / {@code get}</b>：{@code _common} 的
- * {@link StringRedisOps} 只有 {@code incr/expire/get/getDel/setNx/eval} 六个原语，<b>没有普通 SET</b>。
- * 快照语义恰好是「同一天只写一次」，与 {@code setNx(json, ttl)} 天然吻合；失败时<b>不删旧键、
- * 不改 TTL</b>（design D8「生成失败保留上一版」），因此本类不提供删除/覆盖方法。</p>
+ * <p><b>为什么只用 {@code setNx} / {@code get}</b>：{@code _common} 的 {@link StringRedisOps}
+ * 现有原语是 {@code incr/expire/get/getDel/setNx/eval} 六个，外加覆盖写
+ * {@code set(key, value, ttlSeconds)}（design D10）。快照语义恰好是「同一天只写一次」，与
+ * {@code setNx(json, ttl)} 天然吻合——即便已有覆盖写，本类也不用 {@code set}；失败时
+ * <b>不删旧键、不改 TTL</b>（design D8「生成失败保留上一版」），因此本类不提供删除/覆盖方法。</p>
  *
  * <p>读侧对脏数据（非 JSON、缺字段）只记 WARN 并返回 {@code null}，让调用方回退上一版或现场生成，
  * 不把「Redis 里那份坏了」放大成整页 500。</p>
@@ -45,7 +46,8 @@ public class RecommendSnapshotStore {
     private final ObjectMapper json;
 
     /**
-     * @param redis Redis 六原语抽象（懒加载：{@code LettuceStringRedisOps} 构造即建连）
+     * @param redis Redis 原语抽象（六原语 + {@code set}，design D10；懒加载：
+     *              {@code LettuceStringRedisOps} 构造即建连）
      * @param json  快照 JSON 编解码器（容器提供的 {@code ObjectMapper}）
      */
     public RecommendSnapshotStore(@Lazy StringRedisOps redis, ObjectMapper json) {

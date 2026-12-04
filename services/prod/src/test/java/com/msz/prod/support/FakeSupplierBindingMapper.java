@@ -41,11 +41,20 @@ public final class FakeSupplierBindingMapper implements SupplierBindingMapper {
 
     /** 为当前内存表构建解析器（会话替身固定返回本 Mapper）。 */
     public static SupplierBindingResolver resolverFor(FakeSupplierBindingMapper mapper) {
+        return new SupplierBindingResolver(sessionFactoryFor(mapper));
+    }
+
+    /**
+     * 为当前内存表构建 MyBatis 工厂替身（{@code openSession()} / {@code getMapper(...)} 都接到本替身），
+     * 供需要 {@code SqlSessionFactory} 的用例（如任务 7.1 的 {@code SupplierAccountQuery}）复用，
+     * 与生产路径「{@code session.getMapper(...)}」保持同形。
+     */
+    public static SqlSessionFactory sessionFactoryFor(FakeSupplierBindingMapper mapper) {
         SqlSessionFactory sessionFactory = mock(SqlSessionFactory.class);
         SqlSession session = mock(SqlSession.class);
         when(sessionFactory.openSession()).thenReturn(session);
         when(session.getMapper(SupplierBindingMapper.class)).thenReturn(mapper);
-        return new SupplierBindingResolver(sessionFactory);
+        return sessionFactory;
     }
 
     /** 内存行数（断言「不自动建行」与「重复登记不产生第二行」）。 */
@@ -100,6 +109,18 @@ public final class FakeSupplierBindingMapper implements SupplierBindingMapper {
         int from = Math.min(Math.max(offset, 0), matched.size());
         int to = Math.min(from + Math.max(limit, 0), matched.size());
         return List.copyOf(matched.subList(from, to));
+    }
+
+    @Override
+    public List<SupplierBindingEntity> selectAllBySupplierId(String supplierId) {
+        List<SupplierBindingEntity> matched = new ArrayList<>();
+        for (SupplierBindingEntity row : rows.values()) {
+            if (row.getSupplierId() != null && row.getSupplierId().equals(supplierId)) {
+                matched.add(copy(row.getAccountId(), row.getSupplierId(), row.getStatus()));
+            }
+        }
+        matched.sort((left, right) -> Long.compare(left.getAccountId(), right.getAccountId()));
+        return List.copyOf(matched);
     }
 
     @Override

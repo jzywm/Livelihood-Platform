@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: 商品服务 PROD · 接口文档
-  version: 1.3.0
+  version: 1.4.0
   description: |
     商品服务（PROD）前端接口文档。模块 T1 选品广场（T-02 商品上架审核与批次关联、T-03 跨行业选品广场、
     T-04 商品透明详情页与供应商主页、T-21 采购决策辅助）。
@@ -755,6 +755,9 @@ paths:
         响应形状与下单族同构（`orderId` + 结果状态 + 余量），前端按 `code === 0` 判成功。
         **限购口径（一单多件 × 一人一单）**：一单内 `quantity` ≤ `purchaseLimit`（单次可买多件，
         但不超过活动每人限购）；**每账号每活动仅一单**（`SETNX` 一人一单）；取消/超时回补后可再抢。
+        **幂等（P-44）**：`Idempotency-Key` **可选、建议携带**——携带时一次扣减只签发一次凭证，
+        同键重放返回**同一凭证**（`seckillVoucher` / `orderId` / 余量与首次一致），MUST NOT 二次扣减或二次签发；
+        缺省时按 `actId + accountId` 一人一单天然幂等返回既有凭证（不重复扣减）。
         超出限购（本项目取 3007）/ 活动非 `ONGOING` / 活动库存不足 → 3007；活动不存在 → 3006；
         `quantity` 非法（<1 或非整数）→ 1002。M2 占位。
       parameters:
@@ -765,6 +768,7 @@ paths:
           schema:
             type: string
             example: act_20261111001
+        - $ref: '#/components/parameters/SeckillIdempotencyKey'
       requestBody:
         required: true
         content:
@@ -1746,11 +1750,25 @@ components:
         type: string
         maxLength: 128
         example: 6f1c2d94-3b7a-4e51-9d02-8ab3c5e7f104
+    SeckillIdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: |
+        幂等键（P-44：秒杀扣减去重，**可选、建议携带**）。键作用域 `actId + accountId`：
+        携带时一次扣减只签发一次凭证，重放同键返回同一凭证（`seckillVoucher` / `orderId` / 余量与首次一致），
+        MUST NOT 二次扣减或二次签发；缺省时按 `actId + accountId` 一人一单天然幂等返回既有凭证。
+        与上方 `Idempotency-Key`（D8 上架受理去重，槽位 `prod:item:create:{key}`）语义与作用域均不同，不得混用。
+      schema:
+        type: string
+        maxLength: 64
+        example: 7b2e5c10-4d8f-4a63-8e17-c9d2f4b6a083
 
 x-external-interfaces:
   description: |
-    本服务的服务端间进向接口见下方 `endpoints`（**1 个**：秒杀凭证核销，TRADE → PROD，内部 Token，
-    一次性；口径 **C-18**、设计裁决 D6）。此前「endpoints 为空」的口径已随之作废。
+    本服务的服务端间进向接口见下方 `endpoints`（**2 个**：① 秒杀凭证核销，TRADE → PROD，内部 Token，
+    一次性，口径 **C-18**、设计裁决 D6；② 卖家账户权威映射读取，TRADE → PROD，内部 Token，只读，
+    口径 **C-19**、`complete-trade-service` 设计 D5）。此前「endpoints 为空」的口径已随之作废。
     进向接口不出现在上方 `paths`，口径上不给前端调用。**网关侧已闭环（2026-11-29）**：
     `gateway.internal-paths` 已登记 `/api/v1/prod/internal/`，命中即 `404 + 3006`、不经路由转发到本服务
     （见 `services/gateway/src/main/resources/application.yml` 的 `internal-paths`）；服务侧缺/错
@@ -1761,7 +1779,8 @@ x-external-interfaces:
       C-12 已废弃、无写入路径：本服务不实现 `prod.force_delist` 消费，`ItemStatus.FORCE_DELISTED` 仅保留枚举值。
     - 评价只读聚合：TRADE 的 `GET /trade/internal/items/{itemId}/reviews`（服务端间通道，X-Internal-Token 鉴权；
       写入归 TRADE，D23；PROD 按「取不到就是没有」降级为 reviewCount=0 的空聚合，MUST NOT 因评价读失败让详情页 5xx）。
-    - 被依赖：TRADE 下单商品来源（担保下单衔接）；TRADE 建单前核销秒杀凭证（下方 `endpoints`，C-18）。
+    - 被依赖：TRADE 下单商品来源（担保下单衔接）；TRADE 建单前核销秒杀凭证（下方 `endpoints`，C-18）；
+      TRADE 下单前按 `supplierId` 解析卖家账户（下方 `endpoints`，C-19，只读）。
   endpoints:
     - method: POST
       path: /prod/internal/seckill/vouchers/{voucher}/consume
@@ -1823,3 +1842,70 @@ x-external-interfaces:
           description: 凭证不存在 / 已核销 / 件数字段坏 / 凭证号超长 → `3007`（不新增错误码）
         '504':
           description: Redis 不可用 → `5002`（不降级为「核销成功」，否则同一凭证可被二次消费）
+    - method: GET
+      path: /prod/internal/suppliers/{supplierId}/account
+      tags: [supplier]
+      summary: 卖家账户权威映射读取（服务端间，TRADE → PROD，只读）【本期新增 · D5 / C-19】
+      description: |
+        卖家账户权威映射读取（本期新增，`complete-trade-service` 设计 D5；口径 **C-19**）：TRADE 下单时
+        按 `supplierId` 解析卖家账户；映射权威在本服务的 `supplier_binding`（`services/prod/docs/er.md`
+        §7.7），TRADE 不读他人库、不以字符串截取等方式猜账户号、不默认填 `0`。
+        本接口**不进公开 `paths`**、不进公开 operation 计数，前端永不调用。
+        路径以 `/prod/internal/` 为前缀：`gateway.internal-paths` 命中 `/api/v1/prod/internal/` 即
+        `404 + 3006`（不经路由转发到本服务）；服务侧缺/错 `X-Internal-Token` 的 `401 + 2001` 仅兜底。
+        鉴权：`X-Internal-Token`（缺/错 → `401 + 2001`；未配置即 fail-closed，不放行），**不是** Bearer。
+        响应 `data` 返回 `accountId`（`supplier_binding.account_id`）与 `status`（`ACTIVE` / `DISABLED`）。
+        失败与语义：`supplierId` 无绑定记录 → `404 + 3006`（不返回空 200）；绑定为 `DISABLED` →
+        `200` 且 `status=DISABLED`，调用方 MUST 按「未绑定」处理（fail-closed）。
+        本接口只读：不写 `supplier_binding`、不创建绑定、不改绑定状态。
+      parameters:
+        - name: supplierId
+          in: path
+          required: true
+          description: 供应商编号（`s_` 前缀；`supplier_binding.supplier_id`）
+          schema:
+            type: string
+            example: s_20260825001
+        - name: X-Internal-Token
+          in: header
+          required: true
+          description: 服务端间内部凭据（形态同 E-07/E-08；值由部署方注入，不入库）
+          schema:
+            type: string
+            example: your_internal_token
+        - $ref: '../../_common/openapi.yaml#/components/parameters/TraceIdHeader'
+      responses:
+        '200':
+          description: 成功，返回绑定账户号与绑定状态（`status=DISABLED` 视同未绑定）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [accountId, status]
+                        properties:
+                          accountId:
+                            type: string
+                            description: |
+                              绑定的账户号（`supplier_binding.account_id`，ACC 账户号；列为 BIGINT，
+                              对外按十进制数字串返回，如 `100001`，不做补零/前缀化）
+                            example: '100001'
+                          status:
+                            type: string
+                            description: |
+                              绑定状态。`DISABLED` 视同未绑定：调用方 MUST 按 fail-closed 处理
+                              （TRADE 侧返回 `504 + 5002` 且不落单），不得继续下单。
+                            enum: [ACTIVE, DISABLED]
+                            example: ACTIVE
+        '400':
+          description: 路径参数 `supplierId` 为空/非法（空串或只含分隔符等）→ `1001` 参数校验失败，不查询绑定表
+        '401':
+          description: 内部凭据缺失或无效（`X-Internal-Token`）→ `2001`；未配置 Token 即 fail-closed
+        '404':
+          description: 该 `supplierId` 无绑定记录 → `3006`（未绑定不以空 200 表达）
+        '504':
+          description: 依赖/数据库不可用 → `5002`（调用方按依赖超时 fail-closed，不猜账户号）

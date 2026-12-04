@@ -48,6 +48,28 @@ public interface SupplierBindingMapper {
                                                    @Param("limit") int limit,
                                                    @Param("offset") int offset);
 
+    /**
+     * 按供应商列出<b>全部</b>绑定行（含 {@code DISABLED}），排序在 SQL 内<b>写死</b>
+     * {@code ORDER BY account_id ASC}（本变更 7.1 / 裁决 Ruling C）。
+     *
+     * <p><b>为什么必须写死排序</b>：同一个 {@code supplier_id} 允许有多条 {@code ACTIVE} 绑定
+     * （交接期旧绑未及时置 {@code DISABLED}）。内部读接口
+     * {@code GET /prod/internal/suppliers/{supplierId}/account} 要取 {@code account_id} <b>最小</b>的那条
+     * 当历史主运营方，并打 WARN 暴露脏数据；{@code idx_supplier_id} 是<b>普通索引、不唯一</b>，
+     * 不带 {@code ORDER BY} 时行序由执行计划决定，<b>不得依赖</b>。应用层
+     * （{@code application/supplier/SupplierAccountQuery}）再取一次最小值作双保险。</p>
+     *
+     * <p><b>为什么不分页</b>：一个供应商的绑定行是「多运营/交接」量级（个位数），内部读接口需要
+     * 全部候选才能判「多条 ACTIVE」并记 WARN；分页会把第 2 条以后的 {@code ACTIVE} 藏起来，
+     * 正好掩盖需要暴露的脏数据。只读查询，不改任何行。</p>
+     *
+     * @param supplierId 供应商编号（{@code s_} 前缀，走 {@code idx_supplier_id}）
+     * @return 该供应商的全部绑定行，按 {@code account_id} 升序（无行返回空列表）
+     */
+    @Select("SELECT " + COLUMNS + " FROM supplier_binding WHERE supplier_id = #{supplierId} "
+            + "ORDER BY account_id ASC")
+    List<SupplierBindingEntity> selectAllBySupplierId(@Param("supplierId") String supplierId);
+
     /** 该供应商的绑定行数（{@code idx_supplier_id}）——契约 {@code 3005}「供应商未入驻」的判定依据。 */
     @Select("SELECT COUNT(*) FROM supplier_binding WHERE supplier_id = #{supplierId}")
     long countBySupplierId(@Param("supplierId") String supplierId);

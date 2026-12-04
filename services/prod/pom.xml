@@ -68,6 +68,13 @@
 
     <build>
         <plugins>
+          <plugin>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-maven-plugin</artifactId>
+            <configuration>
+              <mainClass>com.msz.prod.ProdApplication</mainClass>
+            </configuration>
+          </plugin>
             <!-- 覆盖率门禁（tasks 13.4）：口径 = DEVELOPMENT_CONSTRAINTS §3「行 / 函数 / 分支 ≥80%」
                  + design「核心域（状态机、月表路由与跨月去重、上架幂等、秒杀库存对账）≥90%」。
                  版本由根 pom 的 pluginManagement 管理（0.8.12），本文件不写字面量；

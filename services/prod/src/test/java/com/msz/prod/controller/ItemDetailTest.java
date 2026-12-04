@@ -34,7 +34,10 @@ class ItemDetailTest {
     @BeforeEach
     void setUp() {
         fixture = new ReadFixture();
-        fixture.credit.withProfile("s_1", 92.0d);
+        // 详情按 supplier_binding 把供应商号映射成 CRED 主体号（m_<accountId>）再查信用，
+        // 故这里既要登记生效绑定，也要把信用分桩打到映射后的主体号上（P-xx 联调口径）。
+        fixture.bindings.bind(500001L, "s_1", "ACTIVE");
+        fixture.credit.withProfile("m_500001", 92.0d);
         fixture.items
                 .add(9001L, "s_1", "农资", "小麦种子（50kg/袋）", "128.00", "袋", "LISTED",
                         "2026-09-01T10:00:00Z")
