@@ -96,6 +96,10 @@ class RegisterFlowTest {
         assertThat(captor.getValue().getOpenId()).isEqualTo("pending_rz_123");
         assertThat(captor.getValue().getName()).isEmpty();
         assertThat(captor.getValue().getIdNo()).isEmpty();
+        // D12：注册已知手机号，必须把指纹留在业务单上供回调建户回填。
+        assertThat(captor.getValue().getMobileHash())
+                .isEqualTo(hmacFingerprint.hmacSha256Hex("13800138000"))
+                .hasSize(64);
     }
 
     @Test

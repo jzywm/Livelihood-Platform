@@ -1,5 +1,6 @@
 package com.msz.acc.infrastructure.captcha;
 
+import com.msz.acc.application.port.CaptchaAnswer;
 import com.msz.acc.application.port.CaptchaPort;
 import com.msz.acc.application.port.CaptchaVerificationResult;
 import com.msz.acc.domain.support.AccBusinessException;
@@ -17,6 +18,11 @@ import java.util.concurrent.ThreadLocalRandom;
  * <p>口径：挑战号 {@code cap_} 前缀、一次性凭证 {@code ct_} 前缀（er.md §6.6）；TTL 300s；
  * 一次性消费——verify 通过以 GETDEL 原子「取出即失效」消费 challenge key、captchaToken 消费同理；
  * 校验失败（错/过期/未知）返回 success=false 不抛异常；非法 type → 1003。</p>
+ *
+ * <p><b>测试模式</b>（spec `acc-session`「人机验证测试可见性的受控开关」，design D1）：
+ * {@code testMode} 为 {@code false}（默认）时 {@link #testAnswer(String)} 一律返回 {@code null}，
+ * 「读答案」能力不存在；开启后只增加旁路读取，**校验与票据一次性消费完全不变**（不旁路校验）。
+ * 开关的生产 fail-fast 与启动告警由 {@link CaptchaTestModeGuard} 统一判定。</p>
  */
 public final class CaptchaService implements CaptchaPort {
 
@@ -32,13 +38,21 @@ public final class CaptchaService implements CaptchaPort {
     private final StringRedisOps ops;
     private final IdGenerator idGenerator;
     private final Clock clock;
+    /** 测试模式（{@code acc.captcha.test-mode}，默认 false）：关闭时读答案能力一律不可用。 */
+    private final boolean testMode;
     private final ConcurrentHashMap<String, MemoryEntry> memory = new ConcurrentHashMap<>();
 
-    /** {@code ops} 可为 null（纯内存兜底，本地/单测）；非 null 时写入/读取失败自动降级内存。 */
+    /** 等价于 {@code testMode=false}（默认关），便于既有装配与单测保持原语义。 */
     public CaptchaService(StringRedisOps ops, IdGenerator idGenerator, Clock clock) {
+        this(ops, idGenerator, clock, false);
+    }
+
+    /** {@code ops} 可为 null（纯内存兜底，本地/单测）；非 null 时写入/读取失败自动降级内存。 */
+    public CaptchaService(StringRedisOps ops, IdGenerator idGenerator, Clock clock, boolean testMode) {
         this.ops = ops;
         this.idGenerator = idGenerator;
         this.clock = clock;
+        this.testMode = testMode;
     }
 
     @Override
@@ -79,6 +93,23 @@ public final class CaptchaService implements CaptchaPort {
         if (captchaToken == null || takeDel(TOKEN_KEY_PREFIX + captchaToken) == null) {
             throw new AccBusinessException(1003, "captchaToken 无效或已用");
         }
+    }
+
+    /**
+     * 按挑战读取正确答案（仅测试模式）：读取**不消费**挑战，因此不会改变校验/票据语义；
+     * 关闭、挑战未知或已过期一律返回 {@code null}（对外表现为入口不存在，不泄露挑战存在性）。
+     */
+    @Override
+    public CaptchaAnswer testAnswer(String captchaId) {
+        if (!testMode || captchaId == null || captchaId.isBlank()) {
+            return null;
+        }
+        MemoryEntry entry = load(CHALLENGE_KEY_PREFIX + captchaId);
+        if (entry == null) {
+            return null;
+        }
+        String[] parts = entry.value().split(":", 2);
+        return new CaptchaAnswer(parts[0], parts[1]);
     }
 
     /** 滑块挑战期望偏移（测试/运维支持：答案仅存服务端，HTTP 层从不返回）。 */

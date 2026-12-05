@@ -1,5 +1,6 @@
 package com.msz.acc.controller;
 
+import com.msz.acc.application.port.CaptchaAnswer;
 import com.msz.acc.application.port.CaptchaPort;
 import com.msz.acc.application.port.CaptchaVerificationResult;
 import com.msz.acc.domain.model.CaptchaType;
@@ -50,6 +51,25 @@ public class CaptchaController {
         return Envelope.ok(CaptchaVerifyView.of(result), TraceIds.of(request));
     }
 
+    /**
+     * 人机验证测试模式专用：按挑战读取正确答案（spec `acc-session`「人机验证测试可见性的受控开关」，design D1）。
+     *
+     * <p>仅在 {@code acc.captcha.test-mode=true} 时返回答案；关闭（以及挑战未知/已过期）时按既有
+     * 「对象不存在」错误码 3006 返回 <b>HTTP 404</b>（响应体是统一错误 Envelope，不含任何答案字段），
+     * 表现得像该入口不存在——**不使用 403**，避免以「存在但被拒」暴露入口。
+     * 该端点属测试设施，**不写入 {@code services/acc/docs/openapi.yaml}**，只登记在服务 README 与压测手册。</p>
+     */
+    @GetMapping("/acc/captcha/test-answer")
+    public Envelope<CaptchaTestAnswerView> testAnswer(@RequestParam(required = false) String captchaId,
+                                                      HttpServletRequest request) {
+        CaptchaAnswer answer = captchaPort.testAnswer(captchaId);
+        if (answer == null) {
+            // 关闭态与「挑战不存在/已过期」同口径：3006 → 404（GlobalExceptionHandler 既有映射），不暴露入口存在性
+            throw new AccBusinessException(3006, "挑战答案不可用");
+        }
+        return Envelope.ok(CaptchaTestAnswerView.of(captchaId, answer), TraceIds.of(request));
+    }
+
     /** 非法/未知类型 → 1003（不得让 {@code valueOf} 的 IllegalArgumentException 漏成 1002）。 */
     private static CaptchaType resolveType(String type) {
         if (type == null || type.isBlank()) {
@@ -80,5 +100,17 @@ public class CaptchaController {
 
     /** openapi CaptchaVerifyRequest。 */
     public record CaptchaVerifyBody(String captchaId, Integer offsetX, String code) {
+    }
+
+    /**
+     * 测试模式读答案响应（**不是** openapi 契约，故不与 {@code CaptchaChallenge} 同形）：
+     * {@code answer} 为字符串——滑块为偏移量、图形验证码为字符码，{@code type} 决定回填
+     * {@code /acc/captcha/verify} 的 {@code offsetX} 还是 {@code code}。
+     */
+    public record CaptchaTestAnswerView(String captchaId, String type, String answer) {
+
+        public static CaptchaTestAnswerView of(String captchaId, CaptchaAnswer answer) {
+            return new CaptchaTestAnswerView(captchaId, answer.type(), answer.answer());
+        }
     }
 }

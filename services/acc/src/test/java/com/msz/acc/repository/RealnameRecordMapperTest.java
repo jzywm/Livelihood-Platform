@@ -51,6 +51,22 @@ class RealnameRecordMapperTest extends AbstractDbTest {
     }
 
     @Test
+    @DisplayName("mobile_hash 注册写入并可按 bizId 读回（D12）")
+    void mobileHashIsPersistedAndReadBack() {
+        String mobileHash = "a".repeat(64);
+        try (SqlSession s = openSession()) {
+            RealnameRecord record = record("rz_hash", "openid-hash", null);
+            record.setMobileHash(mobileHash);
+            s.getMapper(RealnameRecordMapper.class).insert(record);
+        }
+
+        try (SqlSession s = openSession()) {
+            RealnameRecord loaded = s.getMapper(RealnameRecordMapper.class).selectByBizId("rz_hash");
+            assertThat(loaded.getMobileHash()).isEqualTo(mobileHash);
+        }
+    }
+
+    @Test
     @DisplayName("selectByOpenId 命中实名业务单（幂等键）")
     void selectByOpenIdFindsRecord() {
         try (SqlSession s = openSession()) {

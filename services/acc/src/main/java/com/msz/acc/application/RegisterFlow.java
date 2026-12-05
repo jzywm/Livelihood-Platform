@@ -75,6 +75,9 @@ public final class RegisterFlow {
         record.setOpenId("pending_" + bizId);
         record.setName("");
         record.setIdNo("");
+        // D12：回调报文契约不含 mobile，注册已知手机号时必须把指纹留在业务单上，
+        // 供回调建户回填 account.mobile_hash（否则登录按 mobile_hash 查不到新账户）。
+        record.setMobileHash(hmacFingerprint.hmacSha256Hex(mobile));
         record.setStatus(RealNameStatus.REALNAMING.name());
         record.setLevel("BASE");
         record.setCreatedAt(clock.instant());

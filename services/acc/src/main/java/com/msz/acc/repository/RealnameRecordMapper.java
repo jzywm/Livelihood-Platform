@@ -19,11 +19,12 @@ public interface RealnameRecordMapper {
 
     String ENC = "com.msz.acc.infrastructure.crypto.EncryptedStringTypeHandler";
 
-    @Insert("INSERT INTO realname_record (biz_id, account_id, channel, open_id, name, id_no, status, level, "
-            + "created_at, callback_at) VALUES ("
+    @Insert("INSERT INTO realname_record (biz_id, account_id, channel, open_id, name, id_no, mobile_hash, "
+            + "status, level, created_at, callback_at) VALUES ("
             + "#{bizId}, #{accountId}, #{channel}, #{openId}, "
             + "#{name,typeHandler=" + ENC + "}, "
             + "#{idNo,typeHandler=" + ENC + "}, "
+            + "#{mobileHash}, "
             + "#{status}, #{level}, #{createdAt}, #{callbackAt})")
     int insert(RealnameRecord record);
 

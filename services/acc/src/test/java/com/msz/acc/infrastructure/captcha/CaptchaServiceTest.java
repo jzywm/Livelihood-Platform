@@ -1,5 +1,6 @@
 package com.msz.acc.infrastructure.captcha;
 
+import com.msz.acc.application.port.CaptchaAnswer;
 import com.msz.acc.application.port.CaptchaVerificationResult;
 import com.msz.acc.domain.support.AccBusinessException;
 import com.msz.common.idgen.IdGenerator;
@@ -40,6 +41,11 @@ class CaptchaServiceTest {
     private CaptchaService service() {
         when(idGenerator.nextId()).thenReturn(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L);
         return new CaptchaService(null, idGenerator, clock);
+    }
+
+    private CaptchaService testModeService() {
+        when(idGenerator.nextId()).thenReturn(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L);
+        return new CaptchaService(null, idGenerator, clock, true);
     }
 
     @Test
@@ -129,6 +135,57 @@ class CaptchaServiceTest {
         assertThatThrownBy(() -> service.consumeToken("ct_unknown"))
                 .isInstanceOfSatisfying(AccBusinessException.class,
                         e -> assertThat(e.code()).isEqualTo(1003));
+    }
+
+    @Test
+    @DisplayName("默认（测试模式关）：挑战真实存在，但 testAnswer 一律不产生答案")
+    void ut_testAnswerUnavailableWhenTestModeOff() {
+        CaptchaService service = service();
+        String captchaId = service.createChallenge("SLIDER");
+
+        // 挑战真实存在于服务端（可正常校验），但关闭时读答案能力不存在
+        assertThat(service.expectedOffset(captchaId)).isNotNull();
+        assertThat(service.testAnswer(captchaId)).isNull();
+        assertThat(service.testAnswer("cap_unknown")).isNull();
+        assertThat(service.testAnswer(null)).isNull();
+    }
+
+    @Test
+    @DisplayName("测试模式开：按挑战返回答案，且与校验所用答案一致（滑块偏移 / 图形字符）")
+    void ut_testAnswerMatchesVerificationWhenTestModeOn() {
+        CaptchaService service = testModeService();
+
+        String sliderId = service.createChallenge("SLIDER");
+        CaptchaAnswer slider = service.testAnswer(sliderId);
+        assertThat(slider).isNotNull();
+        assertThat(slider.type()).isEqualTo("SLIDER");
+        // 与校验一致：读到的答案就是 expectedOffset，回填后真实校验通过
+        assertThat(Integer.parseInt(slider.answer())).isEqualTo(service.expectedOffset(sliderId));
+        assertThat(service.verify(sliderId, Integer.parseInt(slider.answer()), null).success()).isTrue();
+
+        String imageId = service.createChallenge("IMAGE");
+        CaptchaAnswer image = service.testAnswer(imageId);
+        assertThat(image).isNotNull();
+        assertThat(image.type()).isEqualTo("IMAGE");
+        assertThat(image.answer()).isEqualTo(service.expectedCode(imageId));
+        assertThat(service.verify(imageId, null, image.answer()).success()).isTrue();
+
+        // 未知挑战仍不产生答案（不泄露是否存在）
+        assertThat(service.testAnswer("cap_unknown")).isNull();
+    }
+
+    @Test
+    @DisplayName("测试模式开：读答案不消费挑战（读后仍可校验，二次读答案仍可用）")
+    void ut_testAnswerDoesNotConsumeChallenge() {
+        CaptchaService service = testModeService();
+        String captchaId = service.createChallenge("SLIDER");
+
+        CaptchaAnswer first = service.testAnswer(captchaId);
+        CaptchaAnswer second = service.testAnswer(captchaId);
+        assertThat(second).isEqualTo(first);
+
+        assertThat(service.verify(captchaId, Integer.parseInt(first.answer()), null).success()).isTrue();
+        assertThat(service.testAnswer(captchaId)).isNull();
     }
 
     @Test

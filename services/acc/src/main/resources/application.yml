@@ -34,3 +34,9 @@ acc:
     password: ${ACC_REDIS_PASSWORD:}
   session:
     store: ${ACC_SESSION_STORE:memory}
+  # 人机验证测试模式（变更 add-load-test-harness · 任务 1.1）：默认 false。
+  # 开启后 GET /acc/captcha/test-answer 可按挑战读取正确答案（压测/联调专用，仅在压测网络内开启）；
+  # 关闭时该入口返回 404；生产环境标识（Spring profile 以 prod 开头，即 SPRING_PROFILES_ACTIVE=prod*）
+  # 下开启即启动失败（fail-fast）；非生产开启时启动输出一条 WARN。四条约束见 services/acc/docs/README.md §3.4。
+  captcha:
+    test-mode: ${ACC_CAPTCHA_TEST_MODE:false}

@@ -4,7 +4,7 @@
 > 依据文档：`docs/design/产品设计文档.md` v1.0（基线）（§5.1 / §6.4.1 / §8.3.1）、`docs/design/微服务边界与职责基准.md` v1.6（§2.1 / §4.5）、
 > `docs/design/高并发架构演进设计.md` v1.0（§2.1~§2.6）、`services/acc/docs/openapi.yaml` v1.1.0（**唯一可手改源**）。
 > 数据域归属：① 身份域（`account`、`realname_record`、`wallet_flow`、`wallet_binding`、`reconcile_task` + `captcha_challenge`(Redis，不入库)）。口径与 openapi.yaml 冲突时以 openapi.yaml 为准。
-> 版本：v1.1 · 2026-09-10（v1.0 ER 图定稿；v1.1 合并分库分表方案 / 数据字典 / 表设计说明书）。
+> 版本：v1.2 · 2026-12-04（v1.0 ER 图定稿；v1.1 合并分库分表方案 / 数据字典 / 表设计说明书；v1.2 `realname_record` 增列 `mobile_hash`——注册写入、回调建户回填 `account.mobile_hash`，design D12）。
 
 ## 1. ER 图（Mermaid）
 
@@ -20,6 +20,7 @@ erDiagram
         enum wallet_status "钱包状态:ACTIVE/FROZEN"
         varchar real_name "实名姓名,L1敏感,AES-256-GCM加密"
         varchar id_no "证件号,L1敏感,AES-256-GCM加密"
+        varchar mobile_hash "手机号HMAC指纹,唯一索引,接口不暴露,回调建户回填"
         datetime created_at "注册时间"
         datetime closed_at "注销时间,注销留痕"
         varchar close_reason "注销原因"
@@ -32,6 +33,7 @@ erDiagram
         varchar open_id UK "第三方open_id,幂等键,重复返回原账户"
         varchar name "实名姓名,加密"
         varchar id_no "证件号,加密"
+        varchar mobile_hash "手机号HMAC指纹,注册写入,回调建户回填account,接口不暴露"
         enum status "实名状态机:UNREALNAMED/REALNAMING/REALNAMED/SUSPENDED"
         enum level "实名等级:BASE基础回传/ENHANCED强实名(I-06 NFC)"
         datetime created_at "申请时间"
@@ -106,7 +108,8 @@ erDiagram
 - **R-01 只记账不碰钱**：ACC 不设资金余额字段，`wallet_flow` 是纯记账簿，钱包汇总由流水聚合计算。
 - **R-02 实名唯一口径**：证件号仅由微信/支付宝回传，平台不收集证件照片；`realname_record.open_id` 为幂等键，重复回传返回原账户；第三方不可用按红线暂停注册并明示，不静默降级。
 - **R-04 流水只增不改**：`channel_order_no` + `hash`（SHA-256 哈希链）+ 时间戳即证据链，可出证（P-02）。
-- **加密与脱敏**：`real_name` / `id_no` 等 L1 高敏感字段 AES-256-GCM 加密存储、脱敏输出（如 138****8000）；如未来需按手机号检索，预留 HMAC 指纹辅助列 + 唯一索引（接口不暴露）。
+- **加密与脱敏**：`real_name` / `id_no` 等 L1 高敏感字段 AES-256-GCM 加密存储、脱敏输出（如 138****8000）；手机号等值检索走 HMAC 指纹辅助列（接口不暴露）。
+- **手机号指纹（D12）**：`account.mobile_hash` 与 `realname_record.mobile_hash` 均为 HMAC-SHA256 十六进制（64 字符）。注册发起时写业务单，回调建户时回填账户（`account.mobile` 仍为空串，回调契约不含 mobile）；`account` 侧唯一索引 `uk_mobile_hash` 保证一户一手机号，业务单侧仅普通索引（同一手机号可有多条业务单）。历史业务单无指纹时保持 NULL；同一手机号在回调前多次注册（多个 bizId）时，回调按指纹复用同一账户并分别回填各自业务单，不二次建户（唯一键 `uk_mobile_hash` 兜底并发）。
 - **分表**：`wallet_flow` 按月分表，分片键 `account_id + created_at`；>12 月热转冷 OSS，保留热表 12 个月；主数据（account 等）不分片（详见 §5）。
 - **分库定位**：P1 模块化单体期全平台共享主库 + `acc_` schema 前缀隔离；P2 交易/结算独立库后 ACC 仍留共享主库（详见 §5.1）。
 - **幂等**：实名（重复 `open_id`）与绑定（同账号同通道）幂等返回原记录；资金类接口走 `Idempotency-Key`。
@@ -209,6 +212,7 @@ erDiagram
 | wallet_status | enum('ACTIVE','FROZEN') | NO | — | ACTIVE | 钱包记账簿状态 |
 | real_name | varchar(255) | NO | — | — | 实名姓名，**密文**；输出脱敏如 张\*三 |
 | id_no | varchar(255) | NO | — | — | 证件号，**密文**；输出脱敏如 1301\*\*\*\*\*\*\*\*\*\*1234 |
+| mobile_hash | varchar(64) | YES | UK | NULL | 手机号 HMAC-SHA256 指纹（64 位十六进制，**接口不暴露**）；回调建户时从 `realname_record.mobile_hash` 回填，登录按等值检索；历史数据可空 |
 | created_at | datetime(3) | NO | — | CURRENT_TIMESTAMP(3) | 注册时间 |
 | closed_at | datetime(3) | YES | — | NULL | 注销时间（注销留痕，软关闭） |
 | close_reason | varchar(255) | YES | — | NULL | 注销原因（可选留痕） |
@@ -223,6 +227,7 @@ erDiagram
 | open_id | varchar(64) | NO | UK | — | 第三方 open_id，**幂等键**，重复回传返回原账户 |
 | name | varchar(255) | NO | — | — | 实名姓名，**密文**（通道加密传输） |
 | id_no | varchar(255) | NO | — | — | 证件号，**密文**（通道加密传输） |
+| mobile_hash | varchar(64) | YES | — | NULL | 手机号 HMAC-SHA256 指纹（接口不暴露）；注册发起写入、回调建户回填 `account.mobile_hash`；历史数据可空 |
 | status | enum('UNREALNAMED','REALNAMING','REALNAMED','SUSPENDED') | NO | — | REALNAMING | 实名状态机 |
 | level | enum('BASE','ENHANCED') | NO | — | BASE | 实名等级：BASE 基础回传 / ENHANCED 强实名（I-06 NFC） |
 | created_at | datetime(3) | NO | — | CURRENT_TIMESTAMP(3) | 申请时间 |
@@ -288,7 +293,7 @@ erDiagram
 
 - **用途**：平台账户主数据——六方角色 + 实名/钱包状态，全平台可信身份底座（I-01）。
 - **主键**：`account_id` bigint 雪花 ID（`infra-idgen`），API 输出 `acc_` 前缀字符串。
-- **索引**：PRIMARY KEY(`account_id`)；如需按手机号等值检索，预留 `mobile_hash`（HMAC-SHA256 指纹辅助列，**接口不暴露**）+ 唯一索引。
+- **索引**：PRIMARY KEY(`account_id`)；UNIQUE KEY `uk_mobile_hash`(`mobile_hash`)——手机号 HMAC-SHA256 指纹辅助列（**接口不暴露**）等值检索与一户一手机号；NULL 豁免（历史数据可空）。
 - **约束**：实名状态机 + 钱包状态机；注销=软关闭（`closed_at`/`close_reason` 留痕），不物理删除。
 - **加密/脱敏**：`mobile`/`real_name`/`id_no` AES-256-GCM 加密存储（L1），全接口脱敏输出。
 - **生命周期**：不归档、不删除；随账户全生命周期存续。
@@ -298,8 +303,8 @@ erDiagram
 
 - **用途**：实名回传/重试/NFC 增强（I-06）的业务留痕，承载实名状态机与轮询凭据（I-01）。
 - **主键**：`biz_id` 业务号（`rz_` 前缀，可读、前端轮询用）。
-- **索引**：PRIMARY KEY(`biz_id`)；UNIQUE KEY `uk_open_id`(`open_id`)——**幂等键**，重复回传返回原账户；KEY `idx_account_id`(`account_id`)；KEY `idx_status`(`status`)。
-- **约束**：`account_id` 建户前可空、回调后回填（异步落库 + 状态机 + 超时重查 JOB）；第三方不可用按红线置 SUSPENDED 并明示，不静默降级。
+- **索引**：PRIMARY KEY(`biz_id`)；UNIQUE KEY `uk_open_id`(`open_id`)——**幂等键**，重复回传返回原账户；KEY `idx_account_id`(`account_id`)；KEY `idx_status`(`status`)；KEY `idx_mobile_hash`(`mobile_hash`)——普通索引（不唯一），供按手机号追溯业务单。
+- **约束**：`account_id` 建户前可空、回调后回填（异步落库 + 状态机 + 超时重查 JOB）；`mobile_hash` 注册发起时写入、回调建户时回填到 `account.mobile_hash`（design D12），历史数据可空且不得阻断建户；同一手机号多业务单回调按指纹复用既有账户（不 insert 第二行，并发撞唯一键时回查复用）；第三方不可用按红线置 SUSPENDED 并明示，不静默降级。
 - **加密**：`name`/`id_no` 密文（通道加密传输，落库二次加密）。
 - **生命周期**：不归档（实名审计留痕，等保三）。
 - **接口映射**：POST /acc/register（发起）、POST /acc/realname/callback（外部回调，验签+幂等）、GET /acc/realname/status（轮询）、POST /acc/realname/nfc（强实名增强）。

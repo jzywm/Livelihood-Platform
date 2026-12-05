@@ -14,6 +14,11 @@ public class RealnameRecord {
     private String openId;
     private String name;
     private String idNo;
+    /**
+     * 手机号 HMAC-SHA256 指纹（64 位十六进制，接口不暴露）：注册发起时写入，
+     * 回调建户时回填 {@code account.mobile_hash}（design D12）。历史数据可空。
+     */
+    private String mobileHash;
     private String status;
     private String level;
     private Instant createdAt;
@@ -65,6 +70,14 @@ public class RealnameRecord {
 
     public void setIdNo(String idNo) {
         this.idNo = idNo;
+    }
+
+    public String getMobileHash() {
+        return mobileHash;
+    }
+
+    public void setMobileHash(String mobileHash) {
+        this.mobileHash = mobileHash;
     }
 
     public String getStatus() {

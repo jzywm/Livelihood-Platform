@@ -50,7 +50,7 @@ accounts-funds 域（PRD I 组）跨 ACC / SETTLE / EMP 三个服务。**本方�
 | 数据访问层 | Testcontainers（MySQL 8.0 + Redis 7）+ Flyway（含 `wallet_flow_YYYYMM` 分表 DDL）。不用 H2（枚举/分表/唯一索引语义与 MySQL 有差异） |
 | 集成测试 | Spring Boot Test + Testcontainers（MySQL 主从 / Redis / RabbitMQ 3.13）+ WireMock |
 | 接口测试 | REST Assured / MockMvc；spectral（openapi 静态校验）；Pact（消费者驱动契约） |
-| 压测 | JMeter 5.6 分布式 + Prometheus / Grafana / InfluxDB；SkyWalking traceId 排障 |
+| 压测 | 本轮：JMeter 5.6 单机 CLI（GUI 仅编排），结果用 HTML Dashboard 归档；分布式施压与 Prometheus / Grafana 实时面板留待容量轮；SkyWalking traceId 排障 |
 | 安全 | OWASP ZAP + 越权矩阵自动化 + 密文落库/脱敏输出扫描脚本 |
 
 ### 1.4 质量门禁总表
@@ -195,17 +195,23 @@ accounts-funds 域（PRD I 组）跨 ACC / SETTLE / EMP 三个服务。**本方�
 
 ### 3.2 测试范围
 
-注册+回调链路、流水并发读写（跨 12 月表）、绑定/幂等并发、captcha 限流、对账触发、分布式 ID、混合场景、限流熔断、soak 稳定性。
+注册+回调链路、流水并发读写（跨 18 张月表 202507–202612）、绑定/幂等并发、captcha 限流、对账触发、分布式 ID、混合场景、限流熔断、soak 稳定性。
 
 ### 3.3 测试方法
 
-JMeter 5.6 分布式压测 + WireMock mock 实名/支付通道（第三方 mock + 真实双轨，对齐高并发 §5.2）；Prometheus + Grafana 实时监控（CPU/内存/GC/HikariCP/Redis 内存/主从延迟）；SkyWalking traceId 采样排障；压测后运行一致性校验脚本（验链、幂等审计、对账 diff、分表均衡）。
+JMeter 5.6 **单机 CLI 运行**（GUI 仅用于编排 / 调试，正式运行禁止 GUI；design D2）+ WireMock mock 实名/支付通道（第三方 mock + 真实双轨，对齐高并发 §5.2）；Prometheus + Grafana 实时监控（CPU/内存/GC/HikariCP/Redis 内存/主从延迟；**本机冒烟不启用，留待容量轮**）；SkyWalking traceId 采样排障；压测后运行一致性校验脚本（验链、幂等审计、对账 diff、分表均衡）。本轮为**本机冒烟**（施压与被测同机），**不等于 AC-NFR-7 容量结论**，容量结论待容量环境标定（口径见 §3.4 声明与 §3.7 ★）。
 
-### 3.4 数据准备（建议初值，★ 压测标定）
+### 3.4 数据准备（本轮实际规模，★ 压测标定）
 
-- `account` 10 万（★）、`wallet_flow` 12 张月表共 3600 万行（★，每账户月均 30 条，触及分片阈值观察）、`wallet_binding` 10 万、captcha 挑战 Redis 预热。
-- 热点账户 20% 承担 80% 流量的二八分布语料。
-- 批量预灌脚本 + 灌数后备份快照（每轮压测可重置）；压测库 schema 前缀隔离。
+> **口径声明（MUST 先读）· 本机冒烟 ≠ 容量结论**：本节及 §3.5~§3.9 的规模只服务 `add-load-test-harness` 的**本机冒烟**——施压与被测**同机**（JMeter 与 ACC / MySQL / Redis 跑在同一台开发机）、限流为**进程内实现**（网关三级固定窗口：IP 200/s、账号级读写、路径级写 100/s / 读 1000/s），且**不覆盖**交易 / 配送 / 信用 / 画像 / AI 主链。故本节数字是**可复核的造数与旅程规模**，**不是 AC-NFR-7 容量结论**；容量结论待独立容量环境标定（§3.7 ★）。
+
+- `account` **10,000**（★ 本轮取值）：由旅程自身「`POST /acc/register` → `POST /acc/realname/callback`」逐条建户产生，**不是 seed 直造**；手机号取自 `testdata/accounts/mobiles-10k.csv`（10,000 行，一行一次旅程），故一轮跑完测试账户行数应为 10,000。复核（按回调 `openId` 标记 `openid-rz_` 统计）：
+  `mysql -N -e "SELECT COUNT(DISTINCT account_id) FROM acc.realname_record WHERE open_id LIKE 'openid-rz!_%' ESCAPE '!'"` → `10000`。
+- `wallet_flow` **18 张月表**（202507–202612）合计 **100,000** 行（★ 本轮取值）：其中 202609 / 202610 / 202611 / 202612 四张各 **25,000** 行（= 1,000 账户 × 25 条/账户/月），由 `perf/generate-flows.mjs`（固定 PRNG 种子，确定性可复算）生成 `testdata/flows/wallet_flow-100k.sql` 后导入；202507–202608 十四张本轮**不预灌**（新增 0 行，只验证路由可达）。复核：`node perf/generate-flows.mjs --check testdata/flows/wallet_flow-100k.sql` 输出 `rows=100000`、`per_month=202609:25000,202610:25000,202611:25000,202612:25000`。
+- `wallet_binding` **本轮不预置**：四跳旅程不写绑定（第 4 跳只有流水读 / 写）；容量轮如需并发绑定场景（§3.5 PERF-06），再补预置脚本，本文件不预写其规模。
+- captcha 挑战**不预热**（★ 本轮取值）：挑战由旅程第 3~5 跳实时「取挑战 → 读测试答案 → 校验」产生，Redis 只存在途挑战（TTL 到期即消失），因此不预置、也不计入规模项。
+- 热点账户二八分布（20% 账户承担 80% 流量）：**本轮不铺设**——每旅程只读写自己账户的流水，无热点构造；该语料留给容量轮（§3.5 PERF-04 已标注热点账户维度留待容量轮）。
+- 造数与重置资产：流水生成 `perf/generate-flows.mjs` → `testdata/flows/wallet_flow-100k.sql`（生成物，不入库）；每轮开跑前执行 `testdata/reset/reset-testdata.sql`（按 `openid-rz_` 标记级联删除，**禁止 `TRUNCATE`**，可重复执行），轮后 `mysqldump` 快照落 `testdata/snapshots/`（不入库）；本轮直连本机单库 `acc`（`127.0.0.1:3307`），**不做 schema 前缀隔离**（无多环境并跑需求）。
 
 ### 3.5 场景集
 
@@ -213,10 +219,10 @@ JMeter 5.6 分布式压测 + WireMock mock 实名/支付通道（第三方 mock 
 |---|---|---|---|
 | PERF-01 | 并发注册+回调全链路（mock 通道） | 500 并发注册 → 回调 → 状态轮询 | 无重复账户/record；TPS、P95 达标 |
 | PERF-02 | 同 open_id 并发幂等轰炸 | 同一 open_id 50 并发回传 | 仅 1 账户、1 条 REALNAMED；其余全部幂等返回原账户 |
-| PERF-03 | 流水并发写（created_at 随机跨 12 月） | 写 1k TPS 起、3x 加压 | 分表路由零错表；`uk_channel_order_no` 无冲突泄漏；哈希链连续 |
-| PERF-04 | 流水查询（热点账户 + 冷账户 + 跨月 + 无日期默认 12 表） | 读 5k QPS 起、3x 加压 | P95 ≤500ms / P99 ≤1s；分页不重不漏 |
+| PERF-03 | 流水并发写（created_at 随机跨 18 月表 202507–202612） | 写 1k TPS 起、3x 加压 | 分表路由零错表；`uk_channel_order_no` 无冲突泄漏；哈希链连续 |
+| PERF-04 | 流水查询（冷账户 + 跨月 + 无日期默认 18 表；热点账户维度留给容量轮） | 读 5k QPS 起、3x 加压 | P95 ≤500ms / P99 ≤1s；分页不重不漏 |
 | PERF-05 | 汇总接口高频（wallet/summary） | 与 PERF-04 并行 | 聚合走从库/异步，不拖垮 OLTP 主库 |
-| PERF-06 | 绑定并发（同 account+channel / 异账号混合） | 200 并发 | 同键仅 1 行 BOUND；Idempotency-Key 全部返回首次结果 |
+| PERF-06 | 绑定并发（同 account+channel / 异账号混合；容量轮） | 200 并发 | 同键仅 1 行 BOUND；Idempotency-Key 全部返回首次结果 |
 | PERF-07 | captcha 下发 + verify 并发 | 500 并发下发、高频 verify | 一次性消费 100% 生效；爆破触发 429；Redis 内存无异常增长 |
 | PERF-08 | 对账并发触发（同/异 Idempotency-Key） | 100 并发 | 同键单任务；对账走异步/从库不压 OLTP |
 | PERF-09 | 分布式 ID 双实例并发写 | 双实例 × 1000 线程 × 10 万次 | 0 重复 ID；workerId 无撞车 |
@@ -241,13 +247,24 @@ JMeter 5.6 分布式压测 + WireMock mock 实名/支付通道（第三方 mock 
 |---|---|---|
 | 读接口时延 | P95 ≤500ms / P99 ≤1s | AC-NFR-6 / PDD §8 |
 | 写接口时延 | P95 ≤3s | AC-NFR-6 |
-| 吞吐 | 试点峰值 3x 分层验证（ACC 建议初值：读 ≥15k QPS、写 ≥3k TPS，★ 压测标定回填） | 高并发 §1.2 |
+| 吞吐 | 试点峰值 3x 分层验证；ACC 建议初值 读 ≥15k QPS、写 ≥3k TPS（★ **本轮未标定**：本机冒烟不产出容量结论，待容量环境标定后回填） | 高并发 §1.2 |
 | 缓存命中率 | ≥95%（如引入缓存） | TBD-2 |
 | 应用 CPU/内存 | ≤70% 持续 5min 不触发扩容 | 高并发 §5.3 |
 | HikariCP | ≤80%（20~50 连接/实例护栏） | 高并发 §2.5/§4.4 |
 | Tomcat 线程 | 无排队堆积 | 高并发 §2.5 |
 | Redis 内存 | captcha key TTL 生效无泄漏、内存无异常增长 | er §6.6 |
 | GC | 无 full-GC 风暴、P99 无明显毛刺 | — |
+
+**★ 本轮可回填项（口径同 §3.4：本机冒烟，非 AC-NFR-7 容量结论）**
+
+| 项 | 本轮取值 / 位置 | 复核方式 |
+|---|---|---|
+| 旅程规模 | 10,000 次 = 500 线程 × 20 次；`Precise Throughput Timer` 按 10,000 次 / 600 秒（≈16.7 次/秒）铺满 10 分钟 | `node perf/scripts/verify-plan.mjs`（断言 threads=500、loops=20、PTT throughput=10000 / period=600 / duration=600） |
+| 全接口冒烟 | 144 个 operation 各 1 次（严格断言 83 / 需 fixture 61；142→144 的计数差异见 `perf/COVERAGE.md` §1） | `node perf/scripts/generate-smoke.mjs` 重生成覆盖表；`perf/scripts/verify-plan.mjs` 断言冒烟采样器数 = 实时解析 operation 数 |
+| 工具链 | JMeter 5.6（正式运行只走 CLI，GUI 仅用于编排 / 调试）+ HTML Dashboard；WireMock 作实名通道替身（固定 1–5ms 延迟）；MySQL 8（`127.0.0.1:3307`）/ Redis 7（`6379`） | `perf/scripts/run-load.ps1` 文件头「前置」清单 |
+| 计划与脚本 | `perf/acc-load-test.jmx`、`perf/scripts/run-load.ps1`、`perf/scripts/verify-plan.mjs`、`perf/generate-flows.mjs`、`perf/scripts/summarize-jtl.mjs`、`perf/scripts/rate-curve.mjs` | `Test-Path` 逐个为真 |
+| 可复现命令 | `pwsh -File perf/scripts/run-load.ps1`（默认 500×20；运行后由脚本创建 `perf/results/acc-load-<yyyyMMdd-HHmmss>/` 并归档 `acc-load.jtl`、`html/`、`summary.md`、`summary.json`、`rate-curve.*`）；造数 `node perf/generate-flows.mjs`；重置 `testdata/reset/reset-testdata.sql` | 运行手册随本变更交付（前置 → 重置 → 预灌 → CLI 执行 → 归档） |
+| 容量类指标 | 读 ≥15k QPS、写 ≥3k TPS、P95 / P99、HikariCP 水位、GC —— **待容量环境标定**，本轮不填数字 | 需施压机与被测机分离、真实网关限流与独立监控后重跑 |
 
 ### 3.8 预期结果
 
@@ -422,7 +439,7 @@ REST Assured/MockMvc 逐接口契约测试；spectral 校验 openapi 静态规�
   - 任务 2.1：`services/acc/docs/openapi.yaml` 16 个接口按契约实现、回调验签与幂等测试通过 → 对应 §5 + UT-A04~A06；
   - 任务 2.2：流水只增不改、跨月查询路由正确、他人流水查询返回 2002 → 对应 UT-B03/B06/B10 + PERF-03/04 + SEC-01；
   - 任务 1.5：分表 DDL 与路由单测通过 → 对应 UT-B05/B06 + IT-06 + DATA-01。
-- **待标定项（★，压测/试运行标定后回填）**：ACC 吞吐建议初值（§3.7）、预热数据规模（§3.4）、限流阈值（§3.5 PERF-11）、连接池水位（§3.7）——与《高并发架构演进设计》§9 TBD 清单口径一致。
+- **待标定项（★）**：ACC 吞吐建议初值（§3.7 容量类）、限流阈值（§3.5 PERF-11）、连接池水位（§3.7 容量类）——**§3.4 预热数据规模与 §3.7 ★ 可回填项本轮已回填（规模 / 口径），容量类待容量环境标定**；与《高并发架构演进设计》§9 TBD 清单口径一致。
 
 ---
 

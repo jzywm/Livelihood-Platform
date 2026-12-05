@@ -1,5 +1,7 @@
 package com.msz.acc.config;
 
+import com.msz.acc.infrastructure.captcha.CaptchaTestModeGuard;
+
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
@@ -19,6 +21,10 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  *   <li>{@code acc.session.*}：会话凭据配置（R-A7 + L1/R-A8 + C1/R-A11，与 PDD v1.18 §8.4.1 口径一致）：
  *       {@code store}（{@code memory}|{@code redis}，默认 {@code memory}；**生产必须设 redis**）——
  *       合法组合只有「{@code redis} + 非空 host」与「{@code memory} + 空 host」。</li>
+ *   <li>{@code acc.captcha.test-mode}：人机验证测试模式（spec `acc-session`「人机验证测试可见性的受控开关」，
+ *       默认 {@code false}）——**压测/联调专用**，开启后可按挑战读取正确答案；生产环境标识
+ *       （Spring profile 以 {@code prod} 开头，即 {@code prod*}）下开启即启动失败，
+ *       见 {@link CaptchaTestModeGuard}。</li>
  * </ul>
  */
 @ConfigurationProperties(prefix = "acc")
@@ -41,6 +47,7 @@ public class AccProperties {
     private final Channel channel = new Channel();
     private final Redis redis = new Redis();
     private final Session session = new Session();
+    private final Captcha captcha = new Captcha();
 
     public String getInternalToken() {
         return internalToken;
@@ -108,6 +115,10 @@ public class AccProperties {
 
     public Session getSession() {
         return session;
+    }
+
+    public Captcha getCaptcha() {
+        return captcha;
     }
 
     /**
@@ -265,6 +276,28 @@ public class AccProperties {
 
         public void setCookieSameSite(String cookieSameSite) {
             this.cookieSameSite = cookieSameSite;
+        }
+    }
+
+    /**
+     * 人机验证配置（{@code acc.captcha.*}，spec `acc-session`「人机验证测试可见性的受控开关」）。
+     *
+     * <p>{@code test-mode} 默认 {@code false}：关闭时「按挑战读取答案」的入口表现为不存在（404），
+     * 验证链路与票据一次性语义完全不受影响。仅压测/联调可显式开启；生产环境标识
+     * （Spring profile 以 {@code prod} 开头，即 {@code prod*}）下开启即启动失败
+     * （{@link CaptchaTestModeGuard}），非生产开启则启动输出一条 WARN。</p>
+     */
+    public static class Captcha {
+
+        /** 测试模式开关：默认关；开启后仅测试可见性能力生效，校验链路不旁路。 */
+        private boolean testMode = false;
+
+        public boolean isTestMode() {
+            return testMode;
+        }
+
+        public void setTestMode(boolean testMode) {
+            this.testMode = testMode;
         }
     }
 

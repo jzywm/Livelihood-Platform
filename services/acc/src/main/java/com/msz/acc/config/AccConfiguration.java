@@ -35,6 +35,7 @@ import com.msz.acc.infrastructure.auth.session.InMemorySessionStore;
 import com.msz.acc.infrastructure.auth.session.RedisSessionStore;
 import com.msz.acc.infrastructure.auth.session.RefreshTokenStore;
 import com.msz.acc.infrastructure.captcha.CaptchaService;
+import com.msz.acc.infrastructure.captcha.CaptchaTestModeGuard;
 import com.msz.acc.infrastructure.crypto.AesGcmCipher;
 import com.msz.acc.infrastructure.crypto.FixedKeyProvider;
 import com.msz.acc.infrastructure.crypto.HmacSignatureVerifier;
@@ -78,6 +79,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
@@ -88,6 +90,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.SQLFeatureNotSupportedException;
 import java.time.Clock;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.LongSupplier;
@@ -427,8 +430,30 @@ public class AccConfiguration {
     // ---------- 端口适配（S4 接口的真实实现） ----------
 
     @Bean
-    public CaptchaService captchaService(StringRedisOps ops, IdGenerator idGenerator, Clock clock) {
-        return new CaptchaService(ops, idGenerator, clock);
+    public CaptchaService captchaService(StringRedisOps ops, IdGenerator idGenerator, Clock clock,
+                                         AccProperties properties) {
+        return new CaptchaService(ops, idGenerator, clock, properties.getCaptcha().isTestMode());
+    }
+
+    /**
+     * 人机验证测试模式启动守卫（spec `acc-session`「人机验证测试可见性的受控开关」，design D1）：
+     * 四条安全约束在启动期**统一判定**，不散落到各端点。
+     *
+     * <ul>
+     *   <li>默认关（{@code acc.captcha.test-mode=false}）→ 无动作；</li>
+     *   <li>生产环境标识（Spring profile 以 {@code prod} 开头，如 {@code prod} / {@code production} /
+     *       {@code prod-cn}）下开启 → 抛 {@link IllegalStateException}，
+     *       Spring 上下文刷新失败、进程不进入服务状态（fail-fast）；</li>
+     *   <li>非生产开启 → 输出**一条** WARN，写明仅限压测/联调；</li>
+     *   <li>关闭时测试端点返回 404 由控制器保证（{@link com.msz.acc.controller.CaptchaController}），
+     *       验证链路与票据一次性语义不因此改变。</li>
+     * </ul>
+     */
+    @Bean
+    public CaptchaTestModeGuard captchaTestModeGuard(AccProperties properties, Environment environment) {
+        CaptchaTestModeGuard guard = new CaptchaTestModeGuard(properties.getCaptcha().isTestMode(), log);
+        guard.enforce(List.of(environment.getActiveProfiles()));
+        return guard;
     }
 
     @Bean

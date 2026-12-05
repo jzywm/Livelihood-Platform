@@ -13,24 +13,36 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * IT-06：分表 DDL + 路由就绪——迁移成功、14 张月表存在、wallet_flow_202601 可真实落表。
+ * IT-06：分表 DDL + 路由就绪——迁移成功、18 张月表存在、wallet_flow_202601 可真实落表。
  */
 class FlywayMigrationTest extends AbstractDbTest {
 
     @Test
-    @DisplayName("IT-06: 迁移成功（已应用至 V2）")
-    void it06_migrationAppliedToV2() {
+    @DisplayName("IT-06: 迁移成功（已应用至 V4）")
+    void it06_migrationAppliedToV4() {
         Flyway flyway = Flyway.configure().dataSource(dataSource).load();
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("2");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("4");
     }
 
     @Test
-    @DisplayName("IT-06: 14 张 wallet_flow 月表存在（202507~202608）")
-    void it06_fourteenMonthlyTablesExist() throws Exception {
+    @DisplayName("IT-06: V4 已给 realname_record 增列 mobile_hash，类型与 account.mobile_hash 一致")
+    void it06_realnameRecordMobileHashColumnExists() throws Exception {
+        try (Connection c = dataSource.getConnection();
+             ResultSet rs = c.getMetaData().getColumns(null, "acc", "realname_record", "mobile_hash")) {
+            assertThat(rs.next()).as("realname_record.mobile_hash 必须存在（design D12 / V4）").isTrue();
+            assertThat(rs.getString("TYPE_NAME")).isEqualTo("VARCHAR");
+            assertThat(rs.getInt("COLUMN_SIZE")).isEqualTo(64);
+            assertThat(rs.getInt("NULLABLE")).isEqualTo(java.sql.DatabaseMetaData.columnNullable);
+        }
+    }
+
+    @Test
+    @DisplayName("IT-06: 18 张 wallet_flow 月表存在（202507~202612）")
+    void it06_eighteenMonthlyTablesExist() throws Exception {
         List<String> tables = listWalletFlowTables();
         assertThat(tables).containsExactlyInAnyOrderElementsOf(WALLET_FLOW_TABLES);
-        assertThat(tables).hasSize(14);
+        assertThat(tables).hasSize(18);
     }
 
     @Test

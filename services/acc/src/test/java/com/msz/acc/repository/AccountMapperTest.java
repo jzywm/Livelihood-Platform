@@ -55,6 +55,29 @@ class AccountMapperTest extends AbstractDbTest {
     }
 
     @Test
+    @DisplayName("D12 updateRealname 更新实名身份；selectByMobileHashForUpdate 当前读命中同指纹账户")
+    void updateRealnameAndLockingSelect() {
+        try (SqlSession s = openSession()) {
+            s.getMapper(AccountMapper.class).insert(account(4001L, "hash-4001"));
+        }
+
+        try (SqlSession s = openSession()) {
+            assertThat(s.getMapper(AccountMapper.class)
+                    .updateRealname(4001L, "REALNAMED", "李四", "110101198505052345")).isEqualTo(1);
+        }
+
+        try (SqlSession s = openSession()) {
+            AccountEntity loaded = s.getMapper(AccountMapper.class).selectByMobileHashForUpdate("hash-4001");
+            assertThat(loaded).isNotNull();
+            assertThat(loaded.getAccountId()).isEqualTo(4001L);
+            assertThat(loaded.getRealNameStatus()).isEqualTo("REALNAMED");
+            assertThat(loaded.getRealName()).isEqualTo("李四");
+            assertThat(loaded.getIdNo()).isEqualTo("110101198505052345");
+            assertThat(loaded.getMobileHash()).isEqualTo("hash-4001");
+        }
+    }
+
+    @Test
     @DisplayName("UT-F08: softClose 后 closed_at 留痕且行仍在")
     void softCloseLeavesTrace() {
         try (SqlSession s = openSession()) {

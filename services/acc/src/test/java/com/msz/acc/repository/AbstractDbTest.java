@@ -29,7 +29,8 @@ abstract class AbstractDbTest {
             "wallet_flow_202507", "wallet_flow_202508", "wallet_flow_202509", "wallet_flow_202510",
             "wallet_flow_202511", "wallet_flow_202512", "wallet_flow_202601", "wallet_flow_202602",
             "wallet_flow_202603", "wallet_flow_202604", "wallet_flow_202605", "wallet_flow_202606",
-            "wallet_flow_202607", "wallet_flow_202608");
+            "wallet_flow_202607", "wallet_flow_202608", "wallet_flow_202609", "wallet_flow_202610",
+            "wallet_flow_202611", "wallet_flow_202612");
 
     protected static DataSource dataSource;
     protected static SqlSessionFactory sqlSessionFactory;

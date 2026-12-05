@@ -31,7 +31,7 @@
 
 ### 3.1 实名注册与实名回传
 
-用户通过微信 / 支付宝实名回传完成注册，获得平台账户与六方角色。流程：**人机验证（滑块拼图，失败降级图形验证码）→ 一键实名** → 授权协议 → 回传实名信息（姓名 / 身份证号）→ 返回 accountId + realNameStatus。异常处理：第三方不可用即暂停；信息不匹配报 3002；重复 open_id 幂等返回原账户。
+用户通过微信 / 支付宝实名回传完成注册，获得平台账户与六方角色。流程：**人机验证（滑块拼图，失败降级图形验证码）→ 一键实名** → 授权协议 → 回传实名信息（姓名 / 身份证号）→ 返回 accountId + realNameStatus。异常处理：第三方不可用即暂停；信息不匹配报 3002；重复 open_id 幂等返回原账户。账户 `mobile` 仍为空串（回调报文不含手机号）：注册时把手机号 HMAC 指纹写入 `realname_record.mobile_hash`，回调建户时回填 `account.mobile_hash`，登录按该指纹匹配账户（D12）；同一手机号在回调前多次注册时，回调按指纹复用同一账户并回填各自业务单，不重复建户。
 
 ### 3.2 钱包记账与流水查询
 
@@ -44,6 +44,15 @@
 ### 3.4 登录人机验证（防机器人）
 
 登录 / 注册页（页面码 G-01）人机验证：默认滑块拼图，滑块失败降级图形验证码；校验通过下发一次性凭证 verifyToken，注册接口回填 captchaToken 完成防机器人校验（登录爆破限速）。接口：`GET /acc/captcha`（下发挑战，正确结果仅存服务端）、`POST /acc/captcha/verify`（校验，挑战一次性消费防暴力枚举）。异常处理：答案错误 / 过期 → success=false，前端重取或降级图形验证码。挑战字段：`backgroundImage`（滑块背景图，仅 `SLIDER`）与 `image`（图形验证码图片，仅 `IMAGE`）按 `type` 互斥使用；二者均可选，缺省时前端回退占位并保留「换一张」。
+
+**人机验证测试模式（压测 / 联调专用，默认关）**：开关 `acc.captcha.test-mode`（环境变量 `ACC_CAPTCHA_TEST_MODE`，默认 `false`）开启后，额外提供 `GET /acc/captcha/test-answer?captchaId=...`，返回该挑战的正确答案（`data.answer` 为字符串：`SLIDER` 为偏移量、`IMAGE` 为图形字符；`data.type` 决定回填 `/acc/captcha/verify` 的 `offsetX` 还是 `code`），供自动化压测走完「取挑战 → 读答案 → 校验 → 换票据 → 登录」全链路。**仅在压测网络内开启**（该端点会直接返回答案，不得暴露到公网或共享联调环境）。四条安全约束：
+
+- **默认关闭**：不显式开启即无此能力；关闭时该入口返回 **404**（统一错误 Envelope，不含任何答案字段），**不使用 403**——避免以「存在但被拒」暴露入口。
+- **生产 fail-fast**：生产环境标识（Spring profile 以 `prod` 开头，即 `SPRING_PROFILES_ACTIVE=prod*`，如 `prod` / `production` / `prod-cn`）下开启 → **启动直接失败**，进程不进入服务状态。
+- **不削弱验证链路**：挑战仍由服务端真实校验、verifyToken 仍一次性消费；测试模式只多一条「读答案」的旁路读取，**不提供免验证通道**。
+- **启动告警**：开启时启动日志固定输出**一条 WARN**，写明仅限压测 / 联调。
+
+该端点属测试设施，**不写入 `services/acc/docs/openapi.yaml`**，只登记在本文件与本地运行手册（`docs/standards/06-环境搭建与本地运行.md`）。跨端口径见 `口径 E-56`（`docs/联调口径/env.md`）；本服务的 DB / Redis / 密钥变量同批登记为 `口径 E-57` ~ `E-59`，模板（`services/acc/.env.example`）已于 2026-12-05 同批补齐，跟踪见 `口径 P-49`。
 
 ### 3.5 会话凭据（双 token：签发 / 换发轮换 / 重用检测 / 登出吊销，2026-09-16）
 
@@ -88,7 +97,7 @@
 - 《产品设计文档》PDD §2.4 模块与服务映射、§5.1 账户服务、§6.4.1 接口清单、§8 非功能设计
 - 接口文档（**唯一可手改源**）：`services/acc/docs/openapi.yaml`（OpenAPI 3.0，**v1.3.0：前端接口 21 个（按 operation 计）**，含会话三接口 `/acc/auth/{login,refresh,logout}` 与小程序两会话接口 `/acc/auth/miniprogram/{login,refresh}`；公共组件引用 `services/_common/openapi.yaml`，勿复制内联）
 - **契约版本**：v1.3.0（2026-11-30 升版：`CaptchaChallenge` 补可选 `image`（仅 `IMAGE` 图形验证码，与 `backgroundImage` 按 `type` 分工），纯增量）；**接口数**：21 个（按 operation 计，不含 x-external-interfaces 附录）
-- 数据库设计说明书（ER + 分库分表 + 数据字典 + 表设计）：`services/acc/docs/er.md`（6 实体：account / realname_record / wallet_flow / wallet_binding / reconcile_task + captcha_challenge(Redis)；口径对齐 openapi.yaml v1.1.0 与《高并发架构演进设计》v1.0 §2）；**会话族/refresh 映射/吊销名单在 Redis，不新增业务表，故 er.md 不变**
+- 数据库设计说明书（ER + 分库分表 + 数据字典 + 表设计）：`services/acc/docs/er.md` **v1.2**（6 实体：account / realname_record / wallet_flow / wallet_binding / reconcile_task + captcha_challenge(Redis)；v1.2 `realname_record` 增列 `mobile_hash`，注册写入、回调建户回填 `account.mobile_hash`，design D12；口径对齐 openapi.yaml v1.1.0 与《高并发架构演进设计》v1.0 §2）；**会话族/refresh 映射/吊销名单在 Redis，不新增业务表**
 - Apifox 导入产物（**自动生成，禁止手改**）：`services/acc/docs/openapi.apifox.json`（用 `.dsh/regen-apifox.cjs acc --write` 由 openapi.yaml 重打包）
 - 流程时序：`docs/design/diagrams/05-实名认证流程-I1.md`
 - 目录改造方案（POJO 顶层化 + 包结构迁移，**待审批后执行**）：`services/acc/docs/layout-migration.md`

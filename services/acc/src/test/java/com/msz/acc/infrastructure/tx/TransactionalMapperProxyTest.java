@@ -141,6 +141,16 @@ class TransactionalMapperProxyTest {
         }
 
         @Override
+        public AccountEntity selectByMobileHashForUpdate(String mobileHash) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public int updateRealname(long accountId, String realNameStatus, String realName, String idNo) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public int softClose(long accountId, String closeReason, Instant closedAt) {
             throw new UnsupportedOperationException();
         }
@@ -167,6 +177,16 @@ class TransactionalMapperProxyTest {
 
         @Override
         public AccountEntity selectByMobileHash(String mobileHash) {
+            throw failure;
+        }
+
+        @Override
+        public AccountEntity selectByMobileHashForUpdate(String mobileHash) {
+            throw failure;
+        }
+
+        @Override
+        public int updateRealname(long accountId, String realNameStatus, String realName, String idNo) {
             throw failure;
         }
 
