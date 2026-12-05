@@ -22,6 +22,13 @@ import type { civic } from '../../generated'
 import type { ApiBody, ApiData } from '../../internal/api-types'
 import { request } from '../../request'
 
+/**
+ * 本服务的契约命名空间随端点函数一起从包根导出(complete-miniprogram-consumer 7.1):
+ * 端侧写 `import type { civic } from '@minsheng/api-client'`,再取 `civic.components` /
+ * `civic.paths`,不再深导入 `src/generated/civic`。
+ */
+export type * from '../../generated/civic'
+
 /** 本服务的契约 `paths` 类型(端点函数 Path 参数的来源;服务前缀 civic 已含在其中) */
 export type ContractPaths = civic.paths
 

@@ -7,7 +7,8 @@
  * - 已发货确认收货成功后状态更新;
  * - 状态筛选与分页发出的 `status` / `page` 正确;
  * - 状态时间轴按 `occurredAt` 升序渲染,事件为空时降级不白屏;
- * - 演示通道开启时存在「演示数据」标注。
+ * - 详情区物流入口:可配送状态跳 P-09 并带 `orderId`,不可配送状态不可点、点击不跳不弹错;
+ * - P-13 的 9 条 TRADE operation 已就绪,请求打到真实契约 path(不再走演示通道)。
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -76,7 +77,7 @@ const orderEvent = (overrides: Partial<OrderEvent> = {}): OrderEvent => ({
   ...overrides,
 })
 
-const detailResult = (): OrderDetailResult => ({
+const detailResult = (status: OrderStatus = 'SHIPPED'): OrderDetailResult => ({
   order: {
     orderId: ORDER_ID,
     itemId: 'item_1',
@@ -85,7 +86,7 @@ const detailResult = (): OrderDetailResult => ({
     sellerName: 'XX农资',
     qty: 1,
     totalAmount: 2560,
-    status: 'SHIPPED',
+    status,
     createdAt: '2026-09-01T10:00:00Z',
     shippedAt: '2026-09-03T10:00:00Z',
   },
@@ -346,24 +347,88 @@ describe('订单详情与状态时间轴', () => {
   })
 })
 
-describe('演示数据标注(R13)', () => {
-  it('演示通道开启时渲染「演示数据」', async () => {
-    vi.stubEnv('VITE_MP_DEMO_ENABLED', 'true')
-    installRoutes({ list: () => pageOf([orderItem()]) })
+describe('物流入口(P-09)', () => {
+  it('可配送状态点物流入口跳转带 orderId', async () => {
+    installRoutes({
+      list: () => pageOf([orderItem({ status: 'SHIPPED' })]),
+      detail: () => detailResult('SHIPPED'),
+      events: () => ({ orderId: ORDER_ID, events: [] }),
+    })
     const wrapper = await mountPage()
 
-    const badge = wrapper.find('[data-demo="true"]')
-    expect(badge.exists()).toBe(true)
-    expect(badge.text()).toContain('演示数据')
+    await wrapper.find('[data-action="detail"]').trigger('click')
+    await flushPromises()
+
+    const logistics = wrapper.find('[data-action="logistics"]')
+    expect(logistics.exists()).toBe(true)
+    expect(logistics.attributes('disabled')).toBeUndefined()
+
+    await logistics.trigger('click')
+    await flushPromises()
+
+    // 落点 P-09 并带上该订单的 orderId(spec「从订单进入物流」)
+    expect(navigateTo).toHaveBeenCalledTimes(1)
+    expect(navigateTo).toHaveBeenCalledWith({
+      url: `/pages/logistics/index?orderId=${ORDER_ID}`,
+    })
     wrapper.unmount()
   })
 
-  it('演示通道关闭时不渲染标注', async () => {
-    vi.stubEnv('VITE_MP_DEMO_ENABLED', 'false')
+  it('不可配送状态入口不可点:点击不跳转,也不弹错', async () => {
+    installRoutes({
+      list: () => pageOf([orderItem({ status: 'PENDING_PAYMENT' })]),
+      detail: () => detailResult('PENDING_PAYMENT'),
+      events: () => ({ orderId: ORDER_ID, events: [] }),
+    })
+    const wrapper = await mountPage()
+
+    await wrapper.find('[data-action="detail"]').trigger('click')
+    await flushPromises()
+
+    const logistics = wrapper.find('[data-action="logistics"]')
+    expect(logistics.exists()).toBe(true)
+    // 置灰(disabled),而不是点击后才报错
+    expect(logistics.attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[data-field="logistics-hint"]').text()).toContain('仅已发货')
+
+    await logistics.trigger('click')
+    await flushPromises()
+
+    expect(navigateTo).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-region="action-error"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})
+
+describe('演示标注判据(与 P-11 / P-14 一致:只看本页是否有 operation 走演示通道)', () => {
+  it.each(['true', 'false'])('整端开关 VITE_MP_DEMO_ENABLED=%s 时都不渲染演示标注', async (value) => {
+    vi.stubEnv('VITE_MP_DEMO_ENABLED', value)
     installRoutes({ list: () => pageOf([orderItem()]) })
     const wrapper = await mountPage()
 
+    // P-13 依赖的 9 条 TRADE operation 已就绪、演示路由已移除 → 任何开关状态都不标「演示数据」
     expect(wrapper.find('[data-demo="true"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})
+
+describe('P-13 已转真接口(spec miniprogram-runtime「已就绪的服务 MUST NOT 再走演示数据」)', () => {
+  it('列表 / 详情 / 时间轴的请求都打到真实契约 path', async () => {
+    installRoutes({
+      list: () => pageOf([orderItem()]),
+      detail: () => detailResult(),
+      events: () => ({ orderId: ORDER_ID, events: [] }),
+    })
+    const wrapper = await mountPage()
+
+    await wrapper.find('[data-action="detail"]').trigger('click')
+    await flushPromises()
+
+    expect(mocks.request.mock.calls.map((call) => call[0])).toEqual([
+      '/trade/orders',
+      `/trade/orders/${ORDER_ID}`,
+      `/trade/orders/${ORDER_ID}/events`,
+    ])
     wrapper.unmount()
   })
 })

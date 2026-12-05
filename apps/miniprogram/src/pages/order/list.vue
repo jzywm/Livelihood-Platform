@@ -3,7 +3,7 @@
     <view class="order-page__header">
       <view class="order-page__title-row">
         <text class="order-page__title">我的订单</text>
-        <!-- 依赖演示数据的数据块必须可辨识(任务 3.3 / R13;组件只读,不可移除) -->
+        <!-- 演示标注:只有本页确有 operation 走演示通道时才渲染(P-13 已转真接口 → 恒不渲染) -->
         <DemoBadge v-if="demoEnabled" />
       </view>
       <text class="order-page__subtitle">
@@ -156,6 +156,25 @@
                   <text class="order-detail__value">{{ detail.acceptedAtText }}</text>
                 </view>
 
+                <!-- 物流入口(P-09):可配送状态可点,其余状态置灰;不可点时点击不跳转、不弹错 -->
+                <view class="order-detail__actions" data-region="detail-actions">
+                  <button
+                    class="order-card__action"
+                    data-action="logistics"
+                    :disabled="!detail.actions.logistics.enabled"
+                    @click="onOpenLogistics"
+                  >
+                    {{ detail.actions.logistics.label }}
+                  </button>
+                  <text
+                    v-if="!detail.actions.logistics.enabled"
+                    class="order-detail__action-hint"
+                    data-field="logistics-hint"
+                  >
+                    {{ detail.actions.logistics.disabledReason }}
+                  </text>
+                </view>
+
                 <view v-if="detail.escrow !== null" class="order-detail__block" data-region="escrow">
                   <text class="order-detail__block-title">货款托管</text>
                   <view class="order-detail__row">
@@ -265,7 +284,8 @@
  * - 取数 / 分页 / 写操作 / 详情与时间轴的状态机全在 `list-controller.ts`;
  * - 契约字段 → 展示视图、可点性矩阵、时间轴排序在 `list-data.ts`;
  * - 四态交给 `DataState.vue`,错误文案只在控制器里取 `describeRequestError`;
- * - 演示数据标注由 `src/demo` 通道状态驱动(`DemoBadge.vue`,R13)。
+ * - 演示标注由「本页是否有 operation 走演示通道」驱动(`DemoBadge.vue`;P-13 已转真接口,
+ *   故整端开关打开时也不渲染,与 P-11 / P-14 同一判据)。
  */
 import { onLoad } from '@dcloudio/uni-app'
 import DataState from '../../components/states/DataState.vue'
@@ -306,6 +326,7 @@ const {
   cancel,
   accept,
   openReview,
+  openLogistics,
   demoEnabled,
 } = createOrderListController()
 
@@ -344,6 +365,11 @@ const onAccept = (orderId: string): void => {
 
 const onReview = (orderId: string): void => {
   openReview(orderId)
+}
+
+/** 详情区物流入口:落点 P-09 + `orderId` 由控制器拼,本文件不拼 URL */
+const onOpenLogistics = (): void => {
+  openLogistics()
 }
 </script>
 
@@ -553,6 +579,22 @@ const onReview = (orderId: string): void => {
   margin-top: 12rpx;
   padding-top: 12rpx;
   border-top: 1rpx solid #e5e8ee;
+}
+
+.order-detail__actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16rpx;
+  margin-top: 16rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid #e5e8ee;
+}
+
+.order-detail__action-hint {
+  font-size: 22rpx;
+  color: #b26a00;
 }
 
 .order-detail__block-title {

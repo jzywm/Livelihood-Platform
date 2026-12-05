@@ -27,10 +27,12 @@ import { readSession } from '../../session'
 import type { ClientSessionView } from '../../session'
 import {
   CAPTCHA_CODE_REQUIRED_MESSAGE,
+  CAPTCHA_IMAGE_MISSING_MESSAGE,
   CAPTCHA_VERIFY_FAILED_MESSAGE,
   MOBILE_INVALID_MESSAGE,
   createInitialLoginState,
   createLoginController,
+  resolveCaptchaImage,
 } from './logic'
 import type { SubmitFailure, SubmitResult } from './logic'
 import {
@@ -438,5 +440,60 @@ describe('P-01 登录页:挑战获取失败与并发闸门', () => {
     const failure = expectFailure(await controller.submit())
     expect(failure.reason).toBe('busy')
     expect(callsTo(fake, LOGIN_PATH)).toHaveLength(0)
+  })
+})
+
+describe('P-01 登录页:图形验证码图片字段(契约 image,缺省回退 backgroundImage)', () => {
+  /** 按给定 `CaptchaChallenge` 应答 `GET /acc/captcha` 的假后端 */
+  const installChallenge = (challenge: Record<string, unknown>) =>
+    installFakeUni((call) => {
+      const path = call.url.split('?')[0] ?? ''
+      if (path === CAPTCHA_PATH && call.method === 'GET') return envelope(challenge)
+      return { statusCode: 500, data: { code: 5000, message: `未预期的请求:${call.url}` } }
+    })
+
+  it('有 image 用 image', async () => {
+    const fake = installChallenge({
+      ...challengeOf('cap_image'),
+      // 契约分工:IMAGE 图形验证码的图只来自 `image`
+      image: 'data:image/png;base64,IMAGEOFIMAGE',
+    })
+    const { state, controller } = createHarness()
+
+    await controller.refreshChallenge()
+
+    expect(callsTo(fake, CAPTCHA_PATH)).toHaveLength(1)
+    expect(state.phase).toBe('ready')
+    expect(state.challenge?.image).toBe('data:image/png;base64,IMAGEOFIMAGE')
+    // 有 image 时优先用它,不因 backgroundImage 同时存在就去用滑块背景图
+    expect(resolveCaptchaImage(state.challenge)).toBe('data:image/png;base64,IMAGEOFIMAGE')
+  })
+
+  it('无 image 回退占位', async () => {
+    // 1) image 缺省 → 回退 `backgroundImage`(契约里的占位图)
+    const fallback = installChallenge(challengeOf('cap_no_image'))
+    const first = createHarness()
+    await first.controller.refreshChallenge()
+
+    expect(callsTo(fallback, CAPTCHA_PATH)).toHaveLength(1)
+    expect(first.state.challenge?.image).toBeUndefined()
+    expect(resolveCaptchaImage(first.state.challenge)).toBe('data:image/png;base64,AAAA')
+
+    // 2) 两个字段都缺省 → 不臆造图片地址,页面显示占位文案,「换一张」仍可重取
+    const neither = installChallenge({
+      captchaId: 'cap_none',
+      type: 'IMAGE' as const,
+      expireAt: '2026-01-15T10:35:00Z',
+    })
+    const second = createHarness()
+    await second.controller.refreshChallenge()
+
+    expect(resolveCaptchaImage(second.state.challenge)).toBeNull()
+    expect(CAPTCHA_IMAGE_MISSING_MESSAGE).toContain('换一张')
+    expect(callsTo(neither, CAPTCHA_PATH)).toHaveLength(1)
+
+    // 换一张:真发第二次 GET /acc/captcha(重取能力不随缺省字段一起丢掉)
+    await second.controller.refreshChallenge()
+    expect(callsTo(neither, CAPTCHA_PATH)).toHaveLength(2)
   })
 })

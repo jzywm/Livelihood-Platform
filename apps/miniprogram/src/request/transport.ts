@@ -1,10 +1,10 @@
 /**
  * 小程序传输适配器(design.md D2:请求层复用 `@minsheng/api-client`,只新增传输实现)。
  *
- * 边界与 axios 适配器完全一致:
+ * 边界与浏览器侧默认传输适配器完全一致:
  * - 只把「URL / 方法 / 头 / 已序列化的 JSON 文本」交给 `uni.request`,不在这里解释业务码;
  * - 4xx/5xx 与响应体一起原样返回,交给 `request.ts` 解信封——否则「401 + 2001」「429 + 2004」
- *   这类错误详情会断在传输层(axios 侧用 `validateStatus: () => true` 表达同一件事);
+ *   这类错误详情会断在传输层(默认传输实现把 4xx/5xx 也交给上层读信封,同一件事);
  * - 失败只归一成 `TransportError` 的三种 kind(timeout / cancelled / network),不外泄 uni 的错误形状。
  *
  * 浏览器会话换发端点(`/acc/auth/refresh`,长令牌只走 HttpOnly Cookie)在小程序没有 Cookie 语义,
@@ -14,12 +14,12 @@
  * 因此复用 `@minsheng/api-client` 既有实现,本端不另建第二套重试管道。
  */
 
-import { TransportError } from '@minsheng/api-client/src/transport'
+import { TransportError } from '@minsheng/api-client'
 import type {
   TransportAdapter,
   TransportAdapterConfig,
   TransportAdapterResponse,
-} from '@minsheng/api-client/src/transport'
+} from '@minsheng/api-client'
 import { logRequest } from './logger'
 
 /** uni.request 的最小结构:只声明用得到的字段,避免把 @dcloudio/types 的命名空间带进单测 */
@@ -89,7 +89,7 @@ const resolveRefreshSlot = async (
   return { status: 200, data: { code: 0, message: 'ok', data: { accessToken: token } } }
 }
 
-/** 与 axios 适配器同一口径:空文本与无法解析的文本都按「无响应体」处理 */
+/** 与浏览器侧默认传输实现同一口径:空文本与无法解析的文本都按「无响应体」处理 */
 const normalizeBody = (data: unknown): unknown => {
   if (typeof data !== 'string') return data
   if (data.trim() === '') return undefined

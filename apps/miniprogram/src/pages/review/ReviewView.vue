@@ -2,7 +2,7 @@
   <view class="review">
     <view class="review__header">
       <text class="review__title">发表评价</text>
-      <!-- P-14 属 5 处演示数据块之一:标注不可移除(R13) -->
+      <!-- 标注只在「本页确有 operation 走演示通道」时出现;P-14 已转真接口 → 恒不渲染 -->
       <DemoBadge v-if="controller.isDemo" text="演示数据 · 评价" />
     </view>
 

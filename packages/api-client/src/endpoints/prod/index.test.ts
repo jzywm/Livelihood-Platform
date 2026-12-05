@@ -121,6 +121,9 @@ const seckillOrderBody = {
   quantity: 1,
 } satisfies ApiBody<'/prod/seckill/activities/{actId}/order', 'post'>
 
+/** 秒杀扣减的幂等键(与小程序 `use-seckill.ts` 的 `prod.seckill` 场景同一形态) */
+const SECKILL_DEDUCT_KEY = 'prod.seckill:123e4567-e89b-42d3-a456-426614174000'
+
 const reviewBody = {
   action: 'REJECT',
   reason: '检测报告已过期，请补充近 6 个月内的报告',
@@ -140,6 +143,8 @@ interface EndpointCase {
   readonly expectedUrl: string
   /** 写操作应发出的 JSON 体;GET 无请求体 */
   readonly expectedBody?: unknown
+  /** 契约声明 `Idempotency-Key` 的写操作应原样透传的键(complete-miniprogram-consumer 7.4) */
+  readonly expectedIdempotencyKey?: string
   /** 造好的成功信封 data(类型经 `ApiData` 校验),也是端点函数的返回值 */
   readonly response: unknown
 }
@@ -536,9 +541,12 @@ const ENDPOINT_CASES: readonly EndpointCase[] = [
     name: 'createSeckillActivitiesOrder',
     method: 'POST',
     path: '/prod/seckill/activities/{actId}/order',
-    call: () => endpoints.createSeckillActivitiesOrder(seckillActId, seckillOrderBody),
+    // 秒杀扣减已登记进 `IDEMPOTENT_WRITES`(7.4):开发态缺键直接失败,与小程序端一致须显式给键
+    call: () =>
+      endpoints.createSeckillActivitiesOrder(seckillActId, seckillOrderBody, SECKILL_DEDUCT_KEY),
     expectedUrl: `/prod/seckill/activities/${seckillActId}/order`,
     expectedBody: seckillOrderBody,
+    expectedIdempotencyKey: SECKILL_DEDUCT_KEY,
     response: {
       orderId: null,
       actId: seckillActId,
@@ -569,6 +577,11 @@ describe('prod 端点:路径 / 方法 / 参数正确,返回值已解包', () => 
         expect(call.data).toBeUndefined()
       } else {
         expect(JSON.parse(call.data as string)).toEqual(testCase.expectedBody)
+      }
+
+      // 幂等键原样透传:传输层不得替换或重新生成
+      if (testCase.expectedIdempotencyKey !== undefined) {
+        expect(headerOf('Idempotency-Key')).toBe(testCase.expectedIdempotencyKey)
       }
 
       // 信封在 request() 内解开:端点函数直接返回 data

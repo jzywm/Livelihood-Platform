@@ -270,3 +270,70 @@ describe('记账汇总:按 WalletSummary 字段落地', () => {
     expect(data?.byType).toEqual([{ type: 'PAYROLL', label: '代发', countText: '3 笔', amount: '8200.00' }])
   })
 })
+
+describe('P-08 证照入口:按会话角色显隐(不依赖三区加载态)', () => {
+  it('经营角色:入口可见并跳 P-08;角色读的是会话,不发请求', async () => {
+    const fake = createFakeRequest(successHandler(1))
+    const navigations: string[] = []
+    const controller = createMineController({
+      request: fake.request,
+      now: () => NOW,
+      navigate: (url) => navigations.push(url),
+      readRole: () => 'MERCHANT',
+    })
+
+    await controller.loadAll()
+    expect(controller.identity.role).toBe('MERCHANT')
+    expect(controller.identity.merchantEntryVisible).toBe(true)
+
+    controller.openMerchantOcr()
+    expect(navigations).toEqual(['/pages/merchant/ocr/index'])
+    // 角色是会话读,不额外发请求(仍只有三区各一次)
+    expect([...fake.calls.map((call) => call.path)].sort()).toEqual(
+      [SCORE_MINE_PATH, WALLET_FLOWS_PATH, WALLET_SUMMARY_PATH].sort(),
+    )
+  })
+
+  it('消费角色:入口不可见,直接调用也不跳转、不弹错', async () => {
+    const fake = createFakeRequest(successHandler(1))
+    const navigations: string[] = []
+    const controller = createMineController({
+      request: fake.request,
+      now: () => NOW,
+      navigate: (url) => navigations.push(url),
+      readRole: () => 'CONSUMER',
+    })
+
+    await controller.loadAll()
+    expect(controller.identity.merchantEntryVisible).toBe(false)
+
+    controller.openMerchantOcr()
+    expect(navigations).toEqual([])
+  })
+
+  it('角色未知(fail closed):入口不可见', async () => {
+    const fake = createFakeRequest(successHandler(1))
+    const controller = createMineController({
+      request: fake.request,
+      now: () => NOW,
+      readRole: () => null,
+    })
+
+    await controller.loadAll()
+    expect(controller.identity.role).toBeNull()
+    expect(controller.identity.merchantEntryVisible).toBe(false)
+  })
+
+  it('refreshRole 重新读会话:登录角色变化后入口即时跟随', () => {
+    let role: 'CONSUMER' | 'MERCHANT' = 'CONSUMER'
+    const controller = createMineController({
+      readRole: () => role,
+      now: () => NOW,
+    })
+
+    expect(controller.identity.merchantEntryVisible).toBe(false)
+    role = 'MERCHANT'
+    controller.refreshRole()
+    expect(controller.identity.merchantEntryVisible).toBe(true)
+  })
+})

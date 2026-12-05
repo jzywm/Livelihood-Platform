@@ -1,12 +1,16 @@
 /**
  * P-08 证照上传页的数据面(任务 2.9;R8:逻辑全部落在 `.ts`,`.vue` 只做装配)。
  *
- * 三条契约口径(出处 `apps/miniprogram/docs/02-页面接口映射.md` §九 与
+ * 五条契约口径(出处 `apps/miniprogram/docs/02-页面接口映射.md` §九 与
  * `services/aicore/docs/openapi.yaml`):
+ * - 直传签发:`POST /aicore/ocr/uploads`,请求体 = `OcrUploadRequest`(`fileName` + 可选 `docType`),
+ *   返回 `OcrUploadTicket`(`imageKey` / `uploadUrl`);
  * - 提交:`POST /aicore/ocr`,请求体 = `OcrRequest`(`imageKey` / `docType` / 可选 `scene`),
  *   成功受理返回 `TaskAccepted`(`taskId` + 固定 `PROCESSING`);
  * - 轮询:`GET /aicore/tasks/{taskId}`,返回 `TaskResult`(`status` 枚举
  *   `PROCESSING` / `SUCCEEDED` / `FAILED` / `MANUAL_REVIEW`,`result` 为 `OcrResult`);
+ *   **采纳结论的只读面也在这里**:可选字段 `TaskResult.adopted` / `adoptedAt`;
+ * - 采纳/确认(写入,幂等):`POST /aicore/ocr/tasks/{taskId}/adopt`,返回 `OcrAdoptResult`;
  * - 人工纠错(仅低置信结果、且必须由人显式触发):`POST /aicore/ocr/tasks/{taskId}/corrections`。
  *
  * 口径 P-03(OCR 成功码):契约 `POST /aicore/ocr` 的成功档是 **202**(权威口径),
@@ -14,18 +18,25 @@
  * 「任何 2xx + 信封 code=0」判成功,故 202 与 200 都会被接受并进入轮询;本层**不重复**
  * 实现 HTTP 状态判定,只校验受理载荷里的 `taskId` 形状(契约 `pattern`,总长恒 32)。
  *
- * 图像上传的契约缺口(记入 NEEDS):仓内没有 OSS 直传签名端点,`OcrRequest.imageKey`
- * 在真实链路里应由「前端 OSS 直传后回传的对象键」,本页按 PC 端同一处置(经营端 M-04)
- * 用**占位对象键**跑通「选择图片 → 提交 OCR 任务」主链路:不臆造上传地址、不改
- * `OcrRequest` 形状。接入真实上传端点后只需替换 `certificateImageKey` 一处。
+ * 图像上传(口径 P-42 缺口①的收口):`POST /aicore/ocr/uploads` 先签发对象键与直传地址,
+ * 端侧把图片字节直传到该地址之后,才把 `imageKey` 提交给 `POST /aicore/ocr`。
+ * 对象键一律取签发结果,页面 MUST NOT 自造 / 拼接 / 篡改(契约 `OcrUploadTicket.imageKey`);
+ * 签发结果缺对象键即视为「未取到对象键」,提交层不得以占位值起任务(spec「未取到对象键不提交」)。
+ *
+ * 采纳结论(口径 P-42 缺口②的收口):写入走 `POST /aicore/ocr/tasks/{taskId}/adopt`(幂等:
+ * 同一 `taskId` 重复采纳返回既有结论,不重复落库、不产生第二次时间轴 / 审计副作用);
+ * **读取只走** `GET /aicore/tasks/{taskId}` 的只读字段 `TaskResult.adopted` / `adoptedAt`
+ * (1.10 起契约提供,均为可选:未采纳 / 非 OCR 任务时缺省,按未采纳呈现)。
+ * 端侧 MUST NOT 通过重复调用 adopt 写接口来读取状态——对原本未采纳的任务那会产生真实写副作用
+ * (spec「中置信度 MUST 要求人工确认」会被这种读法绕过)。`readAdoption` 只做纯读,不发任何请求。
  */
 
 import { ApiError } from '@minsheng/api-client'
 import { request } from '../../../request'
 import type { RequestOptions } from '../../../request'
-import type { aicore } from '@minsheng/api-client/src/generated'
+import type { aicore } from '@minsheng/api-client'
 
-/** 契约类型别名(唯一来源 `@minsheng/api-client/src/generated` 的 OpenAPI 生成物) */
+/** 契约类型别名(唯一来源 `@minsheng/api-client` 根入口转出的 OpenAPI 生成物) */
 export type OcrDocType = aicore.components['schemas']['DocType']
 export type OcrScene = aicore.components['schemas']['OcrScene']
 export type OcrField = aicore.components['schemas']['OcrField']
@@ -33,12 +44,17 @@ export type OcrResult = aicore.components['schemas']['OcrResult']
 export type OcrTask = aicore.components['schemas']['TaskResult']
 export type OcrTaskStatus = aicore.components['schemas']['TaskStatus']
 export type OcrSubmitBody = aicore.components['schemas']['OcrRequest']
+export type OcrUploadRequestBody = aicore.components['schemas']['OcrUploadRequest']
+export type OcrUploadTicket = aicore.components['schemas']['OcrUploadTicket']
+export type OcrAdoptResult = aicore.components['schemas']['OcrAdoptResult']
 export type OcrCorrectionRequest = aicore.components['schemas']['CorrectionRequest']
 export type OcrCorrectionResult = aicore.components['schemas']['CorrectionResult']
 
 /** 契约 path(与 `docs/02` §九 一一对应;任务号只拼进 path,不改 path 形态) */
 export const OCR_SUBMIT_PATH = '/aicore/ocr'
+export const OCR_UPLOAD_PATH = '/aicore/ocr/uploads'
 export const ocrTaskPath = (taskId: string): string => `/aicore/tasks/${taskId}`
+export const ocrAdoptPath = (taskId: string): string => `/aicore/ocr/tasks/${taskId}/adopt`
 export const ocrCorrectionsPath = (taskId: string): string =>
   `/aicore/ocr/tasks/${taskId}/corrections`
 
@@ -54,28 +70,31 @@ export const DEFAULT_DOC_TYPE: OcrDocType = 'BUSINESS_LICENSE'
 /** 请求注入点:生产用统一请求层,单测可注入假函数 */
 export type OcrRequestFn = <T>(path: string, options?: RequestOptions) => Promise<T>
 
-/** 取数依赖:只暴露一个可注入的 `request` */
+/** 直传注入点:生产把字节传到签发地址,单测注入假上传 */
+export type OcrUploader = (ticket: OcrUploadTicket, filePath: string) => Promise<void>
+
+/** 取数依赖:请求与直传各一个注入点 */
 export interface OcrDataDeps {
   readonly request?: OcrRequestFn
+  readonly upload?: OcrUploader
 }
 
 const resolveRequest = (deps: OcrDataDeps): OcrRequestFn => deps.request ?? request
+const resolveUploader = (deps: OcrDataDeps): OcrUploader => deps.upload ?? uploadCertificateFile
 
-/* ────────────────────────── 对象键占位(真实 OSS 直传端点缺失) ────────────────────────── */
+/* ────────────────────────── 直传签发:文件名清洗与图片选择 ────────────────────────── */
 
 /**
- * 已选证照:只持有展示名与占位对象键,不把图片字节挂在状态里。
+ * 已选证照:只持有本地临时路径与清洗后的展示名。
+ * 对象键不在这里派生——它只能来自 `POST /aicore/ocr/uploads` 的签发结果。
  */
 export interface OcrPickedImage {
   readonly fileName: string
-  /** 提交给 `POST /aicore/ocr` 的 `imageKey`(清洗后的占位值,见文件头缺口说明) */
-  readonly imageKey: string
+  /** 本地临时文件路径(直传时原样交给 `uni.uploadFile`) */
+  readonly filePath: string
 }
 
-/** 占位对象键前缀:沿用契约示例形状 `cert/oss/…` */
-const PLACEHOLDER_IMAGE_KEY_PREFIX = 'cert/oss/'
-
-/** 清洗后文件名的最大长度(含扩展名);占位对象键因此不超过 9 + 80 = 89 字符 */
+/** 清洗后文件名的最大长度(含扩展名);契约 `OcrUploadRequest.fileName` 上限 255,这里更保守 */
 export const MAX_FILE_NAME_LENGTH = 80
 
 /** 对象键只接受字母 / 数字 / `.` / `_` / `-`,其余字符替换为 `_` */
@@ -114,10 +133,6 @@ const truncateFileName = (fileName: string): string => {
   return `${base === '' ? FALLBACK_FILE_NAME : base}${extension}`
 }
 
-/** 由选择到的文件名派生占位对象键(接入真实 OSS 上传后替换本函数) */
-export const certificateImageKey = (fileName: string): string =>
-  `${PLACEHOLDER_IMAGE_KEY_PREFIX}${sanitizeFileName(fileName)}`
-
 /** 从本地临时路径取展示用文件名(取最后一段);空路径回落兜底名 */
 const fileNameOfPath = (path: string): string => {
   const segments = path.split(PATH_SEPARATOR)
@@ -128,7 +143,8 @@ const fileNameOfPath = (path: string): string => {
 /**
  * 调起小程序图片选择(相机 / 相册)。
  *
- * 用户取消或运行时无该能力时返回 `null`——不伪造对象键,也不把取消当错误弹给用户。
+ * 用户取消、运行时无该能力、或选择结果里没有可用临时路径时返回 `null`——没有可直传的字节
+ * 就不产生「已选图片」,更不伪造对象键;取消也不当作错误弹给用户。
  * 选择结果里的 `name` 在部分端不存在,回落到临时路径的最后一段。
  */
 export const pickCertificateImage = async (): Promise<OcrPickedImage | null> => {
@@ -147,13 +163,110 @@ export const pickCertificateImage = async (): Promise<OcrPickedImage | null> => 
 
   const candidates = Array.isArray(picked.tempFiles) ? picked.tempFiles : [picked.tempFiles]
   const first = candidates[0] as { path?: unknown; name?: unknown } | undefined
-  const path = typeof first?.path === 'string' ? first.path : ''
+  const filePath = typeof first?.path === 'string' ? first.path : ''
+  if (filePath === '') return null
   const chosenName =
-    typeof first?.name === 'string' && first.name !== '' ? first.name : fileNameOfPath(path)
-  return { fileName: sanitizeFileName(chosenName), imageKey: certificateImageKey(chosenName) }
+    typeof first?.name === 'string' && first.name !== '' ? first.name : fileNameOfPath(filePath)
+  return { fileName: sanitizeFileName(chosenName), filePath }
 }
 
 /* ────────────────────────── 请求原语(全部经统一请求层) ────────────────────────── */
+
+/**
+ * 把图片字节直传到签发地址。生产实现走小程序 `uni.uploadFile`;
+ * 失败归一成网络档 `ApiError`,文案由 `describeRequestError` 统一给出。
+ */
+export const uploadCertificateFile: OcrUploader = (ticket, filePath) =>
+  new Promise<void>((resolve, reject) => {
+    uni.uploadFile({
+      url: ticket.uploadUrl,
+      filePath,
+      name: 'file',
+      success: () => resolve(),
+      fail: () =>
+        reject(new ApiError('证照图片上传失败，请检查网络后重试', { kind: 'network' })),
+    })
+  })
+
+/**
+ * 校验签发结果:对象键与上传地址缺一不可。
+ *
+ * 缺对象键时抛 `ApiError` 而**不**回落任何占位值——spec「未取到对象键不提交」要求
+ * 这种情况停在「不可提交」,绝不能拿自造的对象键去起 OCR 任务。
+ */
+export const readUploadTicket = (payload: unknown): OcrUploadTicket => {
+  const record = (typeof payload === 'object' && payload !== null ? payload : {}) as {
+    imageKey?: unknown
+    uploadUrl?: unknown
+  }
+  const imageKey = typeof record.imageKey === 'string' ? record.imageKey.trim() : ''
+  const uploadUrl = typeof record.uploadUrl === 'string' ? record.uploadUrl.trim() : ''
+  if (imageKey === '') {
+    throw new ApiError('未取到证照对象键，请重新上传后再提交', { kind: 'business' })
+  }
+  if (uploadUrl === '') {
+    throw new ApiError('上传签发结果缺少直传地址，请重试', { kind: 'business' })
+  }
+  return { imageKey, uploadUrl }
+}
+
+/**
+ * 申请直传凭证(`POST /aicore/ocr/uploads`)。
+ *
+ * 请求体只给 `fileName`(契约里 `docType` 是可选项):对象键与扩展名由服务端按文件名生成,
+ * 这样用户在签发之后改选证照类型也不会让对象键与提交场景不一致。
+ */
+export const requestOcrUploadTicket = async (
+  fileName: string,
+  deps: OcrDataDeps = {},
+): Promise<OcrUploadTicket> => {
+  const body: OcrUploadRequestBody = { fileName }
+  const payload = await resolveRequest(deps)<unknown>(OCR_UPLOAD_PATH, { method: 'POST', body })
+  return readUploadTicket(payload)
+}
+
+/**
+ * 取签发凭证并完成直传,返回可用于 `POST /aicore/ocr` 的对象键。
+ *
+ * 任一步失败都向上抛:**没有对象键就没有可提交的东西**,调用方据此保持「不可提交」。
+ */
+export const uploadCertificate = async (
+  image: OcrPickedImage,
+  deps: OcrDataDeps = {},
+): Promise<OcrUploadTicket> => {
+  const ticket = await requestOcrUploadTicket(image.fileName, deps)
+  await resolveUploader(deps)(ticket, image.filePath)
+  return ticket
+}
+
+/** 采纳/确认的**写入**:人点击后把结论落服务端(幂等:重复采纳返回既有结论,不重复落库) */
+export const adoptOcrTask = async (
+  taskId: string,
+  deps: OcrDataDeps = {},
+): Promise<OcrAdoptResult> =>
+  resolveRequest(deps)<OcrAdoptResult>(ocrAdoptPath(taskId), { method: 'POST' })
+
+/** 采纳结论(只读面):`adopted` 为真时 `adoptedAt` 才有意义 */
+export interface OcrAdoptionConclusion {
+  readonly adopted: boolean
+  readonly adoptedAt: string | null
+}
+
+/**
+ * 从 `TaskResult` 读采纳结论——**纯函数,不发任何请求**。
+ *
+ * 只读面就是 `GET /aicore/tasks/{taskId}` 的可选字段 `adopted` / `adoptedAt`(契约 1.10)。
+ * 两字段缺省(未采纳 / 非 OCR 任务)一律按未采纳呈现:没有 `adopted === true` 就不显示「已采纳」,
+ * 更不能为了「读状态」去重复调 adopt 写接口(那会给未采纳的任务落一次真实写入,
+ * 绕过 spec「中置信度 MUST 要求人工确认」)。
+ */
+export const readAdoption = (task: OcrTask): OcrAdoptionConclusion => {
+  const adopted = task.adopted === true
+  return {
+    adopted,
+    adoptedAt: adopted && typeof task.adoptedAt === 'string' ? task.adoptedAt : null,
+  }
+}
 
 /** 受理结果:页面只需要任务号(契约 `TaskAccepted.status` 固定 `PROCESSING`) */
 export interface OcrAcceptedTask {

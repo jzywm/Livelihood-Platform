@@ -19,8 +19,7 @@
  */
 
 import { ApiError } from '@minsheng/api-client'
-import type { ApiErrorKind } from '@minsheng/api-client'
-import type { acc } from '@minsheng/api-client/src/generated'
+import type { ApiErrorKind, acc } from '@minsheng/api-client'
 import { describeRequestError, request } from '../../request'
 import type { RequestErrorCopy } from '../../request'
 import { reLaunchTo, resolvePostLoginRoute } from '../../router'
@@ -55,6 +54,33 @@ export const CAPTCHA_CODE_REQUIRED_MESSAGE = '请输入图形验证码'
 
 /** 页面本地提示:挑战不可用(未取到/已失效)时要求先取挑战 */
 export const CAPTCHA_REQUIRED_MESSAGE = '请重新获取验证码后再登录'
+
+/**
+ * 图形验证码图片缺省时的占位文案。
+ *
+ * 契约 `CaptchaChallenge.image` 是**可选**字段(缺省时后端未接入图形验证码 SDK),
+ * 页面不臆造图片、也不因此挡住登录:保留「换一张」让用户重取,重取仍缺省就显示这句。
+ */
+export const CAPTCHA_IMAGE_MISSING_MESSAGE = '验证码图片未随挑战下发，请点「换一张」重试'
+
+/**
+ * 取图形验证码的图片地址(契约 `CaptchaChallenge`)。
+ *
+ * 字段分工(见 `services/acc/docs/openapi.yaml` 的 `CaptchaChallenge.image` 描述):
+ * - `image` 只服务 `IMAGE` 图形验证码,是本页的首选;
+ * - `backgroundImage` 只服务 `SLIDER` 滑块背景图,作为 `image` 缺省时的回退;
+ * - 两者都没有 → 返回 `null`,由页面渲染占位文案并保留「换一张」。
+ *
+ * 空串 / 纯空白按缺省处理:拿到 `null` 才渲染占位,避免 `<image src="">` 白块。
+ */
+export const resolveCaptchaImage = (challenge: CaptchaChallenge | null): string | null => {
+  if (challenge === null) return null
+  const image = challenge.image
+  if (typeof image === 'string' && image.trim() !== '') return image
+  const background = challenge.backgroundImage
+  if (typeof background === 'string' && background.trim() !== '') return background
+  return null
+}
 
 /** 校验接口返回 `success=false`(答案错误/挑战过期)时的提示 */
 export const CAPTCHA_VERIFY_FAILED_MESSAGE = '验证码不正确或已过期，请重新获取'

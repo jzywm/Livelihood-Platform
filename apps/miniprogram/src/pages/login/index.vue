@@ -24,15 +24,17 @@
         <view class="login__field">
           <text class="login__label">人机验证</text>
           <view class="login__captcha">
+            <!--
+              图片地址按契约取:IMAGE 分支优先 `image`,缺省回退 `backgroundImage`;
+              两者都缺省时只显示占位文案,不臆造图片。「换一张」始终保留(重取挑战)。
+            -->
             <image
-              v-if="state.challenge && state.challenge.backgroundImage"
+              v-if="captchaImage !== null"
               class="login__captcha-image"
-              :src="state.challenge.backgroundImage"
+              :src="captchaImage"
               mode="widthFix"
             />
-            <text v-else class="login__captcha-hint">
-              验证码图片未随挑战下发，请点「换一张」重试
-            </text>
+            <text v-else class="login__captcha-hint">{{ CAPTCHA_IMAGE_MISSING_MESSAGE }}</text>
             <button class="login__ghost" @click="onRefresh">换一张</button>
           </view>
           <input
@@ -81,7 +83,12 @@ import { onLoad } from '@dcloudio/uni-app'
 import DataState from '../../components/states/DataState.vue'
 import { readReturnToFromQuery, resolvePostLoginRoute } from '../../router'
 import { completeDemoLogin, shouldRenderDemoLoginButton } from './demo-session'
-import { createInitialLoginState, createLoginController } from './logic'
+import {
+  CAPTCHA_IMAGE_MISSING_MESSAGE,
+  createInitialLoginState,
+  createLoginController,
+  resolveCaptchaImage,
+} from './logic'
 
 const state = reactive(createInitialLoginState())
 const recorded = ref<string | null>(null)
@@ -97,6 +104,9 @@ const captchaState = computed<'loading' | 'error' | 'ready'>(() => {
   if (state.phase === 'ready') return 'ready'
   return 'loading'
 })
+
+/** 图形验证码图片:优先契约 `image`,缺省回退 `backgroundImage`;都没有则 `null`(显示占位) */
+const captchaImage = computed(() => resolveCaptchaImage(state.challenge))
 
 const returnText = computed(() =>
   recorded.value === null

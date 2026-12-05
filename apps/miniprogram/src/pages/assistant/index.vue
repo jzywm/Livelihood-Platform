@@ -5,6 +5,30 @@
       <text class="assistant__hint">只帮你找页面、给推荐；去不去、信不信由你决定。</text>
     </view>
 
+    <!--
+      快捷操作卡（任务 3.1；design.md D6）：进入页面拉一次 `GET /assist/quick-actions`，
+      卡片由服务端按登录角色下发；失败只降级本区，对话区不受影响。
+    -->
+    <view class="assistant__quick" :data-state="quickState">
+      <view v-if="quickState === 'error'" class="assistant__quick-error">
+        <text class="assistant__region-error-text">{{ quickErrorMessage }}</text>
+        <button class="assistant__quick-retry" @click="loadQuickActions">
+          {{ REGION_RETRY_TEXT }}
+        </button>
+      </view>
+      <view v-else-if="quickActions.length > 0" class="assistant__quick-list">
+        <button
+          v-for="action in quickActions"
+          :key="action.key"
+          class="assistant__quick-action"
+          :data-quick-key="action.key"
+          @click="handleQuickAction(action)"
+        >
+          {{ action.label }}
+        </button>
+      </view>
+    </view>
+
     <view class="assistant__messages">
       <view
         v-if="messages.length === 0 && !pending"
@@ -17,18 +41,21 @@
       </view>
 
       <view
-        v-for="message in messages"
-        :key="message.id"
-        :class="['assistant__message', `assistant__message--${message.role}`]"
+        v-for="view in messageViews"
+        :key="view.message.id"
+        :class="['assistant__message', `assistant__message--${view.message.role}`]"
       >
-        <text class="assistant__text">{{ message.text }}</text>
+        <text class="assistant__text">{{ view.message.text }}</text>
 
-        <view v-if="message.actions.length > 0" class="assistant__actions">
-          <template v-for="(action, index) in message.actions" :key="`${message.id}-${index}`">
+        <view v-if="view.message.actions.length > 0" class="assistant__actions">
+          <template
+            v-for="(action, index) in view.message.actions"
+            :key="`${view.message.id}-${index}`"
+          >
             <button
               v-if="action.type === 'NAVIGATE'"
               class="assistant__action"
-              @click="handleAction(message, action)"
+              @click="handleAction(view.message, action)"
             >
               {{ action.title }}
             </button>
@@ -36,7 +63,58 @@
           </template>
         </view>
 
-        <text v-if="message.disclaimer" class="assistant__disclaimer">{{ message.disclaimer }}</text>
+        <!--
+          对话内推荐卡（任务 3.2）：动作帧为 RECOMMEND 且带上下文时才请求 AS-4；
+          推荐区自持状态，失败只降级本区（spec「推荐失败不影响对话」）。
+        -->
+        <view
+          v-if="view.region !== null"
+          class="assistant__recommend"
+          :data-state="view.region.state"
+        >
+          <view v-if="view.region.state === 'loading'" class="assistant__recommend-loading">
+            <text class="assistant__recommend-loading-text">{{ RECOMMEND_LOADING_TEXT }}</text>
+          </view>
+
+          <view v-else-if="view.region.state === 'error'" class="assistant__recommend-error">
+            <text class="assistant__region-error-text">{{ view.region.errorMessage }}</text>
+            <button
+              class="assistant__recommend-retry"
+              @click="handleRecommendRetry(view.message)"
+            >
+              {{ REGION_RETRY_TEXT }}
+            </button>
+          </view>
+
+          <view v-else class="assistant__recommend-list">
+            <view
+              v-for="candidate in candidatesOf(view.region)"
+              :key="candidate.itemId"
+              class="assistant__recommend-card"
+            >
+              <view class="assistant__recommend-head">
+                <text class="assistant__recommend-name">{{ candidate.name }}</text>
+                <text class="assistant__recommend-price">¥{{ candidate.price }}</text>
+              </view>
+              <view class="assistant__recommend-reasons">
+                <text
+                  v-for="(reason, reasonIndex) in candidate.reasons"
+                  :key="reasonIndex"
+                  class="assistant__recommend-reason"
+                >
+                  {{ reason }}
+                </text>
+              </view>
+            </view>
+            <text v-if="noticeOf(view.region) !== null" class="assistant__recommend-notice">
+              {{ noticeOf(view.region) }}
+            </text>
+          </view>
+        </view>
+
+        <text v-if="view.message.disclaimer" class="assistant__disclaimer">
+          {{ view.message.disclaimer }}
+        </text>
       </view>
 
       <!-- 首字之前可感知：请求未返回时只显示等待态，不做逐字上屏 -->
@@ -72,29 +150,67 @@
 
 <script setup lang="ts">
 /**
- * P-07 助手独立页(任务 2.7;design.md D4 独立页、D5 整段返回)。
+ * P-07 助手独立页(任务 2.7 + 3.1/3.2;design.md D4 独立页、D5 整段返回、D6 推荐与快捷操作取数)。
  *
  * 本文件只做装配:对话状态在 `assistant-chat.ts`,动作帧跳转在 `action-frame.ts`,
+ * 快捷操作卡在 `quick-actions.ts`,对话内推荐在 `recommend.ts`,
  * 运行期副作用在 `navigation-deps.ts`;模板不拼路径、不猜目标、不直接发请求。
+ *
+ * 三处取数的隔离(design.md D6):
+ * - 快捷卡:进入页面(`onMounted`)拉一次 `GET /assist/quick-actions`,失败只降级本区;
+ * - 对话:`POST /assist/chat` 保持不变,失败仍由 `DataState` 接管;
+ * - 推荐:应答动作帧为 `RECOMMEND` 且带上下文时才 `POST /assist/recommend`,
+ *   无上下文不额外请求;推荐失败只写该消息的推荐区。
  */
 
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import DataState from '../../components/states/DataState.vue'
 import { PAGE_PATHS } from '../../router'
 import { usePageGuard } from '../_shell/use-page-guard'
 import type { AssistantMessage } from './assistant-chat'
-import { TYPING_INDICATOR_TEXT, useAssistantChat } from './assistant-chat'
+import { TYPING_INDICATOR_TEXT, requestChat, useAssistantChat } from './assistant-chat'
 import type { ChatActionFrame } from './action-frame'
 import { executeActionFrame } from './action-frame'
+import type { RecommendCandidate, RecommendRegion } from './recommend'
+import {
+  RECOMMEND_INSUFFICIENT_TEXT,
+  RECOMMEND_LOADING_TEXT,
+  useAssistantRecommend,
+} from './recommend'
+import type { QuickAction } from './quick-actions'
+import { useQuickActions } from './quick-actions'
 import { createActionFrameDeps } from './navigation-deps'
 
 usePageGuard(PAGE_PATHS.assistant)
 
-const { messages, pending, error, send, retry } = useAssistantChat()
+/** 区块内重试按钮文案(与四态容器的「重新加载」同一口径) */
+const REGION_RETRY_TEXT = '重新加载'
+
+const {
+  state: quickState,
+  actions: quickActions,
+  errorMessage: quickErrorMessage,
+  load: loadQuickActions,
+} = useQuickActions()
+
+const { regions: recommendRegions, load: loadRecommend } = useAssistantRecommend()
+
+const { messages, pending, error, send, retry } = useAssistantChat(requestChat, {
+  // 应答上屏后按动作帧触发对话内推荐(无上下文时 `loadRecommend` 自己不发请求)
+  onReply: (message: AssistantMessage) => {
+    void loadRecommend(message)
+  },
+})
+
 const navigationDeps = createActionFrameDeps()
 
 const draft = ref('')
 const notice = ref('')
+
+/** 进入页面拉一次快捷操作卡(design.md D6);失败只降级快捷区 */
+onMounted(() => {
+  void loadQuickActions()
+})
 
 /** 页面四态:对话失败进 error,越权进 forbidden;等待态由「正在输入」单独表达 */
 const chatState = computed<'ready' | 'error' | 'forbidden'>(() => {
@@ -109,6 +225,31 @@ const errorKind = computed<'network' | 'service'>(() =>
 
 const permissionReason = computed(() => error.value?.message ?? '')
 
+/**
+ * 消息 + 该消息的推荐区快照(推荐区按页面侧消息 id 存,一条应答最多一份)。
+ * 模板据此在同一气泡内渲染「推荐卡 / 加载 / 可重试错误」。
+ */
+const messageViews = computed<
+  ReadonlyArray<{ readonly message: AssistantMessage; readonly region: RecommendRegion | null }>
+>(() =>
+  messages.value.map((message) => ({
+    message,
+    region: recommendRegions.value[message.id] ?? null,
+  })),
+)
+
+/** 推荐卡:候选顺序保持服务端规则排序,端侧不重排、不截断 */
+const candidatesOf = (region: RecommendRegion): readonly RecommendCandidate[] =>
+  region.result?.candidates ?? []
+
+/** 候选不足的如实提示:优先用契约 `notice`,契约未给时用中性提示(不硬凑候选) */
+const noticeOf = (region: RecommendRegion): string | null => {
+  const result = region.result
+  if (result === null) return null
+  if (typeof result.notice === 'string' && result.notice.trim() !== '') return result.notice
+  return result.insufficient ? RECOMMEND_INSUFFICIENT_TEXT : null
+}
+
 const handleSend = async (): Promise<void> => {
   const text = draft.value.trim()
   if (text === '' || pending.value) return
@@ -119,6 +260,19 @@ const handleSend = async (): Promise<void> => {
 
 const handleRetry = (): void => {
   void retry()
+}
+
+/** 快捷卡点击:把卡片文案当一次提问走对话(契约「点击卡片走 chat 或 operate」,分流待裁决) */
+const handleQuickAction = async (action: QuickAction): Promise<void> => {
+  if (pending.value) return
+  draft.value = ''
+  notice.value = ''
+  await send(action.label)
+}
+
+/** 推荐区重试:同一条应答只重发 AS-4,不重发对话 */
+const handleRecommendRetry = (message: AssistantMessage): void => {
+  void loadRecommend(message)
 }
 
 /** 点击动作卡:三分支统一交给 `executeActionFrame`,页面只负责提示结果 */
@@ -159,6 +313,164 @@ const handleAction = async (
   font-size: 24rpx;
   line-height: 1.6;
   color: #6b7280;
+}
+
+/* 快捷操作卡:按角色渲染的意图卡,失败只降级本区 */
+.assistant__quick {
+  padding-bottom: 24rpx;
+}
+
+.assistant__quick-list {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+
+.assistant__quick-action {
+  margin: 0;
+  padding: 0 28rpx;
+  height: 72rpx;
+  line-height: 72rpx;
+  font-size: 26rpx;
+  color: #1f2937;
+  background: #ffffff;
+  border: 0;
+  border-radius: 36rpx;
+}
+
+.assistant__quick-action::after {
+  border: 0;
+}
+
+.assistant__quick-error {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 16rpx;
+  padding: 20rpx 24rpx;
+  background: #fff4e0;
+  border-radius: 16rpx;
+}
+
+.assistant__quick-retry {
+  margin: 0;
+  padding: 0 24rpx;
+  height: 56rpx;
+  line-height: 56rpx;
+  font-size: 24rpx;
+  color: #ffffff;
+  background: #b26a00;
+  border: 0;
+  border-radius: 28rpx;
+}
+
+.assistant__quick-retry::after {
+  border: 0;
+}
+
+.assistant__region-error-text {
+  flex: 1;
+  font-size: 24rpx;
+  line-height: 1.6;
+  color: #b26a00;
+}
+
+/* 对话内推荐卡:理由逐条可见,顺序即服务端规则排序 */
+.assistant__recommend {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.assistant__recommend-loading {
+  padding: 16rpx 24rpx;
+  background: #f5f6f8;
+  border-radius: 16rpx;
+}
+
+.assistant__recommend-loading-text {
+  font-size: 24rpx;
+  color: #6b7280;
+}
+
+.assistant__recommend-error {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 16rpx;
+  padding: 16rpx 24rpx;
+  background: #fff4e0;
+  border-radius: 16rpx;
+}
+
+.assistant__recommend-retry {
+  margin: 0;
+  padding: 0 24rpx;
+  height: 56rpx;
+  line-height: 56rpx;
+  font-size: 24rpx;
+  color: #ffffff;
+  background: #b26a00;
+  border: 0;
+  border-radius: 28rpx;
+}
+
+.assistant__recommend-retry::after {
+  border: 0;
+}
+
+.assistant__recommend-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.assistant__recommend-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+  padding: 20rpx 24rpx;
+  background: #f5f6f8;
+  border-radius: 16rpx;
+}
+
+.assistant__recommend-head {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.assistant__recommend-name {
+  flex: 1;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.assistant__recommend-price {
+  font-size: 28rpx;
+  color: #1a73e8;
+}
+
+.assistant__recommend-reasons {
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.assistant__recommend-reason {
+  font-size: 24rpx;
+  line-height: 1.6;
+  color: #6b7280;
+}
+
+.assistant__recommend-notice {
+  font-size: 24rpx;
+  line-height: 1.6;
+  color: #b26a00;
 }
 
 .assistant__messages {

@@ -9,9 +9,9 @@
  * - 「状态时间轴」→ 按 `occurredAt` 升序;事件失败 / 为空时降级不白屏。
  */
 
-import { describe, expect, it, vi } from 'vitest'
-import { ApiError } from '@minsheng/api-client'
-import { createOrderListController } from './list-controller'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ApiError, setTransportAdapter } from '@minsheng/api-client'
+import { createOrderApi, createOrderListController } from './list-controller'
 import type { OrderApi } from './list-controller'
 import { ALL_ORDER_STATUS, EMPTY_TIMELINE_TEXT } from './list-data'
 import type {
@@ -108,6 +108,57 @@ const deferred = <T>(): Deferred<T> => {
   return { promise, resolve }
 }
 
+afterEach(() => {
+  setTransportAdapter(null)
+})
+
+/* ────────────────────── 幂等键:在传输层请求头上断言 ────────────────────── */
+
+interface AdapterCall {
+  /** 完整 URL(含 baseUrl),用 `includes` 判路径 */
+  readonly path: string
+  readonly method: string
+  readonly idempotencyKey: string | undefined
+  readonly body: string | undefined
+}
+
+const okEnvelope = (data: unknown) => ({
+  code: 0,
+  message: 'ok',
+  data,
+  traceId: 'trace-ok',
+  timestamp: '2026-09-01T10:00:00Z',
+})
+
+const failEnvelope = (code: number, message: string) => ({
+  code,
+  message,
+  data: null,
+  traceId: 'trace-fail',
+  timestamp: '2026-09-01T10:00:00Z',
+})
+
+/**
+ * 传输层桩:把每次请求的 `Idempotency-Key` 请求头抄下来。
+ * 断言落在请求头(而不是控制器变量)上:只有真的进了请求头,后端才会按同键重放。
+ */
+const captureAdapter = (
+  respond: (call: AdapterCall, index: number) => { status: number; data: unknown },
+): { readonly calls: AdapterCall[] } => {
+  const calls: AdapterCall[] = []
+  setTransportAdapter(async (config) => {
+    const call: AdapterCall = {
+      path: config.url,
+      method: config.method,
+      idempotencyKey: config.headers['Idempotency-Key'],
+      body: config.data,
+    }
+    calls.push(call)
+    return respond(call, calls.length - 1)
+  })
+  return { calls }
+}
+
 describe('状态筛选与分页', () => {
   it('按 query 取数;切换状态时 status 变化且 page 重置为 1;「全部」不带 status', async () => {
     const { api, list } = createApi()
@@ -173,7 +224,7 @@ describe('待支付可取消', () => {
     const second = controller.cancel(ORDER_ID)
 
     expect(cancel).toHaveBeenCalledTimes(1)
-    expect(cancel).toHaveBeenCalledWith(ORDER_ID)
+    expect(cancel).toHaveBeenCalledWith(ORDER_ID, expect.stringMatching(/^trade\.cancel:/))
     expect(controller.isPending(ORDER_ID, 'cancel')).toBe(true)
 
     pendingCancel.resolve(orderView('CLOSED'))
@@ -283,7 +334,11 @@ describe('已发货可确认收货', () => {
 
     await controller.accept(ORDER_ID)
 
-    expect(accept).toHaveBeenCalledWith(ORDER_ID, { result: 'ACCEPTED' })
+    expect(accept).toHaveBeenCalledWith(
+      ORDER_ID,
+      { result: 'ACCEPTED' },
+      expect.stringMatching(/^trade\.accept:/),
+    )
     const row = controller.items.value[0]
     expect(row?.status).toBe('COMPLETED')
     expect(row?.statusLabel).toBe('已完成')
@@ -403,5 +458,80 @@ describe('订单详情与状态时间轴', () => {
     await controller.toggleDetail(ORDER_ID)
     expect(controller.detailState.value).toBe('forbidden')
     expect(controller.detailMessage.value).toBe('无权限')
+  })
+})
+
+describe('幂等键:重试复用同键、成功后才换键(`Idempotency-Key` 请求头)', () => {
+  it('取消重试复用同键:首次下发新键,失败后重试仍是同一把;成功后才换键', async () => {
+    let attempts = 0
+    const { calls } = captureAdapter((call, index) => {
+      if (!call.path.includes('/cancel')) throw new Error(`未预期请求: ${call.path}`)
+      attempts += 1
+      // 第一次:服务端出错(可能已经受理,属需重试的失败)
+      if (index === 0) return { status: 502, data: failEnvelope(4002, '支付通道失败或超时') }
+      return { status: 200, data: okEnvelope(orderView('CLOSED')) }
+    })
+
+    const { api, list } = createApi()
+    list.mockResolvedValue(pageOf([orderItem({ status: 'PENDING_PAYMENT' })]))
+    const real = createOrderApi()
+    const controller = createOrderListController({
+      // 列表用桩,取消走真实 request:幂等键要落在传输层请求头上才作数
+      api: { ...api, cancel: real.cancel },
+      navigate: () => undefined,
+    })
+
+    await controller.start()
+
+    await controller.cancel(ORDER_ID)
+    expect(controller.actionError.value).not.toBe('')
+    expect(calls[0]?.idempotencyKey).toMatch(/^trade\.cancel:/)
+
+    // 重试:复用同一把键(服务端按同键重放,不会二次变更)
+    await controller.cancel(ORDER_ID)
+    expect(calls[1]?.idempotencyKey).toBe(calls[0]?.idempotencyKey)
+    expect(calls.map((call) => call.method.toUpperCase())).toEqual(['POST', 'POST'])
+    // 成功后订单已关闭
+    expect(controller.items.value[0]?.status).toBe('CLOSED')
+    expect(attempts).toBe(2)
+
+    // 列表重新拉回待付款(等价刷新后再取消):成功后已换键,不能复用上把键
+    await controller.start()
+    await controller.cancel(ORDER_ID)
+    expect(calls[2]?.idempotencyKey).toMatch(/^trade\.cancel:/)
+    expect(calls[2]?.idempotencyKey).not.toBe(calls[0]?.idempotencyKey)
+  })
+
+  it('确认收货重试复用同键:首次下发新键,失败后重试仍是同一把', async () => {
+    const { calls } = captureAdapter((call, index) => {
+      if (!call.path.includes('/accept')) throw new Error(`未预期请求: ${call.path}`)
+      if (index === 0) return { status: 500, data: failEnvelope(5003, '网关暂不可用') }
+      return {
+        status: 200,
+        data: okEnvelope({ orderId: ORDER_ID, status: 'COMPLETED', action: 'RELEASE' }),
+      }
+    })
+
+    const { api, list } = createApi()
+    list.mockResolvedValue(pageOf([orderItem({ status: 'SHIPPED' })]))
+    const real = createOrderApi()
+    const controller = createOrderListController({
+      api: { ...api, accept: real.accept },
+      navigate: () => undefined,
+    })
+
+    await controller.start()
+
+    await controller.accept(ORDER_ID)
+    expect(controller.actionError.value).not.toBe('')
+    expect(calls[0]?.idempotencyKey).toMatch(/^trade\.accept:/)
+    // 请求体仍是契约 `AcceptRequest.result=ACCEPTED`
+    expect(calls[0]?.body).toBe(JSON.stringify({ result: 'ACCEPTED' }))
+
+    await controller.accept(ORDER_ID)
+    expect(calls[1]?.idempotencyKey).toBe(calls[0]?.idempotencyKey)
+    expect(calls[1]?.body).toBe(JSON.stringify({ result: 'ACCEPTED' }))
+    // 第二次成功后状态随服务端返回刷新
+    expect(controller.items.value[0]?.status).toBe('COMPLETED')
   })
 })

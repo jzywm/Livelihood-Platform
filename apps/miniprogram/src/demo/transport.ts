@@ -3,20 +3,19 @@
  *
  * 它与 1.2 组的 `createUniTransportAdapter` **同签名**(都是 `@minsheng/api-client` 的
  * `TransportAdapter`),因此由 `setTransportAdapter` 这一个注入点切换,页面零改动:
- * - 命中演示路由:直接返回一封与后端同形的信封,**不下发任何 `uni.request`**;
- * - 未命中演示路由:交回真实适配器(活动列表等真接口与演示数据可以同页共存);
+ * - 本期演示通道表为空(`DEMO_ROUTES = []`),**恒不命中**;未交付 / 已交付一律走真实传输;
  * - 开关关闭 / 生产构建:整体交回真实适配器(`enabled: false` 时不动任何逻辑)。
  *
  * 日志口径与真实适配器一致(路径 / 状态码 / `traceId`),`traceId` 带 `demo-` 前缀,
  * 排障时一眼看出这次请求走的是演示通道;令牌与请求体一律不进日志。
  */
 
-import { TransportError } from '@minsheng/api-client/src/transport'
+import { TransportError } from '@minsheng/api-client'
 import type {
   TransportAdapter,
   TransportAdapterConfig,
   TransportAdapterResponse,
-} from '@minsheng/api-client/src/transport'
+} from '@minsheng/api-client'
 import { logRequest } from '../request/logger'
 import { matchDemoRoute, toRequestPath } from './routes'
 

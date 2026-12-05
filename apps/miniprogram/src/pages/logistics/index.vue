@@ -6,14 +6,15 @@
 
 <script setup lang="ts">
 /**
- * P-09 实时物流页入口(任务 3.5)。
+ * P-09 实时物流页入口(任务 3.3 / 3.4 / 3.5)。
  *
  * 职责只有三件:装登录守卫、建状态机、把小程序页面生命周期接到状态机的
  * `onShow` / `onHide` / `onUnload`(显示启轮询、隐藏停、卸载清)。
+ * 进入时的一次历史轨迹拉取由状态机的 `onShow` 触发(`ensureHistory`),轮询只追加;
  * 取数与断流 / 送达语义在 `use-logistics.ts`,渲染装配在 `LogisticsView.vue`(R8)。
  *
  * query 名 `orderId` 与 `src/router/routes.ts` 的 P-09 注册项一致,是契约路径参数名;
- * 页面内不二次改名。缺参时状态机不发请求,只呈现缺参面板。
+ * 页面内不二次改名。缺参时状态机不发请求(轨迹也不拉),只呈现缺参面板。
  */
 import { onHide, onLoad, onShow, onUnload } from '@dcloudio/uni-app'
 import { PAGE_PATHS } from '../../router'

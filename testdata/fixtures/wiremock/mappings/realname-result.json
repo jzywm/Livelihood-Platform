@@ -1,0 +1,21 @@
+{
+  "name": "realname-result",
+  "request": {
+    "method": "GET",
+    "urlPathPattern": "/realname/result/[A-Za-z0-9_]+"
+  },
+  "response": {
+    "status": 200,
+    "fixedDelayMilliseconds": 3,
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8"
+    },
+    "jsonBody": {
+      "openId": "openid-{{request.pathSegments.[2]}}",
+      "name": "张三丰",
+      "idNo": "130123199001011234",
+      "pass": true
+    },
+    "transformers": ["response-template"]
+  }
+}

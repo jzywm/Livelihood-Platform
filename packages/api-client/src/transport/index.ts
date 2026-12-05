@@ -5,6 +5,7 @@
  * axios 的细节(实例、错误码字符串、适配器类型)不出本目录。
  */
 export { createAxiosTransport } from './axios-client'
+export { createAdapterTransport } from './direct'
 export { TransportError } from './types'
 export type {
   CreateTransportOptions,

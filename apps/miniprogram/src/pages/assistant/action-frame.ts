@@ -26,6 +26,14 @@ export interface ChatActionFrame {
   readonly route?: string
   /** 跳转前是否需要二次确认(防误跳) */
   readonly needConfirm?: boolean
+  /**
+   * 动作帧的附加入参(契约 `ChatAction` 目前未声明该字段,属契约缺口,已回报父 agent)。
+   *
+   * 本页只把它当作**推荐上下文**读:`type === 'RECOMMEND'` 且带契约 `RecommendRequest` 的字段时,
+   * 才去调 `POST /assist/recommend`;不带时按 design.md D6「无上下文不额外请求」处理。
+   * 其它帧类型不读该字段(跳转目标仍只认 `route`,不从这里猜路径)。
+   */
+  readonly params?: Readonly<Record<string, unknown>>
 }
 
 /** 导航接口出参(契约 `NavigateResult`;字段与 openapi 保持 camelCase 同名) */

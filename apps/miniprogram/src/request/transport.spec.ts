@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { TransportError } from '@minsheng/api-client/src/transport'
-import type { TransportAdapterConfig } from '@minsheng/api-client/src/transport'
+import { TransportError } from '@minsheng/api-client'
+import type { TransportAdapterConfig } from '@minsheng/api-client'
 import { createUniTransportAdapter } from './transport'
 import { installFakeUni, uninstallFakeUni } from './test-utils/fake-uni'
 import { setRequestLogger } from './logger'

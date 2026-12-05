@@ -110,6 +110,27 @@ describe('四态容器 DataState', () => {
     expect(onEmptyAction).toHaveBeenCalledTimes(1)
   })
 
+  it('空态标题与描述传参渲染，未传时回退通用文案（complete-miniprogram-consumer 7.3）', () => {
+    const custom = mount(DataState, {
+      props: {
+        state: 'empty',
+        emptyTitle: '暂无记录',
+        emptyDesc: '本月没有流水',
+        emptyActionText: '刷新看看',
+      },
+    })
+
+    expect(custom.find('.data-state__panel--empty').exists()).toBe(true)
+    expect(custom.find('.data-state__title').text()).toBe('暂无记录')
+    expect(custom.find('.data-state__desc').text()).toBe('本月没有流水')
+    // 引导动作仍由组件承担，页面不再自己造按钮
+    expect(custom.find('.data-state__empty-action').text()).toContain('刷新看看')
+
+    const fallback = mount(DataState, { props: { state: 'empty' } })
+    expect(fallback.find('.data-state__title').text()).toBe('暂无内容')
+    expect(fallback.find('.data-state__desc').text()).toBe('换个筛选条件或稍后再试')
+  })
+
   it('错误态区分网络与服务文案，且重试按钮触发回调', async () => {
     const onRetry = vi.fn()
     const network = mount(DataState, {

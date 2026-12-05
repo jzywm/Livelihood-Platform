@@ -5,18 +5,25 @@
  * 1. 非已收货(待支付 / 已发货 / 待验收 …)直接进入 → 拒绝态、无提交表单、零提交请求;
  * 2. 已收货(COMPLETED)可进入 → 表单可提交、成功提示;
  * 3. 提交 path 属于 TRADE(不是 PROD);
- * 4. 重试复用同一幂等键 + 重复点击只发一次请求;
+ * 4. 重试复用同一幂等键 + 重复点击只发一次请求;键经统一请求层写成 `Idempotency-Key` 请求头(契约 1.4);
  * 5. 评价内容校验:空 / 超长(契约 maxLength=1000)不发请求;
- * 6. 演示通道标记来自 `src/demo` 的通道状态(`isDemo`)。
+ * 6. 演示标注只在「本页确有 operation 走演示通道」时置 `isDemo`(P-14 已转真接口 → 注入判据决定)。
  */
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, afterEach } from 'vitest'
 import { ApiError } from '@minsheng/api-client'
 import type { RequestOptions } from '../../request'
+import { installMiniProgramTransport, setRequestLogger } from '../../request'
+import { installFakeUni, uninstallFakeUni } from '../../request/test-utils/fake-uni'
 import { buildReviewSubmitPath, describeOrderStatus } from './data'
 import type { OrderDetailResult, OrderStatus, ReviewResult } from './data'
 import { createReviewController } from './use-review'
 import type { ReviewRequest } from './use-review'
+
+afterEach(() => {
+  uninstallFakeUni()
+  setRequestLogger(null)
+})
 
 interface RecordedRequest {
   readonly path: string
@@ -73,6 +80,18 @@ const sequentialUuid = (): (() => string) => {
 }
 
 const KEY_PATTERN = /^trade\.review:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+
+/** 真实接口的假响应(与后端同形信封):用于验证键确实进到 `Idempotency-Key` 请求头 */
+const ENVELOPE_OK = (data: unknown): { statusCode: number; data: unknown } => ({
+  statusCode: 200,
+  data: {
+    code: 0,
+    message: 'ok',
+    data,
+    traceId: 'real-trace-1',
+    timestamp: '2026-11-30T00:00:00Z',
+  },
+})
 
 // 契约 `OrderStatus` 九个值去掉唯一放行的 `COMPLETED`,其余八个都必须逐个跑到拒绝路径
 const NON_RECEIVED_STATUSES: readonly OrderStatus[] = [
@@ -351,6 +370,64 @@ describe('P-14 幂等：重试复用同一键、重复点击只发一次', () =>
   })
 })
 
+describe('P-14 幂等键进请求头（契约 1.4 声明 Idempotency-Key）', () => {
+  const HEADER_KEY = 'trade.review:00000000-0000-4000-8000-000000000001'
+
+  /** 走统一请求层 + 假 uni:断言的是真正下发的 HTTP 头,不是页面内部的 options */
+  const setupTransport = (
+    responder: Parameters<typeof installFakeUni>[0],
+  ): ReturnType<typeof installFakeUni> => {
+    const fakeUni = installFakeUni(responder)
+    installMiniProgramTransport()
+    setRequestLogger(null)
+    return fakeUni
+  }
+
+  it('提交成功:POST 真实 path 且请求头 Idempotency-Key 为契约声明的那把键', async () => {
+    const fakeUni = setupTransport((call) =>
+      call.method === 'POST'
+        ? ENVELOPE_OK({ reviewId: 'trev_header' })
+        : ENVELOPE_OK(orderResult('COMPLETED')),
+    )
+    const controller = createReviewController({ isDemo: () => false, uuid: sequentialUuid() })
+
+    await controller.load({ orderId: ORDER_ID })
+    controller.updateComment('到货快')
+    await controller.submitReview()
+
+    const post = fakeUni.calls.find((call) => call.method === 'POST')
+    expect(post?.url).toContain(`/trade/orders/${ORDER_ID}/review`)
+    expect(post?.header['Idempotency-Key']).toBe(HEADER_KEY)
+    expect(controller.submit.phase).toBe('success')
+    expect(controller.submit.reviewId).toBe('trev_header')
+  })
+
+  it('超时后重试:两次 POST 的 Idempotency-Key 请求头相同(重试不换新键)', async () => {
+    let postAttempt = 0
+    const fakeUni = setupTransport((call) => {
+      if (call.method !== 'POST') return ENVELOPE_OK(orderResult('COMPLETED'))
+      postAttempt += 1
+      if (postAttempt === 1) return { fail: 'request:fail timeout' }
+      return ENVELOPE_OK({ reviewId: 'trev_retry_header' })
+    })
+    const controller = createReviewController({ isDemo: () => false, uuid: sequentialUuid() })
+
+    await controller.load({ orderId: ORDER_ID })
+    controller.updateComment('到货快')
+
+    await controller.submitReview()
+    expect(controller.submit.phase).toBe('failed')
+
+    await controller.submitReview()
+    expect(controller.submit.phase).toBe('success')
+
+    const posts = fakeUni.calls.filter((call) => call.method === 'POST')
+    expect(posts).toHaveLength(2)
+    expect(posts[0]?.header['Idempotency-Key']).toBe(HEADER_KEY)
+    expect(posts[1]?.header['Idempotency-Key']).toBe(HEADER_KEY)
+  })
+})
+
 describe('P-14 评价内容校验：不发请求并就地提示', () => {
   const readyHarness = () => {
     const recorder = createRecorder((_path, options) =>
@@ -400,8 +477,8 @@ describe('P-14 评价内容校验：不发请求并就地提示', () => {
   })
 })
 
-describe('P-14 演示数据通道标记', () => {
-  it('演示通道开启时 isDemo=true（交由 DemoBadge 渲染「演示数据」）', async () => {
+describe('P-14 演示标注判据（由调用方注入）', () => {
+  it('判据为 true 时 isDemo=true（交由 DemoBadge 渲染「演示数据」）', async () => {
     const recorder = createRecorder(() => orderResult('COMPLETED'))
     const controller = createReviewController({ request: recorder.request, isDemo: () => true })
 
@@ -409,7 +486,7 @@ describe('P-14 演示数据通道标记', () => {
     expect(controller.isDemo).toBe(true)
   })
 
-  it('真实通道时 isDemo=false', () => {
+  it('判据为 false 时 isDemo=false', () => {
     const recorder = createRecorder(() => orderResult('COMPLETED'))
     const controller = createReviewController({ request: recorder.request, isDemo: () => false })
     expect(controller.isDemo).toBe(false)

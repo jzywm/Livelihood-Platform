@@ -14,9 +14,9 @@
 
 import { request } from '../../request'
 import type { RequestOptions } from '../../request'
-import type { acc, cred } from '@minsheng/api-client/src/generated'
+import type { acc, cred } from '@minsheng/api-client'
 
-/** 契约类型别名(唯一来源 `@minsheng/api-client/src/generated` 的 OpenAPI 生成物) */
+/** 契约类型别名(唯一来源 `@minsheng/api-client` 根入口转出的 OpenAPI 生成物) */
 type FlowType = acc.components['schemas']['FlowType']
 type FlowDirection = acc.components['schemas']['FlowDirection']
 type FlowStatus = acc.components['schemas']['FlowStatus']
@@ -27,6 +27,8 @@ type ScoreDim = cred.components['schemas']['ScoreDim']
 type ScoreDeduction = cred.components['schemas']['ScoreDeduction']
 type ScoreMineResult = cred.components['schemas']['ScoreMineResult']
 type ScoreSubjectType = cred.components['schemas']['ScoreSubjectType']
+/** 六方角色(唯一来源 `services/acc/docs/openapi.yaml` 的 `Role`;P-08 入口按它显隐) */
+export type MineRole = acc.components['schemas']['Role']
 
 /** 三条业务 path(与 `docs/02` §七 一一对应;跨月不改 path) */
 export const SCORE_MINE_PATH = '/cred/score/mine'

@@ -10,14 +10,21 @@
  * - 复用:`nextKeyState(prev, fingerprint(body))` 在**请求体指纹未变**时原样返回上一把键;
  * - 换键:成功建单后 `rotate(prev)` 生成新键,下一次「新的一笔」提交才用新键。
  *
- * 「同一笔」的判定依据 = `fingerprint`(api-client 的规范化请求体短哈希):本页请求体只有
- * `itemId` + `qty`(P-33:无 `skuId`、无地址),同一商品同一数量的失败重试指纹不变 → 复用同键;
+ * 「同一笔」的判定依据 = `fingerprint`(api-client 的规范化请求体短哈希):本页请求体为
+ * `itemId` + `qty` + 收货信息三项(契约必填;无 `skuId`),同一商品、同一数量、同一收货信息的
+ * 失败重试指纹不变 → 复用同键;收货信息改动即视为「新的一笔」,由 `nextKeyState` 换新键。
  * 建单成功后轮换,所以即使用同一商品再下一单也会得到新键。
+ *
+ * ## 收货信息采集
+ *
+ * 收货人 / 联系电话 / 收货地址由 `ReceiverForm`(与 P-11 共用)采集,`validateReceiver` 逐项校验;
+ * 任一项为空或电话格式不合法时 `submit()` 就地提示并直接返回,MUST NOT 发请求,
+ * MUST NOT 以空值或臆造值提交。
  *
  * ## 为什么按钮一点就灰
  *
- * `submit()` 在**任何 await 之前**同步把 `submitting` 置 true;UI 的 `disabled` 绑定它,
- * 因此连点只会有第一次进入请求分支(其余在函数第一行直接 return)。
+ * 校验通过后,`submit()` 在**任何 await 之前**同步把 `submitting` 置 true;UI 的 `disabled`
+ * 绑定它,因此连点只会有第一次进入请求分支(其余在函数第一行直接 return)。
  */
 
 import { computed, ref, shallowRef } from 'vue'
@@ -31,7 +38,6 @@ import {
   rotate,
 } from '@minsheng/api-client'
 import type { IntentKeyState, IntentKeyStateOptions, IntentOutcome } from '@minsheng/api-client'
-import { isDemoEnabled } from '../../demo'
 import { describeRequestError } from '../../request'
 import type { RequestErrorCopy } from '../../request'
 import { PAGE_PATHS, reLaunchTo } from '../../router'
@@ -61,9 +67,10 @@ import {
   toOrderAmountView,
   toOrderItemView,
   toPayResultText,
-  toReceiverView,
 } from './confirm-logic'
-import type { OrderAmountView, OrderItemView, ReceiverView } from './confirm-logic'
+import type { OrderAmountView, OrderItemView } from './confirm-logic'
+import { useReceiverForm } from './receiver'
+import type { ReceiverFieldKey, ReceiverFormView } from './receiver'
 import { parseOrderConfirmQuery } from './confirm-params'
 
 /** 建单意图的场景 slug:与 `IDEMPOTENT_WRITES` 的 `POST /trade/orders` 表项一致 */
@@ -84,8 +91,6 @@ export interface OrderConfirmDeps {
   readonly payOrder?: (orderId: string) => Promise<PayResult>
   /** 幂等键生成器(测试注入确定性序列;缺省走 api-client 的 `newIdempotencyKey`) */
   readonly generateKey?: (intent: string) => string
-  /** 演示通道是否开启(缺省读 `src/demo` 的开关;只影响「演示数据」标注) */
-  readonly isDemo?: () => boolean
   readonly goHome?: () => void
 }
 
@@ -99,9 +104,8 @@ export interface OrderConfirmModel {
   readonly priceNote: string | null
   /** 来路 query `source`(只展示,不是契约字段,不进入请求体) */
   readonly sourceText: string | null
-  readonly receiver: ReceiverView
+  readonly receiver: ReceiverFormView
   readonly amount: OrderAmountView
-  readonly isDemo: boolean
   readonly orderId: string | null
   readonly escrowStatus: string | null
   readonly submitting: boolean
@@ -128,6 +132,8 @@ export interface OrderConfirmPage {
   readonly retryOrder: () => Promise<void>
   readonly pay: () => Promise<void>
   readonly goHome: () => void
+  /** 写单个收货字段(录入组件把 input 事件解成 field + value 后调用);同时回写本地留存 */
+  readonly setReceiver: (field: ReceiverFieldKey, value: string) => void
 }
 
 /** 错误 → 四态容器的两档文案:只有网络 / 超时算网络错误 */
@@ -190,7 +196,8 @@ export const useOrderConfirm = (deps: OrderConfirmDeps = {}): OrderConfirmPage =
   const payResult = shallowRef<PayResult | null>(null)
   const payError = ref<string | null>(null)
 
-  const isDemo = (deps.isDemo ?? isDemoEnabled)()
+  /** 本页采集的收货信息(契约 `OrderCreateRequest` 三个必填字段;录入/校验/留存见 `receiver.ts`) */
+  const receiver = useReceiverForm()
 
   let lastQuery: RawQuery = {}
   let loadSeq = 0
@@ -201,10 +208,6 @@ export const useOrderConfirm = (deps: OrderConfirmDeps = {}): OrderConfirmPage =
 
   const priceNote = computed<string | null>(() =>
     skuError.value === null ? null : '规格信息读取失败，按商品起售价展示',
-  )
-
-  const receiverView = computed<ReceiverView>(() =>
-    toReceiverView(orderDetail.value, itemView.value?.supplierNameText ?? null),
   )
 
   const amountView = computed<OrderAmountView>(() =>
@@ -283,6 +286,8 @@ export const useOrderConfirm = (deps: OrderConfirmDeps = {}): OrderConfirmPage =
     selectedSku.value = null
     skuError.value = null
     loadError.value = null
+    // 每次进入页面重新采集收货信息:预填最近一次本地留存,取不到则空表单
+    receiver.reload()
 
     const parsed = parseOrderConfirmQuery(query)
     if (parsed === null) {
@@ -352,12 +357,23 @@ export const useOrderConfirm = (deps: OrderConfirmDeps = {}): OrderConfirmPage =
     if (submitting.value || state.value !== 'ready' || itemId.value === null) return
     if (itemView.value === null) return
 
+    // 收货信息必填:校验不过就地逐项提示并拦下,MUST NOT 发请求、MUST NOT 以空值提交
+    receiver.showErrors()
+    const validation = receiver.validation.value
+    if (!validation.valid) return
+
     submitting.value = true
     submitError.value = null
     outcome.value = null
 
     try {
-      const body: OrderCreateBody = { itemId: itemId.value, qty: ORDER_QTY }
+      const body: OrderCreateBody = {
+        itemId: itemId.value,
+        qty: ORDER_QTY,
+        receiverName: validation.value.receiverName,
+        receiverPhone: validation.value.receiverPhone,
+        receiverAddress: validation.value.receiverAddress,
+      }
       const bodyFingerprint = fingerprint(body)
 
       // 同一笔(指纹不变)复用上一把键;新的一笔(指纹变化)由 nextKeyState 换新键
@@ -419,9 +435,8 @@ export const useOrderConfirm = (deps: OrderConfirmDeps = {}): OrderConfirmPage =
     item: itemView.value,
     priceNote: priceNote.value,
     sourceText: source.value,
-    receiver: receiverView.value,
+    receiver: receiver.model.value,
     amount: amountView.value,
-    isDemo,
     orderId: orderId.value,
     escrowStatus: escrowStatus.value,
     submitting: submitting.value,
@@ -439,5 +454,14 @@ export const useOrderConfirm = (deps: OrderConfirmDeps = {}): OrderConfirmPage =
     payErrorText: payError.value,
   }))
 
-  return { model, load, reload, submit, retryOrder, pay, goHome }
+  return {
+    model,
+    load,
+    reload,
+    submit,
+    retryOrder,
+    pay,
+    goHome,
+    setReceiver: receiver.setReceiver,
+  }
 }

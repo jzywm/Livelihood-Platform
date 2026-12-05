@@ -46,6 +46,7 @@
       :on-empty-action="handleClearFilters"
       :on-retry="retry"
       :on-load-more="loadMore"
+      :on-select="openMerchantDetail"
     />
   </view>
 </template>
@@ -53,6 +54,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import ShopsList from './ShopsList.vue'
+import { openMerchantDetail } from './detail-nav'
 import { fetchMerchantsPage } from './merchants'
 import { SHOPS_TEXT_MAX_LENGTH } from './params'
 import { createShopsPage } from './shops-page'

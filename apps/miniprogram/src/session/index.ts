@@ -7,8 +7,10 @@
  *   (`@minsheng/api-client` 既有实现),本模块不写第二套重试,只给 `configureSessionHooks`
  *   注入三个真实实现(`createSessionHooks` / `installSession`);
  * - 生产接线(应用启动时调一次 `installSession()`):
- *     登录写入 → `saveSession(ClientSessionView)` 落两枚令牌与过期时间;
- *     登出清理 → `clearSession()` 删四枚键并让请求层丢弃内存里的换发令牌缓存;
+ *     登录写入 → `saveSession(ClientSessionView)` 落两枚令牌与过期时间,
+ *                 并把 `ClientSessionView.role` 回填到 `@minsheng/shared` 的内存会话
+ *                 (`setPrimaryRole`,P-08 经营入口的显隐判据);
+ *     登出清理 → `clearSession()` 删四枚键、清空 shared 的角色槽,并让请求层丢弃内存里的换发令牌缓存;
  *     静默换发 → `refreshToken` 钩子经 `POST /acc/auth/miniprogram/refresh` 以请求体传刷新令牌,
  *                 成功后调用 `saveSession` 用新值覆盖旧值并返回新访问令牌,失败按口径清理会话。
  *
@@ -18,8 +20,13 @@
  */
 
 import { ApiError } from '@minsheng/api-client'
-import type { AuthTokenProvider } from '@minsheng/api-client'
-import type { acc } from '@minsheng/api-client/src/generated'
+import type { AuthTokenProvider, acc } from '@minsheng/api-client'
+import {
+  clearSession as clearSharedSession,
+  isRole,
+  setPrimaryRole,
+  setRoles,
+} from '@minsheng/shared'
 import { configureSessionHooks, request } from '../request'
 import type { RefreshAccessToken, UnauthorizedHandler } from '../request'
 
@@ -171,7 +178,22 @@ const syncTokenProvider = (): void => {
 }
 
 /**
- * 登录成功后写入会话(两枚令牌 + 两个过期时刻)。
+ * 把登录 / 换发响应里的角色回填到 `@minsheng/shared` 的内存会话(openspec 任务 4.9)。
+ *
+ * 「我的」页的经营入口(P-08)只经 `getPrimaryRole()` 读角色,本端是它唯一的写入点:
+ * - 合法角色 → `setPrimaryRole(role)`,shared 会把主角色并入角色集合(其既有不变量);
+ * - 缺失 / 非法(`null`、空串、契约外字符串、非字符串)→ 主角色与角色集合一并清空,
+ *   **不猜默认角色**;入口据此 fail-closed(不显示、不跳转),符合 spec「不可进入的入口不可点」;
+ * - 先撤后写:角色集合以本次响应为准,不残留上一会话 / 上一次换发的角色。
+ */
+const applySessionRole = (role: unknown): void => {
+  setPrimaryRole(null)
+  setRoles([])
+  if (isRole(role)) setPrimaryRole(role)
+}
+
+/**
+ * 登录成功后写入会话(两枚令牌 + 两个过期时刻),并回填会话角色。
  * `now` 仅用于单测,生产默认取当前时间。
  */
 export const saveSession = (
@@ -188,16 +210,20 @@ export const saveSession = (
   writeStorage(SESSION_STORAGE_KEYS.refreshToken, session.refreshToken)
   writeStorage(SESSION_STORAGE_KEYS.accessExpiresAt, session.accessExpiresAt)
   writeStorage(SESSION_STORAGE_KEYS.refreshExpiresAt, session.refreshExpiresAt)
+  applySessionRole(view.role)
   syncTokenProvider()
   return session
 }
 
-/** 登出 / 会话失效:删除四枚键,并让请求层丢弃换发令牌缓存 */
+/** 登出 / 会话失效:删除四枚键、清空 shared 的角色槽,并让请求层丢弃换发令牌缓存 */
 export const clearSession = (): void => {
   removeStorage(SESSION_STORAGE_KEYS.accessToken)
   removeStorage(SESSION_STORAGE_KEYS.refreshToken)
   removeStorage(SESSION_STORAGE_KEYS.accessExpiresAt)
   removeStorage(SESSION_STORAGE_KEYS.refreshExpiresAt)
+  // 令牌与角色同生同灭:shared 的 clearSession 一并清空令牌 / 角色集合 / 主角色 / 过期时刻,
+  // 只清令牌会留下上一会话的角色,让 P-08 入口在登出后仍可见
+  clearSharedSession()
   syncTokenProvider()
 }
 

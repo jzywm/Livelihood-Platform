@@ -2,16 +2,14 @@
   <view class="shops-list">
     <!--
       空结果:spec「空结果可脱困」要求展示「没有符合条件的店」并提供清除筛选动作。
-      四态容器由 DataState 统一承担(R8),但它的空态标题是组件内固定文案(components 只读,
-      本组不得改),所以这句业务文案在本页给出;去除筛选的动作仍走 DataState 的
-      `emptyActionText` / `onEmptyAction`,不另造按钮。
+      文案经 DataState 的 `emptyTitle` / `emptyDesc` 传参渲染
+      (complete-miniprogram-consumer 7.3:空态只有一个渲染点,不再在本页另写一行提示)。
     -->
-    <text v-if="state === 'empty'" class="shops-list__empty-hint">没有符合条件的店</text>
     <!--
       错误文案只用 describeRequestError(R8):DataState 的错误面板给通用标题与重试,
       具体原因(未认证 / 限流 / 服务端信封 message)由本行展示,不另写业务码文案表。
     -->
-    <text v-else-if="state === 'error' && errorMessage !== ''" class="shops-list__error-message">
+    <text v-if="state === 'error' && errorMessage !== ''" class="shops-list__error-message">
       {{ errorMessage }}
     </text>
 
@@ -19,6 +17,8 @@
       :state="state"
       :error-kind="errorKind"
       :permission-reason="permissionReason"
+      empty-title="没有符合条件的店"
+      empty-desc="换个关键词或放宽信用分再试"
       empty-action-text="清除筛选"
       :on-empty-action="onEmptyAction"
       :on-retry="onRetry"
@@ -32,6 +32,7 @@
         :key="merchant.merchantId"
         class="shop-card"
         :data-merchant-id="merchant.merchantId"
+        @click="handleSelect(merchant.merchantId)"
       >
         <view class="shop-card__head">
           <text class="shop-card__name">{{ merchant.name }}</text>
@@ -61,7 +62,7 @@ import { formatCreditScore, formatReviewRate } from './format'
 import type { MerchantListItem } from './merchants'
 import type { ShopsErrorKind, ShopsPageStatus } from './shops-page'
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     state: ShopsPageStatus
     items: MerchantListItem[]
@@ -73,6 +74,8 @@ withDefaults(
     onEmptyAction?: () => void
     onRetry?: () => void
     onLoadMore?: () => void
+    /** 条目点击(任务 4.1):由页面注入 P-04 跳转,本组件不自己拼 URL */
+    onSelect?: (merchantId: string) => void
   }>(),
   {
     errorKind: 'service',
@@ -82,6 +85,15 @@ withDefaults(
     loadingMore: false,
   },
 )
+
+/**
+ * 条目点击 → 交给页面注入的跳转(design D5:入口挂在数据载体上)。
+ * 列表项一定带 `merchantId`(契约必填字段),因此每张卡都可点;没有 id 时不发起跳转。
+ */
+const handleSelect = (merchantId: string): void => {
+  if (merchantId === '') return
+  props.onSelect?.(merchantId)
+}
 </script>
 
 <style scoped>
@@ -89,13 +101,6 @@ withDefaults(
   display: flex;
   flex-direction: column;
   gap: 24rpx;
-}
-
-.shops-list__empty-hint {
-  font-size: 32rpx;
-  font-weight: 600;
-  color: #1f2937;
-  text-align: center;
 }
 
 .shops-list__error-message {

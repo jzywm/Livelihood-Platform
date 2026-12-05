@@ -1,7 +1,8 @@
 import { ApiError } from './error'
 import type { ApiEnvelope, ApiErrorKind } from './error'
-import { createAxiosTransport, TransportError } from './transport'
-import type { Transport, TransportAdapter, TransportResult } from './transport'
+import { createAdapterTransport } from './transport/direct'
+import { TransportError } from './transport/types'
+import type { Transport, TransportAdapter, TransportResult } from './transport/types'
 import type { paths } from './generated/gateway'
 import { matchIdempotentWrite } from './idempotency'
 
@@ -101,18 +102,34 @@ export const resolveAuthToken = async (): Promise<string | null> => {
 }
 
 /**
- * 传输实现:默认 axios;`setTransportAdapter` 供单测注入内存适配器,
- * 也给后续小程序适配器留一个不引 axios 的接入口。
+ * 传输实现:注入的适配器优先(`setTransportAdapter`),否则用 axios。
  *
- * 延迟到首次请求才创建实例:模块求值期不做任何调用,打包器才能把本模块
- * 从「只用到 ApiError」的入口 chunk 里摇掉(首屏字节基线,见 apps/docs/05 §8.1)。
+ * 两条路径都不在模块求值期求值,打包器才能把传输库从「只用到 ApiError」的入口 chunk 里摇掉
+ * (首屏字节基线,见 apps/docs/05 §8.1)。**axios 走动态 `import()`**(任务 7.2):小程序端
+ * 注入的是 `uni.request` 直连适配器,静态图里便不再有 `axios-client.ts`,传输库也不会被端侧
+ * 首屏入口拉进来;只有真正用到浏览器 / Electron 默认传输时才会加载它。
  */
 let transport: Transport | null = null
 
-const getTransport = (): Transport => (transport ??= createAxiosTransport())
+let defaultTransport: Promise<Transport> | null = null
 
+const getTransport = async (): Promise<Transport> => {
+  if (transport !== null) return transport
+  defaultTransport ??= import('./transport/axios-client').then(({ createAxiosTransport }) =>
+    createAxiosTransport(),
+  )
+  const resolved = await defaultTransport
+  // 等待期间可能已被注入适配器:注入值优先
+  return transport ?? resolved
+}
+
+/**
+ * 直连适配器注入缝(任务 7.2):把适配器包成传输实现,**不经过 axios**。
+ *
+ * 单测与小程序端都走这一支:`null` 表示回到默认传输(axios);重复调用等价于重新注入。
+ */
 export const setTransportAdapter = (adapter: TransportAdapter | null): void => {
-  transport = createAxiosTransport({ adapter: adapter ?? undefined })
+  transport = adapter === null ? null : createAdapterTransport(adapter)
 }
 
 /** 业务码分段映射:2001 未登录 / 2002 无权限 / 2003 需二次鉴权 / 2004 限流 / 3008 幂等冲突 / 其余业务错误 */
@@ -241,7 +258,8 @@ const send = async (
   }
 
   try {
-    return await getTransport()({
+    const transportImpl = await getTransport()
+    return await transportImpl({
       url: `${config.baseUrl}${path}${buildQuery(query)}`,
       method,
       headers: requestHeaders,
@@ -290,7 +308,8 @@ const refreshSession = (): Promise<string | null> => {
   refreshPromise = (async (): Promise<string | null> => {
     try {
       const config = resolveApiConfig(readApiEnv())
-      const result = await getTransport()({
+      const transportImpl = await getTransport()
+      const result = await transportImpl({
         url: `${config.baseUrl}${REFRESH_PATH}`,
         method: 'POST',
         headers: { Accept: 'application/json', 'X-Request-Id': newRequestId() },

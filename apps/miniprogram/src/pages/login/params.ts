@@ -25,9 +25,10 @@ export const LOGIN_PATH = '/acc/auth/miniprogram/login'
  * spec「登录页闭环」要求「先取图形验证码并展示」;契约 `CaptchaVerifyRequest.code` 正是
  * IMAGE 类型的答案字段(`offsetX` 只用于 SLIDER),因此答案经 `code` 提交。
  *
- * 口径 **P-40**:`CaptchaChallenge` 没有 IMAGE 专用图片字段(只有 `backgroundImage` /
- * `sliderImage`),故 IMAGE 的图片复用 `backgroundImage`;该值为空时页面显示「换一张」占位,
- * 不阻塞登录。等 ACC 补字段或确认复用后,只需改这里的取图字段。
+ * 口径 **P-40**(已定:契约已改,后端实现待排期):契约 `CaptchaChallenge` 已补**可选** `image`
+ * (仅 `IMAGE`,与 `backgroundImage` 按 `type` 互斥);端侧优先读 `image`、缺省回退
+ * `backgroundImage`,两者都为空时页面显示「换一张」占位、不阻塞登录。
+ * 后端 `CaptchaController.CaptchaChallengeView` 尚未回该字段,故回退路径仍需保留。
  */
 export const CAPTCHA_TYPE = 'IMAGE'
 

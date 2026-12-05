@@ -25,22 +25,7 @@
     >
       <view class="rankings__summary">共 {{ total }} 条</view>
 
-      <view class="rankings__list">
-        <view v-for="item in items" :key="item.subjectId" class="rankings__item">
-          <view class="rankings__item-head">
-            <text class="rankings__item-name">{{ item.name }}</text>
-            <text class="rankings__item-badge">{{ LIST_TYPE_LABELS[item.listType] }}</text>
-          </view>
-          <view class="rankings__item-meta">
-            <text class="rankings__item-type">{{ SUBJECT_TYPE_LABELS[item.subjectType] }}</text>
-            <text class="rankings__item-score">{{ item.score }} 分</text>
-          </view>
-          <text v-if="item.reason" class="rankings__item-reason">{{ item.reason }}</text>
-          <text v-if="item.updatedAt" class="rankings__item-updated">
-            更新于 {{ formatUpdatedAt(item.updatedAt) }}
-          </text>
-        </view>
-      </view>
+      <RankingsList :items="items" :on-select="openRankingItem" />
 
       <view class="rankings__pager">
         <button class="rankings__pager-btn" :disabled="!canPrev" @click="goToPage(page - 1)">
@@ -72,9 +57,10 @@ import DataState from '../../components/states/DataState.vue'
 import { PAGE_PATHS } from '../../router'
 import { usePageGuard } from '../_shell/use-page-guard'
 import RankingsFilters from './RankingsFilters.vue'
-import { LIST_TYPE_LABELS, SUBJECT_TYPE_LABELS } from './params'
+import RankingsList from './RankingsList.vue'
+import { openRankingItem } from './detail-nav'
 import type { RedBlackListType, ScoreSubjectType } from './params'
-import { createRankingsController, formatUpdatedAt } from './page-state'
+import { createRankingsController } from './page-state'
 
 usePageGuard(PAGE_PATHS.rankings)
 
@@ -148,71 +134,6 @@ const onChangeCategory = (value: string): void => {
   margin-bottom: 16rpx;
   font-size: 24rpx;
   color: #6b7280;
-}
-
-.rankings__list {
-  display: flex;
-  flex-direction: column;
-  gap: 20rpx;
-}
-
-.rankings__item {
-  display: flex;
-  flex-direction: column;
-  gap: 12rpx;
-  padding: 28rpx 32rpx;
-  background: #ffffff;
-  border-radius: 24rpx;
-  box-shadow: 0 8rpx 24rpx rgba(31, 41, 55, 0.06);
-}
-
-.rankings__item-head {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.rankings__item-name {
-  font-size: 32rpx;
-  font-weight: 600;
-  color: #111827;
-}
-
-.rankings__item-badge {
-  padding: 4rpx 16rpx;
-  font-size: 22rpx;
-  color: #b42318;
-  background: #fdecea;
-  border-radius: 20rpx;
-}
-
-.rankings__item-meta {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 24rpx;
-}
-
-.rankings__item-type {
-  font-size: 24rpx;
-  color: #6b7280;
-}
-
-.rankings__item-score {
-  font-size: 28rpx;
-  font-weight: 600;
-  color: #1a73e8;
-}
-
-.rankings__item-reason {
-  font-size: 24rpx;
-  color: #374151;
-}
-
-.rankings__item-updated {
-  font-size: 22rpx;
-  color: #9ca3af;
 }
 
 .rankings__pager {

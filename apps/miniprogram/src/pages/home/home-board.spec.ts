@@ -31,7 +31,8 @@ import {
   loadHomeSections,
   toSectionView,
 } from './home-data'
-import { QUICK_ENTRIES, openQuickEntry } from './quick-entries'
+import { PRODUCT_ENTRIES, QUICK_ENTRIES, openQuickEntry } from './quick-entries'
+import { openMerchantDetail } from './detail-nav'
 
 /** 账户区就绪数据(契约字段) */
 const ACCOUNT_READY: HomeSectionView<AccountSummary> = {
@@ -84,10 +85,12 @@ const mountBoard = (
       account,
       redBlack,
       entries: QUICK_ENTRIES,
+      goodsEntries: PRODUCT_ENTRIES,
       onRetryAccount: handlers.onRetryAccount ?? (() => {}),
       onRetryRedBlack: handlers.onRetryRedBlack ?? (() => {}),
-      // 页面装配的顺序:入口点击 → openQuickEntry(纯导航逻辑)
+      // 页面装配的顺序:入口点击 → openQuickEntry(纯导航逻辑);摘要条目 → openMerchantDetail
       onSelect: openQuickEntry,
+      onSelectMerchant: openMerchantDetail,
     },
   })
 
@@ -107,9 +110,10 @@ afterEach(() => {
 const installNavigation = () => {
   const navigateTo = vi.fn((options: { url: string }) => options.url)
   const switchTab = vi.fn((options: { url: string }) => options.url)
-  const runtime = (globalThis as unknown as { uni: Record<string, unknown> }).uni
-  runtime.navigateTo = navigateTo
-  runtime.switchTab = switchTab
+  const globals = globalThis as unknown as { uni?: Record<string, unknown> }
+  if (globals.uni === undefined) globals.uni = {}
+  globals.uni.navigateTo = navigateTo
+  globals.uni.switchTab = switchTab
   return { navigateTo, switchTab }
 }
 
@@ -164,6 +168,48 @@ describe('首页:快捷入口不依赖接口', () => {
     ]
     expect(urls.every((url) => isRegisteredRoute(url))).toBe(true)
     expect(new Set(urls).size).toBe(4)
+  })
+})
+
+describe('首页:红黑榜摘要条目跳一店一档(任务 4.1;design D5)', () => {
+  it('点击摘要条目走 navigateTo 跳 P-04,query 带 merchantId', async () => {
+    const { navigateTo } = installNavigation()
+    const wrapper = mountBoard(ACCOUNT_READY, RED_BLACK_READY)
+
+    await wrapper.get('.redblack-row').trigger('click')
+
+    expect(navigateTo).toHaveBeenCalledTimes(1)
+    expect(navigateTo).toHaveBeenCalledWith({
+      url: '/pages/shop/detail?merchantId=m_20260825001',
+    })
+    expect(isRegisteredRoute('/pages/shop/detail?merchantId=m_20260825001')).toBe(true)
+  })
+})
+
+describe('首页:商品与秒杀入口不依赖接口(任务 4.4)', () => {
+  it('两个接口都失败时,商品详情与秒杀会场两入口仍可跳转', async () => {
+    installFakeUni(() => ({ fail: 'request:fail' }))
+    const sections = createHomeSections()
+    await loadHomeSections(sections)
+    expect(sections.account.state.value).toBe('error')
+    expect(sections.redBlack.state.value).toBe('error')
+
+    const { navigateTo } = installNavigation()
+    const wrapper = mountBoard(toSectionView(sections.account), toSectionView(sections.redBlack))
+
+    const entries = wrapper.findAll('[data-goods-entry]')
+    expect(entries).toHaveLength(2)
+    expect(entries.map((entry) => entry.text())).toEqual(['商品详情', '秒杀会场'])
+
+    await wrapper.get('[data-goods-entry="itemDetail"]').trigger('click')
+    await wrapper.get('[data-goods-entry="seckill"]').trigger('click')
+
+    expect(navigateTo).toHaveBeenCalledWith({ url: PAGE_PATHS.itemDetail })
+    expect(navigateTo).toHaveBeenCalledWith({ url: PAGE_PATHS.seckill })
+    expect(navigateTo).toHaveBeenCalledTimes(2)
+    for (const url of [PAGE_PATHS.itemDetail, PAGE_PATHS.seckill]) {
+      expect(isRegisteredRoute(url)).toBe(true)
+    }
   })
 })
 

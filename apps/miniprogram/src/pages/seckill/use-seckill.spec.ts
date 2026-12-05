@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@minsheng/api-client'
 import { DEFAULT_PAGE_SIZE, FIRST_PAGE } from '../../router'
-import type { OrderSubmitResult, SeckillOrderFn } from './data'
+import type { OrderSubmitResult, SeckillDeductFn, SeckillOrderFn } from './data'
 import {
   ORDER_SUBMIT_RESULT,
   SERVER_TIME,
@@ -10,8 +10,19 @@ import {
   makeDetail,
   makeListPage,
 } from './test-fixtures'
-import { SECKILL_POLL_INTERVAL_MS, createSeckillController } from './use-seckill'
+import {
+  SECKILL_DEDUCT_UNKNOWN_TEXT,
+  SECKILL_POLL_INTERVAL_MS,
+  createSeckillController,
+} from './use-seckill'
 import type { SeckillControllerDeps } from './use-seckill'
+import {
+  RECEIVER_ADDRESS_REQUIRED,
+  RECEIVER_NAME_REQUIRED,
+  RECEIVER_PHONE_REQUIRED,
+  RECEIVER_STORAGE_KEY,
+} from '../order/receiver'
+import type { ReceiverFormValue, ReceiverStorage } from '../order/receiver'
 
 /**
  * P-11 秒杀会场状态机单测(任务 3.1;R9 / R11:本机未起后端,验收要求的两条点验用本文件等价覆盖)。
@@ -22,19 +33,44 @@ import type { SeckillControllerDeps } from './use-seckill'
  * - 「建单失败不再扣库存」:扣减成功后建单失败,重试只重建单,扣减调用次数 = 1;
  * - 「两步顺序」:先扣减后建单,断言调用顺序;
  * - 「售罄立即置灰 + 停止轮询」:进入售罄态后不再有轮询请求;
- * - 「幂等键复用」:同一抢购重试的幂等键相同,生成器只被调一次;重复点击只发一次建单请求。
+ * - 「幂等键复用」:同一抢购重试的幂等键相同,生成器只被调一次;重复点击只发一次建单请求;
+ * - 「缺收货信息不建单」(任务 5.8):扣减成功后因收货信息缺失停在待补录,不建单、不重复扣减。
  */
 
 afterEach(() => {
   vi.useRealTimers()
 })
 
+/** 内存版收货信息留存(不碰设备存储;`null` = 无留存,等价于首次进入) */
+const createMemoryReceiverStorage = (
+  value: ReceiverFormValue | null,
+): ReceiverStorage => {
+  const map = new Map<string, string>()
+  if (value !== null) map.set(RECEIVER_STORAGE_KEY, JSON.stringify(value))
+  return {
+    get: (key) => map.get(key) ?? null,
+    set: (key, next) => {
+      map.set(key, next)
+    },
+    remove: (key) => {
+      map.delete(key)
+    },
+  }
+}
+
+/** 有留存时的收货信息:默认让既有用例走「信息齐全」路径(缺失场景显式注入空留存) */
+const STORED_RECEIVER: ReceiverFormValue = {
+  receiverName: '张三',
+  receiverPhone: '13800138000',
+  receiverAddress: '浙江省杭州市西湖区文一西路 1 号',
+}
+
 /** 建一套全替身控制器:默认一切正常,用例只覆盖自己要验的那条 */
 const createTestController = (overrides: SeckillControllerDeps = {}) => {
   const monotonic = { value: 0 }
   const fetchActivities = vi.fn(async () => makeListPage())
   const fetchActivity = vi.fn(async () => makeDetail())
-  const deduct = vi.fn(async () => makeDeductResult())
+  const deduct = vi.fn<SeckillDeductFn>(async () => makeDeductResult())
   const createOrder = vi.fn(async () => ORDER_SUBMIT_RESULT)
   const issueKey = vi.fn(() => 'trade.order:key-1')
   const controller = createSeckillController({
@@ -44,6 +80,7 @@ const createTestController = (overrides: SeckillControllerDeps = {}) => {
     createOrder,
     issueKey,
     monotonic: () => monotonic.value,
+    receiverStorage: createMemoryReceiverStorage(STORED_RECEIVER),
     ...overrides,
   })
   return { controller, fetchActivities, fetchActivity, deduct, createOrder, issueKey, monotonic }
@@ -210,7 +247,7 @@ describe('两步抢购与不重复扣减', () => {
   it('先扣库存后建单;建单失败重试只重建单,扣减调用次数 = 1', async () => {
     const sequence: string[] = []
     let failCreate = true
-    const deduct = vi.fn(async () => {
+    const deduct = vi.fn<SeckillDeductFn>(async () => {
       sequence.push('deduct')
       return makeDeductResult()
     })
@@ -241,6 +278,12 @@ describe('两步抢购与不重复扣减', () => {
       'create:trade.order:key-1:skv_1',
     ])
     expect(deduct).toHaveBeenCalledTimes(1)
+    // 第一步必带幂等键:形态 <slug>:<uuid v4>,slug 为 prod.seckill
+    expect(deduct.mock.calls[0]?.[0]).toBe('act_1')
+    expect(deduct.mock.calls[0]?.[1]).toBe(1)
+    expect(deduct.mock.calls[0]?.[2]).toMatch(
+      /^prod\.seckill:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    )
     expect(createOrder).toHaveBeenCalledTimes(2)
     expect(createOrder.mock.calls[0]?.[1]).toBe('trade.order:key-1')
     expect(createOrder.mock.calls[1]?.[1]).toBe('trade.order:key-1')
@@ -248,6 +291,9 @@ describe('两步抢购与不重复扣减', () => {
     expect(createOrder.mock.calls[0]?.[0]).toEqual({
       itemId: 'item_1',
       qty: 1,
+      receiverName: STORED_RECEIVER.receiverName,
+      receiverPhone: STORED_RECEIVER.receiverPhone,
+      receiverAddress: STORED_RECEIVER.receiverAddress,
       seckillVoucher: 'skv_1',
     })
     expect(controller.model.value.purchaseOrderId).toBe('O-1')
@@ -294,6 +340,166 @@ describe('两步抢购与不重复扣减', () => {
 
     expect(createOrder).not.toHaveBeenCalled()
     expect(controller.model.value.purchaseOrderId).toBe('O-9')
+  })
+})
+
+describe('扣减超时按同一幂等键重放(spec「扣减超时按同一幂等键重放」)', () => {
+  const DEDUCT_KEY = 'prod.seckill:key-deduct'
+
+  it('超时同键重放一次:第二次成功即继续建单,不生成第二把键', async () => {
+    let deductAttempt = 0
+    const deduct = vi.fn<SeckillDeductFn>(async () => {
+      deductAttempt += 1
+      // 第一次超时 = 结果未知;服务端可能已扣减,只能拿同一把键问一次
+      if (deductAttempt === 1) {
+        throw new ApiError('请求超时,请稍后重试', { kind: 'timeout' })
+      }
+      return makeDeductResult()
+    })
+    const createOrder = vi.fn<SeckillOrderFn>(async () => ORDER_SUBMIT_RESULT)
+    const issueDeductKey = vi.fn(() => DEDUCT_KEY)
+    const { controller } = createTestController({ deduct, createOrder, issueDeductKey })
+
+    await controller.load({ actId: 'act_1' })
+    await controller.purchase()
+
+    // 调用计数是硬证据:正好两次,且两次的键完全相同(不是只断言最终状态)
+    expect(deduct).toHaveBeenCalledTimes(2)
+    expect(deduct.mock.calls[0]).toEqual(['act_1', 1, DEDUCT_KEY])
+    expect(deduct.mock.calls[1]).toEqual(['act_1', 1, DEDUCT_KEY])
+    expect(deduct.mock.calls[1]?.[2]).toBe(deduct.mock.calls[0]?.[2])
+    // 键生成器只调一次:重放不是新意图
+    expect(issueDeductKey).toHaveBeenCalledTimes(1)
+
+    // 重放拿到凭证后照常进入第二步(建单用 trade.order 键,与扣减键互不混用)
+    expect(createOrder).toHaveBeenCalledTimes(1)
+    expect(createOrder.mock.calls[0]?.[1]).toBe('trade.order:key-1')
+    expect(createOrder.mock.calls[0]?.[0]).toEqual({
+      itemId: 'item_1',
+      qty: 1,
+      receiverName: STORED_RECEIVER.receiverName,
+      receiverPhone: STORED_RECEIVER.receiverPhone,
+      receiverAddress: STORED_RECEIVER.receiverAddress,
+      seckillVoucher: 'skv_1',
+    })
+    expect(controller.model.value.purchaseOrderId).toBe('O-1')
+    expect(controller.model.value.purchaseError).toBe('')
+    expect(controller.model.value.closed).toBe(false)
+  })
+
+  it('重放仍超时落不可再抢:不再发第三次扣减,也不建单', async () => {
+    const deduct = vi.fn<SeckillDeductFn>(async () => {
+      throw new ApiError('请求超时,请稍后重试', { kind: 'timeout' })
+    })
+    const createOrder = vi.fn<SeckillOrderFn>(async () => ORDER_SUBMIT_RESULT)
+    const issueDeductKey = vi.fn(() => DEDUCT_KEY)
+    const { controller } = createTestController({ deduct, createOrder, issueDeductKey })
+
+    await controller.load({ actId: 'act_1' })
+    await controller.purchase()
+
+    // 只重放一次:两次超时后 MUST NOT 自动发第三次
+    expect(deduct).toHaveBeenCalledTimes(2)
+    expect(deduct.mock.calls[0]?.[2]).toBe(DEDUCT_KEY)
+    expect(deduct.mock.calls[1]?.[2]).toBe(DEDUCT_KEY)
+    expect(createOrder).not.toHaveBeenCalled()
+
+    const model = controller.model.value
+    expect(model.closed).toBe(true)
+    expect(model.closedReason).toBe(SECKILL_DEDUCT_UNKNOWN_TEXT)
+    expect(model.closedReason).toContain('不可再抢')
+    expect(model.canBuy).toBe(false)
+    expect(model.purchaseButtonText).toBe('不可抢购')
+    expect(model.purchaseError).toBe('请求超时,请稍后重试')
+
+    // 落「不可再抢」后再点也不会发出第三次扣减
+    await controller.purchase()
+    expect(deduct).toHaveBeenCalledTimes(2)
+    expect(createOrder).not.toHaveBeenCalled()
+  })
+})
+
+describe('秒杀建单补收货信息(任务 5.8 / spec「缺收货信息不建单」)', () => {
+  it('缺收货信息时不发起建单且扣减仍为 1 次', async () => {
+    const deduct = vi.fn<SeckillDeductFn>(async () => makeDeductResult())
+    const createOrder = vi.fn<SeckillOrderFn>(async () => ORDER_SUBMIT_RESULT)
+    const { controller } = createTestController({
+      deduct,
+      createOrder,
+      // 首次进入、本地无留存:三项都空
+      receiverStorage: createMemoryReceiverStorage(null),
+    })
+
+    await controller.load({ actId: 'act_1' })
+    await controller.purchase()
+
+    // 扣减只发生一次(凭证已拿到);收货信息缺失 → 建单被拦下,不发建单请求
+    expect(deduct).toHaveBeenCalledTimes(1)
+    expect(createOrder).not.toHaveBeenCalled()
+
+    const model = controller.model.value
+    expect(model.purchaseOrderId).toBeNull()
+    // 停在「待补录」:提示可见 + 逐项错误就地展示,不是静默失败
+    expect(model.receiverRequired).toBe(true)
+    expect(model.receiverPrompt).not.toBe('')
+    expect(model.receiver.errors.receiverName).toBe(RECEIVER_NAME_REQUIRED)
+    expect(model.receiver.errors.receiverPhone).toBe(RECEIVER_PHONE_REQUIRED)
+    expect(model.receiver.errors.receiverAddress).toBe(RECEIVER_ADDRESS_REQUIRED)
+    // 按钮仍可点(补录后能继续提交),但不会因此再扣一次
+    expect(model.canBuy).toBe(true)
+    expect(model.purchaseButtonText).toBe('补全收货信息后提交')
+
+    // 重复点击仍不建单、也不再扣减:凭证没丢,扣减次数保持 1
+    await controller.purchase()
+    expect(deduct).toHaveBeenCalledTimes(1)
+    expect(createOrder).not.toHaveBeenCalled()
+
+    // 只填空白字符 = 没填(trim 后为空),同样不建单
+    controller.setReceiver('receiverName', '   ')
+    controller.setReceiver('receiverPhone', '   ')
+    controller.setReceiver('receiverAddress', '   ')
+    await controller.purchase()
+    expect(deduct).toHaveBeenCalledTimes(1)
+    expect(createOrder).not.toHaveBeenCalled()
+  })
+
+  it('补齐后建单请求体含三字段,扣减仍为 1 次', async () => {
+    const deduct = vi.fn<SeckillDeductFn>(async () => makeDeductResult())
+    const createOrder = vi.fn<SeckillOrderFn>(async () => ORDER_SUBMIT_RESULT)
+    const { controller } = createTestController({
+      deduct,
+      createOrder,
+      receiverStorage: createMemoryReceiverStorage(null),
+    })
+
+    await controller.load({ actId: 'act_1' })
+    // 第一次:扣减成功,但缺收货信息 → 停在待补录
+    await controller.purchase()
+    expect(deduct).toHaveBeenCalledTimes(1)
+    expect(createOrder).not.toHaveBeenCalled()
+
+    // 补录三项(首尾空白应被 trim 掉,不把用户输入的空格带进请求体)
+    controller.setReceiver('receiverName', ' 张三 ')
+    controller.setReceiver('receiverPhone', '13800138000')
+    controller.setReceiver('receiverAddress', ' 浙江省杭州市西湖区文一西路 1 号 ')
+    expect(controller.model.value.receiverRequired).toBe(false)
+
+    // 补录后再点:只重建单,扣减接口不会再被调用
+    await controller.purchase()
+
+    expect(deduct).toHaveBeenCalledTimes(1)
+    expect(createOrder).toHaveBeenCalledTimes(1)
+    expect(createOrder.mock.calls[0]?.[0]).toEqual({
+      itemId: 'item_1',
+      qty: 1,
+      receiverName: '张三',
+      receiverPhone: '13800138000',
+      receiverAddress: '浙江省杭州市西湖区文一西路 1 号',
+      seckillVoucher: 'skv_1',
+    })
+    // 建单幂等键仍复用扣减后生成的那一把(补录不是新的抢购意图)
+    expect(createOrder.mock.calls[0]?.[1]).toBe('trade.order:key-1')
+    expect(controller.model.value.purchaseOrderId).toBe('O-1')
   })
 })
 

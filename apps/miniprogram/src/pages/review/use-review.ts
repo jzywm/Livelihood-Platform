@@ -9,11 +9,18 @@
  *
  * 提交(P-14 验收「提交走交易侧」+ R14 幂等):
  * - 只调 `POST /trade/orders/{orderId}/review`(TRADE),MUST NOT 调 PROD;
- * - 幂等键经 `@minsheng/api-client` 的既有能力生成(`newIdempotencyKey` 形态 `<slug>:<uuid v4>`),
- *   并用 `fingerprint` + `createIntentKeyState` / `nextKeyState` 做「同一意图复用同一键」:
- *   重试(内容未变)复用同一个键,内容改了才换键(**重试 MUST NOT 换新键**,否则会变成第二条评价);
+ * - 幂等键**已由契约声明**(任务 1.4:`services/trade/docs/openapi.yaml` 的
+ *   `POST /trade/orders/{orderId}/review` 补可选 `Idempotency-Key`,描述写明「同键重放返回首次结果」;
+ *   缺键时按 `orderId` + 状态机天然幂等返回既有结果)。端侧不再只是「透传」一个可选头:
+ *   键经 `@minsheng/api-client` 的既有能力生成(`newIdempotencyKey` 形态 `<slug>:<uuid v4>`),
+ *   并用 `fingerprint` + `createIntentKeyState` / `nextKeyState` 做「同一意图复用同一键」,
+ *   由统一请求层写成 `Idempotency-Key` 请求头下发:
+ *   重试(内容未变)复用同一个键,内容改了才换键(**重试 MUST NOT 换新键**,否则服务端视为另一次提交);
  * - 提交中按钮即时置灰(`canSubmit=false`),重复点击在 `submitting` 阶段直接返回,只发一次请求;
  * - 成功后只提示成功 + 展示契约返回的 `reviewId`,不臆造本地回显(回显属商品详情 P-10,需真实后端)。
+ *
+ * 演示标注(P-14 已转真接口):只有本页确有 operation 走演示通道时才置 `isDemo`,
+ * 全局开关打开但 P-14 的演示路由已移除 → 标注不渲染(避免「标了演示、喝的却是真数据」)。
  *
  * 四态交给 `DataState.vue`:拒绝态映射为 `forbidden`(带原因、可返回),错误文案一律来自
  * `describeRequestError`,不在这里硬编码另一套错误串。
@@ -31,6 +38,7 @@ import { request } from '../../request'
 import type { RequestOptions } from '../../request'
 import { describeRequestError } from '../../request'
 import { readDataChannelStatus } from '../../demo'
+import type { DemoBlockId } from '../../demo'
 import type { RawQuery } from '../../router'
 import { parseReviewQuery } from './params'
 import {
@@ -90,7 +98,7 @@ export interface ReviewController {
   readonly rejectReason: string
   readonly errorKind: ReviewErrorKind
   readonly errorMessage: string
-  /** 演示数据通道是否开启(P-14 属 5 处演示数据块之一,开启时渲染 DemoBadge) */
+  /** 演示标注判据:只有本页确有 operation 走演示通道时才为 true(P-14 已转真接口 → 恒 false) */
   readonly isDemo: boolean
   readonly order: ReviewOrderView | null
   readonly rating: number
@@ -112,14 +120,26 @@ export interface ReviewController {
   submitReview: () => Promise<void>
 }
 
-/** 创建依赖:请求、演示开关、幂等键随机源均可注入(单测不起 H5、不连后端) */
+/** 创建依赖:请求、演示判据、幂等键随机源均可注入(单测不起 H5、不连后端) */
 export interface ReviewControllerOptions {
   readonly request?: ReviewRequest
-  /** 演示通道判定;缺省读 `src/demo` 的通道状态(唯一入口) */
+  /** 演示通道判定;缺省按「本页 operation 是否仍走演示」判定,不读整端开关 */
   readonly isDemo?: () => boolean
   /** 幂等键的 uuid v4 随机源;缺省用 `@minsheng/api-client` 的默认实现 */
   readonly uuid?: () => string
 }
+
+/** 演示数据块编号(仅用于判断「本页是否还有 operation 走演示通道」) */
+export const REVIEW_DEMO_BLOCK: DemoBlockId = 'P-14'
+
+/**
+ * 本页是否仍有 operation 走演示通道(P-14 已全部转真接口 → 恒 false)。
+ *
+ * 判据是「本页 operation 的后端状态」(design D2),不是整端开关:
+ * 开关打开但本页已无演示路由时,页面读的仍是真接口,标注就必须不出现。
+ */
+const hasDemoOperations = (): boolean =>
+  readDataChannelStatus().routes.some((route) => route.block === REVIEW_DEMO_BLOCK)
 
 /** 拒绝态文案:缺参 */
 const MISSING_ORDER_REASON = '缺少订单参数，无法评价'
@@ -136,8 +156,7 @@ export const createReviewController = (
   options: ReviewControllerOptions = {},
 ): ReviewController => {
   const resolveRequest: ReviewRequest = options.request ?? request
-  const resolveIsDemo: () => boolean =
-    options.isDemo ?? (() => readDataChannelStatus().isDemo)
+  const resolveIsDemo: () => boolean = options.isDemo ?? hasDemoOperations
   const generateKey = (intent: string): string =>
     options.uuid === undefined ? newIdempotencyKey(intent) : newIdempotencyKey(intent, options.uuid)
 

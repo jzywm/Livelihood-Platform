@@ -1,87 +1,26 @@
 /**
- * 演示数据 ↔ 契约一致性单测(任务 1.6;spec Scenario「演示数据与契约一致」)。
+ * 演示数据 ↔ 契约一致性单测(任务 2.1/2.2;spec Scenario「演示数据与契约一致」「仅覆盖后端缺口」;
+ * implement-delivery-realtime 8.1 收口)。
  *
- * 三件事:
- * 1. **静态比对**:种子数据与构建器的出参逐类过一遍字段白名单 —— 缺字段、多字段、值为 `undefined`
- *    都点名报错;字段名白名单与契约类型的**双向**一致性由 `contract.ts` 的 `*_SHAPE_CHECK`
- *    在 `tsc` 阶段保证(列表少一个 / 多一个都在 `pnpm typecheck` 时失败)。
- * 2. **路由比对**:每条演示路由真实跑一次处理器,校验信封同形(`Envelope`)且出参落在对应 schema 的
- *    字段表内 —— 覆盖 `OrderPage` 等只在运行时拼出来的出参。
+ * 覆盖三件事:
+ * 1. **路由集合收敛为空**:DELIVERY 两条 operation 落地后 `DEMO_ROUTES` / `DEMO_ROUTE_META` /
+ *    `DEMO_BLOCKS` 都为空,`matchDemoRoute` 对本期落地的两条 DELIVERY 路径与 P-11~P-14 一律返回
+ *    `null`(反向断言防回归:演示通道不得再把已落地 operation 抢走);
+ * 2. **静态比对**:字段表(`RIDER_LOCATION_SHAPE` / `TRACK_RESULT_SHAPE` / `TRACK_POINT_SHAPE`)
+ *    与契约 schema 的**双向**一致性由 `contract.ts` 的 `*_SHAPE_CHECK` 在 `tsc` 阶段保证;
+ *    这里再用契约同形样本跑一遍运行时比对 —— 缺字段、多字段、值为 `undefined` 都点名报错;
  * 3. **反向自检**:确认比对器本身能发现缺字段与多字段(避免「永远通过」的假断言)。
+ *
+ * 样本来源:8.1 已删除 P-09 的演示构建器(`data.ts`),样本改为本文件内联的**契约同形值**
+ * (只用于字段表校验,不含任何「演示路线 / 占位骑手名」语义)。
  */
 
 import { describe, expect, it } from 'vitest'
 import type { ContractShape } from './contract'
-import {
-  ACCEPT_RESULT_SHAPE,
-  DEMO_CONTRACT_SHAPES,
-  ENVELOPE_SHAPE,
-  ESCROW_INFO_SHAPE,
-  ITEM_REVIEW_PAGE_SHAPE,
-  ITEM_REVIEW_VIEW_SHAPE,
-  ORDER_DETAIL_RESULT_SHAPE,
-  ORDER_DETAIL_SHAPE,
-  ORDER_EVENTS_RESULT_SHAPE,
-  ORDER_EVENT_SHAPE,
-  ORDER_ITEM_SHAPE,
-  ORDER_PAGE_SHAPE,
-  ORDER_SUBMIT_RESULT_SHAPE,
-  PAY_RESULT_SHAPE,
-  RIDER_LOCATION_SHAPE,
-  SECKILL_ORDER_RESULT_SHAPE,
-  SPLIT_INFO_SHAPE,
-  TRADE_REVIEW_RESULT_SHAPE,
-} from './contract'
-import {
-  DEMO_ITEM_ID,
-  DEMO_ITEM_REVIEWS,
-  DEMO_ORDERS,
-  DEMO_SECKILL_ACT_ID,
-  resetDemoDataState,
-  toAcceptResult,
-  toEscrowInfo,
-  toItemReviewPage,
-  toItemReviewView,
-  toOrderDetailResult,
-  toOrderEvents,
-  toOrderEventsResult,
-  toOrderItem,
-  toOrderSubmitResult,
-  toPayResult,
-  toRiderLocation,
-  toSeckillOrderResult,
-  toSplitInfo,
-  toTradeReviewResult,
-} from './data'
-import { DEMO_ROUTES } from './routes'
-import type { DemoRouteContext } from './routes'
-
-/** 一次字段比对的结果:缺必填字段 / 契约外字段 / 值为 undefined 的字段 */
-interface KeyDiff {
-  readonly missing: string[]
-  readonly extra: string[]
-  readonly undefinedKeys: string[]
-}
-
-/** 双向比对:演示数据对象的键集与契约字段表逐项对照 */
-const diffKeys = (shape: ContractShape, value: unknown): KeyDiff => {
-  if (typeof value !== 'object' || value === null) {
-    return { missing: [...shape.required], extra: [], undefinedKeys: [] }
-  }
-  const record = value as Record<string, unknown>
-  const keys = Object.keys(record)
-  return {
-    missing: shape.required.filter((key) => !keys.includes(key)),
-    extra: keys.filter((key) => !shape.keys.includes(key)),
-    undefinedKeys: keys.filter((key) => record[key] === undefined),
-  }
-}
-
-/** 断言一份演示数据与契约字段表完全对得上(缺字段 / 多字段都点名) */
-const expectContractShaped = (shape: ContractShape, label: string, value: unknown): void => {
-  const diff = diffKeys(shape, value)
-  expect({ label, ...diff }).toEqual({ label, missing: [], extra: [], undefinedKeys: [] })
-}
+import { RIDER_LOCATION_SHAPE, TRACK_POINT_SHAPE, TRACK_RESULT_SHAPE } from './contract'
+import { diffKeys, expectContractShaped } from './contract-test-utils'
+import { DEMO_BLOCKS, DEMO_ROUTE_META, DEMO_ROUTES, matchDemoRoute } from './routes'
+import type { RiderRealtimeLocation, TrackResult } from './contract'
 
 interface FixtureCase {
   readonly label: string
@@ -89,180 +28,79 @@ interface FixtureCase {
   readonly value: unknown
 }
 
-/** 静态演示数据:种子订单、派生条目、评价、骑手位置、秒杀凭证、建单/支付/验收出参 */
+/** 契约同形的骑手位置样本(字段全部取自 `RiderRealtimeLocation`) */
+const RIDER_LOCATION_SAMPLE: RiderRealtimeLocation = {
+  orderId: 'D-2026090801',
+  riderName: '张*明',
+  vehicleType: 'E_BIKE',
+  lng: 114.511,
+  lat: 38.042,
+  updatedAt: '2026-09-08T12:30:00Z',
+}
+
+/** 契约同形的轨迹出参样本(`points` 必填,`hash` / `chainHead` / `chainTail` 可选) */
+const TRACK_SAMPLE: TrackResult = {
+  orderId: 'D-2026090801',
+  points: [
+    { lng: 114.503, lat: 38.036, at: '2026-09-08T12:10:00Z' },
+    { lng: 114.511, lat: 38.042, at: '2026-09-08T12:30:00Z', hash: '9c1f0a2b3d4e5f60' },
+  ],
+  hash: '9c1f0a2b3d4e5f60',
+  chainHead: null,
+  chainTail: '9c1f0a2b3d4e5f60',
+  nextCursor: null,
+  hasMore: false,
+}
+
+/** 静态样本:骑手位置、轨迹点、轨迹出参 */
 const buildStaticCases = (): FixtureCase[] => {
-  const cases: FixtureCase[] = []
+  const cases: FixtureCase[] = [
+    { label: '骑手位置', shape: RIDER_LOCATION_SHAPE, value: RIDER_LOCATION_SAMPLE },
+  ]
 
-  for (const order of DEMO_ORDERS) {
-    cases.push({ label: `订单详情 ${order.orderId}`, shape: ORDER_DETAIL_SHAPE, value: order })
-    cases.push({
-      label: `订单条目 ${order.orderId}`,
-      shape: ORDER_ITEM_SHAPE,
-      value: toOrderItem(order),
-    })
-    cases.push({
-      label: `货款托管 ${order.orderId}`,
-      shape: ESCROW_INFO_SHAPE,
-      value: toEscrowInfo(order),
-    })
-    cases.push({
-      label: `分账信息 ${order.orderId}`,
-      shape: SPLIT_INFO_SHAPE,
-      value: toSplitInfo(order),
-    })
-    cases.push({
-      label: `订单详情聚合 ${order.orderId}`,
-      shape: ORDER_DETAIL_RESULT_SHAPE,
-      value: toOrderDetailResult(order),
-    })
-    toOrderEvents(order).forEach((event, index) => {
-      cases.push({
-        label: `状态事件 ${order.orderId}#${index}`,
-        shape: ORDER_EVENT_SHAPE,
-        value: event,
-      })
-    })
-    cases.push({
-      label: `状态时间轴 ${order.orderId}`,
-      shape: ORDER_EVENTS_RESULT_SHAPE,
-      value: toOrderEventsResult(order.orderId, toOrderEvents(order)),
-    })
+  cases.push({ label: '骑手轨迹出参', shape: TRACK_RESULT_SHAPE, value: TRACK_SAMPLE })
+  for (const [index, point] of TRACK_SAMPLE.points.entries()) {
+    cases.push({ label: `轨迹点 #${index}`, shape: TRACK_POINT_SHAPE, value: point })
   }
-
-  for (const review of DEMO_ITEM_REVIEWS) {
-    cases.push({
-      label: `评价条目 ${review.reviewId}`,
-      shape: ITEM_REVIEW_VIEW_SHAPE,
-      value: review,
-    })
-  }
-  cases.push({
-    label: '新增评价条目',
-    shape: ITEM_REVIEW_VIEW_SHAPE,
-    value: toItemReviewView(
-      'rv_demo_1',
-      'O-20260901004',
-      5,
-      '货真价实，发货及时',
-      '2026-11-29T12:00:00Z',
-    ),
-  })
-  cases.push({
-    label: '评价聚合',
-    shape: ITEM_REVIEW_PAGE_SHAPE,
-    value: toItemReviewPage(DEMO_ITEM_ID, DEMO_ITEM_REVIEWS, 1, 20),
-  })
-  cases.push({
-    label: '评价聚合(无评价)',
-    shape: ITEM_REVIEW_PAGE_SHAPE,
-    value: toItemReviewPage('item_20260999001', [], 1, 20),
-  })
-  cases.push({
-    label: '骑手位置',
-    shape: RIDER_LOCATION_SHAPE,
-    value: toRiderLocation('D-2026090801', '2026-09-08T12:30:00Z'),
-  })
-  cases.push({
-    label: '秒杀扣库存结果',
-    shape: SECKILL_ORDER_RESULT_SHAPE,
-    value: toSeckillOrderResult(DEMO_SECKILL_ACT_ID, 'skv_8f7e6d5c4b3a'),
-  })
-  cases.push({
-    label: '建单结果',
-    shape: ORDER_SUBMIT_RESULT_SHAPE,
-    value: toOrderSubmitResult('O-20260901001'),
-  })
-  cases.push({
-    label: '模拟支付结果',
-    shape: PAY_RESULT_SHAPE,
-    value: toPayResult('O-20260901001', '2026-09-01T10:05:00Z'),
-  })
-  cases.push({
-    label: '确认收货结果(放款)',
-    shape: ACCEPT_RESULT_SHAPE,
-    value: toAcceptResult('O-20260901003', true),
-  })
-  cases.push({
-    label: '确认收货结果(全拒退款)',
-    shape: ACCEPT_RESULT_SHAPE,
-    value: toAcceptResult('O-20260901003', false),
-  })
-  cases.push({
-    label: '评价提交结果',
-    shape: TRADE_REVIEW_RESULT_SHAPE,
-    value: toTradeReviewResult('rv_8f7e6d5c4b3a'),
-  })
 
   return cases
 }
 
-/** 每条演示路由的一次可执行调用上下文(处理器会按路径参数 / 请求体行事) */
-const ROUTE_CONTEXTS: Readonly<Record<string, DemoRouteContext>> = {
-  'GET /delivery/orders/{orderId}/rider-location': {
-    params: { orderId: 'D-2026090801' },
-    query: new URLSearchParams(),
-    body: undefined,
-  },
-  'POST /prod/seckill/activities/{actId}/order': {
-    params: { actId: DEMO_SECKILL_ACT_ID },
-    query: new URLSearchParams(),
-    body: { quantity: 1 },
-  },
-  'POST /trade/orders/{orderId}/pay': {
-    params: { orderId: 'O-20260901001' },
-    query: new URLSearchParams(),
-    body: undefined,
-  },
-  'POST /trade/orders/{orderId}/cancel': {
-    params: { orderId: 'O-20260901001' },
-    query: new URLSearchParams(),
-    body: undefined,
-  },
-  'POST /trade/orders/{orderId}/accept': {
-    params: { orderId: 'O-20260901003' },
-    query: new URLSearchParams(),
-    body: { result: 'ACCEPTED' },
-  },
-  'POST /trade/orders/{orderId}/review': {
-    params: { orderId: 'O-20260901004' },
-    query: new URLSearchParams(),
-    body: { rating: 5, comment: '货真价实，发货及时' },
-  },
-  'POST /trade/orders': {
-    params: {},
-    query: new URLSearchParams(),
-    body: { itemId: DEMO_ITEM_ID, qty: 2 },
-  },
-  'GET /trade/orders': {
-    params: {},
-    query: new URLSearchParams('status=COMPLETED&page=1&pageSize=20'),
-    body: undefined,
-  },
-  'GET /trade/orders/{orderId}': {
-    params: { orderId: 'O-20260901004' },
-    query: new URLSearchParams(),
-    body: undefined,
-  },
-  'GET /trade/orders/{orderId}/events': {
-    params: { orderId: 'O-20260901004' },
-    query: new URLSearchParams(),
-    body: undefined,
-  },
-  'GET /prod/items/{itemId}/reviews': {
-    params: { itemId: DEMO_ITEM_ID },
-    query: new URLSearchParams('page=1&pageSize=20'),
-    body: undefined,
-  },
-}
+describe('演示路由只覆盖后端缺口', () => {
+  it('DEMO_ROUTES 收敛为空:DELIVERY 两条 operation 落地后不再有演示覆盖', () => {
+    expect(DEMO_ROUTES).toHaveLength(0)
+    expect(DEMO_ROUTE_META).toHaveLength(0)
+  })
 
-const shapeOf = (schema: string): ContractShape => {
-  const found = DEMO_CONTRACT_SHAPES.find((shape) => shape.schema === schema)
-  if (found === undefined) throw new Error(`字段表缺失:${schema}`)
-  return found
-}
+  it('DEMO_BLOCKS 收敛为空:不再登记任何页面为「未联调演示块」', () => {
+    expect(DEMO_BLOCKS).toHaveLength(0)
+  })
+
+  it('本期落地的 DELIVERY 两条与 P-11~P-14 的 operation 在 matchDemoRoute 下都返回 null', () => {
+    const removed: readonly { readonly method: string; readonly url: string }[] = [
+      { method: 'POST', url: '/prod/seckill/activities/act_1/order' },
+      { method: 'POST', url: '/trade/orders' },
+      { method: 'POST', url: '/trade/orders/O-20260901001/pay' },
+      { method: 'POST', url: '/trade/orders/O-20260901001/cancel' },
+      { method: 'POST', url: '/trade/orders/O-20260901003/accept' },
+      { method: 'POST', url: '/trade/orders/O-20260901004/review' },
+      { method: 'GET', url: '/trade/orders' },
+      { method: 'GET', url: '/trade/orders/O-20260901004' },
+      { method: 'GET', url: '/trade/orders/O-20260901004/events' },
+      { method: 'GET', url: '/prod/items/item_20260901001/reviews' },
+      // 8.1 删除的最后两条演示路由:改打真接口后不得再被演示通道命中
+      { method: 'GET', url: '/delivery/orders/D-2026090801/rider-location' },
+      { method: 'GET', url: '/delivery/orders/D-2026090801/track' },
+    ]
+
+    for (const entry of removed) {
+      expect(matchDemoRoute(entry.method, entry.url), `${entry.method} ${entry.url}`).toBeNull()
+    }
+  })
+})
 
 describe('演示数据与契约一致', () => {
-  it('静态演示数据的字段名与契约 schema 一致,且没有契约外字段', () => {
+  it('契约同形样本的字段名与字段表逐类一致,且没有契约外字段', () => {
     const cases = buildStaticCases()
     expect(cases.length).toBeGreaterThan(0)
     for (const testCase of cases) {
@@ -270,56 +108,61 @@ describe('演示数据与契约一致', () => {
     }
   })
 
-  it('每条演示路由都返回契约同形信封,出参落在对应 schema 的字段表内', () => {
-    expect(DEMO_ROUTES.length).toBeGreaterThan(0)
+  it('收货点与距离是可选字段:旧样本不带它们仍通过字段表校验,带齐/取 null 同样通过', () => {
+    // 字段表收录两个新字段(漏收录时 contract.ts 的 KeysEqual 会在 tsc 阶段失败)
+    expect(RIDER_LOCATION_SHAPE.keys).toContain('dropoff')
+    expect(RIDER_LOCATION_SHAPE.keys).toContain('distanceMeters')
+    // 但都不在必填名单里:旧演示数据缺这两个字段仍算契约同形
+    expect(RIDER_LOCATION_SHAPE.required).not.toContain('dropoff')
+    expect(RIDER_LOCATION_SHAPE.required).not.toContain('distanceMeters')
 
-    for (const route of DEMO_ROUTES) {
-      const context = ROUTE_CONTEXTS[`${route.method} ${route.path}`]
-      expect(context, `缺少路由用例:${route.method} ${route.path}`).toBeDefined()
+    // 兼容旧演示数据:不带两个新字段的样本仍然通过
+    expectContractShaped(
+      RIDER_LOCATION_SHAPE,
+      '骑手位置(旧样本,无 dropoff / distanceMeters)',
+      RIDER_LOCATION_SAMPLE,
+    )
 
-      resetDemoDataState()
-      const response = route.respond(context as DemoRouteContext)
-      const envelope = response.data
-
-      expect(response.status, `${route.path} 状态码`).toBe(200)
-      expectContractShaped(ENVELOPE_SHAPE, `信封 ${route.path}`, envelope)
-      expect((envelope as { code: number }).code, `${route.path} 业务码`).toBe(0)
-      expectContractShaped(
-        shapeOf(route.schema),
-        `出参 ${route.method} ${route.path}`,
-        (envelope as { data: unknown }).data,
-      )
+    // 带齐两个字段的样本同样通过;dropoff 的结构由契约类型约束为 {detail,lng,lat}
+    const dropoff: NonNullable<RiderRealtimeLocation['dropoff']> = {
+      detail: '裕华区 XX 路 88 号',
+      lng: 114.52,
+      lat: 38.05,
     }
-  })
+    const deliveringSample: RiderRealtimeLocation = {
+      ...RIDER_LOCATION_SAMPLE,
+      dropoff,
+      distanceMeters: 1280,
+    }
 
-  it('订单列表按契约分页字段出参,页大小不超过契约上限 100', () => {
-    resetDemoDataState()
-    const route = DEMO_ROUTES.find((item) => item.method === 'GET' && item.path === '/trade/orders')
-    expect(route).toBeDefined()
+    expect(Object.keys(dropoff)).toEqual(['detail', 'lng', 'lat'])
+    expectContractShaped(
+      RIDER_LOCATION_SHAPE,
+      '骑手位置(配送中,含 dropoff / distanceMeters)',
+      deliveringSample,
+    )
 
-    const response = route?.respond({
-      params: {},
-      query: new URLSearchParams('page=1&pageSize=1000'),
-      body: undefined,
+    // 可空:历史脏数据收货坐标为空、或送达后字段取 null,仍是契约同形
+    expectContractShaped(RIDER_LOCATION_SHAPE, '骑手位置(dropoff / distanceMeters 为 null)', {
+      ...RIDER_LOCATION_SAMPLE,
+      dropoff: null,
+      distanceMeters: null,
     })
-    const payload = (response?.data as { data: { pageSize: number; page: number } }).data
-    expect(payload.pageSize).toBe(100)
-    expect(payload.page).toBe(1)
-    expectContractShaped(ORDER_PAGE_SHAPE, '订单分页', payload)
   })
 
   it('反向自检:缺必填字段、多出契约外字段、值为 undefined 都会被点名', () => {
-    const incomplete = diffKeys(ORDER_DETAIL_SHAPE, { orderId: 'O-20260901001' })
-    expect(incomplete.missing).toContain('itemId')
-    expect(incomplete.missing).toContain('status')
+    const incomplete = diffKeys(TRACK_RESULT_SHAPE, { orderId: 'D-2026090801' })
+    expect(incomplete.missing).toContain('points')
 
-    const withExtra = diffKeys(ORDER_DETAIL_SHAPE, { ...DEMO_ORDERS[0], stock: 0 })
+    const withExtra = diffKeys(TRACK_RESULT_SHAPE, { ...TRACK_SAMPLE, stock: 0 })
     expect(withExtra.extra).toEqual(['stock'])
 
-    const withUndefined = diffKeys(ORDER_DETAIL_SHAPE, {
-      ...DEMO_ORDERS[0],
-      itemName: undefined,
+    const withUndefined = diffKeys(TRACK_POINT_SHAPE, {
+      lng: 114.511,
+      lat: 38.042,
+      at: '2026-09-08T12:30:00Z',
+      hash: undefined,
     })
-    expect(withUndefined.undefinedKeys).toEqual(['itemName'])
+    expect(withUndefined.undefinedKeys).toEqual(['hash'])
   })
 })

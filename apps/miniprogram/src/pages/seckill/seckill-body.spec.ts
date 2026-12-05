@@ -4,13 +4,14 @@ import SeckillBody from './seckill-body.vue'
 import type { SeckillModel } from './use-seckill'
 import { makeActivity } from './test-fixtures'
 import { toSeckillCardView, toSeckillDetailView } from './view'
+import { EMPTY_RECEIVER_ERRORS, emptyReceiver } from '../order/receiver'
 
 /**
- * P-11 渲染层单测(任务 3.1;R13 演示数据标注 + 售罄置灰)。
+ * P-11 渲染层单测(任务 3.1 / 2.3;R13 演示标注判据 + 售罄置灰)。
  *
  * 覆盖验收口径:
- * - 「演示数据」标注在演示数据块里**无条件**渲染:加载中 / 错误态 / 就绪态都在,
- *   且不随演示通道开关消失(不可移除);
+ * - 标注只在「本页确有 operation 走演示通道」时渲染:P-11 已整组转真接口,`isDemo` 恒 false,
+ *   加载中 / 错误态 / 就绪态都不出现「演示数据」;判据为 true 时视图如实渲染(不自行决定、也不被状态隐藏);
  * - 售罄态按钮 `disabled`,点击不派发 `purchase`(不是点击后弹错);
  * - 倒计时文字直接取模型(模型的值来自服务端时间基准,见 `countdown.spec.ts` / `use-seckill.spec.ts`)。
  */
@@ -24,7 +25,7 @@ const COUNTDOWN = {
 
 const baseModel = (overrides: Partial<SeckillModel> = {}): SeckillModel => ({
   actId: 'act_1',
-  isDemo: true,
+  isDemo: false,
   integration: 'NOT_INTEGRATED',
   listState: 'ready',
   listErrorKind: 'service',
@@ -41,14 +42,17 @@ const baseModel = (overrides: Partial<SeckillModel> = {}): SeckillModel => ({
   purchasing: false,
   purchaseStep: 'idle',
   purchaseStepText: '',
+  receiver: { ...emptyReceiver(), errors: EMPTY_RECEIVER_ERRORS, valid: false },
+  receiverRequired: false,
+  receiverPrompt: '',
   purchaseError: '',
   purchaseOrderId: null,
   purchaseButtonText: '立即抢购',
   ...overrides,
 })
 
-describe('演示数据标注(R13:不可移除)', () => {
-  it('加载中 / 错误态 / 就绪态都渲染「演示数据」,不被页面状态隐藏', () => {
+describe('演示标注按「本页是否有演示 operation」渲染', () => {
+  it('P-11 已转真接口:模型 isDemo=false 时,加载 / 错误 / 就绪三态都不渲染标注', () => {
     const states: Partial<SeckillModel>[] = [
       { listState: 'loading', detailState: 'loading' },
       {
@@ -62,16 +66,25 @@ describe('演示数据标注(R13:不可移除)', () => {
     ]
 
     for (const patch of states) {
-      const wrapper = mount(SeckillBody, { props: { model: baseModel(patch) } })
+      const wrapper = mount(SeckillBody, { props: { model: baseModel({ isDemo: false, ...patch }) } })
+      expect(wrapper.find('[data-demo="true"]').exists()).toBe(false)
+      expect(wrapper.text()).not.toContain('演示数据')
+    }
+  })
+
+  it('判据为 true 时标注出现,且不被页面状态隐藏(视图只如实反映判据)', () => {
+    const states: Partial<SeckillModel>[] = [
+      { listState: 'loading', detailState: 'loading' },
+      { listState: 'error', detailState: 'error' },
+      {},
+    ]
+
+    for (const patch of states) {
+      const wrapper = mount(SeckillBody, { props: { model: baseModel({ isDemo: true, ...patch }) } })
       expect(wrapper.find('[data-field="demo-badge-row"]').exists()).toBe(true)
       expect(wrapper.find('[data-demo="true"]').exists()).toBe(true)
       expect(wrapper.text()).toContain('演示数据')
     }
-  })
-
-  it('标注属于数据块本身:演示开关关闭(走真实传输)时标注仍在,不被摘掉', () => {
-    const wrapper = mount(SeckillBody, { props: { model: baseModel({ isDemo: false }) } })
-    expect(wrapper.text()).toContain('演示数据')
   })
 
   it('说明块仍是「未联调」:integration 固定 NOT_INTEGRATED', () => {
@@ -109,6 +122,38 @@ describe('售罄即时置灰', () => {
     await button.trigger('click')
 
     expect(wrapper.emitted('purchase')).toHaveLength(1)
+  })
+})
+
+describe('收货信息复用 P-12 录入组件(任务 5.8)', () => {
+  it('页面始终渲染三项录入组件;待补录态展示提示', () => {
+    const normal = mount(SeckillBody, { props: { model: baseModel() } })
+    expect(normal.find('[data-section="receiver"]').exists()).toBe(true)
+    for (const field of ['receiver-name', 'receiver-phone', 'receiver-address']) {
+      expect(normal.find(`[data-field="${field}"]`).exists()).toBe(true)
+    }
+    // 未尝试建单 / 未缺项:不展示待补录提示,也不预先铺错误文案
+    expect(normal.find('[data-field="receiver-prompt"]').exists()).toBe(false)
+    expect(normal.find('[data-error="receiver-name"]').exists()).toBe(false)
+
+    const pending = mount(SeckillBody, {
+      props: {
+        model: baseModel({ receiverRequired: true, receiverPrompt: '收货信息未填写' }),
+      },
+    })
+    expect(pending.get('[data-field="receiver-prompt"]').text()).toBe('收货信息未填写')
+  })
+
+  it('录入事件原样转成 receiver-input(校验口径只在 ../order/receiver)', async () => {
+    const wrapper = mount(SeckillBody, { props: { model: baseModel() } })
+
+    await wrapper.get('[data-field="receiver-name"]').setValue('张三')
+    await wrapper.get('[data-field="receiver-phone"]').setValue('13800138000')
+
+    expect(wrapper.emitted('receiver-input')).toEqual([
+      ['receiverName', '张三'],
+      ['receiverPhone', '13800138000'],
+    ])
   })
 })
 

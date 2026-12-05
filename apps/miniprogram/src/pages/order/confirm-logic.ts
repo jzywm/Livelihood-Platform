@@ -21,12 +21,6 @@ export const ORDER_QTY = 1
 export const MONEY_STANDARD_TEXT =
   '口径 P-02：商品价格按契约字符串小数展示，订单金额为 number；两者均以服务端返回为准，前端不重算'
 
-/** 收货地址/联系电话在契约里没有字段时的提示(只说明缺字段,不臆造收货信息) */
-export const RECEIVER_ADDRESS_MISSING_TEXT = '契约未提供收货地址与联系电话（本期不采集）'
-
-/** 订单尚未建立时,收货方信息只能等下单后由服务端返回 */
-export const RECEIVER_PENDING_TEXT = '下单后由服务端订单返回'
-
 /** 订单金额尚未取到时的占位(不拿前端计算的金额顶替) */
 export const AMOUNT_PENDING_TEXT = '下单后以服务端订单金额为准'
 
@@ -41,13 +35,6 @@ export interface OrderItemView {
   /** 单价文案:优先规格价(`SkuView.price`),否则商品起售价(`ItemDetail.price`),都是服务端字符串 */
   readonly priceText: string
   readonly supplierNameText: string | null
-}
-
-/** 收货信息视图:只使用契约里存在的买方/卖方名称,地址与电话登记为契约缺口(口径 P-45) */
-export interface ReceiverView {
-  readonly buyerText: string
-  readonly sellerText: string
-  readonly addressText: string
 }
 
 /** 金额视图:单价与数量用于说明,订单金额只来自服务端订单详情 */
@@ -131,20 +118,6 @@ export const selectConfirmSku = <T extends { readonly skuId: string; readonly av
   }
   return skus.find((sku) => sku.available === true) ?? skus[0] ?? null
 }
-
-/**
- * 收货信息:买方/卖方名称是 `OrderDetail` 的契约字段(已脱敏);下单前买方未知,
- * 供货方可先用 PROD `ItemDetail.supplierName` 兜底。地址与电话契约没有字段,
- * 显式提示缺口而不是留白或臆造。
- */
-export const toReceiverView = (
-  order: OrderDetail | null,
-  fallbackSeller: string | null = null,
-): ReceiverView => ({
-  buyerText: readText(order?.buyerName) ?? (order === null ? RECEIVER_PENDING_TEXT : '—'),
-  sellerText: readText(order?.sellerName) ?? readText(fallbackSeller) ?? '—',
-  addressText: RECEIVER_ADDRESS_MISSING_TEXT,
-})
 
 /**
  * 金额视图:订单金额**只读** `OrderDetail.totalAmount`;没有订单时显示占位,

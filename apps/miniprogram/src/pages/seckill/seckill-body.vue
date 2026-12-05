@@ -110,14 +110,36 @@
     </view>
 
     <!--
-      抢购区 = 演示数据块 P-11(任务 3.1;R13)。
-      `DemoBadge` 必须**无条件**渲染在这里:它是「演示数据」标注的唯一位置,
-      不得包进任何 `v-if` / 状态分支(售罄、加载中、错误态都必须看得见),
-      也不得因为它不可爱而删掉——移除标注等于把演示数据当成联调通过。
+      收货信息(任务 5.8):录入 / 校验 / 本地留存全部复用 P-12 的 `ReceiverForm.vue` + `receiver.ts`,
+      本页只负责把这些值带进建单请求。库存已锁定但三项缺失时,提示补录(补录后只重建单)。
+    -->
+    <view class="seckill-page__section" data-section="receiver">
+      <text class="seckill-page__section-title">收货信息（下单必填）</text>
+      <text
+        v-if="model.receiverRequired"
+        class="seckill-receiver__prompt"
+        data-field="receiver-prompt"
+      >
+        {{ model.receiverPrompt }}
+      </text>
+      <view class="seckill-receiver">
+        <ReceiverForm
+          :model="model.receiver"
+          :disabled="model.purchasing"
+          @input="handleReceiverInput"
+        />
+      </view>
+    </view>
+
+    <!--
+      抢购区标注:只在**本页确有 operation 走演示通道**时渲染(design D2 / spec「仅覆盖后端缺口」)。
+      P-11 的列表 / 详情 / 扣减 / 建单后端均已就绪、演示路由已整组移除,`model.isDemo` 恒 false,
+      因此这里不再出现「演示数据」——避免「标了演示、喝的却是真数据」。
+      一旦将来又登记了 P-11 的演示路由,`model.isDemo` 变 true,标注入口就在这里,不会被藏起来。
     -->
     <view class="seckill-purchase" data-field="purchase-bar">
       <view class="seckill-purchase__badges" data-field="demo-badge-row">
-        <DemoBadge />
+        <DemoBadge v-if="model.isDemo" />
       </view>
       <view class="seckill-purchase__row">
         <text
@@ -169,6 +191,8 @@
  */
 import DataState from '../../components/states/DataState.vue'
 import DemoBadge from '../../components/demo/DemoBadge.vue'
+import ReceiverForm from '../order/ReceiverForm.vue'
+import type { ReceiverFieldKey } from '../order/receiver'
 import type { SeckillModel } from './use-seckill'
 
 const props = defineProps<{ model: SeckillModel }>()
@@ -178,11 +202,17 @@ const emit = defineEmits<{
   (event: 'retry-detail'): void
   (event: 'select-activity', actId: string): void
   (event: 'purchase'): void
+  (event: 'receiver-input', field: ReceiverFieldKey, value: string): void
 }>()
 
 const retryList = (): void => emit('retry-list')
 const retryDetail = (): void => emit('retry-detail')
 const selectActivity = (actId: string): void => emit('select-activity', actId)
+
+/** 收货信息录入:原样转给上层状态机(取值 / 校验 / 留存都在 `../order/receiver`) */
+const handleReceiverInput = (field: ReceiverFieldKey, value: string): void => {
+  emit('receiver-input', field, value)
+}
 
 /** 售罄 / 购买中一律不发起抢购:按钮已 disabled,这里再挡一次(不依赖平台是否派发 click) */
 const handlePurchase = (): void => {
@@ -404,6 +434,20 @@ const handlePurchase = (): void => {
   font-size: 30rpx;
   font-weight: 600;
   color: #d93025;
+}
+
+.seckill-receiver {
+  padding: 24rpx 32rpx;
+  background: #ffffff;
+  border-radius: 24rpx;
+  box-shadow: 0 8rpx 24rpx rgba(31, 41, 55, 0.06);
+}
+
+/* 待补录提示:库存已锁定,只差收货信息 */
+.seckill-receiver__prompt {
+  font-size: 24rpx;
+  line-height: 1.6;
+  color: #ad6800;
 }
 
 .seckill-purchase {

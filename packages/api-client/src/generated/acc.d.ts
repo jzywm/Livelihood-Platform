@@ -1306,6 +1306,13 @@ export interface components {
             /** @description 滑块缺口图（base64 或 URL，仅 SLIDER） */
             sliderImage?: string | null;
             /**
+             * @description 图形验证码图片（base64 或 URL，仅 IMAGE）。
+             *     与 `backgroundImage` 的分工：`backgroundImage` 只服务 `SLIDER` 滑块背景图，
+             *     `image` 只服务 `IMAGE` 图形验证码；两者按 `type` 互斥使用。
+             *     可选；缺省时前端回退占位图并保留「换一张」重取能力。
+             */
+            image?: string | null;
+            /**
              * Format: date-time
              * @description 挑战过期时间（UTC）
              * @example 2026-01-15T10:35:00Z

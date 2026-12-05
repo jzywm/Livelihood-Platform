@@ -12,9 +12,9 @@
  *    异常标记 / 承诺 / 禁购),契约外字段(联系方式、证件号等)一律不进入模板;
  * 4. 口径 P-20:溯源/后厨入口按前端固定路由拼接、不做本人视图分叉;本页引用处标注
  *    `口径 P-20`(小程序路由表当前没有这两页,故不渲染假入口,见 NEEDS)。
- * 5. 口径 P-41:`MerchantArchive` / `MerchantDetail` 没有实名状态或脱敏标记字段,前端
- *    **不判定**「未实名脱敏版」;白名单字段原样展示服务端返回值(服务端已脱敏则即为脱敏值),
- *    契约补齐标记后再接入判定。引用处标注 `口径 P-41`。
+ * 5. 脱敏态:按契约 `realNameStatus` / `desensitized` 判定(两者都可选,顶层优先、
+ *    回落 `MerchantArchive`);标记表明脱敏时给出说明,标记缺省时原样展示并注明「未经判定」,
+ *    MUST NOT 由前端推断已实名 / 未实名(design D8、spec「标记缺省不臆断」)。
  *
  * 类型全部取自契约生成物(`@minsheng/api-client` 的 cred 端点返回值),不手写同形 DTO。
  */
@@ -62,6 +62,38 @@ export const SHOP_EMPTY_ACTION_TEXT = '返回找好店'
 /** 价目表空态说明(不与主信息空态共用一句话) */
 export const SHOP_PRICE_EMPTY_HINT = '该店暂未公示价目表'
 
+/** 契约 `MerchantRealNameStatus` 的枚举取值(CRED-04 写死,不新增未定义取值) */
+export type MerchantRealNameStatus = NonNullable<MerchantArchive['realNameStatus']>
+
+/** `realNameStatus` 枚举 → 展示文案:只映射契约已定义的三个取值 */
+export const REAL_NAME_STATUS_TEXT: Readonly<Record<MerchantRealNameStatus, string>> = {
+  UNREALNAMED: '未实名',
+  REALNAMING: '审核中',
+  REALNAMED: '已实名',
+}
+
+/** 脱敏说明:契约 `desensitized=true` 或实名状态为「未实名」时展示 */
+export const SHOP_DESENSITIZED_NOTE =
+  '该档案为脱敏版：姓名、证照号、联系方式等敏感字段已由服务端脱敏，页面按服务端返回值原样展示'
+
+/** 标记缺省说明:两个标记都没返回时只注明未经判定,不推断已实名 / 未实名 */
+export const SHOP_MASKING_UNJUDGED_NOTE =
+  '契约未返回实名状态与脱敏标记，脱敏状态未经判定；以下字段按服务端返回值原样展示'
+
+/** 脱敏态三档:desensitized = 标记表明已脱敏;clear = 标记表明未脱敏;unknown = 标记缺省 */
+export type MaskingState = 'desensitized' | 'clear' | 'unknown'
+
+/** 一店一档的脱敏视图:只由契约标记决定,前端不自行推断实名 */
+export interface MaskingView {
+  readonly state: MaskingState
+  /** `realNameStatus` 的映射文案;缺省为 null */
+  readonly realNameStatusText: string | null
+  /** `desensitized` 原样值;缺省为 null(不用 false 顶替「没返回」) */
+  readonly desensitized: boolean | null
+  /** 说明文案:脱敏 / 未经判定时给出,标记表明未脱敏时为 null */
+  readonly noteText: string | null
+}
+
 /** 视图层的一条档案信息:只含契约字段,不含联系方式 / 证件号等契约外字段 */
 export interface ArchiveView {
   readonly merchantId: string
@@ -75,6 +107,8 @@ export interface ArchiveView {
   readonly reviewRateText: string
   readonly creditScoreText: string
   readonly anomalyTags: readonly string[]
+  /** 脱敏态:按契约 `realNameStatus` / `desensitized` 判定,标记缺省时落 unknown */
+  readonly masking: MaskingView
 }
 
 /** 视图层的一条价目 */
@@ -174,6 +208,38 @@ export const formatScore = (value: number | undefined): string => {
 export const formatMoney = (value: number | undefined): string =>
   typeof value === 'number' && Number.isFinite(value) ? `¥${value.toFixed(2)}` : '—'
 
+/**
+ * 脱敏态判定(契约唯一事实源):
+ * - 取值来源:`MerchantDetail` 顶层优先,缺省回落到 `MerchantArchive`(两处 schema 都有这两个可选字段);
+ * - 判定:`desensitized === true` 或 `realNameStatus === 'UNREALNAMED'` → 脱敏版;
+ * - 两标记都缺省 → `unknown`,原样展示字段并注明「未经判定」,MUST NOT 推断已实名 / 未实名;
+ * - `desensitized === false` 与实名状态任一存在 → `clear`(契约已给出判定,不额外说明)。
+ *
+ * 注意:`REALNAMING`(审核中)不是契约定义的「脱敏」取值,只按枚举原文展示、不推断脱敏。
+ */
+export const toMaskingView = (detail: MerchantDetail): MaskingView => {
+  const status = detail.realNameStatus ?? detail.archive?.realNameStatus
+  const desensitized = detail.desensitized ?? detail.archive?.desensitized ?? null
+
+  if (desensitized === true || status === 'UNREALNAMED') {
+    return {
+      state: 'desensitized',
+      realNameStatusText: status === undefined ? null : REAL_NAME_STATUS_TEXT[status],
+      desensitized,
+      noteText: SHOP_DESENSITIZED_NOTE,
+    }
+  }
+  if (status === undefined && desensitized === null) {
+    return { state: 'unknown', realNameStatusText: null, desensitized: null, noteText: SHOP_MASKING_UNJUDGED_NOTE }
+  }
+  return {
+    state: 'clear',
+    realNameStatusText: status === undefined ? null : REAL_NAME_STATUS_TEXT[status],
+    desensitized,
+    noteText: null,
+  }
+}
+
 /** 档案主体 → 视图模型:字段白名单,契约外字段不进入模板 */
 export const toArchiveView = (detail: MerchantDetail): ArchiveView | null => {
   const archive = detail.archive
@@ -190,6 +256,7 @@ export const toArchiveView = (detail: MerchantDetail): ArchiveView | null => {
     reviewRateText: formatRate(archive.reviewRate),
     creditScoreText: formatScore(archive.creditScore),
     anomalyTags: [...(archive.anomalyTags ?? [])],
+    masking: toMaskingView(detail),
   }
 }
 

@@ -22,9 +22,9 @@
  * 本文件不取数、不依赖 Vue,便于逐条单测(状态机见 `use-review.ts`)。
  */
 
-import type { trade } from '@minsheng/api-client/src/generated'
+import type { trade } from '@minsheng/api-client'
 
-/** 契约类型别名(唯一来源:`packages/api-client/src/generated` 的 OpenAPI 生成物) */
+/** 契约类型别名(唯一来源:`packages/api-client` 根入口转出的 OpenAPI 生成物) */
 export type OrderStatus = trade.components['schemas']['OrderStatus']
 export type OrderDetail = trade.components['schemas']['OrderDetail']
 export type OrderDetailResult = trade.components['schemas']['OrderDetailResult']

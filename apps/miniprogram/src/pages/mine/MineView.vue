@@ -1,5 +1,33 @@
 <template>
   <view class="mine">
+    <!-- ⓪ 页面入口(纯导航,不依赖下面三个数据区的加载态)
+         - 我的订单(P-13,spec「从我的进入订单」);
+         - 经营端证照上传(P-08,可选页):仅经营侧角色渲染,非经营角色不出现入口 -->
+    <view class="mine__section">
+      <view class="mine__entries">
+        <view class="mine__entry" data-entry="orders" @click="openOrders">
+          <view class="mine__entry-main">
+            <text class="mine__entry-title">我的订单</text>
+            <text class="mine__entry-desc">按状态筛选 · 取消订单 · 确认收货 · 查看物流</text>
+          </view>
+          <text class="mine__entry-arrow">›</text>
+        </view>
+
+        <view
+          v-if="controller.identity.merchantEntryVisible"
+          class="mine__entry"
+          data-entry="merchant-ocr"
+          @click="openMerchantOcr"
+        >
+          <view class="mine__entry-main">
+            <text class="mine__entry-title">证照上传</text>
+            <text class="mine__entry-desc">经营端：营业执照等证照自动识别与核对</text>
+          </view>
+          <text class="mine__entry-arrow">›</text>
+        </view>
+      </view>
+    </view>
+
     <!-- ① 我的信用分:得分构成 + 扣分明细(只读本人,口径 P-24) -->
     <view class="mine__section">
       <view class="mine__section-head">
@@ -133,23 +161,16 @@
       </view>
 
       <DataState
-        :state="controller.flows.status"
+        :state="flowsState"
         :error-kind="controller.flows.errorKind"
         :permission-reason="controller.flows.message"
+        :data-region="flowsState === 'empty' ? 'flows-empty' : undefined"
+        empty-title="暂无记录"
+        :empty-desc="`${controller.flows.month} 没有流水`"
+        :on-empty-action="reloadFlows"
         :on-retry="reloadFlows"
       >
-        <!-- 无流水:空态文案必须是「暂无记录」 -->
-        <view
-          v-if="controller.flows.items.length === 0"
-          class="mine__empty"
-          data-region="flows-empty"
-        >
-          <text class="mine__empty-text">暂无记录</text>
-          <text class="mine__empty-desc">{{ controller.flows.month }} 没有流水</text>
-          <button class="mine__empty-action" @click="reloadFlows">刷新看看</button>
-        </view>
-
-        <view v-else class="mine__flows" data-region="flows-list">
+        <view class="mine__flows" data-region="flows-list">
           <view
             v-for="flow in controller.flows.items"
             :key="flow.flowId"
@@ -206,14 +227,35 @@
  * - 契约字段与格式化在 `mine-data.ts`;
  * - 四态由 `DataState.vue` 渲染,本文件只把 `status` / `errorKind` / `message` 传下去。
  *
- * 为什么「暂无记录」「暂无扣分」写在就绪插槽里:`DataState.vue` 的空态标题固定为
- * 「暂无内容」(组件只读,不在本组写域),而 spec 与验收明确要求无流水时的空态文案是
- * 「暂无记录」——故流水区的空态在 `ready` 插槽内呈现,加载/错误/无权限仍由 `DataState` 负责。
+ * 为什么「暂无记录」「暂无扣分」:扣分/分类合计是卡片内的局部空行,仍由本页渲染;
+ * 流水区的「暂无记录」是**整个数据区的空态**,改由 `DataState` 的空态承担,文案经
+ * `emptyTitle` / `emptyDesc` 传参(complete-miniprogram-consumer 7.3),不再写进 `ready` 插槽。
  */
+import { computed } from 'vue'
 import DataState from '../../components/states/DataState.vue'
 import type { MineController } from './use-mine'
 
 const props = defineProps<{ controller: MineController }>()
+
+/**
+ * 流水区的四态:控制器把「就绪但零行」当 ready,这里折算成 DataState 的 `empty`。
+ * 折算只改显示态,不改控制器的 `status`(分页、切月都仍按 ready 处理)。
+ */
+const flowsState = computed<'empty' | MineController['flows']['status']>(() =>
+  props.controller.flows.status === 'ready' && props.controller.flows.items.length === 0
+    ? 'empty'
+    : props.controller.flows.status,
+)
+
+/** 订单入口只做导航:落点与 URL 生成都在 `use-mine.ts`,本文件不拼路径 */
+const openOrders = (): void => {
+  props.controller.openOrderList()
+}
+
+/** 经营端证照入口:可见性由控制器的角色判据决定,非经营角色这里不会被渲染 */
+const openMerchantOcr = (): void => {
+  props.controller.openMerchantOcr()
+}
 
 const reloadScore = (): void => {
   void props.controller.reloadScore()
@@ -255,6 +297,46 @@ const loadMore = (): void => {
   flex-direction: row;
   align-items: baseline;
   justify-content: space-between;
+}
+
+.mine__entries {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.mine__entry {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  padding: 28rpx 32rpx;
+  background: #ffffff;
+  border-radius: 24rpx;
+  box-shadow: 0 8rpx 24rpx rgba(31, 41, 55, 0.06);
+}
+
+.mine__entry-main {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.mine__entry-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.mine__entry-desc {
+  font-size: 22rpx;
+  color: #8c96a5;
+}
+
+.mine__entry-arrow {
+  font-size: 36rpx;
+  color: #b0b8c4;
 }
 
 .mine__section-title {
@@ -511,16 +593,6 @@ const loadMore = (): void => {
   color: #8c96a5;
 }
 
-.mine__empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16rpx;
-  padding: 64rpx 32rpx;
-  background: #ffffff;
-  border-radius: 24rpx;
-}
-
 .mine__empty-inline {
   display: flex;
   justify-content: center;
@@ -535,12 +607,6 @@ const loadMore = (): void => {
   color: #6b7280;
 }
 
-.mine__empty-desc {
-  font-size: 24rpx;
-  color: #8c96a5;
-}
-
-.mine__empty-action,
 .mine__more {
   margin-top: 16rpx;
   padding: 0 40rpx;
@@ -552,7 +618,6 @@ const loadMore = (): void => {
   border-radius: 32rpx;
 }
 
-.mine__empty-action::after,
 .mine__more::after {
   border: 0;
 }

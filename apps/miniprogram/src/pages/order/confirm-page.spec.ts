@@ -7,13 +7,16 @@
  * 3. 成功后再下一单换新键;
  * 4. 支付区存在「模拟」标注且绑定在支付区;
  * 5. 金额只来自服务端 `totalAmount`,不用前端算出的价格覆盖;
- * 6. 演示通道开启时「演示数据」标注存在。
+ * 6. 收货信息由本页采集:三项齐备时随请求提交 `receiverName` / `receiverPhone` /
+ *    `receiverAddress`;缺任一项或电话格式不合法时拦下提交(不发请求)并逐项就地提示。
+ *    P-12 已就绪,商品/规格请求直接打真实契约 path,不走演示数据。
  *
  * R9/R11:本机未启动后端,支付环节的「点验」在这里用页面装配单测等价覆盖,不起 H5、不截图。
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import type { VueWrapper } from '@vue/test-utils'
 import type { DefineComponent } from 'vue'
 import { ApiError, setTransportAdapter } from '@minsheng/api-client'
 import type {
@@ -21,7 +24,8 @@ import type {
   OrderConfirmPage,
 } from './confirm-page'
 import { useOrderConfirm } from './confirm-page'
-import type { ItemDetailResult, OrderCreateBody, OrderDetailResult, OrderSubmitResult, PayResult, SkuList } from './confirm-data'
+import type { ItemDetailResult, OrderCreateBody, OrderDetail, OrderDetailResult, OrderSubmitResult, PayResult, SkuList } from './confirm-data'
+import { RECEIVER_STORAGE_KEY } from './receiver'
 
 /** `usePageGuard` 与页面 `onLoad` 都依赖它;jsdom 下不真实注册,只收集回调 */
 const hooks = vi.hoisted(() => ({
@@ -77,7 +81,10 @@ const orderSubmit = (orderId = 'O-1'): OrderSubmitResult => ({
   escrowStatus: 'FROZEN',
 })
 
-const orderDetailResult = (totalAmount = 25): OrderDetailResult => ({
+const orderDetailResult = (
+  totalAmount = 25,
+  receiver: Pick<OrderDetail, 'receiverName' | 'receiverPhone' | 'receiverAddress'> = {},
+): OrderDetailResult => ({
   order: {
     orderId: 'O-1',
     itemId: 'item_1',
@@ -88,6 +95,7 @@ const orderDetailResult = (totalAmount = 25): OrderDetailResult => ({
     totalAmount,
     status: 'PENDING_PAYMENT',
     createdAt: '2026-09-01T10:00:00Z',
+    ...receiver,
   },
 })
 
@@ -112,7 +120,6 @@ const baseDeps = (overrides: Partial<OrderConfirmDeps> = {}): OrderConfirmDeps =
   fetchOrder: async () => orderDetailResult(),
   payOrder: async () => payResult(),
   generateKey: keyGenerator(),
-  isDemo: () => false,
   goHome: () => undefined,
   ...overrides,
 })
@@ -140,6 +147,27 @@ const loadReady = async (page: OrderConfirmPage, query: Record<string, unknown> 
   await page.load({ itemId: 'item_1', skuId: 'sku_1', source: 'item', ...query })
 }
 
+/** 契约必填的三段收货信息(控制器级用例直接写入) */
+const RECEIVER = {
+  receiverName: '李四',
+  receiverPhone: '13800138000',
+  receiverAddress: '河北省石家庄市裕华区 XX 路 88 号',
+} as const
+
+/** 控制器级:填满收货信息,让提交能进入请求分支 */
+const fillReceiver = (page: OrderConfirmPage): void => {
+  page.setReceiver('receiverName', RECEIVER.receiverName)
+  page.setReceiver('receiverPhone', RECEIVER.receiverPhone)
+  page.setReceiver('receiverAddress', RECEIVER.receiverAddress)
+}
+
+/** 页面级:通过三个录入框填写收货信息 */
+const fillReceiverInputs = async (wrapper: VueWrapper): Promise<void> => {
+  await wrapper.find('[data-field="receiver-name"]').setValue(RECEIVER.receiverName)
+  await wrapper.find('[data-field="receiver-phone"]').setValue(RECEIVER.receiverPhone)
+  await wrapper.find('[data-field="receiver-address"]').setValue(RECEIVER.receiverAddress)
+}
+
 beforeEach(() => {
   hooks.onLoad.length = 0
   hooks.onShow.length = 0
@@ -147,6 +175,7 @@ beforeEach(() => {
 
 afterEach(() => {
   setTransportAdapter(null)
+  vi.unstubAllGlobals()
 })
 
 describe('幂等键:同一笔重试复用、新的一笔换新', () => {
@@ -169,6 +198,7 @@ describe('幂等键:同一笔重试复用、新的一笔换新', () => {
     )
 
     await loadReady(page)
+    fillReceiver(page)
     await page.submit()
     expect(page.model.value.submitErrorText).toBeTruthy()
 
@@ -176,7 +206,7 @@ describe('幂等键:同一笔重试复用、新的一笔换新', () => {
     expect(keys).toHaveLength(2)
     expect(keys[0]).toBe(keys[1])
     expect(keys[0]).toMatch(/^trade\.order:/)
-    expect(bodies[0]).toEqual({ itemId: 'item_1', qty: 1 })
+    expect(bodies[0]).toEqual({ itemId: 'item_1', qty: 1, ...RECEIVER })
     expect(bodies[0]).toEqual(bodies[1])
     expect(page.model.value.orderId).toBe('O-1')
   })
@@ -224,6 +254,7 @@ describe('幂等键:同一笔重试复用、新的一笔换新', () => {
     )
 
     await loadReady(page)
+    fillReceiver(page)
     await page.submit()
     expect(page.model.value.submitErrorText).toBeTruthy()
 
@@ -249,6 +280,7 @@ describe('幂等键:同一笔重试复用、新的一笔换新', () => {
     )
 
     await loadReady(page)
+    fillReceiver(page)
     await page.submit()
     expect(page.model.value.orderId).toBe('O-1')
 
@@ -259,7 +291,7 @@ describe('幂等键:同一笔重试复用、新的一笔换新', () => {
   })
 })
 
-describe('页面装配:按钮置灰、支付模拟标注、金额来自服务端、演示标注', () => {
+describe('页面装配:按钮置灰、支付模拟标注、金额来自服务端、收货信息', () => {
   it('连点 3 次只发 1 次请求,按钮在点击后立即置灰', async () => {
     const deferred = deferredSubmit()
     const createOrder = vi.fn(() => deferred.promise)
@@ -269,6 +301,7 @@ describe('页面装配:按钮置灰、支付模拟标注、金额来自服务端
       },
     })
     await runLoad({ itemId: 'item_1', skuId: 'sku_1', source: 'item' })
+    await fillReceiverInputs(wrapper)
 
     const button = wrapper.find('[data-action="submit"]')
     expect(button.attributes('disabled')).toBeUndefined()
@@ -294,6 +327,7 @@ describe('页面装配:按钮置灰、支付模拟标注、金额来自服务端
       props: { deps: baseDeps({ payOrder }) },
     })
     await runLoad({ itemId: 'item_1' })
+    await fillReceiverInputs(wrapper)
 
     const payRegion = wrapper.find('[data-region="pay"]')
     expect(payRegion.exists()).toBe(true)
@@ -326,6 +360,7 @@ describe('页面装配:按钮置灰、支付模拟标注、金额来自服务端
       },
     })
     await runLoad({ itemId: 'item_1', skuId: 'sku_1' })
+    await fillReceiverInputs(wrapper)
 
     await wrapper.find('[data-action="submit"]').trigger('click')
     await flushPromises()
@@ -344,35 +379,141 @@ describe('页面装配:按钮置灰、支付模拟标注、金额来自服务端
     wrapper.unmount()
   })
 
-  it('收货信息只展示契约字段:买方/卖方来自订单,地址缺口显式提示', async () => {
+  it('三项齐备时随请求提交收货人 / 联系电话 / 收货地址', async () => {
+    const bodies: OrderCreateBody[] = []
+    const createOrder = vi.fn(async (body: OrderCreateBody) => {
+      bodies.push(body)
+      return orderSubmit()
+    })
     const wrapper = mount(ConfirmPageUnderTest, {
-      props: { deps: baseDeps() },
+      props: {
+        deps: baseDeps({ createOrder, fetchOrder: async () => orderDetailResult() }),
+      },
     })
     await runLoad({ itemId: 'item_1', skuId: 'sku_1' })
 
+    // 页面提供三个录入项(标签 + 输入框),初始不带任何默认值
+    expect(wrapper.find('[data-field="receiver-name-field"]').text()).toContain('收货人')
+    expect(wrapper.find('[data-field="receiver-phone-field"]').text()).toContain('联系电话')
+    expect(wrapper.find('[data-field="receiver-address-field"]').text()).toContain('收货地址')
+    expect((wrapper.find('[data-field="receiver-name"]').element as HTMLInputElement).value).toBe('')
+
+    await fillReceiverInputs(wrapper)
     await wrapper.find('[data-action="submit"]').trigger('click')
     await flushPromises()
     await flushPromises()
 
-    const receiver = wrapper.find('[data-region="receiver"]')
-    expect(receiver.exists()).toBe(true)
-    expect(receiver.text()).toContain('李*店')
-    expect(receiver.text()).toContain('XX农资')
-    expect(wrapper.find('[data-field="receiver-address"]').text()).toContain('契约未提供')
+    expect(createOrder).toHaveBeenCalledTimes(1)
+    expect(bodies[0]).toEqual({ itemId: 'item_1', qty: 1, ...RECEIVER })
+    expect(wrapper.find('[data-field="order-id"]').text()).toContain('O-1')
+    // 校验通过时不出现逐项错误
+    expect(wrapper.find('[data-error="receiver-name"]').exists()).toBe(false)
+    expect(wrapper.find('[data-error="receiver-phone"]').exists()).toBe(false)
+    expect(wrapper.find('[data-error="receiver-address"]').exists()).toBe(false)
 
     wrapper.unmount()
   })
 
-  it('演示通道开启时渲染「演示数据」标注(不可移除)', async () => {
+  it('缺任一项或电话非法时点击提交不发请求并逐项就地提示', async () => {
+    const createOrder = vi.fn(async () => orderSubmit())
     const wrapper = mount(ConfirmPageUnderTest, {
-      props: { deps: baseDeps({ isDemo: () => true }) },
+      props: { deps: baseDeps({ createOrder }) },
     })
-    await runLoad({ itemId: 'item_1' })
+    await runLoad({ itemId: 'item_1', skuId: 'sku_1' })
 
-    const badge = wrapper.find('[data-demo="true"]')
-    expect(badge.exists()).toBe(true)
-    expect(badge.text()).toContain('演示数据')
+    // 三项全空:点击提交被拦下,一个请求都不发,三项各自提示
+    await wrapper.find('[data-action="submit"]').trigger('click')
+    await flushPromises()
+    expect(createOrder).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-error="receiver-name"]').text()).toContain('请填写收货人')
+    expect(wrapper.find('[data-error="receiver-phone"]').text()).toContain('请填写联系电话')
+    expect(wrapper.find('[data-error="receiver-address"]').text()).toContain('请填写收货地址')
+
+    // 只补收货人与地址、电话填非法值:仍不发请求,只提示电话这一项
+    await wrapper.find('[data-field="receiver-name"]').setValue(RECEIVER.receiverName)
+    await wrapper.find('[data-field="receiver-phone"]').setValue('12345')
+    await wrapper.find('[data-field="receiver-address"]').setValue(RECEIVER.receiverAddress)
+    await wrapper.find('[data-action="submit"]').trigger('click')
+    await flushPromises()
+
+    expect(createOrder).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-error="receiver-name"]').exists()).toBe(false)
+    expect(wrapper.find('[data-error="receiver-phone"]').text()).toContain('格式不正确')
+    expect(wrapper.find('[data-error="receiver-address"]').exists()).toBe(false)
+    expect(wrapper.find('[data-field="order-id"]').exists()).toBe(false)
+
+    // 改成合法电话后才允许提交
+    await wrapper.find('[data-field="receiver-phone"]').setValue(RECEIVER.receiverPhone)
+    await wrapper.find('[data-action="submit"]').trigger('click')
+    await flushPromises()
+    await flushPromises()
+    expect(createOrder).toHaveBeenCalledTimes(1)
 
     wrapper.unmount()
+  })
+
+  it('P-12 已就绪:商品与规格请求直接打到真实契约 path,不经过演示数据', async () => {
+    const urls: string[] = []
+    const adapter: Adapter = async (config) => {
+      const url = String(config.url)
+      urls.push(url)
+      return {
+        status: 200,
+        data: {
+          code: 0,
+          message: 'ok',
+          data: url.endsWith('/skus') ? skuList() : itemDetail(),
+          traceId: 'trace-real',
+          timestamp: '2026-09-01T10:00:00Z',
+        },
+      }
+    }
+    setTransportAdapter(adapter)
+
+    // 不注入 fetchItem / fetchSkus:走真实端点 + 真实 request
+    const page = useOrderConfirm(baseDeps({ fetchItem: undefined, fetchSkus: undefined }))
+
+    await loadReady(page)
+
+    expect(page.model.value.item?.name).toBe('小麦种子（50kg/袋）')
+    expect(urls).toContain('/prod/items/item_1')
+    expect(urls).toContain('/prod/items/item_1/skus')
+  })
+
+  it('本地留存:进入时预填上次收货信息,改动回写且只落三项', async () => {
+    const store = new Map<string, string>()
+    vi.stubGlobal('uni', {
+      getStorageSync: (key: string) => store.get(key) ?? '',
+      setStorageSync: (key: string, value: string) => {
+        store.set(key, value)
+      },
+      removeStorageSync: (key: string) => {
+        store.delete(key)
+      },
+    })
+
+    const first = mount(ConfirmPageUnderTest, { props: { deps: baseDeps() } })
+    await runLoad({ itemId: 'item_1' })
+    expect((first.find('[data-field="receiver-name"]').element as HTMLInputElement).value).toBe('')
+
+    await fillReceiverInputs(first)
+    expect(store.has(RECEIVER_STORAGE_KEY)).toBe(true)
+    expect(JSON.parse(store.get(RECEIVER_STORAGE_KEY) ?? '{}')).toEqual(RECEIVER)
+
+    // 重新进入页面:三项被预填(不用再手输)
+    const second = mount(ConfirmPageUnderTest, { props: { deps: baseDeps() } })
+    await runLoad({ itemId: 'item_1' })
+    expect((second.find('[data-field="receiver-name"]').element as HTMLInputElement).value).toBe(
+      RECEIVER.receiverName,
+    )
+    expect((second.find('[data-field="receiver-phone"]').element as HTMLInputElement).value).toBe(
+      RECEIVER.receiverPhone,
+    )
+    expect((second.find('[data-field="receiver-address"]').element as HTMLInputElement).value).toBe(
+      RECEIVER.receiverAddress,
+    )
+
+    first.unmount()
+    second.unmount()
   })
 })

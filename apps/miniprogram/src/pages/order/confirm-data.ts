@@ -62,7 +62,8 @@ export const fetchItemSkus = (itemId: string): Promise<SkuList> =>
 
 /**
  * 建单:键由意图层给出并原样透传,重试复用同一键(R14)。
- * 请求体只含契约字段 `itemId` + `qty`(P-33:没有 `skuId`、没有收货地址字段)。
+ * 请求体含契约必填的 `itemId` + `qty` 与本页采集的收货信息三项
+ * (`receiverName` / `receiverPhone` / `receiverAddress`;P-33:无 `skuId`)。
  */
 export const createOrder = (
   body: OrderCreateBody,

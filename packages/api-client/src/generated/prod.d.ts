@@ -963,13 +963,24 @@ export interface paths {
          *     响应形状与下单族同构（`orderId` + 结果状态 + 余量），前端按 `code === 0` 判成功。
          *     **限购口径（一单多件 × 一人一单）**：一单内 `quantity` ≤ `purchaseLimit`（单次可买多件，
          *     但不超过活动每人限购）；**每账号每活动仅一单**（`SETNX` 一人一单）；取消/超时回补后可再抢。
+         *     **幂等（P-44）**：`Idempotency-Key` **可选、建议携带**——携带时一次扣减只签发一次凭证，
+         *     同键重放返回**同一凭证**（`seckillVoucher` / `orderId` / 余量与首次一致），MUST NOT 二次扣减或二次签发；
+         *     缺省时按 `actId + accountId` 一人一单天然幂等返回既有凭证（不重复扣减）。
          *     超出限购（本项目取 3007）/ 活动非 `ONGOING` / 活动库存不足 → 3007；活动不存在 → 3006；
          *     `quantity` 非法（<1 或非整数）→ 1002。M2 占位。
          */
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /**
+                     * @description 幂等键（P-44：秒杀扣减去重，**可选、建议携带**）。键作用域 `actId + accountId`：
+                     *     携带时一次扣减只签发一次凭证，重放同键返回同一凭证（`seckillVoucher` / `orderId` / 余量与首次一致），
+                     *     MUST NOT 二次扣减或二次签发；缺省时按 `actId + accountId` 一人一单天然幂等返回既有凭证。
+                     *     与上方 `Idempotency-Key`（D8 上架受理去重，槽位 `prod:item:create:{key}`）语义与作用域均不同，不得混用。
+                     */
+                    "Idempotency-Key"?: components["parameters"]["SeckillIdempotencyKey"];
+                };
                 path: {
                     /** @description 秒杀活动编号 */
                     actId: string;
@@ -1991,6 +2002,13 @@ export interface components {
          *     仅 `POST /prod/items` 使用；下架与收藏不加幂等键（重复由状态机与唯一键保证 3007）。
          */
         "Idempotency-Key": string;
+        /**
+         * @description 幂等键（P-44：秒杀扣减去重，**可选、建议携带**）。键作用域 `actId + accountId`：
+         *     携带时一次扣减只签发一次凭证，重放同键返回同一凭证（`seckillVoucher` / `orderId` / 余量与首次一致），
+         *     MUST NOT 二次扣减或二次签发；缺省时按 `actId + accountId` 一人一单天然幂等返回既有凭证。
+         *     与上方 `Idempotency-Key`（D8 上架受理去重，槽位 `prod:item:create:{key}`）语义与作用域均不同，不得混用。
+         */
+        SeckillIdempotencyKey: string;
         /** @description 页码，从 1 开始 */
         Page: number;
         /** @description 每页条数，上限 100 */

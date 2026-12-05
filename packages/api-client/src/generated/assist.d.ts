@@ -574,6 +574,10 @@ export interface components {
              * @example true
              */
             needConfirm?: boolean;
+            /** @description 动作帧携带的请求上下文；`type=RECOMMEND` 时为 `RecommendRequest` 风格的检索条件（品类 / 关键词 / 预算 / 是否只看可信商家），缺省表示该帧不带可执行上下文 */
+            params?: {
+                [key: string]: unknown;
+            };
         };
         ChatReply: {
             /**

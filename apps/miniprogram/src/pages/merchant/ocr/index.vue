@@ -54,6 +54,7 @@
         :correction-draft="correctionDraft"
         :correction-message="correctionMessage"
         :correction-submitting="correctionSubmitting"
+        :handling-message="handlingMessage"
         @adopt="adopt"
         @confirm="confirm"
         @update-correction="updateCorrection"
@@ -86,7 +87,7 @@
  * `onHide` / `onShow` / `onUnload`(隐藏即停轮询、卸载即清理)。
  * 取数与轮询逻辑在 `ocr-data.ts` / `use-ocr.ts`,结果渲染在 `OcrResultView.vue`(R8)。
  */
-import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
+import { onHide, onLoad, onShow, onUnload } from '@dcloudio/uni-app'
 import DataState from '../../../components/states/DataState.vue'
 import OcrResultView from './OcrResultView.vue'
 import { DOC_TYPE_OPTIONS } from './ocr'
@@ -108,6 +109,7 @@ const {
   progress,
   resultView,
   handling,
+  handlingMessage,
   correctionDraft,
   correctionMessage,
   correctionSubmitting,
@@ -124,6 +126,11 @@ const {
   submitCorrections,
 } = controller
 
+/** 重进带任务号时按服务端状态恢复结果与已采纳结论(逻辑见 `use-ocr.ts` 的 `resume`) */
+onLoad((query) => {
+  const taskId = typeof query?.taskId === 'string' ? query.taskId : ''
+  if (taskId !== '') void controller.resume(taskId)
+})
 onHide(() => controller.onHide())
 onShow(() => controller.onShow())
 onUnload(() => controller.onUnload())

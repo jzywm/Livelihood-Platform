@@ -30,6 +30,13 @@ import type { prod } from '../../generated'
 import type { ApiBody, ApiData } from '../../internal/api-types'
 import { request } from '../../request'
 
+/**
+ * 本服务的契约命名空间随端点函数一起从包根导出(complete-miniprogram-consumer 7.1):
+ * 端侧写 `import type { prod } from '@minsheng/api-client'`,再取 `prod.components` /
+ * `prod.paths`,不再深导入 `src/generated/prod`。
+ */
+export type * from '../../generated/prod'
+
 /** 本服务的契约 `paths` 类型(端点函数 Path 参数的来源;服务前缀 prod 已含在其中) */
 export type ContractPaths = prod.paths
 

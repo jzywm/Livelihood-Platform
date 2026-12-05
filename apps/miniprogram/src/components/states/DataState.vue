@@ -26,11 +26,11 @@
       </view>
     </view>
 
-    <!-- 空态：必须附带引导动作，不能只显示「暂无数据」 -->
+    <!-- 空态：必须附带引导动作，不能只显示「暂无数据」；标题与描述由页面传参，未传时用通用文案 -->
     <view v-else-if="state === 'empty'" class="data-state__panel data-state__panel--empty">
       <view class="data-state__icon data-state__icon--empty">空</view>
-      <text class="data-state__title">暂无内容</text>
-      <text class="data-state__desc">换个筛选条件或稍后再试</text>
+      <text class="data-state__title">{{ emptyTitle }}</text>
+      <text class="data-state__desc">{{ emptyDesc }}</text>
       <button class="data-state__action data-state__empty-action" @click="handleEmptyAction">
         {{ emptyActionText }}
       </button>
@@ -67,6 +67,14 @@ const props = withDefaults(
     state?: DataStateName
     errorKind?: DataErrorKind
     permissionReason?: string
+    /**
+     * 空态标题与描述：业务文案由页面传参（openspec 变更 complete-miniprogram-consumer 7.3）。
+     *
+     * 此前空态标题固定为「暂无内容」，页面只能把真正的空态文案写进 `ready` 插槽里绕开，
+     * 结果同一份「空」有两种实现。现在页面直接传文案，四态仍只有一个渲染点。
+     */
+    emptyTitle?: string
+    emptyDesc?: string
     emptyActionText?: string
     onEmptyAction?: () => void
     onRetry?: () => void
@@ -75,6 +83,8 @@ const props = withDefaults(
     state: 'ready',
     errorKind: 'network',
     permissionReason: '当前账号无权查看该内容，请联系管理员开通权限。',
+    emptyTitle: '暂无内容',
+    emptyDesc: '换个筛选条件或稍后再试',
     emptyActionText: '刷新看看',
   },
 )

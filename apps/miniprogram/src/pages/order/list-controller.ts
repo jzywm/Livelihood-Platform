@@ -6,10 +6,12 @@
  * 2. 取数只经统一请求层 `../../request`(R8:禁止 `uni.request`),请求实现可注入给单测(R9);
  * 3. 四态(`loading` / `ready` / `empty` / `error` / `forbidden`)交给 `DataState.vue` 渲染,
  *    错误文案只来自 `describeRequestError()`,本文件不拟第二份文案表;
- * 4. 写操作(取消 / 确认收货)按 `OrderStatus` 派生可点性,并在请求在途时置灰防重复(R14:
- *    契约未给 `cancel` / `accept` 声明 `Idempotency-Key`——`packages/api-client/src/idempotency.ts`
- *    的 `IDEMPOTENT_WRITES` 只含 `POST /trade/orders`——故这两个操作靠「按钮置灰 + 在途拦截」
- *    防重复,不自造幂等键)。
+ * 4. 写操作(取消 / 确认收货)按 `OrderStatus` 派生可点性,并在请求在途时置灰防重复;
+ *    两条写操作都带 `Idempotency-Key`(契约 `services/trade/docs/openapi.yaml:252`、`:403`
+ *    声明该头可选、建议携带;`packages/api-client/src/idempotency.ts` 的 `IDEMPOTENT_WRITES`
+ *    已登记 `trade.cancel` / `trade.accept`),键由 `newIdempotencyKey` 生成、
+ *    `createIntentKeyState` / `nextKeyState` / `rotate` 管「重试复用同键、成功后才换键」(design D4);
+ * 5. 详情区的物流入口(P-09)只在可配送状态跳转,URL 由 `buildPageUrl` 生成。
  *
  * 口径:
  * - 切换状态筛选 → `page` 重置为 1(只发 `status` / `page` / `pageSize` 三个查询参数);
@@ -18,8 +20,16 @@
  * - `REFUNDING` 是事实终态(口径 P-36):只展示,不提供任何驱动入口。
  */
 
+import {
+  createIntentKeyState,
+  fingerprint,
+  nextKeyState,
+  rotate,
+} from '@minsheng/api-client'
+import type { IntentKeyState, IntentKeyStateOptions } from '@minsheng/api-client'
 import { computed, ref } from 'vue'
-import { isDemoEnabled } from '../../demo'
+import { readDataChannelStatus } from '../../demo'
+import type { DemoBlockId } from '../../demo'
 import { describeRequestError, request } from '../../request'
 import type { RequestErrorCopy, RequestOptions } from '../../request'
 import { FIRST_PAGE, PAGE_PATHS, PAGE_SIZE_MAX, buildPageUrl } from '../../router'
@@ -82,14 +92,20 @@ export interface OrderApi {
   readonly list: (query: OrderListQuery) => Promise<OrderPage>
   readonly detail: (orderId: string) => Promise<OrderDetailResult>
   readonly events: (orderId: string) => Promise<OrderEventsResult>
-  readonly cancel: (orderId: string) => Promise<OrderView>
-  readonly accept: (orderId: string, body: AcceptRequest) => Promise<AcceptResult>
+  /** 取消:幂等键按请求头下发(契约 `Idempotency-Key` 可选、建议携带,D6) */
+  readonly cancel: (orderId: string, idempotencyKey: string) => Promise<OrderView>
+  readonly accept: (
+    orderId: string,
+    body: AcceptRequest,
+    idempotencyKey: string,
+  ) => Promise<AcceptResult>
 }
 
 /**
  * 默认实现:一律经统一请求层 `request()`。
- * `cancel` / `accept` 不带 `Idempotency-Key`——契约未为这两条 operation 声明该表头
- * (`services/trade/docs/openapi.yaml:227-280`、`:373-426`),不自造契约外行为。
+ * `cancel` / `accept` 带 `Idempotency-Key`:契约 `services/trade/docs/openapi.yaml:252` 与
+ * `:403` 为两条 operation 声明了该头(可选、建议携带),`idempotencyKey` 由 `request.ts`
+ * 落成请求头(与 P-12 `/trade/orders` 同一通道),本层不手写表头。
  */
 export const createOrderApi = (requestImpl: OrderRequest = request): OrderApi => ({
   list: (query) => requestImpl<OrderPage>(ORDER_LIST_PATH, { method: 'GET', query }),
@@ -97,9 +113,10 @@ export const createOrderApi = (requestImpl: OrderRequest = request): OrderApi =>
     requestImpl<OrderDetailResult>(orderDetailPath(orderId), { method: 'GET' }),
   events: (orderId) =>
     requestImpl<OrderEventsResult>(orderEventsPath(orderId), { method: 'GET' }),
-  cancel: (orderId) => requestImpl<OrderView>(orderCancelPath(orderId), { method: 'POST' }),
-  accept: (orderId, body) =>
-    requestImpl<AcceptResult>(orderAcceptPath(orderId), { method: 'POST', body }),
+  cancel: (orderId, idempotencyKey) =>
+    requestImpl<OrderView>(orderCancelPath(orderId), { method: 'POST', idempotencyKey }),
+  accept: (orderId, body, idempotencyKey) =>
+    requestImpl<AcceptResult>(orderAcceptPath(orderId), { method: 'POST', body, idempotencyKey }),
 })
 
 /** 异常 → 数据区状态(文案只来自 `describeRequestError`) */
@@ -120,11 +137,40 @@ export interface OrderListControllerOptions {
   readonly api?: OrderApi
   /** 跳转实现;缺省 `uni.navigateTo`(单测注入以断言「不可点时不跳」) */
   readonly navigate?: (url: string) => void
-  /** 演示数据标注开关;缺省读 `src/demo` 通道状态 */
+  /** 演示数据标注判据;缺省按「本页是否有 operation 走演示通道」判定(见 `hasDemoOperations`) */
   readonly demo?: boolean
+  /** 幂等键生成器;缺省走 api-client 的 `newIdempotencyKey`(单测注入确定性序列) */
+  readonly generateKey?: (intent: string) => string
   /** 单测固定页大小 */
   readonly pageSize?: number
 }
+
+/**
+ * P-13 的演示数据块编号(与 `src/demo/routes.ts` 的 `DemoBlockId` 同值)。
+ * 与 P-11 / P-14 同一判据:标注只看「本页确有 operation 走演示通道」,不看整端开关。
+ */
+export const ORDER_LIST_DEMO_BLOCK: DemoBlockId = 'P-13'
+
+/**
+ * 本页是否有 operation 走演示通道。
+ * P-13 依赖的 9 条 TRADE operation 已全部就绪、演示路由已整组移除,故**恒为 false**:
+ * 即使整端开关打开也不渲染「演示数据」标注,避免「标着演示、吃的却是真数据」
+ * (spec「已就绪的服务 MUST NOT 再走演示数据」)。
+ */
+const hasDemoOperations = (): boolean =>
+  readDataChannelStatus().routes.some((route) => route.block === ORDER_LIST_DEMO_BLOCK)
+
+/**
+ * 写操作各自的场景 slug。
+ * 与 `packages/api-client/src/idempotency.ts` 的 `IDEMPOTENT_WRITES` 表项逐字一致
+ * (`trade.cancel` / `trade.accept`),后端按 `orderId + operation` 作键作用域。
+ */
+export const ORDER_ACTION_SLUGS = {
+  cancel: 'trade.cancel',
+  accept: 'trade.accept',
+} as const
+
+export type OrderActionKeyKind = keyof typeof ORDER_ACTION_SLUGS
 
 /** 默认跳转:小程序页面栈 `uni.navigateTo`(页面不自行拼 URL) */
 const defaultNavigate = (url: string): void => {
@@ -165,6 +211,41 @@ export const createOrderListController = (options: OrderListControllerOptions = 
 
   /** 不透明序号:只有最后一次列表请求能写状态(筛选快速切换时旧响应作废) */
   let requestSeq = 0
+
+  /**
+   * 幂等键状态机(design D4):每「订单 + 操作」一把键。
+   * - 首次提交 → `createIntentKeyState` 落下新键;
+   * - 失败后重试 → 指纹未变,`nextKeyState` 原样返回同一把键,服务端按同键重放;
+   * - 成功后 → `rotate` 换新键,同一订单的下一笔写操作不会复用已用掉的键。
+   * 键值不进日志、不落本地存储:服务端仍是唯一权威(端侧不建去重表)。
+   */
+  const keyOptions: IntentKeyStateOptions =
+    options.generateKey === undefined ? {} : { generateKey: options.generateKey }
+  const keyStates = new Map<string, IntentKeyState>()
+
+  const keySlot = (kind: OrderActionKeyKind, orderId: string): string =>
+    `${ORDER_ACTION_SLUGS[kind]}:${orderId}`
+
+  /** 取本次提交的幂等键(同一意图复用同一把) */
+  const resolveActionKey = (kind: OrderActionKeyKind, orderId: string): string => {
+    const intent = ORDER_ACTION_SLUGS[kind]
+    const signature = fingerprint({ orderId, operation: intent })
+    const slot = keySlot(kind, orderId)
+    const prev = keyStates.get(slot)
+    const next =
+      prev === undefined
+        ? createIntentKeyState(intent, signature, keyOptions)
+        : nextKeyState(prev, signature, keyOptions)
+    keyStates.set(slot, next)
+    return next.key
+  }
+
+  /** 成功后换键(只有成功才换:失败重试仍复用同一把) */
+  const rotateActionKey = (kind: OrderActionKeyKind, orderId: string): void => {
+    const slot = keySlot(kind, orderId)
+    const prev = keyStates.get(slot)
+    if (prev !== undefined) keyStates.set(slot, rotate(prev, keyOptions))
+  }
 
   const filters = ORDER_STATUS_FILTERS
 
@@ -373,10 +454,14 @@ export const createOrderListController = (options: OrderListControllerOptions = 
     pending.value = { orderId, kind: 'cancel' }
     actionError.value = ''
     try {
-      const view = await api.cancel(orderId)
+      // 契约 `Idempotency-Key` 可选、建议携带:重试复用同键,服务端按同键重放(不二次变更)
+      const view = await api.cancel(orderId, resolveActionKey('cancel', orderId))
+      // 成功后才换键:同一订单的下一笔取消不会复用已成功的键
+      rotateActionKey('cancel', orderId)
       // 契约 :251 取消成功固定回 `CLOSED`;按服务端返回值刷新,不本地猜
       await applyServerStatus(orderId, view.status)
     } catch (error) {
+      // 失败不换键:下一次重试仍用同一把,避免把重试变成第二笔
       actionError.value = describeRequestError(error).message
     } finally {
       pending.value = null
@@ -391,13 +476,29 @@ export const createOrderListController = (options: OrderListControllerOptions = 
     pending.value = { orderId, kind: 'accept' }
     actionError.value = ''
     try {
-      const result = await api.accept(orderId, { result: 'ACCEPTED' })
+      const result = await api.accept(
+        orderId,
+        { result: 'ACCEPTED' },
+        resolveActionKey('accept', orderId),
+      )
+      rotateActionKey('accept', orderId)
       await applyServerStatus(orderId, result.status)
     } catch (error) {
       actionError.value = describeRequestError(error).message
     } finally {
       pending.value = null
     }
+  }
+
+  /**
+   * 详情区的物流入口 → P-09(spec「从订单进入物流」)。
+   * 只在可配送状态(`SHIPPED` / `PENDING_ACCEPTANCE`)跳转,并带上契约参数 `orderId`;
+   * 不可配送时不跳转、不弹错(spec「不可进入的入口不可点」)。URL 由 `buildPageUrl` 生成。
+   */
+  const openLogistics = (): void => {
+    const view = detail.value
+    if (view === null || !view.actions.logistics.enabled) return
+    navigate(buildPageUrl(PAGE_PATHS.logistics, { orderId: view.orderId }))
   }
 
   /**
@@ -449,8 +550,9 @@ export const createOrderListController = (options: OrderListControllerOptions = 
     cancel,
     accept,
     openReview,
-    // 演示标注(依赖演示数据的 5 处之一,R13)
-    demoEnabled: options.demo ?? isDemoEnabled(),
+    openLogistics,
+    // 演示标注(本页确有 operation 走演示通道才标;P-13 已转真接口 → 恒 false)
+    demoEnabled: options.demo ?? hasDemoOperations(),
   }
 }
 

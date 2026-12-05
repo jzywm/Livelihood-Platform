@@ -6,7 +6,7 @@
  * 请求次数与 path 集合在 `use-mine.spec.ts` / `mine-data.spec.ts` 断言(R9)。
  */
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import type { DefineComponent } from 'vue'
 import { ApiError } from '@minsheng/api-client'
@@ -20,6 +20,8 @@ import {
   WALLET_FLOWS_PATH,
   WALLET_SUMMARY_PATH,
 } from './mine-data'
+import { PAGE_PATHS, findRoute } from '../../router'
+import type { MineRole } from './mine-data'
 import type { MineRequest } from './mine-data'
 import type { RequestOptions } from '../../request'
 
@@ -92,13 +94,22 @@ const successHandler =
 
 const mountMine = async (
   handler: (path: string, query: Query) => unknown,
+  options: {
+    readonly navigate?: (url: string) => void
+    readonly readRole?: () => MineRole | null
+  } = {},
 ): Promise<{
   wrapper: ReturnType<typeof mount>
   controller: MineController
   calls: { path: string; query: Query }[]
 }> => {
   const fake = createFakeRequest(handler)
-  const controller = createMineController({ request: fake.request, now: () => NOW })
+  const controller = createMineController({
+    request: fake.request,
+    now: () => NOW,
+    ...(options.navigate === undefined ? {} : { navigate: options.navigate }),
+    ...(options.readRole === undefined ? {} : { readRole: options.readRole }),
+  })
   await controller.loadAll()
   const wrapper = mount(MineViewUnderTest, { props: { controller } })
   return { wrapper, controller, calls: fake.calls }
@@ -213,8 +224,95 @@ describe('多数据区互不拖累', () => {
 })
 
 describe('页面入口', () => {
+  it('点击订单入口跳 P-13', async () => {
+    const navigate = vi.fn()
+    const { wrapper } = await mountMine(successHandler(1), { navigate })
+
+    const entry = wrapper.find('[data-entry="orders"]')
+    expect(entry.exists()).toBe(true)
+    expect(entry.text()).toContain('我的订单')
+
+    await entry.trigger('click')
+
+    // 落点是已注册的 P-13 页面栈页,且 URL 由 buildPageUrl 生成(不带多余 query)
+    expect(navigate).toHaveBeenCalledTimes(1)
+    expect(navigate).toHaveBeenCalledWith('/pages/order/list')
+    // 是页面栈跳转而不是 tab 切换(订单页未注册为 tab)
+    expect(PAGE_PATHS.orderList).toBe('/pages/order/list')
+    wrapper.unmount()
+  })
+
+  it('入口不依赖接口:三个数据区全部失败时仍可跳转', async () => {
+    const navigate = vi.fn()
+    const failure = new ApiError('服务暂时不可用', { kind: 'http', status: 500 })
+    const { wrapper, controller } = await mountMine(
+      () => {
+        throw failure
+      },
+      { navigate },
+    )
+
+    expect(controller.score.status).toBe('error')
+    expect(controller.summary.status).toBe('error')
+    expect(controller.flows.status).toBe('error')
+
+    await wrapper.find('[data-entry="orders"]').trigger('click')
+    expect(navigate).toHaveBeenCalledWith('/pages/order/list')
+    wrapper.unmount()
+  })
+
   it('入口 SFC 可编译(装配守卫 + 状态机,渲染在 MineView)', () => {
     // 入口的取数在 use-mine.ts、渲染装配在 MineView.vue;这里只挡 SFC 语法/导入错误
     expect(MinePage).toBeTruthy()
+  })
+})
+
+describe('经营端证照入口(P-08,按角色显隐)', () => {
+  it('经营角色可见并跳 P-08', async () => {
+    const navigate = vi.fn()
+    const { wrapper, controller } = await mountMine(successHandler(1), {
+      navigate,
+      readRole: () => 'MERCHANT',
+    })
+
+    expect(controller.identity.merchantEntryVisible).toBe(true)
+    const entry = wrapper.find('[data-entry="merchant-ocr"]')
+    expect(entry.exists()).toBe(true)
+    expect(entry.text()).toContain('证照上传')
+
+    await entry.trigger('click')
+
+    expect(navigate).toHaveBeenCalledTimes(1)
+    expect(navigate).toHaveBeenCalledWith('/pages/merchant/ocr/index')
+    // 字面 URL 就是已注册的 P-08(不猜路径)
+    expect(findRoute('/pages/merchant/ocr/index')?.id).toBe('P-08')
+    expect(PAGE_PATHS.merchantOcr).toBe('/pages/merchant/ocr/index')
+    wrapper.unmount()
+  })
+
+  it('消费角色不可见:query 不到该入口,也不渲染证照文案', async () => {
+    const navigate = vi.fn()
+    const { wrapper, controller } = await mountMine(successHandler(1), {
+      navigate,
+      readRole: () => 'CONSUMER',
+    })
+
+    expect(controller.identity.merchantEntryVisible).toBe(false)
+    expect(wrapper.find('[data-entry="merchant-ocr"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('证照上传')
+
+    // 不可进入的入口不可点:既没有入口,也不会跳转或弹错
+    await wrapper.find('[data-entry="orders"]').trigger('click')
+    expect(navigate).not.toHaveBeenCalledWith('/pages/merchant/ocr/index')
+    wrapper.unmount()
+  })
+
+  it('角色未知时同样不可见(fail closed)', async () => {
+    const { wrapper } = await mountMine(successHandler(1), { readRole: () => null })
+
+    expect(wrapper.find('[data-entry="merchant-ocr"]').exists()).toBe(false)
+    // 订单入口不受角色影响,照常可见
+    expect(wrapper.find('[data-entry="orders"]').exists()).toBe(true)
+    wrapper.unmount()
   })
 })

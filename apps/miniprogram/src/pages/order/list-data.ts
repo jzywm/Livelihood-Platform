@@ -18,16 +18,17 @@
  * - 确认收货:`SHIPPED` / `PENDING_ACCEPTANCE`(spec :239 要求「已发货订单 MUST 提供确认收货入口」;
  *   accept 契约 :377-380 的默认口径是「非待验收 → 3007」,P-34 的
  *   `SHIPPED → PENDING_ACCEPTANCE → COMPLETED` 同事务两跳兼容使 `SHIPPED` 也可确认);
- * - 评价:仅 `COMPLETED`(spec P-14 :256-263「仅已收货状态」;演示通道的 review 路由同样只放行
- *   `COMPLETED`,见 `src/demo/routes.ts:298`);不可评价时入口**置灰不可点**,而不是点击后弹错
- *   (spec :246-249);
+ * - 评价:仅 `COMPLETED`(spec P-14 :256-263「仅已收货状态」;与 `src/pages/review/data.ts` 同一判据);
+ *   不可评价时入口**置灰不可点**,而不是点击后弹错(spec :246-249);
+ * - 物流(P-09):仅 `SHIPPED` / `PENDING_ACCEPTANCE` 可点——这两个是契约 `OrderStatus` 里配送在途的
+ *   状态;其余状态入口置灰、点击不跳转(spec「从订单进入物流」「不可进入的入口不可点」);
  * - `REFUNDING` 是事实终态(口径 P-36,`docs/联调口径/pending.md:65`):只展示「退款处理中」,
  *   不驱动、不给任何可点入口;`REFUNDED` / `DISPUTING` / `CLOSED` 同理只展示。
  *
  * 本文件只做「契约字段 → 展示视图」的取值、格式化与派生,不引入契约外字段。
  */
 
-import type { trade } from '@minsheng/api-client/src/generated'
+import type { trade } from '@minsheng/api-client'
 import { DEFAULT_PAGE_SIZE, FIRST_PAGE, PAGE_SIZE_MAX } from '../../router'
 import type { RawQuery } from '../../router'
 
@@ -215,7 +216,7 @@ export const buildOrderListQuery = (state: OrderListQueryState): OrderListQuery 
 
 /* ────────────────────────── 可点性矩阵(由状态派生) ────────────────────────── */
 
-export type OrderActionKind = 'cancel' | 'accept' | 'review'
+export type OrderActionKind = 'cancel' | 'accept' | 'review' | 'logistics'
 
 export interface OrderAction {
   readonly kind: OrderActionKind
@@ -230,9 +231,19 @@ export interface OrderActions {
   readonly cancel: OrderAction
   readonly accept: OrderAction
   readonly review: OrderAction
+  /** 物流入口(P-09):详情区展示,可配送状态才可点 */
+  readonly logistics: OrderAction
 }
 
-/** 状态 → 三个入口的可点性(spec :239、:246-249;口径 P-36) */
+/**
+ * 状态 → 四个入口的可点性(spec :239、:246-249;口径 P-36)。
+ *
+ * 物流入口的「可配送」取值直接落在契约 `OrderStatus` 上:
+ * - `SHIPPED`(已发货/在途)与 `PENDING_ACCEPTANCE`(待验收,货已到途中/到货待确认)
+ *   才是配送在途的两个状态,与确认收货入口同一判据;
+ * - `PAID` 尚未发货、`COMPLETED` 之后骑手已停止共享位置、`REFUNDING` 是事实终态(P-36),
+ *   一律置灰不可点(spec「不可进入的入口不可点」)。
+ */
 export const buildOrderActions = (status: OrderStatus): OrderActions => ({
   cancel: {
     kind: 'cancel',
@@ -253,6 +264,12 @@ export const buildOrderActions = (status: OrderStatus): OrderActions => ({
     // (PENDING_ACCEPTANCE 尚未收货、REFUNDING 是事实终态,均不臆造流转;P-35/P-36)
     enabled: status === 'COMPLETED',
     disabledReason: '仅已完成订单可评价',
+  },
+  logistics: {
+    kind: 'logistics',
+    label: '查看物流',
+    enabled: status === 'SHIPPED' || status === 'PENDING_ACCEPTANCE',
+    disabledReason: '仅已发货或待验收订单可查看物流',
   },
 })
 
@@ -352,6 +369,8 @@ export interface OrderDetailView {
   readonly feeRateText: string | null
   readonly status: OrderStatus
   readonly statusLabel: string
+  /** 详情区入口的可点性(物流 → P-09),按详情里的状态派生 */
+  readonly actions: OrderActions
   readonly createdAtText: string
   readonly shippedAtText: string | null
   readonly acceptedAtText: string | null
@@ -405,6 +424,7 @@ export const toOrderDetailView = (
         : `服务费率 ${(order.feeRate * 100).toFixed(2)}%`,
     status: order.status,
     statusLabel: orderStatusLabel(order.status),
+    actions: buildOrderActions(order.status),
     createdAtText: formatDateTime(order.createdAt),
     shippedAtText: formatOptionalDateTime(order.shippedAt),
     acceptedAtText: formatOptionalDateTime(order.acceptedAt),
@@ -413,11 +433,12 @@ export const toOrderDetailView = (
   }
 }
 
-/** 写操作后同步详情面板的状态展示 */
+/** 写操作后同步详情面板的状态展示(入口可点性随状态一起变) */
 export const applyDetailStatus = (detail: OrderDetailView, status: OrderStatus): OrderDetailView => ({
   ...detail,
   status,
   statusLabel: orderStatusLabel(status),
+  actions: buildOrderActions(status),
 })
 
 /* ────────────────────────── 状态时间轴(契约 OrderEvent) ────────────────────────── */

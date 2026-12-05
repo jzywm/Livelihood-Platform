@@ -10,6 +10,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@minsheng/api-client'
 import {
+  clearSession as clearSharedSession,
+  getPrimaryRole,
+  getRoles,
+} from '@minsheng/shared'
+import {
   configureSessionHooks,
   installMiniProgramTransport,
   request,
@@ -88,6 +93,8 @@ beforeEach(() => {
   setRequestLogger(() => {})
   configureSessionHooks({ getAccessToken: null, refreshToken: null, onUnauthorized: null })
   installMiniProgramTransport()
+  // shared 的角色槽是模块级内存态:每条用例从「无角色」起步,避免跨用例串味
+  clearSharedSession()
 })
 
 afterEach(() => {
@@ -128,6 +135,65 @@ describe('登录:写入两枚令牌与过期时间', () => {
     expect(getAccessToken()).toBeNull()
     expect(() => clearSession()).not.toThrow()
     expect(() => saveSession(sessionView())).toThrow('本地存储不可用')
+  })
+})
+
+/**
+ * 任务 4.9:登录成功后把 `ClientSessionView.role` 回填到 `@minsheng/shared` 的会话角色槽,
+ * 「我的」页的经营入口(P-08)经 `getPrimaryRole()` 读它显隐;
+ * 角色缺失 / 非法一律 fail-closed(不猜默认角色)。
+ */
+describe('会话角色回填', () => {
+  it('登录成功后 primaryRole 等于会话角色', () => {
+    installFakeUni(() => successEnvelope(null))
+    installSessionRuntime()
+
+    saveSession(sessionView({ role: 'MERCHANT' }))
+
+    expect(getPrimaryRole()).toBe('MERCHANT')
+    // shared 的不变量:主角色恒并入角色集合
+    expect(getRoles()).toContain('MERCHANT')
+  })
+
+  it('清理会话后 primaryRole 被清空', () => {
+    installFakeUni(() => successEnvelope(null))
+    installSessionRuntime()
+    saveSession(sessionView({ role: 'MERCHANT' }))
+    expect(getPrimaryRole()).toBe('MERCHANT')
+
+    clearSession()
+
+    expect(getPrimaryRole()).toBeNull()
+    expect(getRoles()).toEqual([])
+  })
+
+  it('角色缺失或非法时 fail-closed:清空主角色,不猜默认角色', () => {
+    installFakeUni(() => successEnvelope(null))
+    installSessionRuntime()
+
+    const invalidRoles: unknown[] = [null, undefined, '', 'ADMIN', 0]
+    for (const role of invalidRoles) {
+      // 先写入一个合法角色,确保下面的断言不是「本来就没写过」的假通过
+      saveSession(sessionView({ role: 'MERCHANT' }))
+      expect(getPrimaryRole()).toBe('MERCHANT')
+
+      saveSession(sessionView({ role: role as string }))
+
+      expect(getPrimaryRole()).toBeNull()
+      // 上一会话的角色不得残留,否则 P-08 入口会在角色未知时仍可见
+      expect(getRoles()).toEqual([])
+    }
+  })
+
+  it('重新登录换角色后只保留本次响应的角色,不累积上一会话', () => {
+    installFakeUni(() => successEnvelope(null))
+    installSessionRuntime()
+
+    saveSession(sessionView({ role: 'MERCHANT' }))
+    saveSession(sessionView({ role: 'CONSUMER' }))
+
+    expect(getPrimaryRole()).toBe('CONSUMER')
+    expect(getRoles()).toEqual(['CONSUMER'])
   })
 })
 

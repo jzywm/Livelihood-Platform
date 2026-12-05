@@ -117,6 +117,14 @@ describe('可点性矩阵:全部由状态派生', () => {
       false,
     )
   })
+
+  it('物流入口只在可配送状态可点:契约 OrderStatus 里只有 SHIPPED / PENDING_ACCEPTANCE', () => {
+    const deliverable = ORDER_STATUSES.filter((status) => buildOrderActions(status).logistics.enabled)
+    expect(deliverable).toEqual(['SHIPPED', 'PENDING_ACCEPTANCE'])
+    expect(buildOrderActions('PENDING_PAYMENT').logistics.enabled).toBe(false)
+    expect(buildOrderActions('PENDING_PAYMENT').logistics.disabledReason).toContain('仅已发货')
+    expect(buildOrderActions('COMPLETED').logistics.enabled).toBe(false)
+  })
 })
 
 describe('状态筛选与分页参数', () => {

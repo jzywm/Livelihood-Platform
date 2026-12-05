@@ -2,8 +2,6 @@
   <view class="confirm-page">
     <view class="confirm-page__head">
       <text class="confirm-page__title">确认订单</text>
-      <!-- R13:依赖 TRADE 演示数据,「演示数据」标注不可移除 -->
-      <DemoBadge v-if="model.isDemo" />
     </view>
 
     <text v-if="model.missingParam" class="confirm-page__notice" data-field="missing-param">
@@ -38,18 +36,15 @@
         </text>
       </view>
 
-      <!-- 收货信息:只使用契约里的买方/卖方名称;地址与电话契约没有字段,显式提示缺口 -->
+      <!-- 收货信息:复用 order/ReceiverForm(P-11 秒杀建单同源组件),三项必填;
+           缺项 / 电话格式非法时提交被拦下并就地提示 -->
       <view class="confirm-page__card" data-region="receiver">
         <text class="confirm-page__label">收货信息</text>
-        <text class="confirm-page__meta" data-field="receiver-buyer">
-          收货方（买方）：{{ model.receiver.buyerText }}
-        </text>
-        <text class="confirm-page__meta" data-field="receiver-seller">
-          供货方（卖方）：{{ model.receiver.sellerText }}
-        </text>
-        <text class="confirm-page__hint" data-field="receiver-address">
-          {{ model.receiver.addressText }}
-        </text>
+        <ReceiverForm
+          :model="model.receiver"
+          :disabled="model.orderId !== null"
+          @input="setReceiver"
+        />
       </view>
 
       <!-- 金额:商品单价是字符串小数,订单金额只读服务端 totalAmount,前端不重算(P-02) -->
@@ -140,15 +135,16 @@
  *
  * 职责只有三件:装登录守卫、把 `onLoad` 的 query 交给控制器、把 `model` 绑到模板。
  * 取数、幂等键生成/复用/轮换、按钮置灰与支付模拟状态机全部在 `confirm-page.ts`(R8);
- * 金额与收货信息只渲染契约字段,金额口径标注 P-02;`.vue` 不直接发请求。
+ * 收货信息录入复用 `ReceiverForm.vue`(取值/校验/留存见 `receiver.ts`,P-11 同源);
+ * 金额只渲染服务端字段(口径 P-02),`.vue` 不直接发请求。
  */
 import { onLoad } from '@dcloudio/uni-app'
 import DataState from '../../components/states/DataState.vue'
-import DemoBadge from '../../components/demo/DemoBadge.vue'
 import { PAGE_PATHS } from '../../router'
 import { usePageGuard } from '../_shell/use-page-guard'
 import { useOrderConfirm } from './confirm-page'
 import type { OrderConfirmDeps } from './confirm-page'
+import ReceiverForm from './ReceiverForm.vue'
 
 usePageGuard(PAGE_PATHS.orderConfirm)
 
@@ -157,7 +153,7 @@ const props = defineProps<{
   deps?: OrderConfirmDeps
 }>()
 
-const { model, load, reload, submit, retryOrder, pay, goHome } = useOrderConfirm(
+const { model, load, reload, submit, retryOrder, pay, goHome, setReceiver } = useOrderConfirm(
   props.deps ?? {},
 )
 

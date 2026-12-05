@@ -43,6 +43,13 @@ import type { acc } from '../../generated'
 import type { ApiBody, ApiData } from '../../internal/api-types'
 import { request } from '../../request'
 
+/**
+ * 本服务的契约命名空间随端点函数一起从包根导出(complete-miniprogram-consumer 7.1):
+ * 端侧写 `import type { acc } from '@minsheng/api-client'`,再取 `acc.components` / `acc.paths`,
+ * 不再深导入 `src/generated/acc`。
+ */
+export type * from '../../generated/acc'
+
 /** 本服务的契约 `paths` 类型(端点函数 Path 参数的来源;服务前缀 acc 已含在其中) */
 export type ContractPaths = acc.paths
 

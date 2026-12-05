@@ -6,8 +6,9 @@
  *   → empty 态且带引导动作;两者文案与结构互斥;
  * - 主信息一次取全:`merchantId` 只触发一次主信息请求(真实请求路径同样断言);
  * - 价目表独立装载:主信息成功、价目表空 / 失败 / 重试时,档案区照常渲染;
- * - 未实名脱敏:契约没有实名 / 脱敏标记字段(已登记 NEEDS),页面只渲染契约白名单,
- *   脱敏值原样展示,契约外敏感字段(联系方式 / 证件号)不进入模板;
+ * - 未实名脱敏:按契约 `realNameStatus` / `desensitized` 判定;`desensitized=true` 或
+ *   `realNameStatus=UNREALNAMED` 时给出脱敏说明,两标记缺省时原样展示并注明未经判定,
+ *   前端 MUST NOT 推断已实名 / 未实名;契约外敏感字段不进入模板;
  * - 参数名:query 只认 `merchantId`,直接用于契约路径(特殊字符经 encodeURIComponent),
  *   缺失或误用 `id` 时落「店不存在」且不发请求。
  *
@@ -32,6 +33,7 @@ import {
 import { installFakeUni, uninstallFakeUni } from '../../request/test-utils/fake-uni'
 import ShopDetailBody from './detail-body.vue'
 import {
+  REAL_NAME_STATUS_TEXT,
   formatMoney,
   formatRate,
   formatScore,
@@ -39,6 +41,7 @@ import {
   parseShopQuery,
   toAgeGateText,
   toCommitmentText,
+  toMaskingView,
   toPriceVersionText,
 } from './detail'
 import type { MerchantDetail, PriceListQueryResult } from './detail'
@@ -317,7 +320,86 @@ describe('价目表独立装载', () => {
   })
 })
 
-describe('未实名脱敏(契约无实名字段,按契约白名单渲染)', () => {
+describe('未实名脱敏:只按契约标记判定', () => {
+  it('desensitized=true 渲染脱敏说明(敏感字段仍原样展示服务端值)', async () => {
+    const detail: MerchantDetail = {
+      ...detailWithArchive({
+        merchantId: MERCHANT_ID,
+        name: '张*饭馆',
+        category: '餐饮',
+        creditScore: 90,
+        license: { licenseNo: '91130100**********', validTo: '2030-12-31' },
+      }),
+      realNameStatus: 'REALNAMED',
+      desensitized: true,
+    }
+    const { page } = serve(async () => detail)
+
+    await page.load({ merchantId: MERCHANT_ID })
+
+    const masking = page.model.value.archive?.masking
+    expect(masking?.state).toBe('desensitized')
+    expect(masking?.desensitized).toBe(true)
+    expect(masking?.realNameStatusText).toBe('已实名')
+
+    const wrapper = render(page)
+    expect(wrapper.find('[data-field="masking"]').attributes('data-masking-state')).toBe(
+      'desensitized',
+    )
+    const note = wrapper.find('[data-field="masking-note"]')
+    expect(note.exists()).toBe(true)
+    expect(note.text()).toContain('脱敏')
+    expect(note.text()).toContain('已由服务端脱敏')
+    // 脱敏由服务端完成:页面不改写字段值、不反推原值
+    expect(wrapper.text()).toContain('91130100**********')
+
+    // 未实名同样表明档案为脱敏版(枚举映射写死契约三个取值)
+    expect(toMaskingView(detailWithArchive({ realNameStatus: 'UNREALNAMED' })).state).toBe(
+      'desensitized',
+    )
+    expect(REAL_NAME_STATUS_TEXT).toEqual({
+      UNREALNAMED: '未实名',
+      REALNAMING: '审核中',
+      REALNAMED: '已实名',
+    })
+    expect(
+      toMaskingView(detailWithArchive({ realNameStatus: 'REALNAMING' })).state,
+    ).toBe('clear')
+  })
+
+  it('标记缺省不臆断:原样展示服务端值并注明未经判定', async () => {
+    const { page } = serve(async () =>
+      detailWithArchive({
+        merchantId: MERCHANT_ID,
+        name: '张*饭馆',
+        category: '餐饮',
+        creditScore: 90,
+        license: { licenseNo: '91130100**********' },
+      }),
+    )
+
+    await page.load({ merchantId: MERCHANT_ID })
+
+    const archive = page.model.value.archive
+    expect(archive?.masking.state).toBe('unknown')
+    expect(archive?.masking.realNameStatusText).toBeNull()
+    expect(archive?.masking.desensitized).toBeNull()
+    // 字段原样透传,不因缺标记改写或省略
+    expect(archive?.name).toBe('张*饭馆')
+    expect(archive?.licenseNo).toBe('91130100**********')
+
+    const wrapper = render(page)
+    expect(wrapper.find('[data-field="masking"]').attributes('data-masking-state')).toBe('unknown')
+    const note = wrapper.find('[data-field="masking-note"]')
+    expect(note.exists()).toBe(true)
+    expect(note.text()).toContain('未经判定')
+    expect(wrapper.find('[data-field="real-name-status"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('91130100**********')
+    // MUST NOT 自行判定「已实名」或「未实名」
+    expect(wrapper.text()).not.toContain('已实名')
+    expect(wrapper.text()).not.toContain('未实名')
+  })
+
   it('只渲染契约字段:脱敏值原样展示,契约外联系方式 / 证件号不进入模板', async () => {
     const { page } = serve(async () =>
       detailWithArchive({

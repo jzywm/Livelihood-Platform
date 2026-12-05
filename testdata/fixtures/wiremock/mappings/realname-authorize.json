@@ -1,0 +1,17 @@
+{
+  "name": "realname-authorize",
+  "request": {
+    "method": "POST",
+    "urlPath": "/realname/authorize"
+  },
+  "response": {
+    "status": 200,
+    "fixedDelayMilliseconds": 3,
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8"
+    },
+    "jsonBody": {
+      "ok": true
+    }
+  }
+}

@@ -104,6 +104,79 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/aicore/ocr/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 申请证照图像直传凭证（返回对象键与上传地址）【M1 · K-01】
+         * @description 经营端/监管端上传证照图像前，先向本服务申请一次 OSS 直传凭证，取得**对象键**（`imageKey`）
+         *     与**上传地址**（`uploadUrl`），前端据此直传后再调 `POST /aicore/ocr` 提交识别（P-42 缺口①收口）。
+         *     - 对象键由服务端按 `docType` 与账号归属生成，前端 MUST 原样回传为 `POST /aicore/ocr` 的
+         *       `imageKey`，MUST NOT 自造或篡改对象键。
+         *     - 上传地址为短时有效的一次性签名 URL，只用于本次直传；上传成功即以 `imageKey` 提交 OCR，
+         *       本接口不回传文件内容、不落图像到本服务库（图像仍由服务端脱敏后送 OCR 通道，R-05/C8）。
+         *     - 本接口只签发凭证，不校验图像内容；OCR 通道失败仍按异步任务终态处理（4003 / 5002）。
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OcrUploadRequest"];
+                };
+            };
+            responses: {
+                /** @description 成功，返回对象键与直传地址 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Envelope"] & {
+                            data?: components["schemas"]["OcrUploadTicket"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                429: components["responses"]["RateLimited"];
+                /** @description 内部错误（code=5000，堆栈只进日志不进响应体） */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": 5000,
+                         *       "message": "服务内部错误",
+                         *       "data": null,
+                         *       "traceId": "3f2a1b9c8d7e6f50",
+                         *       "timestamp": "2026-01-15T10:30:00Z"
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Envelope"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/aicore/ocr/tasks/{taskId}/corrections": {
         parameters: {
             query?: never;
@@ -194,6 +267,99 @@ export interface paths {
                          * @example {
                          *       "code": 1002,
                          *       "message": "参数格式错误",
+                         *       "data": null,
+                         *       "traceId": "3f2a1b9c8d7e6f50",
+                         *       "timestamp": "2026-01-15T10:30:00Z"
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Envelope"];
+                    };
+                };
+                429: components["responses"]["RateLimited"];
+                /** @description 内部错误（code=5000，堆栈只进日志不进响应体） */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": 5000,
+                         *       "message": "服务内部错误",
+                         *       "data": null,
+                         *       "traceId": "3f2a1b9c8d7e6f50",
+                         *       "timestamp": "2026-01-15T10:30:00Z"
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Envelope"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/aicore/ocr/tasks/{taskId}/adopt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 采纳/确认 OCR 核验结果（持久化）【M1 · K-01 / 准确率闭环】
+         * @description 人工核验人（经营端 / 监管端）对已完成的 OCR 任务给出「采纳/确认」，结论**持久化到服务端**，
+         *     页面重进后仍保持「已采纳」（P-42 缺口②收口）。
+         *     - 与 `POST /aicore/ocr/tasks/{taskId}/corrections` 分工：本接口**只记录采纳结论、不改任何字段值**；
+         *       字段级修正仍走 corrections（只增不改）。
+         *     - 幂等：同一 `taskId` 重复采纳返回既有结论（不重复落库、不产生第二次时间轴/审计副作用）；
+         *       不要求幂等键，服务端以「任务 + 采纳结论」唯一。
+         *     - 仅可采纳**本人（本账号）提交且识别成功（SUCCEEDED）**的 OCR 任务；跨账号 → `403 + 2002`；
+         *       任务不存在 → `404 + 3006`；任务仍在处理或已失败 → `422 + 3007`（状态不允许采纳）。
+         *     - 采纳结论只用于平台内闭环（准确率统计与人工核验量口径），不回流第三方模型训练（R-05/C8）。
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description 被采纳的 OCR 任务号（`task_` + 创建月 `YYYYMM` + UUID hex，总长恒 32） */
+                    taskId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 成功，返回持久化的采纳结论（重复采纳返回既有结论） */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Envelope"] & {
+                            data?: components["schemas"]["OcrAdoptResult"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description 状态不允许采纳（code=3007）：任务仍在处理或已失败，不可采纳 */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": 3007,
+                         *       "message": "状态不允许该操作",
                          *       "data": null,
                          *       "traceId": "3f2a1b9c8d7e6f50",
                          *       "timestamp": "2026-01-15T10:30:00Z"
@@ -1002,6 +1168,28 @@ export interface components {
             docType: components["schemas"]["DocType"];
             scene?: components["schemas"]["OcrScene"];
         };
+        OcrUploadRequest: {
+            /**
+             * @description 待上传证照图像的文件名（仅用于生成对象键与扩展名，不得含路径）
+             * @example license.jpg
+             */
+            fileName: string;
+            docType?: components["schemas"]["DocType"];
+        };
+        OcrUploadTicket: {
+            /**
+             * @description OSS 对象键；取得后 MUST 原样作为 `POST /aicore/ocr` 的 `imageKey`，
+             *     端侧 MUST NOT 自造、拼接或篡改对象键。
+             * @example cert/oss/2026/01/9f2c1e.jpg
+             */
+            imageKey: string;
+            /**
+             * Format: uri
+             * @description OSS 直传上传地址（短时有效的一次性签名 URL，仅用于本次直传；不回传文件内容）
+             * @example https://oss.example.com/cert/oss/2026/01/9f2c1e.jpg?Expires=1768568400
+             */
+            uploadUrl: string;
+        };
         OcrField: {
             /**
              * @description 字段名（统一社会信用代码/名称/法定代表人/有效期至/经营范围等）
@@ -1066,6 +1254,24 @@ export interface components {
              * @example 2026-01-15T11:20:00Z
              */
             correctedAt: string;
+        };
+        OcrAdoptResult: {
+            /**
+             * @description 被采纳的 OCR 任务号
+             * @example task_2026019f2e7c1a3b4d5e6f7a8b9
+             */
+            taskId: string;
+            /**
+             * @description 采纳结论（本接口成功恒 true；重复采纳返回既有结论）
+             * @example true
+             */
+            adopted: boolean;
+            /**
+             * Format: date-time
+             * @description 采纳结论首次落库时间（UTC ISO 8601；重复采纳不刷新）
+             * @example 2026-01-15T11:30:00Z
+             */
+            adoptedAt: string;
         };
         MatchResult: {
             /**
@@ -1158,6 +1364,17 @@ export interface components {
              * @example 2026-01-15T10:30:05Z
              */
             finishedAt?: string;
+            /**
+             * @description 采纳结论只读面（仅 OCR 任务；与 `POST /aicore/ocr/tasks/{taskId}/adopt` 的 `adopted` 同源）。 端侧据此只读呈现采纳结论；`adopted=true` 时 `adoptedAt` 为采纳时间。端侧 MUST NOT 通过重复调用 adopt 写接口来读取状态——对原本未采纳的任务那会产生真实写副作用。 该字段可选：任务未采纳时缺省（按未采纳呈现），非 OCR 任务不返回。
+             * @example true
+             */
+            adopted?: boolean;
+            /**
+             * Format: date-time
+             * @description 采纳时间（UTC ISO 8601；仅 `adopted=true` 时返回，与 adopt 接口的 `adoptedAt` 同源，重复采纳不刷新）。 端侧据此只读呈现采纳结论；`adopted=true` 时本字段为采纳时间。端侧 MUST NOT 通过重复调用 adopt 写接口来读取状态。可选字段：未采纳或非 OCR 任务时缺省。
+             * @example 2026-01-15T11:30:00Z
+             */
+            adoptedAt?: string;
         };
         /**
          * @description 视觉审核业务类型（K-03；KITCHEN 复用 K-05 标记）

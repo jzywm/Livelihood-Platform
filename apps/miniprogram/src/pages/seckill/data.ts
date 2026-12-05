@@ -15,13 +15,12 @@
  * 本页 MUST NOT 直接调用 `uni.request` / `wx.request`。类型取契约生成物,不手写同形 DTO,也不新增字段。
  *
  * 两步与幂等的分工(R14 / spec「两步抢购」「任一步失败不重复扣」):
- * - 第一步只扣活动库存并拿一次性凭证,**契约没有为该 operation 声明 `Idempotency-Key`**
- *   (对方是扣减语义、由服务端 Lua + SETNX 保证一人一单),因此这里不传键,免得自造契约外头;
- * - 第二步 `POST /trade/orders` 是契约声明 `Idempotency-Key` 的写接口(幂等表 slug `trade.order`),
- *   键由调用方(意图层)给出并原样透传,重试复用同一把键;这里不生成兜底键。
- * - 口径 **P-44**:第一步扣减未声明幂等键 → 超时「结果未知」时前端无法幂等重放,只能把该次
- *   抢购落为不可再抢并提示重试前先刷新活动余量,由服务端「一人一单」兜住重复扣减;契约补头后
- *   只需在这里加一个键参数,不改页面流程。
+ * - 第一步扣活动库存**已由契约声明可选 `Idempotency-Key`**(`services/prod/docs/openapi.yaml` 的
+ *   `POST /prod/seckill/activities/{actId}/order`,口径 P-44 / 任务 1.5):携带时一次扣减只签发一次凭证,
+ *   同键重放返回**同一凭证**(`seckillVoucher` / `orderId` / 余量与首次一致),不会二次扣减;
+ *   键作用域为 `actId + accountId`。因此超时「结果未知」时页面可以拿同一把键安全重放(见 `use-seckill.ts`);
+ * - 第二步 `POST /trade/orders` 同样是契约声明 `Idempotency-Key` 的写接口(幂等表 slug `trade.order`),
+ *   键由调用方(意图层)给出并原样下发,重试复用同一把键;这里不生成兜底键。
  */
 
 import { prod, trade } from '@minsheng/api-client'
@@ -57,8 +56,12 @@ export type SeckillListFetcher = (query: SeckillListQuery) => Promise<SeckillAct
 /** 一次取活动详情 */
 export type SeckillDetailFetcher = (actId: string) => Promise<SeckillActivityDetailResult>
 
-/** 第一步:扣活动库存并取得一次性凭证 */
-export type SeckillDeductFn = (actId: string, quantity: number) => Promise<SeckillOrderResult>
+/** 第一步:扣活动库存并取得一次性凭证(契约声明可选幂等键,同键重放返回同一凭证) */
+export type SeckillDeductFn = (
+  actId: string,
+  quantity: number,
+  idempotencyKey: string,
+) => Promise<SeckillOrderResult>
 
 /** 第二步:以秒杀凭证建单(必须带幂等键) */
 export type SeckillOrderFn = (
@@ -74,9 +77,9 @@ export const listSeckillActivities: SeckillListFetcher = (query) =>
 export const getSeckillActivity: SeckillDetailFetcher = (actId) =>
   prod.getSeckillActivities(encodeActId(actId))
 
-/** 抢购第一步:只扣活动库存(D22 独立账本),返回一次性凭证与余量 */
-export const deductSeckillStock: SeckillDeductFn = (actId, quantity) =>
-  prod.createSeckillActivitiesOrder(encodeActId(actId), { quantity })
+/** 抢购第一步:只扣活动库存(D22 独立账本),返回一次性凭证与余量;键由意图层给出 */
+export const deductSeckillStock: SeckillDeductFn = (actId, quantity, idempotencyKey) =>
+  prod.createSeckillActivitiesOrder(encodeActId(actId), { quantity }, idempotencyKey)
 
 /** 抢购第二步:带 `seckillVoucher` 建单;键由意图层给出,重试复用同一把 */
 export const createSeckillOrder: SeckillOrderFn = (body, idempotencyKey) =>

@@ -5,16 +5,15 @@
       <view class="logistics__missing-icon">!</view>
       <text class="logistics__missing-title">缺少订单参数</text>
       <text class="logistics__missing-desc">
-        实时物流需要订单号(orderId)才能查询骑手位置,请从订单详情重新进入。
+        实时物流需要订单号(orderId)才能查询骑手位置与历史轨迹,请从订单详情重新进入。
       </text>
       <button class="logistics__missing-action" @click="emit('back')">返回上一页</button>
     </view>
 
     <template v-else>
-      <!-- 页面标题与演示标注放在四态容器之外:加载 / 错误态也不隐藏「演示数据」(R13) -->
+      <!-- 页面标题放在四态容器之外:加载 / 错误 / 就绪三态都看得到页名(P-09 已转真接口,不再有演示标注) -->
       <view class="logistics__title-row">
         <text class="logistics__title">实时物流</text>
-        <DemoBadge v-if="isDemo" />
       </view>
 
       <DataState
@@ -40,54 +39,74 @@
           <text v-if="stale && !delivered" class="logistics__stale" data-field="stale">
             {{ staleText }}
           </text>
+          <!-- 还没有任何位置、且只是暂时取不到(网络 / 5xx):说「位置暂不可用」,不说送达 -->
+          <text v-if="unavailable && !delivered" class="logistics__stale" data-field="unavailable">
+            {{ unavailableText }}
+          </text>
         </view>
 
         <!--
-          示意地图层:仓库内没有既有 <map> 基建、小程序地图 Key 未登记,故本组不引入地图 SDK,
-          用坐标示意层承载同一语义——容器与标记组件保持同一实例,新位置只改标记 left/top(平移),
-          轨迹点只追加不覆盖;若后续接入 <map>,这份 marker / 轨迹状态可直接喂给
-          markers / include-points,同样不重建组件。
+          地图承载(任务 3.4;design D3 / docs/design/12 §6.2):
+          - 实例 id 固定为 `trackMap`,与 `createMapContext('trackMap')` 同一个值;
+          - 骑手位置由 markers 落位,位置更新走 `use-map-marker.ts` 的 translateMarker 平移;
+          - 已绘轨迹走 polyline,只追加不改写;视野交给 include-points,不手算缩放。
+          地图实例不随位置更新重建(无可绘内容时才不渲染地图,显示空态文案)。
         -->
-        <view class="logistics__map" data-map-layer="true" :data-map-id="mapLayerId">
-          <view class="logistics__map-grid" aria-hidden="true" />
-          <view
-            v-for="point in trail"
-            :key="point.key"
-            class="logistics__trail-dot"
-            :style="trailStyle(point)"
+        <view class="logistics__map-wrap">
+          <LogisticsMap
+            v-if="hasMapContent"
+            data-map-layer="true"
+            :data-map-id="mapId"
+            :markers="mapMarkers"
+            :polyline="mapPolyline"
+            :include-points="includePoints"
+            :target="marker"
           />
-          <view v-if="marker !== null" class="logistics__marker" data-field="marker" :style="markerStyle">
-            <text class="logistics__marker-text">骑</text>
-          </view>
           <view v-else class="logistics__map-empty" data-field="map-empty">
             <text class="logistics__map-empty-text">{{ mapEmptyText }}</text>
           </view>
         </view>
 
-        <!-- 最后位置与更新时间:断流 / 送达都不清空这里 -->
+        <!-- 最后位置与更新时间:断流 (=有断流提示) 时不清空这里;送达切断后整块不再渲染(R10) -->
         <view v-if="coordinateText !== ''" class="logistics__card" data-section="position">
           <text class="logistics__coord" data-field="coordinate">{{ coordinateText }}</text>
+          <!--
+            直线距离与 ETA(任务 4.3;design D4):文案全部来自 4.1 的 `distanceText` / `etaText`,
+            视图不重算 Haversine,也不新增格式化逻辑。两者任一为 null 时整行不渲染(不留「距离 --」)。
+            距离挂在位置卡片里,因此送达切断(position 置空)时整行随卡片一起消失。
+          -->
+          <text v-if="distanceText !== ''" class="logistics__distance" data-field="distance">
+            {{ distanceText }}
+          </text>
           <text class="logistics__updated" data-field="updated-at">
             位置更新时间 {{ updatedAtText }}
           </text>
-          <text class="logistics__trail" data-field="trail-count">
-            本次已收到 {{ trail.length }} 个位置更新
-          </text>
         </view>
 
-        <!-- 送达终态:轮询已停止,保留最后位置,只换提示 -->
+        <!-- 已绘轨迹点数:送达后位置卡片消失,这一行仍能看出地图上画了多少个点 -->
+        <text
+          v-if="trail.length > 0"
+          class="logistics__trail logistics__trail-count"
+          data-field="trail-count"
+        >
+          地图上已绘制 {{ trail.length }} 个轨迹点
+        </text>
+
+        <!-- 终态(送达 / 取消共用同一 `422 + 3007` 闸门):轮询已停止,位置共享已切断
+             (不再渲染上一次的经纬度),只留已绘轨迹 -->
         <view v-if="delivered" class="logistics__delivered" data-state="delivered">
           <text class="logistics__delivered-title" data-field="delivered-notice">
             {{ deliveredText }}
           </text>
           <text class="logistics__delivered-desc">
-            骑手位置共享已随配送完成关闭,地图保留最后已知位置
+            本单已结束后,骑手位置共享随之关闭,服务端不再返回位置;地图只保留已绘轨迹
           </text>
         </view>
 
         <view class="logistics__hint">
           <text class="logistics__hint-text">
-            位置每 2 秒刷新;切到后台自动暂停,回到前台继续。位置更新只平移标记,不清空地图。
+            进入时一次拉取历史轨迹,之后每 2 秒只追加新位置;切到后台自动暂停,回到前台继续。
+            位置更新只平移标记,不清空地图。
           </text>
         </view>
       </DataState>
@@ -102,18 +121,23 @@
 
 <script setup lang="ts">
 /**
- * P-09 实时物流页装配层(任务 3.5;R8:`.vue` 只装配)。
+ * P-09 实时物流页装配层(任务 3.3 / 3.4 / 3.5;R8:`.vue` 只装配)。
  *
  * 本组件不取数、不判终态、不拼错误文案:
- * - 轮询 / 生命周期 / 断流与送达语义在 `use-logistics.ts`;
- * - 契约字段、格式化与平移坐标在 `logistics-data.ts`;
- * - 四态由 `DataState.vue` 渲染,演示标注用 `DemoBadge.vue`(R13)。
+ * - 历史轨迹与轮询的生命周期在 `use-logistics.ts`(取数走 `getOrdersTrack` /
+ *   `getOrdersRiderLocation` 真接口,不再有「演示数据」标注);
+ * - 契约字段、格式化与轨迹点视图在 `logistics-data.ts`;
+ * - 地图入参(id / markers / polyline / include-points)与 translateMarker 在
+ *   `map-marker.ts` + `use-map-marker.ts`(design D3 / docs/design/12 §6.2);
+ * - 四态由 `DataState.vue` 渲染。
  */
 import { computed } from 'vue'
 import DataState from '../../components/states/DataState.vue'
-import DemoBadge from '../../components/demo/DemoBadge.vue'
+import LogisticsMap from './LogisticsMap.vue'
+import { POSITION_UNAVAILABLE_NOTICE } from './logistics-data'
+import type { DropoffPoint } from './logistics-data'
 import type { LogisticsController } from './use-logistics'
-import type { TrailPoint } from './logistics-data'
+import { useMapLayers } from './use-map-marker'
 
 const props = defineProps<{ controller: LogisticsController }>()
 const emit = defineEmits<{ (event: 'back'): void }>()
@@ -124,15 +148,17 @@ const {
   permissionReason,
   failureMessage,
   missingOrder,
-  isDemo,
   delivered,
   deliveredText,
   updatedAgoText,
   stale,
   staleText,
+  unavailable,
+  unavailableText,
   marker,
   trail,
-  mapLayerId,
+  position,
+  mapId,
   riderLabel,
   vehicleLabel,
   coordinateText,
@@ -140,21 +166,54 @@ const {
   retry,
 } = props.controller
 
-/** 标记只改 left/top(CSS transition 负责平移);不重建标记组件 */
-const markerStyle = computed(() => {
-  const point = marker.value
-  if (point === null) return {}
-  return { left: `${point.xPercent}%`, top: `${point.yPercent}%` }
-})
+/**
+ * 位置更新的平移由地图组件自己完成(`LogisticsMap` → `use-marker-translator`):
+ * 本页只把「标记目标坐标」交给它,地图实例与已绘轨迹数组都不动。
+ */
 
-const trailStyle = (point: TrailPoint): Record<string, string> => ({
-  left: `${point.xPercent}%`,
-  top: `${point.yPercent}%`,
-})
+/** 有轨迹或有最后位置才画地图;两者都没有时显示文案(不看空地图) */
+const hasMapContent = computed(() => trail.length > 0 || marker.value !== null)
 
-const mapEmptyText = computed(() =>
-  delivered.value ? '位置共享已结束' : '骑手接单中,位置尚未共享',
+/**
+ * 收货点:取 4.1 的 `position.dropoff`(契约原样透传),送达 / 取消终态整块切断(design D7)。
+ *
+ * 状态机在 `422 + 3007` 时已把 `position` 置空,这里再显式兜一层:即使某天终态仍留着旧位置,
+ * 也不会把收货点 marker / 连线带到「位置已停止共享」之后。
+ */
+const dropoff = computed<DropoffPoint | null>(() =>
+  delivered.value ? null : position.value?.dropoff ?? null,
 )
+
+/**
+ * 地图三份入参(任务 4.2 的组合式):骑手 marker + 收货点 marker、轨迹线 + 「骑手 -> 收货点」连线、
+ * 视野含两者。收货点传 null 即整块切断(无 marker、无连线、视野退回单点),已绘轨迹不受影响。
+ */
+const {
+  markers: mapMarkers,
+  polyline: mapPolyline,
+  includePoints,
+} = useMapLayers({
+  rider: () => marker.value,
+  dropoff: () => dropoff.value,
+  trail: () => trail,
+})
+
+/**
+ * 位置卡片里的距离行(任务 4.3;design D4):只拼接 4.1 已算好的 `distanceText` / `etaText`,
+ * 视图不做距离换算、不重算 Haversine。任一为 null(契约未返回距离 / 收货坐标为空)时整行不渲染。
+ */
+const distanceText = computed(() => {
+  if (delivered.value) return ''
+  const current = position.value
+  if (current === null || current.distanceText === null || current.etaText === null) return ''
+  return `距收货地址 ${current.distanceText} · ${current.etaText}`
+})
+
+const mapEmptyText = computed(() => {
+  if (delivered.value) return '位置共享已结束'
+  if (unavailable.value) return POSITION_UNAVAILABLE_NOTICE
+  return '骑手接单中,位置尚未共享'
+})
 </script>
 
 <style scoped>
@@ -217,7 +276,7 @@ const mapEmptyText = computed(() =>
   color: #b26a00;
 }
 
-.logistics__map {
+.logistics__map-wrap {
   position: relative;
   height: 520rpx;
   overflow: hidden;
@@ -225,48 +284,7 @@ const mapEmptyText = computed(() =>
   border-radius: 24rpx;
 }
 
-/* 示意网格:让「平移」在无底图时也可见 */
-.logistics__map-grid {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  background-image: linear-gradient(rgba(26, 115, 232, 0.09) 1rpx, transparent 1rpx),
-    linear-gradient(90deg, rgba(26, 115, 232, 0.09) 1rpx, transparent 1rpx);
-  background-size: 64rpx 64rpx;
-}
-
-.logistics__trail-dot {
-  position: absolute;
-  width: 12rpx;
-  height: 12rpx;
-  margin: -6rpx 0 0 -6rpx;
-  background: rgba(26, 115, 232, 0.45);
-  border-radius: 50%;
-}
-
-/* 平移:位置变化只改 left/top,过渡由 CSS 完成,不重建容器 */
-.logistics__marker {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 56rpx;
-  height: 56rpx;
-  margin: -28rpx 0 0 -28rpx;
-  background: #1a73e8;
-  border: 4rpx solid #ffffff;
-  border-radius: 50%;
-  box-shadow: 0 6rpx 16rpx rgba(26, 115, 232, 0.35);
-  transition: left 600ms ease, top 600ms ease;
-}
-
-.logistics__marker-text {
-  font-size: 22rpx;
-  color: #ffffff;
-}
-
+/* 空态覆盖在地图位上:没有可绘内容时只看文案,不渲染空地图 */
 .logistics__map-empty {
   position: absolute;
   top: 0;
@@ -299,10 +317,21 @@ const mapEmptyText = computed(() =>
   color: #1f2937;
 }
 
+/* 直线距离行:与经纬度同处位置卡片,送达切断时随卡片消失(任务 4.3) */
+.logistics__distance {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #1a73e8;
+}
+
 .logistics__updated,
 .logistics__trail {
   font-size: 24rpx;
   color: #8c96a5;
+}
+
+.logistics__trail-count {
+  padding: 0 8rpx;
 }
 
 .logistics__delivered {

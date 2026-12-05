@@ -117,6 +117,9 @@ describe('tabBar 与路由注册表', () => {
     expect(findRoute(PAGE_PATHS.itemDetail)?.queryParams).toEqual(['itemId', 'skuId'])
     expect(findRoute(PAGE_PATHS.seckill)?.queryParams).toEqual(['actId'])
     expect(findRoute(PAGE_PATHS.orderList)?.queryParams).toEqual(['status', 'page', 'pageSize'])
+    // P-08 可选页:重进时按 `taskId` 恢复任务(`pages/merchant/ocr/index.vue` 的 onLoad 读它),
+    // 只锁「含」:以后若再加可选参数不必改这条断言
+    expect(findRoute(PAGE_PATHS.merchantOcr)?.queryParams).toContain('taskId')
     expect(findRoute(PAGE_PATHS.shops)?.queryParams).toEqual([
       'keyword',
       'category',

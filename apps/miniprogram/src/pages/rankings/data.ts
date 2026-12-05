@@ -9,7 +9,7 @@
  *   (口径 P-19),因此不取、不渲染。
  */
 
-import type { ApiData } from '@minsheng/api-client/src/internal'
+import type { ApiData } from '@minsheng/api-client'
 import { request } from '../../request'
 import { toRequestQuery } from './params'
 import type { RankingsQuery } from './params'

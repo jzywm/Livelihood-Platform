@@ -81,6 +81,7 @@
     </view>
 
     <text v-if="handling !== 'pending'" class="ocr-result__handled">{{ handledText }}</text>
+    <text v-if="handlingMessage !== ''" class="ocr-result__hint">{{ handlingMessage }}</text>
     <text class="ocr-result__redline">AI 只标记，不自动采纳、不替你提交</text>
   </view>
 </template>
@@ -100,8 +101,10 @@ const props = withDefaults(
     correctionDraft: Record<string, string>
     correctionMessage?: string
     correctionSubmitting?: boolean
+    /** 采纳/确认写服务端失败的原因(来自 describeRequestError),空串不渲染 */
+    handlingMessage?: string
   }>(),
-  { correctionMessage: '', correctionSubmitting: false },
+  { correctionMessage: '', correctionSubmitting: false, handlingMessage: '' },
 )
 
 const emit = defineEmits<{

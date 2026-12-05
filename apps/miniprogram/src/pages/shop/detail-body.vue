@@ -34,6 +34,24 @@
             </view>
             <text class="archive__id">店铺编号 {{ model.archive.merchantId }}</text>
 
+            <!-- 脱敏态:只依据契约 realNameStatus / desensitized;标记缺省时注明未经判定 -->
+            <view class="archive__masking" data-field="masking" :data-masking-state="model.archive.masking.state">
+              <text
+                v-if="model.archive.masking.realNameStatusText"
+                class="archive__line"
+                data-field="real-name-status"
+              >
+                商户实名状态：{{ model.archive.masking.realNameStatusText }}
+              </text>
+              <text
+                v-if="model.archive.masking.noteText"
+                class="archive__line archive__line--masked"
+                data-field="masking-note"
+              >
+                {{ model.archive.masking.noteText }}
+              </text>
+            </view>
+
             <view class="archive__block">
               <text class="archive__block-title">证照</text>
               <text class="archive__line">营业执照：{{ model.archive.licenseNo || '—' }}</text>
@@ -359,6 +377,18 @@ const handleRetryPrice = (): void => emit('retryPrice')
 
 .archive__line--muted {
   color: #9ca3af;
+}
+
+.archive__masking {
+  margin-top: 16rpx;
+  padding: 16rpx 20rpx;
+  background: #f7f8fa;
+  border-radius: 12rpx;
+}
+
+.archive__line--masked {
+  font-size: 24rpx;
+  color: #b26a00;
 }
 
 .archive__rates {

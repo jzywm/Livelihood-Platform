@@ -8,10 +8,12 @@
  * - 有更多数据时才出现「加载更多」,点击触发下一页。
  */
 
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import ShopsList from './ShopsList.vue'
 import { createShopsPage } from './shops-page'
+import { openMerchantDetail } from './detail-nav'
+import { PAGE_PATHS, isRegisteredRoute } from '../../router'
 import { DEFAULT_SHOPS_QUERY_PARAMS } from './params'
 import type { MerchantsQuery } from './params'
 import type { MerchantListItem, MerchantsPage, MerchantsPageLoader } from './merchants'
@@ -62,6 +64,33 @@ describe('列表渲染', () => {
     })
 
     expect(wrapper.find('.shops-list__more').exists()).toBe(false)
+  })
+})
+
+describe('条目跳转一店一档(任务 4.1;design D5)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('点击列表项走 navigateTo 跳 P-04,query 带 merchantId', async () => {
+    const navigateTo = vi.fn()
+    vi.stubGlobal('uni', { navigateTo })
+    const wrapper = mount(ShopsList, {
+      props: {
+        state: 'ready',
+        items: [merchant('mer_202601001', 95)],
+        onSelect: openMerchantDetail,
+      },
+    })
+
+    await wrapper.get('.shop-card').trigger('click')
+
+    expect(navigateTo).toHaveBeenCalledTimes(1)
+    expect(navigateTo).toHaveBeenCalledWith({
+      url: '/pages/shop/detail?merchantId=mer_202601001',
+    })
+    expect(isRegisteredRoute('/pages/shop/detail?merchantId=mer_202601001')).toBe(true)
+    expect(PAGE_PATHS.shopDetail).toBe('/pages/shop/detail')
   })
 })
 

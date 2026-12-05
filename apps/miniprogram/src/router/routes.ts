@@ -128,7 +128,10 @@ export const NON_TAB_ROUTES: readonly PageRoute[] = [
     title: '证照上传',
     kind: 'stack',
     requiresAuth: true,
-    queryParams: [],
+    // `taskId` 是本页唯一的 query:重进(含守卫记录来路后回跳)时按它恢复任务,
+    // 页面侧读法见 `pages/merchant/ocr/index.vue` 的 `onLoad`(`query.taskId` → `controller.resume`)。
+    // 不登记在这里时,带 `taskId` 的来路会被守卫的白名单判为契约外参数,恢复入口即不可达。
+    queryParams: ['taskId'],
   },
   {
     id: 'P-09',

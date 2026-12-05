@@ -21,8 +21,7 @@
 
 import { ref } from 'vue'
 import type { Ref } from 'vue'
-import type { ApiErrorKind } from '@minsheng/api-client'
-import type { acc, cred } from '@minsheng/api-client/src/generated'
+import type { ApiErrorKind, acc, cred } from '@minsheng/api-client'
 import { describeRequestError, request } from '../../request'
 
 /** 契约生成物里的账户视图(`services/acc/docs/openapi.yaml` 的 `Account`) */

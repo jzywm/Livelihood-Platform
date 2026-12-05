@@ -57,6 +57,16 @@ export interface AssistantChat {
 }
 
 /**
+ * 对话控制器的挂载点(任务 3.2):应答追加成一条助手消息后回调一次。
+ *
+ * 页面据此按动作帧触发对话内推荐(`recommend.ts`);本回调**不参与**对话状态,
+ * 抛错也不会改写已上屏的应答(推荐失败 MUST NOT 影响对话,spec「推荐失败不影响对话」)。
+ */
+export interface AssistantChatOptions {
+  readonly onReply?: (message: AssistantMessage) => void
+}
+
+/**
  * 真实对话请求:显式 `stream=false`(design.md D5:小程序首版不做流式),
  * 路径与请求体字段取自 `services/assist/docs/openapi.yaml#/assist/chat`。
  */
@@ -67,7 +77,10 @@ export const requestChat: ChatSender = (payload) =>
   })
 
 /** 构造对话控制器;`sendChat` 缺省走真实请求,单测注入替身即可不起网络 */
-export const useAssistantChat = (sendChat: ChatSender = requestChat): AssistantChat => {
+export const useAssistantChat = (
+  sendChat: ChatSender = requestChat,
+  options: AssistantChatOptions = {},
+): AssistantChat => {
   const messages = ref<AssistantMessage[]>([])
   const pending = ref(false)
   const error = ref<RequestErrorCopy | null>(null)
@@ -110,17 +123,17 @@ export const useAssistantChat = (sendChat: ChatSender = requestChat): AssistantC
       if (typeof reply.sessionId === 'string' && reply.sessionId !== '') {
         sessionId.value = reply.sessionId
       }
-      messages.value = [
-        ...messages.value,
-        {
-          id: nextMessageId('assistant'),
-          role: 'assistant',
-          text: reply.reply,
-          intent: reply.intent,
-          actions: reply.actions ?? [],
-          disclaimer: reply.disclaimer,
-        },
-      ]
+      const assistantMessage: AssistantMessage = {
+        id: nextMessageId('assistant'),
+        role: 'assistant',
+        text: reply.reply,
+        intent: reply.intent,
+        actions: reply.actions ?? [],
+        disclaimer: reply.disclaimer,
+      }
+      messages.value = [...messages.value, assistantMessage]
+      // 应答已上屏后才通知页面(推荐取数在回调里独立进行,失败只影响推荐区)
+      options.onReply?.(assistantMessage)
     } catch (cause) {
       error.value = describeRequestError(cause)
     } finally {

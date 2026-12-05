@@ -761,6 +761,12 @@ export interface components {
          * @enum {string}
          */
         CertStatus: "VALID" | "EXPIRING" | "EXPIRED" | "UNDER_REVIEW";
+        /**
+         * @description 商户实名状态：UNREALNAMED 未实名 / REALNAMING 审核中 / REALNAMED 已实名（与 ACC 的 RealNameStatus 同名取值）
+         * @example REALNAMED
+         * @enum {string}
+         */
+        MerchantRealNameStatus: "UNREALNAMED" | "REALNAMING" | "REALNAMED";
         MerchantOnboardRequest: {
             /**
              * @description 营业执照统一社会信用代码
@@ -904,6 +910,14 @@ export interface components {
              * @example 90
              */
             creditScore: number;
+            realNameStatus?: components["schemas"]["MerchantRealNameStatus"];
+            /**
+             * @description 脱敏标记（端侧只读）：脱敏由服务端完成，端侧只读取该标记并提示「已脱敏」；
+             *     true 表示姓名/证照号/联系方式等敏感字段已由服务端脱敏，端侧 MUST NOT 自行脱敏、
+             *     反推原值或用默认值填补。
+             * @example true
+             */
+            desensitized?: boolean;
             anomalyTags?: string[];
         };
         /** @description 一店一档聚合（A-02：archive + priceList + commitment + ageGate） */
@@ -912,6 +926,14 @@ export interface components {
             priceList?: components["schemas"]["PriceListResult"];
             commitment?: components["schemas"]["CommitmentResult"];
             ageGate?: components["schemas"]["AgeGateResult"];
+            realNameStatus?: components["schemas"]["MerchantRealNameStatus"];
+            /**
+             * @description 脱敏标记（端侧只读）：脱敏由服务端完成，端侧只读取该标记并提示「已脱敏」；
+             *     true 表示姓名/证照号/联系方式等敏感字段已由服务端脱敏，端侧 MUST NOT 自行脱敏、
+             *     反推原值或用默认值填补。
+             * @example true
+             */
+            desensitized?: boolean;
         };
         /** @description 档案维护（A-03，至少提交一个更新项） */
         MerchantUpdateRequest: {

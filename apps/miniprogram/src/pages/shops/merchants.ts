@@ -10,7 +10,7 @@
  * - 页面不直连传输层:统一走 `../../request` 的 `request()`,鉴权、信封、错误码映射都在那一层。
  */
 
-import type { cred } from '@minsheng/api-client/src/generated'
+import type { cred } from '@minsheng/api-client'
 import { request } from '../../request'
 import type { MerchantsQuery } from './params'
 

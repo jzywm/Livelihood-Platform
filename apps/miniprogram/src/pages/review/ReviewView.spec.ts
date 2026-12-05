@@ -2,7 +2,7 @@
  * P-14 评价页装配单测(任务 3.4;R9/R11:不起 H5、不连后端,点验在 jsdom 里等价覆盖)。
  *
  * 只断言渲染与事件接线:状态机由 `use-review.ts` 产出、请求由替身注入(R8)。
- * 「演示数据」标注(DemoBadge)在本页属不可移除的演示数据块标记(R13)。
+ * P-14 已转真接口:演示标注只在「本页确有 operation 走演示通道」时出现,开关打开也不渲染。
  */
 
 import { describe, expect, it, vi } from 'vitest'
@@ -50,7 +50,6 @@ const orderResult = (status: OrderStatus): OrderDetailResult => ({
 /** 常用装配:按状态建控制器 + 挂页面 */
 const mountPage = async (config: {
   status?: OrderStatus
-  isDemo?: boolean
   handler?: Handler
 } = {}) => {
   const recorder = createRecorder(
@@ -60,7 +59,6 @@ const mountPage = async (config: {
   )
   const controller = createReviewController({
     request: recorder.request,
-    isDemo: () => config.isDemo ?? false,
   })
   await controller.load({ orderId: ORDER_ID })
   const wrapper = mount(ReviewView, { props: { controller } })
@@ -175,20 +173,8 @@ describe('P-14 已收货可进入并提交', () => {
   })
 })
 
-describe('P-14 演示数据标注（R13，不可移除）', () => {
-  it('演示通道开启时渲染「演示数据」', async () => {
-    const { controller, wrapper } = await mountPage({ status: 'COMPLETED', isDemo: true })
-    expect(controller.isDemo).toBe(true)
-    expect(wrapper.text()).toContain('演示数据')
-    expect(wrapper.find('[data-demo="true"]').exists()).toBe(true)
-  })
-
-  it('真实通道时不渲染演示标注', async () => {
-    const { wrapper } = await mountPage({ status: 'COMPLETED', isDemo: false })
-    expect(wrapper.text()).not.toContain('演示数据')
-  })
-
-  it('未注入开关时按 src/demo 通道状态判定（VITE_MP_DEMO_ENABLED=true）', async () => {
+describe('P-14 演示标注（演示通道已不覆盖本页）', () => {
+  it('开关打开但 P-14 无演示路由:不渲染「演示数据」标注', async () => {
     vi.stubEnv('VITE_MP_DEMO_ENABLED', 'true')
     try {
       const recorder = createRecorder(() => orderResult('COMPLETED'))
@@ -196,8 +182,31 @@ describe('P-14 演示数据标注（R13，不可移除）', () => {
       await controller.load({ orderId: ORDER_ID })
       const wrapper = mount(ReviewView, { props: { controller } })
 
-      expect(controller.isDemo).toBe(true)
-      expect(wrapper.text()).toContain('演示数据')
+      // 判据是「本页 operation 是否仍走演示」,不是整端开关:标注不得出现
+      expect(controller.isDemo).toBe(false)
+      expect(wrapper.text()).not.toContain('演示数据')
+      expect(wrapper.find('[data-demo="true"]').exists()).toBe(false)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
+  it('开关打开时提交仍打到真实 path（不再命中演示通道）', async () => {
+    vi.stubEnv('VITE_MP_DEMO_ENABLED', 'true')
+    try {
+      const recorder = createRecorder((_path, options) =>
+        options?.method === 'POST'
+          ? { reviewId: 'trev_view_real' }
+          : orderResult('COMPLETED'),
+      )
+      const controller = createReviewController({ request: recorder.request })
+      await controller.load({ orderId: ORDER_ID })
+      controller.updateComment('到货快')
+      await controller.submitReview()
+
+      expect(recorder.posts()).toHaveLength(1)
+      expect(recorder.posts()[0]?.path).toBe(`/trade/orders/${ORDER_ID}/review`)
+      expect(recorder.posts()[0]?.options?.idempotencyKey).toMatch(/^trade\.review:/)
     } finally {
       vi.unstubAllEnvs()
     }

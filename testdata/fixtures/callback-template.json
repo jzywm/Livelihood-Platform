@@ -1,0 +1,10 @@
+{
+  "bizId": "${bizId}",
+  "openId": "${openId}",
+  "name": "${name}",
+  "idNo": "${idNo}",
+  "pass": "${pass}",
+  "sign": "${signature}",
+  "timestamp": "${timestamp}",
+  "nonce": "${nonce}"
+}

@@ -14,9 +14,11 @@
  *   `MANUAL_REVIEW` 是「服务端判定置信度不足、转人工」,按最低档「需纠错」呈现。
  * - **AI 只标记不决策(R-05/C8)**:本文件只产出「建议处理态 + 各档动作文案」,
  *   采纳 / 确认 / 纠错都必须由人显式触发;存在任何低置信字段时不得判为可直接采纳。
- * - **口径 P-42**:AICORE 无图片直传端点、「采纳/确认」无写入口 → 图片以
- *   `cert/oss/<清洗文件名>` 作 `imageKey` 占位;采纳/确认只置**本地**状态,不臆造写请求,
- *   刷新后回到服务端结果。契约补齐后只换这两处适配,不改进程语义。
+ * - **口径 P-42(已收口)**:AICORE 已补图片直传签发(`POST /aicore/ocr/uploads`)与采纳持久化
+ *   (`POST /aicore/ocr/tasks/{taskId}/adopt`);本文件中的「处理态」仍只是画面状态,
+ *   真正的写入在 `ocr-data.ts` 的 `uploadCertificate` / `adoptOcrTask`,由 `use-ocr.ts` 调起;
+ *   采纳结论的**读取**只走 `GET /aicore/tasks/{taskId}` 的只读字段
+ *   `TaskResult.adopted` / `adoptedAt`(`readAdoption`),MUST NOT 调 adopt 写接口去读状态。
  */
 
 import type { OcrDocType, OcrField, OcrResult, OcrTask, OcrTaskStatus } from './ocr-data'
