@@ -13,6 +13,7 @@ import com.msz.trade.application.order.OrderIdempotencyGuard;
 import com.msz.trade.application.order.OrderMonthLocator;
 import com.msz.trade.application.order.OrderWriteIdempotency;
 import com.msz.trade.application.order.StockBackfillOutlet;
+import com.msz.trade.application.port.DeliveryCommand;
 import com.msz.trade.application.port.DeliveryPort;
 import com.msz.trade.application.port.ProdItemPort;
 import com.msz.trade.application.port.ProfileEventPort;
@@ -20,6 +21,7 @@ import com.msz.trade.application.port.SeckillVoucherPort;
 import com.msz.trade.application.port.SellerAccountPort;
 import com.msz.trade.application.port.SplitPort;
 import com.msz.trade.application.port.StockBackfillPort;
+import com.msz.trade.application.port.SupplierPickupPort;
 import com.msz.trade.application.query.OrderQueryService;
 import com.msz.trade.infrastructure.idempotency.RedisOrderIdempotencyGuard;
 import com.msz.trade.infrastructure.redis.SpringStringRedisOps;
@@ -61,7 +63,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
  * Recording/Failing 端口）而不出现两个候选。</p>
  */
 @Configuration(proxyBeanMethods = false)
-@EnableConfigurationProperties(TradeOrderProperties.class)
+@EnableConfigurationProperties({TradeOrderProperties.class, TradeOutboundProperties.class})
 public class TradeOrderConfiguration {
 
     private static final Logger log = LoggerFactory.getLogger(TradeOrderConfiguration.class);
@@ -137,7 +139,12 @@ public class TradeOrderConfiguration {
         return new HashChainService();
     }
 
-    /** 四条写用例 + 验收（任务 3.1 ~ 3.5 / 4.1 ~ 4.2）的唯一装配点；费率取 {@code trade.fee-rate}（缺省 0.01）。 */
+    /** 四条写用例 + 验收（任务 3.1 ~ 3.5 / 4.1 ~ 4.2）的唯一装配点；费率取 {@code trade.fee-rate}（缺省 0.01）。
+     *
+     * <p><b>建配送单的两个新依赖</b>（任务 3.4 / design D3）：{@link SupplierPickupPort}（PROD 取货点权威读，
+     * 装配见 {@link TradeOutboundConfiguration}）与 {@code trade.delivery.rider-account-id}（E-61，缺省 20001）。
+     * 两者进的是 {@code OrderDeliveryWiring}，建单仍在订单事务提交之后、失败只记 WARN。</p>
+     */
     @Bean
     @ConditionalOnMissingBean(OrderCommandService.class)
     public OrderCommandService orderCommandService(OrderDao orderDao,
@@ -154,7 +161,14 @@ public class TradeOrderConfiguration {
                                                    SellerAccountPort sellerAccountPort,
                                                    StockBackfillOutlet stockBackfillOutlet,
                                                    OrderWriteIdempotency orderWriteIdempotency,
-                                                   TradeOrderProperties properties) {
+                                                   SupplierPickupPort supplierPickupPort,
+                                                   TradeOrderProperties properties,
+                                                   TradeOutboundProperties outboundProperties) {
+        TradeOutboundProperties.DeliveryEndpoint delivery =
+                outboundProperties == null ? null : outboundProperties.delivery();
+        long riderAccountId = delivery == null
+                ? DeliveryCommand.DEFAULT_RIDER_ACCOUNT_ID
+                : delivery.effectiveRiderAccountId();
         return new OrderCommandService(
                 orderDao,
                 orderEventDao,
@@ -170,7 +184,9 @@ public class TradeOrderConfiguration {
                 sellerAccountPort,
                 stockBackfillOutlet,
                 orderWriteIdempotency,
-                properties.effectiveFeeRate());
+                properties.effectiveFeeRate(),
+                supplierPickupPort,
+                riderAccountId);
     }
 
     /**

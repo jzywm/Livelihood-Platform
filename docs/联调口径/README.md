@@ -153,7 +153,7 @@
 | E-49 | `VITE_MP_DEMO_ENABLED`(小程序演示数据通道:只有字面量 `true` 启用、未设置 = 关闭,生产构建必须空 / `false`,演示数据不得记为联调通过) | 已落地(模板 2026-11-29 建;消费方 `src/demo/**` 已随任务 1.6 落地,2026-11-30 回写) | apps/miniprogram、design D3 / 任务 1.6 | 2026-11-30 |
 | E-50 | `PROD_INTERNAL_TOKEN`（PROD 入向内部 Token，守卫 `/prod/internal/**`；须与 TRADE 的 `TRADE_INTERNAL_TOKEN` 同值，C-18） | 待定 ★ | services/prod、E-44、C-18 | 2026-11-29 |
 | P-33 | 普通库存不扣减：下单只读商品、按起售价成交，`sku.stock` 不因下单/取消改变（design D7） | 待定 ★ | services/trade、services/prod、P-30 | 2026-11-29 |
-| P-34 | DELIVERY 建单契约缺口：`POST /delivery/internal/orders` 未声明，`DeliveryPort` 走 `NoopDeliveryPort` 桩（design D9） | 部分收口（不关闭；裁剪版不建单，T5 另开变更） | services/trade、services/delivery openapi | 2026-11-29 |
+| P-34 | DELIVERY 建单契约缺口：`POST /delivery/internal/orders` 未声明，`DeliveryPort` 走 `NoopDeliveryPort` 桩（design D9） | 部分收口（建单已通；到货回调仍缺，两跳验收兼容保留） | services/trade、services/delivery openapi | 2026-12-05 |
 | P-35 | 超时未支付自动关单、验收超期自动确认两个系统动作未做（无调度框架） | 待定 ★ | services/trade、P-30 | 2026-11-29 |
 | P-36 | 退款链路未交付：`REFUNDING` 为事实终态，`/refund` 不在本期（design D8） | 待定 ★ | services/trade、SETTLE（已裁） | 2026-11-29 |
 | P-37 | 卖家列表无分片键可用：只能按 `created_at` 逐月扫描、内存合并分页（design D3） | 待定 ★ | services/trade、`er.md`、PC 商户订单页 | 2026-11-29 |
@@ -190,8 +190,13 @@
 | P-58 | ACC-09 `GET /acc/me` 不下发 `merchantId` → 证照卡「商户编号未就绪」/ 档案页空态(F 与 L 合并) | 待定 | acc openapi `SessionView`、services/acc、services/cred(映射方案)、PC 工作台与档案页、小程序商户页 | 2026-12-05 |
 | P-59 | 跨端验收样本不足:`accept` 需 MFA(`403 + 2003`)、`cancel` 需 `PENDING_PAYMENT` 样本(`422 + 3007`) | 待定 | 验收种子 / 脚本、PC 商户订单页、小程序订单与评价页、ACC MFA、P-43 / P-35 | 2026-12-05 |
 | P-60 | CRED-5 / CRED-7 幂等头未落契约、服务端不消费 `Idempotency-Key`(同键两次均 `200 + code=0`) | 待定 | cred openapi(CRED-5 / CRED-7)、services/cred 写入口、PC 档案与价目表页、P-43 | 2026-12-05 |
-| P-61 | P-09 物流入口:小程序 P-13 传**交易单号**给 DELIVERY `track` / `rider-location`,而契约只认**配送单号** → `404 + 3006`(配送单号 `D-VERIFY-001` → `200 + code=0`) | 待定 | services/trade(订单详情 `deliveryOrderId`)、services/delivery(`track` 反查 `?tradeOrderId=`)、trade / delivery openapi、小程序 P-09 与 P-13 | 2026-12-05 |
+| P-61 | P-09 物流入口:小程序 P-13 传**交易单号**给 DELIVERY `track` / `rider-location`,而契约只认**配送单号** → `404 + 3006`(配送单号 `D-VERIFY-001` → `200 + code=0`) | 短期方案已落地（`OrderDetail.deliveryOrderId`），中期 `?tradeOrderId=` 反查未做 | services/trade(订单详情 `deliveryOrderId`)、services/delivery(`track` 反查 `?tradeOrderId=`)、trade / delivery openapi、小程序 P-09 与 P-13 | 2026-12-05 |
 | P-62 | PROD 秒杀扣减闸门内部异常:秒杀扣减 `POST /prod/seckill/activities/{actId}/order` 恒 `504 + 5002`,失败在 PROD 内部 `SeckillStockGate` 抛 `java.lang.UnsupportedOperationException: ValueOutput does not support set(long)`(此前误归 P-50) | 待定 | services/prod(`SeckillStockGate`)、services/_common(`LettuceStringRedisOps.eval` 的 `ScriptOutputType.VALUE`)、小程序 P-11 / P-12 秒杀两步、PC 秒杀页、P-50(误归来源) | 2026-12-05 |
+| C-20 | TRADE → DELIVERY 内部建单 `POST /delivery/internal/orders`（`X-Internal-Token` 两侧同值（E-44 / E-54）+ `Idempotency-Key = trade-delivery:<orderId>`；缺/错 Token `401 + 2001`、参数/坐标 `400 + 1001/1002`、同键不同单 `409 + 3008`、依赖不可用 `504 + 5002`；`uk_trade_order` 第二道保险） | 已定 | services/trade、services/delivery、E-44 / E-54 / E-60 / E-61、P-63 | 2026-12-05 |
+| C-21 | TRADE → PROD 取货点坐标权威读 `GET /prod/internal/suppliers/{supplierId}/pickup`（`status` `ACTIVE`/`DISABLED`，`pickup{detail,lng,lat}` **或 `null`**；未绑定 `404 + 3006`、已绑定未登记坐标 `200 + pickup=null`） | 已落地 | services/prod、services/trade、E-50 / E-44、P-63 | 2026-12-05 |
+| E-60 | `TRADE_DELIVERY_BASE_URL` / `TRADE_DELIVERY_READ_TIMEOUT_MS`（DELIVERY 出向直连 `http://localhost:8084` / 读超时 `2000`；连接 `1000` 为代码常量；E-43 / E-45 的「只有三项」为桩期判断，DELIVERY 另立本行） | 待定 ★ | services/trade、C-20、E-09 / E-43 / E-45 | 2026-12-05 |
+| E-61 | `TRADE_DELIVERY_RIDER_ACCOUNT_ID`（演示骑手 `20001`，同 `scripts/delivery-rider-demo.mjs`；接入真实派单后改由派单结果决定） | 待定 ★ | services/trade、C-20、design D5 | 2026-12-05 |
+| P-63 | 取货点坐标登记责任：PROD `supplier_binding` 三列由运维 / 种子登记，**未登记 = 不建配送单（不造假坐标）**；里程碑 = 首次需要真实配送单前 | 待定 | services/prod、services/trade、C-21、E-60 / E-61、运维 / 种子登记方 | 2026-12-05 |
 
 ## 6. 待确认队列(状态 `待定`,按影响面从大到小)
 

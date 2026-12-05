@@ -4,6 +4,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
 
 /**
  * {@code POST /trade/orders} 请求体（openapi.yaml {@code OrderCreateRequest}，逐字段对齐）。
@@ -32,6 +33,8 @@ import jakarta.validation.constraints.Size;
  * @param receiverAddress 收货地址（必填；空白 → 1001；≤255 字符；仅买家本人可见）
  * @param remark          备注（可选，≤200）
  * @param seckillVoucher  秒杀凭证（可选，≤64；携带时由 8.2 三性校验，缺省即普通下单）
+ * @param receiverLng     收货点经度（可选，{@code -180~180}、≤6 位小数；与 {@code receiverLat} 成对）
+ * @param receiverLat     收货点纬度（可选，{@code -90~90}、≤6 位小数；与 {@code receiverLng} 成对）
  */
 public record OrderCreateBody(
         @NotBlank(message = "itemId 不能为空") String itemId,
@@ -40,5 +43,26 @@ public record OrderCreateBody(
         @Size(max = 32, message = "receiverPhone 超长（≤32）") String receiverPhone,
         @Size(max = 255, message = "receiverAddress 超长（≤255）") String receiverAddress,
         @Size(max = 200, message = "remark 超长（≤200）") String remark,
-        @Size(max = 64, message = "seckillVoucher 超长（≤64）") String seckillVoucher) {
+        @Size(max = 64, message = "seckillVoucher 超长（≤64）") String seckillVoucher,
+        BigDecimal receiverLng,
+        BigDecimal receiverLat) {
+
+    /**
+     * 不带收货坐标的便捷构造（历史用例 / 普通下单）：等价于「两个坐标都不传」。
+     *
+     * <p>与契约一致：坐标成对可选、都不传合法（只是不建配送单）。生产反序列化走 record 的规范构造器，
+     * 本构造器<b>不</b>参与 JSON 绑定。</p>
+     *
+     * @param itemId          PROD 商品编号
+     * @param qty             数量（≥1）
+     * @param receiverName    收货人姓名
+     * @param receiverPhone   收货人联系电话
+     * @param receiverAddress 收货地址
+     * @param remark          备注
+     * @param seckillVoucher  秒杀凭证
+     */
+    public OrderCreateBody(String itemId, Integer qty, String receiverName, String receiverPhone,
+                           String receiverAddress, String remark, String seckillVoucher) {
+        this(itemId, qty, receiverName, receiverPhone, receiverAddress, remark, seckillVoucher, null, null);
+    }
 }

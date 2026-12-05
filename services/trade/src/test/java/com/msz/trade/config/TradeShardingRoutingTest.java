@@ -173,7 +173,10 @@ class TradeShardingRoutingTest {
      */
     private static final Set<String> MONTH_SCAN_WITHOUT_BUYER_PARAM =
             Set.of("selectByOrderIdOnly", "updateStatus", "updateStatusWithShippedAt",
-                    "selectExpiredPendingPayment", "selectExpiredPendingAcceptance");
+                    "selectExpiredPendingPayment", "selectExpiredPendingAcceptance",
+                    // 任务 3.2 / design D4：配送单号写回只拿到 order_id（调用方已有订单行），
+                    // 用不上买家分片键，也不该为它伪造 buyerId
+                    "updateDeliveryOrderId");
 
     /**
      * 卖家视角方法（任务 6.1）：没有 {@code buyer_id}（卖家列表本来就用不上买家分片键），

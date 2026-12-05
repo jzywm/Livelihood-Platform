@@ -2,10 +2,11 @@
 
 > 内容：**ER 图 + 分库分表方案 + 数据字典 + 表设计说明书**（§1 图 / §2 实体清单 / §3 设计约定 / §4 关系说明 / §5 分库分表 / §6 数据字典 / §7 表设计说明书）。
 > 依据文档：`docs/design/产品设计文档.md` v1.0（基线）（§5.9 / §6.4.8 / §8.3.1）、`docs/design/微服务边界与职责基准.md` v1.6（§2.9 / §3 / §4.5）、
-> `docs/design/高并发架构演进设计.md` v1.0（§2.1~§2.6）、`services/trade/docs/openapi.yaml` v1.2.0（**唯一可手改源**）、
-> `services/trade/src/main/resources/db/migration/V1__trade_schema.sql` ~ `V4__trade_order_receiver_all_months.sql`（**唯一 DDL 事实**，本版列与索引以这四支脚本实读为准）。
+> `docs/design/高并发架构演进设计.md` v1.0（§2.1~§2.6）、`services/trade/docs/openapi.yaml` v1.5.0（**唯一可手改源**）、
+> `services/trade/src/main/resources/db/migration/V1__trade_schema.sql` ~ `V5__trade_order_delivery_order_id.sql`（**唯一 DDL 事实**，本版列与索引以这五支脚本实读为准）。
 > 数据域归属：⑧ 交易域（`order`、`escrow`、`order_event`，M2）。**物理表口径（2026-11-30 修正，见 §2 / §5.2）**：业务表 **4 张**（`order_YYYYMM` / `escrow_YYYYMM` / `trade_review` / `order_event`）+ 基础设施表 **2 张**（`scheduled_task_lease` / `trade_write_idempotency`）= **合计 6 张**；两张基础设施表**不分片**、不属业务实体，仅承担调度互斥与写操作幂等。设计口径仍 **8 表**（`order` / `escrow` / `dispute` / `return_order` / `trade_review` / `home_service` / `order_event` + `split_record`〔逻辑标注，权威在 SETTLE〕）——`dispute` / `return_order` / `home_service` 本期不建表。分账记录 `split_record` 已按 §4-C07 决策（2026-09-08）迁入 ⑨ 结算域 SETTLE——本服务**只触发分账、不落表**（2026-09-11 终审回改）。
 > 口径：与 openapi.yaml 冲突时以 openapi.yaml 为准；与 `V1__trade_schema.sql` 冲突时以该 DDL 为准（列类型/长度/可空/默认值/索引逐项对齐）。
+> 版本：v1.4 · 2026-12-05（**`wire-trade-delivery` 回写**，只回写文档、不改契约与既有 DDL）：`order_YYYYMM` 追加 **`delivery_order_id varchar(64) NULL`**（V5，design D4 / 口径 P-61；可空、无默认值、不回填既有行，未建单 / 历史行 / 未带收货坐标 / 取货点未登记 / DELIVERY 不可用时均为 `NULL`，**MUST NOT 用交易单号或空串兜底**），§1 图 / §5.6 迁移链 / §6.1 字典 / §7.1 说明书同步；**收货坐标不落订单表**（`receiverLng` / `receiverLat` 只用于建单请求，不建列、不可回查）；建单与失败语义见 `services/trade/docs/README.md` §3.6。
 > 版本：v1.3 · 2026-11-30（**complete-trade-service 收口回写**，只回写文档、不改契约与 DDL）：① **`order_YYYYMM` 补收货信息三列** `receiver_name varchar(64)` / `receiver_phone varchar(32)` / `receiver_address varchar(255)`（V2，design D3；一律可空 + `DEFAULT NULL`、不回填既有行，§6.1 / §7.1 与 §5.6「先加列后收紧」）；② **新增两张基础设施表**——`scheduled_task_lease`（调度任务数据库租约，V2，design D4；主键 `task_name`、行存在且未过期 = 被占用）与 `trade_write_idempotency`（写操作幂等记录，V3，design D6；主键 `idem_key` = `order_id:operation:客户端 Idempotency-Key`），两表**均不分片**，§1 图 / §2 清单 / §5.2 矩阵 / §5.4 主键 / §6.9+§6.10 字典 / §7.9+§7.10 说明书同步；③ **物理表数口径改对**：业务 4 + 基础设施 2 = **6 张**（原「4 张」漏计基础设施表；设计口径 8 表不变，其中 3 张本期不建）；④ **迁移链与月表补齐**：`V1 建表 → V2 收货三列 → V3 幂等表 → V4 历史月表补齐`（V4 遍历 `information_schema` 中 `^order_[0-9]{6}$` 逐表缺列补齐、可重复执行），未来月表用 `CREATE TABLE ... LIKE order_202611` 或同款动态补齐脚本生效（§5.2 / §5.6）；⑤ **履约时效自动流转已交付**（`@Scheduled` + 数据库租约，15 分钟关单 / 48h 自动确认，六项参数可配；P-35 收口），`order_event.actorRole=OPERATOR` 的系统事件已真实产生（§3 / §6.8 / §7.11）。
 > 版本（历史）：v1.2 · 2026-11-29（**最小实现回写**：① 补 `order_event` 表——**设计表数 7 → 8**（v1.1 行「6 表」为不含 `split_record` 逻辑标注的计数口径，本文统一按 §2 清单 8 表计），§1 图 / §2 清单 / §4 关系 / §5.2+§5.4 / §6.8 字典 / §7.8 说明书六处同步；② `trade_review` 增列 `item_id varchar(64)` + `KEY idx_item_created(item_id, created_at)`（7.2 商品维度评价聚合，跨月 `order` JOIN 被 §5.3 禁止，故冗余商品号）；③ 状态与生命周期口径回写——`REFUNDING` 为本期**事实终态**（D8，退款链路未交付）、验收同时受理 `SHIPPED`（D9 实现回注，DELIVERY 回调缺口 P-34）、月表只建当月 `order_202611`/`escrow_202611`（§5.2 / §5.7））。
 > 版本（历史）：v1.1 · 2026-09-11（v1.0 首版 2026-09-10：七章齐全；**终审回改**——`split_record` 按 §4-C07 迁出本域（权威在 SETTLE ⑨ 结算域，本服务只触发不落表），交易域 6 表 + Redis 辅助结构；D-04 退货状态机按基线补齐 6 态）。
@@ -34,6 +35,7 @@ erDiagram
         varchar receiver_name "收货人姓名,下单快照(D3),可空NULL;R-03仅买家本人可见"
         varchar receiver_phone "收货人联系电话,下单快照,可空NULL;R-03仅买家本人可见"
         varchar receiver_address "收货地址,下单快照,可空NULL;R-03仅买家本人可见,输出脱敏"
+        varchar delivery_order_id "配送单号(DELIVERY返回D-前缀),V5可空NULL,未建单/历史行为NULL;只读回显(P-61)"
         datetime created_at "下单时间,分表键"
         datetime shipped_at "发货时间"
         datetime accepted_at "验收时间"
@@ -241,9 +243,9 @@ erDiagram
 
 > **分片阈值**（平台级建议初值，压测/数据增长标定）：单表 >2000 万行 或 >20GB 触发再分；`order`/`escrow` 按月分表天然可控，冷数据到点即归档，避免单表膨胀到亿级。
 > **二级 hash 分片说明**：`order`/`escrow` 在「按月分表（时间一级）」之上，M2 分库时再按买家 `buyer_id` hash 二级分库；`escrow` 冗余 `buyer_id`，随订单落同分片，保证「订单 + 托管」详情聚合不跨分片 JOIN（分账记录 `split_record` 在 SETTLE 同月分表，金额拆分经 `POST /settle/split/execute` 回执留痕，不参与本域聚合）。
-> **月表创建与补齐口径（2026-11-30 现状）**：`V1__trade_schema.sql` **只建编写当月** `order_202611` / `escrow_202611`，不预建未来月表、运行期不做自动 DDL。收货三列（V2）只 `ALTER` 了当月表，故 **V4** 遍历 `information_schema.tables` 中 `table_name REGEXP '^order_[0-9]{6}$'` 的**已存在**月表逐表补齐三列（缺哪列补哪列、可重复执行、过程用完即 DROP），**但 V4 不创建月表**。**未来月表**按下面两种方式之一创建后，必须同样带上收货三列，否则新月份「写收货信息」会报 `Unknown column`：
-> ① `CREATE TABLE order_YYYYMM LIKE order_202611;`（推荐，自动继承三列与全部索引——V2 注释里的模板即此口径）；
-> ② 按 V1 的 `CREATE TABLE` 建表后，再执行 V2 的 `ALTER TABLE ... ADD COLUMN`，或直接复用 V4 同款动态补齐脚本。
+> **月表创建与补齐口径（2026-12-05 现状）**：`V1__trade_schema.sql` **只建编写当月** `order_202611` / `escrow_202611`，不预建未来月表、运行期不做自动 DDL。收货三列（V2）只 `ALTER` 了当月表，故 **V4** 遍历 `information_schema.tables` 中 `table_name REGEXP '^order_[0-9]{6}$'` 的**已存在**月表逐表补齐三列（缺哪列补哪列、可重复执行、过程用完即 DROP），**但 V4 不创建月表**；配送单号列 `delivery_order_id`（V5）同款逐表补齐、**同样不建月表**。**未来月表**按下面两种方式之一创建后，必须同样带上收货三列与 `delivery_order_id`，否则新月份「写收货信息 / 回写配送单号」会报 `Unknown column`：
+> ① `CREATE TABLE order_YYYYMM LIKE order_202611;`（推荐，自动继承 V1 建表列 + V2/V5 追加列与全部索引——V2 注释里的模板即此口径）；
+> ② 按 V1 的 `CREATE TABLE` 建表后，再执行 V2 / V5 的 `ALTER TABLE ... ADD COLUMN`，或直接复用 V4 / V5 同款动态补齐脚本。
 > 月表创建本身仍**由运维 / 后续任务承接**（本期实现固定当月，不预建、无自动 DDL 调度，待标定项见 §5.7）；`escrow_YYYYMM` 同口径但无三列问题。`order_event` 为不分片单表，无月表问题。
 > **基础设施表**：`scheduled_task_lease` / `trade_write_idempotency` **不参与分片**（无月表、无分片键、不归档），上表两行只为「物理表全量」可追溯而列，不属 §5.3 的分片路由范围。
 
@@ -295,6 +297,7 @@ erDiagram
 | `V2__trade_order_receiver.sql` | `order_202611` 加收货三列（`receiver_name` / `receiver_phone` / `receiver_address`）+ 建 `scheduled_task_lease` | **只加列、不收紧**：三列一律 `NULL DEFAULT NULL` 且**不回填既有行**；滚动发布期间旧实例仍在执行不含三列的 INSERT，直接 `NOT NULL` 会让旧实例整批下单失败 |
 | `V3__trade_write_idempotency.sql` | 建 `trade_write_idempotency` | 写操作幂等的**唯一事实源**；`idem_key` 主键即作用域键，不依赖 Redis |
 | `V4__trade_order_receiver_all_months.sql` | 对**已存在**的全部 `order_YYYYMM` 逐表补齐收货三列 | 因 V2 只 `ALTER` 了当月表；遍历 `information_schema`、缺哪列补哪列、可重复执行；**不创建月表**、不留存储过程 |
+| `V5__trade_order_delivery_order_id.sql` | 对**已存在**的全部 `order_YYYYMM` 逐表追加 `delivery_order_id varchar(64) NULL` | `wire-trade-delivery` design D4 / P-61；**只加列不收紧**：可空 + `DEFAULT NULL`、不回填历史行（历史订单没有真实配送单号，回填只能造假）；缺哪列补哪列、可重复执行；**不创建月表** |
 
 - **「先加列后收紧」口径（必须遵守）**：收货三列先在 V2 以**可空**形态加列并保持历史行 `NULL`，原因是①滚动发布期间旧实例会继续写不含三列的 INSERT，`NOT NULL` 会让其整批失败；②历史订单没有真实收货信息，回填只能造假地址，读侧对 `NULL` 如实返回空值。**收紧到 `NOT NULL`** 属独立后续变更，前置条件是「旧实例全部下线 + 历史行可判定」；回滚方式为 `DROP COLUMN`（三列均可空、无数据丢失）。
 - **V4 为何另开一支而不改 V2**：V2 已在测试/开发库应用，改内容会改 Flyway checksum 使 `validate` 失败；且 V2 之后环境里可能已存在更早/更晚的月表（它们是 V1 结构、没有三列），跨月读详情会报 `Unknown column`。两支互不依赖，先 V3 后 V4 顺序无副作用。
@@ -345,6 +348,7 @@ erDiagram
 | receiver_name | varchar(64) | YES | — | NULL | **收货人姓名**（下单快照，V2 / design D3）；下单必填（缺项 `400 + 1001` 且不落单），落库可空以兼容历史行；R-03：仅买家本人可见 |
 | receiver_phone | varchar(32) | YES | — | NULL | **收货人联系电话**（下单快照，V2 / D3）；R-03：仅买家本人可见，非本人不返回 |
 | receiver_address | varchar(255) | YES | — | NULL | **收货地址**（下单快照，V2 / D3）；R-03：仅买家本人可见、非本人不返回（输出脱敏由展示层按口径处理） |
+| delivery_order_id | varchar(64) | YES | — | NULL | **配送单号**（DELIVERY 建单返回，`D-` 前缀；V5 / design D4 / P-61）；**可空 + `DEFAULT NULL`、不回填既有行**，未建单 / 历史行 / 未带收货坐标 / 取货点未登记 / DELIVERY 不可用均为 `NULL`；**只读回显**（`OrderDetail.deliveryOrderId`），MUST NOT 用交易单号或空串兜底 |
 | created_at | datetime(3) | NO | — | CURRENT_TIMESTAMP(3) | 下单时间，**分表键** |
 | shipped_at | datetime(3) | YES | — | NULL | 发货时间 |
 | accepted_at | datetime(3) | YES | — | NULL | 验收时间 |
@@ -490,7 +494,7 @@ erDiagram
 - **用途**：担保交易订单主数据（T-11/T-12/T-14）——下单托管、发货、验收、退款、争议的状态机载体；订单详情聚合 {order, escrow} + SETTLE 分账回执（PDD §6.4.8）。
 - **主键（策略）**：`order_id` bigint 雪花 ID（`infra-idgen`），API 输出 `O-` 前缀业务号字符串。
 - **索引**：PRIMARY KEY(`order_id`)；KEY `idx_buyer_created`(`buyer_id`, `created_at`)——买家列表 + **分片键剪枝**；KEY `idx_seller_created`(`seller_id`, `created_at`)——卖家列表；KEY `idx_status_created`(`status`, `created_at`)——状态筛选/超时扫描（催发/自动确认 JOB）；UNIQUE KEY `uk_idem`(`buyer_id`, `idem_key`)——**幂等键**，NULL 豁免（同月表内唯一）。
-- **约束**：订单状态机（9 态，PDD §5.9.2）；`buyer_id`/`seller_id` 只读引用 ACC、`item_id` 只读引用 PROD（不复制权威数据）；状态流转校验（非已付款不可发货 3007、非待验收不可验收 3007；**本期验收同时受理 `SHIPPED`**——D9 实现回注，同事务两跳、不跳过链上状态，DELIVERY 回调缺口 P-34）；**收货三列**（V2 / D3）下单必填——任一为 `null`/空串/纯空白 → `400 + 1001` 且不落单（在抢占幂等槽位之前抛出，不占键），落库本身可空以兼容历史行，长度上限 64 / 32 / 255（与列宽一致）；敏感操作（放款/退款）强制 MFA（2003）；越权 2002。
+- **约束**：订单状态机（9 态，PDD §5.9.2）；`buyer_id`/`seller_id` 只读引用 ACC、`item_id` 只读引用 PROD（不复制权威数据）；状态流转校验（非已付款不可发货 3007、非待验收不可验收 3007；**本期验收同时受理 `SHIPPED`**——D9 实现回注，同事务两跳、不跳过链上状态，DELIVERY 回调缺口 P-34）；**收货三列**（V2 / D3）下单必填——任一为 `null`/空串/纯空白 → `400 + 1001` 且不落单（在抢占幂等槽位之前抛出，不占键），落库本身可空以兼容历史行，长度上限 64 / 32 / 255（与列宽一致）；**`delivery_order_id`**（V5 / D4 / P-61）由 DELIVERY 建单结果回填、**只读回显**，未建单为 `null`、MUST NOT 用交易单号兜底，**收货坐标不落本表**（只在建单请求里使用，不可回查）；敏感操作（放款/退款）强制 MFA（2003）；越权 2002。
 - **安全**：`buyer_name`/`seller_name` 脱敏快照（权威实名在 ACC）；**收货信息（姓名/电话/地址）仅买家本人可见**（R-03）——非本人读详情 `403 + 2002` 且响应不含这三项；备注无敏感信息要求。
 - **生命周期**：>12 月热转冷 OSS（Parquet/压缩），保留热表 12 个月；对账/审计按需回捞。
 - **接口映射**：POST /trade/orders（下单）、GET /trade/orders（列表）、GET /trade/orders/{orderId}（详情聚合）、POST /trade/orders/{orderId}/ship（发货）、POST /trade/orders/{orderId}/accept（验收）、POST /trade/orders/{orderId}/refund（拒收退款）。
@@ -592,4 +596,4 @@ erDiagram
 
 ---
 
-*文档结束 · 与 `services/trade/docs/openapi.yaml`（唯一可手改源）、`services/trade/src/main/resources/db/migration/V1__trade_schema.sql` ~ `V4__trade_order_receiver_all_months.sql`（唯一 DDL 事实）、《高并发架构演进设计》v1.0 §2、《产品设计文档》v1.0（基线） §5.x/§6.4.x、《微服务边界与职责基准》v1.6 §2.x 同步维护。*
+*文档结束 · 与 `services/trade/docs/openapi.yaml`（唯一可手改源）、`services/trade/src/main/resources/db/migration/V1__trade_schema.sql` ~ `V5__trade_order_delivery_order_id.sql`（唯一 DDL 事实）、《高并发架构演进设计》v1.0 §2、《产品设计文档》v1.0（基线） §5.x/§6.4.x、《微服务边界与职责基准》v1.6 §2.x 同步维护。*

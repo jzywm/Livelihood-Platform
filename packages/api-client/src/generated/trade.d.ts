@@ -1289,6 +1289,9 @@ export interface components {
          *     （该必填为本变更 `complete-trade-service` D3 声明的 BREAKING）：缺失或格式不合法返回 `400 + 1001`
          *     且不落单（订单表不新增行）；三字段作为订单快照随订单落库（D3）。
          *     R-03：收货地址与联系电话仅买家本人可见，非买家本人不返回。
+         *     **收货坐标（可选，本期新增 · `wire-trade-delivery` D2）**：`receiverLng` / `receiverLat`
+         *     由前端地图选点/定位采集，**成对可选**——只传一个 → `400 + 1002` 且不落单；都不传合法
+         *     （普通下单，只是**不建配送单**，见下方各字段说明）。
          */
         OrderCreateRequest: {
             /**
@@ -1330,6 +1333,25 @@ export interface components {
              * @example skv_8f7e6d5c4b3a
              */
             seckillVoucher?: string;
+            /**
+             * Format: double
+             * @description 收货点经度（可选，本期新增 · `wire-trade-delivery` D2）：前端地图选点/定位采集，
+             *     **不做地理编码、不设默认值**（占位坐标会让取货点/送达点数据永久失真）。
+             *     与 `receiverLat` **成对出现**：只传一个 → `400 + 1002` 且不落单；两者都不传合法。
+             *     取值范围 `-180~180`、最多 6 位小数（越界/精度不符 → `400 + 1002`）。
+             *     **缺坐标不建配送单**：下单成功只保证了订单与托管，配送单需要「取货点（PROD 供应商主数据）
+             *     + 收货点（本字段）」同时齐备才创建；缺任一 → 跳过建单、订单照常 `200`。
+             * @example 114.511
+             */
+            receiverLng?: number | null;
+            /**
+             * Format: double
+             * @description 收货点纬度（可选，本期新增 · `wire-trade-delivery` D2）：与 `receiverLng` **成对出现**，
+             *     只传一个 → `400 + 1002` 且不落单；两者都不传合法。取值范围 `-90~90`、最多 6 位小数
+             *     （越界/精度不符 → `400 + 1002`）。**缺坐标不建配送单**（同上）。
+             * @example 38.042
+             */
+            receiverLat?: number | null;
         };
         OrderSubmitResult: {
             /**
@@ -1448,6 +1470,15 @@ export interface components {
              * @example 2026-09-05T10:00:00Z
              */
             acceptedAt?: string;
+            /**
+             * @description 配送单号（本期新增 · `wire-trade-delivery` D4 / 口径 **C-20**）：取订单的
+             *     `delivery_order_id`，由 DELIVERY 内部建单接口返回（`D-` 前缀），**只读**——客户端不得提交。
+             *     **未创建配送单时为 `null`**（历史订单、未带收货坐标、供应商未登记取货点、DELIVERY 不可用
+             *     四种情形都是 `null`）：MUST NOT 用交易单号或空串兜底（`P-61` 的硬约束）。
+             *     与详情同鉴权，仅本单买家可见（非买家读取详情整体 `403 + 2002`，不返回本字段）。
+             * @example D-2026090801
+             */
+            readonly deliveryOrderId?: string | null;
         };
         /**
          * @description 订单视图（订单写操作的统一出参；D3 复用既有 schema，不新建同形结构）：字段口径与 `OrderDetail`

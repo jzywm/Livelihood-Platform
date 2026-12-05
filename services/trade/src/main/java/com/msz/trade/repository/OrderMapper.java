@@ -38,12 +38,13 @@ public interface OrderMapper {
 
     /**
      * 显式列清单（禁 {@code SELECT *}）：V1 的 16 列 + V2 收货信息三列
-     * （{@code receiver_name} / {@code receiver_phone} / {@code receiver_address}，design D3）。
+     * （{@code receiver_name} / {@code receiver_phone} / {@code receiver_address}，design D3）
+     * + V5 配送单号列（{@code delivery_order_id}，design D4）。
      */
     String COLUMNS = "order_id, buyer_id, seller_id, item_id, item_name, qty, total_amount, fee_rate, "
             + "remark, status, idem_key, buyer_name, seller_name, "
             + "receiver_name, receiver_phone, receiver_address, "
-            + "created_at, shipped_at, accepted_at";
+            + "created_at, shipped_at, accepted_at, delivery_order_id";
 
     /**
      * 订单落库（写作路由：{@code created_at} 的 UTC 月份）。
@@ -56,11 +57,12 @@ public interface OrderMapper {
     @ShardingKey(businessKeyField = "buyerId", createdAtField = "createdAt")
     @Insert("INSERT INTO `order` (order_id, buyer_id, seller_id, item_id, item_name, qty, total_amount, "
             + "fee_rate, remark, status, idem_key, buyer_name, seller_name, "
-            + "receiver_name, receiver_phone, receiver_address, created_at, shipped_at, accepted_at) "
+            + "receiver_name, receiver_phone, receiver_address, created_at, shipped_at, accepted_at, "
+            + "delivery_order_id) "
             + "VALUES (#{orderId}, #{buyerId}, #{sellerId}, #{itemId}, #{itemName}, #{qty}, #{totalAmount}, "
             + "#{feeRate}, #{remark}, #{status}, #{idemKey}, #{buyerName}, #{sellerName}, "
             + "#{receiverName}, #{receiverPhone}, #{receiverAddress}, #{createdAt}, "
-            + "#{shippedAt}, #{acceptedAt})")
+            + "#{shippedAt}, #{acceptedAt}, #{deliveryOrderId})")
     int insert(OrderEntity order);
 
     /**
@@ -217,6 +219,25 @@ public interface OrderMapper {
     OrderEntity selectByBuyerAndIdemKey(@Param("buyerId") long buyerId,
                                        @Param("idemKey") String idemKey,
                                        @Param("createdAt") LocalDateTime createdAt);
+
+    /**
+     * 写回配送单号（design D4 / 口径 C-20）：<b>独立于下单事务</b>的一次条件更新。
+     *
+     * <p><b>为什么带 {@code delivery_order_id IS NULL}</b>：同一订单 MUST NOT 写入第二个不同的
+     * 配送单号（spec「坐标齐备时下单必须创建配送单」）。条件更新让「先写者胜」成为数据库层事实，
+     * 而不是应用层的先读后判；0 行即代表已有配送单号（或订单不存在），调用方只记 WARN、不覆盖。</p>
+     *
+     * @param orderId         订单 ID
+     * @param deliveryOrderId 配送单号（{@code D-} 前缀，≤64 字符）
+     * @param createdAt       订单真实 {@code created_at}（决定月表；只驱动路由，不进 WHERE）
+     * @return 影响行数（1 = 本次写入成功；0 = 已有配送单号或订单不存在）
+     */
+    @ShardingKey(businessKeyField = "buyerId", createdAtField = "createdAt")
+    @Update("UPDATE `order` SET delivery_order_id = #{deliveryOrderId} "
+            + "WHERE order_id = #{orderId} AND delivery_order_id IS NULL")
+    int updateDeliveryOrderId(@Param("orderId") long orderId,
+                              @Param("deliveryOrderId") String deliveryOrderId,
+                              @Param("createdAt") LocalDateTime createdAt);
 
     // ------------------------------------------------------------------
     // 5.2 / 5.3 履约时效扫描（design D4；单月表单批条件查询，逐月由应用层驱动）

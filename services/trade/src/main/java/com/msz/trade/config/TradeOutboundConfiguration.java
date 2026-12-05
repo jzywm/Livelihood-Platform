@@ -8,14 +8,16 @@ import com.msz.trade.application.port.SeckillVoucherPort;
 import com.msz.trade.application.port.SellerAccountPort;
 import com.msz.trade.application.port.SplitPort;
 import com.msz.trade.application.port.StockBackfillPort;
+import com.msz.trade.application.port.SupplierPickupPort;
 import com.msz.trade.infrastructure.client.CredScoreClient;
-import com.msz.trade.infrastructure.client.NoopDeliveryPort;
+import com.msz.trade.infrastructure.client.HttpDeliveryPort;
 import com.msz.trade.infrastructure.client.NoopSplitPort;
 import com.msz.trade.infrastructure.client.NoopStockBackfillPort;
 import com.msz.trade.infrastructure.client.ProdItemClient;
 import com.msz.trade.infrastructure.client.ProfileEventClient;
 import com.msz.trade.infrastructure.client.SeckillVoucherClient;
 import com.msz.trade.infrastructure.client.SellerAccountClient;
+import com.msz.trade.infrastructure.client.SupplierPickupClient;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -25,26 +27,27 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
 
 /**
- * TRADE 出向端口装配点（任务 4.3 / 5.1 / 5.2 / 5.3；design D9 / D10 / D11）。
+ * TRADE 出向端口装配点（任务 4.3 / 5.1 / 5.2 / 5.3 / 3.3；design D3 / D9 / D10 / D11）。
  *
- * <p><b>装配什么</b>：七个端口 Bean——{@link ProdItemPort}（PROD 商品读）、
+ * <p><b>装配什么</b>：八个端口 Bean——{@link ProdItemPort}（PROD 商品读）、
  * {@link SellerAccountPort}（PROD 卖家账户权威映射，任务 7.2）、
+ * {@link SupplierPickupPort}（PROD 取货点权威读，任务 3.3 / C-21）、
  * {@link StockBackfillPort}（库存回补默认桩，任务 6.1）、
  * {@link CredScorePort}（CRED 评分事件）、{@link ProfileEventPort}（PROFILE 行为事件）、
- * {@link SplitPort}（分账桩）、{@link DeliveryPort}（建配送单桩），以及它们依赖的
- * {@link TradeOutboundProperties} 绑定（{@code trade.*}）。</p>
+ * {@link SplitPort}（分账桩）、{@link DeliveryPort}（DELIVERY 真实建单适配器，任务 3.3 / C-20），
+ * 以及它们依赖的 {@link TradeOutboundProperties} 绑定（{@code trade.*}）。</p>
  *
- * <p><b>超时</b>（Ruling 4 / E-45）：连接超时固定 {@value #CONNECT_TIMEOUT_MS}ms
+ * <p><b>超时</b>（Ruling 4 / E-45 / E-60）：连接超时固定 {@value #CONNECT_TIMEOUT_MS}ms
  * （代码常量，<b>不入环境变量</b>）；读超时取各依赖的 {@code trade.*.read-timeout-ms}，
- * 缺省 {@value #DEFAULT_READ_TIMEOUT_MS}ms。DELIVERY / SETTLE 不出向，不建 {@code RestClient}。</p>
+ * 缺省 {@value #DEFAULT_READ_TIMEOUT_MS}ms。SETTLE 不出向，不建 {@code RestClient}。</p>
  *
- * <p><b>可替换性</b>：七个 Bean 都标 {@link ConditionalOnMissingBean}；测试或后续组注册同类型
- * Bean（如真实的 SETTLE / DELIVERY 适配器、W4/W5 的 Failing* / Recording* 替身）时自动退让，
- * 不会出现两个候选。{@code RestClient} <b>不</b>声明成 Bean：它是通用客户端，暴露成 Bean 会让
+ * <p><b>可替换性</b>：八个 Bean 都标 {@link ConditionalOnMissingBean}；测试或后续组注册同类型
+ * Bean（W4/W5 的 Failing* / Recording* 替身）时自动退让，不会出现两个候选。
+ * {@code RestClient} <b>不</b>声明成 Bean：它是通用客户端，暴露成 Bean 会让
  * 其它客户端误用同一 base URL / Token，每个端口各建一个（与 prod 同口径）。</p>
  *
- * <p><b>启动期不连外网</b>：{@code RestClient} 与桩的创建都不发请求、不取连接，
- * 本机无 PROD / CRED / PROFILE 也能起服务（测试与本机联调前提）。</p>
+ * <p><b>启动期不连外网</b>：{@code RestClient} 与各客户端的创建都不发请求、不取连接，
+ * 本机无 PROD / CRED / PROFILE / DELIVERY 也能起服务（测试与本机联调前提）。</p>
  */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(TradeOutboundProperties.class)
@@ -171,14 +174,46 @@ public class TradeOutboundConfiguration {
     }
 
     /**
-     * 建配送单桩（任务 4.3 / design D9）：只记「配送单未建」、返回 {@code created=false}、不阻断下单。
+     * 建配送单端口（任务 3.3 / design D3 / 口径 C-20）：真实 DELIVERY 内部建单适配器。
      *
-     * @return 配送端口（桩；DELIVERY 建单契约补齐后由真实适配器替换，缺口 {@code P-34}）
+     * <p>请求头 {@code X-Internal-Token}（E-44）+ {@code Idempotency-Key: trade-delivery:<orderId>}，
+     * 读超时取 {@code trade.delivery.read-timeout-ms}（E-60 {@code TRADE_DELIVERY_READ_TIMEOUT_MS}，
+     * 缺省 {@value #DEFAULT_READ_TIMEOUT_MS}ms），连接超时 {@value #CONNECT_TIMEOUT_MS}ms。
+     * 失败语义 best-effort：5xx / 读超时 / 连接失败 / 响应不可解析一律 WARN 后返回「未建」，
+     * <b>不阻断下单、不回滚、不重试</b>（异常在适配器内吞掉，本 Bean 的创建也不发请求）。</p>
+     *
+     * @param properties 出向属性（DELIVERY base URL / 读超时 / 内部 Token）
+     * @return 建配送单端口（真实 HTTP 适配器）
      */
     @Bean
     @ConditionalOnMissingBean(DeliveryPort.class)
-    public DeliveryPort deliveryPort() {
-        return new NoopDeliveryPort();
+    public DeliveryPort deliveryPort(TradeOutboundProperties properties) {
+        TradeOutboundProperties.DeliveryEndpoint endpoint = properties.delivery();
+        return new HttpDeliveryPort(
+                restClient("trade.delivery.base-url", endpoint == null ? null : endpoint.baseUrl(),
+                        endpoint == null ? 0 : endpoint.readTimeoutMs()),
+                properties.internalToken());
+    }
+
+    /**
+     * 供应商取货点读端口（任务 3.3 / design D1 / 口径 C-21）：与商品读共用 PROD base URL 与读超时，
+     * 鉴权用 {@code X-Internal-Token}（内部 operation）。
+     *
+     * <p>失败语义 best-effort：未绑定 {@code 404}、{@code pickup=null}、{@code DISABLED}、
+     * 读超时 / {@code 5xx} / 响应不可解析一律折成 {@code null}（「无取货点」）→ 调用方跳过建单，
+     * 订单照常成功；<b>没有</b>任何地理编码或默认坐标的兜底分支。</p>
+     *
+     * @param properties 出向属性（PROD base URL / 读超时 / 内部 Token）
+     * @return 取货点读端口
+     */
+    @Bean
+    @ConditionalOnMissingBean(SupplierPickupPort.class)
+    public SupplierPickupPort supplierPickupPort(TradeOutboundProperties properties) {
+        TradeOutboundProperties.ProdEndpoint endpoint = properties.prod();
+        return new SupplierPickupClient(
+                restClient("trade.prod.base-url", endpoint == null ? null : endpoint.baseUrl(),
+                        endpoint == null ? 0 : endpoint.readTimeoutMs()),
+                properties.internalToken());
     }
 
     /**

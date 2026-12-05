@@ -358,6 +358,30 @@ public class OrderDao {
         }
     }
 
+    /**
+     * 写回配送单号（design D4 / 口径 C-20）：<b>独立于下单事务</b>的一次条件更新。
+     *
+     * <p><b>为什么单独一个方法、且带条件</b>：建单调用发生在下单事务提交之后（同
+     * {@code ProfileEventPort} 的旁路口径），配送故障不能回滚订单；而「同一订单 MUST NOT 写入
+     * 第二个不同的配送单号」由 SQL 的 {@code delivery_order_id IS NULL} 保证（先写者胜），
+     * 不靠应用层先读后判。0 行即已有配送单号或订单不存在，调用方只记 WARN、不覆盖。</p>
+     *
+     * @param orderId         订单 ID
+     * @param deliveryOrderId 配送单号（{@code D-} 前缀，≤64 字符，与列宽一致）
+     * @param createdAt       订单真实 {@code created_at}（决定月表；只驱动路由，不进 WHERE）
+     * @return 影响行数（1 = 本次写入成功；0 = 已有配送单号 / 订单不存在）
+     * @throws com.msz.trade.domain.support.TradeBusinessException 1003（{@code createdAt} 缺失）
+     */
+    public int updateDeliveryOrderId(long orderId, String deliveryOrderId, LocalDateTime createdAt) {
+        ShardingKeySupport.requireCreatedAt("order", createdAt);
+        try (SqlSession session = sessionFactory.openSession()) {
+            int rows = session.getMapper(OrderMapper.class)
+                    .updateDeliveryOrderId(orderId, deliveryOrderId, createdAt);
+            session.commit();
+            return rows;
+        }
+    }
+
     // ------------------------------------------------------------------
     // 5.2 / 5.3 履约时效扫描（单月表单批条件查询；分页由应用层逐月驱动）
     // ------------------------------------------------------------------

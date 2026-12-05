@@ -599,3 +599,64 @@ cd services/aicore; ./.venv/Scripts/python -m pytest -q --ignore=tests/unit/test
 跳过项均为真库门控（`*_IT_MYSQL` 未设），不是失败。
 
 **未执行**：`pnpm test` 全量（验收会话已跑 253 文件 / 3156 用例，1 例并发偶发、隔离复跑 42/42 通过）、`pnpm typecheck`、Python pytest（assist / aicore）。
+
+## 变更基线 · 2026-12-05 · wire-trade-delivery（G4 · 契约产物 + 文档回写 + 门禁）
+
+**日期**：2026-12-05　**范围**：`wire-trade-delivery` 第 4 / 5 组（任务 4.1 契约产物重生成、4.2 文档回写、5.1–5.3 门禁与基线）。**不改任何 `src/**` 代码**、不改 `openspec/**` 工件与 `tasks.md`；前端与 Python 本轮未跑（见末段）。
+
+**环境**
+
+| 项 | 值 |
+|---|---|
+| OS | Windows 11 Home China（`10.0.26300`） |
+| JDK / Maven | 17.0.2 / 3.8.1 |
+| 依赖件 | MySQL 3307 / Redis 6379（本机 Docker，已在监听） |
+| 端口 | 8082 / 8083 / 8084 有历史会话遗留服务在监听；trade / prod 用例走 `RANDOM_PORT`，未冲突 |
+| 执行权限 | 完全权限（danger-full-access） |
+
+**结果（`mvn -B -pl services/trade,services/prod -am test`，`BUILD SUCCESS`，exit 0，约 3.5 min）**
+
+| 模块 | 总数 | 通过 | 跳过 | 失败 |
+|---|---|---|---|---|
+| msz-common（`-am` 依赖） | 79 | 79 | 0 | 0 |
+| prod | 437 | 437 | 9 | 0 |
+| trade | 344 | 344 | 51 | 0 |
+| **合计** | **860** | **860** | **60** | **0** |
+
+跳过项均为真库门控（`*_IT_MYSQL` / `TRADE_IT_MYSQL` 未设）与真机项，不是失败。同轮另跑 `mvn -q -B -pl services/trade,services/prod -am verify` 复核 `verify` 阶段（打包与后续插件；`-q` 不打汇总行，以 **exit 0** 为准）。
+
+**门禁（逐条实跑，全部 exit 0）**
+
+| 门禁 | 命令 | 退出码 | 关键输出 |
+|---|---|---|---|
+| 契约漂移 | `node scripts/check-contract-drift.mjs` | 0 | `PASS 8 / FAIL 0 / SKIP 1`（9 份契约无 FAIL；`SKIP gateway 无 apifox 产物` 为脚本既定口径，非失败）；trade 19/19、prod 18/18 个 operation 两侧一致 |
+| 文档一致性 | `node scripts/check-doc-consistency.mjs` | 0 | `PASS 19 / FAIL 0 / SKIP 3`（`无差异。`；trade README v1.5.0 = openapi 1.5.0、接口数 19；prod README v1.4.0 = openapi 1.4.0、接口数 18） |
+| 文档契约状态 | `node scripts/check-doc-contract-status.mjs` | 0 | `PASS 12 / FAIL 0 / 未判定行 79 / 跳过表 11`（`无差异。`） |
+| 文档 operation 引用 | `node scripts/check-doc-operation-refs.mjs` | 0 | `PASS 116 / FAIL 0 / SKIP 0`（prod 25/25、trade 16/16 命中） |
+| 手写类型 | `node scripts/check-handwritten-api-types.mjs` | 0 | 15 份生成声明参与比对，`结果:0 命中` |
+| Java 分层 | `node scripts/check-java-layering.mjs` | 0 | `LAYERING_CHECK services=10 files=938 violations=0 exempted=60 baselineEntries=23` |
+| OpenSpec（本变更） | `openspec validate wire-trade-delivery --strict` | 0 | `Change 'wire-trade-delivery' is valid` |
+| OpenSpec（全仓） | `openspec validate --all --strict` | 0 | `Totals: 25 passed, 0 failed (25 items)` |
+
+**契约产物**
+
+| 产物 | 结果 |
+|---|---|
+| `services/trade/docs/openapi.yaml` | `info.version` 1.2.0 → **1.5.0**（Ruling 目标值；纯增字段：`receiverLng` / `receiverLat` 成对可选、`deliveryOrderId` 只读，公开 operation 仍 19 个） |
+| `packages/api-client/src/generated/trade.d.ts` | 重生成，88804 B（含 `receiverLng` / `receiverLat` / `deliveryOrderId`） |
+| `packages/api-client/src/generated/prod.d.ts` | 重生成，字节不变（prod 公开 `paths` 未变，仅内部附录与表列变化） |
+| `services/trade/docs/openapi.apifox.json` | 由 `.dsh/regen-apifox.cjs trade --write` 重导出，416253 B |
+| `services/prod/docs/openapi.apifox.json` | `.dsh/regen-apifox.cjs prod` 复核 = `MATCH`（G2 已重导出，395225 B） |
+
+**未执行（如实登记）**
+
+- **Python**：`assist` / `aicore` 的 pytest 未跑（本变更不触 Python 服务）。
+- **前端全量**：`pnpm test` / `pnpm typecheck` 未跑（本变更只改生成类型与文档，未改前端源码）。
+- **真机联调**：未做真机 / 真实 DELIVERY 端到端（前端地图选点未交付，TRADE 侧仅 API 直传坐标可验证；取货点三列登记责任见 `P-63`）。
+
+**父会话收口复核（2026-12-05 · G5 之后的全量 verify）**
+
+- `mvn -B verify` → **BUILD SUCCESS**，8 模块 **2556 用例 / 0 失败 / 105 跳过**：`_common` 79 / `acc` 555（跳 2）/ `gateway` 195 / `cred` 468（跳 2）/ `prod` 437（跳 9）/ `trade` 354（跳 51）/ `delivery` 154（跳 40）/ `profile` 314（跳 1）。
+- 与本文件上一小节的差异：trade **344 → 354**（G5 补 10 例：地址超长 1、空串/null 坐标 2、C-21 客户端 5、V5 迁移 2），其余模块数字不变。
+- `check-doc-consistency`（PASS 19）/ `check-doc-contract-status`（PASS 12）/ `openspec validate --all --strict`（25/25）同批复跑均 exit 0。
+- 空串坐标口径（G5 裁决）：Jackson 2.19 把 `""` 强转为 `null`，服务层收不到空串，故 `""` 成对等价「未携带」→ `200` 且不建单；契约只声明「可选/成对」，未声明空串语义，按已记录行为处理，不改绑定层。

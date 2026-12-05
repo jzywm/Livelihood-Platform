@@ -15,6 +15,7 @@ import com.msz.trade.application.port.SeckillVoucherResult;
 import com.msz.trade.application.port.SellerAccountPort;
 import com.msz.trade.application.port.SplitCommand;
 import com.msz.trade.application.port.SplitPort;
+import com.msz.trade.application.port.SupplierPickupPort;
 import com.msz.trade.domain.support.TradeBusinessException;
 import com.msz.trade.pojo.dto.AcceptBody;
 import com.msz.trade.pojo.dto.OrderCreateBody;
@@ -70,9 +71,10 @@ import org.slf4j.LoggerFactory;
  *       走条件更新与托管读写——<b>不</b>从雪花 ID 反推月份。</li>
  * </ol>
  *
- * <h2>跨域出口（design D9 / D10 / D11 / Ruling 8）</h2>
- * <p>下单成功 → {@link DeliveryPort#createForOrder} + {@link ProfileEventPort#publish}
- * （{@code TRADE_ORDER_CREATED}）；支付成功 → PROFILE {@code TRADE_ORDER_PAID}。三者都是
+ * <h2>跨域出口（design D3 / D10 / D11 / Ruling 8）</h2>
+ * <p>下单成功 → {@link OrderDeliveryWiring#afterOrderCreated}（取货点 + 收货点齐备才真建配送单，
+ * 见 design D3 / D4）+ {@link ProfileEventPort#publish}（{@code TRADE_ORDER_CREATED}）；
+ * 支付成功 → PROFILE {@code TRADE_ORDER_PAID}。三者都是
  * <b>best-effort</b>：异常只记 WARN、不阻断也不回滚（埋点/建单失败不能吃掉一笔成交）。</p>
  *
  * <h2>本类不做的事</h2>
@@ -86,6 +88,11 @@ import org.slf4j.LoggerFactory;
  * <h2>收货信息（任务 3.1 / Ruling B）</h2>
  * <p>三项（姓名 / 电话 / 地址）任一为 {@code null}、空串或纯空白 → {@code 400 + 1001}，
  * 且在抢占幂等槽位之前就抛出（不落单、不占用键）。三项随订单快照落库，详情按 R-03 仅买家本人可见。</p>
+ *
+ * <h2>收货坐标（任务 3.1 / design D2）</h2>
+ * <p>{@code receiverLng} / {@code receiverLat} <b>成对可选</b>：只传一个、越界或超 6 位小数 →
+ * {@code 400 + 1002} 且不落单（同样在抢占幂等槽位之前抛出）；都不传合法。坐标只在下单当次用于
+ * 「建配送单」判断，<b>不落订单行</b>（列不在本组写域，且订单表也不该复制收货点坐标）。</p>
  *
  * <h2>写操作幂等键（任务 4.1 / 4.2 / design D6）</h2>
  * <p>取消与验收要求 {@code Idempotency-Key}，作用域 {@code orderId + operation}；同键重放返回首次
@@ -170,10 +177,19 @@ public class OrderCommandService {
     /** 验收幂等结果编码分隔符：{@code <status>|<action>}（如 {@code COMPLETED|RELEASE}）。 */
     static final String ACCEPT_PAYLOAD_SEPARATOR = "|";
 
+    /** 收货点经度上限（单边；design D2 {@code -180~180}）。 */
+    static final BigDecimal MAX_LNG_ABS = new BigDecimal("180");
+
+    /** 收货点纬度上限（单边；design D2 {@code -90~90}）。 */
+    static final BigDecimal MAX_LAT_ABS = new BigDecimal("90");
+
+    /** 收货坐标小数位上限（与库列 {@code decimal(10,6)} 同口径）。 */
+    static final int MAX_COORDINATE_SCALE = 6;
+
     private final OrderDao orderDao;
     private final OrderEventDao orderEventDao;
     private final ProdItemPort prodItemPort;
-    private final DeliveryPort deliveryPort;
+    private final OrderDeliveryWiring deliveryWiring;
     private final SplitPort splitPort;
     private final ProfileEventPort profileEventPort;
     private final SeckillVoucherPort seckillVoucherPort;
@@ -187,10 +203,12 @@ public class OrderCommandService {
     private final BigDecimal feeRate;
 
     /**
+     * 完整装配（生产路径）：在建单旁路里带上取货点来源与演示骑手账号。
+     *
      * @param orderDao          订单（含「状态 + 事件 / 状态 + 托管 + 事件」的同会话写入）
      * @param orderEventDao     时间轴事件（不分片；读首条 PAID 事件取首次 paidAt）
      * @param prodItemPort      商品读（fail-closed：3006 / 5002）
-     * @param deliveryPort      建配送单（best-effort 桩，design D9）
+     * @param deliveryPort      建配送单出口（best-effort；{@code HttpDeliveryPort}）
      * @param splitPort         分账出口（best-effort 桩，design D10；仅验收通过时调用）
      * @param profileEventPort  行为事件（best-effort，Ruling 8）
      * @param seckillVoucherPort 秒杀凭证核销（任务 8.2；只有请求携带凭证时才调用）
@@ -202,6 +220,54 @@ public class OrderCommandService {
      * @param stockBackfillOutlet 库存回补唯一出口（任务 6.1；同一订单只触发一次）
      * @param writeIdempotency  取消/验收的写操作幂等闸门（任务 4.1；作用域 orderId + operation）
      * @param feeRate           服务费率（{@code trade.fee-rate} 单一常量，design Open Questions）
+     * @param supplierPickupPort 取货点读端口（design D1 / C-21；拿不到即跳过建单）
+     * @param riderAccountId    演示骑手账号（E-61，缺省 20001）
+     */
+    public OrderCommandService(OrderDao orderDao,
+                               OrderEventDao orderEventDao,
+                               ProdItemPort prodItemPort,
+                               DeliveryPort deliveryPort,
+                               SplitPort splitPort,
+                               ProfileEventPort profileEventPort,
+                               SeckillVoucherPort seckillVoucherPort,
+                               OrderIdempotencyGuard idempotencyGuard,
+                               OrderMonthLocator monthLocator,
+                               IdGenerator idGenerator,
+                               HashChainService hashChainService,
+                               SellerAccountPort sellerAccountPort,
+                               StockBackfillOutlet stockBackfillOutlet,
+                               OrderWriteIdempotency writeIdempotency,
+                               BigDecimal feeRate,
+                               SupplierPickupPort supplierPickupPort,
+                               long riderAccountId) {
+        this.orderDao = Objects.requireNonNull(orderDao, "orderDao");
+        this.orderEventDao = Objects.requireNonNull(orderEventDao, "orderEventDao");
+        this.prodItemPort = Objects.requireNonNull(prodItemPort, "prodItemPort");
+        this.deliveryWiring = new OrderDeliveryWiring(
+                Objects.requireNonNull(deliveryPort, "deliveryPort"),
+                Objects.requireNonNull(supplierPickupPort, "supplierPickupPort"),
+                orderDao,
+                riderAccountId);
+        this.splitPort = Objects.requireNonNull(splitPort, "splitPort");
+        this.profileEventPort = Objects.requireNonNull(profileEventPort, "profileEventPort");
+        this.seckillVoucherPort = Objects.requireNonNull(seckillVoucherPort, "seckillVoucherPort");
+        this.idempotencyGuard = Objects.requireNonNull(idempotencyGuard, "idempotencyGuard");
+        this.monthLocator = Objects.requireNonNull(monthLocator, "monthLocator");
+        this.idGenerator = Objects.requireNonNull(idGenerator, "idGenerator");
+        this.hashChainService = Objects.requireNonNull(hashChainService, "hashChainService");
+        this.sellerAccountPort = Objects.requireNonNull(sellerAccountPort, "sellerAccountPort");
+        this.stockBackfillOutlet = Objects.requireNonNull(stockBackfillOutlet, "stockBackfillOutlet");
+        this.writeIdempotency = Objects.requireNonNull(writeIdempotency, "writeIdempotency");
+        this.feeRate = Objects.requireNonNull(feeRate, "feeRate");
+    }
+
+    /**
+     * 兼容装配（历史用例 / 直调）：<b>没有取货点来源</b>，因此永不建配送单。
+     *
+     * <p>语义是「跳过建单」，<b>不是</b>「取货点在 (0,0)」：{@link SupplierPickupPort#NO_PICKUP}
+     * 恒返回 {@code null}，{@link OrderDeliveryWiring} 会记一条「取货点未登记」WARN 后返回，
+     * 下单行为与 3.1 逐字一致。生产路径必须用上面的完整构造器（装配见
+     * {@code config/TradeOrderConfiguration}），否则线上的配送单永远建不出来。</p>
      */
     public OrderCommandService(OrderDao orderDao,
                                OrderEventDao orderEventDao,
@@ -218,21 +284,10 @@ public class OrderCommandService {
                                StockBackfillOutlet stockBackfillOutlet,
                                OrderWriteIdempotency writeIdempotency,
                                BigDecimal feeRate) {
-        this.orderDao = Objects.requireNonNull(orderDao, "orderDao");
-        this.orderEventDao = Objects.requireNonNull(orderEventDao, "orderEventDao");
-        this.prodItemPort = Objects.requireNonNull(prodItemPort, "prodItemPort");
-        this.deliveryPort = Objects.requireNonNull(deliveryPort, "deliveryPort");
-        this.splitPort = Objects.requireNonNull(splitPort, "splitPort");
-        this.profileEventPort = Objects.requireNonNull(profileEventPort, "profileEventPort");
-        this.seckillVoucherPort = Objects.requireNonNull(seckillVoucherPort, "seckillVoucherPort");
-        this.idempotencyGuard = Objects.requireNonNull(idempotencyGuard, "idempotencyGuard");
-        this.monthLocator = Objects.requireNonNull(monthLocator, "monthLocator");
-        this.idGenerator = Objects.requireNonNull(idGenerator, "idGenerator");
-        this.hashChainService = Objects.requireNonNull(hashChainService, "hashChainService");
-        this.sellerAccountPort = Objects.requireNonNull(sellerAccountPort, "sellerAccountPort");
-        this.stockBackfillOutlet = Objects.requireNonNull(stockBackfillOutlet, "stockBackfillOutlet");
-        this.writeIdempotency = Objects.requireNonNull(writeIdempotency, "writeIdempotency");
-        this.feeRate = Objects.requireNonNull(feeRate, "feeRate");
+        this(orderDao, orderEventDao, prodItemPort, deliveryPort, splitPort, profileEventPort,
+                seckillVoucherPort, idempotencyGuard, monthLocator, idGenerator, hashChainService,
+                sellerAccountPort, stockBackfillOutlet, writeIdempotency, feeRate,
+                SupplierPickupPort.NO_PICKUP, DeliveryCommand.DEFAULT_RIDER_ACCOUNT_ID);
     }
 
     // ------------------------------------------------------------------
@@ -262,13 +317,16 @@ public class OrderCommandService {
                 body.receiverPhone(), MAX_RECEIVER_PHONE_LENGTH);
         String receiverAddress = requireReceiver("receiverAddress",
                 body.receiverAddress(), MAX_RECEIVER_ADDRESS_LENGTH);
+        // 收货坐标成对可选（任务 3.1 / design D2）：只传一个或越界/超精度 → 400 + 1002，且不落单；
+        // 都不传合法（普通下单，只是不建配送单）
+        ReceiverCoordinates coordinates = requireReceiverCoordinates(body);
 
         if (!idempotencyGuard.tryClaim(buyerId, idemKey)) {
             throw idempotencyConflict("同键已被占用", buyerId, idemKey);
         }
         try {
             return doCreate(buyerId, idemKey, itemId, qty, receiverName, receiverPhone, receiverAddress,
-                    body.remark(), normalizeVoucher(body.seckillVoucher()));
+                    body.remark(), normalizeVoucher(body.seckillVoucher()), coordinates);
         } catch (TradeBusinessException e) {
             // 3008 是「键确实被占用」的事实：保留槽位，后续重放直接被 Redis 挡下，不再打 DB
             if (e.code() != ErrorCode.IDEMPOTENCY_CONFLICT) {
@@ -283,7 +341,7 @@ public class OrderCommandService {
 
     private OrderSubmitView doCreate(long buyerId, String idemKey, String itemId, int qty,
                                      String receiverName, String receiverPhone, String receiverAddress,
-                                     String remark, String seckillVoucher) {
+                                     String remark, String seckillVoucher, ReceiverCoordinates coordinates) {
         // 8.2 幂等前置：带凭证时先判「同键订单是否已存在」，命中即 3008 且不再调 PROD 核销
         if (seckillVoucher != null) {
             requireNoExistingIdemOrder(buyerId, idemKey);
@@ -354,7 +412,8 @@ public class OrderCommandService {
 
         String orderNo = OrderNumbers.toApi(orderId);
         publishProfile(PROFILE_ORDER_CREATED, orderNo, buyerId, item, now);
-        createDelivery(orderNo, item.itemId(), qty);
+        // 建配送单在订单事务提交之后（design D3；同 PROFILE 的旁路口径）：失败只记 WARN、不回滚订单
+        deliveryWiring.afterOrderCreated(order, item.sellerId(), coordinates.lng(), coordinates.lat());
         log.info("担保下单成功 orderId={} buyerId={} itemId={} qty={} totalAmount={} escrowStatus={}",
                 orderNo, buyerId, item.itemId(), qty, totalAmount.toPlainString(), ESCROW_FROZEN);
         return new OrderSubmitView(orderNo, ESCROW_FROZEN);
@@ -861,7 +920,8 @@ public class OrderCommandService {
                 order.getStatus(),
                 order.getCreatedAt(),
                 order.getShippedAt(),
-                order.getAcceptedAt());
+                order.getAcceptedAt(),
+                order.getDeliveryOrderId());
     }
 
     /** PROFILE 事件：{@code bizId} 带事件类型后缀，保证同一订单的多条事件幂等键互不相同。 */
@@ -909,18 +969,63 @@ public class OrderCommandService {
         }
     }
 
-    /** 建配送单（design D9 桩）：异常只记 WARN，不阻断下单、不回滚订单。
+    /**
+     * 收货坐标校验（任务 3.1 / design D2 / spec「下单收货坐标成对可选」）。
      *
-     * <p><b>日志必须含「配送单未建」</b>（任务 4.3 可辨识文本）：端口抛异常时同样要写出这四个字，
-     * 否则运维只能看到「下单成功」而不知道配送出口没有落地。</p>
+     * <p><b>成对</b>：只传一个 → {@code 400 + 1002}，且<b>不落单</b>（在抢占幂等槽位之前抛出）；
+     * 都不传 → 合法，返回全 {@code null}（普通下单，只是不建配送单）。</p>
+     * <p><b>范围</b>：经度 {@code -180~180}、纬度 {@code -90~90}，越界 → {@code 400 + 1002}。</p>
+     * <p><b>精度</b>：最多 6 位小数（与库列 {@code decimal(10,6)} 同口径）→ 超出即 {@code 400 + 1002}，
+     * <b>不四舍五入</b>（截断等于悄悄改写用户选的点）。</p>
+     *
+     * <p>注意错误码用 {@code 1002}（{@code PARAM_FORMAT}）：spec 明文「400 + 1002」，
+     * <b>不是</b> {@code 1003}（{@code PARAM_RANGE}）。</p>
      */
-    private void createDelivery(String orderNo, String itemId, int qty) {
-        try {
-            deliveryPort.createForOrder(new DeliveryCommand(orderNo, itemId, qty));
-        } catch (RuntimeException e) {
-            log.warn("配送单未建（端口异常，已降级、不阻断下单）orderId={} itemId={} cause={}",
-                    orderNo, itemId, e.toString());
+    static ReceiverCoordinates requireReceiverCoordinates(OrderCreateBody body) {
+        BigDecimal lng = body == null ? null : body.receiverLng();
+        BigDecimal lat = body == null ? null : body.receiverLat();
+        if (lng == null && lat == null) {
+            return ReceiverCoordinates.NONE;
         }
+        if (lng == null || lat == null) {
+            throw new TradeBusinessException(ErrorCode.PARAM_FORMAT,
+                    "receiverLng 与 receiverLat 必须成对出现（当前 receiverLng=" + lng
+                            + "，receiverLat=" + lat + "）");
+        }
+        requireCoordinateRange("receiverLng", lng, MAX_LNG_ABS);
+        requireCoordinateRange("receiverLat", lat, MAX_LAT_ABS);
+        requireCoordinateScale("receiverLng", lng);
+        requireCoordinateScale("receiverLat", lat);
+        return new ReceiverCoordinates(lng, lat);
+    }
+
+    /** 经度/纬度绝对值上限校验（经度 180、纬度 90）。 */
+    private static void requireCoordinateRange(String field, BigDecimal value, BigDecimal maxAbs) {
+        if (value.abs().compareTo(maxAbs) > 0) {
+            throw new TradeBusinessException(ErrorCode.PARAM_FORMAT,
+                    field + " 超出范围（±" + maxAbs.toPlainString() + "），实际=" + value.toPlainString());
+        }
+    }
+
+    /** 小数位上限校验：最多 6 位（{@code stripTrailingZeros} 让 {@code 114.5100} 不误判）。 */
+    private static void requireCoordinateScale(String field, BigDecimal value) {
+        int scale = value.stripTrailingZeros().scale();
+        if (scale > MAX_COORDINATE_SCALE) {
+            throw new TradeBusinessException(ErrorCode.PARAM_FORMAT,
+                    field + " 最多 " + MAX_COORDINATE_SCALE + " 位小数，实际=" + value.toPlainString());
+        }
+    }
+
+    /**
+     * 收货坐标（成对出现时的两个值；都未携带时是 {@link #NONE}）。
+     *
+     * @param lng 收货点经度（未携带为 {@code null}）
+     * @param lat 收货点纬度（未携带为 {@code null}）
+     */
+    record ReceiverCoordinates(BigDecimal lng, BigDecimal lat) {
+
+        /** 未携带收货坐标（普通下单；不建配送单）。 */
+        static final ReceiverCoordinates NONE = new ReceiverCoordinates(null, null);
     }
 
     /**

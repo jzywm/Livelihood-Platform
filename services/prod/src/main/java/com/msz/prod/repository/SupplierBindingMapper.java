@@ -22,8 +22,12 @@ import org.apache.ibatis.annotations.Select;
  */
 public interface SupplierBindingMapper {
 
-    /** {@code er.md} §6.7 的 5 列，显式列清单（禁 {@code SELECT *}）。 */
-    String COLUMNS = "account_id, supplier_id, status, created_at, updated_at";
+    /**
+     * {@code er.md} §6.7 的 8 列（5 列绑定 + 3 列取货点，后三列由 V4 迁移追加），
+     * 显式列清单（禁 {@code SELECT *}）。
+     */
+    String COLUMNS = "account_id, supplier_id, status, created_at, updated_at, "
+            + "pickup_detail, pickup_lng, pickup_lat";
 
     /**
      * 登记/更新绑定（幂等：{@code account_id} 主键命中时不产生第二行）。
@@ -62,6 +66,12 @@ public interface SupplierBindingMapper {
      * <p><b>为什么不分页</b>：一个供应商的绑定行是「多运营/交接」量级（个位数），内部读接口需要
      * 全部候选才能判「多条 ACTIVE」并记 WARN；分页会把第 2 条以后的 {@code ACTIVE} 藏起来，
      * 正好掩盖需要暴露的脏数据。只读查询，不改任何行。</p>
+     *
+     * <p><b>取货点三列一并映射</b>（{@code pickup_detail} / {@code pickup_lng} / {@code pickup_lat}，
+     * V4 迁移追加）：内部读 {@code GET /prod/internal/suppliers/{supplierId}/pickup} 要在同一次
+     * 索引扫描里取到三列，避免二次点查；三列均可空，原样映射为 {@code null}（不在这里补默认坐标，
+     * 是否「已登记」由用例层按三列齐备判定）。本 Mapper 为注解式，无 XML 映射文件，
+     * 列清单只有 {@link #COLUMNS} 一处。</p>
      *
      * @param supplierId 供应商编号（{@code s_} 前缀，走 {@code idx_supplier_id}）
      * @return 该供应商的全部绑定行，按 {@code account_id} 升序（无行返回空列表）

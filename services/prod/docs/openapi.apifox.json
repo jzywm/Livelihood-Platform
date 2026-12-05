@@ -10134,7 +10134,7 @@
     }
   },
   "x-external-interfaces": {
-    "description": "本服务的服务端间进向接口见下方 `endpoints`（**2 个**：① 秒杀凭证核销，TRADE → PROD，内部 Token，\n一次性，口径 **C-18**、设计裁决 D6；② 卖家账户权威映射读取，TRADE → PROD，内部 Token，只读，\n口径 **C-19**、`complete-trade-service` 设计 D5）。此前「endpoints 为空」的口径已随之作废。\n进向接口不出现在上方 `paths`，口径上不给前端调用。**网关侧已闭环（2026-11-29）**：\n`gateway.internal-paths` 已登记 `/api/v1/prod/internal/`，命中即 `404 + 3006`、不经路由转发到本服务\n（见 `services/gateway/src/main/resources/application.yml` 的 `internal-paths`）；服务侧缺/错\n`X-Internal-Token` 的 `401 + 2001` 仅作兜底，不是唯一防线。\n出方向依赖：\n- 数据源：TRACE（批次/资质关联/溯源码）、CRED（供应商信用分权威存储/红黑榜）、AICORE（商品图片审核/OCR）；\n- 强制下架为平台事件触发（资质临期/投诉激增，MQ 事件 + 留痕 + 通知，无前端接口）；\n  C-12 已废弃、无写入路径：本服务不实现 `prod.force_delist` 消费，`ItemStatus.FORCE_DELISTED` 仅保留枚举值。\n- 评价只读聚合：TRADE 的 `GET /trade/internal/items/{itemId}/reviews`（服务端间通道，X-Internal-Token 鉴权；\n  写入归 TRADE，D23；PROD 按「取不到就是没有」降级为 reviewCount=0 的空聚合，MUST NOT 因评价读失败让详情页 5xx）。\n- 被依赖：TRADE 下单商品来源（担保下单衔接）；TRADE 建单前核销秒杀凭证（下方 `endpoints`，C-18）；\n  TRADE 下单前按 `supplierId` 解析卖家账户（下方 `endpoints`，C-19，只读）。\n",
+    "description": "本服务的服务端间进向接口见下方 `endpoints`（**3 个**：① 秒杀凭证核销，TRADE → PROD，内部 Token，\n一次性，口径 **C-18**、设计裁决 D6；② 卖家账户权威映射读取，TRADE → PROD，内部 Token，只读，\n口径 **C-19**、`complete-trade-service` 设计 D5；③ 供应商取货点读取，TRADE → PROD，内部 Token，\n只读，口径 **C-21**、`wire-trade-delivery` 设计 D1）。此前「endpoints 为空」的口径已随之作废。\n进向接口不出现在上方 `paths`，口径上不给前端调用。**网关侧已闭环（2026-11-29）**：\n`gateway.internal-paths` 已登记 `/api/v1/prod/internal/`，命中即 `404 + 3006`、不经路由转发到本服务\n（见 `services/gateway/src/main/resources/application.yml` 的 `internal-paths`）；服务侧缺/错\n`X-Internal-Token` 的 `401 + 2001` 仅作兜底，不是唯一防线。\n出方向依赖：\n- 数据源：TRACE（批次/资质关联/溯源码）、CRED（供应商信用分权威存储/红黑榜）、AICORE（商品图片审核/OCR）；\n- 强制下架为平台事件触发（资质临期/投诉激增，MQ 事件 + 留痕 + 通知，无前端接口）；\n  C-12 已废弃、无写入路径：本服务不实现 `prod.force_delist` 消费，`ItemStatus.FORCE_DELISTED` 仅保留枚举值。\n- 评价只读聚合：TRADE 的 `GET /trade/internal/items/{itemId}/reviews`（服务端间通道，X-Internal-Token 鉴权；\n  写入归 TRADE，D23；PROD 按「取不到就是没有」降级为 reviewCount=0 的空聚合，MUST NOT 因评价读失败让详情页 5xx）。\n- 被依赖：TRADE 下单商品来源（担保下单衔接）；TRADE 建单前核销秒杀凭证（下方 `endpoints`，C-18）；\n  TRADE 下单前按 `supplierId` 解析卖家账户（下方 `endpoints`，C-19，只读）；\n  TRADE 下单后按 `supplierId` 取取货点坐标以决定是否建配送单（下方 `endpoints`，C-21，只读）。\n",
     "endpoints": [
       {
         "method": "POST",
@@ -10437,6 +10437,204 @@
           },
           "504": {
             "description": "依赖/数据库不可用 → `5002`（调用方按依赖超时 fail-closed，不猜账户号）"
+          }
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/prod/internal/suppliers/{supplierId}/pickup",
+        "tags": [
+          "supplier"
+        ],
+        "summary": "供应商取货点读取（服务端间，TRADE → PROD，只读）【本期新增 · C-21 / D1】",
+        "description": "供应商取货点读取（本期新增，`wire-trade-delivery` 设计 **D1**；口径 **C-21**）：TRADE 下单成功\n后按 `supplierId` 取供应商取货点坐标，与请求携带的收货坐标一起齐备才建配送单（缺任一即跳过建单，\n订单照常成功）。取货点属于供应商主数据，权威在本服务的 `supplier_binding` 三列\n（`pickup_detail` / `pickup_lng` / `pickup_lat`，`services/prod/docs/er.md` §6.7 / §7.7，\nV4 迁移追加、三列可空）。\n本接口**不进公开 `paths`**、不进公开 operation 计数，前端永不调用。\n路径以 `/prod/internal/` 为前缀：`gateway.internal-paths` 命中 `/api/v1/prod/internal/` 即\n`404 + 3006`（不经路由转发到本服务）；服务侧缺/错 `X-Internal-Token` 的 `401 + 2001` 仅兜底。\n鉴权：`X-Internal-Token`（缺/错 → `401 + 2001`；未配置即 fail-closed，不放行），**不是** Bearer。\n响应 `data` 返回 `supplierId`、`status`（`ACTIVE` / `DISABLED`，DDL 枚举原值）与 `pickup`\n（`detail` / `lng` / `lat` 三项齐备时为对象，否则为 `null`）。\n失败与语义：`supplierId` 无绑定记录 → `404 + 3006`（不返回空对象）；绑定存在但三列不全\n（**部分登记按未登记处理**）→ `200` 且 `pickup=null`（该键**必须输出**）；`status=DISABLED`\n按契约原样返回、**不视为未绑定**，调用方 MUST 自行 fail-closed（不建配送单）。\n本接口只读：不写 `supplier_binding`、不创建绑定、不改绑定状态，**不生成/不推断/不回填坐标**\n（未登记 = 无取货点，MUST NOT 用 `0` 或默认坐标占位）。\n",
+        "parameters": [
+          {
+            "name": "supplierId",
+            "in": "path",
+            "required": true,
+            "description": "供应商编号（`s_` 前缀；`supplier_binding.supplier_id`）",
+            "schema": {
+              "type": "string",
+              "example": "s_20260825001"
+            }
+          },
+          {
+            "name": "X-Internal-Token",
+            "in": "header",
+            "required": true,
+            "description": "服务端间内部凭据（形态同 E-07/E-08；值由部署方注入，不入库）",
+            "schema": {
+              "type": "string",
+              "example": "your_internal_token"
+            }
+          },
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "description": "链路标识传递头（与 gateway 的 TraceIdFilter.TRACE_ID_HEADER 同名）。\n网关 MUST 在请求缺失或不合法时生成，并 MUST 原样透传至下游；下游服务 MUST NOT 重新生成并覆盖已有值。\n响应亦回传同名头，且与响应信封 Envelope.traceId 同值。\n",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "链路标识（响应信封 Envelope.traceId 与请求/响应头 X-Request-Id 同值）。\n生成职责归网关（缺失或格式不合法时以 UUID 兜底），下游服务只读取与透传，MUST NOT 重新生成覆盖。\n取值口径与 gateway TraceIdFilter 的合法性校验一致。\n",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9._-]+$",
+              "example": "3f2a1b9c8d7e6f50"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功，返回绑定状态与取货点（未登记/部分登记时 `pickup=null`）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "description": "统一响应包络，所有接口成功/失败均返回此结构，data 为业务数据。\n业务码分段：0 成功 / 1xxx 参数校验 / 2xxx 鉴权权限 / 3xxx 业务规则 / 4xxx 第三方依赖 / 5xxx 系统。\n前端可用「code === 0」判断成功。\n",
+                      "required": [
+                        "code",
+                        "message",
+                        "traceId",
+                        "timestamp"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "integer",
+                          "format": "int32",
+                          "description": "平台统一业务码（分段），详见 PDD §6.2",
+                          "enum": [
+                            0,
+                            1001,
+                            1002,
+                            1003,
+                            2001,
+                            2002,
+                            2003,
+                            2004,
+                            3001,
+                            3002,
+                            3003,
+                            3004,
+                            3005,
+                            3006,
+                            3007,
+                            3008,
+                            3009,
+                            3010,
+                            3011,
+                            4001,
+                            4002,
+                            4003,
+                            4004,
+                            5000,
+                            5001,
+                            5002,
+                            5003
+                          ]
+                        },
+                        "message": {
+                          "type": "string",
+                          "description": "提示信息（面向用户，可直接展示）",
+                          "example": "ok"
+                        },
+                        "data": {
+                          "description": "业务数据（成功时有值，失败为 null；具体类型由各响应 allOf 覆写）"
+                        },
+                        "traceId": {
+                          "type": "string",
+                          "description": "链路追踪 ID，透传 SkyWalking，用于排障",
+                          "example": "3f2a1b9c8d7e6f50"
+                        },
+                        "timestamp": {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "服务端时间（UTC，ISO 8601）",
+                          "example": "2026-01-15T10:30:00Z"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "required": [
+                            "supplierId",
+                            "status",
+                            "pickup"
+                          ],
+                          "properties": {
+                            "supplierId": {
+                              "type": "string",
+                              "description": "供应商编号（路径参数归一后的值，`s_` 前缀）",
+                              "example": "s_20260825001"
+                            },
+                            "status": {
+                              "type": "string",
+                              "description": "绑定状态（DDL 枚举原值）。`DISABLED` **不视为未绑定**、按契约原样返回：\n调用方 MUST 按 fail-closed 处理（不建配送单），不得据此继续建单。\n",
+                              "enum": [
+                                "ACTIVE",
+                                "DISABLED"
+                              ],
+                              "example": "ACTIVE"
+                            },
+                            "pickup": {
+                              "type": "object",
+                              "nullable": true,
+                              "description": "取货点。`detail` / `lng` / `lat` 三项齐备时为对象；未登记或部分登记\n（任一列为 `NULL`、详址为空白）时为 `null`，且**该键必须输出**——\n调用方据此判「无取货点」，不得用 `0` 或默认坐标占位。\n",
+                              "required": [
+                                "detail",
+                                "lng",
+                                "lat"
+                              ],
+                              "properties": {
+                                "detail": {
+                                  "type": "string",
+                                  "description": "取货点详址（`supplier_binding.pickup_detail`，varchar(200)）",
+                                  "maxLength": 200,
+                                  "example": "石家庄市裕华区 XX 商铺 3 号门"
+                                },
+                                "lng": {
+                                  "type": "number",
+                                  "format": "double",
+                                  "minimum": -180,
+                                  "maximum": 180,
+                                  "description": "取货点经度（`supplier_binding.pickup_lng`，decimal(10,6)），\n6 位小数原样返回、不四舍五入。\n",
+                                  "example": 114.511
+                                },
+                                "lat": {
+                                  "type": "number",
+                                  "format": "double",
+                                  "minimum": -90,
+                                  "maximum": 90,
+                                  "description": "取货点纬度（`supplier_binding.pickup_lat`，decimal(10,6)），\n6 位小数原样返回、不四舍五入。\n",
+                                  "example": 38.042
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "路径参数 `supplierId` 为空/非法（空串或格式不符）→ `1001` 参数校验失败，不查询绑定表"
+          },
+          "401": {
+            "description": "内部凭据缺失或无效（`X-Internal-Token`）→ `2001`；未配置 Token 即 fail-closed"
+          },
+          "404": {
+            "description": "该 `supplierId` 无绑定记录 → `3006`（未绑定不以空对象表达）"
+          },
+          "504": {
+            "description": "依赖/数据库不可用 → `5002`（调用方按依赖超时 fail-closed，不建配送单）"
           }
         }
       }

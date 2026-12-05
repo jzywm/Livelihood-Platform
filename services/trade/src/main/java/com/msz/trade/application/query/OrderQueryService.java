@@ -253,7 +253,9 @@ public class OrderQueryService {
                 order.getStatus(),
                 order.getCreatedAt(),
                 order.getShippedAt(),
-                order.getAcceptedAt());
+                order.getAcceptedAt(),
+                // 配送单号只读回显（design D4）：未建配送单就是 null，绝不拿交易单号兜底
+                order.getDeliveryOrderId());
     }
 
     /** 托管块：只输出契约声明的 4 个字段（不返回 {@code hash}，也不返回任何平台余额）。 */

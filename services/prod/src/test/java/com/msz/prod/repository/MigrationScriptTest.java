@@ -27,7 +27,8 @@ import org.junit.jupiter.api.Test;
  *
  * <p>断言五件事：</p>
  * <ol>
- *   <li>迁移目录存在且恰好 3 个前向脚本（V1 五张不分片表 / V2 收藏 13 张月表 / V3 绑定种子）；</li>
+ *   <li>迁移目录存在，且 V1 五张不分片表 / V2 收藏 13 张月表 / V3 绑定种子 / V4 取货点三列
+ *       四个前向脚本齐全（V4 只加列、可空、无默认值、不回填）；</li>
  *   <li>6 张业务表齐全：{@code item} / {@code favorite}（13 张 {@code favorite_YYYYMM}）/
  *       {@code inquiry} / {@code seckill_activity} / {@code seckill_sku} / {@code supplier_binding}；</li>
  *   <li>每张表的列名 / 类型 / 默认值与 {@code services/prod/docs/er.md} §6 数据字典逐条一致
@@ -74,12 +75,12 @@ class MigrationScriptTest {
     }
 
     @Test
-    @DisplayName("迁移目录含 3 个前向脚本：V1 五表 / V2 收藏月表 / V3 绑定种子")
+    @DisplayName("迁移目录含既有三个前向脚本（V1 五表 / V2 收藏月表 / V3 绑定种子）+ V4 取货点三列")
     void migrationDirectoryHasThreeForwardOnlyScripts() {
         assertThat(SCRIPTS.keySet())
-                .as("本变更交付的三个前向脚本")
+                .as("既有三个前向脚本（本变更只追加 V4，不改旧文件）")
                 .contains("V1__prod_schema.sql", "V2__favorite_monthly_tables.sql",
-                        "V3__supplier_binding_seed.sql");
+                        "V3__supplier_binding_seed.sql", "V4__supplier_binding_pickup.sql");
         assertThat(SCRIPTS.keySet())
                 .as("迁移文件名必须是 Flyway 的 V<版本>__<描述>.sql 形态（后续追加月份表只加文件、不改旧文件）")
                 .allMatch(name -> name.matches("^V\\d+__[a-z0-9_]+\\.sql$"));
@@ -87,6 +88,31 @@ class MigrationScriptTest {
         assertThat(all)
                 .as("迁移只前向：不删表、不删数据、不建库、不切换库")
                 .doesNotContain("DROP TABLE", "DELETE FROM", "TRUNCATE TABLE", "CREATE DATABASE", "USE ");
+    }
+
+    @Test
+    @DisplayName("V4 前向迁移给 supplier_binding 追加取货点三列：可空、无默认值、不回填")
+    void pickupColumnsAreAddedForwardOnlyWithoutDefaultsOrBackfill() {
+        String script = SCRIPTS.get("V4__supplier_binding_pickup.sql");
+        assertThat(script)
+                .as("任务 2.1 的迁移脚本必须随产物发布（classpath:db/migration）")
+                .isNotNull();
+
+        String normalized = script.toUpperCase(Locale.ROOT).replaceAll("\\s+", " ");
+        assertThat(normalized).contains(
+                "ALTER TABLE SUPPLIER_BINDING",
+                "ADD COLUMN PICKUP_DETAIL VARCHAR(200) NULL",
+                "ADD COLUMN PICKUP_LNG DECIMAL(10,6) NULL",
+                "ADD COLUMN PICKUP_LAT DECIMAL(10,6) NULL");
+        assertThat(normalized)
+                .as("未登记即空：三列 MUST NOT 设默认值、MUST NOT 用 0 或默认坐标占位")
+                .doesNotContain("DEFAULT", "NOT NULL");
+        assertThat(normalized)
+                .as("先加列不回填：不含任何数据订正语句")
+                .doesNotContain("UPDATE", "INSERT", "0.000000");
+        assertThat(normalized)
+                .as("只加列：不改既有列、不删列、不加索引")
+                .doesNotContain("DROP COLUMN", "MODIFY COLUMN", "ADD KEY", "ADD INDEX");
     }
 
     @Test

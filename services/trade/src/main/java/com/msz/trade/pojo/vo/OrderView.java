@@ -32,6 +32,8 @@ import java.time.LocalDateTime;
  * @param createdAt       下单时间
  * @param shippedAt       发货时间（可空）
  * @param acceptedAt      验收时间（可空）
+ * @param deliveryOrderId 配送单号（{@code D-} 前缀；<b>未建配送单为 {@code null}</b>，
+ *                        不用交易单号或空串兜底 —— design D4 / {@code P-61}）
  */
 public record OrderView(
         String orderId,
@@ -48,5 +50,6 @@ public record OrderView(
         String status,
         LocalDateTime createdAt,
         LocalDateTime shippedAt,
-        LocalDateTime acceptedAt) {
+        LocalDateTime acceptedAt,
+        String deliveryOrderId) {
 }

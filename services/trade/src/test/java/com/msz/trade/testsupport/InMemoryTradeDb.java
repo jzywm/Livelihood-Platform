@@ -206,6 +206,19 @@ public final class InMemoryTradeDb implements OrderMonthLocator {
         this.failInsert = true;
     }
 
+    /**
+     * 写回配送单号（与生产 SQL 同义的条件更新）：{@code delivery_order_id IS NULL} 才写，
+     * 已有值返回 0（同一订单不写第二个单号，design D4 / spec 硬约束）。
+     */
+    public synchronized int updateDeliveryOrderId(long orderId, String deliveryOrderId) {
+        OrderEntity order = orders.get(orderId);
+        if (order == null || order.getDeliveryOrderId() != null) {
+            return 0;
+        }
+        order.setDeliveryOrderId(deliveryOrderId);
+        return 1;
+    }
+
     /** 状态 + 事件（同一「事务」：0 行时两者都不落）。 */
     public synchronized int updateOrderStatusWithEvent(long orderId, String expectedStatus,
                                                        String targetStatus, OrderEventEntity event) {
@@ -602,6 +615,11 @@ public final class InMemoryTradeDb implements OrderMonthLocator {
             @Override
             public OrderEntity selectByBuyerAndIdemKey(long buyerId, String idemKey, LocalDateTime createdAt) {
                 return InMemoryTradeDb.this.selectByBuyerAndIdemKey(buyerId, idemKey);
+            }
+
+            @Override
+            public int updateDeliveryOrderId(long orderId, String deliveryOrderId, LocalDateTime createdAt) {
+                return InMemoryTradeDb.this.updateDeliveryOrderId(orderId, deliveryOrderId);
             }
 
             @Override

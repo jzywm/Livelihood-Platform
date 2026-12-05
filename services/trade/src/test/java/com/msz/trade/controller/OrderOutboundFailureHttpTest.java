@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.msz.common.api.ErrorCode;
 import com.msz.common.evidence.HashChainService;
 import com.msz.trade.application.order.OrderCommandService;
+import com.msz.trade.application.order.OrderDeliveryWiring;
 import com.msz.trade.application.order.OrderIdempotencyGuard;
 import com.msz.trade.application.order.OrderNumbers;
 import com.msz.trade.application.port.DeliveryPort;
@@ -73,8 +74,9 @@ class OrderOutboundFailureHttpTest {
     @Test
     @DisplayName("4.3 配送端口抛异常 → 下单仍 200 + FROZEN，日志含「配送单未建」")
     void failingDeliveryPortDoesNotBlockCreate() throws Exception {
-        try (LogCapture logs = new LogCapture(OrderCommandService.class)) {
-            mockMvc.perform(json(post("/trade/orders"), "{\"itemId\":\"" + ITEM_ID + "\",\"qty\":1,\"receiverName\":\"李四\",\"receiverPhone\":\"13800138000\",\"receiverAddress\":\"河北省石家庄市裕华区 XX 路 88 号\"}")
+        try (LogCapture logs = new LogCapture(OrderDeliveryWiring.class)) {
+            // 坐标成对 + 取货点齐备（TradeServiceFixture.pickup）：请求真的会走到配送端口，才验证得了「端口异常不阻断」
+            mockMvc.perform(json(post("/trade/orders"), "{\"itemId\":\"" + ITEM_ID + "\",\"qty\":1,\"receiverName\":\"李四\",\"receiverPhone\":\"13800138000\",\"receiverAddress\":\"河北省石家庄市裕华区 XX 路 88 号\",\"receiverLng\":114.5186,\"receiverLat\":38.0452}")
                             .header("X-User-Id", Long.toString(BUYER))
                             .header("Idempotency-Key", "e2e-delivery-fail"))
                     .andExpect(status().isOk())

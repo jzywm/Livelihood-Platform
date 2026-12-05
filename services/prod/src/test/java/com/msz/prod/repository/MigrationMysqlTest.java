@@ -23,10 +23,11 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
  * 缺省连接 {@code jdbc:mysql://127.0.0.1:3306/prod}，可用系统属性覆盖：
  * {@code -Dprod.it.url=... -Dprod.it.user=... -Dprod.it.password=...}。</p>
  *
- * <p><b>副作用说明</b>：本用例只做「前向迁移」——在目标库执行 {@code V1} / {@code V2} / {@code V3}
+ * <p><b>副作用说明</b>：本用例只做「前向迁移」——在目标库执行 {@code V1} / {@code V2} / {@code V3} / {@code V4}
  * 并读回元数据，<b>不删表、不删行</b>（迁移脚本本身即部署物，清理它反而破坏「可重复执行」的取证）；
- * 由于三个脚本都幂等（{@code CREATE TABLE} 由 Flyway 版本表去重、种子行 {@code ON DUPLICATE KEY UPDATE}），
- * 本用例可重复执行。报告里未设开关时必须记作 <b>skipped</b>，不得记作 passed。</p>
+ * 由于四个脚本都幂等（{@code CREATE TABLE} 由 Flyway 版本表去重、种子行 {@code ON DUPLICATE KEY UPDATE}、
+ * V4 的 {@code ALTER TABLE} 由版本表去重），本用例可重复执行。报告里未设开关时必须记作 <b>skipped</b>，
+ * 不得记作 passed。</p>
  */
 @EnabledIfEnvironmentVariable(named = "PROD_IT_MYSQL", matches = "true")
 class MigrationMysqlTest {
@@ -58,8 +59,8 @@ class MigrationMysqlTest {
              Statement statement = connection.createStatement()) {
 
             assertThat(versionsOf(statement))
-                    .as("Flyway 版本表须记录 V1 / V2 / V3（重复执行不重复应用）")
-                    .contains("1", "2", "3");
+                    .as("Flyway 版本表须记录 V1 / V2 / V3 / V4（重复执行不重复应用）")
+                    .contains("1", "2", "3", "4");
 
             Set<String> tables = tablesOf(statement);
             assertThat(tables)
@@ -73,6 +74,16 @@ class MigrationMysqlTest {
             assertThat(indexNamesOf(statement, "supplier_binding"))
                     .as("er.md §7.7：account_id 主键 + idx_supplier_id 普通索引")
                     .contains("PRIMARY", "idx_supplier_id");
+            assertThat(columnsOf(statement, "supplier_binding"))
+                    .as("er.md §6.7 + V4 迁移：取货点三列（detail / lng / lat）")
+                    .contains("pickup_detail", "pickup_lng", "pickup_lat");
+            assertThat(countOf(statement,
+                    "SELECT COUNT(*) FROM information_schema.columns "
+                            + "WHERE table_schema = DATABASE() AND table_name = 'supplier_binding' "
+                            + "AND column_name IN ('pickup_detail', 'pickup_lng', 'pickup_lat') "
+                            + "AND is_nullable = 'YES' AND column_default IS NULL"))
+                    .as("取货点三列必须可空且无默认值（未登记即空，不得用 0 占位）")
+                    .isEqualTo(3);
             assertThat(indexNamesOf(statement, "seckill_sku"))
                     .as("er.md §7.6：uk_activity_spec 唯一键")
                     .contains("PRIMARY", "uk_activity_spec");

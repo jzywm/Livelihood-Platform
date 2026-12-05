@@ -272,7 +272,7 @@ class OrderCommandHttpTest {
     }
 
     @Test
-    @DisplayName("GAP9 取消响应字段集合 == 契约 OrderView（OrderDetail 同形，含收货三项共 15 字段）")
+    @DisplayName("GAP9 取消响应字段集合 == 契约 OrderView（OrderDetail 同形，含收货三项与配送单号共 16 字段）")
     void cancelResponseFieldsMatchContractOrderView() throws Exception {
         mockMvc.perform(json(post("/trade/orders"), "{\"itemId\":\"" + ITEM_ID + "\",\"qty\":1,\"receiverName\":\"李四\",\"receiverPhone\":\"13800138000\",\"receiverAddress\":\"河北省石家庄市裕华区 XX 路 88 号\"}")
                         .header("X-User-Id", Long.toString(BUYER))
@@ -288,7 +288,8 @@ class OrderCommandHttpTest {
         assertThat(fieldNames(dataOf(result))).containsExactlyInAnyOrder(
                 "orderId", "itemId", "itemName", "buyerName", "sellerName",
                 "receiverName", "receiverPhone", "receiverAddress", "qty",
-                "totalAmount", "feeRate", "status", "createdAt", "shippedAt", "acceptedAt");
+                "totalAmount", "feeRate", "status", "createdAt", "shippedAt", "acceptedAt",
+                "deliveryOrderId");
     }
 
     @Test

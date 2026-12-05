@@ -14,7 +14,8 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
 
   # Flyway：迁移脚本位置固定 classpath:db/migration（V1 五张不分片表 / V2 收藏 13 张月表 /
-  # V3 supplier_binding 种子）；baseline 口径沿用 CRED / PROFILE（公共号段表可能先落库，非空 schema 也能启动）。
+  # V3 supplier_binding 种子 / V4 supplier_binding 取货点三列）；baseline 口径沿用 CRED / PROFILE
+  # （公共号段表可能先落库，非空 schema 也能启动）。
   flyway:
     enabled: true
     locations: classpath:db/migration

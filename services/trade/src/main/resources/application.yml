@@ -52,9 +52,9 @@ trade:
   # 口径 E-47：雪花号段 worker 号（0~31，多实例必须互不相同，冲突即重复订单号）。
   worker-id: ${TRADE_WORKER_ID:1}
 
-  # 口径 E-43：出向依赖基址（PROD / CRED / PROFILE，服务间直连、不经网关）。
+  # 口径 E-43：出向依赖基址（PROD / CRED / PROFILE / DELIVERY，服务间直连、不经网关）。
   # 口径 E-45：读超时统一 2000ms；连接超时 1000ms 是代码常量、不入环境变量（design D11）。
-  # DELIVERY / SETTLE 本期不登记地址：DeliveryPort 与 SplitPort 均为桩（design D9 / D10）。
+  # SETTLE 仍不登记地址：SplitPort 是桩（design D10）。
   prod:
     base-url: ${TRADE_PROD_BASE_URL:http://localhost:8086}
     read-timeout-ms: ${TRADE_PROD_READ_TIMEOUT_MS:2000}
@@ -64,6 +64,14 @@ trade:
   profile:
     base-url: ${TRADE_PROFILE_BASE_URL:http://localhost:8088}
     read-timeout-ms: ${TRADE_PROFILE_READ_TIMEOUT_MS:2000}
+  # 口径 E-60：DELIVERY 内部建单基址（E-09：DELIVERY 8084）与读超时（缺省 2000ms；
+  # 连接超时 1000ms 仍是代码常量）。口径 C-20 / design D3：失败只记 WARN「配送单未建」，
+  # 订单照常成功——因此这里的超时是「不能让配送拖慢下单」的上限，而不是重试依据。
+  # 口径 E-61：演示骑手账号（本期无派单，design D5；与 scripts/delivery-rider-demo.mjs 一致）。
+  delivery:
+    base-url: ${TRADE_DELIVERY_BASE_URL:http://localhost:8084}
+    read-timeout-ms: ${TRADE_DELIVERY_READ_TIMEOUT_MS:2000}
+    rider-account-id: ${TRADE_DELIVERY_RIDER_ACCOUNT_ID:20001}
 
   # 履约时效自动流转（任务 5.1 ~ 5.4；spec「履约时效自动流转」/ design D4）。
   # 调度**默认开启**（本变更为一次性交付，不留开关）；下面六项都可配、都有缺省值：

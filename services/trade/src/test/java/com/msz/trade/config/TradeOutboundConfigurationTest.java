@@ -8,12 +8,14 @@ import com.msz.trade.application.port.ProdItemPort;
 import com.msz.trade.application.port.ProfileEventPort;
 import com.msz.trade.application.port.SeckillVoucherPort;
 import com.msz.trade.application.port.SplitPort;
+import com.msz.trade.application.port.SupplierPickupPort;
 import com.msz.trade.infrastructure.client.CredScoreClient;
-import com.msz.trade.infrastructure.client.NoopDeliveryPort;
+import com.msz.trade.infrastructure.client.HttpDeliveryPort;
 import com.msz.trade.infrastructure.client.NoopSplitPort;
 import com.msz.trade.infrastructure.client.ProdItemClient;
 import com.msz.trade.infrastructure.client.ProfileEventClient;
 import com.msz.trade.infrastructure.client.SeckillVoucherClient;
+import com.msz.trade.infrastructure.client.SupplierPickupClient;
 import com.msz.trade.testsupport.FailingDeliveryPort;
 import com.msz.trade.testsupport.FailingSplitPort;
 import org.junit.jupiter.api.DisplayName;
@@ -40,7 +42,10 @@ class TradeOutboundConfigurationTest {
                     "trade.cred.base-url=http://localhost:8085",
                     "trade.cred.read-timeout-ms=2000",
                     "trade.profile.base-url=http://localhost:8088",
-                    "trade.profile.read-timeout-ms=2000");
+                    "trade.profile.read-timeout-ms=2000",
+                    "trade.delivery.base-url=http://localhost:8084",
+                    "trade.delivery.read-timeout-ms=2000",
+                    "trade.delivery.rider-account-id=20001");
 
     @Test
     @DisplayName("4.3/5.x 装配：ProdItemPort/CredScorePort/ProfileEventPort/SplitPort/DeliveryPort 五个 Bean 齐备且类型正确")
@@ -60,7 +65,10 @@ class TradeOutboundConfigurationTest {
             assertThat(context.getBean(SeckillVoucherPort.class)).as("8.2：PROD 内部核销客户端")
                     .isInstanceOf(SeckillVoucherClient.class);
             assertThat(context.getBean(SplitPort.class)).as("design D10：本期注入分账桩").isInstanceOf(NoopSplitPort.class);
-            assertThat(context.getBean(DeliveryPort.class)).as("design D9：本期注入配送桩").isInstanceOf(NoopDeliveryPort.class);
+            assertThat(context.getBean(SupplierPickupPort.class)).as("C-21：PROD 取货点内部读客户端")
+                    .isInstanceOf(SupplierPickupClient.class);
+            assertThat(context.getBean(DeliveryPort.class)).as("C-20 / design D3：真实 DELIVERY 建单适配器")
+                    .isInstanceOf(HttpDeliveryPort.class);
         });
     }
 
@@ -77,6 +85,9 @@ class TradeOutboundConfigurationTest {
             assertThat(properties.cred().readTimeoutMs()).isEqualTo(2000);
             assertThat(properties.profile().baseUrl()).isEqualTo("http://localhost:8088");
             assertThat(properties.profile().readTimeoutMs()).isEqualTo(2000);
+            assertThat(properties.delivery().baseUrl()).isEqualTo("http://localhost:8084");
+            assertThat(properties.delivery().readTimeoutMs()).isEqualTo(2000);
+            assertThat(properties.delivery().effectiveRiderAccountId()).isEqualTo(20001L);
         });
     }
 
@@ -92,7 +103,10 @@ class TradeOutboundConfigurationTest {
                         "trade.cred.base-url=http://localhost:8085",
                         "trade.cred.read-timeout-ms=2000",
                         "trade.profile.base-url=http://localhost:8088",
-                        "trade.profile.read-timeout-ms=2000")
+                        "trade.profile.read-timeout-ms=2000",
+                        "trade.delivery.base-url=http://localhost:8084",
+                        "trade.delivery.read-timeout-ms=2000",
+                        "trade.delivery.rider-account-id=20001")
                 .run(context -> {
                     assertThat(context).hasNotFailed();
                     assertThat(context).hasSingleBean(SplitPort.class);

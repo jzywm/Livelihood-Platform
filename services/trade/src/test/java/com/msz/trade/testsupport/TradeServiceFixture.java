@@ -13,7 +13,9 @@ import com.msz.trade.application.port.ProdItemPort;
 import com.msz.trade.application.port.ProfileEventPort;
 import com.msz.trade.application.port.SeckillVoucherPort;
 import com.msz.trade.application.port.SellerAccountPort;
+import com.msz.trade.application.port.DeliveryCommand;
 import com.msz.trade.application.port.SplitPort;
+import com.msz.trade.application.port.SupplierPickup;
 import com.msz.trade.application.review.ReviewCommandService;
 import com.msz.trade.repository.OrderDao;
 import com.msz.trade.repository.OrderEventDao;
@@ -40,6 +42,19 @@ public final class TradeServiceFixture {
     public static SellerAccountPort sellerAccounts() {
         return new StubSellerAccountPort()
                 .bind("s_" + DEFAULT_SELLER_ACCOUNT, DEFAULT_SELLER_ACCOUNT);
+    }
+
+    /**
+     * 默认取货点来源：给本用例的默认供应商 {@code s_2001} 登记一个三字段齐备的取货点。
+     *
+     * <p>只有请求携带成对 {@code receiverLng}/{@code receiverLat} 时才会真正建单；不带的用例
+     * 照旧「跳过建单」——本替身让「坐标齐备 → 建单」这条路径在 HTTP 切片里也走得通。</p>
+     */
+    public static StubSupplierPickupPort pickup() {
+        return new StubSupplierPickupPort()
+                .bind("s_" + DEFAULT_SELLER_ACCOUNT,
+                        new SupplierPickup("裕华区 XX 商铺 3 号门",
+                                new BigDecimal("114.511"), new BigDecimal("38.042")));
     }
 
     /** 默认回补出口：记录型桩包在唯一出口里（同一订单只调用一次）。 */
@@ -85,7 +100,8 @@ public final class TradeServiceFixture {
         return new OrderCommandService(
                 orderDao, orderEventDao, prodItemPort, deliveryPort, splitPort, profileEventPort,
                 seckillVoucherPort, idempotencyGuard, monthLocator, idGenerator, hashChainService,
-                sellerAccounts(), backfillOutlet(), writeIdempotency(), feeRate);
+                sellerAccounts(), backfillOutlet(), writeIdempotency(), feeRate,
+                pickup(), DeliveryCommand.DEFAULT_RIDER_ACCOUNT_ID);
     }
 
     /** 互评写用例的默认装配（幂等闸门为内存存储）。 */

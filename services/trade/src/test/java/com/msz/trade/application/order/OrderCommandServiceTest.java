@@ -17,7 +17,9 @@ import com.msz.trade.pojo.vo.OrderSubmitView;
 import com.msz.trade.pojo.vo.OrderView;
 import com.msz.trade.pojo.vo.PayView;
 import com.msz.trade.pojo.vo.ShipView;
+import com.msz.trade.application.port.DeliveryCommand;
 import com.msz.trade.application.port.DeliveryPort;
+import com.msz.trade.application.port.SupplierPickup;
 import com.msz.trade.application.port.ProdItemInfo;
 import com.msz.trade.application.port.ProfileEventCommand;
 import com.msz.trade.application.port.SplitPort;
@@ -34,6 +36,7 @@ import com.msz.trade.testsupport.RecordingSplitPort;
 import com.msz.trade.testsupport.RecordingStockBackfillPort;
 import com.msz.trade.testsupport.SequenceIdGenerator;
 import com.msz.trade.testsupport.StubProdItemPort;
+import com.msz.trade.testsupport.StubSupplierPickupPort;
 import com.msz.trade.testsupport.StubSellerAccountPort;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -164,10 +167,9 @@ class OrderCommandServiceTest {
         assertThat(events.get(0).getActorRole()).as("买家动作 = ACC 六方角色的 CONSUMER").isEqualTo("CONSUMER");
         assertThat(events.get(0).getActorId()).isEqualTo(BUYER);
 
-        assertThat(delivery.commands()).hasSize(1);
-        assertThat(delivery.commands().get(0).orderId()).isEqualTo(view.orderId());
-        assertThat(delivery.commands().get(0).itemId()).isEqualTo(ITEM_ID);
-        assertThat(delivery.commands().get(0).qty()).isEqualTo(2);
+        // design D3：普通下单（未携带 receiverLng/receiverLat）不建配送单——不调用端口、不写配送单号
+        assertThat(delivery.commands()).as("缺收货坐标 → 不调用 DELIVERY 建单").isEmpty();
+        assertThat(db.selectOrder(orderId).getDeliveryOrderId()).isNull();
 
         assertThat(profile.commands()).hasSize(1);
         ProfileEventCommand created = profile.commands().get(0);
@@ -746,19 +748,24 @@ class OrderCommandServiceTest {
     }
 
     @Test
-    @DisplayName("4.3 配送端口抛异常：下单仍成功（PENDING_PAYMENT），日志含「配送单未建」")
+    @DisplayName("4.3/3.4 配送端口抛异常（坐标与取货点齐备时）：下单仍成功（PENDING_PAYMENT），日志含「配送单未建」")
     void failingDeliveryPortDoesNotBlockCreateAndLogs() {
         OrderCommandService withFailingDelivery =
                 serviceWithPorts(new FailingDeliveryPort(), new RecordingSplitPort());
 
-        try (LogCapture logs = new LogCapture(OrderCommandService.class)) {
-            OrderSubmitView view = withFailingDelivery.create(BUYER, "idem-delivery-fail", body(ITEM_ID, 1));
+        try (LogCapture logs = new LogCapture(OrderDeliveryWiring.class)) {
+            OrderSubmitView view = withFailingDelivery.create(BUYER, "idem-delivery-fail",
+                    new OrderCreateBody(ITEM_ID, 1, "李四", "13800138000",
+                            "河北省石家庄市裕华区 XX 路 88 号", null, null,
+                            new BigDecimal("114.5186"), new BigDecimal("38.0452")));
             assertThat(view.escrowStatus()).isEqualTo("FROZEN");
             assertThat(logs.hasMessage("配送单未建")).as("实际日志：%s", logs.allMessages()).isTrue();
         }
         assertThat(db.orderCount()).isEqualTo(1);
         assertThat(db.selectOrder(db.selectAnyOrderId()).getStatus())
                 .isEqualTo("PENDING_PAYMENT");
+        assertThat(db.selectOrder(db.selectAnyOrderId()).getDeliveryOrderId())
+                .as("端口抛异常时不得写配送单号").isNull();
     }
 
     // ------------------------------------------------------------------
@@ -833,11 +840,15 @@ class OrderCommandServiceTest {
     }
 
     private OrderCommandService serviceWithPorts(DeliveryPort effectiveDelivery, SplitPort effectiveSplit) {
+        // 取货点预置 s_2001（与本用例商品的 supplierId 一致）：带收货坐标时才会真走到配送端口
         return new OrderCommandService(
                 db.orderDao(), db.orderEventDao(), prod, effectiveDelivery, effectiveSplit, profile,
                 FailingSeckillVoucherPort.invalid("本用例不携带凭证"),
                 guard, db, idGenerator, new HashChainService(),
-                sellerAccounts, backfillOutlet, writeIdempotency, FEE_RATE);
+                sellerAccounts, backfillOutlet, writeIdempotency, FEE_RATE,
+                new StubSupplierPickupPort().bind("s_" + SELLER, new SupplierPickup(
+                        "裕华区 XX 商铺 3 号门", new BigDecimal("114.511"), new BigDecimal("38.042"))),
+                DeliveryCommand.DEFAULT_RIDER_ACCOUNT_ID);
     }
 
     private static OrderActor seller() {

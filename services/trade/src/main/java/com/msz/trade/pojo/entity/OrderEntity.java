@@ -91,6 +91,16 @@ public class OrderEntity {
     /** 验收时间。 */
     private LocalDateTime acceptedAt;
 
+    /**
+     * 配送单号（design D4 / 口径 C-20；V5 migration 新增列 {@code delivery_order_id varchar(64) NULL}）。
+     *
+     * <p><b>只读</b>：由 DELIVERY 内部建单接口返回后写入，客户端不得提交，详情只回显。
+     * <b>未建配送单时为 {@code null}</b>（历史订单 / 未带收货坐标 / 供应商未登记取货点 /
+     * DELIVERY 不可用），<b>不</b>拿交易单号或空串兜底（{@code P-61} 的硬约束）。
+     * 同一订单只写首个配送单号（写回语句带 {@code delivery_order_id IS NULL} 条件）。</p>
+     */
+    private String deliveryOrderId;
+
     public long getOrderId() {
         return orderId;
     }
@@ -241,5 +251,13 @@ public class OrderEntity {
 
     public void setAcceptedAt(LocalDateTime acceptedAt) {
         this.acceptedAt = acceptedAt;
+    }
+
+    public String getDeliveryOrderId() {
+        return deliveryOrderId;
+    }
+
+    public void setDeliveryOrderId(String deliveryOrderId) {
+        this.deliveryOrderId = deliveryOrderId;
     }
 }

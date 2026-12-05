@@ -1,5 +1,6 @@
 package com.msz.prod.pojo.entity;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 
 /**
@@ -9,6 +10,11 @@ import java.time.Instant;
  * 一个账户只对应一个供应商；{@code supplierId} 是普通索引 {@code idx_supplier_id}（不唯一），
  * 同一供应商可由多个账户管理。{@code status} 两值 {@code ACTIVE}/{@code DISABLED} 以字符串承载，
  * {@code DISABLED} 视为未绑定（越权按 2002），解绑置状态、不删行。</p>
+ *
+ * <p><b>取货点三列</b>（{@code pickup_detail} / {@code pickup_lng} / {@code pickup_lat}，
+ * V4 迁移追加）：运维登记时写入，本服务<b>只读不生成</b>；三列全空或部分为空都表示「未登记」，
+ * 由用例层（{@code application/supplier/SupplierPickupQuery}）判为 {@code pickup=null}，
+ * 不在这里用 {@code 0} / 空串兜底（design D1）。</p>
  *
  * <p>本类只有属性访问器、无业务方法（G-08 / C-1）。</p>
  */
@@ -28,6 +34,25 @@ public class SupplierBindingEntity {
 
     /** 最近更新时间（状态变更留痕）。 */
     private Instant updatedAt;
+
+    /**
+     * 取货点详址（{@code pickup_detail varchar(200) NULL}，{@code er.md} §6.7，V4 迁移追加）。
+     *
+     * <p><b>未登记即空</b>：{@code null} 表示运维尚未登记取货点，不得用空串或占位文本冒充。</p>
+     */
+    private String pickupDetail;
+
+    /**
+     * 取货点经度（{@code pickup_lng decimal(10,6) NULL}，{@code er.md} §6.7）。
+     *
+     * <p><b>用 {@link BigDecimal} 而非 {@code double}</b>：{@code decimal(10,6)} 的 6 位小数
+     * 必须逐字保住（{@code 114.511000} 不能变成 {@code 114.511}），{@code double} 中转会丢精度；
+     * {@code null} 表示未登记，<b>不是</b>经度 {@code 0}。</p>
+     */
+    private BigDecimal pickupLng;
+
+    /** 取货点纬度（{@code pickup_lat decimal(10,6) NULL}，{@code er.md} §6.7）；{@code null} 表示未登记。 */
+    private BigDecimal pickupLat;
 
     public long getAccountId() {
         return accountId;
@@ -67,5 +92,29 @@ public class SupplierBindingEntity {
 
     public void setUpdatedAt(Instant updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public String getPickupDetail() {
+        return pickupDetail;
+    }
+
+    public void setPickupDetail(String pickupDetail) {
+        this.pickupDetail = pickupDetail;
+    }
+
+    public BigDecimal getPickupLng() {
+        return pickupLng;
+    }
+
+    public void setPickupLng(BigDecimal pickupLng) {
+        this.pickupLng = pickupLng;
+    }
+
+    public BigDecimal getPickupLat() {
+        return pickupLat;
+    }
+
+    public void setPickupLat(BigDecimal pickupLat) {
+        this.pickupLat = pickupLat;
     }
 }
