@@ -567,3 +567,35 @@ cd services/aicore; ./.venv/Scripts/python -m pytest -q --ignore=tests/unit/test
 | 工具内页面点验（页面文本、验证码「换一张」、页面栈点击链） | **未执行**（工具会话未取得页面文本 / 点击链超时） |
 
 **本轮缺口与口径**：P-50~P-62 共 13 条已登记进 `docs/联调口径/pending.md`（含 SKU P-52、评价聚合 P-53、秒杀写 P-54、资金窗 P-55、对账通道 P-56、助手角色大小写 P-57、merchantId P-58、跨端样本 P-59、CRED 幂等 P-60；P-61 为 P-09 物流入口把**交易单号**当配送单号传 → `404 + 3006`；P-62 为 PROD 秒杀扣减闸门 `ValueOutput.set(long)` 内部异常，此前误归 P-50）；P-42 复核未收敛（表补齐、OCR 主链路已通，但 `uploads` / `adopt` / `corrections` 仍 404 + 3006），故不关闭。两端所有计数按四档口径登记，未出现把多档合并写成「通过」的行。
+
+## 变更基线 · 2026-12-05 全量 verify（收口复核）
+
+**日期**：2026-12-05　**范围**：HEAD 全量 `mvn -B verify`。**不改任何 `src/**`**；前端与 Python 本轮未跑（见末段）。
+
+**环境**
+
+| 项 | 值 |
+|---|---|
+| OS | Windows 11 Home China（`10.0.26300`） |
+| JDK / Maven | 17.0.2 / 3.8.1 |
+| 依赖件 | MySQL 3307 / Redis 6379（本机 Docker，验收会话所起） |
+| 前置处理 | 8080–8088 被 6 个验收遗留服务（acc/gateway/cred/prod/trade/profile 打包 jar）占用；先全部停止。`RealDbAssemblyTest` 因 8080 被占曾 1 error，停服后复跑通过 |
+| 执行权限 | 完全权限（danger-full-access） |
+
+**结果（`BUILD SUCCESS`，exit 0，约 9.5 min）**
+
+| 模块 | 总数 | 通过 | 跳过 | 失败 |
+|---|---|---|---|---|
+| msz-common | 79 | 79 | 0 | 0 |
+| acc | 555 | 555 | 2 | 0 |
+| gateway | 195 | 195 | 0 | 0 |
+| cred | 468 | 468 | 2 | 0 |
+| prod | 426 | 426 | 9 | 0 |
+| trade | 325 | 325 | 51 | 0 |
+| delivery | 154 | 154 | 40 | 0 |
+| profile | 314 | 314 | 1 | 0 |
+| **合计** | **2516** | **2516** | **105** | **0** |
+
+跳过项均为真库门控（`*_IT_MYSQL` 未设），不是失败。
+
+**未执行**：`pnpm test` 全量（验收会话已跑 253 文件 / 3156 用例，1 例并发偶发、隔离复跑 42/42 通过）、`pnpm typecheck`、Python pytest（assist / aicore）。
