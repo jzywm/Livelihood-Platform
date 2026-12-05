@@ -9,7 +9,9 @@
 - **服务定位**：本地配送（同城即时配送）下单/地址定位、订单状态机与全程跟踪、商家接单备货、运营调度看板、运力管理与位置轨迹存证，**以及骑手端任务/导航/位置共享与车型（电动车 + 汽车）兼容**。
 - **对应模块**：L 组（L-01~L-08；L-07/L-08 为 2026-09-11 新增，走规格书 §10 变更登记）。
 - **里程碑**：M2 交付；**骑手端 M2 交付、设计先行**（2026-09-11 由「骑手端后置」调整——骑手端页面 D-01~D-03 与骑手接口已设计，落地随 M2）。
-- **实现载体 / 技术栈**：Java 17 + Spring Boot 3.5（模块化单体）；骑手端页面随 `apps/mobile`（uni-app，H5 + 微信小程序）落地。
+- **实现程度（2026-12-01 实测）**：**最小真链路**——**4 个公开 + 1 个内部 operation 已落地**（公开：`POST /delivery/rider/location`、`GET /delivery/orders/{orderId}/rider-location`、`GET /delivery/orders/{orderId}/track`、`POST /delivery/rider/orders/{orderId}/status`；内部：`POST /delivery/internal/orders`，服务端间、不经网关），**其余 34 个未交付**；网关路由 `ready: true`；小程序 P-09 已改打真实接口（演示通道已收敛为空）。
+- **本期未实现口径**：状态机只写 `DELIVERING` / `DELIVERED` / `CANCELLED`，`PENDING_PAYMENT` / `PENDING_ACCEPT` / `PREPARING` / `READY` **四态不可达**；SSE 推送、Douglas-Peucker 抽稀、按月分表**均未实现**（契约标注「开关后置 / 本期不抽稀 / 本期单表」）；`RiderRealtimeLocation.riderName` **本期不返回**（契约非必填，前端按缺省处理、不显示占位假名）；契约 v1.4.0 起 `RiderRealtimeLocation` 新增 `dropoff`（收货点 `detail` / `lng` / `lat`）与 `distanceMeters`（骑手到收货点的 Haversine 直线距离，整数米、取整），**仅配送中返回**，距离为**直线估算**（非路径规划距离），送达/取消即随位置一并切断。
+- **实现载体 / 技术栈**：Java 17 + Spring Boot 3.5（模块化单体）；骑手端页面随 `apps/miniprogram`（uni-app，H5 + 微信小程序）落地。
 - **三端分布**：消费端（配送下单 / 订单跟踪 / 查看骑手实时位置）· 经营端（接单 / 备货出餐）· 运营端（调度看板 / 运力管理，`/ops`）· **骑手端（任务接单 / 导航 / 位置心跳，`/rider`，移动优先）**。
 - **依赖服务 / 外部依赖（与 `er.md` §7.7 八项依赖对齐）**：ACC（账号实名 / `consumer_id` 校验，只读）、TRADE（订单/商家关联 + 商家配送档案取货点（待补充：TRADE 取货点接口尚不存在），只读）、PROD（商品名称回显 + 商品价 `price`，只读）、CRED（骑手信用档案：拒单/履约/超时/投诉事件上报，写事件；复用 A-06/F-03 思路）、SETTLE（配送费/分账/退款 + 支付确认回调，写请求；复用 I-04 分账反向）、DASH（超时/偏航/异常停留预警聚合，写事件；A-08）、TICKET（轨迹出证/纠纷仲裁 + 投诉跳转，写请求；D-02/T-15，不建第二套）、GPS（手机定位，**前端直连**，同 F-02；不做北斗硬件对接）、**地图开放平台（高德，前端直连）**——按车型唤起导航，E_BIKE=骑行 / CAR=驾车，H5 内嵌地图兜底；Key 由前端环境变量管理。逐项「用途 / 只读或写入 / 失败降级」见 `er.md` §7.7。
 - **核心状态机**：配送订单（待支付 → 待接单 → 商户备货 → 待取货 → 配送中 → 已送达 → 已完成；分支：取消 / 超时 / 异常）。
@@ -33,7 +35,7 @@
 
 下单选/新增收货地址（GPS 定位 + 地图选点 + 常用地址/地址簿）；校验配送范围（超范围显式提示不可达并禁用提交）；生成配送订单并计算配送费/预计送达。
 
-> **地址簿边界（M2）**：常用地址由前端本地保存（`apps/mobile` 本地存储），服务端只接收下单时的地址快照（地址文本/经纬度/联系人），不建地址簿表、不提供地址 CRUD；跨端同步不在 M2。`(待确认：M2 之后是否要求地址簿跨端同步)`
+> **地址簿边界（M2）**：常用地址由前端本地保存（`apps/miniprogram` 本地存储），服务端只接收下单时的地址快照（地址文本/经纬度/联系人），不建地址簿表、不提供地址 CRUD；跨端同步不在 M2。`(待确认：随对应功能裁剪作废——地址簿；裁剪版不交付该能力；原问题：M2 之后是否要求地址簿跨端同步)`
 
 ### 3.2 配送订单状态机与全程跟踪（L-02）
 
@@ -47,13 +49,13 @@
 
 运营端订单总览 + 地图看板（订单热力/骑手位置）；**人工派单（按车型/距离/负载简单筛选辅助，配送非即时、不引入派单算法）**、改派、取消、催单；超时/异常订单预警并人工处置；处置留痕可审计。
 
-> **派单口径（单一解释，2026-11-16 契约修订）**：运营强派（`POST /delivery/ops/orders/{orderId}/assign`）写入 `rider_id` 并直接置为 `DELIVERING`；骑手接单（`POST /delivery/rider/tasks/{orderId}/accept`）仅接受 `READY` 且 `rider_id` 为空的公开任务（抢单）；改派（`reassign`）后由运营再次派单；`transfer` 只把订单转运营调度、状态保持 `READY`。**「待派单/已派单」用 `rider_id` 空/非空区分，不新增 `ASSIGNED` 状态**。冲突：已派单再强派 → `3007` + `reason=DISPATCH_CONFLICT`；已派单再抢单 → `3007` + `reason=STATUS_NOT_ALLOWED`。`(待确认：运营强派是否绕过骑手接单确认；推荐允许，骑手接单只用于公开任务池)`
+> **派单口径（单一解释，2026-11-16 契约修订）**：运营强派（`POST /delivery/ops/orders/{orderId}/assign`）写入 `rider_id` 并直接置为 `DELIVERING`；骑手接单（`POST /delivery/rider/tasks/{orderId}/accept`）仅接受 `READY` 且 `rider_id` 为空的公开任务（抢单）；改派（`reassign`）后由运营再次派单；`transfer` 只把订单转运营调度、状态保持 `READY`。**「待派单/已派单」用 `rider_id` 空/非空区分，不新增 `ASSIGNED` 状态**。冲突：已派单再强派 → `3007` + `reason=DISPATCH_CONFLICT`；已派单再抢单 → `3007` + `reason=STATUS_NOT_ALLOWED`。`(待确认：随对应功能裁剪作废——强派绕过；裁剪版不交付该能力；原问题：运营强派是否绕过骑手接单确认)`
 
 ### 3.5 运力管理（L-05）
 
 骑手/配送员实名、健康证、背景核验（复用 A-06/F-03 思路）、信用档案（接单履约率/超时/投诉）、在线状态、停用/启用，以及**车辆类型（电动车 E_BIKE / 汽车 CAR）/车牌/载重容积档案（L-07）**。
 
-> **档案生命周期与维护权（2026-11-16 契约修订）**：运营端 O-04 可**代建**骑手档案、录入/核验实名与健康证/背景核验结果、停用/启用，并可维护车辆与资质；骑手本人（D-03）**仅维护车辆信息**（车型/车牌/载重/容积）与查看本人档案，不自助建档；CRED 为骑手信用权威，DELIVERY 的履约率/超时率/投诉数只读引用/事件同步。`(待确认：是否允许骑手自注册；推荐运营代建)`
+> **档案生命周期与维护权（2026-11-16 契约修订）**：运营端 O-04 可**代建**骑手档案、录入/核验实名与健康证/背景核验结果、停用/启用，并可维护车辆与资质；骑手本人（D-03）**仅维护车辆信息**（车型/车牌/载重/容积）与查看本人档案，不自助建档；CRED 为骑手信用权威，DELIVERY 的履约率/超时率/投诉数只读引用/事件同步。`(待确认：随对应功能裁剪作废——骑手自注册；裁剪版不交付该能力；原问题：是否允许骑手自注册)`
 
 ### 3.6 位置轨迹存证与异常预警（L-06）
 
@@ -83,7 +85,7 @@
 ### 4.2 本服务专项要求
 
 - **可用性等级：L2（≥99.9%）**——配送属 L2 覆盖对象（非核心资金链路）。
-- **实时跟踪**：订单状态/位置实时推送走 SSE（5s 短轮询兜底★）；轨迹抽稀（Douglas-Peucker，10m / 每段 200 点★）+ 分段加载，降低带宽。
+- **实时跟踪**：订单状态/位置实时推送走 SSE（5s 短轮询兜底★）；轨迹抽稀（Douglas-Peucker，10m / 每段 200 点★）+ 分段加载，降低带宽。**本期未实现**：SSE 后置、轨迹不抽稀（仅按 `limit` 分段，见 §1「本期未实现口径」）。
 - **骑手端页面简洁原则**：一屏一个主操作、底部单一主按钮、大字大间距（户外骑行/驾车场景单手可操作）；任务列表只展示关键字段（取货点/配送点/预计送达/车型要求）。
 - **幂等与派单一致性**：四类写接口——下单 `POST /delivery/orders`、派单 `POST /delivery/ops/orders/{orderId}/assign`、改派 `POST /delivery/ops/orders/{orderId}/reassign`、骑手接单 `POST /delivery/rider/tasks/{orderId}/accept`——**必须携带 `Idempotency-Key`**（required header，≤64 字符）；同键重放返回首次结果，同键不同意图返回 `3008`。同一骑手并发派单/接单 → 幂等/乐观锁拦截（`3007` + `reason=DISPATCH_CONFLICT`），提示「已改派，请刷新」。
 - **数据合规**：位置/轨迹按 R-03 分级授权——**骑手实时位置仅配送中对下单买家授权可见、送达即切断**；敏感个人信息加密存储（R-07，含车牌号）；轨迹存证只增不改（P-02）。
@@ -93,9 +95,9 @@
 
 - 《产品需求文档》PRD §2 背景与目标、§3.4 红线、§5.14（L 组）、§7 非功能需求
 - 《产品设计文档》PDD §2.4 模块与服务映射、§5.15 本地配送服务、§11.4 端 × 模块映射矩阵、§8 非功能设计
-- 接口文档（**唯一可手改源**）：`services/delivery/docs/openapi.yaml`（OpenAPI 3.0.3，v1.2.0——本次契约一致性修订由 v1.1.0 升版，以文件实际版本为准；前端接口 38 个——消费端 9（含买家实时位置 1、退款进度 1）/ 经营端 5 / 运营端 16 / 骑手端 8（含在线状态 1）；公共组件引用 `services/_common/openapi.yaml`，勿复制内联；服务端间接口见文末 x-external-interfaces 附录）
-- **契约版本**：v1.2.0；**接口数**：38 个（按 operation 计，不含 x-external-interfaces 附录）
-- 数据库设计说明书（ER + 分库分表 + 数据字典 + 表设计）：`services/delivery/docs/er.md`（v1.2，配送域 5 表 + 1 链锚点表 + Redis 骑手位置；订单/事件/轨迹/链锚点按月分表；含车型/大件/取货点字段与八项依赖口径）
-- Apifox 导入产物（**自动生成，禁止手改**）：`services/delivery/docs/openapi.apifox.json`（已按 openapi v1.1.0 重打包，2026-09-11；v1.2.0 待平台重导出，禁止手改）
+- 接口文档（**唯一可手改源**）：`services/delivery/docs/openapi.yaml`（OpenAPI 3.0.3，v1.4.0——由 v1.3.0 纯增量升版（`align-delivery-docs-and-add-distance`：`RiderRealtimeLocation` 增可选 `dropoff`（收货点 `detail` / `lng` / `lat`）与 `distanceMeters`（Haversine 直线距离，整数米），**不新增 operation**，表设计未变）；交付面仍为 4 个公开 operation + 1 个服务端间内部接口，以文件实际版本为准；前端接口 38 个——消费端 9（含买家实时位置 1、退款进度 1）/ 经营端 5 / 运营端 16 / 骑手端 8（含在线状态 1）；公共组件引用 `services/_common/openapi.yaml`，勿复制内联；服务端间接口见文末 x-external-interfaces 附录）
+- **契约版本**：v1.4.0；**接口数**：38 个（按 operation 计，不含 x-external-interfaces 附录）
+- 数据库设计说明书（ER + 分库分表 + 数据字典 + 表设计）：`services/delivery/docs/er.md`（v1.3，配送域 6 表设计 + Redis 骑手位置；**本期落地 4 张单表**——`delivery_order` / `delivery_order_event` / `delivery_track` / `delivery_track_anchor`，**不建** `rider_profile` / `delivery_alert`；`delivery_order` 增 `trade_order_id`（`uk_trade_order` 建单幂等锚点）/ `rider_account_id`（骑手身份）；分片矩阵保留平台口径、**本期单表且注解已按分表预留**；口径对齐 openapi.yaml v1.4.0 与《高并发架构演进设计》v1.0 §2）
+- Apifox 导入产物（**自动生成，禁止手改**）：`services/delivery/docs/openapi.apifox.json`（已按 openapi v1.4.0 重打包，2026-12-04，禁止手改）
 - 需求功能点：`docs/需求调研/核心成果/32-功能列表.md` §3.14 L 组（L-01~L-08；v1.5 定档）
 - 骑手端线框：`apps/docs/线框图/06-骑手能力域-M2.md`（D-01~D-03，移动优先）

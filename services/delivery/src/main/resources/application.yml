@@ -1,6 +1,54 @@
+# DELIVERY 配送服务 · 基线配置
+# 口径：端口见 docs/联调口径/env.md E-09（DELIVERY 8084）；数据源见 E-52；Redis 见 E-53；
+# 内部 Token 见 E-54；实时配送三项参数见 E-55（design D14）。
+# 设计约束：四表单表 + @ShardingKey 预留（design D5）；同单轨迹串行用数据库行锁、不用 Redis 锁（design D9）。
+# 密钥/口令一律环境变量注入（DEVELOPMENT_CONSTRAINTS §6），仓库内不落真实值。
 server:
-  # 端口口径见 docs/联调口径/env.md E-09；可用 SERVER_PORT 覆盖（与 .env.example 一致）
+  # 口径 E-09：端口 8084（与 .env.example 的 SERVER_PORT 一致，可用 SERVER_PORT 覆盖）
   port: ${SERVER_PORT:8084}
+
 spring:
   application:
     name: delivery
+
+  # 口径 E-52：数据源三项**缺省为空**，未注入即启动失败（fail-closed，不静默退化；父 agent 裁决 R13）。
+  # 本机示例值取真库 3307（R3 只约束示例值，不要求 yml 兜底），见 .env.example / E-52：
+  #   jdbc:mysql://127.0.0.1:3307/delivery?... / root / 空口令；
+  # 仓库内不落账号口令形状的默认值，避免「以为能起服务、实际带默认口令连库」。
+  datasource:
+    url: ${DELIVERY_DB_URL:}
+    username: ${DELIVERY_DB_USER:}
+    password: ${DELIVERY_DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  # Flyway：迁移脚本位置固定 classpath:db/migration（本组只声明位置，V1__delivery_schema.sql 由
+  # 任务 3.1 落位）。fail-on-missing-locations=false 保证「脚本目录尚未创建」不会让启动失败；
+  # baseline 口径沿用 trade / profile（非空 schema 也能启动）。
+  # 注：flyway 无新增环境变量（E-52~E-55 未登记），位置与 baseline 属代码/配置常量。
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+    baseline-version: 0
+    fail-on-missing-locations: false
+
+# 本服务自有配置（前缀 delivery；消费方随第 8 组骨架落地）
+delivery:
+  # 口径 E-53：Redis 连接**可选**，键名固定 delivery.redis.uri（= R1 的 `uri: ${DELIVERY_REDIS_URI:}`）。
+  # 未注入（默认空）= 装配层（第 8 组）退到进程内内存实现，只具备单实例语义；本机没有 Redis
+  # 服务，故不写死本机 Redis 地址/端口，也不允许「URI 空即启动失败」（父 agent 裁决 R1）。
+  # 为什么不用 Boot 的 spring.data.redis.url：3.5.0 对该键的空字符串判为非法
+  # （RedisUrlSyntaxException: Invalid Redis URL ''，2026-11-30 实测）会让整个上下文启动失败；
+  # 该键因此留空不设，由装配层按本键自行决定「Lettuce 连接 or 内存实现」。
+  # 实时位置键 rider:loc:{rider_id}，TTL 见 delivery.rider-loc-ttl-seconds。
+  redis:
+    uri: ${DELIVERY_REDIS_URI:}
+  # 口径 E-54：头名 X-Internal-Token，只守卫 /delivery/internal/**；为空即 fail-closed 401，
+  # 禁止免鉴权放行（形态同 E-07 / E-08 / E-35）。
+  internal-token: ${DELIVERY_INTERNAL_TOKEN:}
+  # 口径 E-55：PICKUP / DELIVERED 围栏半径（米）；超距即 422 + 3007 + GEOFENCE_FAILED 且状态不变。
+  geofence-radius-m: ${DELIVERY_GEOFENCE_RADIUS_M:200}
+  # 口径 E-55 / design D11：心跳去重窗口（秒）；setNx 失败即 429 + 2004，且不追加轨迹点。
+  heartbeat-dedupe-seconds: ${DELIVERY_HEARTBEAT_DEDUPE_SECONDS:1}
+  # 口径 E-55：骑手实时位置键 rider:loc:{rider_id} 的 TTL（秒）。
+  rider-loc-ttl-seconds: ${DELIVERY_RIDER_LOC_TTL_SECONDS:60}

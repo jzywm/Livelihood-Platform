@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: 配送服务 DELIVERY · 接口文档
-  version: 1.2.0
+  version: 1.4.0
   description: |
     配送服务（DELIVERY）前端接口文档。模块 L 组：L-01 配送下单与地址定位选点、L-02 订单状态机与全程跟踪、
     L-03 商家接单与备货出餐、L-04 运营调度看板、L-05 运力管理、L-06 位置轨迹存证与异常预警、
@@ -23,7 +23,8 @@ info:
       一屏一个主操作、底部单一主按钮、大字大间距；导航经**地图开放平台**按车型唤起
       （电动车=骑行、汽车=驾车），H5 内嵌地图兜底，地图 Key 由前端环境变量管理、不经服务端落库。
     - 里程碑：本服务为 M2 交付（**骑手端 M2 交付、设计先行**，2026-09-11 由「骑手端后置」调整）；
-      全部接口为 M2 占位——里程碑交付前口径以评审为准。
+      本期交付面为 **4 个公开 operation + 1 个内部接口**（`implement-delivery-realtime`，契约 v1.4.0），
+      其余 operation 仍为 M2 占位、**未交付**（不记为已交付或已联调）——里程碑交付前口径以评审为准。
 servers:
   - url: https://api.example.com/api/v1
     description: 生产（示例域名）
@@ -210,11 +211,16 @@ paths:
   /delivery/orders/{orderId}/track:
     get:
       tags: [order]
-      summary: 骑手位置与轨迹存证查询（线框 S-31 地图）【M2 · L-02/L-06 占位】
+      summary: 骑手位置与轨迹存证查询（线框 S-31 地图）【本期已交付 · L-02/L-06】
       description: |
-        配送全程位置轨迹查询（S-31 地图 + L-06）：轨迹点时间戳 + 哈希存证（复用 P-02，只增不改）、
-        分段加载（README §4.2 轨迹抽稀 + 分段加载降低带宽，抽稀 10m / 每段 200 点★，2026-09-11 定档）；按 R-03 分级授权（本人可见→授权可见→脱敏）；
-        轨迹可出证供纠纷仲裁（复用 TICKET D-02/T-15 机制，本服务不建出证体系）。M2 占位。
+        配送全程位置轨迹查询（S-31 地图 + L-06）：按时间排序返回轨迹点、每点存证哈希与链哈希
+        （复用 P-02，只增不改）。轨迹定位由服务端依据订单创建时间完成，**不接受客户端传入
+        时间或月份参数**（`orderCreatedAt` 只做服务端定位，前端无此入参）；支持 `cursor` + `limit`
+        分段（`limit` 默认 200、上限 500）。按 R-03 分级授权：仅本单买家可见，非本单买家
+        `403 + 2002`；订单尚无轨迹时返回 `200` 且 `points` 为空数组，不返回 4xx。
+        轨迹可出证供纠纷仲裁（复用 TICKET D-02/T-15 机制，本服务不建出证体系）。
+        **本期不实现轨迹抽稀**（不做 Douglas-Peucker 10m 抽稀），仅按 `limit` 分段；
+        按月分表与 SSE 推送同样不在本期（分表注解已按分表预留）。
       parameters:
         - name: orderId
           in: path
@@ -233,7 +239,7 @@ paths:
         - name: limit
           in: query
           required: false
-          description: 每段轨迹点上限（默认 200，与轨迹抽稀 10m/段一致）
+          description: 每段轨迹点上限（默认 200；本期不抽稀，仅 `limit` 分段，抽稀为后续设计）
           schema:
             type: integer
             format: int32
@@ -265,15 +271,16 @@ paths:
   /delivery/orders/{orderId}/rider-location:
     get:
       tags: [order]
-      summary: 骑手实时位置（买家可见，配送中授权、送达即切断）【M2 · L-02/L-08 占位】
+      summary: 骑手实时位置（买家可见，配送中授权、送达即切断）【本期已交付 · L-02/L-08】
       description: |
-        买家在 S-31 详情页查看骑手实时位置（L-08）：仅「配送中」状态可见（R-03 授权可见级——
-        下单买家本人可见、送达即切断、轨迹回放走 GET /delivery/orders/{orderId}/track）；
-        数据源为骑手端 POST /delivery/rider/location 心跳（Redis，30s~60s★）。
-        内容协商：默认返回一次性 JSON；请求头 `Accept: text/event-stream` 时返回 SSE 流——事件
-        `rider-location`（位置更新，data 同 JSON 的 data）、`heartbeat`（15s 心跳，无业务数据）、
-        `closed`（订单 `DELIVERED`/取消后发送并关闭流，客户端停止重连）；SSE 不可用时前端按 5s 短轮询兜底★（2026-09-11 定档）。
-        非本人订单/非配送中 → 2002/3007（`data.reason=LOCATION_NOT_VISIBLE`）。M2 占位。
+        买家在 S-31 详情页查看骑手实时位置（L-08）：仅本单买家可见，非本单买家 `403 + 2002`（R-03 授权可见级）；
+        订单 MUST 处于 `DELIVERING`，离开 `DELIVERING`（送达、取消）后返回 `422 + 3007` 且
+        `data.reason=LOCATION_NOT_VISIBLE`，不返回最后一次位置；轨迹回放走 GET /delivery/orders/{orderId}/track。
+        数据源为骑手端 POST /delivery/rider/location 心跳（Redis `rider:loc:{rider_id}`，TTL 取
+        `DELIVERY_RIDER_LOC_TTL_SECONDS`，默认 60 秒）。
+        内容协商：本期只实现一次性 JSON 返回；请求头 `Accept: text/event-stream` 的 SSE 推送
+        **本期不实现，开关后置**（契约保留 SSE 结构以免破坏性升版），前端按 5s 短轮询兜底。
+        Redis 不可用时返回「位置暂不可用」并保留最后已知点，不返回 500。
       parameters:
         - name: orderId
           in: path
@@ -285,15 +292,14 @@ paths:
         - name: Accept
           in: header
           required: false
-          description: 内容协商；`text/event-stream` 返回 SSE，缺省/`application/json` 返回一次性 JSON
+          description: 本期忽略：仅返回 JSON，SSE 开关后置
           schema:
             type: string
             example: text/event-stream
       responses:
         '200':
           description: |
-            成功：默认 JSON（骑手当前位置与更新时间，配送中授权可见）；
-            请求头 `Accept: text/event-stream` 时返回 SSE 流（事件 rider-location / heartbeat / closed）。
+            一次性 JSON 返回当前经纬度与 `updatedAt`（本期不做 SSE，前端 5s 短轮询兜底，见 D6）。
           content:
             application/json:
               schema:
@@ -916,11 +922,14 @@ paths:
   /delivery/rider/orders/{orderId}/status:
     post:
       tags: [rider]
-      summary: 骑手取货/送达一键上报（线框 D-02）【M2 · L-02/L-08 占位】
+      summary: 骑手取货/送达一键上报（线框 D-02）【本期已交付 · L-02/L-08】
       description: |
-        骑手状态上报（D-02 底部单一主按钮）：PICKUP 已取货（到店打卡，校验骑手位于商铺附近）/
-        DELIVERED 已送达（校验骑手位于配送点附近，GPS 围栏）；位置校验失败 → 3007「请到达指定地点后再操作」；
-        仅当事骑手（2002）；非允许状态 → 3007。M2 占位。
+        骑手状态上报（D-02 底部单一主按钮）：`PICKUP` 已取货 / `DELIVERED` 已送达。
+        仅本单骑手可调用（`X-User-Id == delivery_order.rider_account_id`），其余 `403 + 2002`；
+        `PICKUP` 与 `DELIVERED` 均校验骑手最近位置与取货点/送达点距离在 `DELIVERY_GEOFENCE_RADIUS_M`
+        （默认 200m）内，超出 → `422 + 3007` 且 `data.reason=GEOFENCE_FAILED`，订单状态不变；
+        非允许状态 → `422 + 3007` 且 `data.reason=STATUS_NOT_ALLOWED`。
+        `DELIVERED` 成功置 `DELIVERED` 并写一条 `RIDER_DELIVER` 事件，`PICKUP` 写一条 `RIDER_PICKUP` 事件。
       parameters:
         - name: orderId
           in: path
@@ -980,12 +989,15 @@ paths:
   /delivery/rider/location:
     post:
       tags: [rider]
-      summary: 骑手位置心跳上报（实时位置 + 轨迹存证，D-02 后台自动）【M2 · L-06/L-08 占位】
+      summary: 骑手位置心跳上报（实时位置 + 轨迹存证，D-02 后台自动）【本期已交付 · L-06/L-08】
       description: |
-        骑手端后台位置心跳（L-06/L-08，配送中自动上报，30s~60s★，er.md §5.7）：写入 Redis `rider:loc`
-        实时位置（供买家 GET /delivery/orders/{orderId}/rider-location 与运营调度 O-03 查看）；
-        轨迹点由服务端按时间戳 + 哈希写入存证链（P-02，只增不改，抽稀 Douglas-Peucker）；
-        仅当事骑手（2002）；心跳频率阈值超限 → 429 限流。M2 占位。
+        骑手端后台位置心跳（L-06/L-08）：写入 Redis `rider:loc:{rider_id}` 实时位置（供买家
+        GET /delivery/orders/{orderId}/rider-location 查看），并在同一事务内按服务端时间追加轨迹点到
+        SHA-256 哈希链（P-02，只增不改；同一订单串行写，链尾落 `delivery_track_anchor`）。
+        仅本单骑手可上报（`X-User-Id == delivery_order.rider_account_id`），其余 `403 + 2002`；
+        订单非 `DELIVERING` → `422 + 3007` 且 `data.reason=STATUS_NOT_ALLOWED`；
+        同一骑手 `DELIVERY_HEARTBEAT_DEDUPE_SECONDS`（默认 1 秒）内重复心跳 → `429 + 2004`，且不追加轨迹点。
+        客户端 `at` 只作记录字段，哈希链与去重一律用服务端时间。
       requestBody:
         required: true
         content:
@@ -994,7 +1006,7 @@ paths:
               $ref: '#/components/schemas/RiderLocationReport'
       responses:
         '200':
-          description: 受理成功（实时位置已更新，轨迹异步入存证链）
+          description: 受理成功（实时位置已更新；轨迹与写入同事务：对 `delivery_track_anchor` 行加锁、追加轨迹点并更新 `last_hash`）
           content:
             application/json:
               schema:
@@ -1010,6 +1022,24 @@ paths:
           $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
         '403':
           $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '422':
+          description: 状态不允许（code=3007，`data.reason=STATUS_NOT_ALLOWED`，订单非配送中不可上报心跳）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/DeliveryErrorDetail'
+              example:
+                code: 3007
+                message: 状态不允许该操作
+                data:
+                  reason: STATUS_NOT_ALLOWED
+                traceId: 3f2a1b9c8d7e6f50
+                timestamp: '2026-01-15T10:30:00Z'
         '429':
           description: 心跳超频（限流，按账号；HTTP 429 + 业务码 2004，与 _common RateLimited 一致）
           content:
@@ -1907,6 +1937,114 @@ components:
                 traceId: 3f2a1b9c8d7e6f50
                 timestamp: '2026-01-15T10:30:00Z'
   schemas:
+    InternalOrderCreateRequest:
+      type: object
+      description: |
+        交易域内部建单请求（`POST /delivery/internal/orders`，服务端间；前端勿调）。
+        必填项按 D2/D3/D8 与 `er.md` §6.1 的 NOT NULL 列取值：`tradeOrderId`（幂等锚点）、
+        `consumerId`/`merchantId`/`items`（下单买家、商户与商品清单）、`riderAccountId`
+        （本期演示骑手身份；DB 列仍可空以支持未来待分配）、取货点与收货点坐标。
+        **不含** `totalAmount`/`deliveryFee`：本期 DELIVERY 不计算、不结算金额（红线 R-01）。
+      required: [tradeOrderId, consumerId, merchantId, riderAccountId, merchantPickup, address, items]
+      properties:
+        tradeOrderId:
+          type: string
+          description: 交易订单号（幂等锚点，对应 `delivery_order.trade_order_id` 唯一索引 `uk_trade_order`）
+          maxLength: 64
+          example: O-2026090801
+        consumerId:
+          type: integer
+          format: int64
+          description: 下单买家账号（ACC 内部 `bigint` 账号 ID；买家实时位置/轨迹查询的授权依据，对应 `delivery_order.consumer_id`）
+          example: 10001
+        merchantId:
+          type: string
+          description: 商户编号（`m_` 前缀，对应 `delivery_order.merchant_id`）
+          maxLength: 32
+          example: m_20260825001
+        riderAccountId:
+          type: integer
+          format: int64
+          description: |
+            演示骑手账号（ACC 内部 `bigint` 账号 ID；骑手类接口校验 `X-User-Id == rider_account_id`）。
+            本期建单即写入固定演示值；DB 列可空，为后续「待分配」保留余地。
+          example: 20001
+        merchantPickup:
+          type: object
+          description: 取货点（商铺坐标，L-08 骑手导航到商铺；`detail` 脱敏存储）
+          required: [detail, lng, lat]
+          properties:
+            detail:
+              type: string
+              maxLength: 200
+              example: 裕华区 XX 商铺
+            lng:
+              type: number
+              format: double
+              description: 取货点经度
+              minimum: -180
+              maximum: 180
+              example: 114.51
+            lat:
+              type: number
+              format: double
+              description: 取货点纬度
+              minimum: -90
+              maximum: 90
+              example: 38.04
+        address:
+          type: object
+          description: 收货点（买家坐标与地址详情；位置最小化、脱敏存储 R-03/R-07）
+          required: [detail, lng, lat]
+          properties:
+            detail:
+              type: string
+              maxLength: 200
+              example: 裕华区 XX 路 88 号
+            lng:
+              type: number
+              format: double
+              description: 收货点经度
+              minimum: -180
+              maximum: 180
+              example: 114.511
+            lat:
+              type: number
+              format: double
+              description: 收货点纬度
+              minimum: -90
+              maximum: 90
+              example: 38.042
+        items:
+          type: array
+          description: 商品清单（对应 `delivery_order.items`，元素 `{itemId, qty}`）
+          minItems: 1
+          items:
+            type: object
+            required: [itemId, qty]
+            properties:
+              itemId:
+                type: string
+                example: item_20260901001
+              qty:
+                type: integer
+                format: int32
+                minimum: 1
+                example: 1
+    InternalOrderCreateResult:
+      type: object
+      required: [orderId, status]
+      properties:
+        orderId:
+          type: string
+          description: 配送单号（`D-` 前缀）
+          example: D-2026090801
+        status:
+          type: string
+          description: |
+            配送单状态。本期建单即 `DELIVERING`（D4），恒为该值；
+            `PENDING_PAYMENT`/`PENDING_ACCEPT`/`PREPARING`/`READY` 四态本期不可达。
+          example: DELIVERING
     DeliveryErrorDetail:
       type: object
       description: |
@@ -1994,6 +2132,8 @@ components:
         配送订单状态机（PDD §5.15.5 / PRD §6.10）：PENDING_PAYMENT 待支付 → PENDING_ACCEPT 待接单 →
         PREPARING 商户备货 → READY 待取货 → DELIVERING 配送中 → DELIVERED 已送达 → COMPLETED 已完成；
         分支：CANCELLED 已取消、ABNORMAL 异常。
+        本期仅 `DELIVERING` / `DELIVERED` / `CANCELLED` 可达；`PENDING_PAYMENT` / `PENDING_ACCEPT` /
+        `PREPARING` / `READY` 本期不可达（建单即 `DELIVERING`，见 D4）。
       enum: [PENDING_PAYMENT, PENDING_ACCEPT, PREPARING, READY, DELIVERING, DELIVERED, COMPLETED, CANCELLED, ABNORMAL]
       example: DELIVERING
     DeliveryOrderCreateRequest:
@@ -2193,14 +2333,14 @@ components:
           example: 9c1f0a2b3d4e5f60
     TrackResult:
       type: object
-      required: [orderId, points]
+      required: [orderId, points, hasMore]
       properties:
         orderId:
           type: string
           example: D-2026090801
         points:
           type: array
-          description: 轨迹点（分段加载，抽稀后）
+          description: 轨迹点（本期不抽稀，仅 `limit` 分段；抽稀为后续设计）
           items:
             $ref: '#/components/schemas/TrackPoint'
         hash:
@@ -2224,7 +2364,7 @@ components:
           example: c_20260908_1230_200
         hasMore:
           type: boolean
-          description: 是否还有下一段轨迹（分段加载，默认 false；optional）
+          description: 是否还有下一段轨迹（末页为 false，与 `nextCursor` 同时给出）
           example: false
     UrgeResult:
       type: object
@@ -3024,6 +3164,51 @@ components:
           format: date-time
           description: 位置更新时间
           example: '2026-09-08T12:30:00Z'
+        dropoff:
+          type: object
+          nullable: true
+          description: |
+            收货点（`detail` / `lng` / `lat`，形状与内部建单的 `address` 对齐）。
+
+            **仅本单买家可见**：非本单买家在鉴权分支即返回 `403 + 2002`，响应体不含本字段，
+            不会走到字段组装；`detail` 是本单买家自己的收货地址，回给本单买家不越权。
+
+            **仅配送中返回**：订单处于 `DELIVERING` 时才返回；订单离开 `DELIVERING`（含送达、取消）后
+            返回 `422 + 3007 / LOCATION_NOT_VISIBLE`，响应体不含收货点，与骑手位置一并切断。
+            历史脏数据收货坐标为空时返回 `null`（不抛 500，前端不显示收货点）。
+          required: [detail, lng, lat]
+          properties:
+            detail:
+              type: string
+              maxLength: 200
+              description: 收货地址详情（仅本单买家可见）
+              example: 裕华区 XX 路 88 号
+            lng:
+              type: number
+              format: double
+              description: 收货点经度
+              minimum: -180
+              maximum: 180
+              example: 114.511
+            lat:
+              type: number
+              format: double
+              description: 收货点纬度
+              minimum: -90
+              maximum: 90
+              example: 38.042
+        distanceMeters:
+          type: integer
+          nullable: true
+          minimum: 0
+          description: |
+            骑手到收货点的 Haversine 球面直线距离（单位米，取整到米）：与电子围栏校验同一套算法，
+            为两点经纬度的大圆距离、直线距离,非路径规划，因此会小于实际骑行里程，也不作为 ETA 承诺。
+
+            **仅配送中返回**：订单处于 `DELIVERING` 时才返回；送达或取消后返回
+            `422 + 3007 / LOCATION_NOT_VISIBLE`，响应体不含本字段。骑手位置与收货点经纬度相同时返回 `0`
+            （不是错误）。收货坐标为空时返回 `null`（不抛 500，前端不显示距离）。
+          example: 1280
     RiderContact:
       type: object
       description: |
@@ -3224,6 +3409,9 @@ components:
 x-external-interfaces:
   description: |
     服务端间接口（内部调用），前端勿调，不在上方 paths 中。
+    入方向依赖：
+    - TRADE 下单后由服务端内部调用 `POST /delivery/internal/orders` 建配送单（D26，登记 `P-34`）；
+      本期 TRADE 侧仍是 `NoopDeliveryPort` 桩，建单调用不发，演示订单由种子脚本直连产生。
     出方向依赖：
     - 结算/退款复用 SETTLE（I-04 分账反向），轨迹存证复用 P-02，**本服务不重复建结算/存证体系**；
     - 骑手信用档案复用 CRED（A-06/F-03 思路）、拒单/履约事件上报 CRED 评分；
@@ -3232,6 +3420,73 @@ x-external-interfaces:
       POST /delivery/rider/location 上报（前端可调接口），轨迹存证写入由 DELIVERY 服务端完成，
       不再保留服务端间轨迹上报端点。
   endpoints:
+    - method: POST
+      path: /delivery/internal/orders
+      tags: [internal]
+      summary: 交易域内部建单（服务端 Token 鉴权 + `tradeOrderId` 幂等）【本期新增 · 本期已交付】
+      description: |
+        TRADE 下单后由服务端内部调用创建配送单（D26；`P-34`），**不进上方 paths、不经网关**，
+        前端永远不调用此接口。本期 TRADE 侧仍是 `NoopDeliveryPort` 桩，演示订单由种子脚本产生。
+        鉴权：服务端内部 Token 走请求头 `X-Internal-Token`（取值 `DELIVERY_INTERNAL_TOKEN`，由部署方注入），
+        缺失或与配置不匹配一律 `401`，fail-closed，禁止免鉴权放行。
+        幂等：`Idempotency-Key` 必填（缺失 → `400 + 1001`）；同一 `tradeOrderId` 重复提交
+        （无论 `Idempotency-Key` 相同或不同）返回首次的配送单号，**不产生第二张配送单**
+        （以 `delivery_order.uk_trade_order` 唯一索引为准）；同一幂等键被不同业务意图占用 →
+        `409 + 3008`。
+        坐标：取货点 `merchantPickup{detail,lng,lat}` 与收货点 `address{detail,lng,lat}` 必填，
+        缺失任一经纬度或经纬度越界（经度 -180~180、纬度 -90~90）→ `400 + 1001` 且不落单。
+        建单后配送单状态为 `DELIVERING`，并在同一事务内写一条 `STATUS_CHANGE`（`operator_type=SYSTEM`，
+        `reason` 注明演示口径）系统事件留痕。
+        **本期不实现** `PENDING_PAYMENT`/`PENDING_ACCEPT`/`PREPARING`/`READY` 四态：
+        建单即 `DELIVERING`（D4），该四态本期不可达，可达状态为 `DELIVERING`/`DELIVERED`/`CANCELLED`。
+        本期 DELIVERY 不计算、不结算金额（红线 R-01）：请求体**不含** `totalAmount`/`deliveryFee`，
+        `P-02` 保持「本期不涉及金额字段」。
+        按 `P-34` 登记：契约与 DELIVERY 侧落地，TRADE 取货点数据源仍缺（部分收口）。
+      parameters:
+        - name: X-Internal-Token
+          in: header
+          required: true
+          description: 服务端内部 Token，缺失/不匹配一律 401（fail-closed）；取值 `DELIVERY_INTERNAL_TOKEN`，由部署方注入
+          schema:
+            type: string
+            example: your_internal_token
+        - $ref: '../../_common/openapi.yaml#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InternalOrderCreateRequest'
+      responses:
+        '200':
+          description: 建单受理成功（首次建单返回新单；同一 `tradeOrderId` 重放返回首次结果）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/InternalOrderCreateResult'
+        '400':
+          $ref: '../../_common/openapi.yaml#/components/responses/BadRequest'
+        '401':
+          description: '内部 Token 缺失或错误（`X-Internal-Token`），fail-closed'
+          content:
+            application/json:
+              schema:
+                $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+              example:
+                code: 2001
+                message: 内部 Token 缺失或错误
+                data: null
+                traceId: 3f2a1b9c8d7e6f50
+                timestamp: '2026-01-15T10:30:00Z'
+        '409':
+          $ref: '../../_common/openapi.yaml#/components/responses/IdempotencyConflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
     - method: POST
       path: /delivery/internal/payments/callback
       tags: [internal]
