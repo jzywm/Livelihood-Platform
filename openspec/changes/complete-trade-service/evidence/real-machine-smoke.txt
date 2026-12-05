@@ -1,0 +1,51 @@
+# 真机冒烟证据（2026-11-30T10:20:15Z UTC / 本地 18:20:15）
+
+环境：TRADE 8087（最终构建，含 note 文案修复）；PROD 依赖桩 8086；MySQL 3307 trade_smoke（Flyway V1~V4）
+命令：node .tmp/smoke/smoke.cjs
+
+  详情收货地址回显 = true
+  验收后状态 = COMPLETED
+  时间轴事件 = PENDING_PAYMENT@CONSUMER -> PAID@CONSUMER -> SHIPPED@MERCHANT -> COMPLETED@CONSUMER
+  内部读 reviewCount = 2  positiveRate = 1.0000
+
+=== 冒烟结果 ===
+PASS  POST /trade/orders 下单  期望=200/0 实际=200/0
+PASS  GET /trade/orders 列表  期望=200/0 实际=200/0
+PASS  GET /trade/orders/{id} 详情(买家)  期望=200/0 实际=200/0
+PASS  GET /trade/orders/{id} 详情(卖家 403)  期望=403/2002 实际=403/2002
+PASS  POST .../pay 支付  期望=200/0 实际=200/0
+PASS  POST .../ship 发货  期望=200/0 实际=200/0
+PASS  POST .../accept 验收  期望=200/0 实际=200/0
+PASS  POST .../accept 同键重放  期望=200/0 实际=200/0
+PASS  POST .../review 互评  期望=200/0 实际=200/0
+PASS  GET .../events 时间轴  期望=200/0 实际=200/0
+PASS  POST .../cancel 取消  期望=200/0 实际=200/0
+PASS  GET /trade/internal/items/{id}/reviews 内部读  期望=200/0 实际=200/0
+PASS  缺收货信息 → 400/1001  期望=400/1001 实际=400/1001
+PASS  缺幂等键 → 400/1001  期望=400/1001 实际=400/1001
+PASS  内部读缺 Token → 401  期望=401/- 实际=401/2001
+
+合计 15 项，FAIL 0 项
+
+## 数据库旁证
+status	c
+SHIPPED	2
+COMPLETED	3
+CLOSED	7
+status	c
+FROZEN	2
+REFUNDED	7
+RELEASED	3
+event_type	actor_role	c
+CREATED	CONSUMER	12
+PAID	CONSUMER	5
+SHIPPED	MERCHANT	5
+CANCELLED	CONSUMER	4
+ACCEPTED	CONSUMER	2
+CANCELLED	OPERATOR	3
+ACCEPTED	OPERATOR	1
+
+## 超时关单真机复核（note 文案修复后）
+order_id	status	escrow	event_type	actor_role	note
+120831322959646720	CLOSED	REFUNDED	CREATED	CONSUMER	NULL
+120831322959646720	CLOSED	REFUNDED	CANCELLED	OPERATOR	超时未支付，系统自动关闭（阈值 45 秒）

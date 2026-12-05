@@ -9,7 +9,7 @@
 | 会话      MAX_TURNS=20 / TTL 1800s / 只存脱敏用户文本 —— 真实现 |
 | 意图      FAQ 规则优先 → LLM 六类 → FALLBACK      —— 真实现      |
 | 候选      CatalogPort ← mock_catalog（开关切换）  —— 替身        |
-| 画像      ProfilePort ← MockProfile              —— 替身        |
+| 画像      ProfilePort ← MockProfile / HttpProfile —— 缺省替身，可切真 |
 | 购买验证   无 trade 端口                          —— 不存在      |
 | ReAct     无循环，是"一轮意图 → 直接动作"          —— 不存在      |
 +-------------------------------------------------------------+
@@ -17,7 +17,7 @@
 
 三条决定设计走向的事实：
 
-- **F1**：画像与候选两端是替身，但中间的排序/理由/降级是**真的**。所以本设计的重点不是重写推荐，而是**给两端接真数据源**，并补 ReAct 与购买验证。
+- **F1**：候选仍是替身（`mock_catalog`），**画像已具备真实适配器**（`HttpProfile`，配置 `ASSIST_PROFILE_BASE_URL` 后启用；地址为空时退回 `MockProfile`），中间的排序/理由/降级是**真的**。所以本设计的重点不是重写推荐，而是**给候选接真数据源**，并补 ReAct 与购买验证（`TradePort`，D29，本期未实现）。
 - **F2**：ASSIST 被明确禁止持有长期记忆（`aicore/docs/README.md` §4.2「记忆边界」、边界基准 C16：习惯/影响因素由 PROFILE 唯一权威存储），**而 PROFILE 曾在本轮裁剪中被删**（后由 D27 复活、D33 升级为完整版，见 §1.1）；`profile` 端口仍指向 `http_profile`（`api/deps.py` 的 `_build_profile_port`：**代码缺省路径已对齐契约 `/profile/internal/profile`**（2026-11-24 修正），部署仍建议显式设置 `ASSIST_PROFILE_PATH` 便于审计，地址 `ASSIST_PROFILE_BASE_URL` 为空时走 `MockProfile`，见 §8 C4）。→ **画像的宿主是 PROFILE**；裁剪期一度无宿主，本版补回。
 - **F3**：`eligible` 要求 `trace_complete == True`，但 TRACE 域已裁、无数据源。接真商品源后**候选会恒为 0**（`insufficient=true`），推荐"永远推不出来"。必须显式解掉。
 

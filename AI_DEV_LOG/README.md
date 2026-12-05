@@ -672,3 +672,57 @@
 2. **人工点验**：起后端 + 安装微信开发者工具后，按 `apps/miniprogram/docs/04-逐页点验清单.md` 的 8 项待办逐条点验。
 3. **后续增强**：api-client 根导出与直连适配器注入缝（去 axios 壳）、`DataState` 增 `emptyTitle/emptyDesc`、`docs/01` 状态矩阵扩到 14 页、`docs/03` 分包/H5/design tokens 结论待定。
 4. **未收口口径**：P-40~P-45 待 ACC / CRED / AICORE / TRADE / PROD 会话裁决。
+
+## 会话索引（续：2026-12-01 · 小程序消费端收尾）
+
+| 日期 · 会话 | 任务 | 关键结果 |
+|---|---|---|
+| 2026-12-01 · 会话 1 | 实现并归档 `complete-miniprogram-consumer`：把「14 页不可达 + 5 处演示 + 6 条契约缺口 + 3 条漏调」一次收掉 | 归档至 `openspec/changes/archive/2026-12-01-complete-miniprogram-consumer/`；主 spec 同步三份（`miniprogram-consumer` +2 需求/7 条改写、`miniprogram-runtime` 演示通道改「按 operation 的缺口替身」、`contract-conformance` +1 需求）；六条门禁全 0、端内 64 文件 / 721 用例、全仓 252 文件 / 3134 用例 |
+
+## 复刻要点（2026-12-01 追加 · 契约文件的写权串行化）
+
+- **同一批契约文件不能有两个写者**：曾给已完成的组发裁决消息把它唤醒，与在跑的组同改 `services/trade/docs/openapi.yaml`，导致 `required` 被回写、成果被抹掉一次。契约文件按「文件」而非「任务」串行化写权。
+- **跨变更冲突要当面对口径**：`complete-trade-service` 与本变更对「收货信息必填」下了相反的注并反复覆写同一契约文件；由用户裁决「跟随对方」后收敛，两处 BREAKING 写进 proposal。
+- **「读状态」不许用写接口**：P-08 曾用 `POST adopt` 读采纳结论，既有副作用又绕过「中置信度必须人工确认」；单测全绿也发现不了，只有对照契约描述能抓出。
+- **演示标注要按 operation 判定**：整端开关会把「已转真接口的页面」也标成演示数据；判据必须是「本页确有走演示通道的 operation」。
+
+## 下一步（2026-12-01 · 小程序消费端收尾已归档）
+
+1. **提交本变更产物**：`apps/miniprogram/**`、`packages/api-client/**`、`services/{acc,cred,aicore,prod,assist}/docs/openapi*` 与各自 `generated/*.d.ts`、`docs/api/04-接口文档.md`、`docs/联调口径/{pending,README,changelog}.md`、`openspec/specs/{miniprogram-consumer,miniprogram-runtime,contract-conformance}/`、归档目录；注意 `services/trade/**` 与 `apps/pc/**` 属并行变更，按写域分开提交并走 `commit-check`。
+2. **联调前置**：装 Redis（或 Docker）、起网关 8081 与 TRADE 8087，再按 `docs/04` 补 6.1–6.3 与 8 项人工点验；3.4 的 `<map>` 需微信开发者工具。
+3. **后端待实现**：ACC `image`、CRED `realNameStatus`/`desensitized`、AICORE `adopt` 落库（`P-48`）、PROD 秒杀幂等。
+
+## 会话索引（续：2026-12-02 · DELIVERY 实时配送）
+
+| 日期 · 会话 | 任务 | 关键结果 |
+|---|---|---|
+| 2026-12-02 · 会话 1 | 实现并归档 `implement-delivery-realtime`：DELIVERY 从骨架到「4 公开 + 1 内部」真实链路（内部建单幂等 / 心跳实时位置 + 轨迹存证链 / 买家授权与送达即切断 / 轨迹分段查询 / 围栏取货送达），并翻转网关就绪、端侧演示通道收敛为空 | 归档至 `openspec/changes/archive/2026-12-02-implement-delivery-realtime/`；新建主 spec `delivery-service`（7 需求 / 22 场景）、`platform-gateway` 改就绪口径；`services/delivery/**`（V1 四表 + 150 用例）；契约 v1.3.0（39 operation）；`E-52~E-55`、`P-34` 部分收口 / `P-05` 收口；`BASELINE.md` 十门禁 + 冒烟矩阵；另修 TRADE 调度用例的「月表硬编码」日历腐烂（1 行） |
+
+## 复刻要点（2026-12-02 追加 · DELIVERY 与「未实现语义」）
+
+- **未交付 operation 必须显式 404，不能被兜底处理器吞成 500**：`@RestControllerAdvice` 的 `@ExceptionHandler(Exception.class)` 会把 `NoResourceFoundException` 一起吃掉，34 个未实现 operation 全变 `500+5000`；必须单列 `NoResourceFoundException → 404+3006`（本轮阻断项就是它）。
+- **分表注解依 `_common` 现有属性写**：任务文本写 `@ShardingKey(orderCreatedAtField=...)`，但 `_common` 该注解没有这个属性（库已冻结），实际用 `businessKeyField` + `createdAtField` —— 文档笔误不要变成伪造属性。
+- **正确性锚点只能落库，缓存只做守卫**：建单幂等靠 `uk_trade_order`（`409+3008` 的同键守卫才允许放 Redis，并允许 Redis 挂掉时跳过）；轨迹串行靠 `delivery_track_anchor` 行锁，不用 Redis 锁。
+- **测试别自证**：链哈希用例若用生产工厂拼行数据再校验，口径写错也会自洽通过；必须从 DB 读原始列值 + 硬编码期望串。
+- **日历腐烂的测试要当门禁修**：`InMemoryTradeDb` 缺省月表写死 `2026-11`，用例用「真实现在-30 分钟」造种，跨月必红；这类缺陷会让全仓 `mvn verify` 在某个日期突然变红，与代码改动无关。
+
+## 会话索引（续：2026-12-04 · 端到端验收前置盘点）
+
+| 日期 · 会话 | 任务 | 关键结果 |
+|---|---|---|
+| 2026-12-04 · 会话 1 | 启动 `verify-frontend-e2e-acceptance`：先盘环境再拆组，未进入实现 | 确认 MySQL 3307（8.0.35，缺 profile/delivery 库）、Redis 6379 `PONG`、七个 jar 齐备、开发者工具在 `D:\soft\微信web开发者工具`；发现工作区 **268 文件 / +14630 −5283** 与 tasks 1.1 描述不符；用户选「全量真跑」后当场叫停，转次日继续 |
+
+## 复刻要点（2026-12-04 追加 · 验收型变更的前置盘点）
+
+- **验收型变更要先盘环境再拆组**：这类任务勾选靠「实测证据」，环境不成立时任何勾选都是假证据；共享环境（依赖 + 服务 + 种子账户）必须先在 W1 独占跑通，再让 2.x / 3.x 并行。
+- **`Get-NetTCPConnection` 会漏报端口**：本次 3307 / 6379 它返回空，`netstat -ano` 却明确 LISTEN（Windows 端口转发/受保护进程），探测要用 `netstat` + `Test-NetConnection` 双证。
+- **PowerShell 调 mysql 必须用长参**：`-h127.0.0.1` 会被截成 `-h127`（`Unknown MySQL server host '127'`），改 `--host=127.0.0.1 --port=3307 --user=root --password=...`。
+- **开发者工具目录按实际安装位找**：本机在 `D:\soft\微信web开发者工具`（有 `cli.bat`），默认 `C:\Program Files (x86)\Tencent` 路径会误判未安装。
+- **tasks 描述可能落后于工作区**：1.1 只写「订单抽屉 + 物流地图 + 距离字段」，实测 268 文件还含 trade 服务与小程序重构；这类偏差要在提交前暴露并由用户裁决，不能拿一条巨无霸提交糊过去。
+
+## 下一步（2026-12-04 · `verify-frontend-e2e-acceptance` 已定方案未执行）
+
+1. **先裁决提交口径**（1.1）：一次提交全量 268 文件（需先过 `commit-check`）/ 只提交验收相关子集 / 不提交改用快照；定了再动，否则 1.1 的完成标准要改写。
+2. **W1 起服务前置**：3307 补建 `profile`、`delivery` 两库；按 `docs/standards/06-环境搭建与本地运行.md` §3.5 起 ACC/CRED/PROD/TRADE/DELIVERY/PROFILE/GATEWAY + ASSIST(8082)/AICORE(8083)，探活 8080 `/acc/captcha`、8085/8086/8087 `/health`、8081 `/gateway/health`。
+3. **小程序自动化**：在 `.tmp` 内临时装 `miniprogram-automator`（不入仓库依赖），用 `cli.bat` 打开 `apps/miniprogram/dist/build/mp-weixin`；不可自动化项（软键盘、真机地图）记「需真机补」。
+4. **W2 并行**：小程序组（2.1–2.6）/ PC 组（3.1–3.5，Playwright + 真网关）/ 手册组（1.5）；之后 W3 缺口回写、W4 门禁与收口。

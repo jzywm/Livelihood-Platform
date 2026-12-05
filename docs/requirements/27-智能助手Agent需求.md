@@ -1,5 +1,7 @@
 # 模块 J · 智能使用助手 Agent 需求（对话式平台助手）
 
+> **范围提示（2026-11-30 全量对齐）**：本文是原工程需求留存；本仓 ASSIST 的实际能力与接口以 [services/assist/docs/README.md](../../services/assist/docs/README.md)、`services/assist/docs/openapi.yaml` 与 [04-接口文档](../api/04-接口文档.md) §六 为准（8 个 operation：chat / session / navigate / recommend / guide / operate / quick-actions / feedback）。
+
 > 状态：v1.1（2026-09-01 · v1.0 + 画像接入 J7）
 > 定位：平台内置「使用助手 Agent」，帮助用户**会用、找得快、选得好** —— 使用指导 + 页面跳转 + 商品推荐 + **画像个性化**
 > 归属：《需求规格说明书》**模块 J**（J1~J6 + J7 画像），优先级 **P0**，随 **M1 MVP**（PC Web）上线

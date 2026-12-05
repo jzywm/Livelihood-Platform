@@ -115,6 +115,8 @@
 
 交易与配送服务未落地期间，其数据 SHALL 由对应的 `openapi.yaml` 导出的演示数据提供，字段名、类型与错误码 MUST 与契约一致，MUST NOT 手写臆造结构；使用该数据的数据块 MUST 显式标注「演示数据」，且 MUST NOT 被记为联调通过。
 
+演示数据 SHALL 只覆盖后端尚未落地的 operation；后端已就绪的服务 MUST NOT 再走演示数据，切换 MUST 按 operation 粒度进行，MUST NOT 以整端开关把已就绪的服务一并挡在演示之后。
+
 #### Scenario: 演示数据与契约一致
 
 - **WHEN** 比对演示数据出参与 `services/trade/docs/openapi.yaml` 的 schema
@@ -124,6 +126,16 @@
 
 - **WHEN** 打开依赖演示数据的数据块
 - **THEN** 界面上存在「演示数据」标注
+
+#### Scenario: 仅覆盖后端缺口
+
+- **WHEN** 某 operation 的后端已落地
+- **THEN** 该 operation 不再命中演示通道，页面直接读取真实接口
+
+#### Scenario: 按 operation 切换
+
+- **WHEN** 同一页面同时依赖已就绪与未就绪的 operation
+- **THEN** 已就绪的走真实接口、未就绪的走演示数据，页面代码不改
 
 #### Scenario: 可切换到真实接口
 

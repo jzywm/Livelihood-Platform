@@ -49,10 +49,10 @@
 | 编号 | 一句话 | 状态 | 影响面 | 更新 |
 |---|---|---|---|---|
 | P-01 | 前端 API base 是否含 `/v1`:`.env.example` 写 `/api`,网关谓词要 `/api/v1/**` | 待定 ★ | root `.env.example`、apps/pc 全部请求、ACC 刷新 Cookie | 2026-11-11 |
-| P-02 | 金额字段类型:`openapi` 写 `number`,`er.md` 写「字符串小数」 | 待定 ★ | delivery openapi、前端类型、结算金额 | 2026-11-11 |
+| P-02 | 金额字段类型:`openapi` 写 `number`,`er.md` 写「字符串小数」 | 待定（delivery 半条随 `/delivery/quote` 裁剪作废；本期不涉及金额字段） | delivery openapi、前端类型、结算金额 | 2026-11-11 |
 | P-03 | AICORE OCR 成功码:`202`(openapi 权威) vs `200`(Apifox 产物) | 待定 ★ | aicore openapi、前端 OCR 分支 | 2026-11-11 |
 | P-04 | 习惯因素码:PROFILE 与 AICORE 各 10 值,3 个码不一致 | 已定 | profile/aicore openapi、画像页 | 2026-11-11 |
-| P-05 | 网关未启用 delivery 路由(前端调报价会 404/502) | 待定 ★ | gateway 配置、apps/pc 报价入口 | 2026-11-11 |
+| P-05 | 网关未启用 delivery 路由(前端调报价会 404/502) | 已收口 | gateway 配置、apps/pc 报价入口 | 2026-11-11 |
 | P-06 | `apps/miniprogram` 模板已建(2026-11-29);`services/delivery` 模板已存在(2026-11-21 入库),两处均已收口 | 已落地 | root `.env.example`、apps/miniprogram、services/delivery | 2026-11-29 |
 | C-01 | 前端 → 网关 → 各服务的统一入口与错误信封 | 已定 | 全部前端、全部服务 | 2026-11-11 |
 | C-02 | PC → DELIVERY 报价 `POST /api/v1/delivery/quote` | 已定 | apps/pc、delivery、gateway 路由 | 2026-11-11 |
@@ -153,20 +153,31 @@
 | E-49 | `VITE_MP_DEMO_ENABLED`(小程序演示数据通道:只有字面量 `true` 启用、未设置 = 关闭,生产构建必须空 / `false`,演示数据不得记为联调通过) | 已落地(模板 2026-11-29 建;消费方 `src/demo/**` 已随任务 1.6 落地,2026-11-30 回写) | apps/miniprogram、design D3 / 任务 1.6 | 2026-11-30 |
 | E-50 | `PROD_INTERNAL_TOKEN`（PROD 入向内部 Token，守卫 `/prod/internal/**`；须与 TRADE 的 `TRADE_INTERNAL_TOKEN` 同值，C-18） | 待定 ★ | services/prod、E-44、C-18 | 2026-11-29 |
 | P-33 | 普通库存不扣减：下单只读商品、按起售价成交，`sku.stock` 不因下单/取消改变（design D7） | 待定 ★ | services/trade、services/prod、P-30 | 2026-11-29 |
-| P-34 | DELIVERY 建单契约缺口：`POST /delivery/internal/orders` 未声明，`DeliveryPort` 走 `NoopDeliveryPort` 桩（design D9） | 待定 ★ | services/trade、services/delivery openapi | 2026-11-29 |
+| P-34 | DELIVERY 建单契约缺口：`POST /delivery/internal/orders` 未声明，`DeliveryPort` 走 `NoopDeliveryPort` 桩（design D9） | 部分收口（不关闭；裁剪版不建单，T5 另开变更） | services/trade、services/delivery openapi | 2026-11-29 |
 | P-35 | 超时未支付自动关单、验收超期自动确认两个系统动作未做（无调度框架） | 待定 ★ | services/trade、P-30 | 2026-11-29 |
 | P-36 | 退款链路未交付：`REFUNDING` 为事实终态，`/refund` 不在本期（design D8） | 待定 ★ | services/trade、SETTLE（已裁） | 2026-11-29 |
 | P-37 | 卖家列表无分片键可用：只能按 `created_at` 逐月扫描、内存合并分页（design D3） | 待定 ★ | services/trade、`er.md`、PC 商户订单页 | 2026-11-29 |
 | P-38 | TRADE → CRED 互评评分事件 `points` 量纲：`rating>=4 → +5`、`=3 → 0`、`<=2 → -5`，待 CRED 定档（同 P-25③ ±5） | 待定 ★ | services/trade、services/cred、C-13、P-25 | 2026-11-29 |
 | P-39 | 卖家账户映射缺口：PROD `supplierId`(`s_` 前缀）→ `order.seller_id`(bigint ACC 账户号) 无权威映射，临时取尾部数字、解析失败下单 `504 + 5002` | 待定 ★ | services/trade、services/prod、services/acc、P-34 | 2026-11-29 |
-| P-40 | ACC `CaptchaChallenge` 无 IMAGE 验证码专用图片字段（小程序登录页只能复用 `backgroundImage`） | 待定 ★ | acc openapi、小程序登录页 | 2026-11-29 |
-| P-41 | CRED `MerchantArchive` 无实名/脱敏标记（小程序一店一档无法判定「未实名脱敏版」） | 待定 ★ | cred openapi、小程序一店一档 | 2026-11-29 |
-| P-42 | AICORE OCR 缺口：无图片直传端点、无「采纳/确认」写入口（小程序证照页只能占位 + 本地状态） | 待定 ★ | aicore openapi、小程序证照页、PC M-04 | 2026-11-29 |
-| P-43 | TRADE `review` / `cancel` / `accept` 三个写操作未声明 `Idempotency-Key`（前端已置灰防重，服务端是否回放未定） | 待定 ★ | trade openapi、小程序评价页与订单页 | 2026-11-29 |
-| P-44 | PROD 秒杀扣减未声明 `Idempotency-Key`（超时结果未知时无法幂等重放，靠一人一单兜） | 待定 ★ | prod openapi、小程序秒杀页 | 2026-11-29 |
-| P-45 | TRADE 建单/详情缺收货人·电话·地址字段（小程序下单确认页只能展示买卖方名称） | 待定 ★ | trade openapi、小程序下单确认/订单页 | 2026-11-29 |
-| P-46 | 订单详情可见范围不一致：openapi 写「仅交易双方/监管可见」vs spec + Ruling 4「仅买家本人」；本期按仅买家、卖家/监管 `403 + 2002`，契约待升版 | 待定 ★ | services/trade、P-34 | 2026-11-29 |
+| P-40 | ACC `CaptchaChallenge` 补**可选** `image`（仅 `IMAGE`，与 `backgroundImage` 按 `type` 互斥）；端侧优先读 `image`，缺省回退 `backgroundImage` | 已定（契约已改，后端实现待排期） | acc openapi、小程序登录页 | 2026-11-30 |
+| P-41 | CRED `MerchantArchive` / `MerchantDetail` 各补**可选** `realNameStatus`（`UNREALNAMED` / `REALNAMING` / `REALNAMED`）与 `desensitized`（boolean，脱敏由服务端完成、端侧只读标记） | 已定（契约已改，后端实现待排期） | cred openapi、小程序一店一档 | 2026-11-30 |
+| P-42 | AICORE OCR 补 `POST /aicore/ocr/uploads` 与 `POST /aicore/ocr/tasks/{taskId}/adopt`；`TaskResult` 补**可选** `adopted` / `adoptedAt` 只读面（持久化模型见 P-48） | 已定（契约已改，后端实现待排期） | aicore openapi、小程序证照页、PC M-04 | 2026-11-30 |
+| P-43 | TRADE `review` / `cancel` / `accept` 声明**必填** `Idempotency-Key`（`$ref` 到 `_common`）；服务端去重由 `trade_write_idempotency` 承载，无 Redis 也成立 | 已落地 | trade openapi、小程序评价页与订单页 | 2026-11-30 |
+| P-44 | PROD 秒杀扣减声明**可选** `Idempotency-Key`（`SeckillIdempotencyKey`，同键重放返回同一凭证）；服务端尚未消费该头 | 已定（契约已改，后端实现待排期） | prod openapi、小程序秒杀页 | 2026-11-30 |
+| P-45 | TRADE 建单 `required` 五项含 `receiverName` / `receiverPhone` / `receiverAddress`；`OrderDetail` 同三字段**可选**回显，非本人不输出 | 已落地 | trade openapi、小程序下单确认/订单页 | 2026-11-30 |
+| P-46 | 订单详情**仅买家本人**（非本人 `403 + 2002`）；契约描述已改为该口径，时间轴仍为「交易双方/监管」 | 已收口 | services/trade、P-34 | 2026-11-30 |
 | P-47 | 秒杀凭证「先核销后报错」不可回滚：先 `consume`（C-18 原子取删）再校验/落库，失败则凭证已消失；本期接受该窗口、只写 WARN、不做补偿 | 待定 ★ | services/trade、services/prod、C-18、design D6 | 2026-11-30 |
+| P-48 | AICORE OCR `adopt` 的持久化数据模型未定：表名与唯一键（是否 `task_id` 唯一）、是否随 OCR 任务月表分片、`adopted_at` 时区与可空性、采纳人留痕与保留期 | 待定 ★ | aicore openapi、aicore `er.md`（待补采纳表）、小程序证照页、P-42 | 2026-11-30 |
+| E-52 | `DELIVERY_DB_URL` / `DELIVERY_DB_USER` / `DELIVERY_DB_PASSWORD`（DELIVERY 数据源三项；真库取 `127.0.0.1:3307`，与 TRADE 同口径） | 待定 ★ | services/delivery、E-09 / E-48 | 2026-11-30 |
+| E-53 | `DELIVERY_REDIS_URI`（骑手位置 + 心跳去重；**可选：缺省走内存兜底，生产必填**） | 待定 ★ | services/delivery、E-24 / E-39 | 2026-11-30 |
+| E-54 | `DELIVERY_INTERNAL_TOKEN`（`X-Internal-Token`，守卫 `/delivery/internal/**`） | 待定 ★ | services/delivery、C-01 | 2026-11-30 |
+| E-55 | `DELIVERY_GEOFENCE_RADIUS_M` / `_HEARTBEAT_DEDUPE_SECONDS` / `_RIDER_LOC_TTL_SECONDS`（围栏 200m / 去重 1s / 位置 TTL 60s） | 已定 | services/delivery、design D14 | 2026-11-30 |
+
+| E-56 | `ACC_CAPTCHA_TEST_MODE`（人机验证测试模式开关，**默认关**；五条约束：默认关 / 关闭即 404（非 403）/ 生产 `prod*` fail-fast / 开启恰一条 WARN / **不削弱验证链路**（挑战真实校验、票据一次性）；仅压测网络内启用，端点不入 openapi；design D1 / spec `acc-session`） | 已落地 | services/acc、P-49、design D1 | 2026-12-05 |
+| E-57 | `ACC_DB_URL` / `ACC_DB_USER` / `ACC_DB_PASSWORD`（ACC 数据源三项；空 = M1 占位数据源，压测须 `jdbc:mariadb://` 前缀 + 3307） | 已落地 | services/acc、E-09（3307）、P-49 | 2026-12-05 |
+| E-58 | `ACC_SESSION_STORE` / `ACC_REDIS_HOST` / `ACC_REDIS_PORT` / `ACC_REDIS_PASSWORD`（会话存储；缺省 `memory` 单实例兜底，生产 / 压测走 `redis`） | 已落地 | services/acc、E-24 / E-39、P-49 | 2026-12-05 |
+| E-59 | `ACC_INTERNAL_TOKEN` / `ACC_CALLBACK_SECRET` / `ACC_JWT_SECRET`（内部 Token / 回调签名 / 令牌签名；生产必注入，模板 `changeme`） | 已落地 | services/acc、P-49、design D5 | 2026-12-05 |
+| P-49 | ACC 作用域环境变量从未进联调口径（含新增 `ACC_CAPTCHA_TEST_MODE`）；本次补登 E-56~E-59，`services/acc/.env.example` 同批补 5 行（`ACC_DB_*` + `ACC_REDIS_PASSWORD` + `ACC_CAPTCHA_TEST_MODE`） | 已落地（5 行与 E-56~E-59 一致；`ACC_REALNAME_AUTHORIZE_URL_TEMPLATE` 的键名 / 绑定性未作结论） | services/acc、E-56~E-59、`application.yml`、`.env.example` | 2026-12-05 |
 
 ## 6. 待确认队列(状态 `待定`,按影响面从大到小)
 

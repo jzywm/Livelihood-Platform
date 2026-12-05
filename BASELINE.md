@@ -140,6 +140,84 @@
 
 **已知限制（如实登记，不当作通过）**：PC 的「订单处理」页只实现了列表 + 取消/发货/验收，**没有详情与时间轴入口**（`ManageOrdersPage.tsx` 未消费 `trade.getOrders` / `trade.getOrdersEvents`），故 10.2 的详情/时间轴以**真实 TRADE API** 验证而非页面点击；这属前端未交付项，非 TRADE 服务缺陷（`apps/pc` 不在本变更交付面）。本地 ACC 登录桩与身份注入代理仅用于绕开「无 Redis → ACC 会话不可用」，**未改产品代码**。
 
+## 一·续·5、2026-11-30 · complete-trade-service 第 9 组（文档与口径）门禁复跑
+
+**环境**
+
+| 项 | 值 |
+|---|---|
+| OS / JDK / Maven / Node | Windows 10.0.26300.9974 / 17.0.2 / 3.8.1 / 24.8.0 |
+| MySQL | 用户级 `mysqld` **8.0.35** @ `127.0.0.1:3307`（root 空口令）；**每个用例用各自的库**（`trade_boot` / `trade_order_it` / `trade_it_write_idem` / `trade_lease_it` 等，各自由 Flyway 建到所需版本，故日志里可见 `Successfully applied 4 migrations ... now at version v4`）；**`trade` 库当前只有 V1**，不是本节的用例库；真机冒烟库是 `trade_smoke`（V1~V4、6 表） |
+| 本机缺件 | **无 Redis**（TRADE 的 Redis 幂等 fail-open、写操作幂等走 DB `trade_write_idempotency`，故全量用例不依赖 Redis）；无 Docker |
+| 执行权限 | **完全权限**（danger-full-access） |
+| 本次范围 | 只跑「文档与口径」组的验收门禁 + 三条全量套件复核；**不改任何 `src/**`、`openapi.yaml`、`openspec/**`** |
+
+**结果（全量套件复跑）**
+
+| 模块 | 命令 | 退出码 | 总数 | 通过 | 跳过 | 失败 | 备注 |
+|---|---|---|---|---|---|---|---|
+| TRADE 全量（真库） | `TRADE_IT_MYSQL=true mvn -B -pl services/trade test -DargLine=-Djdk.attach.allowAttachSelf=true` | **0** | **321** | 321 | 0 | **0** | `BUILD SUCCESS`，耗时 02:21；实跑 **321**（变更说明里的「320」为旧数，本行以实测为准）；含调度新增用例与 `TradeApplicationMysqlTest`（真库 Flyway 建表） |
+| PROD 全量 | `mvn -B -pl services/prod -am test -DargLine=-Djdk.attach.allowAttachSelf=true` | **0** | **426** | 426 | **9** | **0** | `BUILD SUCCESS`，耗时 45.4s；reactor = `msz-common` + `prod`；9 跳过 = MySQL 门控用例（如 `MigrationMysqlTest`） |
+| PC 订单域 4 文件 | `npx vitest run apps/pc/src/pages/ManageOrdersPage.test.tsx apps/pc/src/features/manage/orders/OrderDetailDrawer.test.tsx apps/pc/src/features/manage/orders/data.test.ts apps/pc/src/mocks/handlers/handlers.test.ts` | **0** | **199** | 199 | 0 | **0** | 4 文件 / 14.71s；含取消/验收幂等键、列表→详情→时间轴、系统动作（超时关单 / 48h 自动确认）徽标断言 |
+
+**结果（文档与口径门禁）**
+
+| 模块 | 命令 | 退出码 | 结果 | 备注 |
+|---|---|---|---|---|
+| 文档一致性 | `node scripts/check-doc-consistency.mjs` | **0** | PASS 19 / FAIL 0 / SKIP 3 | SKIP = `_common`（非带契约服务）/ 汇总章不存在 / `AI_DEV_LOG`（历史区） |
+| 文档状态列 | `node scripts/check-doc-contract-status.mjs` | **0** | PASS 12 / FAIL 0 / 未判定行 78 / 跳过表 10 | 无 STALE、无 MISSING-CONTRACT |
+| 页面 operation 引用 | `node scripts/check-doc-operation-refs.mjs` | **0** | PASS 47 / FAIL 0 / SKIP 0 | 仅扫 `apps/miniprogram/docs/**` |
+| 契约漂移 | `node scripts/check-contract-drift.mjs` | **0** | PASS 8 / FAIL 0 / SKIP 1 | trade 19/19 个 operation 匹配（缺 operationId 降级为 method+path） |
+| Java 分层（trade） | `node scripts/check-java-layering.mjs --service trade` | **0** | `files=129 violations=0 exempted=0 baselineEntries=0` | |
+| Java 分层（prod） | `node scripts/check-java-layering.mjs --service prod` | **0** | `files=183 violations=0 exempted=0 baselineEntries=0` | |
+
+**本节产出物**：`services/trade/docs/er.md` **v1.3**（`order` 补收货三列；新增 `scheduled_task_lease` / `trade_write_idempotency` 两章；物理表数 4 → **6**（业务 4 + 基础设施 2）；迁移链 V1→V2→V3→V4 与「先加列后收紧」）、`services/trade/docs/README.md`（裁剪口径 9+1 / 10 个不实现）、`services/trade/.env.example` + `docs/联调口径/env.md`（E-51 六项调度变量）、`docs/联调口径/pending.md`（十条 P 条目回写）、`docs/architecture/02-架构与服务职责.md` §2.9、`docs/90-文件清单.md`。**未执行**：本组不含真机联调（10.2 已由前序组登记于「一·续·4」），也不重复跑 Python 套件。
+
+## 一·续·6、2026-11-30 · complete-trade-service 收口（第 10 组集成验证）
+
+**环境**
+
+| 项 | 值 |
+|---|---|
+| OS / JDK / Maven / Node | Windows 10.0.26300.9974 / 17.0.2 / 3.8.1 / 24.8.0 |
+| MySQL | 用户级 `mysqld` **8.0.35** @ `127.0.0.1:3307`（root 空口令）；TRADE 库由 Flyway V1~V4 建表 |
+| 本机缺件 | **无 Redis**（TRADE 的 Redis 幂等 fail-open、写操作幂等走 DB `trade_write_idempotency`；ACC 会话栈因此不可用） |
+| PROD 依赖 | **按契约返回的依赖桩代替**（node，`.tmp/smoke/prod-stub.cjs`），提供 `GET /prod/items/{itemId}` 与 `GET /prod/internal/suppliers/{supplierId}/account` |
+| TRADE 启动 | `java -cp` 起在 **8087**（pom 无 spring-boot 插件，沿用 profile 的 classpath 启动法）；`TRADE_PAY_TIMEOUT=45s`、`TRADE_ACCEPTANCE_TIMEOUT=60s`、`TRADE_SCAN_INTERVAL_MS=5000`（缩短阈值与扫描间隔以便在冒烟中观察自动流转） |
+| 执行权限 | **完全权限**（danger-full-access） |
+
+**结果（门禁，全部 exit 0）**
+
+| 项 | 命令 | 结果 |
+|---|---|---|
+| TRADE 全量 | `TRADE_IT_MYSQL=true mvn -B -pl services/trade test -DargLine=-Djdk.attach.allowAttachSelf=true` | **323** 用例 / 0 失败 / 0 跳过 |
+| PROD 全量 | `mvn -B -pl services/prod -am test -DargLine=-Djdk.attach.allowAttachSelf=true` | **426** 用例 / 0 失败 / 9 跳过 |
+| PC | `npx vitest run apps/pc/src/pages/ManageOrdersPage.test.tsx apps/pc/src/features/manage/orders/OrderDetailDrawer.test.tsx apps/pc/src/features/manage/orders/data.test.ts apps/pc/src/mocks/handlers/handlers.test.ts` | 4 文件 / **199** 通过 |
+| 分层 | `node scripts/check-java-layering.mjs --service trade` / `--service prod` | `files=129 violations=0` / `files=183 violations=0` |
+| 契约漂移 | `node scripts/check-contract-drift.mjs` | PASS 8 / FAIL 0 / SKIP 1 |
+| 手写类型 | `node scripts/check-handwritten-api-types.mjs` | 0 命中 |
+| 文档一致性 | `check-doc-consistency.mjs` / `check-doc-contract-status.mjs` / `check-doc-operation-refs.mjs` | 全部 exit 0 |
+| apifox 产物 | `node .dsh/regen-apifox.cjs trade` / `prod` | 均 `MATCH` |
+| OpenSpec | `openspec validate complete-trade-service --strict` | valid |
+
+**结果（真机冒烟，脚本 `.tmp/smoke/smoke.cjs`，15 项全 PASS）**
+
+| 验证点 | 结果 |
+|---|---|
+| 主链 | 下单（带收货信息）→ 列表 → 详情（买家可见收货地址，卖家 `403 + 2002`）→ 支付 → 发货 → 验收 → 同键重放验收（返回首次结果）→ 互评 → 时间轴（`PENDING_PAYMENT → PAID → SHIPPED → COMPLETED`）→ 取消 → 内部读（`reviewCount` / `positiveRate`） |
+| 失败分支 | 缺收货信息 `400 + 1001`、缺幂等键 `400 + 1001`、内部读缺 Token `401` |
+
+**自动流转真机证据**
+
+| 场景 | 观测结果 |
+|---|---|
+| 过期未支付 | 订单自动 `CLOSED`、托管 `FROZEN → REFUNDED`、事件 `CANCELLED` 且 `actor_role=OPERATOR` |
+| 超期待验收 | 订单自动 `COMPLETED`、托管 `RELEASED`、`accepted_at` 落值、事件 `ACCEPTED` 且 `actor_role=OPERATOR` |
+
+**踩坑记录（供后来人）**：`order_202611.created_at` 由应用按 **UTC** 写入；若用 MySQL `NOW()`（本地时钟）改 `shipped_at` 造过期单，与扫描器的 UTC 判定**差 8 小时**，订单永远不会被自动确认——**造数必须用 `UTC_TIMESTAMP()`**。
+
+**已知限制（如实登记，不当作通过）**：PC 整链路浏览器联调**未跑**——登录依赖 ACC 会话栈，而本地无 Redis 且 ACC 无种子账户；PC 侧以 **199 条组件测试 + 上述 API 级真机证据**双证，浏览器腿在同环境恢复 ACC 后补跑。
+
 ## 二、红项与归属
 
 | # | 模块 | 现象 | 判定 | 归属 |
@@ -182,3 +260,173 @@ cd services/aicore; ./.venv/Scripts/python -m pytest -q --ignore=tests/unit/test
 1. 每次基线追加**日期 + 环境**，不覆盖历史行；
 2. 红项必须写「现象 / 判定 / 归属」，判不出归属的写「待登记」，不得留空；
 3. 数字与文档冲突时，以本台账 + 当次命令输出为准，文档随台账改。
+
+## 变更基线 · implement-delivery-realtime
+
+**日期**：2026-12-02　**范围**：任务 10.2（4 公开 + 1 内部 operation 真实请求冒烟）、任务 10.3（端到端动线）、任务 9.5（本节），以及 P-09 终态文案收尾。**不改任何 `services/**` 实现、`openspec/**` 与 CI 配置。**
+
+**环境**
+
+| 项 | 值 |
+|---|---|
+| OS | Windows 10 |
+| JDK / Maven | 17 / 3.8.1 |
+| Node / pnpm | 24.8.0 / 9.14.0 |
+| MySQL | **8.0.35** @ `127.0.0.1:3307`（用户 `root`、空口令），库 `delivery`（Flyway V1 已就绪） |
+| Redis | **无**（`DELIVERY_REDIS_URI` 留空）→ 进程内实现（`InMemoryStringRedisOps`）兜底，心跳去重与实时位置均为**单进程内存**、重启即丢；属 design R1 的预期行为，非缺陷 |
+| 服务启动 | `mvn -q -B -pl services/delivery org.springframework.boot:spring-boot-maven-plugin:3.5.0:run` @ `8084`；`DELIVERY_INTERNAL_TOKEN=demo-internal-token`。根 pom **未声明** `spring-boot-maven-plugin`，故须写全限定坐标 |
+| 执行权限 | 完全权限（danger-full-access） |
+
+**门禁（实测数字，exit 全 0）**
+
+| 门禁 | 命令 | exit | 用例 |
+|---|---|---|---|
+| 全量 Maven | `mvn -q -B verify` | 0 | `_common` 79 / `acc` 515（跳过 1）/ `cred` 468（跳过 2）/ `delivery` 150（跳过 40）/ `gateway` 195 / `prod` 426（跳过 9）/ `profile` 314（跳过 1）/ `trade` 325（跳过 51），全部 0 失败 |
+| 子集回归 | `mvn -q -B -pl services/_common,services/acc,services/cred verify` | 0 | 1062 用例 0 失败 |
+| DELIVERY 真库 | `DELIVERY_IT_MYSQL=true mvn -B -pl services/delivery test` | 0 | 150 用例 / 0 跳过 / 0 失败 |
+| 分层 | `node scripts/check-java-layering.mjs --service delivery` | 0 | files=78 violations=0 |
+| 契约漂移 | `node scripts/check-contract-drift.mjs` | 0 | PASS 8 / FAIL 0 / SKIP 1 |
+| 手写类型 | `node scripts/check-handwritten-api-types.mjs` | 0 | 0 命中 |
+| 文档一致性 | `node scripts/check-doc-consistency.mjs` | 0 | PASS 19 / FAIL 0 / SKIP 3 |
+| 文档契约状态 | `node scripts/check-doc-contract-status.mjs` | 0 | PASS 12 / FAIL 0 |
+| 前端全量 | `pnpm test` | 0 | 252 文件 / 3134 用例 |
+| OpenSpec | `openspec validate --all --strict` | 0 | 21/21（本组复跑为 **22/22**、0 失败：`--all` 集合含 `change/complete-trade-service`；差值仅集合项数，非失败） |
+
+**冒烟矩阵（真实 HTTP，`curl -i` 原始响应留证于 `.tmp/fanout/implement-delivery-realtime/smoke/`）**
+
+实测订单：A=`D-121574381506789376`（骑手 20001）、B=`D-121574458971389952`（骑手 20002，送达成功单）、C=`D-121574459764113408`（骑手 20003，围栏失败单）、D=`D-121574718133239808`（骑手 20004，送达前后对照单）、演示单=`D-121574559840206848`。**5 个 operation 的成功与失败分支均未出现 `404` / `501`。**
+
+| operation | 分支 | 请求（方法 + 关键头/体） | HTTP | code | 关键字段 |
+|---|---|---|---|---|---|
+| `POST /delivery/internal/orders` | 成功 | `X-Internal-Token` + `Idempotency-Key` + 7 个必填项 | **200** | **0** | `data.orderId=D-121574381506789376`、`data.status=DELIVERING` |
+| 同上 | 缺幂等键 | 去掉 `Idempotency-Key` | **400** | **1001** | `data=null` |
+| 同上 | 错 Token | `X-Internal-Token: wrong-token` | **401** | **2001** | `data=null` |
+| 同上 | 同键不同单 | 复用同一 `Idempotency-Key` + 另一 `tradeOrderId` | **409** | **3008** | `data=null` |
+| `POST /delivery/rider/location` | 成功 | `X-User-Id: 20001`，`orderId/lng/lat` | **200** | **0** | `acceptedAt=2026-12-02T11:33:36.658Z` |
+| 同上 | 非本单骑手 | `X-User-Id: 99999` | **403** | **2002** | `data=null` |
+| 同上 | 1 秒内重复 | 同一骑手紧邻第二次（窗口 1s） | **429** | **2004** | `data=null` |
+| 同上 | 非 `DELIVERING` | 对已送达单 B 再心跳 | **422** | **3007** | `data.reason=STATUS_NOT_ALLOWED` |
+| `GET /delivery/orders/{orderId}/rider-location` | 成功 | 买家 `X-User-Id: 10001` | **200** | **0** | `lng=114.510000`、`lat=38.040000`、`updatedAt=2026-12-02T11:33:36.658Z` |
+| 同上 | 非本单买家 | `X-User-Id: 99999` | **403** | **2002** | `data=null` |
+| 同上 | 送达后再查 | 对已送达单 B 查询 | **422** | **3007** | `data.reason=LOCATION_NOT_VISIBLE`，**响应不含经纬度** |
+| `GET /delivery/orders/{orderId}/track` | 成功 | 买家 `X-User-Id: 10001` | **200** | **0** | `points[]` 每点 `lng/lat/at/hash`（64 位十六进制）、`hash`/`chainHead`/`chainTail`、`hasMore=false` |
+| 同上 | 缺 `X-User-Id` | 不带头 | **401** | **2001** | `data=null` |
+| 同上 | 非本单买家 | `X-User-Id: 99999` | **403** | **2002** | 响应体仅 `code/message/data=null/traceId/timestamp`，**无 `points`/`hash`/`chainTail` 任何轨迹字段** |
+| `POST /delivery/rider/orders/{orderId}/status` | 成功 | 骑手 20002，`{action:DELIVERED}`，最后心跳距送达点 0m | **200** | **0** | `data.status=DELIVERED` |
+| 同上 | 围栏外 | 骑手 20003 最后心跳 (114.400000, 38.000000) 距送达点远超 200m | **422** | **3007** | `data.reason=GEOFENCE_FAILED`，**状态不变**（随后买家查询仍 `200`） |
+| 同上 | 非本单骑手 | `X-User-Id: 99999` | **403** | **2002** | `data=null` |
+| 同上 | 非法动作 | `{action:CANCEL}`（契约枚举外，用例层判定） | **422** | **3007** | `data.reason=STATUS_NOT_ALLOWED` |
+
+**端到端动线（任务 10.3）**
+
+1. 既有脚本一条命令跑完整链路（exit 0）：
+
+   ```bash
+   node scripts/delivery-rider-demo.mjs
+   ```
+
+   关键输出：`[3/6]` 12 点折线心跳 `#01/12 … #12/12` 全 `200 code=0`；`[4/6]` 送达前买家查询 `200` `lng=114.5186 lat=38.0452`；`[5/6]` 送达 `200 status=DELIVERED`（终点距送达点 0.0m ≤ 围栏 200m）；`[6/6]` 送达后买家查询 `422 code=3007 reason=LOCATION_NOT_VISIBLE`；收尾行 `12 次心跳 + 1 次送达`，订单 `D-121574559840206848`。
+
+2. 紧接脚本用 `curl` 取该单完整轨迹（买家头）：
+
+   ```bash
+   curl -i -s "http://127.0.0.1:8084/delivery/orders/D-121574559840206848/track" -H 'X-User-Id: 10001'
+   ```
+
+   返回 `200 code=0`：`points` 长度 **12**、`hasMore=false`、每点 64 位十六进制 `hash`；`chainHead=2c60dc2e35ecb9b123c0c0616f5c2da03e308dea6704defebf1e422733779574`、`chainTail=f581a3e5c2f55f8be6e820b332d27e3e7b90db3cc6b5c24f00bdad1eca201af8`（= `hash` = 末点 `hash`）。
+
+3. 链哈希校验（口径同 `_common` 的 `HashChainService`）：`hash_i = SHA-256(prevHash + "|" + orderId + "|" + lng(6 位小数) + "|" + lat(6 位小数) + "|" + epochMillis(at))`，`prevHash` 首点取创世哈希 `SHA-256(""|"GENESIS"|0)`，逐点前推。用 `node -e` 复算（`crypto.createHash('sha256')`）：
+
+   ```bash
+   node -e '
+   const fs=require("fs"), crypto=require("crypto");
+   const raw=fs.readFileSync("B-track.txt","utf8");
+   const d=JSON.parse(raw.slice(raw.indexOf("{"))).data;
+   const sha=(s)=>crypto.createHash("sha256").update(Buffer.from(s,"utf8")).digest("hex");
+   const genesis=sha(""+"|"+"GENESIS"+"|"+0);
+   let prev=genesis, ok=true;
+   d.points.forEach((p)=>{const exp=sha(prev+"|"+d.orderId+"|"+p.lng.toFixed(6)+"|"+p.lat.toFixed(6)+"|"+Date.parse(p.at));ok=ok&&(exp===p.hash);prev=p.hash;});
+   console.log("points="+d.points.length, "chainHeadOK="+(d.chainHead===genesis), "chainTailOK="+(d.chainTail===d.points.at(-1).hash), "ALL_CHAIN_VALID="+ok);
+   process.exit(ok?0:1);'
+   ```
+
+   结论：`#01…#12` 全部 `MATCH`；`chainHead` = 创世哈希；`chainTail` = 末点 `hash` = `data.hash`；`ALL_CHAIN_VALID=true`。
+
+4. 送达前后对照（另造单 D，纯 `curl`，同一订单）：
+
+   ```bash
+   curl -i -s "http://127.0.0.1:8084/delivery/orders/D-121574718133239808/rider-location" -H 'X-User-Id: 10001'   # 送达前
+   curl -i -s "http://127.0.0.1:8084/delivery/orders/D-121574718133239808/rider-location" -H 'X-User-Id: 10001'   # 送达后
+   ```
+
+   送达前 `200 code=0` 且带 `lng=114.518600/lat=38.045200/updatedAt`；送达后 `422 code=3007 data.reason=LOCATION_NOT_VISIBLE`——「送达前可见 → 送达后切断」成立。
+
+**已知缺口与偏差**
+
+- `er.md` §6.3 的 `delivery_track` **无 `seq` / `prev_hash` 列**：链序由 `(at, track_id)` 稳定游标表达，客户端不持时间/月份参数（design R20）。
+- **405 未在契约声明**：地址存在但方法不匹配时实现为 `405 + 3006`（R24），契约只列 404/500/503，属登记缺口而非实现漂移。
+- `riderName` **本期不返回**（design D3：本期不建 `rider_profile`，骑手身份只认 `delivery_order.rider_account_id`），契约字段保留为可选。
+- **SSE / 轨迹抽稀 / 按月分表 / `rider_profile` / `delivery_alert` 本期未实现**（开关与后续设计保留；前端按 5s 短轮询兜底）。
+- 金额两列（`total_amount` / `delivery_fee`）为**占位 `0.00`**：本期 DELIVERY 不计算、不结算（红线 R-01 / R4，`P-02` 待定）。
+- 根 pom **未声明 `spring-boot-maven-plugin`**：起服务必须写全限定坐标（`org.springframework.boot:spring-boot-maven-plugin:3.5.0:run`），否则 `mvn spring-boot:run` 找不到前缀。
+- **跨变更修复（本变更收口时做出，1 行、测试支撑）**：`services/trade` 的 `OrderAutoFlowSchedulerTest` 因 `InMemoryTradeDb` 缺省月表**硬编码 `2026-11`** 而随日历腐烂，改为 `YearMonth.now(ZoneOffset.UTC)`。
+
+## 变更基线 · align-delivery-docs-and-add-distance
+
+**日期**：2026-12-04　**范围**：文档对齐（第 1 组）、契约 v1.4.0 与派生重生成（第 2 组）、服务端距离（第 3 组）、P-09 距离展示（第 4 组）、集成验证（第 5 组：5.2 冒烟 / 5.3 演示已过，5.1 全量门禁见下表红项）。**不改 `services/prod`、`services/acc` 的既有实现**。
+
+**环境**
+
+| 项 | 值 |
+|---|---|
+| OS | Windows 10 |
+| JDK / Maven | 17.0.2 / 3.8.1 |
+| Node / pnpm | 24.8.0 / 9.14.0 |
+| MySQL | 8.0.35 @ `127.0.0.1:3306`（用户 `root`）；库 `delivery` 本次新建，Flyway V1 启动时自动建表 |
+| MariaDB | 10.x @ `127.0.0.1:3308`（用户 `root`、口令 `changeme`，库 `acc`）——ACC 真库用例的 `ACC_DB_URL` 指向此处 |
+| Redis | **无**（`DELIVERY_REDIS_URI` 留空）→ 进程内实现兜底，属 design R1 的预期行为 |
+| 服务启动 | `java -jar services/delivery/target/delivery-0.1.0-SNAPSHOT.jar` @ `8084`；`DELIVERY_INTERNAL_TOKEN=demo-internal-token`；`SERVER_PORT=8084`、`DELIVERY_DB_URL` 指向 3306 的 `delivery` 库 |
+| 执行权限 | 完全权限（danger-full-access） |
+
+**门禁（2026-12-04 实测）**
+
+| 门禁 | 命令 | exit | 用例 / 结果 |
+|---|---|---|---|
+| 分层 | `node scripts/check-java-layering.mjs --service delivery` | 0 | files=79 violations=0 exempted=0 |
+| 契约漂移 | `node scripts/check-contract-drift.mjs` | 0 | PASS 8 / FAIL 0 / SKIP 1（delivery 38 个 operation 两侧一致） |
+| 手写类型 | `node scripts/check-handwritten-api-types.mjs` | 0 | 0 命中（353 个生成符号、243 个对象型 schema） |
+| 文档一致性 | `node scripts/check-doc-consistency.mjs` | 0 | PASS 19 / FAIL 0 / SKIP 3 |
+| 文档契约状态 | `node scripts/check-doc-contract-status.mjs` | 0 | PASS 12 / FAIL 0（未判定行 79、跳过表 11） |
+| OpenSpec | `openspec validate --all --strict` | 0 | 26 passed / 0 failed |
+| delivery 模块 | `mvn -q -B -pl services/delivery -am test` | 0 | 154 用例 / 0 失败 / 40 跳过 |
+| 前端 · 小程序包 | `pnpm --filter @minsheng/miniprogram test` | 0 | 65 文件 / 743 用例 |
+| 前端 · 物流与契约 | `pnpm --filter @minsheng/miniprogram exec vitest run src/pages/logistics src/demo/contract.spec.ts` | 0 | 7 文件 / 90 用例 |
+| 全量 Maven | `mvn -q -B verify`（带 `ACC_DB_URL` 指向 3308 的 `acc` 库） | **1** | `acc` 523 例 0 失败；**`prod` 426 例 1 失败**：`ItemDetailTest.detailAggregatesItemAndSupplierProfile` 期望 `creditScore=92.0`、实际 `0.0`，单测定向复跑仍失败（确定性）。归属：`services/prod/{ItemDetailQuery,CredClient,OutboundClientConfiguration}.java` 的 mtime 为 2026-12-04 16:30–16:31，早于本变更开工（16:43），属仓库既有未提交改动；本变更未触碰 `services/prod/**` 任何代码 |
+| 全量前端 | `pnpm test` | **1** | 253 文件 / 3156 用例，**1 例偶发失败**：`apps/pc/src/routes/acceptance.test.tsx` 的 CONSUMER `/shops` 渲染断言；定向复跑该用例 2/2 通过。另一次全量跑为 2 例失败且失败用例不同（`/` 与 `/shops`），判为并发负载下的偶发，非本次变更引入（该文件与消费端 PC 页面均未被本变更改动） |
+
+**冒烟（真实 HTTP，`8084`）**
+
+1. 端到端演示（任务 5.3，一条命令跑完心跳 → 送达），exit 0：
+
+   ```bash
+   node scripts/delivery-rider-demo.mjs
+   ```
+
+   关键输出：`#01/12 距收货点 949 m` → `#02 860` → `#03 770` → `#04 682` → `#05 595` → `#06 509` → `#07 423` → `#08 338` → `#09 253` → `#10 169` → `#11 84` → `#12 0 m`；收尾行「12 次心跳 + 1 次送达 + 距离随心跳收敛」；`[4/6]` 送达前查询 `200 code=0 distanceMeters=0 dropoff=裕华区 XX 路 88 号`；`[6/6]` 送达后 `422 code=3007 reason=LOCATION_NOT_VISIBLE`。
+
+2. 送达后与越权两条原始响应（任务 5.2，订单 `D-122307064109203456`）：
+
+   ```bash
+   curl -i -s "http://127.0.0.1:8084/delivery/orders/D-122307064109203456/rider-location" -H 'X-User-Id: 10001'
+   curl -i -s "http://127.0.0.1:8084/delivery/orders/D-122307064109203456/rider-location" -H 'X-User-Id: 99999'
+   ```
+
+   第一条：`HTTP/1.1 422`，body `{"code":3007,"message":"状态不允许该操作","data":{"reason":"LOCATION_NOT_VISIBLE"}}`——**响应体不含 `lng` / `lat` / `dropoff` / `distanceMeters`**。
+   第二条：`HTTP/1.1 403`，`{"code":2002,"message":"无权限 / 越权","data":null}`——非本单买家拿不到收货点与距离。
+
+**已知缺口与偏差**
+
+- 5.1 的两条红均为**既有状态**（`prod` 的未提交改动 + PC 消费端路由用例在并发下的偶发），本变更八类门禁中的六类（分层 / 契约漂移 / 手写类型 / 文档一致性 / 文档契约状态 / OpenSpec）与 delivery 模块、小程序包全绿。
+- `mvn -q -B verify` 在 `acc` 上依赖 `ACC_DB_URL`（`enable-acc-real-datasource` 的既有前置：不配即占位数据源、DB 调用明确失败）；本机用 3308 的 MariaDB 满足。
+- 距离为**球面直线估算**（Haversine + `Math.round` 到米），不是路径规划距离；页面与文档均标「直线估算」，不承诺准确 ETA。
+- `distanceMeters` / `dropoff` 均可选；收货坐标或 `address_detail` 为空时整组为 `null`（不抛 500），页面整行不渲染。

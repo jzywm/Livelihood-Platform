@@ -5,6 +5,25 @@
 
 ## Requirements
 
+### Requirement: 契约补字段与补端点必须向后兼容
+契约补充字段时 MUST 声明为可选或带缺省值；补充能力时 MUST 以新增 operation 表达；MUST NOT 借补充之机修改既有字段的必填性、枚举取值、错误码或响应形状。契约修正 MUST 在同一批改动内重生成对应派生类型并运行契约漂移门禁，且退出码为 0。
+
+#### Scenario: 补字段不破坏既有调用方
+- **WHEN** 为满足新增页面需要在既有 schema 中补充字段
+- **THEN** 该字段在 schema 中为可选或带缺省值，既有调用方不传该字段时行为不变
+
+#### Scenario: 声明的 BREAKING 必须同批落地
+- **WHEN** 某次契约补充确需打破兼容（如新增必填写入参）
+- **THEN** 该变更 MUST 在 proposal 中显式列为 BREAKING 并写明调用方必须同步的改动；未列为 BREAKING 的补充项 MUST NOT 改变既有 operation 的必填性
+
+#### Scenario: 补能力以新增 operation 表达
+- **WHEN** 需要新增一个可被调用的能力
+- **THEN** 以新增 operation 的方式加入契约，既有 operation 的路径、方法、必填入参与响应形状保持不变
+
+#### Scenario: 同批重生成与漂移门禁
+- **WHEN** 契约文件被修改
+- **THEN** 同一批改动内重生成对应派生类型并运行契约漂移门禁，退出码为 0，缺任一项即视为未完成
+
 ### Requirement: 契约是唯一事实源
 当代码实现与 `services/<svc>/docs/openapi.yaml` 冲突时，系统 SHALL 以契约为准修改代码；只有在契约自身存在错误时，才允许修改契约，且 MUST 在同一批改动内重生成对应 `packages/api-client/src/generated/<svc>.d.ts` 并运行 `scripts/check-contract-drift.mjs` 且退出码为 0。
 
@@ -88,6 +107,24 @@
 - **WHEN** 本地钩子被绕过（`--no-verify`）而推送
 - **THEN** CI 的同一校验同样判红，合并被阻断
 
+### Requirement: 一致性门禁接入提交与合入流程
+文档状态与契约的机械校验 MUST 在本地提交与 PR 合入两处被调用；只提供脚本而未被任何入口调用 MUST NOT 视为满足。门禁 MUST 只对已登记行判红，未登记的端点只统计、不计入阻断。
+
+#### Scenario: 本地提交被阻断
+
+- **WHEN** 把一条已登记端点的状态列改成与契约不一致并提交
+- **THEN** 提交被阻断，并打印差异行
+
+#### Scenario: PR 合入被阻断
+
+- **WHEN** 同类不一致的改动进入 PR
+- **THEN** 流水线失败，MUST NOT 以「仅报告」方式放行
+
+#### Scenario: 未登记不误判
+
+- **WHEN** 契约中存在有意不登记到接口文档的端点
+- **THEN** 只计入统计，MUST NOT 因此判红
+
 ### Requirement: 页面文档引用的 operation 必须有契约来源
 
 页面前端文档（`apps/miniprogram/docs/**`；PC 端当前无 `docs/` 目录，暂不在覆盖范围，见 design D7）中出现的每个 `METHOD /服务/路径` 引用，MUST 能在对应 `services/<svc>/docs/openapi.yaml` 中找到来源。系统 SHALL 提供 `scripts/check-doc-operation-refs.mjs` 做该校验，并在引用缺失时以非零退出码报出「文档位置 / 引用 / 缺失的契约路径」三项。既有 `scripts/check-doc-contract-status.mjs` 只校验状态列的 A、B 两向（契约已有但文档标「契约无」／文档标「已定」但契约没有），**两侧都自认缺失**的引用不在其覆盖内，故 MUST 由本项独立校验。
@@ -161,3 +198,29 @@
 
 - **WHEN** 审阅新增 operation
 - **THEN** 每个都能追到接口文档条目与决策记录编号
+
+### Requirement: 跨服务字段必须登记口径编号
+新增或变更的跨服务字段 MUST 在 `docs/联调口径` 登记条目（编号、方向、语义、失败码）；MUST NOT 只存在于某份变更设计的 Open Questions 中。
+
+#### Scenario: 字段可按编号检索
+
+- **WHEN** 审阅一个跨服务字段
+- **THEN** 能按编号查到方向、语义与失败码，并与 `openapi.yaml` 一致
+
+#### Scenario: 未登记视为未完成
+
+- **WHEN** 字段已进契约但未登记口径
+- **THEN** 评审 MUST 视为未完成，MUST NOT 以「契约里有」替代登记
+
+### Requirement: 行为承诺必须有机制或待定标记
+契约 operation 的描述若承诺了跨服务行为（如库存回补），MUST 同时给出实现机制，或显式标注「机制待定 + 登记编号」；MUST NOT 留下无出处、无机制的承诺。
+
+#### Scenario: 承诺可追溯
+
+- **WHEN** 审阅取消订单的描述
+- **THEN** 能追到回补机制的登记编号或实现说明
+
+#### Scenario: 裸承诺被报出
+
+- **WHEN** 契约承诺了跨服务行为且既无机制也无编号
+- **THEN** 一致性检查或评审 MUST 报出该条
