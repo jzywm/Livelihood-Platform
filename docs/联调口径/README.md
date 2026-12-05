@@ -179,6 +179,20 @@
 | E-59 | `ACC_INTERNAL_TOKEN` / `ACC_CALLBACK_SECRET` / `ACC_JWT_SECRET`（内部 Token / 回调签名 / 令牌签名；生产必注入，模板 `changeme`） | 已落地 | services/acc、P-49、design D5 | 2026-12-05 |
 | P-49 | ACC 作用域环境变量从未进联调口径（含新增 `ACC_CAPTCHA_TEST_MODE`）；本次补登 E-56~E-59，`services/acc/.env.example` 同批补 5 行（`ACC_DB_*` + `ACC_REDIS_PASSWORD` + `ACC_CAPTCHA_TEST_MODE`） | 已落地（5 行与 E-56~E-59 一致；`ACC_REALNAME_AUTHORIZE_URL_TEMPLATE` 的键名 / 绑定性未作结论） | services/acc、E-56~E-59、`application.yml`、`.env.example` | 2026-12-05 |
 
+| P-50 | PROD → CRED 出向未转发 `X-User-Id` / `X-User-Role`,商品列表 / 详情 / 秒杀经网关全 `504 + 5002` | 待定 | services/prod(`CredClient` / `ClientHeaders`)、services/cred、C-10 / C-15、apps/pc 经营端、apps/miniprogram | 2026-12-05 |
+| P-51 | `POST /prod/items/{itemId}/delist` 对已存在商品回 `500 + 5000`;PC 批量下架发的 `DELETE` 同路径不在契约 | 待定 | services/prod(delist 用例与存证链尾)、prod openapi、PC 经营端商品管理页 | 2026-12-05 |
+| P-52 | PRD-4 `GET /prod/items/{itemId}/skus` 契约已定、服务未实现(`500 + 5000`) | 待定 | services/prod、prod openapi / er.md(`sku` 表)、小程序商品详情、PC 规格库存页 | 2026-12-05 |
+| P-53 | PRD-5 `GET /prod/items/{itemId}/reviews` 评价只读聚合契约已定、服务未实现 | 待定 | services/prod、services/trade(内部读)、小程序 P-14 评价区、`contract.md` 评价归属行 | 2026-12-05 |
+| P-54 | 秒杀活动**写端点**未落契约、服务端无实现(「保存活动」页面无写请求) | 待定 | prod openapi 秒杀段、`SeckillController`、PC 秒杀活动管理页、P-44 / P-30 | 2026-12-05 |
+| P-55 | ACC `GET /acc/funds/audit` 无缺省时间窗,不带 `from` / `to` 全量扫 → 网关 `504 + 5002` | 待定 | services/acc(funds/audit)、acc openapi、PC 监管端资金审计页、C-01 | 2026-12-05 |
+| P-56 | ACC `POST /acc/funds/reconcile` 走桩通道 → `502 + 4002`(通道地址 / 凭据未登记) | 待定 | services/acc(reconcile / 通道流水来源)、`env.md`、PC 监管端对账页 | 2026-12-05 |
+| P-57 | 网关透传大写角色、ASSIST 只认小写 → 助手 7 个 operation 经网关全 `403 + 2002` | 待定 | services/gateway、services/assist(`core/security.py` 角色码表)、PC 助手 dock、小程序助手 | 2026-12-05 |
+| P-58 | ACC-09 `GET /acc/me` 不下发 `merchantId` → 证照卡「商户编号未就绪」/ 档案页空态(F 与 L 合并) | 待定 | acc openapi `SessionView`、services/acc、services/cred(映射方案)、PC 工作台与档案页、小程序商户页 | 2026-12-05 |
+| P-59 | 跨端验收样本不足:`accept` 需 MFA(`403 + 2003`)、`cancel` 需 `PENDING_PAYMENT` 样本(`422 + 3007`) | 待定 | 验收种子 / 脚本、PC 商户订单页、小程序订单与评价页、ACC MFA、P-43 / P-35 | 2026-12-05 |
+| P-60 | CRED-5 / CRED-7 幂等头未落契约、服务端不消费 `Idempotency-Key`(同键两次均 `200 + code=0`) | 待定 | cred openapi(CRED-5 / CRED-7)、services/cred 写入口、PC 档案与价目表页、P-43 | 2026-12-05 |
+| P-61 | P-09 物流入口:小程序 P-13 传**交易单号**给 DELIVERY `track` / `rider-location`,而契约只认**配送单号** → `404 + 3006`(配送单号 `D-VERIFY-001` → `200 + code=0`) | 待定 | services/trade(订单详情 `deliveryOrderId`)、services/delivery(`track` 反查 `?tradeOrderId=`)、trade / delivery openapi、小程序 P-09 与 P-13 | 2026-12-05 |
+| P-62 | PROD 秒杀扣减闸门内部异常:秒杀扣减 `POST /prod/seckill/activities/{actId}/order` 恒 `504 + 5002`,失败在 PROD 内部 `SeckillStockGate` 抛 `java.lang.UnsupportedOperationException: ValueOutput does not support set(long)`(此前误归 P-50) | 待定 | services/prod(`SeckillStockGate`)、services/_common(`LettuceStringRedisOps.eval` 的 `ScriptOutputType.VALUE`)、小程序 P-11 / P-12 秒杀两步、PC 秒杀页、P-50(误归来源) | 2026-12-05 |
+
 ## 6. 待确认队列(状态 `待定`,按影响面从大到小)
 
 1. **P-01** 前端 base 前缀 —— 不确认则所有前端请求可能 404,且刷新 Cookie 对不上。→ 待用户 / 前端会话拍板。

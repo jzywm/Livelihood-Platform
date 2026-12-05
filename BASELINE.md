@@ -21,8 +21,8 @@
 |---|---|---|---|---|---|---|---|
 | 前端 lint | `pnpm lint` | 0 | — | — | — | — | |
 | 前端类型 | `pnpm typecheck` | 0 | — | — | — | — | 4 个 tsconfig 全过 |
-| 前端单测（全量） | `pnpm test` | 1 | 1533 | 1532 | 0 | 1 | 见红项 R-1；耗时 478s（与其他 agent 并发） |
-| 前端单测（全量·复核） | `pnpm test` | 0 | 1533 | 1533 | 0 | 0 | 机器空闲后重跑，405s，**全绿**；确认 R-1 为负载偶发 |
+| 前端单测（全量） | `pnpm test` | 1 | 1533 | 1532 | 0 | 1 | 见红项 R-1；耗时 478s（与其他 agent 并发）。1533 = 2026-11-21 首跑数（**历史来源**，本行未在本轮复测）；前端最新实测见文末「变更基线 · 2026-12-05」（253 文件 / 3156 用例） |
+| 前端单测（全量·复核） | `pnpm test` | 0 | 1533 | 1533 | 0 | 0 | 机器空闲后重跑，405s，**全绿**；确认 R-1 为负载偶发。1533 同属 2026-11-21 首跑数（**历史来源**） |
 | 前端单测（隔离复跑） | `npx vitest run apps/pc/src/features/rankings/RankingsList.test.tsx` | 0 | 31 | 31 | 0 | 0 | 同一用例 602ms 通过 |
 | Java 全量 | `mvn -q -B verify` | 0 | 1207 | 1204 | 3 | 0 | `_common` 73 / `acc` 497 / `gateway` 169 / `cred` 468；四个骨架模块无测试 |
 | assist（Python） | `.venv/Scripts/python -m pytest -q` | 0 | 564 | 541 | 23 | 0 | 契约测试需 `pyyaml`，见红项 R-2 |
@@ -222,7 +222,7 @@
 
 | # | 模块 | 现象 | 判定 | 归属 |
 |---|---|---|---|---|
-| R-1 | 前端 | `RankingsList.test.tsx > 3.2 > 外部改 URL 的 page 后列表跟到该页` 在**全量并发**下 5s 超时；隔离复跑 31/31 通过、该用例 602ms；**机器空闲后第二次全量 1533/1533 全绿** | **负载下的偶发超时**，非产品缺陷（已复核）；但 5s 预算在慢机上偏紧 | 后续：`add-rankings-page` 收尾时把该用例改为显式 `waitFor` 超时。**状态更新 2026-11-26**：已被「一·续·3」的两次全量复跑取代——185 文件 / 2329 用例两跑全绿、无超时失败，R-1 现象未复现；证据见 `openspec/changes/close-pc-frontend-gate-debt/evidence/triage-2026-11-26.md` |
+| R-1 | 前端 | `RankingsList.test.tsx > 3.2 > 外部改 URL 的 page 后列表跟到该页` 在**全量并发**下 5s 超时；隔离复跑 31/31 通过、该用例 602ms；**机器空闲后第二次全量 1533/1533 全绿**（1533 = 2026-11-21 首跑数，**历史来源**；前端最新实测 253 文件 / 3156 用例见文末「变更基线 · 2026-12-05」） | **负载下的偶发超时**，非产品缺陷（已复核）；但 5s 预算在慢机上偏紧 | 后续：`add-rankings-page` 收尾时把该用例改为显式 `waitFor` 超时。**状态更新 2026-11-26**：已被「一·续·3」的两次全量复跑取代——185 文件 / 2329 用例两跑全绿、无超时失败，R-1 现象未复现；证据见 `openspec/changes/close-pc-frontend-gate-debt/evidence/triage-2026-11-26.md` |
 | R-2 | assist | `tests/contract/test_openapi_contract.py` 在干净环境 collection error：`ModuleNotFoundError: No module named 'yaml'`。`pyproject.toml` 的 `dev` extras 未声明 `pyyaml` | **真实依赖缺口**：干净克隆上该文件必然失败 | 后续变更：在 `services/assist/pyproject.toml` 的 `dev` extras 增 `pyyaml`。本次为取数在本地 venv 临时安装，**不代表干净环境通过** |
 | R-3 | aicore | `tests/unit/test_task_runner.py` 挂起（>9 分钟无进展）；`faulthandler` 栈停在 `aicore/core/task_runner.py:1260 _drain_inflight`（由 `run_forever` 调用），位置在 `test_missing_handler_does_not_break_the_running_loop` 一带 | **产品代码疑似死等**：`_drain_inflight` 的等待条件可能永不满足 | 后续变更：单独排查 `_drain_inflight` 的退出条件与 stop 信号路径 |
 | R-4 | aicore | 除挂起文件外：`test_layering.py` 8 个 error（`import-linter` fixture 起不来）、`test_trace.py` 1 个 error、`test_provider_mock.py` 2 个 failure | 前 9 个 error 更像**环境/依赖缺失**（`import-linter` 未在 venv 生效）；2 个 failure 待定性 | 后续：补齐 `import-linter` 依赖后复跑，再判定 2 个 failure |
@@ -235,7 +235,7 @@
 - acc「280 用例」、acc「515 用例」（2026-09-15 / 2026-11-20，原仓库）
 - 「`pnpm test` → 119 文件 / 1529 用例」（2026-11-21 原仓库）
 
-本仓首次基线为 **Java 1207 / 前端 1533 / assist 564 / aicore 1489+**，与上述数字**不可直接比较**（服务数量、用例增删、执行范围都变了）。
+本仓首次基线为 **Java 1207 / 前端 1533 / assist 564 / aicore 1489+**（2026-11-21，**历史来源**；前端最新实测见文末「变更基线 · 2026-12-05」），与上述数字**不可直接比较**（服务数量、用例增删、执行范围都变了）。
 
 ## 四、复现命令
 
@@ -430,3 +430,140 @@ cd services/aicore; ./.venv/Scripts/python -m pytest -q --ignore=tests/unit/test
 - `mvn -q -B verify` 在 `acc` 上依赖 `ACC_DB_URL`（`enable-acc-real-datasource` 的既有前置：不配即占位数据源、DB 调用明确失败）；本机用 3308 的 MariaDB 满足。
 - 距离为**球面直线估算**（Haversine + `Math.round` 到米），不是路径规划距离；页面与文档均标「直线估算」，不承诺准确 ETA。
 - `distanceMeters` / `dropoff` 均可选；收货坐标或 `address_detail` 为空时整组为 `null`（不抛 500），页面整行不渲染。
+
+## 变更基线 · 2026-12-05 · 前端全量复跑（`verify-frontend-e2e-acceptance` 任务 4.4 取数）
+
+**日期**：2026-12-05（commit `c1c7fef`，只读跑，未改源码/配置）　**范围**：只跑前端全量 `pnpm test` 与失败文件的隔离复跑，用于把根 `README.md` 与本节 §一 / §二 / §三 的「1533」等旧口径按当前实测改写或标「历史来源」；未跑 Java / Python。
+
+**环境**
+
+| 项 | 值 |
+|---|---|
+| OS | Windows 11（`10.0.26300`） |
+| Node / pnpm | v24.8.0 / 9.14.0 |
+| 执行权限 | 完全权限（danger-full-access） |
+| 备注 | 同机另有文档类任务并行（写域不重叠、不改测试面）；本节是**追加行**，不覆盖 §一 的 2026-11-21 历史行 |
+
+**结果**
+
+| 模块 | 命令 | 退出码 | 文件 | 总数 | 通过 | 失败 | 备注 |
+|---|---|---|---|---|---|---|---|
+| 前端全量 | `pnpm test` | **1** | 253 | **3156** | 3155 | **1** | `Test Files 1 failed / 252 passed`；耗时 **857.01 s**；唯一失败在 `apps/pc/src/routes/acceptance.test.tsx:525`（`expectReachable` 的 `findByRole('heading')` 超时），与「变更基线 · align-delivery-docs-and-add-distance」2026-12-04 登记的偶发签名相同（该次也记 253 文件 / 3156 用例） |
+| 失败文件隔离复跑 | `npx vitest run apps/pc/src/routes/acceptance.test.tsx` | **0** | 1 | 42 | 42 | 0 | 耗时 124.13 s，全通过；确认全量里的 1 例是并发负载下的偶发（非产品缺陷，与 R-1 同类） |
+
+**口径（本轮结论）**：前端全量**当前实测 = 253 文件 / 3156 用例**（2026-12-04 与 2026-12-05 两次独立跑，文件数与用例数一致）。旧用例数 1533 只属 2026-11-21 首跑（**历史来源**），已在 §一 / §二 R-1 / §三 对应行标注并指向本节；根 `README.md` 中三处过时口径（pageId 组件覆盖数、小程序交付状态、用例数）同批按实测改写。
+
+## 变更基线 · 2026-12-05 · 前端端到端验收（`verify-frontend-e2e-acceptance` 任务 4.3 台账）
+
+**日期 / 基线**：2026-12-05（Asia/Shanghai），HEAD `c1c7fef`，工作区含同变更其他任务的未提交文档改动。**范围**：登记本轮验收的**环境、依赖端口、服务探活、两端结论计数、门禁退出码**；本节只追加、不改上节（4.4）与历史行。取证明细分别在 `docs/frontend/端到端验收手册.md`（命令与服务矩阵）、`apps/miniprogram/docs/04-逐页点验清单.md`（14 页 + 8 项人工）、`docs/frontend/联调切换清单.md` §4.1–§4.4（PC 36 行）；本节只汇总数字与退出码，**未执行**项一律显式写「未执行」。
+
+**环境（工具链）**
+
+| 项 | 值 |
+|---|---|
+| OS | Windows 10.0.26300（Windows 11，`10.0.26300` 内核版本号口径） |
+| Node / pnpm | 24.8.0 / 9.14.0 |
+| JDK | 17.0.2 |
+| Docker | 29.6.2（Docker Desktop） |
+| 服务编排 | 9 个服务 = 7 个 Java（`scripts/run-service.mjs` 起，端口按 `docs/联调口径/env.md` E-09）+ 2 个 Python（各自目录 `.venv` 起 uvicorn） |
+| 前端 dev | PC `http://localhost:5173`（Vite；`127.0.0.1` 被解析为 `::1`，探活与浏览器一律用 `localhost`） |
+
+**Docker 依赖（`infra/docker-compose.yml`）**
+
+| 容器 | 镜像 / 版本 | 宿主端口 → 容器 | 凭据 | 库 / 用途 | 健康 |
+|---|---|---|---|---|---|
+| `minsheng-mysql` | MySQL 8.0.35 | 3307 → 3306 | root / changeme | 库 `acc` / `cred` / `prod` / `trade` / `profile` / `delivery` / `aicore`（7 个） | healthy |
+| `minsheng-redis` | Redis 7 | 6379 → 6379 | 无 | ACC 会话（`ACC_SESSION_STORE=redis`）、秒杀凭证、DELIVERY 骑手位置 | healthy |
+
+**服务探活（9 服务 + PC dev，2026-12-05 本机实测）**
+
+| 服务 | 端口 | 探活口径 | 本轮结果 |
+|---|---|---|---|
+| ACC | 8080 | `GET /acc/captcha` | 200 + `code=0` |
+| GATEWAY | 8081 | `GET /gateway/health` | 200 `{"status":"UP","redis":"up"}`（启动完成前曾短暂 503） |
+| ASSIST | 8082 | `GET /assist/health` | 200 + `code=0`（sessions / config 均 true） |
+| AICORE | 8083 | `GET /health` | 200 `{"status":"ok"}` |
+| DELIVERY | 8084 | `GET /health` | 200 + `code=0` |
+| CRED | 8085 | **无 `/health`**（`GET /health` = 500 + 5000 属预期）；改 `GET /cred/merchants` 带 `X-Internal-Token` + `X-User-Id:1001` + `X-User-Role:ADMIN` | 200 + `code=0`（裸请求 401 + 2001，证明鉴权在生效） |
+| PROD | 8086 | `GET /health` | 200 + `code=0`（**公开读另判**：`/prod/items*` 经网关 504 + 5002，见 P-50） |
+| TRADE | 8087 | `GET /health` | 200 + `code=0` |
+| PROFILE | 8088 | `GET /health` | 200 + `code=0` |
+| PC dev | 5173 | `http://localhost:5173` | 200（`127.0.0.1` 绑定为 `::1`，须用 `localhost`） |
+
+探活口径的三条判读：GATEWAY 的 503 只出现在启动完成前，就绪后即 200，不计缺陷；CRED 无 `/health` 是服务现状，500 + 5000 属预期，故用带信任头的读端点证明「进程 + 鉴权 + DB」三段都通；PROD `/health` 绿**不等于**商品公开读通——`/prod/items*` 的 504 + 5002 是 PROD→CRED 出向未转发身份头（P-50），两者分开记。
+
+**本轮环境处置（照此可复现）**
+
+1. AICORE 初次起时库空：`alembic -c alembic.ini upgrade head` + `scripts/apply_ddl.py` 补齐 9 张业务表与月度分表 `ai_task_202612`。补齐后 OCR 主链路通：`POST /aicore/ocr` → 202 + `code=0`、`GET /aicore/tasks/{id}` → 200 + `code=0`；`uploads` / `adopt` / `corrections` 仍 404 + 3006（P-42 未收敛，故 P-42 不关闭）。
+2. ACC 种子账户：`node scripts/seed-acc-account.mjs 13800001111 1001` 导入 3307 的 `acc` 库；登录链（取码 → verify → miniprogram/login）`code=0` 且 `accessToken` / `refreshToken` 均存在，同票重放 401 + 2001，重新取码可再次登录。
+3. 为让 PC 经营 / 监管页面过权限，本地库另建 MERCHANT `13800002222`（`acc.account 100001` 改绑）与 REGULATOR `990001`（`13900001111`）；原 100001 行的备份在 `.tmp/acceptance/account-100001-backup.tsv`（**仅本地库，不入库、不进版本控制**）。
+
+**小程序 14 页结论计数**
+
+| 结论 | 页数 | 页面（括号内为阻塞登记号，非页号） |
+|---|---|---|
+| 已联调（HTTP 等价） | **6** | P-01、P-03、P-04、P-05、P-06、P-13 |
+| 被缺口阻塞 | **8** | P-02（P-50）、P-07（P-57）、P-08（P-42）、P-09（**P-61** 入口形态）、P-10（P-50/P-52/P-53）、P-11（P-50）、P-12（P-50/P-59）、P-14（P-59/P-53） |
+| 需真机补 | **0** | —（14 页层面无；真机项按「项」计入下表 8 项人工的 2 项） |
+| 自动化通过（未联调） | **0** | — |
+
+行校验：6 + 8 + 0 + 0 = 14。口径：`已联调` = 数据路径经网关打到真实服务并有状态码 + 业务码记录（HTTP 等价），**不含**工具内点击与页面文本（工具会话未取得页面文本，见 04 清单 §七）；不写「整页无遗留问题」。
+混合页脚注：**P-13 按「已联调」计**（读 200，写被 P-59 阻塞）；**P-09 按「被缺口阻塞」计**（配送单号 `200 / code=0`，但端侧传交易单号 → `404 + 3006`，依据 `口径 P-61`，见 `docs/联调口径/pending.md`）。
+
+**小程序 8 项人工结论计数（`04-逐页点验清单` §四）**
+
+| 结论 | 项数 | 项 |
+|---|---|---|
+| 未完成（**未执行**） | **3** | ① P-02 断网入口；② P-01 验证码展示与「重新获取」/「换一张」（服务端侧取码 → verify → login 已验，端侧按钮未点）；③ P-04 → P-10 → P-12 页面栈前进 / 返回（工具自动化只到 `currentPage` 读取，`text` 提取 60s 超时） |
+| 部分完成 | **0** | —（原「部分完成 1」的 P-01 验证码项已按 04 清单 §四并入「未完成」） |
+| 需真机补（**未执行**） | **2** | 软键盘遮挡与长列表滚动；P-09 真机地图（层级 / 标记平移 / 断流计时） |
+| 被缺口阻塞 | **3** | P-08 OCR 选图上传（P-42）；P-12 模拟支付标注（P-50）；P-13 → P-14 评价回显（P-53 + P-59） |
+
+行校验：3 + 0 + 2 + 3 = 8。三项「未完成」与两项「需真机」本轮**均未执行**，未勾成通过。
+
+**PC 36 行结论计数（`联调切换清单` §4.1–§4.3）**
+
+| 端 | 行数 | 已联调 | 被缺口阻塞 | 需真机补 | 不适用 |
+|---|---|---|---|---|---|
+| 经营端（6 页） | 19 | 12 | 7 | 0 | 0 |
+| 监管端（4 页） | 6 | 4 | 2 | 0 | 0 |
+| 公共（3 页） | 11 | 2 | 8 | 0 | 1 |
+| **合计** | **36** | **18** | **17** | **0** | **1** |
+
+反查：列和 18 + 17 + 0 + 1 = 36；分端 19 + 6 + 11 = 36；经营 12 + 7 + 0 + 0 = 19；监管 4 + 2 + 0 + 0 = 6；公共 2 + 8 + 0 + 1 = 11。
+
+- 经营阻塞 7：`GET /prod/items`、`GET /prod/items/{itemId}`、秒杀列表、秒杀详情（P-50，504 + 5002）；`GET /prod/items/{itemId}/skus`（P-52，500 + 5000）；`POST /prod/items/{itemId}/delist`（P-51，500 + 5000）；`POST /trade/orders/{orderId}/accept`（P-59，403 + 2003，MFA 无样本）。
+- 经营需真机 0：`accept` 已按手册口径改判「被缺口阻塞（P-59）」——`403 + 2003` 是样本 / 二次鉴权限制，不属「需真机补」专属的软键盘 / 真机地图类。
+- 监管阻塞 2：`GET /acc/funds/audit`（P-55，504 + 5002）、`POST /acc/funds/reconcile`（P-56，502 + 4002）。
+- 公共阻塞 8：`GET /acc/captcha`（P-40，响应无 image / backgroundImage）+ 助手 7 个 operation（P-57，403 + 2002）。
+- 公共不适用 1：异常页（框架内静态渲染，不取数），不属于四档。
+- 已联调 18 = 经营 12 + 监管 4 + 公共 2（`POST /acc/captcha/verify`、`POST /acc/auth/login`）。
+
+**门禁退出码（2026-12-05，HEAD `c1c7fef`）**
+
+| 门禁 | 命令 | 退出码 | 统计 | 来源 |
+|---|---|---|---|---|
+| OpenSpec | `openspec validate --all --strict` | 0 | 27 passed / 0 failed | 4.4 组实跑；本节未复跑 |
+| 文档一致性 | `node scripts/check-doc-consistency.mjs` | 0 | PASS 19 / FAIL 0 / SKIP 3 | 4.4 组实跑；本节写入前复跑同值 |
+| 文档契约状态 | `node scripts/check-doc-contract-status.mjs` | 0 | PASS 12 / FAIL 0 | 4.4 组实跑；本节未复跑 |
+| 文档接口引用 | `node scripts/check-doc-operation-refs.mjs` | 0 | PASS 66 / FAIL 0 | 4.4 组实跑；本节未复跑 |
+| 前端 lint | `pnpm lint` | 0 | — | 4.4 组实跑；本节未复跑 |
+| 前端全量单测 | `pnpm test`（vitest） | **1** | 253 文件 / 3156 用例（3155 通过 / 1 失败）；1 例并发负载下偶发超时，位置 `apps/pc/src/routes/acceptance.test.tsx:525` | 4.4 组实跑；明细见上节「前端全量复跑」 |
+| 失败文件隔离复跑 | `npx vitest run apps/pc/src/routes/acceptance.test.tsx` | 0 | 42 / 42 通过 | 4.4 组实跑 |
+| 小程序定向单测 | `pnpm -F @minsheng/miniprogram exec vitest run src/pages/seckill` | 0 | 5 文件 / 38 用例 | 4.4 组实跑 |
+
+全量单测 exit 1 的唯一原因是上表那一例偶发（隔离复跑 42/42 全过），与 R-1 同类，不计为回归；其余 7 条门禁均 exit 0。
+
+**本轮未执行（显式标注，不省略）**
+
+| 项 | 状态 |
+|---|---|
+| Java 全量 `mvn -q -B verify` | **未执行**（本轮不跑 Java） |
+| Python 全量（assist / aicore pytest） | **未执行** |
+| 小程序全量 `pnpm -F @minsheng/miniprogram test` | **未执行**（只跑上表定向 5 文件 / 38 用例） |
+| `pnpm typecheck` | **未执行** |
+| 真机项（软键盘、真机地图） | **未执行**（本轮无真机） |
+| 小程序 8 项人工中「未完成」3 项（断网入口、验证码「换一张」、页面栈前进 / 返回） | **未执行**（工具自动化只到 `currentPage` 读取） |
+| 工具内页面点验（页面文本、验证码「换一张」、页面栈点击链） | **未执行**（工具会话未取得页面文本 / 点击链超时） |
+
+**本轮缺口与口径**：P-50~P-62 共 13 条已登记进 `docs/联调口径/pending.md`（含 SKU P-52、评价聚合 P-53、秒杀写 P-54、资金窗 P-55、对账通道 P-56、助手角色大小写 P-57、merchantId P-58、跨端样本 P-59、CRED 幂等 P-60；P-61 为 P-09 物流入口把**交易单号**当配送单号传 → `404 + 3006`；P-62 为 PROD 秒杀扣减闸门 `ValueOutput.set(long)` 内部异常，此前误归 P-50）；P-42 复核未收敛（表补齐、OCR 主链路已通，但 `uploads` / `adopt` / `corrections` 仍 404 + 3006），故不关闭。两端所有计数按四档口径登记，未出现把多档合并写成「通过」的行。

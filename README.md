@@ -34,19 +34,19 @@ mvn -q verify                                      # Java：8 模块，内嵌 Ma
 
 **已落地**
 
-- Java 服务：`gateway` / `acc` / `cred`（`services/gateway`、`services/acc`、`services/cred`），共享库 `services/_common`；`mvn -q verify` 1207 用例 / 0 失败（`BASELINE.md` 第 26 行）。
-- Python 服务：`aicore`（`services/aicore`）、`assist`（`services/assist`）；`assist` 564 用例 / 0 失败、`aicore` 1489 用例 / 2 失败 + 9 错误（`BASELINE.md` 第 27–28 行）。
-- 前端 `apps/pc`：110 条路由登记（108 条页面路由 + 2 条基础路由，见 `apps/pc/src/routes/registry.ts`），其中 6 个 pageId 有真实组件、其余回落到 `apps/pc/src/pages/PagePlaceholder.tsx`（`apps/pc/src/routes/pages.ts`）。
+- Java 服务：`gateway` / `acc` / `cred` / `prod` / `trade` / `delivery` / `profile`（`services/*`），共享库 `services/_common`；`mvn -q verify` **1207 用例 / 0 失败**（2026-11-21，历史来源；本轮未复测）——该数只覆盖当时的 `_common`·`acc`·`gateway`·`cred` 四个模块，不是当前 7 个 Java 服务的总量。
+- Python 服务：`aicore`（`services/aicore`）、`assist`（`services/assist`）；`assist` 564 用例 / 0 失败、`aicore` 1489 用例 / 2 失败 + 9 错误（2026-11-21，历史来源；本轮未复测；红项定性与归属见 `BASELINE.md` §二 R-2~R-4）。
+- 前端 `apps/pc`：注册表 **111 条**页面条目（`apps/pc/src/routes/registry.ts`；`registry.test.ts` 锁 `ROUTE_REGISTRY` 111 条、可路由 17 条）+ 2 条基础路由（`INFRA_ROUTES`：`/login`、`/supervise/data-demo`）。PC 交付面 **19 页**（底座 5 + 经营 6 + 监管 5 + 画像 G-08；助手浮层 G-10 与异常页不占 pageId），可路由的 **17 个 pageId 全部有真实组件**（`apps/pc/src/routes/pages.ts` 的 `MAPPED_PAGE_IDS` 17 项），取不到才回落 `apps/pc/src/pages/PagePlaceholder.tsx`；其余 93 条 `out-of-scope` 只保留元数据、直达落「页面不存在」。依据：`docs/adr/03-裁剪说明.md` §3.1、`apps/pc/src/routes/pages.ts` 文件头注释（2026-12-05 复核）。
 - 工程件：`infra/docker-compose.yml`（MySQL 3307 + Redis 6379）、`.github/workflows/pr-checks.yml`、`.githooks/pre-commit`、`scripts/check-doc-consistency.mjs`、`scripts/check-contract-drift.mjs`。
-- 前端 1533 用例 / 1 失败：`RankingsList.test.tsx` 在并发下 5s 超时，隔离复跑 31/31 通过（`BASELINE.md` 第 24–25 行、红项 R-1）。
+- 前端 `pnpm test`：**253 文件 / 3156 用例**，1 例偶发失败（`apps/pc/src/routes/acceptance.test.tsx` 的直达渲染断言，并发负载下 `findByRole('heading')` 超时；隔离复跑 1 文件 / 42 用例全通过）。2026-12-04 与 2026-12-05（commit `c1c7fef`）两次实测总数一致，来源见 `BASELINE.md`「变更基线 · 2026-12-05」与「变更基线 · align-delivery-docs-and-add-distance」。
 
-**骨架（只有启动类 + `/health`，业务未开始）**
+**prod / trade / delivery / profile 的交付面（2026-12-05 复核）**
 
-- `services/prod`(8086)、`services/trade`(8087)、`services/delivery`(8084)、`services/profile`(8088)：各只有 `*Application.java` + `controller/HealthController.java`，四个模块无测试（`BASELINE.md` 第 26 行）。
+- `services/prod`(8086)：契约 18 个 operation 中 **16 个公开已实现** + 2 个服务端内部接口（`services/prod/src/main/java` 逐 controller 计数；契约数见 `services/prod/docs/README.md`）；`services/trade`(8087)：**9 个公开 + 1 个内部读**（`docs/architecture/02-架构与服务职责.md` §2.9）；`services/delivery`(8084)：**4 个公开 + 1 个内部**（同文 §2.7）；`services/profile`(8088)：**11 个公开 + 1 个内部读端点**（同文 §2.10）。四个模块均已实现并有测试，测试规模与最近一次全量结果登记在 `BASELINE.md`。
 
-**未开始**
+**小程序端（已交付）**
 
-- `apps/miniprogram`：仅脚手架，`apps/miniprogram/src/pages.json` 只登记 `pages/index/index` 一页。
+- `apps/miniprogram`：消费端 **14 页**（P-01~P-14，13 个必备 + 1 个可选 P-08）已实现，4 个常驻 tab + 10 条非 tab 路径，含请求层与会话层；`apps/miniprogram/src/pages.json` 登记 15 条（14 个业务页 + 1 个 `pages/dev/states/index` 四态示例页）。依据：`apps/miniprogram/docs/01-页面清单与路由.md`、`docs/standards/09-测试与验收.md` 演示口径（2026-12-05 复核）。
 
 **端口口径**：ACC 8080 / GATEWAY 8081 / ASSIST 8082 / AICORE 8083 / DELIVERY 8084 / CRED 8085 / PROD 8086 / TRADE 8087 / PROFILE 8088（登记表 `docs/联调口径/env.md` E-09；其中 ASSIST 部署侧需显式 `ASSIST_PORT=8082`，代码缺省 8000）。
 

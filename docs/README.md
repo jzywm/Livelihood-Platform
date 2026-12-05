@@ -57,7 +57,7 @@
 
 ```powershell
 pnpm install                 # 前端依赖（首次不要加 --frozen-lockfile）
-pnpm test                    # 前端单测（2026-11-30 登记：244 文件 / 2998 用例）
+pnpm test                    # 前端单测（2026-12-05 实测，commit c1c7fef：253 文件 / 3156 用例）
 pnpm dev:pc                  # PC 后台（Vite，默认 5173）
 pnpm dev:mp                  # 小程序端（uni-app H5）
 mvn -q verify                # Java 侧：内嵌 MariaDB，无需先装数据库
