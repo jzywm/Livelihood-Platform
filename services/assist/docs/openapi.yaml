@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: 智能助手服务 ASSIST · 接口文档
-  version: 1.0.1
+  version: 1.1.0
   description: |
     智能助手服务（ASSIST）前端接口文档。模块 J：使用指导（J-01）、页面跳转（J-02）、对话内商品推荐（J-03）、
     多轮上下文（J-04）、兜底与人工反馈（J-05）、内容安全与幻觉管控（J-06）、澄清式导购（J-13）、
@@ -414,6 +414,10 @@ components:
           type: boolean
           description: 跳转前是否需要二次确认（防误跳）
           example: true
+        params:
+          type: object
+          description: 动作帧携带的请求上下文；`type=RECOMMEND` 时为 `RecommendRequest` 风格的检索条件（品类 / 关键词 / 预算 / 是否只看可信商家），缺省表示该帧不带可执行上下文
+          additionalProperties: true
     ChatReply:
       type: object
       required: [messageId, reply, disclaimer]

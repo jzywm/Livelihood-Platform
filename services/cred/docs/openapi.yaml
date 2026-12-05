@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: 信用档案服务 CRED · 接口文档
-  version: 1.0.0
+  version: 1.1.0
   description: |
     信用档案服务（CRED）前端接口文档。模块 A1 一店一档（A-01/A-02/A-03）、A-04 价格公示（基础版）、
     A-05 未成年人禁入承诺标注、A2 一人一档（A-06）、A3 信用分与红黑榜（A-07）、A-09 未成年人交易拦截（禁购标记）。
@@ -600,6 +600,11 @@ components:
       description: 证照状态（临期/年检扫描每日更新）
       enum: [VALID, EXPIRING, EXPIRED, UNDER_REVIEW]
       example: VALID
+    MerchantRealNameStatus:
+      type: string
+      description: 商户实名状态：UNREALNAMED 未实名 / REALNAMING 审核中 / REALNAMED 已实名（与 ACC 的 RealNameStatus 同名取值）
+      enum: [UNREALNAMED, REALNAMING, REALNAMED]
+      example: REALNAMED
     MerchantOnboardRequest:
       type: object
       required: [licenseNo, licenseImageKey, legalPerson, scope, category]
@@ -781,6 +786,15 @@ components:
           minimum: 0
           maximum: 100
           example: 90
+        realNameStatus:
+          $ref: '#/components/schemas/MerchantRealNameStatus'
+        desensitized:
+          type: boolean
+          description: |
+            脱敏标记（端侧只读）：脱敏由服务端完成，端侧只读取该标记并提示「已脱敏」；
+            true 表示姓名/证照号/联系方式等敏感字段已由服务端脱敏，端侧 MUST NOT 自行脱敏、
+            反推原值或用默认值填补。
+          example: true
         anomalyTags:
           type: array
           items:
@@ -797,6 +811,15 @@ components:
           $ref: '#/components/schemas/CommitmentResult'
         ageGate:
           $ref: '#/components/schemas/AgeGateResult'
+        realNameStatus:
+          $ref: '#/components/schemas/MerchantRealNameStatus'
+        desensitized:
+          type: boolean
+          description: |
+            脱敏标记（端侧只读）：脱敏由服务端完成，端侧只读取该标记并提示「已脱敏」；
+            true 表示姓名/证照号/联系方式等敏感字段已由服务端脱敏，端侧 MUST NOT 自行脱敏、
+            反推原值或用默认值填补。
+          example: true
     MerchantUpdateRequest:
       type: object
       description: 档案维护（A-03，至少提交一个更新项）

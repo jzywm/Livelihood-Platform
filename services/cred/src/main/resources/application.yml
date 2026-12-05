@@ -1,0 +1,31 @@
+# CRED 运行配置（变更 add-service-launch · 任务 6.2）
+#
+# 设计口径：数据源由 CredConfiguration 用 cred.db-* 自建（不走 spring.datasource），
+# Flyway 迁移目录固定 classpath:db/migration。密钥类字段【不设缺省值】：缺失时服务在启动期
+# fail-closed 报错（R-03 禁止明文降级），不得用测试密钥顶替。
+server:
+  port: ${SERVER_PORT:8085}
+
+spring:
+  application:
+    name: cred
+
+cred:
+  # 数据源：本机依赖口径默认 3307（infra/docker-compose.yml 的 MySQL 映射）
+  db-url: ${CRED_DB_URL:jdbc:mysql://127.0.0.1:3307/cred?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true}
+  db-user: ${CRED_DB_USER:root}
+  db-password: ${CRED_DB_PASSWORD:}
+  # Redis：为空且未开启内存兜底时，启动即报错
+  redis-uri: ${CRED_REDIS_URI:redis://localhost:6379/0}
+  allow-in-memory-redis: ${CRED_ALLOW_IN_MEMORY_REDIS:false}
+  # 发号与幂等
+  instance-id: ${CRED_INSTANCE_ID:cred-local}
+  worker-id: ${CRED_WORKER_ID:1}
+  # 服务端间内部调用口令
+  internal-token: ${CRED_INTERNAL_TOKEN:}
+  # 字段加密与入驻指纹：均为 32 字节 Base64，缺失即 fail-closed
+  crypto-key: ${CRED_CRYPTO_KEY:}
+  hmac-key: ${CRED_HMAC_KEY:}
+  # 出向依赖（缺省本机）
+  acc-base-url: ${CRED_ACC_BASE_URL:http://localhost:8080}
+  aicore-base-url: ${CRED_AICORE_BASE_URL:http://localhost:8083}

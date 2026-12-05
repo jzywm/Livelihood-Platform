@@ -357,6 +357,36 @@ class GatewayImplementedServiceRoutesIntegrationTest {
         assertThat(definitions.get("trade").getMetadata()).containsEntry("ready", true);
     }
 
+    /**
+     * 任务 9.1(implement-delivery-realtime D13):内网来源读取 /gateway/routes,delivery 条目 ready=true;
+     * 同时断言真实路由元数据已翻为 true,避免「运维视图与路由配置不一致」。
+     * 内部端点 /api/v1/delivery/internal/** 仍由 {@link #internalPathsAreBlockedWith404AndNeverForwarded()} 兜住。
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void deliveryReadyFlagIsTrueForInternalSource() {
+        Map<String, Object> body = client.get().uri("/gateway/routes")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(Map.class)
+                .returnResult().getResponseBody();
+        assertThat(body).isNotNull();
+
+        List<Map<String, Object>> routes = (List<Map<String, Object>>) body.get("routes");
+        Map<String, Object> delivery = routes.stream()
+                .filter(route -> "delivery".equals(route.get("id")))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("/gateway/routes 缺少 delivery 条目"));
+        assertThat(delivery.get("ready")).as("delivery 条目就绪标记").isEqualTo(true);
+        assertThat(delivery.get("timeout")).as("delivery 路由超时保持 1s").isEqualTo(1000);
+
+        Map<String, RouteDefinition> definitions = routeDefinitionLocator.getRouteDefinitions()
+                .collectMap(RouteDefinition::getId)
+                .block();
+        assertThat(definitions).isNotNull();
+        assertThat(definitions.get("delivery").getMetadata()).containsEntry("ready", true);
+    }
+
     private String circuitBreakerName(RouteDefinition definition) {
         List<FilterDefinition> filters = definition.getFilters();
         assertThat(filters).isNotNull();

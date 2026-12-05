@@ -37,7 +37,7 @@
 ### 3.1 统一路由与双语言转发
 
 - 统一入口 `api.example.com/api/v1/{svc}/…`；Nginx → GATEWAY → 各域实例。**路径重写**：`/api/v1/{svc}/**` 经 RewritePath 重写为 `/{svc}/**` 后转发（服务内真实路径无 `/api/v1` 前缀）。
-- **路由清单（8 条，2026-11-21 收敛、2026-11-23 追加 `profile`）**：权威源是 `services/gateway/src/main/resources/application.yml`——已实现服务 5 条（`acc` / `assist` / `aicore` / `cred` / `profile`）+ 骨架服务 3 条（`delivery` / `prod` / `trade`，标注「骨架·业务未落地」）。
+- **路由清单（8 条，2026-11-21 收敛、2026-11-23 追加 `profile`、2026-12-01 全部就绪）**：权威源是 `services/gateway/src/main/resources/application.yml`——**8 条均为已实现服务**（`acc` / `assist` / `aicore` / `cred` / `delivery` / `prod` / `trade` / `profile`），已无骨架服务（`delivery` 由 implement-delivery-realtime 任务 9.1 于 2026-12-01 翻为 `ready: true`）。
 
 | # | 路由 id | 路径前缀 | 语言域 | 目标（env 覆盖键 → 缺省） | 超时 | 状态 |
 |---|---|---|---|---|---|---|
@@ -45,14 +45,14 @@
 | 2 | `assist` | `/api/v1/assist/**` | Python | `GATEWAY_ASSIST_URI` → `http://localhost:8082` | `5000`ms | 已实现（AI 档） |
 | 3 | `aicore` | `/api/v1/aicore/**` | Python | `GATEWAY_AICORE_URI` → `http://localhost:8083` | `5000`ms | 已实现（AI 档） |
 | 4 | `cred` | `/api/v1/cred/**` | Java | `GATEWAY_CRED_URI` → `http://localhost:8085` | `1000`ms | 已实现 |
-| 5 | `delivery` | `/api/v1/delivery/**` | Java | `GATEWAY_DELIVERY_URI` → `http://localhost:8084` | `1000`ms | **骨架·业务未落地** |
-| 6 | `prod` | `/api/v1/prod/**` | Java | `GATEWAY_PROD_URI` → `http://localhost:8086` | `1000`ms | **骨架·业务未落地** |
-| 7 | `trade` | `/api/v1/trade/**` | Java | `GATEWAY_TRADE_URI` → `http://localhost:8087` | `3000`ms | **骨架·业务未落地** |
+| 5 | `delivery` | `/api/v1/delivery/**` | Java | `GATEWAY_DELIVERY_URI` → `http://localhost:8084` | `1000`ms | 已实现（4 公开 + 1 内部 operation） |
+| 6 | `prod` | `/api/v1/prod/**` | Java | `GATEWAY_PROD_URI` → `http://localhost:8086` | `1000`ms | 已实现（16/18 个公开 operation） |
+| 7 | `trade` | `/api/v1/trade/**` | Java | `GATEWAY_TRADE_URI` → `http://localhost:8087` | `3000`ms | 已实现（9 公开 + 1 服务端间 operation） |
 | 8 | `profile` | `/api/v1/profile/**` | Java | `GATEWAY_PROFILE_URI` → `http://localhost:8088` | `1000`ms | 已实现 |
 
-> **骨架服务 = DELIVERY / PROD / TRADE**：只有 `/health`，业务代码未落地；三者各有一条路由（上表 5~7），**其业务接口的 `404` 必须记为「服务未就绪」，不得记为联调通过**。
+> **无骨架服务**：`services/delivery` 的 4 公开接口（心跳 / 实时位置 / 轨迹 / 状态推进）与 1 个内部建单接口已落地，其路由 2026-12-01 由 `ready: false` 翻为 `ready: true`（内部端点 `/api/v1/delivery/internal/**` 仍由 `gateway.internal-paths` 拦截，不经网关对外可达）。`prod` 与 `trade` 已分别于 2026-11-27 / 2026-11-29 转 `ready: true`。
 > **PROFILE 已接入对外路由（表内第 8 条）**：11 个前端 operation（画像四权、习惯与购买影响因素、个性化信息、商铺画像 M2 占位）、内部读 `GET` + `POST /profile/internal/profile`、3 张主数据表（`profile` / `profile_auth` / `profile_audit`）；前端路径 `/api/v1/profile/**` 经网关转发到 PROFILE（`:8088`），内部端点 `/api/v1/profile/internal/**` 仍由 `gateway.internal-paths` 守卫（`404 + 3006`），内部读由 ASSIST 直连、不经网关。
-> 运维接口 `GET /gateway/routes` MUST 与上表同口径：返回全部 8 条已启用路由及各自超时，且 DELIVERY / PROD / TRADE 三条 MUST 标注「骨架·业务未落地」（spec：骨架服务不视为就绪，业务 404 不得记为联调通过）。
+> 运维接口 `GET /gateway/routes` MUST 与上表同口径：返回全部 8 条已启用路由及各自超时，且 8 条 MUST 标注 `ready: true`（`delivery` 自 2026-12-01 起就绪；业务 404 不再按「服务未就绪」解释）。
 
 与 `application.yml` 逐条对应、可用于计数比对的 id 清单（共 8 条）：
 

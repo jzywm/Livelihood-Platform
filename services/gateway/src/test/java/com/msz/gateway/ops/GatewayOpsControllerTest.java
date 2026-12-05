@@ -29,7 +29,8 @@ import static org.mockito.Mockito.when;
 /**
  * 任务 8.1/8.2 验证:运维接口——health(status/redis/version/instanceId,DOWN 时 503)
  * 与 routes(id/order/uri 脱敏/predicates/timeout/weight/ready 摘要);
- * 任务 2.6 / 9.3:骨架服务 delivery 仍 ready=false;trade 已接入并翻为 true,其余已实现服务 ready=true。
+ * 任务 2.6 / 9.1:骨架服务 delivery 已随 implement-delivery-realtime 翻为 ready=true;trade 已接入并翻为 true,
+ * 其余已实现服务 ready=true。
  */
 class GatewayOpsControllerTest {
 
@@ -168,9 +169,10 @@ class GatewayOpsControllerTest {
     }
 
     /**
-     * 任务 2.6 / 9.3 验收:解析真实的 application.yml,8 条路由经 /gateway/routes 暴露 ready 标记——
-     * 骨架服务 delivery 保持 false;已实现服务 acc/cred/assist/aicore/profile/prod/trade 为 true
-     * (PROD 由 implement-prod-service 任务 12.4 翻为 true;TRADE 由本变更任务 9.3 翻为 true)。
+     * 任务 2.6 / 9.1 验收:解析真实的 application.yml,8 条路由经 /gateway/routes 暴露 ready 标记——
+     * 已实现服务 acc/cred/assist/aicore/delivery/profile/prod/trade 全部为 true
+     * (PROD 由 implement-prod-service 任务 12.4 翻为 true;TRADE 由任务 9.3 翻为 true;
+     * DELIVERY 由 implement-delivery-realtime 任务 9.1 翻为 true)。
      */
     @Test
     void configuredRoutesExposeReadyFlag() throws Exception {
@@ -195,8 +197,9 @@ class GatewayOpsControllerTest {
             readyById.put(String.valueOf(route.get("id")), route.get("ready"));
         }
 
-        assertThat(readyById).as("骨架服务必须标注未就绪,已实现服务必须标注就绪")
-                .containsEntry("delivery", false)
+        assertThat(readyById).as("已实现服务必须标注就绪")
+                // 任务 9.1:DELIVERY 业务接口随 implement-delivery-realtime 落地 → ready=true
+                .containsEntry("delivery", true)
                 // 任务 9.3:trade 已完成脚手架并可启动,业务接口随本变更落地 → ready=true
                 .containsEntry("trade", true)
                 .containsEntry("acc", true)

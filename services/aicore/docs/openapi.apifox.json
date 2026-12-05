@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "AI 能力中心 AICORE · 接口文档",
-    "version": "1.2.0",
-    "description": "AI 能力中心（AICORE）前端接口文档。模块 K：证照 OCR（K-01）、AI 网关底座（K-02）、\n视觉合规审核工作台（K-03）、图像问答（K-04）、后厨直播异常识别（K-05）、风险预测预警（K-06）。\n口径对齐：PDD v1.19 §5.12 / §6.4.13（接口草案扩展为异步任务 + 人工复核闭环）；需求口径 PRD §5.13（K 组）、\n`29-AI能力中心需求.md`、功能列表 K-01~K-06；边界依据 SSOT v2.0 §2.12 / §3 / §4.16-C16。\n- 本文件 paths 仅含前端可调接口，可直接喂 packages/api-client 生成 TS 类型。\n- 服务端间接口（直播帧识别任务、批量风险扫描、**习惯权重无状态计算**）见文末 x-external-interfaces 附录，前端勿调。\n- 公共组件（Envelope / PageResult / 错误码 / 分页 / 鉴权）引用 ../../_common/openapi.yaml，勿复制内联。\n- 平台红线：AI 只标记不决策（C8）；图像脱敏前置（去人脸/车牌，R-05）；云视觉不用于训练、数据不出域；\n  复核结果只用于平台调优、不回流第三方。里程碑标注：【M1】网关+OCR、【M2】视觉审核/图像问答/后厨识别、【M3】风险预测。\n- **准确率闭环写入口（v1.2.0 新增，2026-09-20 裁定）**：`POST /aicore/ocr/tasks/{taskId}/corrections`\n  为 M1 的**字段级人工核验纠错写入口**——此前 `ocr_correction`（`er.md` §6.3）在本文件中零接口，\n  纠错回流只能用测试数据驱动（缺口登记见 tasks.md 6.1）。该入口**只增不改**（重复纠错报 `409` + `3007`），\n  `aiValue` / `confidence` 由服务端从 `ocr_result.fields_json` 回填，`humanValue` 由服务端脱敏后落库。\n- **记忆与习惯边界（2026-09-16 定档）**：本服务**不持有用户长期记忆、不建记忆表、不存对话原文**——仅提供\n  `POST /aicore/habit/summarize` **无状态计算**（只算不存），权威存储归 PROFILE（`profile_habit` /\n  `profile_habit_factor` / `behavior_daily_agg`）；短期会话记忆归 Redis（ASSIST 30 分钟 TTL）。\n  **平台不引入 PostgreSQL**；本服务独立库维持 MySQL 8（PDD v1.19 §4.4、SSOT v2.0 §2.12/§4.16-C16）。\n"
+    "version": "1.4.0",
+    "description": "AI 能力中心（AICORE）前端接口文档。模块 K：证照 OCR（K-01）、AI 网关底座（K-02）、\n视觉合规审核工作台（K-03）、图像问答（K-04）、后厨直播异常识别（K-05）、风险预测预警（K-06）。\n口径对齐：PDD v1.19 §5.12 / §6.4.13（接口草案扩展为异步任务 + 人工复核闭环）；需求口径 PRD §5.13（K 组）、\n`29-AI能力中心需求.md`、功能列表 K-01~K-06；边界依据 SSOT v2.0 §2.12 / §3 / §4.16-C16。\n- 本文件 paths 仅含前端可调接口，可直接喂 packages/api-client 生成 TS 类型。\n- 服务端间接口（直播帧识别任务、批量风险扫描、**习惯权重无状态计算**）见文末 x-external-interfaces 附录，前端勿调。\n- 公共组件（Envelope / PageResult / 错误码 / 分页 / 鉴权）引用 ../../_common/openapi.yaml，勿复制内联。\n- 平台红线：AI 只标记不决策（C8）；图像脱敏前置（去人脸/车牌，R-05）；云视觉不用于训练、数据不出域；\n  复核结果只用于平台调优、不回流第三方。里程碑标注：【M1】网关+OCR、【M2】视觉审核/图像问答/后厨识别、【M3】风险预测。\n- **准确率闭环写入口（v1.2.0 新增，2026-09-20 裁定）**：`POST /aicore/ocr/tasks/{taskId}/corrections`\n  为 M1 的**字段级人工核验纠错写入口**——此前 `ocr_correction`（`er.md` §6.3）在本文件中零接口，\n  纠错回流只能用测试数据驱动（缺口登记见 tasks.md 6.1）。该入口**只增不改**（重复纠错报 `409` + `3007`），\n  `aiValue` / `confidence` 由服务端从 `ocr_result.fields_json` 回填，`humanValue` 由服务端脱敏后落库。\n- **习惯计算已实现（v1.3.0，2026-11-22）**：`POST /aicore/habit/summarize` 由占位说明改为**已实现说明**——\n  纯函数实现（90 天滚动窗口 + `0.5 ** (daysAgo / 30)` 时间衰减 + 最小样本量 20 + 十类因素码 +\n  `hab_` / `fac_` 业务号），**只算不存、不建表**；`paths` 与前端 operation 集合不变（该接口只在文末\n  `x-external-interfaces` 附录，属服务端间调用）。口径见该条目。\n- **记忆与习惯边界（2026-09-16 定档）**：本服务**不持有用户长期记忆、不建记忆表、不存对话原文**——仅提供\n  `POST /aicore/habit/summarize` **无状态计算**（只算不存），权威存储归 PROFILE（`profile_habit` /\n  `profile_habit_factor` / `behavior_daily_agg`）；短期会话记忆归 Redis（ASSIST 30 分钟 TTL）。\n  **平台不引入 PostgreSQL**；本服务独立库维持 MySQL 8（PDD v1.19 §4.4、SSOT v2.0 §2.12/§4.16-C16）。\n"
   },
   "servers": [
     {
@@ -57,7 +57,19 @@
           "ocr"
         ],
         "summary": "提交证照 OCR 核验任务【M1 · K-01】",
-        "description": "证照（营业执照/许可证/检测报告）上传后自动提取字段、比对有效期/类目（K-01），减少 A-01 人工核验量。\n经营端上传预审 + 监管端核验双端复用。imageKey 为前端 OSS 直传后的对象键，图像服务端脱敏（去人脸/车牌）\n后送 OCR 通道，识别结果仅预审、人工核验兜底（C8）。\n异步任务化：受理即返回 taskId，前端轮询 GET /aicore/tasks/{taskId} 取结果（任务结果 = OcrResult）。\n异常：OCR 通道失败/超时（4003）→ 任务降级转人工核验队列，不阻塞入驻流程；图像模糊 → 结果提示重传。\n幂等：同 imageKey 同 docType 重复提交返回原任务号（支持 Idempotency-Key 头）。\n",
+        "description": "证照（营业执照/许可证/检测报告）上传后自动提取字段、比对有效期/类目（K-01），减少 A-01 人工核验量。\n经营端上传预审 + 监管端核验双端复用。imageKey 为前端 OSS 直传后的对象键，图像服务端脱敏（去人脸/车牌）\n后送 OCR 通道，识别结果仅预审、人工核验兜底（C8）。\n异步任务化：受理即返回 taskId，前端轮询 GET /aicore/tasks/{taskId} 取结果（任务结果 = OcrResult）。\n异常在本接口**不产生同步响应档**：OCR 通道失败（4003）与依赖超时（5002）都在异步任务终态\n经 GET /aicore/tasks/{taskId} 的 TaskResult.errorCode 返回（4003 → 任务降级转人工核验队列，\n不阻塞入驻流程；5002 → 依赖超时）；图像模糊 → 结果提示重传。\n幂等：同 imageKey 同 docType 重复提交返回原任务号（支持 Idempotency-Key 头）。\n权限：403 由 RBAC 判定，当前实现未启用该判定（契约先行）。\n",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "幂等键；同 imageKey 同 docType 重复提交返回原任务号，不重复建任务",
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -100,7 +112,7 @@
           }
         },
         "responses": {
-          "200": {
+          "202": {
             "description": "受理成功，返回任务号（异步处理）",
             "content": {
               "application/json": {
@@ -195,6 +207,623 @@
                                 "PROCESSING"
                               ],
                               "example": "PROCESSING"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误（code=1xxx）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一响应包络，所有接口成功/失败均返回此结构，data 为业务数据。\n业务码分段：0 成功 / 1xxx 参数校验 / 2xxx 鉴权权限 / 3xxx 业务规则 / 4xxx 第三方依赖 / 5xxx 系统。\n前端可用「code === 0」判断成功。\n",
+                  "required": [
+                    "code",
+                    "message",
+                    "traceId",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "format": "int32",
+                      "description": "平台统一业务码（分段），详见 PDD §6.2",
+                      "enum": [
+                        0,
+                        1001,
+                        1002,
+                        1003,
+                        2001,
+                        2002,
+                        2003,
+                        2004,
+                        3001,
+                        3002,
+                        3003,
+                        3004,
+                        3005,
+                        3006,
+                        3007,
+                        3008,
+                        3009,
+                        3010,
+                        3011,
+                        4001,
+                        4002,
+                        4003,
+                        4004,
+                        5000,
+                        5001,
+                        5002,
+                        5003
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息（面向用户，可直接展示）",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "description": "业务数据（成功时有值，失败为 null；具体类型由各响应 allOf 覆写）"
+                    },
+                    "traceId": {
+                      "type": "string",
+                      "description": "链路追踪 ID，透传 SkyWalking，用于排障",
+                      "example": "3f2a1b9c8d7e6f50"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "服务端时间（UTC，ISO 8601）",
+                      "example": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                },
+                "example": {
+                  "code": 1001,
+                  "message": "参数缺失",
+                  "data": null,
+                  "traceId": "3f2a1b9c8d7e6f50",
+                  "timestamp": "2026-01-15T10:30:00Z"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录 / Token 失效（code=2001）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一响应包络，所有接口成功/失败均返回此结构，data 为业务数据。\n业务码分段：0 成功 / 1xxx 参数校验 / 2xxx 鉴权权限 / 3xxx 业务规则 / 4xxx 第三方依赖 / 5xxx 系统。\n前端可用「code === 0」判断成功。\n",
+                  "required": [
+                    "code",
+                    "message",
+                    "traceId",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "format": "int32",
+                      "description": "平台统一业务码（分段），详见 PDD §6.2",
+                      "enum": [
+                        0,
+                        1001,
+                        1002,
+                        1003,
+                        2001,
+                        2002,
+                        2003,
+                        2004,
+                        3001,
+                        3002,
+                        3003,
+                        3004,
+                        3005,
+                        3006,
+                        3007,
+                        3008,
+                        3009,
+                        3010,
+                        3011,
+                        4001,
+                        4002,
+                        4003,
+                        4004,
+                        5000,
+                        5001,
+                        5002,
+                        5003
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息（面向用户，可直接展示）",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "description": "业务数据（成功时有值，失败为 null；具体类型由各响应 allOf 覆写）"
+                    },
+                    "traceId": {
+                      "type": "string",
+                      "description": "链路追踪 ID，透传 SkyWalking，用于排障",
+                      "example": "3f2a1b9c8d7e6f50"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "服务端时间（UTC，ISO 8601）",
+                      "example": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                },
+                "example": {
+                  "code": 2001,
+                  "message": "未登录或 Token 已失效",
+                  "data": null,
+                  "traceId": "3f2a1b9c8d7e6f50",
+                  "timestamp": "2026-01-15T10:30:00Z"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "无权限 / 水平越权（code=2002）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一响应包络，所有接口成功/失败均返回此结构，data 为业务数据。\n业务码分段：0 成功 / 1xxx 参数校验 / 2xxx 鉴权权限 / 3xxx 业务规则 / 4xxx 第三方依赖 / 5xxx 系统。\n前端可用「code === 0」判断成功。\n",
+                  "required": [
+                    "code",
+                    "message",
+                    "traceId",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "format": "int32",
+                      "description": "平台统一业务码（分段），详见 PDD §6.2",
+                      "enum": [
+                        0,
+                        1001,
+                        1002,
+                        1003,
+                        2001,
+                        2002,
+                        2003,
+                        2004,
+                        3001,
+                        3002,
+                        3003,
+                        3004,
+                        3005,
+                        3006,
+                        3007,
+                        3008,
+                        3009,
+                        3010,
+                        3011,
+                        4001,
+                        4002,
+                        4003,
+                        4004,
+                        5000,
+                        5001,
+                        5002,
+                        5003
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息（面向用户，可直接展示）",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "description": "业务数据（成功时有值，失败为 null；具体类型由各响应 allOf 覆写）"
+                    },
+                    "traceId": {
+                      "type": "string",
+                      "description": "链路追踪 ID，透传 SkyWalking，用于排障",
+                      "example": "3f2a1b9c8d7e6f50"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "服务端时间（UTC，ISO 8601）",
+                      "example": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                },
+                "example": {
+                  "code": 2002,
+                  "message": "无权限访问该资源",
+                  "data": null,
+                  "traceId": "3f2a1b9c8d7e6f50",
+                  "timestamp": "2026-01-15T10:30:00Z"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求**解析/类型层**失败（框架渲染，`code=1002`/`1001`）。**本接口自己声明的必填与枚举不走这一档**——\n它们被收回到业务异常路径（`400` + `1001`/`1003`，见 `api/ocr.py` 模块 docstring 第 2 条）。\n（2026-09-21 补声明：此前契约漏了本档，而实现自第 2 组起就会返回它——全支终审 M-5。）\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一响应包络，所有接口成功/失败均返回此结构，data 为业务数据。\n业务码分段：0 成功 / 1xxx 参数校验 / 2xxx 鉴权权限 / 3xxx 业务规则 / 4xxx 第三方依赖 / 5xxx 系统。\n前端可用「code === 0」判断成功。\n",
+                  "required": [
+                    "code",
+                    "message",
+                    "traceId",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "format": "int32",
+                      "description": "平台统一业务码（分段），详见 PDD §6.2",
+                      "enum": [
+                        0,
+                        1001,
+                        1002,
+                        1003,
+                        2001,
+                        2002,
+                        2003,
+                        2004,
+                        3001,
+                        3002,
+                        3003,
+                        3004,
+                        3005,
+                        3006,
+                        3007,
+                        3008,
+                        3009,
+                        3010,
+                        3011,
+                        4001,
+                        4002,
+                        4003,
+                        4004,
+                        5000,
+                        5001,
+                        5002,
+                        5003
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息（面向用户，可直接展示）",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "description": "业务数据（成功时有值，失败为 null；具体类型由各响应 allOf 覆写）"
+                    },
+                    "traceId": {
+                      "type": "string",
+                      "description": "链路追踪 ID，透传 SkyWalking，用于排障",
+                      "example": "3f2a1b9c8d7e6f50"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "服务端时间（UTC，ISO 8601）",
+                      "example": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                },
+                "example": {
+                  "code": 1002,
+                  "message": "参数格式错误",
+                  "data": null,
+                  "traceId": "3f2a1b9c8d7e6f50",
+                  "timestamp": "2026-01-15T10:30:00Z"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "触发限流（code=2004 请求过于频繁）。\nHTTP 状态码 429 与业务码 2004 必须同时出现——前端按 `code === 0` 判断成功，\n故限流响应体必须携带业务码，不能只有 HTTP 状态码。\n网关级限流（IP/账号/接口档位）与服务域内成本护栏（日配额/预算）共用本码。\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一响应包络，所有接口成功/失败均返回此结构，data 为业务数据。\n业务码分段：0 成功 / 1xxx 参数校验 / 2xxx 鉴权权限 / 3xxx 业务规则 / 4xxx 第三方依赖 / 5xxx 系统。\n前端可用「code === 0」判断成功。\n",
+                  "required": [
+                    "code",
+                    "message",
+                    "traceId",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "format": "int32",
+                      "description": "平台统一业务码（分段），详见 PDD §6.2",
+                      "enum": [
+                        0,
+                        1001,
+                        1002,
+                        1003,
+                        2001,
+                        2002,
+                        2003,
+                        2004,
+                        3001,
+                        3002,
+                        3003,
+                        3004,
+                        3005,
+                        3006,
+                        3007,
+                        3008,
+                        3009,
+                        3010,
+                        3011,
+                        4001,
+                        4002,
+                        4003,
+                        4004,
+                        5000,
+                        5001,
+                        5002,
+                        5003
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息（面向用户，可直接展示）",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "description": "业务数据（成功时有值，失败为 null；具体类型由各响应 allOf 覆写）"
+                    },
+                    "traceId": {
+                      "type": "string",
+                      "description": "链路追踪 ID，透传 SkyWalking，用于排障",
+                      "example": "3f2a1b9c8d7e6f50"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "服务端时间（UTC，ISO 8601）",
+                      "example": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                },
+                "example": {
+                  "code": 2004,
+                  "message": "请求过于频繁，请稍后重试",
+                  "data": null,
+                  "traceId": "3f2a1b9c8d7e6f50",
+                  "timestamp": "2026-01-15T10:30:00Z"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "内部错误（code=5000，堆栈只进日志不进响应体）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一响应包络，所有接口成功/失败均返回此结构，data 为业务数据。\n业务码分段：0 成功 / 1xxx 参数校验 / 2xxx 鉴权权限 / 3xxx 业务规则 / 4xxx 第三方依赖 / 5xxx 系统。\n前端可用「code === 0」判断成功。\n",
+                  "required": [
+                    "code",
+                    "message",
+                    "traceId",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "format": "int32",
+                      "description": "平台统一业务码（分段），详见 PDD §6.2",
+                      "enum": [
+                        0,
+                        1001,
+                        1002,
+                        1003,
+                        2001,
+                        2002,
+                        2003,
+                        2004,
+                        3001,
+                        3002,
+                        3003,
+                        3004,
+                        3005,
+                        3006,
+                        3007,
+                        3008,
+                        3009,
+                        3010,
+                        3011,
+                        4001,
+                        4002,
+                        4003,
+                        4004,
+                        5000,
+                        5001,
+                        5002,
+                        5003
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息（面向用户，可直接展示）",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "description": "业务数据（成功时有值，失败为 null；具体类型由各响应 allOf 覆写）"
+                    },
+                    "traceId": {
+                      "type": "string",
+                      "description": "链路追踪 ID，透传 SkyWalking，用于排障",
+                      "example": "3f2a1b9c8d7e6f50"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "服务端时间（UTC，ISO 8601）",
+                      "example": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                },
+                "example": {
+                  "code": 5000,
+                  "message": "服务内部错误",
+                  "data": null,
+                  "traceId": "3f2a1b9c8d7e6f50",
+                  "timestamp": "2026-01-15T10:30:00Z"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/aicore/ocr/uploads": {
+      "post": {
+        "tags": [
+          "ocr"
+        ],
+        "summary": "申请证照图像直传凭证（返回对象键与上传地址）【M1 · K-01】",
+        "description": "经营端/监管端上传证照图像前，先向本服务申请一次 OSS 直传凭证，取得**对象键**（`imageKey`）\n与**上传地址**（`uploadUrl`），前端据此直传后再调 `POST /aicore/ocr` 提交识别（P-42 缺口①收口）。\n- 对象键由服务端按 `docType` 与账号归属生成，前端 MUST 原样回传为 `POST /aicore/ocr` 的\n  `imageKey`，MUST NOT 自造或篡改对象键。\n- 上传地址为短时有效的一次性签名 URL，只用于本次直传；上传成功即以 `imageKey` 提交 OCR，\n  本接口不回传文件内容、不落图像到本服务库（图像仍由服务端脱敏后送 OCR 通道，R-05/C8）。\n- 本接口只签发凭证，不校验图像内容；OCR 通道失败仍按异步任务终态处理（4003 / 5002）。\n",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "fileName"
+                ],
+                "properties": {
+                  "fileName": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "description": "待上传证照图像的文件名（仅用于生成对象键与扩展名，不得含路径）",
+                    "example": "license.jpg"
+                  },
+                  "docType": {
+                    "type": "string",
+                    "description": "证照类型（K-01）",
+                    "enum": [
+                      "BUSINESS_LICENSE",
+                      "PERMIT",
+                      "INSPECTION_REPORT"
+                    ],
+                    "example": "BUSINESS_LICENSE"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功，返回对象键与直传地址",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "description": "统一响应包络，所有接口成功/失败均返回此结构，data 为业务数据。\n业务码分段：0 成功 / 1xxx 参数校验 / 2xxx 鉴权权限 / 3xxx 业务规则 / 4xxx 第三方依赖 / 5xxx 系统。\n前端可用「code === 0」判断成功。\n",
+                      "required": [
+                        "code",
+                        "message",
+                        "traceId",
+                        "timestamp"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "integer",
+                          "format": "int32",
+                          "description": "平台统一业务码（分段），详见 PDD §6.2",
+                          "enum": [
+                            0,
+                            1001,
+                            1002,
+                            1003,
+                            2001,
+                            2002,
+                            2003,
+                            2004,
+                            3001,
+                            3002,
+                            3003,
+                            3004,
+                            3005,
+                            3006,
+                            3007,
+                            3008,
+                            3009,
+                            3010,
+                            3011,
+                            4001,
+                            4002,
+                            4003,
+                            4004,
+                            5000,
+                            5001,
+                            5002,
+                            5003
+                          ]
+                        },
+                        "message": {
+                          "type": "string",
+                          "description": "提示信息（面向用户，可直接展示）",
+                          "example": "ok"
+                        },
+                        "data": {
+                          "description": "业务数据（成功时有值，失败为 null；具体类型由各响应 allOf 覆写）"
+                        },
+                        "traceId": {
+                          "type": "string",
+                          "description": "链路追踪 ID，透传 SkyWalking，用于排障",
+                          "example": "3f2a1b9c8d7e6f50"
+                        },
+                        "timestamp": {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "服务端时间（UTC，ISO 8601）",
+                          "example": "2026-01-15T10:30:00Z"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "required": [
+                            "imageKey",
+                            "uploadUrl"
+                          ],
+                          "properties": {
+                            "imageKey": {
+                              "type": "string",
+                              "description": "OSS 对象键；取得后 MUST 原样作为 `POST /aicore/ocr` 的 `imageKey`，\n端侧 MUST NOT 自造、拼接或篡改对象键。\n",
+                              "example": "cert/oss/2026/01/9f2c1e.jpg"
+                            },
+                            "uploadUrl": {
+                              "type": "string",
+                              "format": "uri",
+                              "description": "OSS 直传上传地址（短时有效的一次性签名 URL，仅用于本次直传；不回传文件内容）",
+                              "example": "https://oss.example.com/cert/oss/2026/01/9f2c1e.jpg?Expires=1768568400"
                             }
                           }
                         }
@@ -593,164 +1222,6 @@
                 "example": {
                   "code": 5000,
                   "message": "服务内部错误",
-                  "data": null,
-                  "traceId": "3f2a1b9c8d7e6f50",
-                  "timestamp": "2026-01-15T10:30:00Z"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "OCR 通道失败（code=4003，任务降级转人工核验队列，不阻塞入驻流程）",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "description": "统一响应包络，所有接口成功/失败均返回此结构，data 为业务数据。\n业务码分段：0 成功 / 1xxx 参数校验 / 2xxx 鉴权权限 / 3xxx 业务规则 / 4xxx 第三方依赖 / 5xxx 系统。\n前端可用「code === 0」判断成功。\n",
-                  "required": [
-                    "code",
-                    "message",
-                    "traceId",
-                    "timestamp"
-                  ],
-                  "properties": {
-                    "code": {
-                      "type": "integer",
-                      "format": "int32",
-                      "description": "平台统一业务码（分段），详见 PDD §6.2",
-                      "enum": [
-                        0,
-                        1001,
-                        1002,
-                        1003,
-                        2001,
-                        2002,
-                        2003,
-                        2004,
-                        3001,
-                        3002,
-                        3003,
-                        3004,
-                        3005,
-                        3006,
-                        3007,
-                        3008,
-                        3009,
-                        3010,
-                        3011,
-                        4001,
-                        4002,
-                        4003,
-                        4004,
-                        5000,
-                        5001,
-                        5002,
-                        5003
-                      ]
-                    },
-                    "message": {
-                      "type": "string",
-                      "description": "提示信息（面向用户，可直接展示）",
-                      "example": "ok"
-                    },
-                    "data": {
-                      "description": "业务数据（成功时有值，失败为 null；具体类型由各响应 allOf 覆写）"
-                    },
-                    "traceId": {
-                      "type": "string",
-                      "description": "链路追踪 ID，透传 SkyWalking，用于排障",
-                      "example": "3f2a1b9c8d7e6f50"
-                    },
-                    "timestamp": {
-                      "type": "string",
-                      "format": "date-time",
-                      "description": "服务端时间（UTC，ISO 8601）",
-                      "example": "2026-01-15T10:30:00Z"
-                    }
-                  }
-                },
-                "example": {
-                  "code": 4003,
-                  "message": "OCR 通道失败，已转人工核验",
-                  "data": null,
-                  "traceId": "3f2a1b9c8d7e6f50",
-                  "timestamp": "2026-01-15T10:30:00Z"
-                }
-              }
-            }
-          },
-          "504": {
-            "description": "依赖超时 / 熔断（code=5002）。\n与第三方业务失败（4001/4002/4003/4004）严格区分：前者是「没等到响应」，后者是「等到了失败」，\n两者计数与告警口径不同，运维据此区分「通道故障」与「依赖劣化」。\n",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "description": "统一响应包络，所有接口成功/失败均返回此结构，data 为业务数据。\n业务码分段：0 成功 / 1xxx 参数校验 / 2xxx 鉴权权限 / 3xxx 业务规则 / 4xxx 第三方依赖 / 5xxx 系统。\n前端可用「code === 0」判断成功。\n",
-                  "required": [
-                    "code",
-                    "message",
-                    "traceId",
-                    "timestamp"
-                  ],
-                  "properties": {
-                    "code": {
-                      "type": "integer",
-                      "format": "int32",
-                      "description": "平台统一业务码（分段），详见 PDD §6.2",
-                      "enum": [
-                        0,
-                        1001,
-                        1002,
-                        1003,
-                        2001,
-                        2002,
-                        2003,
-                        2004,
-                        3001,
-                        3002,
-                        3003,
-                        3004,
-                        3005,
-                        3006,
-                        3007,
-                        3008,
-                        3009,
-                        3010,
-                        3011,
-                        4001,
-                        4002,
-                        4003,
-                        4004,
-                        5000,
-                        5001,
-                        5002,
-                        5003
-                      ]
-                    },
-                    "message": {
-                      "type": "string",
-                      "description": "提示信息（面向用户，可直接展示）",
-                      "example": "ok"
-                    },
-                    "data": {
-                      "description": "业务数据（成功时有值，失败为 null；具体类型由各响应 allOf 覆写）"
-                    },
-                    "traceId": {
-                      "type": "string",
-                      "description": "链路追踪 ID，透传 SkyWalking，用于排障",
-                      "example": "3f2a1b9c8d7e6f50"
-                    },
-                    "timestamp": {
-                      "type": "string",
-                      "format": "date-time",
-                      "description": "服务端时间（UTC，ISO 8601）",
-                      "example": "2026-01-15T10:30:00Z"
-                    }
-                  }
-                },
-                "example": {
-                  "code": 5002,
-                  "message": "依赖超时或熔断",
                   "data": null,
                   "traceId": "3f2a1b9c8d7e6f50",
                   "timestamp": "2026-01-15T10:30:00Z"
@@ -1600,6 +2071,693 @@
         }
       }
     },
+    "/aicore/ocr/tasks/{taskId}/adopt": {
+      "post": {
+        "tags": [
+          "ocr"
+        ],
+        "summary": "采纳/确认 OCR 核验结果（持久化）【M1 · K-01 / 准确率闭环】",
+        "description": "人工核验人（经营端 / 监管端）对已完成的 OCR 任务给出「采纳/确认」，结论**持久化到服务端**，\n页面重进后仍保持「已采纳」（P-42 缺口②收口）。\n- 与 `POST /aicore/ocr/tasks/{taskId}/corrections` 分工：本接口**只记录采纳结论、不改任何字段值**；\n  字段级修正仍走 corrections（只增不改）。\n- 幂等：同一 `taskId` 重复采纳返回既有结论（不重复落库、不产生第二次时间轴/审计副作用）；\n  不要求幂等键，服务端以「任务 + 采纳结论」唯一。\n- 仅可采纳**本人（本账号）提交且识别成功（SUCCEEDED）**的 OCR 任务；跨账号 → `403 + 2002`；\n  任务不存在 → `404 + 3006`；任务仍在处理或已失败 → `422 + 3007`（状态不允许采纳）。\n- 采纳结论只用于平台内闭环（准确率统计与人工核验量口径），不回流第三方模型训练（R-05/C8）。\n",
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "description": "被采纳的 OCR 任务号（`task_` + 创建月 `YYYYMM` + UUID hex，总长恒 32）",
+            "schema": {
+              "type": "string",
+              "pattern": "^task_[0-9]{6}[0-9a-f]{21}$",
+              "maxLength": 32,
+              "example": "task_2026019f2e7c1a3b4d5e6f7a8b9"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功，返回持久化的采纳结论（重复采纳返回既有结论）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "description": "统一响应包络，所有接口成功/失败均返回此结构，data 为业务数据。\n业务码分段：0 成功 / 1xxx 参数校验 / 2xxx 鉴权权限 / 3xxx 业务规则 / 4xxx 第三方依赖 / 5xxx 系统。\n前端可用「code === 0」判断成功。\n",
+                      "required": [
+                        "code",
+                        "message",
+                        "traceId",
+                        "timestamp"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "integer",
+                          "format": "int32",
+                          "description": "平台统一业务码（分段），详见 PDD §6.2",
+                          "enum": [
+                            0,
+                            1001,
+                            1002,
+                            1003,
+                            2001,
+                            2002,
+                            2003,
+                            2004,
+                            3001,
+                            3002,
+                            3003,
+                            3004,
+                            3005,
+                            3006,
+                            3007,
+                            3008,
+                            3009,
+                            3010,
+                            3011,
+                            4001,
+                            4002,
+                            4003,
+                            4004,
+                            5000,
+                            5001,
+                            5002,
+                            5003
+                          ]
+                        },
+                        "message": {
+                          "type": "string",
+                          "description": "提示信息（面向用户，可直接展示）",
+                          "example": "ok"
+                        },
+                        "data": {
+                          "description": "业务数据（成功时有值，失败为 null；具体类型由各响应 allOf 覆写）"
+                        },
+                        "traceId": {
+                          "type": "string",
+                          "description": "链路追踪 ID，透传 SkyWalking，用于排障",
+                          "example": "3f2a1b9c8d7e6f50"
+                        },
+                        "timestamp": {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "服务端时间（UTC，ISO 8601）",
+                          "example": "2026-01-15T10:30:00Z"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "required": [
+                            "taskId",
+                            "adopted",
+                            "adoptedAt"
+                          ],
+                          "properties": {
+                            "taskId": {
+                              "type": "string",
+                              "pattern": "^task_[0-9]{6}[0-9a-f]{21}$",
+                              "maxLength": 32,
+                              "description": "被采纳的 OCR 任务号",
+                              "example": "task_2026019f2e7c1a3b4d5e6f7a8b9"
+                            },
+                            "adopted": {
+                              "type": "boolean",
+                              "description": "采纳结论（本接口成功恒 true；重复采纳返回既有结论）",
+                              "example": true
+                            },
+                            "adoptedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "description": "采纳结论首次落库时间（UTC ISO 8601；重复采纳不刷新）",
+                              "example": "2026-01-15T11:30:00Z"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误（code=1xxx）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一响应包络，所有接口成功/失败均返回此结构，data 为业务数据。\n业务码分段：0 成功 / 1xxx 参数校验 / 2xxx 鉴权权限 / 3xxx 业务规则 / 4xxx 第三方依赖 / 5xxx 系统。\n前端可用「code === 0」判断成功。\n",
+                  "required": [
+                    "code",
+                    "message",
+                    "traceId",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "format": "int32",
+                      "description": "平台统一业务码（分段），详见 PDD §6.2",
+                      "enum": [
+                        0,
+                        1001,
+                        1002,
+                        1003,
+                        2001,
+                        2002,
+                        2003,
+                        2004,
+                        3001,
+                        3002,
+                        3003,
+                        3004,
+                        3005,
+                        3006,
+                        3007,
+                        3008,
+                        3009,
+                        3010,
+                        3011,
+                        4001,
+                        4002,
+                        4003,
+                        4004,
+                        5000,
+                        5001,
+                        5002,
+                        5003
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息（面向用户，可直接展示）",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "description": "业务数据（成功时有值，失败为 null；具体类型由各响应 allOf 覆写）"
+                    },
+                    "traceId": {
+                      "type": "string",
+                      "description": "链路追踪 ID，透传 SkyWalking，用于排障",
+                      "example": "3f2a1b9c8d7e6f50"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "服务端时间（UTC，ISO 8601）",
+                      "example": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                },
+                "example": {
+                  "code": 1001,
+                  "message": "参数缺失",
+                  "data": null,
+                  "traceId": "3f2a1b9c8d7e6f50",
+                  "timestamp": "2026-01-15T10:30:00Z"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录 / Token 失效（code=2001）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一响应包络，所有接口成功/失败均返回此结构，data 为业务数据。\n业务码分段：0 成功 / 1xxx 参数校验 / 2xxx 鉴权权限 / 3xxx 业务规则 / 4xxx 第三方依赖 / 5xxx 系统。\n前端可用「code === 0」判断成功。\n",
+                  "required": [
+                    "code",
+                    "message",
+                    "traceId",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "format": "int32",
+                      "description": "平台统一业务码（分段），详见 PDD §6.2",
+                      "enum": [
+                        0,
+                        1001,
+                        1002,
+                        1003,
+                        2001,
+                        2002,
+                        2003,
+                        2004,
+                        3001,
+                        3002,
+                        3003,
+                        3004,
+                        3005,
+                        3006,
+                        3007,
+                        3008,
+                        3009,
+                        3010,
+                        3011,
+                        4001,
+                        4002,
+                        4003,
+                        4004,
+                        5000,
+                        5001,
+                        5002,
+                        5003
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息（面向用户，可直接展示）",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "description": "业务数据（成功时有值，失败为 null；具体类型由各响应 allOf 覆写）"
+                    },
+                    "traceId": {
+                      "type": "string",
+                      "description": "链路追踪 ID，透传 SkyWalking，用于排障",
+                      "example": "3f2a1b9c8d7e6f50"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "服务端时间（UTC，ISO 8601）",
+                      "example": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                },
+                "example": {
+                  "code": 2001,
+                  "message": "未登录或 Token 已失效",
+                  "data": null,
+                  "traceId": "3f2a1b9c8d7e6f50",
+                  "timestamp": "2026-01-15T10:30:00Z"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "无权限 / 水平越权（code=2002）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一响应包络，所有接口成功/失败均返回此结构，data 为业务数据。\n业务码分段：0 成功 / 1xxx 参数校验 / 2xxx 鉴权权限 / 3xxx 业务规则 / 4xxx 第三方依赖 / 5xxx 系统。\n前端可用「code === 0」判断成功。\n",
+                  "required": [
+                    "code",
+                    "message",
+                    "traceId",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "format": "int32",
+                      "description": "平台统一业务码（分段），详见 PDD §6.2",
+                      "enum": [
+                        0,
+                        1001,
+                        1002,
+                        1003,
+                        2001,
+                        2002,
+                        2003,
+                        2004,
+                        3001,
+                        3002,
+                        3003,
+                        3004,
+                        3005,
+                        3006,
+                        3007,
+                        3008,
+                        3009,
+                        3010,
+                        3011,
+                        4001,
+                        4002,
+                        4003,
+                        4004,
+                        5000,
+                        5001,
+                        5002,
+                        5003
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息（面向用户，可直接展示）",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "description": "业务数据（成功时有值，失败为 null；具体类型由各响应 allOf 覆写）"
+                    },
+                    "traceId": {
+                      "type": "string",
+                      "description": "链路追踪 ID，透传 SkyWalking，用于排障",
+                      "example": "3f2a1b9c8d7e6f50"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "服务端时间（UTC，ISO 8601）",
+                      "example": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                },
+                "example": {
+                  "code": 2002,
+                  "message": "无权限访问该资源",
+                  "data": null,
+                  "traceId": "3f2a1b9c8d7e6f50",
+                  "timestamp": "2026-01-15T10:30:00Z"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在（code=3006）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一响应包络，所有接口成功/失败均返回此结构，data 为业务数据。\n业务码分段：0 成功 / 1xxx 参数校验 / 2xxx 鉴权权限 / 3xxx 业务规则 / 4xxx 第三方依赖 / 5xxx 系统。\n前端可用「code === 0」判断成功。\n",
+                  "required": [
+                    "code",
+                    "message",
+                    "traceId",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "format": "int32",
+                      "description": "平台统一业务码（分段），详见 PDD §6.2",
+                      "enum": [
+                        0,
+                        1001,
+                        1002,
+                        1003,
+                        2001,
+                        2002,
+                        2003,
+                        2004,
+                        3001,
+                        3002,
+                        3003,
+                        3004,
+                        3005,
+                        3006,
+                        3007,
+                        3008,
+                        3009,
+                        3010,
+                        3011,
+                        4001,
+                        4002,
+                        4003,
+                        4004,
+                        5000,
+                        5001,
+                        5002,
+                        5003
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息（面向用户，可直接展示）",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "description": "业务数据（成功时有值，失败为 null；具体类型由各响应 allOf 覆写）"
+                    },
+                    "traceId": {
+                      "type": "string",
+                      "description": "链路追踪 ID，透传 SkyWalking，用于排障",
+                      "example": "3f2a1b9c8d7e6f50"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "服务端时间（UTC，ISO 8601）",
+                      "example": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                },
+                "example": {
+                  "code": 3006,
+                  "message": "对象不存在",
+                  "data": null,
+                  "traceId": "3f2a1b9c8d7e6f50",
+                  "timestamp": "2026-01-15T10:30:00Z"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "状态不允许采纳（code=3007）：任务仍在处理或已失败，不可采纳",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一响应包络，所有接口成功/失败均返回此结构，data 为业务数据。\n业务码分段：0 成功 / 1xxx 参数校验 / 2xxx 鉴权权限 / 3xxx 业务规则 / 4xxx 第三方依赖 / 5xxx 系统。\n前端可用「code === 0」判断成功。\n",
+                  "required": [
+                    "code",
+                    "message",
+                    "traceId",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "format": "int32",
+                      "description": "平台统一业务码（分段），详见 PDD §6.2",
+                      "enum": [
+                        0,
+                        1001,
+                        1002,
+                        1003,
+                        2001,
+                        2002,
+                        2003,
+                        2004,
+                        3001,
+                        3002,
+                        3003,
+                        3004,
+                        3005,
+                        3006,
+                        3007,
+                        3008,
+                        3009,
+                        3010,
+                        3011,
+                        4001,
+                        4002,
+                        4003,
+                        4004,
+                        5000,
+                        5001,
+                        5002,
+                        5003
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息（面向用户，可直接展示）",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "description": "业务数据（成功时有值，失败为 null；具体类型由各响应 allOf 覆写）"
+                    },
+                    "traceId": {
+                      "type": "string",
+                      "description": "链路追踪 ID，透传 SkyWalking，用于排障",
+                      "example": "3f2a1b9c8d7e6f50"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "服务端时间（UTC，ISO 8601）",
+                      "example": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                },
+                "example": {
+                  "code": 3007,
+                  "message": "状态不允许该操作",
+                  "data": null,
+                  "traceId": "3f2a1b9c8d7e6f50",
+                  "timestamp": "2026-01-15T10:30:00Z"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "触发限流（code=2004 请求过于频繁）。\nHTTP 状态码 429 与业务码 2004 必须同时出现——前端按 `code === 0` 判断成功，\n故限流响应体必须携带业务码，不能只有 HTTP 状态码。\n网关级限流（IP/账号/接口档位）与服务域内成本护栏（日配额/预算）共用本码。\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一响应包络，所有接口成功/失败均返回此结构，data 为业务数据。\n业务码分段：0 成功 / 1xxx 参数校验 / 2xxx 鉴权权限 / 3xxx 业务规则 / 4xxx 第三方依赖 / 5xxx 系统。\n前端可用「code === 0」判断成功。\n",
+                  "required": [
+                    "code",
+                    "message",
+                    "traceId",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "format": "int32",
+                      "description": "平台统一业务码（分段），详见 PDD §6.2",
+                      "enum": [
+                        0,
+                        1001,
+                        1002,
+                        1003,
+                        2001,
+                        2002,
+                        2003,
+                        2004,
+                        3001,
+                        3002,
+                        3003,
+                        3004,
+                        3005,
+                        3006,
+                        3007,
+                        3008,
+                        3009,
+                        3010,
+                        3011,
+                        4001,
+                        4002,
+                        4003,
+                        4004,
+                        5000,
+                        5001,
+                        5002,
+                        5003
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息（面向用户，可直接展示）",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "description": "业务数据（成功时有值，失败为 null；具体类型由各响应 allOf 覆写）"
+                    },
+                    "traceId": {
+                      "type": "string",
+                      "description": "链路追踪 ID，透传 SkyWalking，用于排障",
+                      "example": "3f2a1b9c8d7e6f50"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "服务端时间（UTC，ISO 8601）",
+                      "example": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                },
+                "example": {
+                  "code": 2004,
+                  "message": "请求过于频繁，请稍后重试",
+                  "data": null,
+                  "traceId": "3f2a1b9c8d7e6f50",
+                  "timestamp": "2026-01-15T10:30:00Z"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "内部错误（code=5000，堆栈只进日志不进响应体）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一响应包络，所有接口成功/失败均返回此结构，data 为业务数据。\n业务码分段：0 成功 / 1xxx 参数校验 / 2xxx 鉴权权限 / 3xxx 业务规则 / 4xxx 第三方依赖 / 5xxx 系统。\n前端可用「code === 0」判断成功。\n",
+                  "required": [
+                    "code",
+                    "message",
+                    "traceId",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "format": "int32",
+                      "description": "平台统一业务码（分段），详见 PDD §6.2",
+                      "enum": [
+                        0,
+                        1001,
+                        1002,
+                        1003,
+                        2001,
+                        2002,
+                        2003,
+                        2004,
+                        3001,
+                        3002,
+                        3003,
+                        3004,
+                        3005,
+                        3006,
+                        3007,
+                        3008,
+                        3009,
+                        3010,
+                        3011,
+                        4001,
+                        4002,
+                        4003,
+                        4004,
+                        5000,
+                        5001,
+                        5002,
+                        5003
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息（面向用户，可直接展示）",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "description": "业务数据（成功时有值，失败为 null；具体类型由各响应 allOf 覆写）"
+                    },
+                    "traceId": {
+                      "type": "string",
+                      "description": "链路追踪 ID，透传 SkyWalking，用于排障",
+                      "example": "3f2a1b9c8d7e6f50"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "服务端时间（UTC，ISO 8601）",
+                      "example": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                },
+                "example": {
+                  "code": 5000,
+                  "message": "服务内部错误",
+                  "data": null,
+                  "traceId": "3f2a1b9c8d7e6f50",
+                  "timestamp": "2026-01-15T10:30:00Z"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/aicore/tasks/{taskId}": {
       "get": {
         "tags": [
@@ -1968,7 +3126,20 @@
                             },
                             "errorCode": {
                               "type": "string",
-                              "description": "FAILED 时的业务码（如 4003 通道失败已转人工 / 5002 依赖超时）",
+                              "description": "FAILED 时的业务码，即异步任务终态可能出现的业务码（取值域 = 实现常量集合 AICORE_ERROR_CODES 的 11 值）。4003 通道失败已转人工 / 5002 依赖超时 / 1002 载荷残缺 / 1001 参数缺失 / 1003 参数取值非法 / 3006 执行期查不到任务行 / 5000 内部错误 / 2001 未认证 / 2002 越权 / 2004 限流 / 3007 冲突。",
+                              "enum": [
+                                "1001",
+                                "1002",
+                                "1003",
+                                "2001",
+                                "2002",
+                                "2004",
+                                "3006",
+                                "3007",
+                                "4003",
+                                "5000",
+                                "5002"
+                              ],
                               "example": "4003"
                             },
                             "createdAt": {
@@ -1988,6 +3159,85 @@
                       }
                     }
                   ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "路径参数非法（`taskId` 形态不合法 ⇒ `ParamError(1003)` ⇒ HTTP 400）。\n（2026-09-21 补声明：实现自 Task 4.5 起就会返回它，契约此前漏了本档——全支终审 M-5。）\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一响应包络，所有接口成功/失败均返回此结构，data 为业务数据。\n业务码分段：0 成功 / 1xxx 参数校验 / 2xxx 鉴权权限 / 3xxx 业务规则 / 4xxx 第三方依赖 / 5xxx 系统。\n前端可用「code === 0」判断成功。\n",
+                  "required": [
+                    "code",
+                    "message",
+                    "traceId",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "format": "int32",
+                      "description": "平台统一业务码（分段），详见 PDD §6.2",
+                      "enum": [
+                        0,
+                        1001,
+                        1002,
+                        1003,
+                        2001,
+                        2002,
+                        2003,
+                        2004,
+                        3001,
+                        3002,
+                        3003,
+                        3004,
+                        3005,
+                        3006,
+                        3007,
+                        3008,
+                        3009,
+                        3010,
+                        3011,
+                        4001,
+                        4002,
+                        4003,
+                        4004,
+                        5000,
+                        5001,
+                        5002,
+                        5003
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息（面向用户，可直接展示）",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "description": "业务数据（成功时有值，失败为 null；具体类型由各响应 allOf 覆写）"
+                    },
+                    "traceId": {
+                      "type": "string",
+                      "description": "链路追踪 ID，透传 SkyWalking，用于排障",
+                      "example": "3f2a1b9c8d7e6f50"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "服务端时间（UTC，ISO 8601）",
+                      "example": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                },
+                "example": {
+                  "code": 1003,
+                  "message": "枚举或范围非法",
+                  "data": null,
+                  "traceId": "3f2a1b9c8d7e6f50",
+                  "timestamp": "2026-01-15T10:30:00Z"
                 }
               }
             }
@@ -7895,6 +9145,50 @@
           }
         }
       },
+      "OcrUploadRequest": {
+        "type": "object",
+        "required": [
+          "fileName"
+        ],
+        "properties": {
+          "fileName": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "待上传证照图像的文件名（仅用于生成对象键与扩展名，不得含路径）",
+            "example": "license.jpg"
+          },
+          "docType": {
+            "type": "string",
+            "description": "证照类型（K-01）",
+            "enum": [
+              "BUSINESS_LICENSE",
+              "PERMIT",
+              "INSPECTION_REPORT"
+            ],
+            "example": "BUSINESS_LICENSE"
+          }
+        }
+      },
+      "OcrUploadTicket": {
+        "type": "object",
+        "required": [
+          "imageKey",
+          "uploadUrl"
+        ],
+        "properties": {
+          "imageKey": {
+            "type": "string",
+            "description": "OSS 对象键；取得后 MUST 原样作为 `POST /aicore/ocr` 的 `imageKey`，\n端侧 MUST NOT 自造、拼接或篡改对象键。\n",
+            "example": "cert/oss/2026/01/9f2c1e.jpg"
+          },
+          "uploadUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "OSS 直传上传地址（短时有效的一次性签名 URL，仅用于本次直传；不回传文件内容）",
+            "example": "https://oss.example.com/cert/oss/2026/01/9f2c1e.jpg?Expires=1768568400"
+          }
+        }
+      },
       "OcrField": {
         "type": "object",
         "required": [
@@ -8043,6 +9337,34 @@
             "format": "date-time",
             "description": "本次纠错落库时间（UTC ISO 8601；分表路由以任务所在月为准）",
             "example": "2026-01-15T11:20:00Z"
+          }
+        }
+      },
+      "OcrAdoptResult": {
+        "type": "object",
+        "required": [
+          "taskId",
+          "adopted",
+          "adoptedAt"
+        ],
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "pattern": "^task_[0-9]{6}[0-9a-f]{21}$",
+            "maxLength": 32,
+            "description": "被采纳的 OCR 任务号",
+            "example": "task_2026019f2e7c1a3b4d5e6f7a8b9"
+          },
+          "adopted": {
+            "type": "boolean",
+            "description": "采纳结论（本接口成功恒 true；重复采纳返回既有结论）",
+            "example": true
+          },
+          "adoptedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "采纳结论首次落库时间（UTC ISO 8601；重复采纳不刷新）",
+            "example": "2026-01-15T11:30:00Z"
           }
         }
       },
@@ -8486,7 +9808,20 @@
           },
           "errorCode": {
             "type": "string",
-            "description": "FAILED 时的业务码（如 4003 通道失败已转人工 / 5002 依赖超时）",
+            "description": "FAILED 时的业务码，即异步任务终态可能出现的业务码（取值域 = 实现常量集合 AICORE_ERROR_CODES 的 11 值）。4003 通道失败已转人工 / 5002 依赖超时 / 1002 载荷残缺 / 1001 参数缺失 / 1003 参数取值非法 / 3006 执行期查不到任务行 / 5000 内部错误 / 2001 未认证 / 2002 越权 / 2004 限流 / 3007 冲突。",
+            "enum": [
+              "1001",
+              "1002",
+              "1003",
+              "2001",
+              "2002",
+              "2004",
+              "3006",
+              "3007",
+              "4003",
+              "5000",
+              "5002"
+            ],
             "example": "4003"
           },
           "createdAt": {
@@ -9791,7 +11126,7 @@
     }
   },
   "x-external-interfaces": {
-    "description": "服务端间接口（内部调用），前端勿调，不在上方 paths 中。\n出方向（AICORE → 其他服务）：复核结论 CONFIRM 后异步回写 CRED（A-02 档案与信用分）、\nK-05 标记进复核流（复用本服务 verdict 接口）、风险预警事件上报 DASH（A-08 聚合）；\n**证照 OCR 预审结果（POST /aicore/ocr 返回 taskId）由 CRED 侧经内部接口拉取/轮询（CRED→AICORE 入方向），\nAICORE 不主动回写——建档人工核验以 OCR 预审为参考（K-01 → A-01 闭环）；**\n云视觉/OCR 通道经 KMS 密钥、签数据合规协议（不用于训练、数据不出域）。\n入方向（其他服务 → AICORE，2026-09-16 增）：\n- **PROFILE → AICORE `POST /aicore/habit/summarize`**：习惯与购买影响因素**无状态计算**——入参为 PROFILE 侧\n  `behavior_daily_agg` 日聚合（**不含对话原文**），出参为习惯/因素结论信封（`hab_`/`fac_` 号 + 权重 + 置信度 +\n  可解释证据），由 PROFILE 落 `profile_habit` / `profile_habit_factor`。**AICORE 只算不存、不建记忆表**；\n  算法迭代（纯统计 → 平台自建小模型）不触发数据迁移（SSOT v2.0 §2.12/§4.16-C16）。\n",
+    "description": "服务端间接口（内部调用），前端勿调，不在上方 paths 中。\n出方向（AICORE → 其他服务）：复核结论 CONFIRM 后异步回写 CRED（A-02 档案与信用分）、\nK-05 标记进复核流（复用本服务 verdict 接口）、风险预警事件上报 DASH（A-08 聚合）；\n**证照 OCR 预审结果（POST /aicore/ocr 返回 taskId）由 CRED 侧经内部接口拉取/轮询（CRED→AICORE 入方向），\nAICORE 不主动回写——建档人工核验以 OCR 预审为参考（K-01 → A-01 闭环）；**\n云视觉/OCR 通道经 KMS 密钥、签数据合规协议（不用于训练、数据不出域）。\n入方向（其他服务 → AICORE，2026-09-16 增）：\n- **PROFILE → AICORE `POST /aicore/habit/summarize`（v1.3.0 起已实现）**：习惯与购买影响因素**无状态纯函数计算**——入参为 PROFILE 侧\n  `behavior_daily_agg` 日聚合（**不含对话原文**），出参为习惯/因素结论信封（`hab_`/`fac_` 号 + 权重 + 置信度 +\n  可解释证据），由 PROFILE 落 `profile_habit` / `profile_habit_factor`。**AICORE 只算不存、不建记忆表**；\n  算法迭代（纯统计 → 平台自建小模型）不触发数据迁移（SSOT v2.0 §2.12/§4.16-C16）。\n",
     "endpoints": [
       {
         "method": "POST",
@@ -10850,8 +12185,8 @@
         "tags": [
           "habit"
         ],
-        "summary": "习惯与购买影响因素计算（服务端间，PROFILE → AICORE，M1）",
-        "description": "**无状态计算接口（2026-09-16 增）**：PROFILE 传入 `behavior_daily_agg` 日聚合（已脱敏、**不含对话原文**），\nAICORE 返回习惯结论与购买影响因素权重信封，由 PROFILE 落 `profile_habit` / `profile_habit_factor`。\n**本服务只算不存、不建记忆表、不落任何用户长期记忆**（SSOT v2.0 §2.12/§4.16-C16）；算法迭代不触发数据迁移。\n计算口径（初值，可随请求覆盖并随结论回执以便追溯）：\n- 滚动窗口 90 天（★运行标定）、时间衰减（新证据权重 > 旧证据）；\n- 习惯生效最小样本量 20 条决策事件，低于则 `confidence` 示弱；\n- 六类习惯（CATEGORY_PREF / PRICE_BAND / TIME_WINDOW / FREQUENCY / SUPPLIER_TRUST / CHANNEL）；\n- 十类因素码（PRICE / CREDIT / TRACE / REVIEW / DELIVERY / BRAND / PROMO / SPEC / FRESHNESS / CERT）；\n- **只输出「权重 + 样本量 + 可解释证据」，不输出人格推断标签**；**权重只用于推荐排序、不进入定价链路**（不杀熟，R-07/C7）。\n服务端间鉴权（内部 Token）+ 幂等（同 `accountId` + `periodEnd` 幂等，重算覆盖）+ 限流；\n`sampleSource` 必须如实回传（M1 无交易数据 → `BEHAVIOR`，行为近似；M2 交易接入后 → `PURCHASE`/`MIXED`）。\n异常：`behaviorDailyAgg` 为空或样本不足 → 返回 `isEmpty=true` 与空数组（不报错、不硬凑）；\n依赖超时 → 5002；越权账号访问 → 2002。前端永远不调用此接口。\n",
+        "summary": "习惯与购买影响因素计算（服务端间，PROFILE → AICORE，M1 · v1.3.0 已实现）",
+        "description": "**无状态纯函数计算接口（2026-09-16 增，v1.3.0 起为已实现）**：PROFILE 传入 `behavior_daily_agg` 日聚合\n（已脱敏、**不含对话原文**），AICORE 以纯函数返回习惯结论与购买影响因素权重信封，由 PROFILE 落\n`profile_habit` / `profile_habit_factor`。**本服务只算不存、不建记忆表、不落任何用户长期记忆**——\n计算过程无 DB、无缓存、无文件写入（SSOT v2.0 §2.12/§4.16-C16）；算法迭代不触发数据迁移。\n**AI 只标记不决策（C8 / R-05）**：输出只是「权重 + 样本量 + 可解释证据」，不构成对用户的判定或处置；\n权重只用于推荐排序叠加、**不进入任何定价或价格展示**（不杀熟，R-07 / C7）。\n已实现的计算口径（请求可覆盖，并随结论回执以便追溯）：\n- 90 天滚动窗口：含首尾两天，`periodEnd` 为最后一天，缺省起始日 = `periodEnd` 往前 89 天；\n- 时间衰减：`0.5 ** (daysAgo / 30)`——30 天前证据权重减半、60 天前剩四分之一，新证据 > 旧证据；\n- 最小样本量 20 条决策事件：低于阈值时 `confidence` 按样本比例示弱并再乘 0.5 折减，不给出高置信结论；\n- 六类习惯（CATEGORY_PREF / PRICE_BAND / TIME_WINDOW / FREQUENCY / SUPPLIER_TRUST / CHANNEL），\n  当前入参只支持从 账户 × 品类 聚合派生品类偏好（`CATEGORY_PREF`）；\n- 十类因素码（PRICE / CREDIT / TRACE / REVIEW / DELIVERY / BRAND / PROMO / SPEC / FRESHNESS / CERT），\n  码表外的因素码忽略、不报错、不另立同义码（只进理由不计分）；\n- 业务号由本服务生成：习惯号 `hab_` + UUID、因素号 `fac_` + UUID，PROFILE 原样落库、不重新发号\n  （跨语言 ID 边界，Python 侧不参与雪花域）；\n- **只输出「权重 + 样本量 + 可解释证据」，不输出人格推断标签**；证据条数不超过 3 条且不含对话原文。\n服务端间鉴权（内部 Token）+ 幂等（同 `accountId` + `periodEnd` 幂等，重算覆盖）+ 限流；\n`sampleSource` 必须如实回传（M1 无交易数据 → `BEHAVIOR`，行为近似；M2 交易接入后 → `PURCHASE`/`MIXED`）。\n异常：`behaviorDailyAgg` 为空或样本不足 → 返回 `isEmpty=true` 与空数组（不报错、不硬凑）；\n依赖超时 → 5002；越权账号访问 → 2002。前端永远不调用此接口。\n",
         "requestBody": {
           "description": "习惯计算请求（服务端间报文）",
           "required": true,
@@ -11245,6 +12580,85 @@
               }
             }
           },
+          "400": {
+            "description": "业务规则判定的参数非法（code=1003 枚举或范围非法）：统计窗口起始日晚于结束日，\n或 `windowDays` / `minSampleCount` 越界（`windowDays` 另收 `le=3650` 的防御上限，\n超出按范围非法拒绝而非 500）。框架入参校验失败走 `422` 档，两档业务码同为 `1xxx`。\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一响应包络，所有接口成功/失败均返回此结构，data 为业务数据。\n业务码分段：0 成功 / 1xxx 参数校验 / 2xxx 鉴权权限 / 3xxx 业务规则 / 4xxx 第三方依赖 / 5xxx 系统。\n前端可用「code === 0」判断成功。\n",
+                  "required": [
+                    "code",
+                    "message",
+                    "traceId",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "format": "int32",
+                      "description": "平台统一业务码（分段），详见 PDD §6.2",
+                      "enum": [
+                        0,
+                        1001,
+                        1002,
+                        1003,
+                        2001,
+                        2002,
+                        2003,
+                        2004,
+                        3001,
+                        3002,
+                        3003,
+                        3004,
+                        3005,
+                        3006,
+                        3007,
+                        3008,
+                        3009,
+                        3010,
+                        3011,
+                        4001,
+                        4002,
+                        4003,
+                        4004,
+                        5000,
+                        5001,
+                        5002,
+                        5003
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息（面向用户，可直接展示）",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "description": "业务数据（成功时有值，失败为 null；具体类型由各响应 allOf 覆写）"
+                    },
+                    "traceId": {
+                      "type": "string",
+                      "description": "链路追踪 ID，透传 SkyWalking，用于排障",
+                      "example": "3f2a1b9c8d7e6f50"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "服务端时间（UTC，ISO 8601）",
+                      "example": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                },
+                "example": {
+                  "code": 1003,
+                  "message": "枚举或范围非法",
+                  "data": null,
+                  "traceId": "3f2a1b9c8d7e6f50",
+                  "timestamp": "2026-01-15T10:30:00Z"
+                }
+              }
+            }
+          },
           "401": {
             "description": "未登录 / Token 失效（code=2001）",
             "content": {
@@ -11396,6 +12810,85 @@
                 "example": {
                   "code": 2002,
                   "message": "无权限访问该资源",
+                  "data": null,
+                  "traceId": "3f2a1b9c8d7e6f50",
+                  "timestamp": "2026-01-15T10:30:00Z"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "参数校验失败（code=1001 参数缺失 / 1002 参数格式错误 / 1003 枚举或范围非法）。\nFastAPI 默认返回 422 与框架自有结构，MUST 收编为平台信封与 1xxx 业务码\n（`core/errors.py`：缺失 > 枚举或范围 > 格式，只回一个码），\n使调用方只需按 code 判断，不出现两套响应格式。\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一响应包络，所有接口成功/失败均返回此结构，data 为业务数据。\n业务码分段：0 成功 / 1xxx 参数校验 / 2xxx 鉴权权限 / 3xxx 业务规则 / 4xxx 第三方依赖 / 5xxx 系统。\n前端可用「code === 0」判断成功。\n",
+                  "required": [
+                    "code",
+                    "message",
+                    "traceId",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "format": "int32",
+                      "description": "平台统一业务码（分段），详见 PDD §6.2",
+                      "enum": [
+                        0,
+                        1001,
+                        1002,
+                        1003,
+                        2001,
+                        2002,
+                        2003,
+                        2004,
+                        3001,
+                        3002,
+                        3003,
+                        3004,
+                        3005,
+                        3006,
+                        3007,
+                        3008,
+                        3009,
+                        3010,
+                        3011,
+                        4001,
+                        4002,
+                        4003,
+                        4004,
+                        5000,
+                        5001,
+                        5002,
+                        5003
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息（面向用户，可直接展示）",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "description": "业务数据（成功时有值，失败为 null；具体类型由各响应 allOf 覆写）"
+                    },
+                    "traceId": {
+                      "type": "string",
+                      "description": "链路追踪 ID，透传 SkyWalking，用于排障",
+                      "example": "3f2a1b9c8d7e6f50"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "服务端时间（UTC，ISO 8601）",
+                      "example": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                },
+                "example": {
+                  "code": 1002,
+                  "message": "参数格式错误",
                   "data": null,
                   "traceId": "3f2a1b9c8d7e6f50",
                   "timestamp": "2026-01-15T10:30:00Z"

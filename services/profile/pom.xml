@@ -69,6 +69,13 @@
 
   <build>
     <plugins>
+      <plugin>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-maven-plugin</artifactId>
+        <configuration>
+          <mainClass>com.msz.profile.ProfileApplication</mainClass>
+        </configuration>
+      </plugin>
       <!-- 与 CRED 同口径：保留方法参数名，@PathVariable / @RequestParam 不必逐处重复名字 -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>

@@ -94,7 +94,9 @@ spring:
                 timeout: 1000
                 weight: 100
                 ready: true          # 就绪标记(任务 2.6):已实现服务
-            # 骨架·业务未落地(2026-11-21 复核):DELIVERY 仅健康检查级入口,联调不得据此记通过。
+            # 已实现服务(2026-12-01 接入,implement-delivery-realtime 任务 9.1):4 公开 + 1 内部接口落地,
+            # 就绪标记由骨架期 false 翻为 true(内部服务档超时 1s 不变);内部端点 /api/v1/delivery/internal/**
+            # 仍由 gateway.internal-paths 拦截,不经此路由对外可达。
             - id: delivery
               uri: ${GATEWAY_DELIVERY_URI:http://localhost:8084}
               predicates:
@@ -109,7 +111,7 @@ spring:
               metadata:
                 timeout: 1000
                 weight: 100
-                ready: false         # 就绪标记(任务 2.6):骨架服务仅健康检查级入口,不得记联调通过
+                ready: true          # 就绪标记(任务 9.1):DELIVERY 业务接口随本变更落地,内部端点仍被内部路径守卫拦截
             - id: prod
               uri: ${GATEWAY_PROD_URI:http://localhost:8086}
               predicates:

@@ -85,7 +85,7 @@
 - 《产品需求文档》PRD §2 背景与目标、§3.4 红线、§5.2（A 组）、§7 非功能需求
 - 《产品设计文档》PDD §2.4 模块与服务映射、§5.3 信用档案服务、§6.4.3 接口清单、§8 非功能设计
 - 接口文档（**唯一可手改源**）：`services/cred/docs/openapi.yaml`（OpenAPI 3.0.3，前端接口 14 个；公共组件引用 `services/_common/openapi.yaml`，勿复制内联；评分事件上报/供应商信用分回写等服务端间接口见文末 x-external-interfaces 附录）
-- **契约版本**：v1.0.0；**接口数**：14 个（按 operation 计，不含 x-external-interfaces 附录）
+- **契约版本**：v1.1.0（2026-11-30 升版：`MerchantArchive` / `MerchantDetail` 补可选 `realNameStatus` 与 `desensitized`，纯增量）；**接口数**：14 个（按 operation 计，不含 x-external-interfaces 附录）
 - 数据库设计说明书（ER + 分库分表 + 数据字典 + 表设计）：`services/cred/docs/er.md`（档案域 8 表，credit_score 唯一权威；主数据不分片）
 - Apifox 导入产物（**自动生成，禁止手改**）：`services/cred/docs/openapi.apifox.json`
 - 数据设计：PDD §4.5 ② 档案域（CRED）
