@@ -495,8 +495,10 @@ async function expectReachable(item: ReachCase) {
   }
   // 取数页须走成功态:先等只在档案成功态出现的证据,再断言没有「对象不存在」文案。
   // 只做负向断言不行——加载中也看不到该文案,等于没验到「拿到联调数据」。
+  // 证据取档案成功态的主体头(shop-header-name):投诉入口已随非 PC 承载入口下线,
+  // 不能再当「加载成功」的哨兵(fix-shop-detail-complaint-entry)。
   if (item.expectLoaded === true) {
-    expect(await screen.findByTestId('shop-complaint-link', undefined, LAZY_TIMEOUT)).toBeTruthy()
+    expect(await screen.findByTestId('shop-header-name', undefined, LAZY_TIMEOUT)).toBeTruthy()
     expect(screen.queryByText('商户不存在或已下架')).toBeNull()
   }
   // 数据态证据:只有真正拿到联调数据才会出现的节点(2.2「/shops 与 /rankings 能拿到联调数据」);

@@ -11,7 +11,9 @@
  * - 首页推荐流 `RecommendedProducts` 卡片外层的 `<Link>`（tasks 1.4）；
  * - 兜底页 `placeholders.tsx` 的「该能力由小程序端承载」分支（tasks 1.5）；
  * - 路由映射 `routes/pages.ts` 的 `'S-21': CheckoutPage`（`/orders`，tasks 1.6）；
- * - 店铺动态 `ShopPosts`（`/shops/:id` 动态区，tasks 1.8）。
+ * - 店铺动态 `ShopPosts`（`/shops/:id` 动态区，tasks 1.8）；
+ * - 一店一档「我要投诉」入口（`/shops/:id` 档案成功态，fix-shop-detail-complaint-entry）：
+ *   目标 S-09 `/complaints/new` 未进路由树，关闭态整条动作行不渲染，避免可见 CTA 直达 404。
  *
  * 侧栏不随本开关恢复（裁决 R-11）：消费端侧栏由 `isRoutableEntry`（主线 ∪ 底座）无条件过滤
  * （design D4），「侧栏只列 PC 交付面内页面」是路由不变量，故改 `true` 也不会让 6 条

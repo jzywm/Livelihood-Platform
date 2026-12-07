@@ -33,6 +33,8 @@
  * - 投诉动作只做跳转与预填(design D7):`/complaints/new?merchantId=<encodeURIComponent(id)>`,
  *   不实现投诉表单、不跳未交付的 S-03 / S-06、不放禁用按钮冒充可用功能;
  *   入口只在档案成功态出现——不存在态没有可信的 `merchantId` 可预填(3.2 / 4.2 文档 §4-5);
+ *   且入口目标 S-09 属「非 PC 承载入口」,整条动作行由 `PC_CONSUMER_OFFSCOPE_ENTRIES` 控制
+ *   (fix-shop-detail-complaint-entry):关闭态不渲染,避免可见 CTA 直达「页面不存在」;
  * - 不写角色判断(spec「任一登录角色可查看」;未登录拦截在路由层 `RequireAuth`);
  * - 不接路由映射:`routes/**` 归 `enable-shared-pages`,本文件只导出组件。
  */
@@ -186,16 +188,21 @@ export function ShopDetailPage() {
                   commitment={detail.commitment}
                   ageGate={detail.ageGate}
                 />
-                {/* 投诉入口只在档案成功态出现,id 经 encodeURIComponent 处理(3.3) */}
-                <div data-testid="shop-detail-actions" style={ACTION_ROW_STYLE}>
-                  <Link
-                    data-testid="shop-complaint-link"
-                    to={`${COMPLAINT_PATH}?merchantId=${encodeURIComponent(id)}`}
-                    style={COMPLAINT_LINK_STYLE}
-                  >
-                    {COMPLAINT_LABEL}
-                  </Link>
-                </div>
+                {/* 投诉入口只在档案成功态出现,id 经 encodeURIComponent 处理(3.3)。
+                    入口目标是 S-09 `/complaints/new`,属「非 PC 承载入口」:开关关闭时整条入口
+                    (连同动作行)不进入组件树,避免渲染出一条直达「页面不存在」的可见 CTA;
+                    与首页快捷入口共用同一开关,打开开关即连同首页一并恢复。 */}
+                {PC_CONSUMER_OFFSCOPE_ENTRIES ? (
+                  <div data-testid="shop-detail-actions" style={ACTION_ROW_STYLE}>
+                    <Link
+                      data-testid="shop-complaint-link"
+                      to={`${COMPLAINT_PATH}?merchantId=${encodeURIComponent(id)}`}
+                      style={COMPLAINT_LINK_STYLE}
+                    >
+                      {COMPLAINT_LABEL}
+                    </Link>
+                  </div>
+                ) : null}
                 {/* 契约里 `archive` 是可选字段,运行时还可能是 `null`(缺失对象常写成 null):
                     `== null` 让 null 与 undefined 同待遇——不渲染六分区,也不自拟「整档为空」
                     文案(4.2 文档只定义分区级空态),价目表 / 承诺 / 动态区仍按各自数据呈现;

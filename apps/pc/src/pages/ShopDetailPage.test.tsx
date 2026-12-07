@@ -12,8 +12,9 @@
  * - 3.2 不存在态:`3006` / 404 呈现「商户不存在或已下架」+「返回找好店」,不渲染骨架、空态、
  *   通用错误、主体头、档案分区、投诉入口与动态区;401 / 403 / 5xx 不被吞成不存在态;
  *   请求成功但档案为空与不存在态明确区分;
- * - 3.3 投诉动作:链接指向 `/complaints/new?merchantId=<id>`,点击进入投诉页且 id 一致,
- *   特殊字符 id 经 `encodeURIComponent` 编码;
+ * - 3.3 投诉动作:`PC_CONSUMER_OFFSCOPE_ENTRIES` 关闭(出厂口径)时成功态也不渲染入口;
+ *   开关打开时链接指向 `/complaints/new?merchantId=<id>`,点击进入投诉页且 id 一致,
+ *   特殊字符 id 经 `encodeURIComponent` 编码(fix-shop-detail-complaint-entry 起两条路径都锁);
  * - 4.1 档案区四态:失败 / 加载 / 无权限各自表达,任一态都不连带出动态区
  *   (原「两个数据区互不阻塞」的对象已随 1.8 下线,动态区自身的四态仍由 ShopPosts.test.tsx 覆盖)。
  *
@@ -36,6 +37,21 @@ import type { MerchantPostItem } from '../features/shop-detail/data/posts'
 import { useShopPosts } from '../features/shop-detail/data/posts'
 import { ShopPosts } from '../features/shop-detail/ShopPosts'
 import { ShopDetailPage } from './ShopDetailPage'
+
+/**
+ * 消费端总开关(`PC_CONSUMER_OFFSCOPE_ENTRIES`)的可变替身 —— fix-shop-detail-complaint-entry。
+ *
+ * 开关是模块级常量、出厂值恒为 `false`;要同时锁住「关闭态不渲染投诉入口」与「开启态入口仍
+ * 可用且编码不变」两条路径,就把常量换成一个可改的 getter:页面每次渲染都会重新读它。
+ * 默认 `false` 与出厂值一致,任何用例忘了复位也不会把「关闭态」测成「开启态」。
+ */
+const offScopeSwitch = vi.hoisted(() => ({ enabled: false }))
+
+vi.mock('../features/home/offScopeEntries', () => ({
+  get PC_CONSUMER_OFFSCOPE_ENTRIES(): boolean {
+    return offScopeSwitch.enabled
+  },
+}))
 
 // 只替换取数 hook:页面级用例不触网、不依赖网关;类型导入在编译期被擦除,不受影响
 vi.mock('../features/shop-detail/data/merchant', () => ({
@@ -189,6 +205,8 @@ beforeEach(() => {
   vi.mocked(useMerchantDetail).mockReset()
   vi.mocked(useShopPosts).mockReset()
   listPosts.mockReset()
+  // 出厂口径:开关关闭(非 PC 承载入口下线);只有显式声明「开启态」的用例才临时打开
+  offScopeSwitch.enabled = false
   serveArchive(toSuccess(DETAIL))
   // 动态区已下线:替身仍备成功态,若页面回归挂载,断言会以「动态区出现 / 端点被调用」红,
   // 而不是以「hook 返回 undefined 崩掉」红——失败信息更贴近真实原因
@@ -242,7 +260,7 @@ describe('页面壳与面包屑(tasks 1.3)', () => {
 })
 
 describe('档案成功态(tasks 1.3 / 3.3)', () => {
-  it('主体头、六分区、价目表、承诺与投诉入口都按契约呈现', () => {
+  it('主体头、六分区、价目表与承诺都按契约呈现', () => {
     renderPage()
 
     const archive = archiveRegion()
@@ -287,12 +305,13 @@ describe('档案成功态(tasks 1.3 / 3.3)', () => {
     expect(screen.queryByRole('region', { name: '店铺动态' })).toBeNull()
     expect(screen.queryByRole('heading', { name: '店铺动态' })).toBeNull()
 
-    // 投诉入口:只在成功态出现,指向 `/complaints/new` 并预填当前 merchantId
-    const complaint = screen.getByRole('link', { name: '我要投诉' })
-    expect(complaint.getAttribute('href')).toBe('/complaints/new?merchantId=m_1')
+    // 投诉入口属「非 PC 承载入口」,出厂关闭:成功态也不渲染
+    // (S-09 未进 PC 交付面,渲染出来就是一条直达 404 的可见 CTA)
+    expect(screen.queryByTestId('shop-complaint-link')).toBeNull()
   })
 
   it('点击「我要投诉」进入 /complaints/new 且携带当前 merchantId', () => {
+    offScopeSwitch.enabled = true
     renderPage()
 
     fireEvent.click(screen.getByRole('link', { name: '我要投诉' }))
@@ -304,6 +323,7 @@ describe('档案成功态(tasks 1.3 / 3.3)', () => {
 
   it('特殊字符 id 被 encodeURIComponent 正确编码', () => {
     // 路由参数按百分号形式进入(等价于用户直接打开该地址),页面拿到解码后的 id
+    offScopeSwitch.enabled = true
     renderPage('/shops/m%201%2Fx')
 
     expect(useMerchantDetail).toHaveBeenCalledWith('m 1/x')
@@ -315,6 +335,7 @@ describe('档案成功态(tasks 1.3 / 3.3)', () => {
     '异常 id「%s」不崩,投诉链接仍按 encodeURIComponent 生成',
     (abnormalId) => {
       // 边界:原型链上的名字与超长 id 都是路由参数的真实取值面,页面不应因此崩溃或改变编码口径
+      offScopeSwitch.enabled = true
       renderPage(`/shops/${encodeURIComponent(abnormalId)}`)
 
       expect(useMerchantDetail).toHaveBeenCalledWith(abnormalId)
@@ -324,6 +345,30 @@ describe('档案成功态(tasks 1.3 / 3.3)', () => {
       )
     },
   )
+})
+
+describe('非 PC 承载入口:投诉(fix-shop-detail-complaint-entry)', () => {
+  it('关闭态:成功态也不渲染「我要投诉」入口——S-09 未进交付面,不能让可见 CTA 直达 404', () => {
+    // 出厂口径(offScopeSwitch 默认 false,与真实常量一致):入口不出现,
+    // 但档案本身照常成功,页面不因少一个入口掉进错误 / 空态
+    renderPage()
+
+    expect(archiveRegion().dataset.state).toBe('success')
+    expect(screen.queryByTestId('shop-detail-actions')).toBeNull()
+    expect(screen.queryByTestId('shop-complaint-link')).toBeNull()
+    expect(screen.queryByRole('link', { name: '我要投诉' })).toBeNull()
+    // 同一成功态的其余内容不受影响
+    expect(screen.getByTestId('shop-header-name').textContent).toBe('张*饭馆')
+    expect(screen.getByTestId('price-list-table')).toBeTruthy()
+  })
+
+  it('真实模块的开关仍为 false(替身不影响出厂值)', async () => {
+    // 防「为了过测试把常量翻成 true」:真实模块与页面共用同一个出厂值
+    const real = await vi.importActual<typeof import('../features/home/offScopeEntries')>(
+      '../features/home/offScopeEntries',
+    )
+    expect(real.PC_CONSUMER_OFFSCOPE_ENTRIES).toBe(false)
+  })
 })
 
 describe('不存在态 3006 / 404(tasks 3.2)', () => {
@@ -420,10 +465,9 @@ describe('不存在态 3006 / 404(tasks 3.2)', () => {
     expect(within(archive).queryByTestId('shop-header')).toBeNull()
     expect(archive.querySelector('[data-section]')).toBeNull()
     expect(archive.querySelector('[data-testid="shop-archive-card"]')).toBeNull()
-    // 同一次成功的其余数据照常呈现:价目表、承诺明细与投诉入口都还在
+    // 同一次成功的其余数据照常呈现:价目表、承诺明细都还在
     expect(within(archive).getByTestId('price-list-table')).toBeTruthy()
     expect(within(archive).getByTestId('shop-detail-commitment')).toBeTruthy()
-    expect(screen.getByRole('link', { name: '我要投诉' })).toBeTruthy()
     // 动态区已整卡下线:archive 缺失也不会带出动态条目
     expect(screen.queryByTestId('shop-posts-section')).toBeNull()
     expect(screen.queryAllByTestId('shop-posts-item')).toHaveLength(0)
@@ -462,11 +506,10 @@ describe('档案区四态(tasks 4.1)与动态区退出(tasks 1.8)', () => {
 
     renderPage()
 
-    // 档案照常可读:主体头、分区、投诉入口都在
+    // 档案照常可读:主体头与档案分区都在
     const archive = archiveRegion()
     expect(archive.dataset.state).toBe('success')
     expect(screen.getByTestId('shop-header-name').textContent).toBe('张*饭馆')
-    expect(screen.getByRole('link', { name: '我要投诉' })).toBeTruthy()
     expect(within(archive).queryByRole('alert')).toBeNull()
 
     // 动态区已下线:取数替身给什么状态都不进页面,页面上也没有它的错误与重试
