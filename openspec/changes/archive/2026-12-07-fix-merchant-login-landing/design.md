@@ -30,17 +30,28 @@
 
 ### D1 落地判定改成「角色优先、来路有条件胜出」
 
-`resolveRedirectTarget` 的判断顺序改为：
+`resolveRedirectTarget(state, role, roles?)` 的判断顺序改为：
 
-1. 若 `from` 是合法站内路径 **且** 当前角色可进入该来路的命名空间 → 用它（深链回跳保持）；
-2. 否则用 `loginLandingRoute(role)`；
-3. `role === null` 时用 `HOME_PATH`（既有退化，不变）。
+1. `role === null` 且 `from` 是合法站内路径 → 沿用 `from`（**既有行为，`LoginPage.test.tsx` 已锁定，本次不动**）；`from` 无效时才退化 `HOME_PATH`；
+2. `from` 不是合法站内路径（非 `/` 开头或 `//` 开头）→ `loginLandingRoute(role)`；
+3. `from` 的命名空间**不属于本角色可进入的范围** → `loginLandingRoute(role)`；
+4. 否则用 `from`（深链回跳）。
 
-「可进入」复用注册表已有的 `canEnterScope(roles, scope)`（`registry.ts:505`）与按路径取命名空间的既有能力，**不新建第二套前缀判断**——否则又是一份要同步的映射。
+**第 3 步不能只靠 `canEnterScope`**：它对 `consumer` 与 `shared` 两类都走「只判登录」分支（`SCOPE_PREFIX[scope] === null` → roles 非空即放行，见 `apps/pc/src/routes/registry.ts:505-507`），因此无法区分「根命名空间 `/` 是消费端首页」与「`/shops` 是只判登录的共享域」。若直接复用它，`('/', MERCHANT)` 仍会得到 `/`，本次缺陷原样保留。据此把来路按命名空间分三类判定：
+
+| 来路所属命名空间 | 典型路径 | 后台角色（`MERCHANT` / `SUPPLIER` / `REGULATOR`）能否用它落地 |
+|---|---|---|
+| consumer（根命名空间） | `/`、`/me/*`、`/auth/*` | 不能 —— 这是消费端首页，后台身份落这里就是本次缺陷 |
+| shared（只判登录的共享域） | `/shops`、`/shops/:id`、`/orders`、`/trace/:code` | 能 —— 任何已登录角色都可用它落地 |
+| 角色专属前缀 | `/workspace`、`/manage/*`、`/supervise/*`、`/ops/*`、`/rider/*` | 按 `canEnterScope` 判定，交集非空才可用 |
+
+消费端角色（`CONSUMER` / `OPERATOR` / `WORKER`）对 consumer 与 shared 两类来路都放行 —— 它们的落地页本来就是 `/`，收紧只会让深链回跳变差。
+
+命名空间归属**不得另建第二份前缀字面量表**：consumer / shared 的判别必须取自注册表条目已声明的 `scope`（`registry.ts` 的 `defineRoute({ scope })` 与 `SCOPE_PREFIX`），对未登记的路径按「不可进入」处理（保守），MUST NOT 用 `startsWith('/shops')` 一类硬编码猜。
 
 理由：`from` 表达的是「用户原本想去哪」，角色映射表达的是「这个身份的家在哪」。前者在越权时毫无意义（把人送回别人的首页比落空更糟），后者恒定有效，所以顺序必须是「先看能不能去，再决定去哪」。
 
-代价：无权深链不再呈现「落地后无权限态」，而是直接落到自己的落地页。这是行为变化，必须在测试里写明（见 Risks 第 2 条）。
+代价：无权深链不再呈现「落地后无权限态」，而是直接落到自己的落地页。这是行为变化，必须在测试里写明（见 Risks 第 1 条）。
 
 ### D2 不用「白名单列出哪些 from 允许」
 

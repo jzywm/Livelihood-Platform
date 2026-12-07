@@ -766,6 +766,7 @@
 | 日期 | 主题 | 关键产出 |
 | --- | --- | --- |
 | 2026-12-07 · 会话 1 | PC 缺陷台账落地 + `unblock-pc-crawl-and-fix-category-filter` 15/15 全量执行（fan-out：父拆组 / 子实现 / 独立验收） | `packages/shared/src/categories.ts`（品类码表七项 + 「全部」空值派生）、`ShopsFilterBar.tsx`（品类 text→select，删 placeholder DOM 补丁）、`mocks/handlers/acc.ts`（`ROLE_BY_MOBILE` 三号段 + `GET /acc/me` 七字段无 merchantId）、`docs/qa/PC-缺陷台账.md`（18 页覆盖表 + BUG-02/05/06 状态 + 新增 **BUG-07** + 观察-03）、`docs/联调口径/pending.md`（**P-64** + P-21 口径拆分）、`AI_DEV_LOG/2026-12-07.md` |
+| 2026-12-07 · 会话 2 | BUG-07 登录落地修复 `fix-merchant-login-landing`（12/12，fan-out 五组 + 独立验收两轮）并归档 | `LoginPage.tsx`（`resolveRedirectTarget` 改「角色优先、来路仅在本角色可进入时胜出」）、`routes/registry.ts`（`scopeKeyOfPath` 按注册表 `scope` 取命名空间 + `loginLandingRoute` 兜底与 DEV 记录）、主规格 `platform-frontend-routing`（该需求 3→8 场景）、`docs/qa/PC-缺陷台账.md` BUG-07 回写根因与「已修」、归档 `openspec/changes/archive/2026-12-07-fix-merchant-login-landing/` |
 
 ## 复刻要点（2026-12-07 追加 · 测试期望值必须与实现异源）
 

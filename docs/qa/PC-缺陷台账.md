@@ -120,9 +120,11 @@
 | 期望 | 三种身份按同一规则落地：消费端 → `/`；经营端 → `/workspace`；监管端 → `/supervise`。经营身份不应把消费端首页当自己的首屏。 |
 | 实际 | 经营身份落地 `/`，消费端内容与经营端侧栏并存；监管身份落地 `/supervise`。 |
 | 证据 | 实测（2026-12-07，5174，两账号各一次）：`MERCHANT` 登录后 `url = /`、`main` 内含「快捷入口·找好店」与「今日推荐商品」；`REGULATOR` 登录后 `url = /supervise`、`h1 = 监管工作台`。侧栏分组名分别「工作台 / 经营」与「工作台 / 监管」。 |
-| 归属 | 前端（登录后默认路由选择，疑似只对 `REGULATOR` 做了分支） |
-| 建议 | 把「登录后落地页」抽成按 `Role` 查表（`CONSUMER → /`、`MERCHANT → /workspace`、`REGULATOR → /supervise`、其余 → `/`），并补一条按角色参数化的路由测试；若 `/workspace` 尚未交付完，至少要给经营身份一个明确的「先看工作台」跳转提示，而不是静默展示消费端首页。 |
-| 状态 | **新登记**（2026-12-07，本轮巡页发现；不在本变更范围，本变更只负责让三角色可达） |
+| 归属 | 前端（登录落地判定：`resolveRedirectTarget` 让守卫写入的 `from` 无条件优先，角色落地映射被绕过） |
+| 根因（2026-12-07 排查） | **映射层是对的**：`packages/shared/src/status.ts` 的 `ROLE_HOME_ROUTE` 六角色齐全（`MERCHANT`/`SUPPLIER → /workspace`），`status.test.ts:191-197` 用硬编码锁住，`registry.ts:495` 的 `loginLandingRoute` 也正确。缺陷在 `LoginPage.tsx:259-263` 的 `resolveRedirectTarget`：它**先看 `state.from`**，`from` 合法就原样返回。用户从 `/` 被守卫踢到登录页时 `from='/'`，于是经营身份被带回消费端首页，角色落地映射根本没被读到。原「疑似只对 `REGULATOR` 做了分支」的判断**是错的** —— 监管那次看起来正常，是因为登录入口是 URL 重载、没有 `state.from`，走的是映射分支。 |
+| 建议 | 来路只在「本角色可进入的命名空间」时才胜出：consumer 名空间（`/`、`/me/*`）对后台角色不可用来落地、shared（`/shops` 等只判登录域）放行、角色专属前缀按 `canEnterScope` 求交、未登记路径保守拒绝；同时让 `loginLandingRoute` 对表内未登记的角色自身退化 `/`（现状会返回 `undefined` → `navigate(undefined)`）并留开发期记录。 |
+| 3.2 核对（2026-12-07，`fix-merchant-login-landing`） | 登录回包 `role` **稳定携带**，两侧一致：mock `apps/pc/src/mocks/handlers/acc.ts:258-267` 按手机号取 `role` 随 ACC-06 回包返回（`:105-110` 未知号码回落 `CONSUMER`，取值恒为六方角色之一，不会为空）；契约 `services/acc/docs/openapi.yaml:1210` 的 `SessionView.required` 含 `role`、`:1229-1232` 声明取值，ACC-06 端点 `:212` 的 200 回包 `data` 即 `SessionView`（`:255`），生成类型 `packages/api-client/src/generated/acc.d.ts:1548` 的 `role` 亦为必填 `string`。mock 实测非空（`acceptance.test.tsx` 1.2 用例以 `13800002222` 登入后按 `MERCHANT` 落 `/workspace`），故**不登记 P 条目**。 |
+| 状态 | **已修**（2026-12-07，`fix-merchant-login-landing`）：`resolveRedirectTarget` 改为「角色优先、来路仅在本角色可进入时胜出」，新增 `registry.scopeKeyOfPath` 按注册表条目的 `scope` 取命名空间（未登记路径保守拒绝，无第二份前缀表）；`loginLandingRoute` 对未登记角色自身退化 `/` 并留 DEV 期记录。验证：`LoginPage.test.tsx` 29/29、`acceptance.test.tsx` 43/43、`shared-usage.test.ts` 11/11、`routes` 全量 228/228、`tsc --noEmit` exit 0。**有意的行为变化**：无权深链（如消费端角色访问 `/manage/products`）不再停在该路径，而是落到自己的落地页 `/` —— 这是本修复的预期语义，不是回归。 |
 
 ## 2. 疑似（未复现，禁止据此下结论）
 
