@@ -18,10 +18,11 @@
  *    内存态);本页不读、不写任何浏览器可读存储(MUST,apps/docs/06 §2);
  * 2. 手机号先在本地判格式(与 ACC-06 契约 `pattern: ^1[3-9]\d{9}$` 同口径),非法 MUST NOT 发请求;
  *    人机验证失败(`success=false`)不建会话,给出可理解原因并允许重取;
- * 3. 回跳只接受守卫写入的站内路径(`useLocation().state.from`,以单个 `/` 开头);无有效来路时
- *    按本次登录回传的角色落地(`loginLandingRoute` 的「角色 → 落地路由」单一映射,见
- *    refactor-multi-end-routing spec「登录按主角色落地」与 design.md D5),角色尚未回填则回首页
- *    ——不自行拼接、不硬编码其它固定值,也挡掉 `//evil.example` 这类开放重定向。
+ * 3. 回跳只接受守卫写入的站内路径(`useLocation().state.from`,以单个 `/` 开头),且**仅当本角色
+ *    可进入该来路的命名空间时**才胜出(见 `resolveRedirectTarget`);否则按本次登录回传的角色
+ *    落地(`loginLandingRoute` 的「角色 → 落地路由」单一映射,见 refactor-multi-end-routing spec
+ *    「登录按主角色落地」与 design.md D5),角色尚未回填则回首页——不自行拼接、不硬编码其它
+ *    固定值,也挡掉 `//evil.example` 这类开放重定向。
  *
  * 第三方入口为何用 `aria-disabled` 而非原生 `disabled`:spec Scenario「第三方未对接时如实告知」
  * 要求「点击 → 提示待对接」,而原生 `disabled` 的按钮收不到点击、提示无法送达;因此保留入口
@@ -41,7 +42,12 @@ import { ApiError, acc } from '@minsheng/api-client'
 import { isRole } from '@minsheng/shared'
 import type { Role } from '@minsheng/shared'
 import { PageLayout, designTokens } from '@minsheng/ui'
-import { loginLandingRoute } from '../routes/registry'
+import {
+  canEnterScope,
+  isBackofficeRoleSet,
+  loginLandingRoute,
+  scopeKeyOfPath,
+} from '../routes/registry'
 import { useSessionStore } from '../stores/sessionStore'
 
 /**
@@ -248,18 +254,80 @@ export function describeFailure(cause: unknown): string {
 }
 
 /**
- * 回跳目标:优先取守卫写入的站内路径(单 `/` 开头),否则按本次登录的角色落地。
+ * 登录回包的角色取值不是合法角色时的开发期记录（spec「落地表未登记的角色退化为首页并留记录」）。
  *
- * 来路由 `RequireAuth` 写入(`state.from = pathname + search`),本页 MUST NOT 自行拼接;
- * 拒绝 `//host` 形式的协议相对地址,避免开放重定向——被拒的 `from` 一律走角色兜底,
- * MUST NOT 因此跳到站外。落地路由取自注册表的 `loginLandingRoute`(角色 → 路由的单一映射,
- * design.md D5):消费端 `/`、经营端 `/workspace`、监管 `/supervise`、运营 `/ops`。
- * `role === null`(会话回包未带合法角色)时退化为首页,不在前端猜角色。
+ * 为什么记在这里：真实登录链路在 `isRole` 收窄处就把非法取值丢成了 `null`，随后的
+ * `resolveRedirectTarget` 走 `role === null` 分支直接退化为 `HOME_PATH`，**不会走到**
+ * `loginLandingRoute`；因此 `registry.ts` 的 `warnUnregisteredLandingRole` 在这条链路上永远是
+ * 死分支，spec 要求的「留记录」必须补在收窄处才行（fix-merchant-login-landing 任务 3.4）。
+ *
+ * 「同一次登录至多一条」依赖的不变式：本函数记录后仍以 `role = null` 调用
+ * `resolveRedirectTarget`，该函数的 `role === null` 分支在 `loginLandingRoute` 之前就返回了，
+ * 故函数级兜底记录不会被同一次登录再触发一次（`registry.ts` 保持 G4 定稿，不改）。
+ *
+ * 写法沿用仓库既有的开发期告警：`console.warn` 以 `import.meta.env.DEV` 包裹（见 `main.tsx`），
+ * 生产构建里 `DEV` 被替换成字面量 `false`，整段被摇掉，不产生日志噪音。记录只服务诊断：
+ * MUST NOT 改变落地行为（非法角色仍落 `/`），MUST NOT 抛错（R18）。
  */
-export function resolveRedirectTarget(state: unknown, role: Role | null): string {
+function warnUnregisteredSessionRole(rawRole: unknown): void {
+  if (import.meta.env.DEV) {
+    console.warn(
+      `[login] 登录回包的角色取值 "${String(rawRole)}" 不是合法角色，按角色未回填退化为 ${HOME_PATH}` +
+        '（未写入会话角色集合，spec「落地表未登记的角色退化为首页并留记录」）',
+    )
+  }
+}
+
+/**
+ * 回跳目标：角色优先，来路只在「本角色可进入」时胜出（design D1「先看能不能去，再决定去哪」）。
+ *
+ * 来路由 `RequireAuth` 写入（`state.from = pathname + search`），本页 MUST NOT 自行拼接；
+ * 拒绝 `//host` 形式的协议相对地址，避免开放重定向。合法站内来路还要按命名空间判定：
+ * - consumer（根命名空间 `/`、`/me/*`、`/auth/*`）：后台身份（`MERCHANT` / `SUPPLIER` /
+ *   `REGULATOR`）不得用它落地——落到消费端首页就是本次缺陷，改走角色落地页；
+ * - shared（`/shops`、`/shops/:id`、`/orders` 等只判登录的共享域）：任何已登录角色都可用来回跳；
+ * - 角色专属前缀（`/workspace`、`/manage/*`、`/supervise/*`、`/ops/*`、`/rider/*`）：
+ *   交给 `canEnterScope` 与角色集合求交，交集为空则走角色落地页；
+ * - 未登记路径按「不可进入」保守处理，MUST NOT 用前缀猜。
+ *
+ * 命名空间归属一律取自注册表条目已声明的 `scope`（`scopeKeyOfPath`），不另建前缀字面量表。
+ * 角色集合为空（尚未回填）时不做否定判定，直接按角色落地；`role === null` 且无有效来路时
+ * 退化为首页，不在前端猜角色。落地路由取自注册表的 `loginLandingRoute`（角色 → 路由的单一映射，
+ * design.md D5）：消费端 `/`、经营端 `/workspace`、监管 `/supervise`、运营 `/`。
+ */
+export function resolveRedirectTarget(
+  state: unknown,
+  role: Role | null,
+  roles: readonly Role[] = role === null ? [] : [role],
+): string {
   const from = (state as { from?: unknown } | null | undefined)?.from
-  if (typeof from === 'string' && from.startsWith('/') && !from.startsWith('//')) return from
-  return role === null ? HOME_PATH : loginLandingRoute(role)
+  const target =
+    typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') ? from : null
+
+  if (role === null) {
+    // 角色未回填的既有退化：有合法来路仍回跳（不因缺角色丢弃来路），否则回首页
+    return target ?? HOME_PATH
+  }
+
+  const landing = loginLandingRoute(role)
+  if (target === null) return landing
+  // 角色集合为空时不做否定判定（规格「角色加载期间不做否定判定」）：两害相权落自己的家
+  if (roles.length === 0) return landing
+
+  const scope = scopeKeyOfPath(target)
+  // 未登记路径与无法归属的来路一律按不可进入处理（保守），不据此落地
+  if (scope === null) return landing
+
+  if (scope === 'consumer') {
+    // 后台身份不得停在消费端命名空间（`/`、`/me/*`、`/auth/*`）；消费端身份沿用既有回跳
+    return isBackofficeRoleSet([role]) ? landing : target
+  }
+  if (scope === 'shared') {
+    // 共享能力域只判登录：任何已登录角色都可用来落地，深链回跳必须保留
+    return target
+  }
+  // 角色专属前缀：按角色集合与能力域求交，无权则落角色落地页（不把用户带进别人的命名空间）
+  return canEnterScope(roles, scope) ? target : landing
 }
 
 /** G-01 登录 / 注册:手机号 + 图形人机验证(ACC-01 → ACC-02 → ACC-06) */
@@ -354,15 +422,21 @@ export function LoginPage() {
       // 角色按契约字段(SessionView.role)回填;缺失时交给首页 useAccountProfile 经 /acc/me 回填,
       // 不在登录页猜角色(refactor-multi-end-routing D3)。
       const role = isRole(session.role) ? session.role : null
+      // 非法角色在这里就被收窄掉了，真实链路到不了 `loginLandingRoute` 的兜底记录，
+      // 故「留记录」补在收窄处（记录后仍以 role=null 走既有退化，同一次登录至多一条）
+      if (role === null) warnUnregisteredSessionRole(session.role)
       useSessionStore.getState().login({
         token: session.accessToken,
         userId: session.accountId,
         ...(role === null ? {} : { roles: [role], primaryRole: role }),
       })
 
-      // 回跳:守卫写入的来路(含查询串)优先;无有效来路时按本次登录回传的角色落地
-      // (refactor-multi-end-routing spec「登录按主角色落地」,落地路由只由 loginLandingRoute 决定)
-      navigate(resolveRedirectTarget(location.state, role), { replace: true })
+      // 回跳:来路只在本角色可进入时胜出;否则按本次登录回传的角色落地
+      // (refactor-multi-end-routing spec「登录按主角色落地」+ fix-merchant-login-landing design D1)
+      // 角色集合取会话层(登录动作刚写入的本次集合);会话层只有主角色时退回 `[role]`
+      const sessionRoles = useSessionStore.getState().roles
+      const roles = sessionRoles.length > 0 ? sessionRoles : role === null ? [] : [role]
+      navigate(resolveRedirectTarget(location.state, role, roles), { replace: true })
     } catch (cause) {
       setError(describeFailure(cause))
     } finally {

@@ -87,7 +87,14 @@ const HOME_FIRST_LOAD_TIMEOUT = { timeout: 15_000 }
 /** 把当前地址暴露给断言(声明式路由下没有 router.state 可读,写法沿 router.test 的 LocationProbe) */
 function LocationProbe() {
   const location = useLocation()
-  return <p data-testid="location">{`${location.pathname}${location.search}`}</p>
+  // 登录落地用例还要读守卫写入的来路(state.from),故探针一并暴露它(仅新增节点,不改既有断言口径)
+  const from = (location.state as { from?: unknown } | null)?.from
+  return (
+    <>
+      <p data-testid="location">{`${location.pathname}${location.search}`}</p>
+      <p data-testid="location-from">{typeof from === 'string' ? from : ''}</p>
+    </>
+  )
 }
 
 function renderAt(path: string) {
@@ -919,4 +926,40 @@ describe('6.2 多角色跨场景(一人多角色,按登录返回的角色落地)
     // MUST NOT 用「角色 → 前缀」反推:经营端落地不是 /manage
     expect(loginLandingRoute(Role.MERCHANT)).not.toBe('/manage')
   })
+})
+
+/**
+ * fix-merchant-login-landing 任务 1.2(design.md D3 第 3 层「路由级集成」):
+ * 从 `/` 被守卫踢到 `/auth/login`(state.from='/')→ 以 MERCHANT 登录 → 落地 `/workspace`。
+ *
+ * 与 LoginPage.test 的分工:这里走真路由树 + 真守卫 + 登录页表单 + 本文件既有的 msw 登录端点
+ * (`mocks/handlers/acc.ts` 的 ROLE_BY_MOBILE:`13800002222` → MERCHANT),断言端到端的落点行为,
+ * 而不是纯函数的返回值。判据:URL 为 `/workspace` 且渲染经营工作台(M-01 页面本体),
+ * 同时消费端首页不得在场——这正是「来路 `/` 把经营身份带回消费端首页」的回归锚点。
+ */
+describe('1.2 从 / 被踢到登录页后经营身份登录落地 /workspace(fix-merchant-login-landing)', () => {
+  it('未登录访问 / → /auth/login(state.from=/) → MERCHANT 登录 → /workspace 且渲染经营工作台', async () => {
+    clearSession()
+
+    renderAt('/')
+
+    // 守卫先踢到登录页,并把来路写成 state.from='/'——这是本次缺陷的入口条件
+    expect(
+      await screen.findByRole('heading', { name: '登录 / 注册' }, LAZY_TIMEOUT),
+    ).toBeTruthy()
+    expect(currentPath()).toBe('/auth/login')
+    expect(screen.getByTestId('location-from').textContent).toBe('/')
+
+    // 等图形码就绪再提交(提交时 challenge 不能为空),手机号取 mock 的 MERCHANT 映射号
+    await screen.findByAltText('图形验证码', {}, LAZY_TIMEOUT)
+    fireEvent.change(screen.getByLabelText('手机号'), { target: { value: '13800002222' } })
+    fireEvent.change(screen.getByLabelText('图形验证码'), { target: { value: '1234' } })
+    fireEvent.click(screen.getByRole('button', { name: '登录' }))
+
+    // 缺陷态:旧判定让 from='/' 胜出,登录后停在消费端首页;期望按角色落到 /workspace
+    await waitFor(() => expect(currentPath()).toBe('/workspace'), { timeout: 20_000 })
+    await expectLayout('经营工作台')
+    expect(await screen.findByTestId('manage-dashboard-page', {}, LAZY_TIMEOUT)).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: '石家庄 · 民生甄选' })).toBeNull()
+  }, 120_000)
 })

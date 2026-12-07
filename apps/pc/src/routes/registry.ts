@@ -489,11 +489,44 @@ export function requiredRolesByScope(scope: RouteScopeKey): readonly Role[] {
 }
 
 /**
+ * 落地表未登记取值时的退化落点：消费端首页 `/`
+ * （spec「落地表未登记的角色退化为首页并留记录」）。
+ */
+const FALLBACK_LANDING_ROUTE = '/'
+
+/**
+ * 落地表未登记取值的开发期记录（spec 同一场景的「留记录」）。
+ *
+ * 沿用仓库既有的开发期告警写法：`console.warn` 以 `import.meta.env.DEV` 包裹
+ * （见 `main.tsx`、`mocks/browser.ts`）——生产构建里 `DEV` 被替换成字面量 `false`，
+ * `false && …` 整段被摇掉，生产不产生日志噪音。只对**未登记取值**记录，六个正常取值零日志；
+ * MUST NOT 改为 `throw`（spec 明确 MUST NOT 抛错）。
+ */
+function warnUnregisteredLandingRole(role: Role): void {
+  if (import.meta.env.DEV) {
+    console.warn(
+      `[routes] 登录落地表未登记角色取值 "${String(role)}"，落地路由退化为 ${FALLBACK_LANDING_ROUTE}` +
+        '（spec「落地表未登记的角色退化为首页并留记录」）',
+    )
+  }
+}
+
+/**
  * 登录落地路由：角色 → 落地路由的单一映射（design.md D5，`ROLE_HOME_ROUTE`）。
  * 不做「角色 → 前缀」反推：经营端落在入口页 `/workspace` 而不是 `/manage`。
+ *
+ * 取值来自运行期（如接口回传的旧枚举被强转成 `Role`）时可能不在表内：本函数**自身**退化为
+ * `/` 并留一条开发期记录，MUST NOT 返回 `undefined`（否则调用方会 `navigate(undefined)`），
+ * 也 MUST NOT 按角色名前缀猜路由（spec「落地表未登记的角色退化为首页并留记录」）。
  */
 export function loginLandingRoute(role: Role): string {
-  return ROLE_HOME_ROUTE[role]
+  // 查表结果按「可能不存在」处理：类型标注是 `Record<Role, string>`，但运行期取值不受它约束
+  const route = (ROLE_HOME_ROUTE as Readonly<Record<string, string | undefined>>)[role]
+  if (typeof route === 'string') {
+    return route
+  }
+  warnUnregisteredLandingRole(role)
+  return FALLBACK_LANDING_ROUTE
 }
 
 /**
@@ -508,6 +541,40 @@ export function canEnterScope(roles: readonly Role[], scope: RouteScopeKey): boo
     return roles.length > 0
   }
   return roles.some((role) => scopeOfRole(role) === prefix)
+}
+
+/**
+ * 按路径取命名空间归属（返回能力域键）：登录落地判定「这条来路属于哪个命名空间」用。
+ *
+ * 归属只取自注册表条目已声明的 `scope`（`defineRoute({ scope })`），角色专属前缀的对应关系
+ * 一律复用既有 `SCOPE_PREFIX`——MUST NOT 另建 `startsWith('/shops')` 一类前缀字面量表：
+ * - 先按 `matchesPathTemplate` 命中 `ROUTE_REGISTRY` 的条目（与 `isPlatformRoute` 同一套模板口径，
+ *   查询串 / 哈希 / 尾斜杠 / `:id` 动态段一并规整），返回该条目的 `scope`；因此 `/shops/:id`
+ *   落在 shared、`/` 落在 consumer，二者虽同在根命名空间也不会混淆；
+ * - 基础设施路由（`INFRA_ROUTES`）没有 `scope` 字段：若其 URL 落在某个角色专属前缀下，
+ *   按 `SCOPE_PREFIX` 反查对应能力域（如 `/supervise/data-demo` → `supervise`）；
+ * - 其余未登记路径返回 `null`，由调用方按「不可进入」保守处理，本函数不放行任何路径。
+ */
+export function scopeKeyOfPath(path: string): RouteScopeKey | null {
+  const entry = ROUTE_REGISTRY.find(
+    (candidate) => candidate.path !== null && matchesPathTemplate(candidate.path, path),
+  )
+  if (entry !== undefined) {
+    return entry.scope
+  }
+
+  // 只有已登记的基础设施路由才允许按既有前缀映射反查归属；未登记路径不在本分支放行
+  const isInfraRoute = INFRA_ROUTES.some((route) => matchesPathTemplate(route.path, path))
+  if (!isInfraRoute) {
+    return null
+  }
+
+  const normalized = path.trim()
+  const matched = (Object.entries(SCOPE_PREFIX) as Array<[RouteScopeKey, RouteScope | null]>).find(
+    ([, prefix]) =>
+      prefix !== null && (normalized === prefix || normalized.startsWith(`${prefix}/`)),
+  )
+  return matched?.[0] ?? null
 }
 
 /** 侧边导航条目（`key` 取页面编号，`label` 取 §4.2 白话分组名，`path` 取注册表路径） */

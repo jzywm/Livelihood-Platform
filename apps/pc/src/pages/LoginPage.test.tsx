@@ -18,9 +18,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { ApiError } from '@minsheng/api-client'
-import { Role, clearSession, getToken } from '@minsheng/shared'
+import { Role, clearSession, getToken, isRole } from '@minsheng/shared'
 // 视觉基线的期望值只取令牌(不写色值 / 圆角 / 阴影字面量)
 import { designTokens } from '@minsheng/ui'
+import { loginLandingRoute } from '../routes/registry'
 import { useSessionStore } from '../stores/sessionStore'
 import { LoginPage, describeFailure, resolveRedirectTarget } from './LoginPage'
 
@@ -220,6 +221,61 @@ describe('登录成功回到来路(spec「登录成功回到来路」)', () => {
     expect(screen.queryByRole('heading', { name: '首页占位' })).toBeNull()
   })
 
+  /**
+   * fix-merchant-login-landing 补:spec「落地表未登记的角色退化为首页并留记录」的端到端一侧。
+   *
+   * 登录回包(ACC-06 `SessionView.role`)带回落地表未登记的取值时(契约将来新增角色而前端未跟进),
+   * 页面 MUST NOT 抛错、MUST NOT 按角色名猜路由,退化为首页;未登记值也不得写进会话角色集合。
+   */
+  it('登录回包带未登记角色时落首页,且不把该角色写进会话(不猜角色)', async () => {
+    loginAuth.mockResolvedValue({ ...SESSION, role: 'RIDER' })
+    await renderAndWaitCaptcha({ pathname: LOGIN_PATH })
+
+    fillAndSubmit('13800138000', '1234')
+
+    expect(await screen.findByRole('heading', { name: '首页占位' })).toBeTruthy()
+    // 退化而不是抛错:会话照常建立,但未登记角色不进入角色集合,也不冒充主角色
+    const session = useSessionStore.getState()
+    expect(session.authenticated).toBe(true)
+    expect(session.roles).toEqual([])
+    expect(session.primaryRole).toBeNull()
+  })
+
+  /**
+   * fix-merchant-login-landing 任务 3.4:spec「落地表未登记的角色退化为首页并留记录」的
+   * 「留记录」必须发生在**真实登录链路**上,而不是只存在于 `loginLandingRoute` 的函数兜底里
+   * (登录页 `isRole` 先把非法收窄成 `null`,那条兜底分支实际到不了)。
+   *
+   * 同时钉住「同一次登录至多一条」:收窄处记录后仍以 `role = null` 走既有退化,
+   * `resolveRedirectTarget` 在 `loginLandingRoute` 之前返回,函数级兜底记录不会被再触发一次;
+   * 因此这里直接断言 warn 总次数为 1(若两条记录同时刷出,总次数会变成 2)。
+   */
+  it('登录回包带未登记角色时只在收窄处留一条 DEV 记录(不重复刷屏)', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      loginAuth.mockResolvedValue({ ...SESSION, role: 'RIDER' })
+      await renderAndWaitCaptcha({ pathname: LOGIN_PATH })
+
+      fillAndSubmit('13800138000', '1234')
+
+      // 行为不变:仍然退化到首页(R18 记录只服务诊断,不改变落地)
+      expect(await screen.findByRole('heading', { name: '首页占位' })).toBeTruthy()
+      // 只数本仓自有前缀的记录(`[login]` 收窄处 / `[routes]` 函数兜底),不把 React Router
+      // 之类的框架告警算进来(它们不走这两个前缀),用例顺序变化也不受影响。
+      const landingRecords = warn.mock.calls.filter((call) =>
+        /^\[(login|routes)\]/.test(String(call[0])),
+      )
+      expect(landingRecords).toHaveLength(1)
+      // 记录确实来自登录链路,并带上非法取值本身,便于开发期定位
+      expect(String(landingRecords[0]?.[0])).toMatch(/^\[login\]/)
+      expect(String(landingRecords[0]?.[0])).toContain('RIDER')
+      // registry.ts 的函数级兜底记录不应在本链路再响一次(同一次登录至多一条)
+      expect(warn.mock.calls.filter((call) => String(call[0]).startsWith('[routes]'))).toHaveLength(0)
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
   it('resolveRedirectTarget:合法站内 from 原样返回,含查询串', () => {
     expect(resolveRedirectTarget({ from: '/orders?x=1' }, Role.CONSUMER)).toBe('/orders?x=1')
     expect(resolveRedirectTarget({ from: '/orders?x=1' }, Role.MERCHANT)).toBe('/orders?x=1')
@@ -252,6 +308,172 @@ describe('登录成功回到来路(spec「登录成功回到来路」)', () => {
     expect(resolveRedirectTarget({ from: '//evil.example' }, null)).toBe('/')
     // 有合法 from 时与角色无关:仍回到来路
     expect(resolveRedirectTarget({ from: '/orders?x=1' }, null)).toBe('/orders?x=1')
+  })
+
+  /**
+   * fix-merchant-login-landing 任务 1.1:来路只在本角色可进入时胜出(design D1)。
+   *
+   * 期望路由一律写字面量,不从 `ROLE_HOME_ROUTE` / `loginLandingRoute` 推导:
+   * 期望值与实现同源会让「映射写错」自证通过(design D3、R2)。
+   * 第三参数是当前角色的角色集合(R1 最终签名),缺省等价 `role ? [role] : []`;
+   * 新用例显式传入,既有两参调用保持可用。
+   */
+  const REDIRECT_CASES: ReadonlyArray<{
+    readonly label: string
+    readonly state: unknown
+    readonly role: Role | null
+    readonly roles: readonly Role[]
+    readonly expected: string
+  }> = [
+    {
+      // 本次缺陷的回归锚点:从 / 被守卫踢到登录页,经营身份 MUST 落 /workspace
+      label: 'MERCHANT 来路 / → /workspace',
+      state: { from: '/' },
+      role: Role.MERCHANT,
+      roles: [Role.MERCHANT],
+      expected: '/workspace',
+    },
+    {
+      label: 'REGULATOR 来路 / → /supervise',
+      state: { from: '/' },
+      role: Role.REGULATOR,
+      roles: [Role.REGULATOR],
+      expected: '/supervise',
+    },
+    {
+      label: 'SUPPLIER 来路 / → /workspace',
+      state: { from: '/' },
+      role: Role.SUPPLIER,
+      roles: [Role.SUPPLIER],
+      expected: '/workspace',
+    },
+    {
+      // 共享能力域只判登录:本角色可进入,深链回跳必须保留
+      label: 'MERCHANT 来路 /shops/mer_202601001 → 原深链',
+      state: { from: '/shops/mer_202601001' },
+      role: Role.MERCHANT,
+      roles: [Role.MERCHANT],
+      expected: '/shops/mer_202601001',
+    },
+    {
+      // 无权深链落角色首页,不把消费端身份带进经营命名空间
+      label: 'CONSUMER 来路 /manage/products → /',
+      state: { from: '/manage/products' },
+      role: Role.CONSUMER,
+      roles: [Role.CONSUMER],
+      expected: '/',
+    },
+    {
+      /*
+       * 任务 3.4 防御分支回归锁:来路是注册表里未登记的路径(`scopeKeyOfPath` 返回 `null`),
+       * MUST 保守按「不可进入」处理、落角色落地页,MUST NOT 用前缀猜归属把人送进来路。
+       */
+      label: 'MERCHANT 来路 /nonexistent-page → /workspace',
+      state: { from: '/nonexistent-page' },
+      role: Role.MERCHANT,
+      roles: [Role.MERCHANT],
+      expected: '/workspace',
+    },
+    {
+      /*
+       * 任务 3.4 防御分支回归锁:`role` 非空但角色集合为空(会话层尚未回填,不是「无权」证据)。
+       * 守的不变式是 `resolveRedirectTarget` 的空集合早退:集合为空时不做否定判定,直接落该角色
+       * 落地页。用共享域来路才能钉住这条分支——若删掉早退,本行会得到 `/shops/mer_202601001`
+       * (共享域只判登录、`canEnterScope` 对空集合返回 false,两种错法都会让本行变红)。
+       */
+      label: 'MERCHANT 角色集合为空但来路可进入 → /workspace',
+      state: { from: '/shops/mer_202601001' },
+      role: Role.MERCHANT,
+      roles: [],
+      expected: '/workspace',
+    },
+    {
+      // 既有退化不变:角色未回填时落首页
+      label: 'role=null 无来路 → /',
+      state: undefined,
+      role: null,
+      roles: [],
+      expected: '/',
+    },
+  ]
+
+  it.each(REDIRECT_CASES)('resolveRedirectTarget:$label', ({ state, role, roles, expected }) => {
+    expect(resolveRedirectTarget(state, role, roles)).toBe(expected)
+  })
+
+  /**
+   * fix-merchant-login-landing 补:spec「运营与骑手角色落在消费端首页」的 `WORKER` 一侧。
+   *
+   * 既有用例只覆盖 `OPERATOR`(「无 state 时按角色落地」),规格要求运营**与骑手**都落 `/`,
+   * 且 MUST NOT 落在 `/ops` 或 `/rider`——两条端本期 PC 端零页面,原落地路由会落「页面不存在」。
+   */
+  it('resolveRedirectTarget:运营与骑手都落消费端首页,不落 /ops 与 /rider', () => {
+    for (const role of [Role.OPERATOR, Role.WORKER]) {
+      // 来路为根命名空间(最常见入口:从 `/` 被守卫踢到登录页)时同样落 `/`
+      expect(resolveRedirectTarget({ from: '/' }, role)).toBe('/')
+      // 无来路时按角色落地,同样是 `/`(不是各自那两条零页面的端)
+      expect(resolveRedirectTarget(null, role)).toBe('/')
+    }
+    // 前缀不是落地结果:`/ops`、`/rider` 在本期没有页面
+    expect(resolveRedirectTarget(null, Role.OPERATOR)).not.toBe('/ops')
+    expect(resolveRedirectTarget(null, Role.WORKER)).not.toBe('/rider')
+  })
+
+  /**
+   * fix-merchant-login-landing 补:spec「角色集合无序时不自行挑选主角色」。
+   *
+   * 服务端只回角色集合、未回传主角色(`role === null`)时,MUST NOT 按集合顺序猜落地;
+   * 既定退化是「有合法来路则回跳,否则 `/`」。两种顺序各跑一遍:结果与顺序无关,
+   * 也不会挑出集合里 `MERCHANT` 的 `/workspace` 当落地页。
+   */
+  it('resolveRedirectTarget:只有角色集合、无主角色时不按集合顺序猜落地', () => {
+    const unorderedRoleSets: ReadonlyArray<readonly Role[]> = [
+      [Role.CONSUMER, Role.MERCHANT],
+      [Role.MERCHANT, Role.CONSUMER],
+    ]
+    for (const roles of unorderedRoleSets) {
+      // 无来路 → 既定退化 `/`,不是首个角色的家(`/workspace` / `/` 都不由集合顺序决定)
+      expect(resolveRedirectTarget(undefined, null, roles)).toBe('/')
+      expect(resolveRedirectTarget(undefined, null, roles)).not.toBe('/workspace')
+      // 有合法来路 → 沿用既有退化回跳,集合不参与选择
+      expect(resolveRedirectTarget({ from: '/orders?x=1' }, null, roles)).toBe('/orders?x=1')
+    }
+  })
+
+  /**
+   * fix-merchant-login-landing 补(任务 3.3):spec「落地表未登记的角色退化为首页并留记录」。
+   *
+   * 退化点是 `loginLandingRoute` **自身**,不再只靠调用方的 `isRole` 收窄:运行期从接口拿到的
+   * 旧枚举值(如 `RIDER`)被强转成 `Role` 后查不到落地路由,函数 MUST 返回 `/`、
+   * MUST NOT 返回 `undefined`(否则调用方 `navigate(undefined)`),并留一条开发期可见的记录;
+   * MUST NOT 抛错、MUST NOT 按角色名前缀猜路由。
+   */
+  it('loginLandingRoute:落地表未登记的角色由函数自身退化为首页并留记录', () => {
+    // 旧骑手枚举值:不在 ROLE_HOME_ROUTE 的六个取值内
+    const unregistered = 'RIDER' as Role
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      // 页面入口照旧会收窄这一事实不变,但下面的断言不依赖它兜底
+      expect(isRole(unregistered)).toBe(false)
+
+      // 函数自身退化:返回 `/`,且恒为 string(不是 `undefined`)
+      const landing = loginLandingRoute(unregistered)
+      expect(landing).toBe('/')
+      expect(typeof landing).toBe('string')
+      // 「留记录」:确实记录过一次(只断言发生,不断言日志文案)
+      expect(warn).toHaveBeenCalled()
+      // MUST NOT 按角色名前缀猜路由
+      expect(landing).not.toBe('/RIDER')
+      expect(landing).not.toBe('/rider')
+
+      // 调用方即使没做 isRole 收窄,拿到的也恒是 string(不再把 `undefined` 传给路由)
+      expect(() => resolveRedirectTarget(undefined, unregistered)).not.toThrow()
+      expect(resolveRedirectTarget(undefined, unregistered)).toBe('/')
+      // 非法来路同样退化为首页(不因非法角色而把外链当地址)
+      expect(resolveRedirectTarget({ from: '//evil.example/rider' }, unregistered)).toBe('/')
+    } finally {
+      warn.mockRestore()
+    }
   })
 })
 
