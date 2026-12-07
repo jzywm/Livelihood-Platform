@@ -97,7 +97,7 @@
 | P-18 | CRED-02 找好店缺在售商品/位置距离/排序参数(参数表与 description 自相矛盾) | 待定(CRED 侧已按契约现有字段实现,契约缺口待升版) ★ | apps/pc S-01、services/cred(CRED-02)、`mocks/handlers/cred.ts` | 2026-11-21 |
 | P-19 | CRED-14 红黑榜缺实时排队/降权分流字段 | 待定(CRED 侧已按契约现有字段实现,契约缺口待升版) ★ | apps/pc S-04、services/cred(CRED-14) | 2026-11-21 |
 | P-20 | CRED-04 一店一档缺溯源/后厨入口标识与商户本人身份字段 | 待定(CRED 侧已按契约现有字段实现,契约缺口待升版) ★ | apps/pc S-02、services/cred(CRED-04) | 2026-11-21 |
-| P-21 | `category` 无枚举字典,前端只能按自由文本传(CRED-02 / CRED-14) | 待定(CRED 侧已按契约现有字段实现,契约缺口待升版) ★ | apps/pc S-01/S-04 品类筛选、services/cred | 2026-11-21 |
+| P-21 | `category` 无枚举字典,前端只能自持码表:S-01 找好店取 `@minsheng/shared` 码表下拉(空值=全部不筛,口径 P-64),S-04 红黑榜仍自由文本原样透传(口径 P-21)(CRED-02 / CRED-14) | 待定(CRED 侧已按契约现有字段实现,契约缺口待升版) ★ | apps/pc S-01/S-04 品类筛选、services/cred | 2026-11-21 |
 | P-22 | civic 随裁剪移除，路由已删（原「未开放路由」已失效）,`/civic/posts` 动态流只走 MSW(与 P-08 并存,**不挂 P-10**) | 已废弃（2026-11-21：随 P-08 一并失效，civic 服务与路由均已移除） | gateway 配置、apps/pc S-02、`mocks/handlers/civic.ts` | 2026-11-21 |
 | C-08 | PC → PROD 今日推荐 `GET /api/v1/prod/items/recommended`(契约已定,依赖 P-16/P-12) | 已定 | apps/pc、services/prod、gateway 路由 | 2026-11-16 |
 | C-09 | PROD → TRACE 只读取数(供应商信用档案 + 溯源码全链时间轴,直连不经网关) | 已废弃（随裁剪移除,编号保留不复用） | services/prod、services/trace | 2026-11-17 |
@@ -197,6 +197,7 @@
 | E-60 | `TRADE_DELIVERY_BASE_URL` / `TRADE_DELIVERY_READ_TIMEOUT_MS`（DELIVERY 出向直连 `http://localhost:8084` / 读超时 `2000`；连接 `1000` 为代码常量；E-43 / E-45 的「只有三项」为桩期判断，DELIVERY 另立本行） | 待定 ★ | services/trade、C-20、E-09 / E-43 / E-45 | 2026-12-05 |
 | E-61 | `TRADE_DELIVERY_RIDER_ACCOUNT_ID`（演示骑手 `20001`，同 `scripts/delivery-rider-demo.mjs`；接入真实派单后改由派单结果决定） | 待定 ★ | services/trade、C-20、design D5 | 2026-12-05 |
 | P-63 | 取货点坐标登记责任：PROD `supplier_binding` 三列由运维 / 种子登记，**未登记 = 不建配送单（不造假坐标）**；里程碑 = 首次需要真实配送单前 | 待定 | services/prod、services/trade、C-21、E-60 / E-61、运维 / 种子登记方 | 2026-12-05 |
+| P-64 | 品类无枚举接口，前端字典（`SHOP_CATEGORIES` 七项：农资 / 生鲜 / 粮油 / 餐饮 / 家政 / 维修 / 零售）为 CRED 现有品类的**客户端快照**；新增 / 改名品类须同步 `packages/shared/src/categories.ts`（同源契约缺口见 P-21） | 待定 | `packages/shared/src/categories.ts` 与 `index.ts`、apps/pc 找好店品类筛选、cred openapi（CRED-02 / CRED-14 的 `category`）、P-21 | 2026-12-07 |
 
 ## 6. 待确认队列(状态 `待定`,按影响面从大到小)
 
