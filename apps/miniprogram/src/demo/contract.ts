@@ -155,6 +155,13 @@ export type TrackResultShapeCheck = [
 
 // ── TRADE 订单详情字段表(不属演示覆盖;保留给页面侧参考 + 防契约漂移)────────────
 
+/**
+ * 订单详情字段表(`OrderDetail`)。
+ *
+ * `deliveryOrderId` 来自 `wire-trade-delivery` 口径 **C-20**:DELIVERY 建单后回写的只读单号,
+ * 未建单（历史订单 / 未带收货坐标 / 供应商未登记取货点 / DELIVERY 不可用）时为 `null`,
+ * 契约明确 MUST NOT 用交易单号或空串兜底。它可空,故只进 `keys`、不进 `required`。
+ */
 export const ORDER_DETAIL_SHAPE = {
   schema: 'OrderDetail',
   contract: TRADE_CONTRACT,
@@ -174,6 +181,7 @@ export const ORDER_DETAIL_SHAPE = {
     'createdAt',
     'shippedAt',
     'acceptedAt',
+    'deliveryOrderId',
   ],
   required: ['orderId', 'itemId', 'qty', 'totalAmount', 'status', 'createdAt'],
 } as const satisfies ContractShape
