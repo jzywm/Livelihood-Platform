@@ -1,12 +1,16 @@
 /**
- * 找好店筛选条(openspec 变更 add-shops-page · 任务 2.1)。
+ * 找好店筛选条(openspec 变更 add-shops-page · 任务 2.1;
+ * 品类改枚举下拉见 unblock-pc-crawl-and-fix-category-filter · design D1 / D2)。
  *
  * 职责:把 `FilterBar` 的三项受控值接到页面层,不取数、不自持状态、不做本地过滤——
  * 筛选结果由服务端按同一组参数返回(spec「列表以服务端筛选与分页取数」)。
  *
  * 口径:
- * - `category` 是契约里的自由字符串,只用 `text` 控件,MUST NOT 造「农资 / 生鲜」下拉枚举
- *   (design D2;契约没有品类枚举接口);
+ * - `category` 必须是既有枚举:`type: 'select'` + `options: SHOP_CATEGORY_OPTIONS`,
+ *   选项值与中文标签一律取 `@minsheng/shared` 的品类码表,本文件不写品类字面量;
+ *   首项空串「全部」表示不筛,地址栏的 `category` 随之消失。服务端按 `category = ?` 等值过滤,
+ *   自由文本会造出「半截输入 → 假空态」(BUG-02),故品类控件不得退回文本框;
+ *   契约目前没有品类枚举接口(P-64 已登记缺口),字典是本期快照,后端新增品类须先同步 shared;
  * - `minScore` 用「全部 + shared 的两条信用档下界」三档预设,阈值一律从
  *   `CREDIT_TIER_THRESHOLDS` 派生(本文件不写具体阈值字面量),传给页面的是数字而不是字符串
  *   (design D2;`ShopsListParams.minScore` 是数字);
@@ -14,29 +18,21 @@
  *   「N 分及以上」、值为该数字,保持选中态可见;**不做档位吸附**,下发的仍是原数字——
  *   吸附会悄悄把「≥70」放宽成「≥60」,改变服务端语义;
  * - 组件内不写颜色 / 间距字面量,控件外观全部由 `@minsheng/ui` 的 `FilterBar` 与设计令牌提供。
- *
- * 占位文案的处理:`FilterBar` 当前不开放 `placeholder` 入口,而本组写域不允许改 `packages/ui`;
- * 故在挂载后把「品类，如 餐饮」写到品类输入框上(仅此一处 DOM 赋值),待组件库开放 placeholder
- * 后删除本段。见交付 NEEDS。
  */
-import { useEffect, useRef } from 'react'
 import { FilterBar } from '@minsheng/ui'
 import type { FilterItem, FilterOption } from '@minsheng/ui'
-import { CREDIT_TIER_THRESHOLDS } from '@minsheng/shared'
+import { CREDIT_TIER_THRESHOLDS, SHOP_CATEGORY_OPTIONS } from '@minsheng/shared'
 import type { ShopsListParams } from './data/merchants'
 import type { ShopsFilterName } from './useShopsQueryParams'
 
 export interface ShopsFilterBarProps {
   /** 三个筛选的当前值(来自地址栏解析结果,受控) */
   value: Pick<ShopsListParams, 'keyword' | 'category' | 'minScore'>
-  /** 值变化回调:文本筛选回传字符串,`minScore` 回传数字 */
+  /** 值变化回调:筛选回传字符串(品类为所选枚举值),`minScore` 回传数字 */
   onChange: (name: ShopsFilterName, value: string | number) => void
   /** 禁用整条筛选(取数中或权限受限时由页面决定) */
   disabled?: boolean
 }
-
-/** 品类输入框的占位文案(任务 Ruling 固定文案,不自拟候选值) */
-const CATEGORY_PLACEHOLDER = '品类，如 餐饮'
 
 /**
  * 信用下限的三个预设选项:`0` 是「全部」,另两档直接取 shared 的档位下界。
@@ -73,12 +69,17 @@ const buildCreditScoreOptions = (minScore: number): readonly FilterOption[] => {
 
 /**
  * 三个筛选项的定义。顺序即呈现顺序:关键词 → 品类 → 信用下限。
- * `category` 的标签保持「品类」,候选值留给用户输入;`minScore` 的三档值是数字的字符串形态,
- * 由 `handleChange` 转成数字后再交给页面。
+ * `category` 是枚举下拉,候选值直接取 shared 码表(「全部」+ 七个品类);
+ * `minScore` 的三档值是数字的字符串形态,由 `handleChange` 转成数字后再交给页面。
  */
 const buildFilterItems = (minScore: number): readonly FilterItem[] => [
   { key: 'keyword', label: '关键词', type: 'text' },
-  { key: 'category', label: '品类', type: 'text' },
+  {
+    key: 'category',
+    label: '品类',
+    type: 'select',
+    options: SHOP_CATEGORY_OPTIONS,
+  },
   {
     key: 'minScore',
     label: '信用下限',
@@ -94,19 +95,7 @@ const isShopsFilterName = (key: string): key is ShopsFilterName =>
   (FILTER_NAMES as readonly string[]).includes(key)
 
 export function ShopsFilterBar({ value, onChange, disabled = false }: ShopsFilterBarProps) {
-  const rootRef = useRef<HTMLFieldSetElement>(null)
   const minScore = value.minScore ?? 0
-
-  // `FilterBar` 没有 placeholder 入口;挂载后给品类输入框补固定占位文案(理由见文件头)。
-  // 不设依赖数组:每次渲染后都对齐一次,值恒定且幂等。
-  useEffect(() => {
-    const categoryInput = rootRef.current?.querySelector<HTMLInputElement>(
-      'input[data-filter-key="category"]',
-    )
-    if (categoryInput !== null && categoryInput !== undefined) {
-      categoryInput.placeholder = CATEGORY_PLACEHOLDER
-    }
-  })
 
   const handleChange = (key: string, raw: string): void => {
     // disabled 期间不接受任何输入:fieldset 已让控件在浏览器里不可交互,这里再兜一层,
@@ -124,7 +113,7 @@ export function ShopsFilterBar({ value, onChange, disabled = false }: ShopsFilte
   return (
     // fieldset 只承担「禁用整条筛选」的语义,原生禁用会传导到内部 input / select;
     // display: contents 让它不产生额外盒子,避免给筛选条再套一层间距。
-    <fieldset ref={rootRef} disabled={disabled} style={{ display: 'contents' }}>
+    <fieldset disabled={disabled} style={{ display: 'contents' }}>
       <FilterBar
         items={buildFilterItems(minScore)}
         values={{

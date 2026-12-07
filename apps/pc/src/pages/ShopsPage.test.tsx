@@ -181,6 +181,38 @@ describe('筛选参数下发(tasks 2.2 · spec「信用分下限」)', () => {
     // 地址栏同样保持 70,没有在渲染过程中把非预设档位吸附成 60 / 85
     expect(currentSearch().get('minScore')).toBe('70')
   })
+
+  it('品类改下拉:选「餐饮」后地址栏写回 category=餐饮,取数参数也带该品类', () => {
+    mockState({ status: 'success', data: pageOf(1, 1) })
+    renderPage('/shops?page=2')
+
+    // 品类只能从既有枚举里选(BUG-02):以 combobox 的 change 触发,而不是自由文本输入
+    fireEvent.change(screen.getByRole('combobox', { name: '品类' }), {
+      target: { value: '餐饮' },
+    })
+
+    expect(currentSearch().get('category')).toBe('餐饮')
+    // 筛选变化同时把页码归 1,服务端拿到的是所选品类而不是半截输入
+    expect(currentSearch().get('page')).toBeNull()
+    expect(lastParams().category).toBe('餐饮')
+    expect(lastParams().page).toBe(1)
+  })
+
+  it('品类选「全部」:空串即不筛,地址栏 category 参数消失', () => {
+    mockState({ status: 'success', data: pageOf(1, 1) })
+    renderPage('/shops?category=餐饮')
+
+    const category = screen.getByRole('combobox', { name: '品类' }) as HTMLSelectElement
+    // 直达时选中项回显为「餐饮」,不是空白
+    expect(category.value).toBe('餐饮')
+    expect(category.selectedOptions[0]?.textContent).toBe('餐饮')
+
+    fireEvent.change(category, { target: { value: '' } })
+
+    // 「全部」= 空串 = 不筛:参数从地址栏消失,请求参数回落空串
+    expect(currentSearch().get('category')).toBeNull()
+    expect(lastParams().category).toBe('')
+  })
 })
 
 describe('分页(tasks 3.2)', () => {
@@ -243,7 +275,9 @@ describe('空态三类成因与恢复(tasks 4.1)', () => {
 
   it('品类无商户:只设品类时渲染品类标题', () => {
     mockState({ status: 'empty' })
-    renderPage('/shops?category=农资')
+    // 任务 2.3 原文点名的品类是「餐饮」:只设品类(无关键词、无信用下限)且 0 条时,
+    // 成因必须是 CATEGORY_EMPTY,不能落成「筛选过窄」或「区域未覆盖」。
+    renderPage('/shops?category=餐饮')
 
     expect(screen.getByRole('heading', { level: 3 }).textContent).toBe('这个品类暂时还没有商户')
     expect(screen.getByRole('button', { name: '清除筛选条件' })).toBeTruthy()
@@ -303,6 +337,47 @@ describe('空态三类成因与恢复(tasks 4.1)', () => {
     expect(currentSearch().toString()).toBe('')
     fireEvent.click(screen.getByRole('button', { name: '返回' }))
     expect(currentSearch().toString()).toBe(originalSearch.toString())
+  })
+
+  it('清除筛选后取数回到成功态:列表真的渲染出商户,而不是只有空态', () => {
+    // 先以「筛选过窄 + 0 条」进入:没有这一步,后面「清除后出现卡片」的断言就是恒真
+    mockState({ status: 'empty' })
+    renderPage('/shops?keyword=餐饮&category=餐饮&minScore=60')
+
+    expect(screen.getByTestId('shops-list').dataset.state).toBe('empty')
+    expect(screen.queryByTestId('merchant-card')).toBeNull()
+    expect(screen.queryByTestId('shops-result-count')).toBeNull()
+
+    // 清除前把取数层切到成功态:清除会写回空参数并触发一次重渲染,页面这次拿到的是
+    // 「服务端 5 家 / 当页 2 条」。(本文件用模块替身控制场景,没有 msw 的 server.use;
+    // 切换点只能在这里——清除后落的是空态,空态里已没有可点击的取数入口。)
+    mockState({ status: 'success', data: pageOf(5, 2) })
+
+    fireEvent.click(screen.getByRole('button', { name: '清除筛选条件' }))
+
+    // 地址栏与请求参数都回落(与上一条用例同一口径),但本次服务端有数据
+    expect(currentSearch().toString()).toBe('')
+    expect(lastParams()).toEqual({
+      keyword: '',
+      category: '',
+      minScore: 0,
+      page: 1,
+      pageSize: SHOPS_PAGE_SIZE,
+    })
+
+    // 关键补强:断言不能停在「地址栏清空」——列表必须真的从空态换成商户卡片。
+    // 计数、卡片条数、卡片标题三者都锁住,只查「空态消失」挡不住「清完后仍是一片空白」。
+    expect(screen.getByTestId('shops-list').dataset.state).toBe('success')
+    expect(screen.getByTestId('shops-result-count').textContent).toBe(
+      '共 5 家 · 已按信用分排序',
+    )
+    const cards = screen.getAllByTestId('merchant-card')
+    expect(cards).toHaveLength(2)
+    const firstCard = cards[0]
+    if (firstCard === undefined) throw new Error('清除筛选后没有渲染出商户卡')
+    expect(within(firstCard).getByRole('heading', { level: 3 }).textContent).toBe('商户1')
+    // 空态的出路(清除按钮)随之撤下:证明真的离开了空态,不是两种状态同时在
+    expect(screen.queryByRole('button', { name: '清除筛选条件' })).toBeNull()
   })
 })
 

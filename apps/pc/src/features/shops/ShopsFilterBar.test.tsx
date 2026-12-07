@@ -2,11 +2,13 @@
  * 找好店筛选条的用例(openspec 变更 add-shops-page · tasks 2.1 / 2.2)。
  *
  * 覆盖:
- * - 三个控件按契约形态生成:`keyword` / `category` 为文本,`category` 占位「品类，如 餐饮」,
- *   信用下限为「全部 + shared 两条档位下界」三档下拉,选项文案由 `CREDIT_TIER_THRESHOLDS` 派生;
+ * - 三个控件按契约形态生成:`keyword` 为文本,`category` 为枚举下拉(「全部」+ 七个字典项,
+ *   值 / 文案由页面取自 shared 码表,断言侧按契约写字面量,不从码表派生期望值),
+ *   信用下限为「全部 + shared 两条档位下界」三档下拉,
+ *   选项文案由 `CREDIT_TIER_THRESHOLDS` 派生;
  * - 信用下限收到预设三档之外的合法数字(如手改 `?minScore=70`)时追加临时选项「70 分及以上」
  *   并保持选中,值按原数字下发、不吸附档位;
- * - 变更回调的形态:文本回传字符串、信用下限回传数字;
+ * - 变更回调的形态:关键词 / 品类回传字符串(品类为所选枚举值)、信用下限回传数字;
  * - 与地址栏联动(任务 2.1 的验收):改任一项后地址栏出现对应参数、页码回到 1;
  * - `disabled` 经原生 fieldset 传导到每个控件(`:disabled` 命中),且禁用期间不触发回调。
  *
@@ -39,19 +41,38 @@ function renderBar(overrides: Partial<ShopsFilterBarProps['value']> = {}) {
 }
 
 describe('筛选条控件(tasks 2.1)', () => {
-  it('关键词与品类是文本框,信用下限是三档下拉,选项标签与值固定', () => {
+  it('关键词是文本框,品类与信用下限是下拉,选项标签与值固定', () => {
     const { container } = renderBar()
 
     const keyword = screen.getByLabelText('关键词')
-    const category = screen.getByLabelText('品类')
     expect(keyword.tagName).toBe('INPUT')
-    expect(category.tagName).toBe('INPUT')
     expect((keyword as HTMLInputElement).type).toBe('text')
-    expect((category as HTMLInputElement).type).toBe('text')
 
-    // 品类不造枚举下拉,只给占位提示;placeholder 文案来自任务 Ruling
-    expect(screen.getByPlaceholderText('品类，如 餐饮')).toBe(category)
-    expect(container.querySelector('[data-filter-key="category"]')?.tagName).toBe('INPUT')
+    // 品类必须是枚举下拉:自由文本 + 服务端等值匹配会造出「输入餐 → 假空态」(BUG-02)
+    const category = screen.getByLabelText('品类')
+    expect(category.tagName).toBe('SELECT')
+    expect(screen.getByRole('combobox', { name: '品类' })).toBe(category)
+    // 选项 = 「全部」+ 七个字典项。期望值在本用例内硬编码(顺序 / 条数 / 文案全是字面量),
+    // 不从 `@minsheng/shared` 的品类码表派生:
+    // 实现本来就是由同一份码表派生下拉项的,断言再从码表派生就成「拿字典验字典」——
+    // 字典增删、换序时实现与断言一起漂移,用例永远绿,锁不住 design D1 的七项与顺序。
+    // 写成字面量后,字典一改,这条 toEqual 立刻变红,由人来判定是「契约变更」还是「回归」。
+    expect(
+      Array.from((category as HTMLSelectElement).options).map((option) => [
+        option.value,
+        option.textContent,
+      ]),
+    ).toEqual([
+      ['', '全部'],
+      ['农资', '农资'],
+      ['生鲜', '生鲜'],
+      ['粮油', '粮油'],
+      ['餐饮', '餐饮'],
+      ['家政', '家政'],
+      ['维修', '维修'],
+      ['零售', '零售'],
+    ])
+    expect(container.querySelector('[data-filter-key="category"]')?.tagName).toBe('SELECT')
 
     const select = screen.getByLabelText('信用下限') as HTMLSelectElement
     expect(select.tagName).toBe('SELECT')
@@ -68,7 +89,10 @@ describe('筛选条控件(tasks 2.1)', () => {
     renderBar({ keyword: '餐饮', category: '生鲜', minScore: 85 })
 
     expect((screen.getByLabelText('关键词') as HTMLInputElement).value).toBe('餐饮')
-    expect((screen.getByLabelText('品类') as HTMLInputElement).value).toBe('生鲜')
+    // 选中值回显:值与被选中的选项文案都跟随受控值,不是控件自持状态
+    const category = screen.getByLabelText('品类') as HTMLSelectElement
+    expect(category.value).toBe('生鲜')
+    expect(category.selectedOptions[0]?.textContent).toBe('生鲜')
     expect((screen.getByLabelText('信用下限') as HTMLSelectElement).value).toBe('85')
   })
 
@@ -102,12 +126,13 @@ describe('筛选条控件(tasks 2.1)', () => {
     }
   })
 
-  it('文本筛选回传字符串,信用下限回传数字', () => {
+  it('关键词回传字符串,品类回传所选值,信用下限回传数字', () => {
     const { onChange } = renderBar()
 
     fireEvent.change(screen.getByLabelText('关键词'), { target: { value: '餐饮' } })
     expect(onChange).toHaveBeenLastCalledWith('keyword', '餐饮')
 
+    // 品类只能选到字典项:change 事件带的是选项值,而不是逐字符输入
     fireEvent.change(screen.getByLabelText('品类'), { target: { value: '生鲜' } })
     expect(onChange).toHaveBeenLastCalledWith('category', '生鲜')
 
@@ -127,7 +152,7 @@ describe('筛选条控件(tasks 2.1)', () => {
     expect(fieldset?.disabled).toBe(true)
 
     const keyword = screen.getByLabelText('关键词') as HTMLInputElement
-    const category = screen.getByLabelText('品类') as HTMLInputElement
+    const category = screen.getByLabelText('品类') as HTMLSelectElement
     const select = screen.getByLabelText('信用下限') as HTMLSelectElement
     // 原生 :disabled 会沿 fieldset 继承,等价于浏览器里控件不可用
     for (const control of [keyword, category, select]) {
@@ -202,7 +227,7 @@ describe('筛选条与地址栏同步(tasks 2.1 验收)', () => {
     renderWithUrl('/shops?keyword=餐饮&category=生鲜&minScore=85&page=2')
 
     expect((screen.getByLabelText('关键词') as HTMLInputElement).value).toBe('餐饮')
-    expect((screen.getByLabelText('品类') as HTMLInputElement).value).toBe('生鲜')
+    expect((screen.getByLabelText('品类') as HTMLSelectElement).value).toBe('生鲜')
     expect((screen.getByLabelText('信用下限') as HTMLSelectElement).value).toBe('85')
   })
 
@@ -234,7 +259,7 @@ describe('筛选条与地址栏同步(tasks 2.1 验收)', () => {
     renderWithUrl('/shops?keyword=&category=&minScore=&page=2')
 
     expect((screen.getByLabelText('关键词') as HTMLInputElement).value).toBe('')
-    expect((screen.getByLabelText('品类') as HTMLInputElement).value).toBe('')
+    expect((screen.getByLabelText('品类') as HTMLSelectElement).value).toBe('')
     expect((screen.getByLabelText('信用下限') as HTMLSelectElement).value).toBe('0')
     expect(currentSearch().get('page')).toBe('2')
   })
