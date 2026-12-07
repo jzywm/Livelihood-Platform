@@ -66,7 +66,7 @@ const prodOtherHandlers = prodHandlers.filter(
 )
 
 export const handlers = [
-  // acc 只有登录三接口(ACC-01/02/06)在联调通道里承接,其余 /acc/* 仍直连网关(design.md D4)
+  // acc 在联调通道里承接五个端点:登录三接口(ACC-01/02/06)、ACC-17 资金流水审计,以及 `GET /acc/me`(由 unblock-pc-crawl-and-fix-category-filter 补入);其余 /acc/* 仍直连网关(design.md D4)
   ...accHandlers,
   ...settleHandlers,
   // 订单页的列表端点:按状态收窄 + 六种状态齐全,须早于 trade.ts 与 manage-dashboard

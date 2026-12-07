@@ -11,7 +11,9 @@
  * - 商品规格列表 `/prod/items/{itemId}/skus`(G2 补齐):售罄 / 可售两类与 3006 分支;
  * - `empty` / `error` / `slow` 三态;
  * - `fallback` 兜底(未注册端点返 5000,且不会漏到网络);
- * - 关键写端点的成功与业务错误(`dash/coupons/claim`、`trade/orders`)。
+ * - 关键写端点的成功与业务错误(`dash/coupons/claim`、`trade/orders`);
+ * - `acc` 角色按手机号切换与 `GET /acc/me`(七字段、无 `merchantId`、未登录 401 语义)
+ *   (openspec 变更 `unblock-pc-crawl-and-fix-category-filter` 任务 3.1 / 3.2)。
  *
  * 只跑在 Node 侧(`setupServer`),不用 `setupWorker`、不碰 jsdom 的 Service Worker。
  */
@@ -518,6 +520,98 @@ describe('联调 handler:兜底与关键写场景', () => {
   })
 })
 
+// ── unblock-pc-crawl-and-fix-category-filter 任务 3.1 / 3.2:角色按号段切换 + /acc/me ──
+//
+// 覆盖 design.md D3 / D4 的两条决策:
+// - 登录回包的 `role` 由手机号决定(`13800001111` / `13800002222` / `13800003333` 三号段,
+//   其余号码回落 `CONSUMER`),演示身份不用再开控制台后门(BUG-06);
+// - `GET /acc/me` 承接契约 `Account` 的七个字段,`role` 与最近一次登录同源,且**不含**
+//   `merchantId`(P-58 未定档,不造字段);未登录时回 401 语义、不兜默认账户。
+//
+// 顺序纪律:mock 的「当前账户」是模块级状态(design.md D3),本文件只有本段与下面既有 acc
+// 用例会成功登录。「未登录 → 401」必须排在**本文件第一次成功登录之前**,否则读到的是上一条
+// 用例写入的账户 —— 这也是本段放在既有 acc 登录用例之前的原因(vitest 同文件按声明顺序执行)。
+//
+// 期望值一律写死在用例里(号段 → 角色、七字段名单),不从 handler 的实现常量抄写;
+// 形状合法性另由 `MockData<…>` 在 typecheck 阶段自证。
+
+/** 契约 `Account` 的七个字段(字段名与必填性以 `services/acc/docs/openapi.yaml` 为准) */
+const ACCOUNT_FIELDS = [
+  'accountId',
+  'createdAt',
+  'mobile',
+  'realName',
+  'realNameStatus',
+  'role',
+  'walletStatus',
+] as const
+
+type AccMe = MockData<acc.ContractPaths, '/acc/me', 'get'>
+
+/** 走一次真实登录(ACC-02 固定图形码答案换到一次性票据,再用它调 ACC-06) */
+const loginAs = async (mobile: string) =>
+  postJson<MockData<acc.ContractPaths, '/acc/auth/login', 'post'>>('/acc/auth/login', {
+    mobile,
+    captchaToken: 'ct_mock_0001',
+  })
+
+describe('联调 handler:acc 角色按号段切换 + /acc/me(任务 3.1 / 3.2)', () => {
+  it('未登录时 GET /acc/me 回 401 语义(2001),不凭空返回默认账户', async () => {
+    const { body } = await call<never>('/acc/me')
+    // mock 的 401 口径 = HTTP 200 + 业务码 2001(`envelope.ts` 文件头:信封优先于 HTTP 状态;
+    // `request()` 把 2001 归一为 unauthenticated),与 ACC-06 无效票据同款。
+    // 断言 code 而不是「有数据」:mock 若兜一个默认账户,「刷新掉线」这条既有设计就被掩盖了
+    expect(body.code).toBe(2001)
+    expect(body.data).toBeNull()
+  })
+
+  it.each([
+    ['13800001111', 'CONSUMER'],
+    ['13800002222', 'MERCHANT'],
+    ['13800003333', 'REGULATOR'],
+    // 未知号码回落 CONSUMER:保持既有演示行为的连续性(R4)
+    ['13800138000', 'CONSUMER'],
+  ])('手机号 %s 登录后角色为 %s', async (mobile, expectedRole) => {
+    const { status, body } = await loginAs(mobile)
+    expect(status).toBe(200)
+    expect(body.code).toBe(0)
+    expect(body.data?.role).toBe(expectedRole)
+  })
+
+  it('GET /acc/me 只回契约七字段(无 merchantId),role 与最近一次登录一致', async () => {
+    const login = await loginAs('13800002222')
+    expect(login.body.data?.role).toBe('MERCHANT')
+
+    const { status, body } = await call<AccMe>('/acc/me')
+    expect(status).toBe(200)
+    expect(body.code).toBe(0)
+
+    const data = body.data
+    // 键集合就是契约声明的七项:多造一个 `merchantId` 会在这里红(R2)
+    expect(Object.keys(data ?? {}).sort()).toEqual([...ACCOUNT_FIELDS])
+    expect(Object.keys(data ?? {})).not.toContain('merchantId')
+    expect('merchantId' in (data ?? {})).toBe(false)
+
+    // role 与最近一次登录同源(同一个 currentAccount),不是各自写死的常量
+    expect(data?.role).toBe(login.body.data?.role)
+    expect(data?.accountId).toBe(login.body.data?.accountId)
+    // 两个状态取契约 Account 的实际枚举;手机号 / 姓名按契约 description 脱敏输出
+    expect(data?.realNameStatus).toBe('REALNAMED')
+    expect(data?.walletStatus).toBe('ACTIVE')
+    expect(data?.mobile).toBe('138****2222')
+    expect(data?.realName).toBe('张*三')
+    expect(Number.isNaN(Date.parse(data?.createdAt ?? ''))).toBe(false)
+  })
+
+  it('换号登录后 /acc/me 的角色随之切换(模块级当前账户被覆盖)', async () => {
+    await loginAs('13800001111')
+    expect((await call<AccMe>('/acc/me')).body.data?.role).toBe('CONSUMER')
+
+    await loginAs('13800003333')
+    expect((await call<AccMe>('/acc/me')).body.data?.role).toBe('REGULATOR')
+  })
+})
+
 /**
  * acc 登录三接口的联调骨架(openspec 变更 add-frontend-home-first-screen 任务 2.3)。
  *
@@ -578,7 +672,7 @@ describe('联调 handler:acc 登录三接口(任务 2.3)', () => {
     expect(rejected.body.data).toBeNull()
   })
 
-  it('error 场景下 acc 登录三接口均返回 5000(页面错误态可验证)', async () => {
+  it('error 场景下 acc 登录三接口与 /acc/me 均返回 5000(页面错误态可验证)', async () => {
     setMockScenario('error')
 
     const captcha = await call<never>('/acc/captcha?type=IMAGE')
@@ -595,6 +689,11 @@ describe('联调 handler:acc 登录三接口(任务 2.3)', () => {
       captchaToken: 'ct_mock_0001',
     })
     expect(login.body.code).toBe(5000)
+
+    // `/acc/me` 同样先过场景开关:5000 而不是 2001 —— 否则「无网关时首页账号区降级」
+    // 这条错误态在本地演示不出来(任务 3.2 承接后新增)
+    const me = await call<never>('/acc/me')
+    expect(me.body.code).toBe(5000)
   })
 })
 
