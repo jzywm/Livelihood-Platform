@@ -17,17 +17,20 @@
  *   由统一请求层写成 `Idempotency-Key` 请求头下发:
  *   重试(内容未变)复用同一个键,内容改了才换键(**重试 MUST NOT 换新键**,否则服务端视为另一次提交);
  * - 提交中按钮即时置灰(`canSubmit=false`),重复点击在 `submitting` 阶段直接返回,只发一次请求;
- * - 成功后只提示成功 + 展示契约返回的 `reviewId`,不臆造本地回显(回显属商品详情 P-10,需真实后端)。
+ * - 成功后只提示成功 + 展示契约返回的 `reviewId`,不臆造本地回显(回显属商品详情 P-10);
+ * - 提交返回 `405` 或服务端 5xx 时给「评价通道暂不可用」这一可理解文案(spec「通道未就绪有可理解文案」),
+ *   其余 4xx(参数错误、无权限等)仍用 `describeRequestError` 的原口径,不误映射成通道不可用。
  *
  * 演示标注(P-14 已转真接口):只有本页确有 operation 走演示通道时才置 `isDemo`,
  * 全局开关打开但 P-14 的演示路由已移除 → 标注不渲染(避免「标了演示、喝的却是真数据」)。
  *
- * 四态交给 `DataState.vue`:拒绝态映射为 `forbidden`(带原因、可返回),错误文案一律来自
- * `describeRequestError`,不在这里硬编码另一套错误串。
+ * 四态交给 `DataState.vue`:拒绝态映射为 `forbidden`(带原因、可返回),装载错误文案一律来自
+ * `describeRequestError`;提交错误只在此之上加「405 / 5xx → 通道未就绪」一条分流,不另造错误码表。
  */
 
 import { reactive } from 'vue'
 import {
+  ApiError,
   createIntentKeyState,
   fingerprint,
   newIdempotencyKey,
@@ -146,6 +149,29 @@ const MISSING_ORDER_REASON = '缺少订单参数，无法评价'
 
 /** 服务端返回空订单时按服务错误处理(拿不到状态就不能放行,失败关闭) */
 const EMPTY_ORDER_MESSAGE = '订单详情为空，请稍后重试'
+
+/** 提交通道未就绪(`405` / 服务端 5xx)时的可理解文案(spec「通道未就绪有可理解文案」) */
+export const REVIEW_CHANNEL_UNAVAILABLE_MESSAGE = '评价通道暂不可用，请稍后再试'
+
+/**
+ * 提交失败是否属于「评价通道未就绪」:看 **HTTP 状态**而非业务码。
+ *
+ * 判据只有两条:`405`(路由/通道尚未开放)与服务端 `5xx`;
+ * 其余 4xx(400 参数错误、403 无权限、422 状态不允许等)MUST NOT 被映射成通道不可用,
+ * 仍按原口径提示(避免把「用户填错了」误导成「后端坏了」)。
+ */
+export const isReviewChannelUnavailable = (error: unknown): boolean => {
+  if (!(error instanceof ApiError)) return false
+  const status = error.status
+  if (typeof status !== 'number') return false
+  return status === 405 || (status >= 500 && status < 600)
+}
+
+/** 提交失败的页面文案:通道未就绪给专用文案,其余沿用统一错误描述 */
+export const describeReviewSubmitError = (error: unknown): string =>
+  isReviewChannelUnavailable(error)
+    ? REVIEW_CHANNEL_UNAVAILABLE_MESSAGE
+    : describeRequestError(error).message
 
 /**
  * 建一个评价页控制器。
@@ -354,7 +380,8 @@ export const createReviewController = (
         idempotencyKey,
       })
     } catch (error) {
-      controller.submit.errorMessage = describeRequestError(error).message
+      // 405 / 5xx → 通道未就绪专用文案;其余错误沿用 describeRequestError 的原口径
+      controller.submit.errorMessage = describeReviewSubmitError(error)
       controller.submit.phase = 'failed'
       syncDerived()
       return

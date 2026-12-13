@@ -7,6 +7,7 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import { ApiError } from '@minsheng/api-client'
 import type { RequestOptions } from '../../request'
 import ReviewView from './ReviewView.vue'
 import { createReviewController } from './use-review'
@@ -173,6 +174,58 @@ describe('P-14 已收货可进入并提交', () => {
   })
 })
 
+describe('P-14 提交失败文案（405 / 5xx 通道未就绪，其余 4xx 不误映射）', () => {
+  /** 提交恒失败的装配:GET 正常,POST 抛指定错误 */
+  const mountSubmitFailure = async (error: unknown) => {
+    const mounted = await mountPage({
+      status: 'COMPLETED',
+      handler: (_path, options) => {
+        if (options?.method === 'POST') throw error
+        return orderResult('COMPLETED')
+      },
+    })
+    await mounted.wrapper.find('[data-field="comment-input"]').setValue('到货快')
+    await mounted.wrapper.find('[data-action="submit"]').trigger('click')
+    await flushPromises()
+    return mounted
+  }
+
+  it('提交返回 405：提示「评价通道暂不可用」，不显示「内部错误」', async () => {
+    const { controller, wrapper } = await mountSubmitFailure(
+      new ApiError('请求失败(HTTP 405)', { kind: 'http', status: 405 }),
+    )
+
+    const submitError = wrapper.find('[data-field="submit-error"]')
+    expect(submitError.exists()).toBe(true)
+    expect(submitError.text()).toBe('评价通道暂不可用，请稍后再试')
+    expect(wrapper.text()).not.toContain('内部错误')
+    expect(controller.submit.phase).toBe('failed')
+    // 失败后留在原地可重试:表单仍在、按钮可点
+    expect(wrapper.find('[data-field="review-form"]').exists()).toBe(true)
+    expect(wrapper.find('[data-action="submit"]').attributes('disabled')).toBeUndefined()
+  })
+
+  it('提交返回服务端 5xx：同样映射为通道未就绪，即使服务端文案是「内部错误」', async () => {
+    const { wrapper } = await mountSubmitFailure(
+      new ApiError('内部错误', { kind: 'business', code: 5000, status: 503 }),
+    )
+
+    expect(wrapper.find('[data-field="submit-error"]').text()).toBe(
+      '评价通道暂不可用，请稍后再试',
+    )
+    expect(wrapper.text()).not.toContain('内部错误')
+  })
+
+  it('提交返回非 405 的 4xx：仍按原口径提示，不被误映射成通道不可用', async () => {
+    const { wrapper } = await mountSubmitFailure(
+      new ApiError('参数错误：评价内容不合法', { kind: 'business', code: 1001, status: 400 }),
+    )
+
+    expect(wrapper.find('[data-field="submit-error"]').text()).toBe('参数错误：评价内容不合法')
+    expect(wrapper.text()).not.toContain('评价通道暂不可用')
+  })
+})
+
 describe('P-14 演示标注（演示通道已不覆盖本页）', () => {
   it('开关打开但 P-14 无演示路由:不渲染「演示数据」标注', async () => {
     vi.stubEnv('VITE_MP_DEMO_ENABLED', 'true')
@@ -224,5 +277,22 @@ describe('P-14 取数失败', () => {
     expect(wrapper.find('[data-state="error"]').exists()).toBe(true)
     expect(wrapper.find('[data-field="load-error"]').text()).toBe('请求失败，请稍后重试')
     expect(wrapper.find('[data-action="submit"]').exists()).toBe(false)
+  })
+})
+
+describe('巡页回归:已知页面缺陷（docs/qa/MP-缺陷台账.md）', () => {
+  // BUG-012:成功页曾把「需真实后端，本期未联调」内部话术写给用户；修复后由 fails 转正。
+  // spec「成功页不暴露内部状态」:成功提示只说明评价已提交。
+  it('BUG-012:提交成功页不出现「未联调」「需真实后端」内部话术', async () => {
+    const { wrapper } = await mountPage({ status: 'COMPLETED' })
+    await wrapper.find('[data-field="comment-input"]').setValue('到货快，包装完好')
+    await wrapper.find('[data-action="submit"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-field="submit-success"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('评价提交成功')
+    expect(wrapper.text()).not.toContain('未联调')
+    expect(wrapper.text()).not.toContain('需真实后端')
+    expect(wrapper.find('[data-field="submit-note"]').exists()).toBe(false)
   })
 })

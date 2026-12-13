@@ -3,7 +3,8 @@
  *
  * 两条独立链路:
  * - 主信息:一次 `GET /cred/merchants/{merchantId}`,成功即 `ready`,失败按 `3006/404`
- *   走专用「店不存在」,其余走错误态(文案 `describeRequestError`);
+ *   走专用「店不存在」,其余走错误态(文案 `describeRequestError`);链接缺 `merchantId`
+ *   走专用「缺少店铺编号」态,不发请求、不冒充「店不存在」(BUG-010,design D6);
  * - 价目表:主信息成功后单独请求契约既有 `/price`,自己的 loading / empty / error 只影响
  *   价目表区,不回退主信息(R8「主信息一次取全、价目表独立加载」)。
  *
@@ -108,8 +109,9 @@ export const useShopDetail = (deps: ShopDetailPageDeps = {}): ShopDetailPage => 
     priceState.value = 'loading'
 
     if (parsedMerchantId === null) {
-      // 缺 merchantId(或用了非契约参数名 id):落专用「店不存在」态,不发请求、不白屏
-      mainState.value = 'not-found'
+      // 缺 merchantId(或用了非契约参数名 id):落专用「缺少店铺编号」态,
+      // 不发档案请求、不白屏,也不与 3006「店不存在」共用面板(BUG-010)
+      mainState.value = 'missing-param'
       priceState.value = 'empty'
       return
     }

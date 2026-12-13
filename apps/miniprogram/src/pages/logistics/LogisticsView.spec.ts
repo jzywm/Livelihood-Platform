@@ -24,6 +24,7 @@ import LogisticsView from './LogisticsView.vue'
 import { createLogisticsController } from './use-logistics'
 import type { LogisticsController } from './use-logistics'
 import type { RiderRealtimeLocation, TrackPoint, TrackResult } from './logistics-data'
+import { TRAIL_EMPTY_DESCRIPTION, TRAIL_EMPTY_TITLE } from './logistics-data'
 import type { MapMarker, MapPolyline } from './map-marker'
 import { createDeliveryTransport, failBody, networkDown, okBody } from './fake-delivery-transport'
 import type { DeliveryFakeHandler, DeliveryFakeTransport } from './fake-delivery-transport'
@@ -38,11 +39,11 @@ const TRACK_POINTS: readonly TrackPoint[] = [
   { lng: 114.511, lat: 38.042, at: '2026-11-29T11:59:00Z', hash: 'a1b2c3d4e5f60718' },
 ]
 
-const trackResult = (): TrackResult => ({
+const trackResult = (points: readonly TrackPoint[] = TRACK_POINTS): TrackResult => ({
   orderId: ORDER,
-  points: [...TRACK_POINTS],
+  points: [...points],
   hash: 'c8d4e1f0a9b2c3d4',
-  chainHead: '9c1f0a2b3d4e5f60',
+  chainHead: points[0]?.hash ?? null,
   chainTail: 'c8d4e1f0a9b2c3d4',
   nextCursor: null,
   hasMore: false,
@@ -440,6 +441,46 @@ describe('渲染层:送达终态与断流', () => {
     expect(wrapper.find('[data-field="stale"]').text()).toContain('已保留最后位置')
     expect(wrapper.find('[data-field="updated-ago"]').text()).toBe('更新于 2 秒前')
     expect(mapPolyline(wrapper)).toEqual(polylineBefore)
+  })
+})
+
+describe('渲染层:空轨迹与位置暂不可用(不是错误态,P-09 实测)', () => {
+  it('历史轨迹 points:[] → 出现「暂无轨迹」空态,页面不落错误态、不出现「换个筛选条件」', async () => {
+    const { wrapper } = await mountReady((call) =>
+      call.url.endsWith('/track') ? okBody(trackResult([])) : okBody(location()),
+    )
+
+    const empty = wrapper.find('[data-field="trail-empty"]')
+    expect(empty.exists()).toBe(true)
+    expect(empty.attributes('data-state')).toBe('empty')
+    expect(empty.find('.data-state__title').text()).toBe(TRAIL_EMPTY_TITLE)
+    expect(empty.find('.data-state__desc').text()).toContain(TRAIL_EMPTY_DESCRIPTION)
+    expect(wrapper.text()).toContain('暂无轨迹')
+
+    // 200 + 空轨迹是空态而不是服务故障:整页仍是 ready,也没有错误文案
+    expect(wrapper.find('.data-state').attributes('data-state')).toBe('ready')
+    expect(wrapper.find('.data-state__panel--error').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('服务暂时不可用')
+    expect(wrapper.text()).not.toContain('请求失败')
+    expect(wrapper.text()).not.toContain('换个筛选条件')
+    // 有实时位置时地图照常渲染:空态只说明「无历史轨迹」,不吞掉当前定位
+    expect(wrapper.find('.map-stub').exists()).toBe(true)
+  })
+
+  it('rider-location 200 + data:null:位置区提示「位置暂不可用」,整页仍就绪', async () => {
+    const { wrapper } = await mountReady((call) =>
+      call.url.endsWith('/track') ? okBody(trackResult([])) : okBody(null),
+    )
+
+    // 位置区(页头)显式提示「位置暂不可用」,地图位沿用同一句话
+    expect(wrapper.find('[data-field="unavailable"]').text()).toBe('位置暂不可用')
+    expect(wrapper.find('[data-field="map-empty"]').text()).toContain('位置暂不可用')
+    // 整页不是错误态:显示的是「暂无轨迹」空态 + 位置提示,没有服务故障面板
+    expect(wrapper.find('.data-state').attributes('data-state')).toBe('ready')
+    expect(wrapper.find('.data-state__panel--error').exists()).toBe(false)
+    expect(wrapper.find('.data-state__retry').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('服务暂时不可用')
+    expect(wrapper.find('[data-field="trail-empty"]').exists()).toBe(true)
   })
 })
 

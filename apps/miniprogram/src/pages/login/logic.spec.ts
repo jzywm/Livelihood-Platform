@@ -497,3 +497,105 @@ describe('P-01 登录页:图形验证码图片字段(契约 image,缺省回退 b
     expect(callsTo(neither, CAPTCHA_PATH)).toHaveLength(2)
   })
 })
+
+describe('巡页回归:已知页面缺陷（docs/qa/MP-缺陷台账.md）', () => {
+  // BUG-014 (= 静态 S-07):`submitting` 在 verify 成功后才置位,校验在途时连点会发两次
+  // POST /acc/captcha/verify（第二张票据随后作废）。修复后本用例由 fails 转正。
+  it('BUG-014:验证码校验在途时连点只发一次 verify', async () => {
+    const state = createInitialLoginState()
+    state.phase = 'ready'
+    state.challenge = { captchaId: 'cap_1', type: 'IMAGE', expireAt: '2026-12-07T10:00:00Z' }
+    state.mobile = '13800001111'
+    state.code = 'ABCD'
+
+    let verifyCalls = 0
+    let loginCalls = 0
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const controller = createLoginController({
+      state,
+      saveSession: () => undefined,
+      navigate: () => undefined,
+      loginApi: {
+        fetchChallenge: async () => state.challenge as never,
+        verifyCaptcha: async () => {
+          verifyCalls += 1
+          await gate
+          return { success: true, verifyToken: 'vt_1' } as never
+        },
+        login: async () => {
+          loginCalls += 1
+          return {
+            accessToken: 'a',
+            refreshToken: 'r',
+            expiresIn: 900,
+            refreshExpiresIn: 604800,
+            role: 'CONSUMER',
+          } as never
+        },
+      },
+    })
+
+    const first = controller.submit()
+    const second = controller.submit()
+    await Promise.resolve()
+    // 校验在途即 busy:第二次点击返回既有 busy 语义,且不再发第二次校验
+    expect(verifyCalls).toBe(1)
+    expect(state.submitting).toBe(true)
+    const secondResult = expectFailure(await second)
+    expect(secondResult.reason).toBe('busy')
+    release()
+    const firstResult = await first
+    expect(firstResult.ok).toBe(true)
+    expect(verifyCalls).toBe(1)
+    expect(loginCalls).toBe(1)
+    expect(state.submitting).toBe(false)
+  })
+
+  // BUG-002:一次进入（页面 onLoad 与守卫可能各触发一次）只允许取一张挑战。
+  // 这里用「同一 tick 内连续两次 refreshChallenge」复现重复触发,断言 in-flight 复用。
+  it('BUG-002:一次进入只取一张挑战,同一 tick 内两次取码只发 1 次 GET /acc/captcha', async () => {
+    const fake = installBackend()
+    const { state, controller } = createHarness()
+
+    const first = controller.refreshChallenge()
+    const second = controller.refreshChallenge()
+    await Promise.all([first, second])
+
+    expect(callsTo(fake, CAPTCHA_PATH)).toHaveLength(1)
+    expect(state.phase).toBe('ready')
+    expect(state.challenge?.captchaId).toBe('cap_1')
+
+    // 锁在请求落定后释放:正常「换一张」仍会真发新请求,不被单飞吞掉
+    await controller.refreshChallenge()
+    expect(callsTo(fake, CAPTCHA_PATH)).toHaveLength(2)
+    expect(state.challenge?.captchaId).toBe('cap_2')
+  })
+
+  it('校验失败后 submitting 由 finally 释放,可重新取码并重试成功', async () => {
+    const fake = installBackend()
+    const { state, controller } = createHarness()
+    await controller.refreshChallenge()
+    state.mobile = '13800138000'
+    state.code = 'WRONG'
+
+    const failed = expectFailure(await controller.submit())
+    expect(failed.reason).toBe('verify-failed')
+    // 失败后锁必须已释放,否则用户被永久卡在 busy
+    expect(state.submitting).toBe(false)
+
+    // 失败后重新取码:取码锁同样已释放,能真发新挑战
+    await controller.refreshChallenge()
+    expect(callsTo(fake, CAPTCHA_PATH)).toHaveLength(2)
+    expect(state.submitting).toBe(false)
+
+    state.code = '8A3F'
+    const retried = await controller.submit()
+    expect(retried.ok).toBe(true)
+    expect(state.submitting).toBe(false)
+    expect(callsTo(fake, CAPTCHA_VERIFY_PATH)).toHaveLength(2)
+    expect(callsTo(fake, LOGIN_PATH)).toHaveLength(1)
+  })
+})

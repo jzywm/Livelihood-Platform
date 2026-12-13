@@ -42,16 +42,24 @@
 
     <view class="rankings-filters__group" data-param="category">
       <text class="rankings-filters__label">品类</text>
-      <!-- 口径 P-21:契约无品类枚举与字典接口,按自由文本原样透传,不做本地码表校验 -->
-      <input
-        class="rankings-filters__input"
-        :value="draft"
-        placeholder="输入品类（可选）"
-        confirm-type="search"
-        @input="onDraftInput"
-        @confirm="commitCategory"
-        @blur="commitCategory"
-      />
+      <!--
+        口径 P-21:契约无品类枚举与字典接口,按自由文本原样透传,不做本地码表校验。
+        BUG-004:契约 `category` 的 `maxLength` 是 50;控件用 `maxlength` 先限制,
+        并在超长时就地提示、停止提交,不把超长值原样作为筛选条件发请求。
+      -->
+      <view class="rankings-filters__category">
+        <input
+          class="rankings-filters__input"
+          :value="draft"
+          placeholder="输入品类（可选）"
+          :maxlength="CATEGORY_MAX_LENGTH"
+          confirm-type="search"
+          @input="onDraftInput"
+          @confirm="commitCategory"
+          @blur="commitCategory"
+        />
+        <text v-if="categoryHint" class="rankings-filters__hint">{{ categoryHint }}</text>
+      </view>
     </view>
   </view>
 </template>
@@ -67,8 +75,11 @@
 
 import { ref, watch } from 'vue'
 import {
+  CATEGORY_MAX_LENGTH,
+  CATEGORY_TOO_LONG_HINT,
   LIST_TYPE_OPTIONS,
   SUBJECT_TYPE_OPTIONS,
+  isCategoryOverlong,
 } from './params'
 import type { RedBlackListType, ScoreSubjectType } from './params'
 
@@ -93,14 +104,25 @@ const selectSubjectType = (value: ScoreSubjectType): void => {
 }
 
 /**
- * 品类输入框只在「确认 / 失焦」时提交一次,不在每次按键时发请求;
+ * 品类输入框只在「确认 / 失焦」时提交,不在每次按键时发请求;
  * 输入过程中先写本地草稿,页面状态不会被逐字改写。
+ *
+ * 两个事件是**同一个提交入口**(BUG-003):确认后紧跟着的失焦不再重复提交。
+ * 去重按「值比对」——草稿(去首尾空白后)与上次已提交值相同即不发第二次;
+ * 不用时间窗去抖,用户改了值再确认仍会正常发一条。
  */
 const draft = ref(props.category ?? '')
+/** 上一次已提交的品类(去首尾空白);同值不重复提交(BUG-003) */
+const lastSubmitted = ref((props.category ?? '').trim())
+/** 超长就地提示;空串即无提示(BUG-004) */
+const categoryHint = ref('')
+
 watch(
   () => props.category,
   (value) => {
     draft.value = value ?? ''
+    lastSubmitted.value = (value ?? '').trim()
+    categoryHint.value = ''
   },
 )
 
@@ -110,9 +132,20 @@ const onDraftInput = (event: {
   readonly target?: { readonly value?: string }
 }): void => {
   draft.value = event.detail?.value ?? event.target?.value ?? ''
+  categoryHint.value = isCategoryOverlong(draft.value) ? CATEGORY_TOO_LONG_HINT : ''
 }
 
+/** 单一提交入口:`confirm` 与 `blur` 都走这里(BUG-003 / BUG-004) */
 const commitCategory = (): void => {
+  if (isCategoryOverlong(draft.value)) {
+    // 超长不提交:保留用户输入并就地提示,列表维持原状,绝不按超长值取数
+    categoryHint.value = CATEGORY_TOO_LONG_HINT
+    return
+  }
+  const value = draft.value.trim()
+  if (value === lastSubmitted.value) return
+  lastSubmitted.value = value
+  categoryHint.value = ''
   emit('change-category', draft.value)
 }
 </script>
@@ -169,8 +202,21 @@ const commitCategory = (): void => {
   background: #1a73e8;
 }
 
-.rankings-filters__input {
+.rankings-filters__category {
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.rankings-filters__hint {
+  font-size: 22rpx;
+  line-height: 1.4;
+  color: #d93025;
+}
+
+.rankings-filters__input {
+  width: 100%;
   height: 62rpx;
   padding: 0 20rpx;
   font-size: 26rpx;

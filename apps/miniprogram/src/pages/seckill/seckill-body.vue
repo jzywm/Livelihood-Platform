@@ -227,7 +227,12 @@ const handlePurchase = (): void => {
   flex-direction: column;
   min-height: 100vh;
   padding: 32rpx;
-  padding-bottom: 220rpx;
+  /*
+   * BUG-018 / S-14:底部预留要与固定抢购条**同向**叠加安全区。
+   * 抢购条自己加了 `env(safe-area-inset-bottom)` 后变高,若这里仍是裸 220rpx,
+   * iPhone 全面屏上最后一条内容会被加高后的条压住;基数 220rpx 不变,只在其上再让出 home indicator。
+   */
+  padding-bottom: calc(220rpx + env(safe-area-inset-bottom));
   gap: 24rpx;
   background: #f5f6f8;
 }
@@ -458,6 +463,14 @@ const handlePurchase = (): void => {
   display: flex;
   flex-direction: column;
   padding: 20rpx 32rpx 28rpx;
+  /*
+   * BUG-018 / S-14:底部固定抢购条避让安全区(iPhone 全面屏 home indicator)。
+   * 只在原有 28rpx 底部内边距上叠加 env(safe-area-inset-bottom),不把整条往上移——
+   * 整体位移会与页面预留的 padding-bottom 错位,并让条与内容之间露出背景。
+   * `viewport-fit=cover` 已在 index.html 声明,安全区变量才有非 0 值;
+   * 浏览器不支持 env() 时该声明被丢弃,自动回落到上面 shorthand 的 28rpx。
+   */
+  padding-bottom: calc(28rpx + env(safe-area-inset-bottom));
   gap: 8rpx;
   background: #ffffff;
   box-shadow: 0 -8rpx 24rpx rgba(31, 41, 55, 0.08);

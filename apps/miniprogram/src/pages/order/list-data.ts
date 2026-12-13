@@ -29,6 +29,7 @@
  */
 
 import type { trade } from '@minsheng/api-client'
+import { formatDateTimeMinute } from '@minsheng/shared'
 import { DEFAULT_PAGE_SIZE, FIRST_PAGE, PAGE_SIZE_MAX } from '../../router'
 import type { RawQuery } from '../../router'
 
@@ -243,6 +244,9 @@ export interface OrderActions {
  *   才是配送在途的两个状态,与确认收货入口同一判据;
  * - `PAID` 尚未发货、`COMPLETED` 之后骑手已停止共享位置、`REFUNDING` 是事实终态(P-36),
  *   一律置灰不可点(spec「不可进入的入口不可点」)。
+ *
+ * 这里只判「状态是否可配送」;详情区还要叠加「订单是否已回显 `deliveryOrderId`」,
+ * 见 `withDeliveryAvailability`(P-61:历史订单该字段为 `null`,MUST NOT 用交易单号兜底)。
  */
 export const buildOrderActions = (status: OrderStatus): OrderActions => ({
   cancel: {
@@ -273,21 +277,56 @@ export const buildOrderActions = (status: OrderStatus): OrderActions => ({
   },
 })
 
-/* ────────────────────────── 格式化(只截字面量,不换算时区) ────────────────────────── */
+/** 详情已回显配送单号、入口却因缺号不可点时的提示(P-61 的裁决文案) */
+export const LOGISTICS_UNAVAILABLE_TEXT = '物流信息暂不可用'
 
-const ISO_DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/
+/**
+ * 归一详情里的 `deliveryOrderId`:非字符串 / 空串 / 纯空白一律视为未提供。
+ * 空串不得当成可跳转的单号(P-61:MUST NOT 伪造单号)。
+ */
+export const normalizeDeliveryOrderId = (value: string | null | undefined): string | null => {
+  if (typeof value !== 'string') return null
+  const trimmed = value.trim()
+  return trimmed === '' ? null : trimmed
+}
 
-/** `date-time` → `YYYY-MM-DD HH:mm`;服务端给 UTC,页面不擅自加 8 小时 */
+/**
+ * 详情区物流入口的最终可点性:可配送状态 **且** 订单详情回显了非空 `deliveryOrderId`。
+ * 缺号时置灰并提示「物流信息暂不可用」,MUST NOT 回退用交易单号(spec「从订单进入物流」、
+ * design D7 P-61 / Risks)。
+ */
+export const withDeliveryAvailability = (
+  actions: OrderActions,
+  deliveryOrderId: string | null,
+): OrderActions => {
+  if (!actions.logistics.enabled || deliveryOrderId !== null) return actions
+  return {
+    ...actions,
+    logistics: {
+      ...actions.logistics,
+      enabled: false,
+      disabledReason: LOGISTICS_UNAVAILABLE_TEXT,
+    },
+  }
+}
+
+/* ────────────────────────── 格式化(统一东八区展示口径) ────────────────────────── */
+
+/**
+ * `date-time` → `YYYY-MM-DD HH:mm`(东八区)。
+ *
+ * 服务端给 UTC/ISO(design D2、spec「时间展示口径」):订单、商品、我的、物流四处共用
+ * `@minsheng/shared` 的 `formatDateTimeMinute`,MUST NOT 再出现「按 UTC 字面量截取」的第二套写法。
+ * 空值仍用本页占位「时间未提供」;非法值由共享格式化器降级为 `—`(不抛错)。
+ */
 export const formatDateTime = (value: string | undefined): string => {
   if (value === undefined || value === '') return '时间未提供'
-  const matched = ISO_DATE_TIME.exec(value)
-  if (matched === null) return value
-  return `${matched[1]}-${matched[2]}-${matched[3]} ${matched[4]}:${matched[5]}`
+  return formatDateTimeMinute(value)
 }
 
 /** 可缺省的日期:缺省时返回 null(详情面板据此不渲染该行,而不是显示占位噪声) */
-export const formatOptionalDateTime = (value: string | undefined): string | null =>
-  value === undefined || value === '' ? null : formatDateTime(value)
+export const formatOptionalDateTime = (value: string | null | undefined): string | null =>
+  value === null || value === undefined || value === '' ? null : formatDateTime(value)
 
 /** 金额(契约是 number,元)→ 两位小数;缺省 / 非有限值显示占位符,不猜 0 */
 export const formatAmount = (value: number | undefined): string => {
@@ -369,8 +408,13 @@ export interface OrderDetailView {
   readonly feeRateText: string | null
   readonly status: OrderStatus
   readonly statusLabel: string
-  /** 详情区入口的可点性(物流 → P-09),按详情里的状态派生 */
+  /** 详情区入口的可点性(物流 → P-09):可配送状态且回显了配送单号才可点 */
   readonly actions: OrderActions
+  /**
+   * 契约只读的配送单号(`OrderDetail.deliveryOrderId`):物流页(P-09)只认这个值。
+   * 未创建配送单 / 历史订单时为 `null`(P-61),页面据此把物流入口置灰,不回退交易单号。
+   */
+  readonly deliveryOrderId: string | null
   readonly createdAtText: string
   readonly shippedAtText: string | null
   readonly acceptedAtText: string | null
@@ -380,7 +424,9 @@ export interface OrderDetailView {
 
 const toEscrowView = (result: OrderDetailResult): EscrowView | null => {
   const escrow = result.escrow
-  if (escrow === undefined) return null
+  // 契约里 escrow 可缺省,backend 也可能显式回 `null`(无托管行):两者都按「无该段」处理。
+  // 只判 undefined 会在 `escrow.status` 上抛 TypeError,让详情面板永远停在 loading(P-13 实测)。
+  if (escrow === null || escrow === undefined) return null
   const labels = ESCROW_STATUS_LABELS as Readonly<Record<string, string>>
   return {
     escrowId: escrow.escrowId,
@@ -392,7 +438,8 @@ const toEscrowView = (result: OrderDetailResult): EscrowView | null => {
 
 const toSplitView = (result: OrderDetailResult): SplitView | null => {
   const split = result.split
-  if (split === undefined) return null
+  // 同上:split 可缺省且可能是显式 null,按「无该段」处理而不是读 null.splitId。
+  if (split === null || split === undefined) return null
   const labels = SPLIT_STATUS_LABELS as Readonly<Record<string, string>>
   return {
     splitId: split.splitId ?? '—',
@@ -404,13 +451,15 @@ const toSplitView = (result: OrderDetailResult): SplitView | null => {
 
 /**
  * `OrderDetailResult` → 详情面板视图。
- * 契约里 `order` 可缺省:缺省时返回 null,由页面渲染空态,不白屏、不编造订单字段。
+ * 契约里 `order` 可缺省:缺省(**含显式 `null`**)时返回 null,由页面渲染空态,
+ * 不白屏、不编造订单字段。只判 undefined 会在 `null.orderId` 上抛错(P-13 同类根因)。
  */
 export const toOrderDetailView = (
   result: OrderDetailResult | null | undefined,
 ): OrderDetailView | null => {
-  const order: OrderDetail | undefined = result?.order
-  if (order === undefined) return null
+  const order: OrderDetail | null | undefined = result?.order
+  if (order === null || order === undefined) return null
+  const deliveryOrderId = normalizeDeliveryOrderId(order.deliveryOrderId)
   return {
     orderId: order.orderId,
     itemName: order.itemName ?? '商品名称未提供',
@@ -424,7 +473,8 @@ export const toOrderDetailView = (
         : `服务费率 ${(order.feeRate * 100).toFixed(2)}%`,
     status: order.status,
     statusLabel: orderStatusLabel(order.status),
-    actions: buildOrderActions(order.status),
+    actions: withDeliveryAvailability(buildOrderActions(order.status), deliveryOrderId),
+    deliveryOrderId,
     createdAtText: formatDateTime(order.createdAt),
     shippedAtText: formatOptionalDateTime(order.shippedAt),
     acceptedAtText: formatOptionalDateTime(order.acceptedAt),
@@ -433,12 +483,12 @@ export const toOrderDetailView = (
   }
 }
 
-/** 写操作后同步详情面板的状态展示(入口可点性随状态一起变) */
+/** 写操作后同步详情面板的状态展示(入口可点性随状态一起变,配送单号可点性保持不变) */
 export const applyDetailStatus = (detail: OrderDetailView, status: OrderStatus): OrderDetailView => ({
   ...detail,
   status,
   statusLabel: orderStatusLabel(status),
-  actions: buildOrderActions(status),
+  actions: withDeliveryAvailability(buildOrderActions(status), detail.deliveryOrderId),
 })
 
 /* ────────────────────────── 状态时间轴(契约 OrderEvent) ────────────────────────── */

@@ -7,6 +7,7 @@
       :goods-entries="PRODUCT_ENTRIES"
       :on-retry-account="account.load"
       :on-retry-red-black="redBlack.load"
+      :on-open-rankings="openRankingsBoard"
       @select="openQuickEntry"
       @select-merchant="openMerchantDetail"
     />
@@ -32,7 +33,7 @@ import HomeBoard from './HomeBoard.vue'
 import { usePageGuard } from '../_shell/use-page-guard'
 import { PAGE_PATHS } from '../../router'
 import { createHomeSections, loadHomeSections, toSectionView } from './home-data'
-import { PRODUCT_ENTRIES, QUICK_ENTRIES, openQuickEntry } from './quick-entries'
+import { PRODUCT_ENTRIES, QUICK_ENTRIES, openQuickEntry, openRankingsBoard } from './quick-entries'
 import { openMerchantDetail } from './detail-nav'
 
 usePageGuard(PAGE_PATHS.home)

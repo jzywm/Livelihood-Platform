@@ -67,7 +67,9 @@ const eventsResult = (events: OrderEvent[]): OrderEventsResult => ({
   events,
 })
 
-const detailResult = (): OrderDetailResult => ({
+const detailResult = (
+  overrides: Partial<NonNullable<OrderDetailResult['order']>> = {},
+): OrderDetailResult => ({
   order: {
     orderId: ORDER_ID,
     itemId: 'item_1',
@@ -77,6 +79,7 @@ const detailResult = (): OrderDetailResult => ({
     status: 'SHIPPED',
     createdAt: '2026-09-01T10:00:00Z',
     shippedAt: '2026-09-03T10:00:00Z',
+    ...overrides,
   },
   escrow: { escrowId: 'esc_1', status: 'FROZEN', amount: 2560 },
 })
@@ -389,6 +392,73 @@ describe('评价入口可点性(不可评价时不跳转、不弹错)', () => {
   })
 })
 
+describe('物流入口(P-09):点击先取订单详情,只认 deliveryOrderId', () => {
+  const DELIVERY_ORDER_ID = 'D-123384775489617920'
+
+  // spec「页面互达 / 从订单进入物流」:落点必须带 deliveryOrderId,
+  // 而不是交易单号(P-61:用交易单号打 DELIVERY 会 404 + 3006)。
+  it('详情回显 deliveryOrderId 时,点击先重取详情并带该单号跳物流页(不带交易单号)', async () => {
+    const { api, detail, events } = createApi()
+    detail
+      .mockResolvedValueOnce(detailResult({ deliveryOrderId: DELIVERY_ORDER_ID }))
+      .mockResolvedValueOnce(detailResult({ deliveryOrderId: DELIVERY_ORDER_ID }))
+    events.mockResolvedValue(eventsResult([]))
+    const navigate = vi.fn()
+    const controller = createController(api, navigate)
+
+    await controller.toggleDetail(ORDER_ID)
+    expect(controller.detail.value?.deliveryOrderId).toBe(DELIVERY_ORDER_ID)
+    expect(controller.logisticsEnabled.value).toBe(true)
+
+    await controller.openLogistics()
+
+    // 点击时又取了一次订单详情(以最新 deliveryOrderId 为准)
+    expect(detail).toHaveBeenCalledTimes(2)
+    expect(navigate).toHaveBeenCalledTimes(1)
+    expect(navigate).toHaveBeenCalledWith(
+      `/pages/logistics/index?orderId=${DELIVERY_ORDER_ID}`,
+    )
+    const url = navigate.mock.calls[0]?.[0] as string
+    expect(url).not.toContain(ORDER_ID)
+  })
+
+  it('deliveryOrderId 为空时入口不可点:点击不跳转,提示「物流信息暂不可用」', async () => {
+    const { api, detail, events } = createApi()
+    detail.mockResolvedValue(detailResult({ deliveryOrderId: null }))
+    events.mockResolvedValue(eventsResult([]))
+    const navigate = vi.fn()
+    const controller = createController(api, navigate)
+
+    await controller.toggleDetail(ORDER_ID)
+
+    expect(controller.logisticsEnabled.value).toBe(false)
+    expect(controller.logisticsHint.value).toBe('物流信息暂不可用')
+
+    await controller.openLogistics()
+
+    // 置灰后连详情都不再取,更不会把交易单号传进物流页
+    expect(detail).toHaveBeenCalledTimes(1)
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('点击时详情请求失败:入口置灰并提示,不回退交易单号', async () => {
+    const { api, detail, events } = createApi()
+    detail
+      .mockResolvedValueOnce(detailResult({ deliveryOrderId: DELIVERY_ORDER_ID }))
+      .mockRejectedValueOnce(new ApiError('网络异常，请检查网络后重试', { kind: 'network' }))
+    events.mockResolvedValue(eventsResult([]))
+    const navigate = vi.fn()
+    const controller = createController(api, navigate)
+
+    await controller.toggleDetail(ORDER_ID)
+    await controller.openLogistics()
+
+    expect(navigate).not.toHaveBeenCalled()
+    expect(controller.logisticsEnabled.value).toBe(false)
+    expect(controller.logisticsHint.value).toBe('物流信息暂不可用')
+  })
+})
+
 describe('订单详情与状态时间轴', () => {
   it('展开详情同时拉详情与事件,时间轴按 occurredAt 升序', async () => {
     const { api, detail, events } = createApi()
@@ -458,6 +528,107 @@ describe('订单详情与状态时间轴', () => {
     await controller.toggleDetail(ORDER_ID)
     expect(controller.detailState.value).toBe('forbidden')
     expect(controller.detailMessage.value).toBe('无权限')
+  })
+
+  // P-13 实测:detail 与 events 均 200,面板却一直停在 loading。
+  // 根因是成功路径上的转换异常没有人收口 —— loading 的退出必须由 finally 语义保证,
+  // 不能指望「下一个事件」。
+  it('detail 成功但事件列表为空:面板仍退出 loading,详情照常渲染', async () => {
+    const { api, detail, events } = createApi()
+    detail.mockResolvedValue(detailResult())
+    events.mockResolvedValue(eventsResult([]))
+    const controller = createController(api)
+
+    await controller.toggleDetail(ORDER_ID)
+
+    expect(controller.detailState.value).not.toBe('loading')
+    expect(controller.detailState.value).toBe('ready')
+    expect(controller.detail.value?.orderId).toBe(ORDER_ID)
+  })
+
+  it('detail 成功但事件请求失败:面板仍退出 loading,时间轴单独降级', async () => {
+    const { api, detail, events } = createApi()
+    detail.mockResolvedValue(detailResult())
+    events.mockRejectedValue(
+      new ApiError('对象不存在', { kind: 'business', code: 3006, status: 404 }),
+    )
+    const controller = createController(api)
+
+    await controller.toggleDetail(ORDER_ID)
+
+    expect(controller.detailState.value).not.toBe('loading')
+    expect(controller.detailState.value).toBe('ready')
+    expect(controller.detail.value?.orderId).toBe(ORDER_ID)
+    expect(controller.timeline.value).toEqual([])
+  })
+
+  // 真实后端形态:订单详情的 escrow / split 段可缺省,Jackson 会把缺失段显式序列化成 null。
+  // 旧实现只判 undefined,读 null.status 抛 TypeError,面板永远停在骨架(P-13 的根因)。
+  it('详情 200 但 escrow / split 为 null:不抛错,面板退出 loading 并只渲染有值的段', async () => {
+    const { api, detail, events } = createApi()
+    const base = detailResult()
+    detail.mockResolvedValue({
+      order: base.order,
+      escrow: null,
+      split: null,
+    } as unknown as OrderDetailResult)
+    events.mockResolvedValue(eventsResult([]))
+    const controller = createController(api)
+
+    await controller.toggleDetail(ORDER_ID)
+
+    expect(controller.detailState.value).toBe('ready')
+    expect(controller.detail.value?.escrow).toBeNull()
+    expect(controller.detail.value?.split).toBeNull()
+    expect(controller.detail.value?.itemName).toBe('小麦种子（50kg/袋）')
+  })
+
+  // 真实后端形态:订单详情的 escrow / split 段可缺省,Jackson 会把缺失段显式序列化成 null。
+  // 旧实现只判 undefined,读 null.status 抛 TypeError,面板永远停在骨架(P-13 的根因)。
+  it('详情 200 但 escrow / split 为 null:不抛错,面板退出 loading 并只渲染有值的段', async () => {
+    const { api, detail, events } = createApi()
+    detail.mockResolvedValue({
+      order: { ...detailResult().order },
+      escrow: null,
+      split: null,
+    } as unknown as OrderDetailResult)
+    events.mockResolvedValue(eventsResult([]))
+    const controller = createController(api)
+
+    await controller.toggleDetail(ORDER_ID)
+
+    expect(controller.detailState.value).toBe('ready')
+    expect(controller.detail.value?.escrow).toBeNull()
+    expect(controller.detail.value?.split).toBeNull()
+    expect(controller.detail.value?.itemName).toBe('小麦种子（50kg/袋）')
+  })
+
+  it('详情 200 但 order 为 null:按缺失处理落空态,不停在 loading、不抛错', async () => {
+    const { api, detail, events } = createApi()
+    detail.mockResolvedValue({ order: null } as unknown as OrderDetailResult)
+    events.mockResolvedValue(eventsResult([]))
+    const controller = createController(api)
+
+    await controller.toggleDetail(ORDER_ID)
+
+    expect(controller.detailState.value).toBe('empty')
+    expect(controller.detail.value).toBeNull()
+  })
+
+  it('详情成功但转换层意外抛错时也退出 loading,落可重试错误态(不依赖下一个事件)', async () => {
+    const { api, detail, events } = createApi()
+    // `events` 返回的不是事件数组:转换层抛 TypeError(模拟未预期的服务端形状)
+    detail.mockResolvedValue(detailResult())
+    events.mockResolvedValue({ orderId: ORDER_ID, events: {} } as unknown as OrderEventsResult)
+    const controller = createController(api)
+
+    await controller.toggleDetail(ORDER_ID)
+
+    expect(controller.detailState.value).not.toBe('loading')
+    expect(controller.detailState.value).toBe('error')
+    expect(controller.detailMessage.value).toBe('请求失败，请稍后重试')
+    // 详情已渲染的部分不丢:面板给出的是可重试的错误态,不是白屏
+    expect(controller.detail.value).toBeNull()
   })
 })
 
@@ -533,5 +704,37 @@ describe('幂等键:重试复用同键、成功后才换键(`Idempotency-Key` �
     expect(calls[1]?.body).toBe(JSON.stringify({ result: 'ACCEPTED' }))
     // 第二次成功后状态随服务端返回刷新
     expect(controller.items.value[0]?.status).toBe('COMPLETED')
+  })
+})
+
+describe('巡页回归:已知页面缺陷（docs/qa/MP-缺陷台账.md）', () => {
+  // BUG-016 (= 静态 S-06):loadMore 不校验 requestSeq/筛选,切筛选后旧筛选的下一页会追加进
+  // 新列表。修复:load / loadMore 共用同一把 requestSeq;旧响应到达整份丢弃。
+  it('BUG-016:切筛选时旧筛选的下一页不得追加进新列表', async () => {
+    const { api, list } = createApi()
+    list.mockResolvedValueOnce(pageOf([orderItem({ orderId: 'O-A1' })], 40))
+    const stale = deferred<OrderPage>()
+    list.mockReturnValueOnce(stale.promise)
+    list.mockResolvedValueOnce(pageOf([orderItem({ orderId: 'O-B1' })], 1))
+
+    const controller = createOrderListController({ api, navigate: () => undefined })
+
+    await controller.load()
+    const more = controller.loadMore()
+    await controller.selectStatus('SHIPPED')
+
+    // 新筛选已就绪:1 条、第 1 页
+    expect(controller.items.value.map((item) => item.orderId)).toEqual(['O-B1'])
+    expect(controller.page.value).toBe(1)
+
+    // 旧筛选的第 2 页迟到:不追加、不改页码、不改总数
+    stale.resolve(pageOf([orderItem({ orderId: 'O-A2' })], 40, 2))
+    await more
+
+    expect(controller.items.value.map((item) => item.orderId)).toEqual(['O-B1'])
+    expect(controller.page.value).toBe(1)
+    expect(controller.total.value).toBe(1)
+    expect(controller.loadingMore.value).toBe(false)
+    expect(controller.loadMoreError.value).toBe('')
   })
 })

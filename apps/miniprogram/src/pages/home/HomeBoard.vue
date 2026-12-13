@@ -9,16 +9,23 @@
           :key="entry.key"
           class="home-entry"
           :data-entry="entry.key"
-          @click="emit('select', entry)"
+          :data-available="entry.available ? 'true' : 'false'"
+          :disabled="!entry.available"
+          :aria-disabled="entry.available ? undefined : 'true'"
+          @click="handleSelectEntry(entry)"
         >
-          {{ entry.title }}
+          <text class="home-entry__title">{{ entry.title }}</text>
+          <text v-if="entry.unavailableNote !== null" class="home-entry__note">
+            {{ entry.unavailableNote }}
+          </text>
         </button>
       </view>
     </view>
 
     <!--
-      「商品与秒杀」入口(任务 4.4):与快捷入口同一套纯导航,不读接口;
-      两项都不带 query(无可信编号时不自造参数),P-10 / P-11 各自有缺参 / 默认活动兜底态。
+      「商品与秒杀」入口(任务 4.4):与快捷入口同一套纯导航,不读接口。
+      商品详情在商品列表交付前置灰(标注「暂未开放」,点击不跳转,spec「商品未就绪时入口不可点」);
+      秒杀会场不带 actId,由 P-11 缺省取第一场。
     -->
     <view class="home-section home-section--goods">
       <text class="home-section__title">商品与秒杀</text>
@@ -27,10 +34,17 @@
           v-for="entry in goodsEntries"
           :key="entry.key"
           class="home-entry"
+          :class="{ 'home-entry--unavailable': !entry.available }"
           :data-goods-entry="entry.key"
-          @click="emit('select', entry)"
+          :data-available="entry.available ? 'true' : 'false'"
+          :disabled="!entry.available"
+          :aria-disabled="entry.available ? undefined : 'true'"
+          @click="handleSelectEntry(entry)"
         >
-          {{ entry.title }}
+          <text class="home-entry__title">{{ entry.title }}</text>
+          <text v-if="entry.unavailableNote !== null" class="home-entry__note">
+            {{ entry.unavailableNote }}
+          </text>
         </button>
       </view>
     </view>
@@ -41,8 +55,10 @@
       <DataState
         :state="redBlack.state"
         :error-kind="redBlack.errorKind ?? 'network'"
-        empty-action-text="重新加载"
-        :on-empty-action="onRetryRedBlack"
+        empty-title="暂无红榜数据"
+        empty-description="红榜暂无上榜主体，去红黑榜看看全部公示或稍后再来"
+        empty-action-text="去红黑榜看看"
+        :on-empty-action="onOpenRankings"
         :on-retry="onRetryRedBlack"
       >
         <view class="redblack-card">
@@ -119,8 +135,10 @@
  * 四个区域:
  * 1. 快捷入口:4 个纯导航按钮,`entries` 由页面注入常量;点击只 `emit('select')`,
  *    跳转由页面接 `openQuickEntry`,因此本组件不依赖任何接口状态;
- * 2. 商品与秒杀:2 个纯导航入口(任务 4.4,P-10 / P-11),同一套「不读接口」保证;
- * 3. 红黑榜摘要卡:`redBlack` 数据区,四态交给 `DataState`;商户条目可点,
+ * 2. 商品与秒杀:2 个入口(任务 4.4,P-10 / P-11),同一套「不读接口」保证;商品详情在商品列表
+ *    交付前置灰并标注「暂未开放」,点击不 `emit`、不跳转(BUG-001);
+ * 3. 红黑榜摘要卡:`redBlack` 数据区,四态交给 `DataState`;空态文案按首页场景显式传入
+ *    (「暂无红榜数据」+「去红黑榜看看」),不借用 P-05 的筛选文案;商户条目可点,
  *    点击 `emit('select-merchant')` 由页面接 `openMerchantDetail` 跳 P-04;
  * 4. 账户信息:`account` 数据区,四态交给 `DataState`。
  *
@@ -150,16 +168,27 @@ const props = defineProps({
     type: Array as PropType<readonly QuickEntry[]>,
     required: true,
   },
-  /** 「商品与秒杀」两项纯导航入口(任务 4.4):常量,与接口状态无关 */
+  /** 「商品与秒杀」两项入口(任务 4.4):常量,与接口状态无关;商品详情在商品列表交付前置灰 */
   goodsEntries: {
     type: Array as PropType<readonly QuickEntry[]>,
     required: true,
   },
   onRetryAccount: { type: Function as PropType<() => void>, required: true },
   onRetryRedBlack: { type: Function as PropType<() => void>, required: true },
+  /** 红榜空态的「去红黑榜看看」:页面注入 P-05 的纯导航(空态不再借用筛选文案) */
+  onOpenRankings: { type: Function as PropType<() => void>, required: true },
 })
 
 const emit = defineEmits(['select', 'select-merchant'])
+
+/**
+ * 入口点击(两组入口共用):不可进入的入口(商品列表交付前的商品详情)在事件层直接返回,
+ * 即使 disabled 按钮被程序化触发也不 `emit`,不发起跳转、不弹错(spec「不可进入的入口不可点」)。
+ */
+const handleSelectEntry = (entry: QuickEntry): void => {
+  if (!entry.available) return
+  emit('select', entry)
+}
 
 /** 红黑榜摘要行 + 该行的 P-04 落点(`merchantId` 为 null 表示不可点) */
 interface RedBlackRow extends RedBlackSummary {
@@ -236,6 +265,20 @@ const accountRealNameLabel = computed(() => realNameStatusLabel(props.account.da
 
 .home-entry::after {
   border: 0;
+}
+
+/* 入口内是「标题 + 状态标注」两个行内文本:标注为空时视觉与单行入口一致 */
+.home-entry__note {
+  margin-left: 8rpx;
+  font-size: 24rpx;
+  color: #8c96a5;
+}
+
+/* 不可进入的入口:保持可见、去可点暗示,不隐藏入口(spec「商品未就绪时入口不可点」) */
+.home-entry--unavailable {
+  color: #8c96a5;
+  background: #f2f3f5;
+  box-shadow: none;
 }
 
 .redblack-card,

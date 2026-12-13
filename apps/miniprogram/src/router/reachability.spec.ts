@@ -5,12 +5,18 @@
  * 判定口径:**以 `PAGE_ROUTES` 为被检对象**,对每条非 tab 路由断言「至少有一个页面构造过该 path」。
  * 入口不另抄一份期望清单,而是从页面模块的真实入口实现上取——调用入口常量 / 入口函数,
  * 捕获它实际构造出来的 URL:
- * - 首页 `QUICK_ENTRIES` / `PRODUCT_ENTRIES`(纯导航常量,→ P-03/P-05/P-06/P-07/P-10/P-11);
+ * - 首页 `QUICK_ENTRIES` / `PRODUCT_ENTRIES` 交给页面自己的 `openQuickEntry`(→ P-03/P-05/P-06/P-07/P-11);
+ *   **只认可进入的入口**(`available === true`):`available: false` 的商品详情入口不发起导航,
+ *   因而不会出现在「已构造 URL」清单里(它就是下面那条 spec 例外,不是被漏掉);
  * - 找好店 / 红黑榜 / 首页摘要卡的 `merchantDetailUrl()`(→ P-04,带 `merchantId`);
  * - 「我的」页 `createMineController().openOrderList()`(→ P-13);
- * - P-13 详情区的 `openLogistics()` / `openReview()`(→ P-09 / P-14,带 `orderId`);
+ * - P-13 详情区的 `openLogistics()` / `openReview()`(→ P-09 带 **配送单号** / P-14 带交易单号);
  * - P-10 的 `useItemDetail().purchase()`(→ P-12,带 `itemId` + `skuId`);
  * - 守卫 `buildLoginUrl()`(→ P-01)与 `resolvePostLoginRoute()[(null)]`(→ P-02 兜底)。
+ *
+ * spec「页面互达」的例外**显式断言**在用例里:商品列表交付前,商品详情页(P-10)首页入口
+ * MUST 不可点并标注「暂未开放」;14 页里只有 P-10 允许暂时没有可进入的页内入口,
+ * 其余 13 页仍 MUST 全部可由页内入口到达。
  *
  * 两条**特殊入口**显式登记在 `SPECIAL_ENTRY_SOURCES`,不静默跳过:
  * - P-01 登录页:没有「点进来」的入口,由 `router/guard.ts` 的守卫重定向构造 URL;
@@ -26,12 +32,14 @@ import { dirname, join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import pagesJson from '../pages.json'
 import { merchantDetailUrl as homeMerchantDetailUrl } from '../pages/home/detail-nav'
-import { PRODUCT_ENTRIES, QUICK_ENTRIES } from '../pages/home/quick-entries'
+import { PRODUCT_ENTRIES, QUICK_ENTRIES, openQuickEntry } from '../pages/home/quick-entries'
+import type { QuickEntry } from '../pages/home/quick-entries'
 import { useItemDetail } from '../pages/item/use-item-detail'
 import type { ItemReviewPage, SkuList } from '../pages/item/data'
 import { createMineController } from '../pages/mine/use-mine'
 import { createOrderListController } from '../pages/order/list-controller'
 import type { OrderApi } from '../pages/order/list-controller'
+import { LOGISTICS_UNAVAILABLE_TEXT } from '../pages/order/list-data'
 import type {
   AcceptResult,
   OrderDetailResult,
@@ -50,6 +58,8 @@ import { LOGIN_ROUTE, PAGE_PATHS, PAGE_ROUTES, findRoute, normalizePath } from '
 const MERCHANT_ID = 'merchant-reachability'
 const SHIPPED_ORDER_ID = 'order-shipped'
 const COMPLETED_ORDER_ID = 'order-completed'
+/** 配送单号(DELIVERY 侧只读编号):物流页(P-09)只认它,不认交易单号 */
+const DELIVERY_ORDER_ID = 'D-20260902001'
 const ITEM_ID = 'item-1'
 const SKU_ID = 'sku-1'
 
@@ -79,8 +89,12 @@ const orderItem = (orderId: string, status: OrderStatus): OrderItem => ({
   createdAt: '2026-09-01T10:00:00Z',
 })
 
-/** P-13 用到的五个 operation;只有 `list` / `detail` / `events` 会被可达性探针触发 */
-const orderApiStub = (): OrderApi => ({
+/**
+ * P-13 用到的五个 operation;只有 `list` / `detail` / `events` 会被可达性探针触发。
+ * 详情按 spec「从订单进入物流」回显只读的 `deliveryOrderId`(默认给配送单号;
+ * 传 `null` 即历史订单 / 未建配送单,用于反向用例)。
+ */
+const orderApiStub = (deliveryOrderId: string | null = DELIVERY_ORDER_ID): OrderApi => ({
   list: async (): Promise<OrderPage> => ({
     list: [orderItem(COMPLETED_ORDER_ID, 'COMPLETED'), orderItem(SHIPPED_ORDER_ID, 'SHIPPED')],
     total: 2,
@@ -97,6 +111,7 @@ const orderApiStub = (): OrderApi => ({
       status: 'SHIPPED',
       createdAt: '2026-09-01T10:00:00Z',
       shippedAt: '2026-09-02T10:00:00Z',
+      deliveryOrderId,
     },
   }),
   events: async (): Promise<OrderEventsResult> => ({ orderId: SHIPPED_ORDER_ID, events: [] }),
@@ -172,6 +187,42 @@ const merchantOcrEntryUsagePoints = (): readonly string[] => {
 /* ────────────────────────── 入口收集 ────────────────────────── */
 
 /**
+ * 临时挂一个假的导航运行时,收集 `run()` 期间页面入口**真正发起**的导航 URL。
+ * 入口是否可点是页面自己的判定(`openQuickEntry` 里 `available === false` 直接返回),
+ * 本探针不另写一份判定,也就不会把「不可点」误记成「可达」。
+ */
+const captureNavigations = (run: () => void): readonly string[] => {
+  const urls: string[] = []
+  const runtime = {
+    navigateTo: ({ url }: { url: string }): void => {
+      urls.push(url)
+    },
+    switchTab: ({ url }: { url: string }): void => {
+      urls.push(url)
+    },
+  }
+  const holder = globalThis as unknown as { uni?: unknown }
+  const previous = holder.uni
+  holder.uni = runtime
+  try {
+    run()
+  } finally {
+    if (previous === undefined) delete holder.uni
+    else holder.uni = previous
+  }
+  return urls
+}
+
+/** 把首页入口逐个交给页面自己的 `openQuickEntry`;不可进入的入口不产生任何 URL */
+const quickEntryUrls = (entries: readonly QuickEntry[]): readonly ConstructedUrl[] =>
+  entries.flatMap((entry) =>
+    captureNavigations(() => openQuickEntry(entry)).map((url) => ({
+      url,
+      source: `pages/home/quick-entries.ts#openQuickEntry(${entry.key})`,
+    })),
+  )
+
+/**
  * 逐个调用页面入口(常量或入口函数),把它实际构造出的 URL 收进同一个清单。
  * 任何入口都不硬编码「应该跳哪个页面」——paths 由页面模块自己给出。
  */
@@ -190,7 +241,8 @@ const collectConstructedUrls = async (): Promise<readonly ConstructedUrl[]> => {
   })
   await order.start()
   await order.toggleDetail(SHIPPED_ORDER_ID)
-  order.openLogistics()
+  // 物流入口点击时先重取订单详情、只认 details 里的 deliveryOrderId,故必须 await
+  await order.openLogistics()
   order.openReview(COMPLETED_ORDER_ID)
 
   // P-10 → P-12:选中可售规格后才允许 purchase
@@ -205,14 +257,9 @@ const collectConstructedUrls = async (): Promise<readonly ConstructedUrl[]> => {
   item.purchase()
 
   return [
-    ...QUICK_ENTRIES.map((entry) => ({
-      url: entry.path,
-      source: `pages/home/quick-entries.ts#QUICK_ENTRIES(${entry.key})`,
-    })),
-    ...PRODUCT_ENTRIES.map((entry) => ({
-      url: entry.path,
-      source: `pages/home/quick-entries.ts#PRODUCT_ENTRIES(${entry.key})`,
-    })),
+    // 只认页面真正会发起的导航:available=false 的入口(商品详情)不会产生 URL
+    ...quickEntryUrls(QUICK_ENTRIES),
+    ...quickEntryUrls(PRODUCT_ENTRIES),
     {
       url: homeMerchantDetailUrl(MERCHANT_ID),
       source: 'pages/home/detail-nav.ts#merchantDetailUrl(摘要卡)',
@@ -275,19 +322,37 @@ const declaredQueryKeys = (url: string): readonly string[] => [
 ]
 
 describe('页面互达:14 条注册路由全部有页内入口(任务 4.6)', () => {
-  it('每条非 tab 路由都至少被一个页面入口构造过 URL', async () => {
+  it('每条非 tab 路由都至少被一个页面入口构造过 URL(商品详情为唯一例外)', async () => {
     const entries = await constructedUrls()
     const covered = coverageOf(entries)
 
     // 被检对象就是注册表本身:4 个 tab + 10 条非 tab
     expect(PAGE_ROUTES).toHaveLength(14)
 
-    const missing = PAGE_ROUTES.filter(
+    const uncovered = PAGE_ROUTES.filter(
       (route) => route.kind !== 'tab' && !covered.has(route.path),
-    ).map(describeMissing)
+    )
+    // P-10 是 spec 允许的唯一例外(下一条用例显式验收);其余任何一条缺失都点名失败
+    const missing = uncovered.filter((route) => route.id !== 'P-10').map(describeMissing)
 
     // 失败信息即「缺入口的路由名」清单;为空才算可达性回归通过
     expect(missing).toEqual([])
+    // 例外只能有商品详情一条:不能把「还能靠可点入口进来」的页也伪装成例外
+    expect(uncovered.map((route) => route.id)).toEqual(['P-10'])
+  })
+
+  it('商品详情是 spec 例外:首页入口不可点、标注「暂未开放」、点击不跳转', () => {
+    const entry = PRODUCT_ENTRIES.find((item) => item.key === 'itemDetail')
+    if (entry === undefined) throw new Error('首页缺少「商品详情」入口')
+
+    // spec「页面互达 / 商品未就绪时入口不可点」:商品列表交付前 MAY 例外,
+    // 但例外 MUST 以「入口不可点 + 标注暂未开放」表达,而不是可点进入缺参页。
+    expect(entry.path).toBe(PAGE_PATHS.itemDetail)
+    expect(entry.available).toBe(false)
+    expect(entry.unavailableNote).toBe('暂未开放')
+
+    // 走页面真实的入口函数:不可点 → 不发起任何导航,也不以弹错代替
+    expect(captureNavigations(() => openQuickEntry(entry))).toEqual([])
   })
 
   it('4 条 tab 路由由 tabBar 常驻进入(其中 P-02 另有守卫兜底)', async () => {
@@ -343,15 +408,11 @@ describe('页面互达:14 条注册路由全部有页内入口(任务 4.6)', () 
       )
     }
 
-    // P-13 → P-09 / P-14:各带该订单的 orderId
+    // P-13 → P-09 / P-14:P-09 带订单详情回显的**配送单号**(不是交易单号),P-14 带该订单的交易单号
     const orderUrls = urlsFrom('pages/order/list-controller.ts')
-    expect(
-      orderUrls.some(
-        (url) =>
-          normalizePath(url) === PAGE_PATHS.logistics &&
-          url.includes(`orderId=${SHIPPED_ORDER_ID}`),
-      ),
-    ).toBe(true)
+    const logisticsUrl = orderUrls.find((url) => normalizePath(url) === PAGE_PATHS.logistics)
+    expect(logisticsUrl).toBe(`${PAGE_PATHS.logistics}?orderId=${DELIVERY_ORDER_ID}`)
+    expect(logisticsUrl).not.toContain(SHIPPED_ORDER_ID)
     expect(
       orderUrls.some(
         (url) =>
@@ -365,5 +426,35 @@ describe('页面互达:14 条注册路由全部有页内入口(任务 4.6)', () 
     ])
     // P-06 → P-13:纯导航,不带多余 query
     expect(urlsFrom('pages/mine/use-mine.ts')).toEqual([PAGE_PATHS.orderList])
+  })
+
+  it('详情未回显配送单号时物流入口不可点、不跳转(不回退交易单号)', async () => {
+    const urls: string[] = []
+    let detailCalls = 0
+    const api = orderApiStub(null)
+    const order = createOrderListController({
+      api: {
+        ...api,
+        detail: async (orderId) => {
+          detailCalls += 1
+          return api.detail(orderId)
+        },
+      },
+      navigate: (url) => urls.push(url),
+      demo: false,
+    })
+
+    await order.start()
+    await order.toggleDetail(SHIPPED_ORDER_ID)
+
+    // spec「从订单进入物流」:详情没有 deliveryOrderId 时入口置灰并提示,不拿交易单号兜底
+    expect(order.logisticsEnabled.value).toBe(false)
+    expect(order.logisticsHint.value).toBe(LOGISTICS_UNAVAILABLE_TEXT)
+
+    await order.openLogistics()
+
+    // 置灰后连详情都不再取,更不会把交易单号当配送单号传进物流页
+    expect(detailCalls).toBe(1)
+    expect(urls).toEqual([])
   })
 })

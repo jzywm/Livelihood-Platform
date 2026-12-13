@@ -67,6 +67,19 @@
           </view>
         </view>
 
+        <!-- 历史轨迹为空(`200` + `points: []`)是「暂无轨迹」空态,不是错误态:
+             文案由本页显式传入(design D6),MUST NOT 出现「暂无内容 / 换个筛选条件」 -->
+        <DataState
+          v-if="trailEmpty"
+          class="logistics__trail-empty"
+          data-field="trail-empty"
+          state="empty"
+          :empty-title="trailEmptyTitle"
+          :empty-description="trailEmptyDescription"
+          empty-action-text="重新加载"
+          :on-empty-action="retry"
+        />
+
         <!-- 最后位置与更新时间:断流 (=有断流提示) 时不清空这里;送达切断后整块不再渲染(R10) -->
         <view v-if="coordinateText !== ''" class="logistics__card" data-section="position">
           <text class="logistics__coord" data-field="coordinate">{{ coordinateText }}</text>
@@ -134,7 +147,11 @@
 import { computed } from 'vue'
 import DataState from '../../components/states/DataState.vue'
 import LogisticsMap from './LogisticsMap.vue'
-import { POSITION_UNAVAILABLE_NOTICE } from './logistics-data'
+import {
+  POSITION_UNAVAILABLE_NOTICE,
+  TRAIL_EMPTY_DESCRIPTION,
+  TRAIL_EMPTY_TITLE,
+} from './logistics-data'
 import type { DropoffPoint } from './logistics-data'
 import type { LogisticsController } from './use-logistics'
 import { useMapLayers } from './use-map-marker'
@@ -157,6 +174,8 @@ const {
   unavailableText,
   marker,
   trail,
+  historyState,
+  trackPointCount,
   position,
   mapId,
   riderLabel,
@@ -173,6 +192,23 @@ const {
 
 /** 有轨迹或有最后位置才画地图;两者都没有时显示文案(不看空地图) */
 const hasMapContent = computed(() => trail.length > 0 || marker.value !== null)
+
+/** 轨迹区空态文案(design D6:显式传参,不借用 DataState 的通用默认) */
+const trailEmptyTitle = TRAIL_EMPTY_TITLE
+const trailEmptyDescription = TRAIL_EMPTY_DESCRIPTION
+
+/**
+ * 轨迹区空态:历史轨迹已拉取成功(`historyState === 'ready'`)但一个历史点都没有
+ * (`points: []`)。
+ *
+ * 这是「该单暂无历史轨迹」,不是服务故障:P-09 实测里空轨迹被通用错误态吞掉,
+ * 用户看到「服务暂时不可用 / 请求失败」。判定只看**历史轨迹点数**:轮询追加的实时点
+ * 不改变「有没有历史轨迹」这件事,否则空轨迹会随第一帧位置到达而被误判为有轨迹。
+ * 送达终态有自己的提示块,不落这里。
+ */
+const trailEmpty = computed(
+  () => !delivered.value && historyState.value === 'ready' && trackPointCount.value === 0,
+)
 
 /**
  * 收货点:取 4.1 的 `position.dropoff`(契约原样透传),送达 / 取消终态整块切断(design D7)。

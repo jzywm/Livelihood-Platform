@@ -77,7 +77,10 @@ const orderEvent = (overrides: Partial<OrderEvent> = {}): OrderEvent => ({
   ...overrides,
 })
 
-const detailResult = (status: OrderStatus = 'SHIPPED'): OrderDetailResult => ({
+const detailResult = (
+  status: OrderStatus = 'SHIPPED',
+  deliveryOrderId: string | null = null,
+): OrderDetailResult => ({
   order: {
     orderId: ORDER_ID,
     itemId: 'item_1',
@@ -89,6 +92,7 @@ const detailResult = (status: OrderStatus = 'SHIPPED'): OrderDetailResult => ({
     status,
     createdAt: '2026-09-01T10:00:00Z',
     shippedAt: '2026-09-03T10:00:00Z',
+    deliveryOrderId,
   },
   escrow: { escrowId: 'esc_1', status: 'FROZEN', amount: 2560 },
 })
@@ -326,7 +330,7 @@ describe('订单详情与状态时间轴', () => {
     expect(
       wrapper.findAll('[data-event-status]').map((node) => node.attributes('data-event-status')),
     ).toEqual(['PENDING_PAYMENT', 'SHIPPED'])
-    expect(wrapper.text()).toContain('2026-09-03 10:00')
+    expect(wrapper.text()).toContain('2026-09-03 18:00')
     wrapper.unmount()
   })
 
@@ -345,13 +349,50 @@ describe('订单详情与状态时间轴', () => {
     expect(wrapper.find('[data-region="detail-body"]').exists()).toBe(true)
     wrapper.unmount()
   })
+
+  // P-13 实测回归:detail 与 events 均 200,面板却停在「加载中」骨架。
+  // 真实后端会把缺省的 escrow / split 段显式序列化成 null,转换层必须当「无该段」处理,
+  // 且 loading 的退出不依赖下一个事件。
+  it('详情 200 且 escrow/split 为 null、事件为空:面板退出加载骨架并渲染详情', async () => {
+    installRoutes({
+      list: () => pageOf([orderItem({ status: 'SHIPPED' })]),
+      detail: () =>
+        ({
+          order: detailResult().order,
+          escrow: null,
+          split: null,
+        }) as unknown as OrderDetailResult,
+      events: () => ({ orderId: ORDER_ID, events: [] }),
+    })
+    const wrapper = await mountPage()
+
+    await wrapper.find('[data-action="detail"]').trigger('click')
+    await flushPromises()
+
+    const panel = wrapper.find('[data-region="detail"] .data-state')
+    expect(panel.exists()).toBe(true)
+    expect(panel.attributes('data-state')).toBe('ready')
+    expect(wrapper.find('[data-region="detail"] .data-state__skeleton').exists()).toBe(false)
+    expect(wrapper.find('[data-region="detail-body"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('小麦种子（50kg/袋）')
+    expect(wrapper.find('[data-region="escrow"]').exists()).toBe(false)
+    expect(wrapper.find('[data-region="split"]').exists()).toBe(false)
+    expect(wrapper.find('[data-region="timeline-empty"]').text()).toBe('暂无状态记录')
+    wrapper.unmount()
+  })
 })
 
 describe('物流入口(P-09)', () => {
-  it('可配送状态点物流入口跳转带 orderId', async () => {
+  const DELIVERY_ORDER_ID = 'D-123384775489617920'
+
+  const detailCalls = (): number =>
+    mocks.request.mock.calls.filter((call) => call[0] === `/trade/orders/${ORDER_ID}`).length
+
+  // spec「从订单进入物流」:入口以 orderId=<deliveryOrderId> 打开物流页,不是交易单号。
+  it('详情回显 deliveryOrderId 时,点物流入口带该单号跳转(不带交易单号)', async () => {
     installRoutes({
       list: () => pageOf([orderItem({ status: 'SHIPPED' })]),
-      detail: () => detailResult('SHIPPED'),
+      detail: () => detailResult('SHIPPED', DELIVERY_ORDER_ID),
       events: () => ({ orderId: ORDER_ID, events: [] }),
     })
     const wrapper = await mountPage()
@@ -366,18 +407,46 @@ describe('物流入口(P-09)', () => {
     await logistics.trigger('click')
     await flushPromises()
 
-    // 落点 P-09 并带上该订单的 orderId(spec「从订单进入物流」)
     expect(navigateTo).toHaveBeenCalledTimes(1)
     expect(navigateTo).toHaveBeenCalledWith({
-      url: `/pages/logistics/index?orderId=${ORDER_ID}`,
+      url: `/pages/logistics/index?orderId=${DELIVERY_ORDER_ID}`,
     })
+    const url = (navigateTo.mock.calls[0]?.[0] as { url: string }).url
+    expect(url).not.toContain(ORDER_ID)
+    // 点击时以订单详情为准重新取了一次 deliveryOrderId
+    expect(detailCalls()).toBe(2)
+    wrapper.unmount()
+  })
+
+  // P-61:历史订单 deliveryOrderId=null 时入口置灰,不跳转、不拿交易单号兜底。
+  it('deliveryOrderId 为空时入口不可点:点击不跳转并提示「物流信息暂不可用」', async () => {
+    installRoutes({
+      list: () => pageOf([orderItem({ status: 'SHIPPED' })]),
+      detail: () => detailResult('SHIPPED', null),
+      events: () => ({ orderId: ORDER_ID, events: [] }),
+    })
+    const wrapper = await mountPage()
+
+    await wrapper.find('[data-action="detail"]').trigger('click')
+    await flushPromises()
+
+    const logistics = wrapper.find('[data-action="logistics"]')
+    expect(logistics.exists()).toBe(true)
+    expect(logistics.attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[data-field="logistics-hint"]').text()).toContain('物流信息暂不可用')
+
+    await logistics.trigger('click')
+    await flushPromises()
+
+    expect(navigateTo).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-region="action-error"]').exists()).toBe(false)
     wrapper.unmount()
   })
 
   it('不可配送状态入口不可点:点击不跳转,也不弹错', async () => {
     installRoutes({
       list: () => pageOf([orderItem({ status: 'PENDING_PAYMENT' })]),
-      detail: () => detailResult('PENDING_PAYMENT'),
+      detail: () => detailResult('PENDING_PAYMENT', DELIVERY_ORDER_ID),
       events: () => ({ orderId: ORDER_ID, events: [] }),
     })
     const wrapper = await mountPage()
@@ -396,6 +465,21 @@ describe('物流入口(P-09)', () => {
 
     expect(navigateTo).not.toHaveBeenCalled()
     expect(wrapper.find('[data-region="action-error"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})
+
+describe('时间展示口径(spec「订单时间按本地时区」)', () => {
+  // BUG-009:同一客户端 MUST NOT 混用 UTC 字面量与本地时区。
+  it('订单卡片按东八区展示:2026-11-30T07:11:28Z → 2026-11-30 15:11', async () => {
+    installRoutes({
+      list: () => pageOf([orderItem({ createdAt: '2026-11-30T07:11:28Z' })]),
+    })
+    const wrapper = await mountPage()
+
+    const meta = wrapper.find('.order-card__meta')
+    expect(meta.text()).toContain('2026-11-30 15:11')
+    expect(meta.text()).not.toContain('07:11')
     wrapper.unmount()
   })
 })

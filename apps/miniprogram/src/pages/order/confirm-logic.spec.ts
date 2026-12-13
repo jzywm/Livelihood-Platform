@@ -10,7 +10,6 @@ import { describe, expect, it } from 'vitest'
 import type { ItemDetail, OrderDetail, PayResult, SkuView } from './confirm-data'
 import {
   AMOUNT_PENDING_TEXT,
-  MONEY_STANDARD_TEXT,
   ORDER_QTY,
   SIMULATED_PAYMENT_LABEL,
   SIMULATED_PAYMENT_NOTE,
@@ -127,9 +126,12 @@ describe('金额来自服务端:订单金额只读 OrderDetail.totalAmount', () 
     expect(view.totalAmountSource).toBe('pending')
   })
 
-  it('金额区固定标注口径 P-02', () => {
-    expect(MONEY_STANDARD_TEXT).toContain('口径 P-02')
-    expect(toOrderAmountView(order(), '¥10.00', ORDER_QTY).standardText).toContain('口径 P-02')
+  it('金额视图不携带「口径 P-02」这类开发术语', () => {
+    const view = toOrderAmountView(order(), '¥10.00', ORDER_QTY)
+    // 金额口径只作为内部实现约束,不进入视图模型、不交给模板渲染
+    expect(Object.keys(view)).not.toContain('standardText')
+    expect(JSON.stringify(view)).not.toContain('口径')
+    expect(JSON.stringify(view)).not.toContain('P-02')
   })
 })
 
@@ -259,8 +261,8 @@ describe('规格预选与支付模拟文案', () => {
     expect(toPayResultText(unmarked)).toContain('未标记模拟')
   })
 
-  it('时间只做字面量截取,不做本地时区换算', () => {
-    expect(formatDateTime('2026-09-01T10:10:00Z')).toBe('2026-09-01 10:10')
+  it('时间按东八区展示(与订单/商品/我的/物流同一口径):10:10Z → 18:10', () => {
+    expect(formatDateTime('2026-09-01T10:10:00Z')).toBe('2026-09-01 18:10')
     expect(formatDateTime(undefined)).toBe('—')
   })
 })

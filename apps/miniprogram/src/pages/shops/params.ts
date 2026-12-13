@@ -14,8 +14,9 @@
  * - `pageSize`:契约 `PageSize` 默认 20、上限 100;超限夹到 100,非数字 / 0 / 负数回退 20;
  * - `page`:从 1 开始;0 / 负数 / 非整数 / 非数字回退 1;
  * - `keyword` / `category`:去首尾空白并截到契约 `maxLength` 50;归一后为空即视为「未设置」;
- * - `minScore`:契约 `minimum: 0` / `maximum: 100`;空白、非数字、越界一律回退「不筛选」
- *   (不发送该参数),0 与 100 是合法边界值;
+ * - `minScore`:契约 `minimum: 0` / `maximum: 100`;0 与 100 是合法边界值。用户显式填写的非法值
+ *   (非数字 / 越界)**不是**归一问题而是输入错误:由 `checkShopsMinScore` 在页面入口拦下并就地
+ *   提示(spec「非法信用分就地提示」,BUG-005),`normalizeMinScore` 只作为非用户输入路径的兜底;
  * - 空值绝不进 query:空串会被服务端当作等值过滤,把列表过滤成 0 条。
  */
 
@@ -119,14 +120,46 @@ const normalizePageSize = (value: unknown): number => {
 
 /**
  * 最低信用分:契约区间 `[0, 100]`(含边界)。
- * 空白 / 非数字 / 越界一律回退「不筛选」——越界值不是用户能表达的有效下限,
- * 与其夹到边界改变语义,不如当作未填(口径与 PC 侧 `parseMinScore` 的「坏值退默认」一致)。
+ * 空白 / 非数字 / 越界一律回退「不筛选」——这是**非用户输入路径**(默认值、路由参数)的兜底,
+ * 不让坏值混进 query;用户点「筛选」时先经 `checkShopsMinScore`,非法值直接拦下不发请求。
  */
 const normalizeMinScore = (value: unknown): number | null => {
   const parsed = readNumber(value)
   if (parsed === null) return null
   if (parsed < SHOPS_MIN_SCORE_MIN || parsed > SHOPS_MIN_SCORE_MAX) return null
   return parsed
+}
+
+/** 非法最低信用分的就地提示文案(spec「非法信用分就地提示」;BUG-005) */
+export const SHOPS_MIN_SCORE_ERROR = '请输入 0-100 的数字'
+
+/** 最低信用分输入的校验结果:`ok` 为 false 时带就地提示文案,调用方 MUST NOT 发请求 */
+export type ShopsMinScoreCheck =
+  | { readonly ok: true; readonly value: number | null }
+  | { readonly ok: false; readonly message: string }
+
+/**
+ * 校验用户填写的最低信用分。
+ *
+ * - 空白 / 未填 → 合法且「不筛选」(返回 `value: null`);
+ * - 非数字(`abc`、`1e` 之类)或超出 `[0, 100]`(`101`、`-1`)→ 非法,**就地提示并阻止本次筛选**,
+ *   MUST NOT 静默丢弃后照常请求(BUG-005 的根因就是「丢弃了却装作筛过」);
+ * - 0 与 100 是合法边界值,小数(如 `55.5`)也是合法下限。
+ */
+export const checkShopsMinScore = (value: unknown): ShopsMinScoreCheck => {
+  const text =
+    typeof value === 'number'
+      ? String(value)
+      : typeof value === 'string'
+        ? value.trim()
+        : ''
+  if (text === '') return { ok: true, value: null }
+  const parsed = readNumber(value)
+  if (parsed === null) return { ok: false, message: SHOPS_MIN_SCORE_ERROR }
+  if (parsed < SHOPS_MIN_SCORE_MIN || parsed > SHOPS_MIN_SCORE_MAX) {
+    return { ok: false, message: SHOPS_MIN_SCORE_ERROR }
+  }
+  return { ok: true, value: parsed }
 }
 
 /** 原始输入 → 页面参数(唯一归一入口;页面、测试都用这一份,不各写一套) */

@@ -14,6 +14,12 @@
  *   界面同时给出「重新获取验证码」入口(与后端「票据无效/已消费 → 401 + 2001」同语义);
  * - 验证答案错误(`success=false`)或票据过期同样要求重新取挑战,不在失败态上原地打转。
  *
+ * 并发红线(BUG-002 / BUG-014):
+ * - 取码(`refreshChallenge`)一把 in-flight 锁:在途期间重复触发复用同一请求,一次进入只取一张挑战;
+ * - 提交(`submit`)一把 in-flight 锁:`submitting` 从开始校验前置位、`finally` 释放,
+ *   校验/登录在途时重复点击返回既有 `busy` 语义,不发第二次 verify;
+ * - 两把锁都不做防抖:请求落定即释放,失败后照常允许重新取码与重试。
+ *
  * 本模块不依赖 Vue、不读 `uni` 全局:存储与跳转走 `src/session` / `src/router` 的既有实现,
  * 单测注入假实现即可;取数只经 `src/request` 的统一出口,页面目录不直连 `uni.request`(R8)。
  */
@@ -218,19 +224,14 @@ export const createLoginController = (deps: LoginControllerDeps): LoginControlle
   const readReturnTo = deps.readReturnTo ?? (() => null)
 
   /**
-   * 重新取挑战:清空旧票据与旧答案;取失败时进入 `failed`,由 DataState 错误态给出重试入口。
-   * 加载中或提交在途时重入直接忽略,避免并发覆盖同一份状态。
+   * 取码单飞锁(BUG-002):in-flight 期间再次触发(页面 `onLoad`、守卫、「换一张」)
+   * 一律复用同一个 Promise,一次进入只会发出一次 `GET /acc/captcha`;
+   * 请求结束后锁释放,正常重试仍会真发新请求(不是防抖,不吞重试)。
    */
-  const refreshChallenge = async (): Promise<void> => {
-    if (state.phase === 'loading' || state.submitting) return
-    state.phase = 'loading'
-    state.challenge = null
-    state.verifyToken = null
-    state.ticketConsumed = false
-    state.needsRefetch = false
-    state.code = ''
-    state.codeError = null
-    state.message = null
+  let challengeInFlight: Promise<void> | null = null
+
+  /** 真发一次取挑战请求;成败都只写状态,锁由 `refreshChallenge` 统一释放 */
+  const loadChallenge = async (): Promise<void> => {
     try {
       state.challenge = await api.fetchChallenge()
       state.phase = 'ready'
@@ -243,11 +244,40 @@ export const createLoginController = (deps: LoginControllerDeps): LoginControlle
   }
 
   /**
-   * 提交:本地闸门(手机号/答案/票据)→ 校验换票 → 登录 → 落会话 → 回跳。
+   * 重新取挑战:清空旧票据与旧答案;取失败时进入 `failed`,由 DataState 错误态给出重试入口。
+   * 取码在途时重入直接复用同一把 in-flight(不并发发第二次);提交在途时忽略。
+   */
+  const refreshChallenge = (): Promise<void> => {
+    if (challengeInFlight !== null) return challengeInFlight
+    if (state.submitting) return Promise.resolve()
+    state.phase = 'loading'
+    state.challenge = null
+    state.verifyToken = null
+    state.ticketConsumed = false
+    state.needsRefetch = false
+    state.code = ''
+    state.codeError = null
+    state.message = null
+    // `.finally` 在 Promise 落定后的微任务里执行,此时 `task` 已赋值,可安全比对
+    let task: Promise<void> = Promise.resolve()
+    task = loadChallenge().finally(() => {
+      if (challengeInFlight === task) challengeInFlight = null
+    })
+    challengeInFlight = task
+    return task
+  }
+
+  /**
+   * 提交单飞锁(BUG-014):从**开始校验**起就置 `submitting`,直到 `finally` 释放;
+   * 在途期间重复点击直接返回 `busy` 语义,不产生第二次 `verify`/`login` 请求。
+   */
+  let submitInFlight: Promise<SubmitResult> | null = null
+
+  /**
+   * 提交主体:本地闸门(手机号/答案/票据)→ 校验换票 → 登录 → 落会话 → 回跳。
    * 登录一次即消费票据,失败后不再拿同一张票据发请求。
    */
-  const submit = async (): Promise<SubmitResult> => {
-    if (state.submitting) return { ok: false, reason: 'busy' }
+  const runSubmit = async (): Promise<SubmitResult> => {
     state.mobileError = null
     state.codeError = null
 
@@ -302,7 +332,6 @@ export const createLoginController = (deps: LoginControllerDeps): LoginControlle
       captchaToken = token
     }
 
-    state.submitting = true
     try {
       const session = await api.login({ mobile, captchaToken })
       // 票据随本次登录被服务端消费;成功路径随即离开本页,置位只为防跳转失败后复用
@@ -322,9 +351,27 @@ export const createLoginController = (deps: LoginControllerDeps): LoginControlle
       state.needsRefetch = true
       state.message = copy.message
       return { ok: false, reason: 'login-failed', error: copy }
-    } finally {
-      state.submitting = false
     }
+  }
+
+  /**
+   * 提交入口:`busy` 位从开始校验前置位(`runSubmit` 第一段本地闸门起就在锁内),
+   * 由 `finally` 释放;在途期间重复触发一律返回既有 `busy` 语义,不产生第二次请求。
+   */
+  const submit = (): Promise<SubmitResult> => {
+    if (submitInFlight !== null || state.submitting) {
+      return Promise.resolve({ ok: false, reason: 'busy' })
+    }
+    state.submitting = true
+    let task: Promise<SubmitResult> = Promise.resolve({ ok: false, reason: 'busy' })
+    task = runSubmit().finally(() => {
+      if (submitInFlight === task) {
+        submitInFlight = null
+        state.submitting = false
+      }
+    })
+    submitInFlight = task
+    return task
   }
 
   return { state, refreshChallenge, submit }

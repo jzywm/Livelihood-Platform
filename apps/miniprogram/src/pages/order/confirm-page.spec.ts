@@ -201,6 +201,9 @@ describe('幂等键:同一笔重试复用、新的一笔换新', () => {
     fillReceiver(page)
     await page.submit()
     expect(page.model.value.submitErrorText).toBeTruthy()
+    // 失败后的重试提示也不含「幂等键」这类实现术语
+    expect(page.model.value.submitHintText).not.toContain('幂等键')
+    expect(page.model.value.submitHintText).toContain('不会重复下单')
 
     await page.submit()
     expect(keys).toHaveLength(2)
@@ -371,9 +374,11 @@ describe('页面装配:按钮置灰、支付模拟标注、金额来自服务端
     expect(total.text()).not.toContain('¥10')
     expect(total.attributes('data-amount-source')).toBe('server')
 
+    // 金额口径只作为内部实现约束(data 属性)保留,不向用户渲染「口径 P-02」这类术语
     const amountRegion = wrapper.find('[data-region="amount"]')
     expect(amountRegion.attributes('data-money-standard')).toBe('P-02')
-    expect(amountRegion.text()).toContain('口径 P-02')
+    expect(amountRegion.text()).not.toContain('口径')
+    expect(wrapper.find('[data-field="money-standard"]').exists()).toBe(false)
     expect(wrapper.find('[data-field="unit-price"]').text()).toContain('¥10.00')
 
     wrapper.unmount()
@@ -515,5 +520,63 @@ describe('页面装配:按钮置灰、支付模拟标注、金额来自服务端
 
     first.unmount()
     second.unmount()
+  })
+})
+
+describe('巡页回归:已知页面缺陷（docs/qa/MP-缺陷台账.md）', () => {
+  // BUG-008:缺 itemId 时曾同时出现专用提示与通用空态「暂无内容 / 换个筛选条件或稍后再试」,
+  // 且提示把用户导向一个本身不可达的商品详情入口。修复:缺参走专用面板,只给可达的返回首页。
+  it('BUG-008:缺 itemId 不出现「换个筛选条件」这类无筛选场景的通用空态文案', async () => {
+    const goHome = vi.fn()
+    const wrapper = mount(ConfirmPageUnderTest, { props: { deps: baseDeps({ goHome }) } })
+    await runLoad({})
+
+    // 只有一套文案:专用面板(MUST NOT 叠加通用空态)
+    expect(wrapper.find('[data-region="missing-param"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('缺少商品参数')
+    expect(wrapper.text()).not.toContain('换个筛选条件')
+    expect(wrapper.text()).not.toContain('暂无内容')
+    expect(wrapper.find('[data-state="empty"]').exists()).toBe(false)
+    // 去路可达且不引导去尚未交付的商品详情入口
+    const homeAction = wrapper.find('[data-action="missing-param-home"]')
+    expect(homeAction.text()).toContain('返回首页')
+    await homeAction.trigger('click')
+    expect(goHome).toHaveBeenCalledTimes(1)
+    expect(wrapper.text()).not.toContain('商品详情')
+
+    wrapper.unmount()
+  })
+
+  // BUG-013:就绪页曾常驻「同一笔提交重试会复用同一幂等键…」开发说明,「幂等键」不是用户词汇;
+  // 同一处还渲染过「口径 P-02 …」的金额口径说明。修复:删掉常驻技术说明;幂等键与金额口径
+  // 行为都保留(重试复用同键、金额只读服务端分别由上面的用例锁定)。
+  it('BUG-013:就绪态不向用户展示「幂等键」「口径」「Σ」等开发术语', async () => {
+    const wrapper = mount(ConfirmPageUnderTest, { props: { deps: baseDeps() } })
+    await runLoad({ itemId: 'item_1', skuId: 'sku_1', source: 'item' })
+
+    // 先确认确实渲染到就绪态,避免断言在空页上「空转」
+    const text = wrapper.text()
+    expect(text).toContain('确认订单')
+    expect(text).toContain('收货信息')
+    expect(text).toContain('模拟支付')
+
+    expect(text).not.toContain('幂等键')
+    expect(text).not.toContain('口径')
+    expect(text).not.toContain('Σ')
+    expect(text).not.toContain('P-02')
+    expect(wrapper.find('[data-field="idempotency-hint"]').exists()).toBe(false)
+    expect(wrapper.find('[data-field="money-standard"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  // D6:确认页没有筛选,其余空态也不得沿用组件默认的「换个筛选条件」。
+  it('商品读取为空时给本页场景空态与返回首页,不出现「换个筛选条件」', async () => {
+    const wrapper = mount(ConfirmPageUnderTest, {
+      props: { deps: baseDeps({ fetchItem: async () => ({}) }) },
+    })
+    await runLoad({ itemId: 'item_1' })
+    expect(wrapper.text()).toContain('商品不存在或已下架')
+    expect(wrapper.text()).not.toContain('换个筛选条件')
+    wrapper.unmount()
   })
 })

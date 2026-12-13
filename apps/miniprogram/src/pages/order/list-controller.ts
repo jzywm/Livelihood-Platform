@@ -11,7 +11,8 @@
  *    声明该头可选、建议携带;`packages/api-client/src/idempotency.ts` 的 `IDEMPOTENT_WRITES`
  *    已登记 `trade.cancel` / `trade.accept`),键由 `newIdempotencyKey` 生成、
  *    `createIntentKeyState` / `nextKeyState` / `rotate` 管「重试复用同键、成功后才换键」(design D4);
- * 5. 详情区的物流入口(P-09)只在可配送状态跳转,URL 由 `buildPageUrl` 生成。
+ * 5. 详情区的物流入口(P-09)先按订单号取一次订单详情,拿到只读的 `deliveryOrderId` 才跳转;
+ *    缺号或详情请求失败时入口置灰并提示「物流信息暂不可用」,MUST NOT 回退用交易单号。
  *
  * 口径:
  * - 切换状态筛选 → `page` 重置为 1(只发 `status` / `page` / `pageSize` 三个查询参数);
@@ -32,11 +33,13 @@ import { readDataChannelStatus } from '../../demo'
 import type { DemoBlockId } from '../../demo'
 import { describeRequestError, request } from '../../request'
 import type { RequestErrorCopy, RequestOptions } from '../../request'
+import { createRequestSeq } from '../../utils/request-seq'
 import { FIRST_PAGE, PAGE_PATHS, PAGE_SIZE_MAX, buildPageUrl } from '../../router'
 import type { QueryInput, RawQuery } from '../../router'
 import {
   ALL_ORDER_STATUS,
   EMPTY_TIMELINE_TEXT,
+  LOGISTICS_UNAVAILABLE_TEXT,
   ORDER_STATUS_FILTERS,
   applyDetailStatus,
   applyOrderStatus,
@@ -208,9 +211,16 @@ export const createOrderListController = (options: OrderListControllerOptions = 
   const detailErrorCopy = ref<RequestErrorCopy | null>(null)
   const timeline = ref<TimelineRow[]>([])
   const timelineMessage = ref('')
+  /** 物流入口在途(点击后正在取订单详情)与「取不到配送单号」两档状态 */
+  const logisticsPending = ref(false)
+  const logisticsUnavailable = ref(false)
 
-  /** 不透明序号:只有最后一次列表请求能写状态(筛选快速切换时旧响应作废) */
-  let requestSeq = 0
+  /**
+   * 不透明序号:只有最后一次列表请求能写状态。
+   * 列表首屏 / 重试 / 切筛选 / 加载更多共用同一把守卫(design D4):后发的请求一 `next()`,
+   * 在途的旧响应到达时比对失败即整份丢弃 —— 不追加 `items`、不改 `page`、不写 `error`。
+   */
+  const guard = createRequestSeq()
 
   /**
    * 幂等键状态机(design D4):每「订单 + 操作」一把键。
@@ -267,6 +277,21 @@ export const createOrderListController = (options: OrderListControllerOptions = 
   )
   const hasMore = computed(() => items.value.length > 0 && items.value.length < total.value)
 
+  /** 物流入口最终可点性:详情可配送、已回显配送单号、且没有在途请求 / 已知缺号 */
+  const logisticsEnabled = computed<boolean>(() => {
+    const view = detail.value
+    if (view === null || logisticsPending.value || logisticsUnavailable.value) return false
+    return view.actions.logistics.enabled
+  })
+
+  /** 物流入口提示:缺号 / 取详情失败 → 「物流信息暂不可用」;否则沿用状态不可点的原因 */
+  const logisticsHint = computed<string>(() => {
+    const view = detail.value
+    if (view === null) return ''
+    if (logisticsUnavailable.value) return LOGISTICS_UNAVAILABLE_TEXT
+    return view.actions.logistics.disabledReason
+  })
+
   const findRow = (orderId: string): OrderRow | undefined =>
     items.value.find((row) => row.orderId === orderId)
 
@@ -279,19 +304,23 @@ export const createOrderListController = (options: OrderListControllerOptions = 
     detailErrorCopy.value = null
     timeline.value = []
     timelineMessage.value = ''
+    logisticsPending.value = false
+    logisticsUnavailable.value = false
   }
 
   /** 取第一页并替换列表:首屏 / 重试 / 切筛选共用 */
   const load = async (): Promise<void> => {
-    const seq = ++requestSeq
+    const token = guard.next()
     state.value = 'loading'
     errorCopy.value = null
     loadMoreError.value = ''
+    loadingMore.value = false
     try {
       const result = await api.list(
         buildOrderListQuery({ status: status.value, page: page.value, pageSize: pageSize.value }),
       )
-      if (seq !== requestSeq) return
+      // 旧请求的响应到达:整份丢弃(不写 items / page / error,design D4)
+      if (!guard.isCurrent(token)) return
       items.value = (result.list ?? []).map(toOrderRow)
       total.value = Number.isFinite(result.total) ? result.total : items.value.length
       page.value = Number.isInteger(result.page) && result.page > 0 ? result.page : page.value
@@ -301,7 +330,7 @@ export const createOrderListController = (options: OrderListControllerOptions = 
           : pageSize.value
       state.value = items.value.length === 0 ? 'empty' : 'ready'
     } catch (error) {
-      if (seq !== requestSeq) return
+      if (!guard.isCurrent(token)) return
       const failure = toOrderFailure(error)
       errorCopy.value = describeRequestError(error)
       state.value = failure.status
@@ -333,6 +362,8 @@ export const createOrderListController = (options: OrderListControllerOptions = 
   /** 翻页:page 递增并追加;没有更多时直接返回,不发请求 */
   const loadMore = async (): Promise<void> => {
     if (state.value !== 'ready' || !hasMore.value || loadingMore.value) return
+    // 与 load 共用守卫:切筛选 / 重试一发出,在途的旧「下一页」立即失效
+    const token = guard.next()
     const nextPage = page.value + 1
     loadingMore.value = true
     loadMoreError.value = ''
@@ -344,13 +375,18 @@ export const createOrderListController = (options: OrderListControllerOptions = 
           pageSize: pageSize.value,
         }),
       )
+      // 旧筛选的下一页:不追加、不改页码、不写总数(design D4 / BUG-016)
+      if (!guard.isCurrent(token)) return
       items.value = [...items.value, ...(result.list ?? []).map(toOrderRow)]
       total.value = Number.isFinite(result.total) ? result.total : items.value.length
       page.value = Number.isInteger(result.page) && result.page > 0 ? result.page : nextPage
     } catch (error) {
+      // 增量失败只写就地错误,保留已加载内容(design D5)
+      if (!guard.isCurrent(token)) return
       loadMoreError.value = describeRequestError(error).message
     } finally {
-      loadingMore.value = false
+      // 旧请求不得在新请求在途时把「加载中」提前清掉
+      if (guard.isCurrent(token)) loadingMore.value = false
     }
   }
 
@@ -367,37 +403,62 @@ export const createOrderListController = (options: OrderListControllerOptions = 
     }
   }
 
-  /** 拉订单详情 + 状态时间轴;两者互不拖累(时间轴失败只降级时间轴) */
+  /**
+   * 拉订单详情 + 状态时间轴;两者互不拖累(时间轴失败只降级时间轴)。
+   *
+   * loading 的退出**不依赖任何后续事件**:成功、失败、以及契约可空字段(null)导致的
+   * 转换异常三条路径都由 `finally` 兜底收口。此前 P-13 实测 `detail`/`events` 均 200,
+   * 面板却一直停在骨架 —— 原因是详情聚合里的可空段(`escrow`/`split` 为 `null`)让转换层
+   * 抛错,异常冒泡后没人再写 `detailState`,面板就永远等不到下一个事件。
+   */
   const loadDetail = async (orderId: string): Promise<void> => {
     detailState.value = 'loading'
     detailErrorCopy.value = null
-    const [detailResult, eventsResult] = await Promise.allSettled([
-      api.detail(orderId),
-      api.events(orderId),
-    ])
-    // 请求在途时用户已收起 / 切换到别的订单:丢弃本次结果
-    if (detailOrderId.value !== orderId) return
+    logisticsPending.value = false
+    logisticsUnavailable.value = false
+    try {
+      const [detailResult, eventsResult] = await Promise.allSettled([
+        api.detail(orderId),
+        api.events(orderId),
+      ])
+      // 请求在途时用户已收起 / 切换到别的订单:丢弃本次结果
+      if (detailOrderId.value !== orderId) return
 
-    if (detailResult.status === 'rejected') {
-      const failure = toOrderFailure(detailResult.reason)
-      detailErrorCopy.value = describeRequestError(detailResult.reason)
-      detailState.value = failure.status
+      if (detailResult.status === 'rejected') {
+        const failure = toOrderFailure(detailResult.reason)
+        detailErrorCopy.value = describeRequestError(detailResult.reason)
+        detailState.value = failure.status
+        timeline.value = []
+        timelineMessage.value = ''
+        return
+      }
+
+      const view = toOrderDetailView(detailResult.value)
+      detail.value = view
+      detailState.value = view === null ? 'empty' : 'ready'
+
+      if (eventsResult.status === 'fulfilled') {
+        const rows = toTimelineRows(eventsResult.value)
+        timeline.value = rows
+        timelineMessage.value = rows.length === 0 ? EMPTY_TIMELINE_TEXT : ''
+      } else {
+        timeline.value = []
+        timelineMessage.value = describeRequestError(eventsResult.reason).message
+      }
+    } catch (error) {
+      // 详情已到手但转换 / 渲染数据在中途抛错(如可空的 escrow / split):按失败收口,
+      // 保留可重试入口,而不是让面板停在 loading。
+      if (detailOrderId.value !== orderId) return
+      detail.value = null
       timeline.value = []
       timelineMessage.value = ''
-      return
-    }
-
-    const view = toOrderDetailView(detailResult.value)
-    detail.value = view
-    detailState.value = view === null ? 'empty' : 'ready'
-
-    if (eventsResult.status === 'fulfilled') {
-      const rows = toTimelineRows(eventsResult.value)
-      timeline.value = rows
-      timelineMessage.value = rows.length === 0 ? EMPTY_TIMELINE_TEXT : ''
-    } else {
-      timeline.value = []
-      timelineMessage.value = describeRequestError(eventsResult.reason).message
+      detailErrorCopy.value = describeRequestError(error)
+      detailState.value = toOrderFailure(error).status
+    } finally {
+      // 兜底:任何提前 return / 未预期分支退出时都不得停在 loading(finally 语义)
+      if (detailOrderId.value === orderId && detailState.value === 'loading') {
+        detailState.value = 'error'
+      }
     }
   }
 
@@ -491,14 +552,44 @@ export const createOrderListController = (options: OrderListControllerOptions = 
   }
 
   /**
-   * 详情区的物流入口 → P-09(spec「从订单进入物流」)。
-   * 只在可配送状态(`SHIPPED` / `PENDING_ACCEPTANCE`)跳转,并带上契约参数 `orderId`;
-   * 不可配送时不跳转、不弹错(spec「不可进入的入口不可点」)。URL 由 `buildPageUrl` 生成。
+   * 详情区的物流入口 → P-09(spec「从订单进入物流」,P-61)。
+   *
+   * 点击时**先按交易单号取一次订单详情**,只认详情回显的只读 `deliveryOrderId`:
+   * - 拿到非空单号 → 带该单号打开物流页(P-09 的 `GET /delivery/orders/{deliveryOrderId}/track`);
+   * - 单号为 `null`(历史订单 / 未建配送单)或详情请求失败 → 入口置灰并提示「物流信息暂不可用」,
+   *   MUST NOT 把交易单号传进物流页、MUST NOT 伪造单号。
+   * 不可配送状态与在途点击同样不跳转、不弹错(spec「不可进入的入口不可点」)。
    */
-  const openLogistics = (): void => {
+  const openLogistics = async (): Promise<void> => {
     const view = detail.value
-    if (view === null || !view.actions.logistics.enabled) return
-    navigate(buildPageUrl(PAGE_PATHS.logistics, { orderId: view.orderId }))
+    if (view === null || !logisticsEnabled.value) return
+    logisticsPending.value = true
+    logisticsUnavailable.value = false
+    try {
+      let fresh: ReturnType<typeof toOrderDetailView> = null
+      try {
+        fresh = toOrderDetailView(await api.detail(view.orderId))
+      } catch {
+        fresh = null
+      }
+      // 请求在途时用户已收起 / 切换到别的订单:本次结果作废
+      if (detailOrderId.value !== view.orderId) return
+      if (fresh === null) {
+        logisticsUnavailable.value = true
+        return
+      }
+      // 以点击时取到的最新详情为准(状态 / 配送单号都可能已变化)
+      detail.value = fresh
+      const deliveryOrderId = fresh.deliveryOrderId
+      if (deliveryOrderId === null) {
+        logisticsUnavailable.value = true
+        return
+      }
+      if (!fresh.actions.logistics.enabled) return
+      navigate(buildPageUrl(PAGE_PATHS.logistics, { orderId: deliveryOrderId }))
+    } finally {
+      logisticsPending.value = false
+    }
   }
 
   /**
@@ -535,6 +626,10 @@ export const createOrderListController = (options: OrderListControllerOptions = 
     detailMessage,
     timeline,
     timelineMessage,
+    // 物流入口(P-09):靠 deliveryOrderId,不靠交易单号
+    logisticsEnabled,
+    logisticsHint,
+    logisticsPending,
     // 写操作
     pending,
     actionError,

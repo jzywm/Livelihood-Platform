@@ -1,8 +1,24 @@
 <template>
   <view class="shop-detail" data-page="P-04">
+    <!-- 专用缺参态:链接未带 merchantId 只是入口参数不完整,不发请求、不冒充「店不存在」 -->
+    <view
+      v-if="model.mainState === 'missing-param'"
+      class="shop-detail__missing"
+      data-state="missing-param"
+    >
+      <view class="shop-detail__missing-icon">!</view>
+      <text class="shop-detail__missing-title" data-field="missing-param-title">{{
+        missingParamTitle
+      }}</text>
+      <text class="shop-detail__missing-desc">{{ missingParamDesc }}</text>
+      <button class="shop-detail__missing-action" @click="handleGoShops">
+        {{ missingParamActionText }}
+      </button>
+    </view>
+
     <!-- 专用「店不存在」态:不渲染档案字段、不给重试(不可恢复,只提供返回) -->
     <view
-      v-if="model.mainState === 'not-found'"
+      v-else-if="model.mainState === 'not-found'"
       class="shop-detail__not-found"
       data-state="not-found"
     >
@@ -18,6 +34,8 @@
         <DataState
           :state="model.mainDataState"
           :error-kind="model.errorKind"
+          :empty-title="emptyTitle"
+          :empty-description="emptyDescription"
           :empty-action-text="emptyActionText"
           :on-empty-action="handleGoShops"
           :on-retry="handleRetryMain"
@@ -131,9 +149,6 @@
         >
           {{ model.errorMessage }}
         </text>
-        <text v-if="model.mainState === 'empty'" class="shop-detail__empty-hint">
-          该店铺档案暂无公示内容
-        </text>
       </view>
 
       <!-- 价目表区:独立请求、独立四态;任何一态都不回退上面的档案区 -->
@@ -146,6 +161,8 @@
         <DataState
           :state="model.priceState"
           :error-kind="model.priceErrorKind"
+          :empty-title="priceEmptyTitle"
+          :empty-description="priceEmptyDescription"
           empty-action-text="刷新价目表"
           :on-empty-action="handleRetryPrice"
           :on-retry="handleRetryPrice"
@@ -167,9 +184,6 @@
             </text>
           </view>
         </DataState>
-        <text v-if="model.priceState === 'empty'" class="shop-detail__empty-hint">
-          {{ priceEmptyHint }}
-        </text>
         <text
           v-if="model.priceState === 'error' && model.priceErrorMessage"
           class="shop-detail__error-message"
@@ -193,9 +207,15 @@ import DataState from '../../components/states/DataState.vue'
 import type { ShopDetailModel } from './detail'
 import {
   SHOP_EMPTY_ACTION_TEXT,
+  SHOP_EMPTY_DESCRIPTION,
+  SHOP_EMPTY_TITLE,
+  SHOP_MISSING_PARAM_ACTION_TEXT,
+  SHOP_MISSING_PARAM_DESC,
+  SHOP_MISSING_PARAM_TITLE,
   SHOP_NOT_FOUND_DESC,
   SHOP_NOT_FOUND_TITLE,
-  SHOP_PRICE_EMPTY_HINT,
+  SHOP_PRICE_EMPTY_DESCRIPTION,
+  SHOP_PRICE_EMPTY_TITLE,
 } from './detail'
 
 defineProps<{ model: ShopDetailModel }>()
@@ -207,8 +227,16 @@ const emit = defineEmits<{
 
 const notFoundTitle = SHOP_NOT_FOUND_TITLE
 const notFoundDesc = SHOP_NOT_FOUND_DESC
+const missingParamTitle = SHOP_MISSING_PARAM_TITLE
+const missingParamDesc = SHOP_MISSING_PARAM_DESC
+const missingParamActionText = SHOP_MISSING_PARAM_ACTION_TEXT
 const emptyActionText = SHOP_EMPTY_ACTION_TEXT
-const priceEmptyHint = SHOP_PRICE_EMPTY_HINT
+/** 空档案态用本页专有文案:不沿用 `DataState` 的通用默认(D6,不出现「换个筛选条件」) */
+const emptyTitle = SHOP_EMPTY_TITLE
+const emptyDescription = SHOP_EMPTY_DESCRIPTION
+/** 价目表空态同样显式传参:本页没有筛选控件,不得沿用「换个筛选条件」的默认文案(D6) */
+const priceEmptyTitle = SHOP_PRICE_EMPTY_TITLE
+const priceEmptyDescription = SHOP_PRICE_EMPTY_DESCRIPTION
 
 const handleGoShops = (): void => emit('goShops')
 const handleRetryMain = (): void => emit('retryMain')
@@ -238,6 +266,59 @@ const handleRetryPrice = (): void => emit('retryPrice')
   font-size: 32rpx;
   font-weight: 600;
   color: #1f2937;
+}
+
+.shop-detail__missing {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 80rpx 32rpx;
+  background: #ffffff;
+  border-radius: 24rpx;
+}
+
+.shop-detail__missing-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 96rpx;
+  height: 96rpx;
+  font-size: 40rpx;
+  color: #1a73e8;
+  background: #e8f0fe;
+  border-radius: 50%;
+}
+
+.shop-detail__missing-title {
+  margin-top: 32rpx;
+  font-size: 36rpx;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.shop-detail__missing-desc {
+  margin-top: 16rpx;
+  font-size: 26rpx;
+  line-height: 1.6;
+  color: #6b7280;
+  text-align: center;
+}
+
+.shop-detail__missing-action {
+  margin-top: 40rpx;
+  padding: 0 48rpx;
+  height: 72rpx;
+  line-height: 72rpx;
+  font-size: 28rpx;
+  color: #ffffff;
+  background: #1a73e8;
+  border: 0;
+  border-radius: 36rpx;
+}
+
+.shop-detail__missing-action::after {
+  border: 0;
 }
 
 .shop-detail__not-found {
@@ -293,8 +374,7 @@ const handleRetryPrice = (): void => emit('retryPrice')
   border: 0;
 }
 
-.shop-detail__error-message,
-.shop-detail__empty-hint {
+.shop-detail__error-message {
   margin-top: 16rpx;
   font-size: 24rpx;
   line-height: 1.6;

@@ -4,13 +4,34 @@
       <text class="confirm-page__title">确认订单</text>
     </view>
 
-    <text v-if="model.missingParam" class="confirm-page__notice" data-field="missing-param">
-      缺少商品参数（itemId），请从商品详情页重新进入
-    </text>
+    <!-- 缺参:专用面板(design D6 / BUG-008),MUST NOT 叠加通用空态与「换个筛选条件」;
+         去路只给可达的返回首页,不引导去尚未交付的商品详情入口 -->
+    <view
+      v-if="model.missingParam"
+      class="confirm-page__missing"
+      data-region="missing-param"
+    >
+      <text class="confirm-page__missing-title" data-field="missing-param-title">
+        缺少商品参数
+      </text>
+      <text class="confirm-page__missing-desc" data-field="missing-param-desc">
+        链接缺少商品编号，请返回首页后重新进入。
+      </text>
+      <button
+        class="confirm-page__missing-action"
+        data-action="missing-param-home"
+        @click="goHome"
+      >
+        返回首页
+      </button>
+    </view>
 
     <DataState
+      v-else
       :state="model.state"
       :error-kind="model.errorKind"
+      empty-title="商品信息不可用"
+      empty-description="商品不存在或已下架，请返回首页重新选择。"
       empty-action-text="返回首页"
       :on-empty-action="goHome"
       :on-retry="reload"
@@ -63,9 +84,6 @@
         >
           订单金额：{{ model.amount.totalAmountText }}
         </text>
-        <text class="confirm-page__hint" data-field="money-standard">
-          {{ model.amount.standardText }}
-        </text>
         <button v-if="model.canRetryOrder" data-action="retry-order" @click="retryOrder">
           重新读取订单金额
         </button>
@@ -113,10 +131,6 @@
       >
         {{ model.submittingLabel }}
       </button>
-
-      <text class="confirm-page__hint" data-field="idempotency-hint">
-        同一笔提交重试会复用同一幂等键；下单成功后新的一笔使用新键。
-      </text>
     </DataState>
 
     <text
@@ -221,13 +235,52 @@ onLoad((query?: Record<string, unknown>) => {
   color: #6b7280;
 }
 
-.confirm-page__notice,
 .confirm-page__error {
   display: block;
   margin: 16rpx 0;
   font-size: 26rpx;
   line-height: 1.6;
   color: #d93025;
+}
+
+/* 缺参专用面板:标题 + 一句可达文案 + 返回首页;不渲染任何通用空态/筛选措辞 */
+.confirm-page__missing {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20rpx;
+  padding: 48rpx 40rpx;
+  background: #ffffff;
+  border-radius: 24rpx;
+  box-shadow: 0 8rpx 24rpx rgba(31, 41, 55, 0.06);
+}
+
+.confirm-page__missing-title {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.confirm-page__missing-desc {
+  font-size: 26rpx;
+  line-height: 1.6;
+  color: #6b7280;
+}
+
+.confirm-page__missing-action {
+  margin: 8rpx 0 0;
+  padding: 0 48rpx;
+  height: 76rpx;
+  line-height: 76rpx;
+  font-size: 28rpx;
+  color: #ffffff;
+  background: #1a73e8;
+  border: 0;
+  border-radius: 38rpx;
+}
+
+.confirm-page__missing-action::after {
+  border: 0;
 }
 
 .confirm-page__submit {

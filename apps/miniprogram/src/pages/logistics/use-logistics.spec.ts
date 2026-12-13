@@ -530,6 +530,72 @@ describe('送达即切断(R10:与网络失败不混为一谈)', () => {
   })
 })
 
+describe('200 + data:null(位置暂不可用):不是错误态、也不是送达终态(P-09 实测)', () => {
+  it('rider-location 回 200 + data:null:页面保持 ready、显示「位置暂不可用」并继续轮询', async () => {
+    const server = createDefaultServer({ location: () => okBody(null) })
+    const controller = createController(server)
+
+    controller.onShow()
+    await flushMicrotasks()
+
+    // 关键:200 + 空数据不是服务错误 —— 不进 error / delivered,也不写失败文案
+    expect(controller.phase.value).toBe('ready')
+    expect(controller.dataState.value).toBe('ready')
+    expect(controller.failureMessage.value).toBe('')
+    expect(controller.delivered.value).toBe(false)
+    expect(controller.unavailable.value).toBe(true)
+    expect(controller.unavailableText).toBe('位置暂不可用')
+    expect(controller.position.value).toBeNull()
+
+    // 继续轮询:2s 后再取一次,状态不变
+    await vi.advanceTimersByTimeAsync(2_000)
+    await flushMicrotasks()
+    expect(server.locationCalls()).toBe(2)
+    expect(controller.phase.value).toBe('ready')
+    expect(controller.unavailable.value).toBe(true)
+  })
+
+  it('先有位置再回 data:null:保留最后位置并标断流,不整页报错', async () => {
+    let empty = false
+    const server = createDefaultServer({
+      location: () => (empty ? okBody(null) : okBody(location())),
+    })
+    const controller = createController(server)
+
+    controller.onShow()
+    await flushMicrotasks()
+    expect(controller.position.value).not.toBeNull()
+
+    empty = true
+    await vi.advanceTimersByTimeAsync(2_000)
+    await flushMicrotasks()
+
+    expect(controller.phase.value).toBe('ready')
+    expect(controller.stale.value).toBe(true)
+    expect(controller.unavailable.value).toBe(false)
+    expect(controller.position.value).not.toBeNull()
+    expect(controller.failureMessage.value).toBe('')
+  })
+
+  it('空轨迹(points: [])不算失败:historyState=ready、trackPointCount=0、页面仍 ready', async () => {
+    const server = createDefaultServer({
+      track: () => okBody(trackResult([])),
+      location: () => okBody(null),
+    })
+    const controller = createController(server)
+
+    controller.onShow()
+    await flushMicrotasks()
+
+    expect(controller.historyState.value).toBe('ready')
+    expect(controller.trackPointCount.value).toBe(0)
+    expect(controller.trail).toHaveLength(0)
+    expect(controller.phase.value).toBe('ready')
+    expect(controller.dataState.value).toBe('ready')
+    expect(controller.delivered.value).toBe(false)
+  })
+})
+
 describe('首屏业务错误与权限', () => {
   it('首帧业务错误落错误态且不再自动轮询,重试后恢复(轨迹不重复拉)', async () => {
     let failing = true

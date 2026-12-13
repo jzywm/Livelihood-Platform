@@ -15,6 +15,7 @@
  * 本文件不取数、不依赖 Vue,便于逐条单测(取数与状态机见 `use-item-detail.ts`)。
  */
 
+import { formatDateTimeMinute } from '@minsheng/shared'
 import type { ItemDetailResult, ItemReviewPage, SkuView } from './data'
 
 /** 详情页每个数据区块的状态:与四态容器 `DataState` 同名,不含「缺参」专用态 */
@@ -89,19 +90,6 @@ const readText = (value: string | undefined | null): string | null => {
 export const formatPrice = (value: string | undefined): string => {
   const price = readText(value)
   return price === null ? '—' : `¥${price}`
-}
-
-const ISO_DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/
-
-/**
- * `date-time` → `YYYY-MM-DD HH:mm`。
- * 只做字面量截取、不经过 `Date` 时区换算(与 P-06 同口径:服务端给 UTC,页面不擅自加 8 小时)。
- */
-export const formatDateTime = (value: string | undefined): string => {
-  if (typeof value !== 'string') return '—'
-  const matched = ISO_DATE_TIME.exec(value)
-  if (matched === null) return value
-  return `${matched[1]}-${matched[2]}-${matched[3]} ${matched[4]}:${matched[5]}`
 }
 
 /**
@@ -201,12 +189,18 @@ export const toReviewSummaryView = (page: ItemReviewPage): ReviewSummaryView => 
   }
 }
 
-/** 评价列表 → 展示条目(`buyerNameMasked` 已脱敏,原样展示) */
+/**
+ * 评价列表 → 展示条目(`buyerNameMasked` 已脱敏,原样展示)。
+ *
+ * `createdAtText` 的 `YYYY-MM-DD HH:mm` 走 `@minsheng/shared` 的 `formatDateTimeMinute`
+ * (openspec fix-miniprogram-page-defects design D2):商品与订单、我的、物流同一口径,
+ * 不再按 UTC 字面量截取,也不在本页维护第二份时间格式化实现。
+ */
 export const toReviewItemViews = (page: ItemReviewPage): ReviewItemView[] =>
   (page.items ?? []).map((review) => ({
     reviewId: review.reviewId,
     ratingText: `${review.rating} 分`,
     content: review.content,
     buyerNameMasked: review.buyerNameMasked,
-    createdAtText: formatDateTime(review.createdAt),
+    createdAtText: formatDateTimeMinute(review.createdAt),
   }))

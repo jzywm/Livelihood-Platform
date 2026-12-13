@@ -71,7 +71,7 @@
         </button>
       </view>
 
-      <!-- 成功态:只提示成功 + 契约返回的评价编号;不臆造本地回显(回显属商品详情 P-10) -->
+      <!-- 成功态:只提示成功 + 契约返回的评价编号;不暴露内部状态、不臆造本地回显(回显属商品详情 P-10) -->
       <view
         v-else-if="controller.submit.phase === 'success'"
         class="review__success"
@@ -80,9 +80,6 @@
         <text class="review__success-title">评价提交成功</text>
         <text v-if="controller.submit.reviewId" class="review__success-meta" data-field="review-id">
           评价编号：{{ controller.submit.reviewId }}
-        </text>
-        <text class="review__success-note" data-field="submit-note">
-          商品详情评价列表的刷新需真实后端，本期未联调
         </text>
       </view>
     </DataState>
@@ -282,11 +279,6 @@ const onBack = (): void => {
 .review__success-meta {
   font-size: 26rpx;
   color: #374151;
-}
-
-.review__success-note {
-  font-size: 24rpx;
-  color: #6b7280;
 }
 
 .review__hint {

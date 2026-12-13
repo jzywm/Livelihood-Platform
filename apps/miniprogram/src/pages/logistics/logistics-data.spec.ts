@@ -20,7 +20,6 @@ import {
   formatDistance,
   formatEta,
   formatUpdatedAgo,
-  formatUpdatedAt,
   isLocationCutOff,
   isSameSpot,
   isTransientFailure,
@@ -76,7 +75,7 @@ describe('契约字段 → 展示视图', () => {
     expect(view.updatedAt).toBe('2026-11-29T12:30:00Z')
     expect(view.coordinateText).toContain('114.51100')
     expect(view.coordinateText).toContain('38.04200')
-    expect(view.updatedAtText).toMatch(/^\d{2}:\d{2}:\d{2}$/)
+    expect(view.updatedAtText).toBe('2026-11-29 20:30')
   })
 
   it('可选字段缺省时不猜值:riderName 为空串、vehicleLabel 为空串', () => {
@@ -94,8 +93,18 @@ describe('契约字段 → 展示视图', () => {
     expect(vehicleTypeLabel(undefined)).toBe('')
   })
 
-  it('非法更新时间原样返回,不伪造「现在」', () => {
-    expect(formatUpdatedAt('not-a-time')).toBe('not-a-time')
+  it('更新时间与订单/商品/我的同口径:UTC 按东八区换算成 YYYY-MM-DD HH:mm', () => {
+    // spec「时间展示口径 / 跨页一致」:同一时间在物流页与订单页必须同格式、同时区
+    expect(toPositionView(location({ updatedAt: '2026-11-30T07:11:28Z' })).updatedAtText).toBe(
+      '2026-11-30 15:11',
+    )
+    expect(toPositionView(location({ updatedAt: '2026-11-30T16:30:00Z' })).updatedAtText).toBe(
+      '2026-12-01 00:30',
+    )
+  })
+
+  it('非法更新时间降级为统一占位符,不原样回显、也不伪造「现在」', () => {
+    expect(toPositionView(location({ updatedAt: 'not-a-time' })).updatedAtText).toBe('—')
   })
 })
 

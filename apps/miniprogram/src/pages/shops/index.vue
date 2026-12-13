@@ -32,6 +32,17 @@
         type="number"
         placeholder="最低信用分（0-100）"
       />
+      <!--
+        非法最低信用分就地提示(spec「非法信用分就地提示」/ BUG-005):
+        文案来自状态机的 `minScoreError`,此时本次筛选被拦下、列表保持原状。
+      -->
+      <text
+        v-if="minScoreError !== ''"
+        class="shops-page__field-error"
+        data-role="min-score-error"
+      >
+        {{ minScoreError }}
+      </text>
       <button class="shops-page__apply" @click="handleApply">筛选</button>
     </view>
 
@@ -43,9 +54,11 @@
       :permission-reason="permissionReason"
       :has-more="hasMore"
       :loading-more="loadingMore"
+      :load-more-error="loadMoreError"
       :on-empty-action="handleClearFilters"
       :on-retry="retry"
       :on-load-more="loadMore"
+      :on-retry-load-more="retryLoadMore"
       :on-select="openMerchantDetail"
     />
   </view>
@@ -72,8 +85,11 @@ const {
   permissionReason,
   hasMore,
   loadingMore,
+  minScoreError,
+  loadMoreError,
   load,
   loadMore,
+  retryLoadMore,
   applyFilters,
   clearFilters,
   retry,
@@ -159,6 +175,15 @@ onMounted(() => {
   background: #1a73e8;
   border: 0;
   border-radius: 36rpx;
+}
+
+/* 非法最低信用分的就地提示:紧贴输入框下方,不顶掉列表 */
+.shops-page__field-error {
+  margin-top: -4rpx;
+  padding: 0 8rpx;
+  font-size: 24rpx;
+  line-height: 1.6;
+  color: #d93025;
 }
 
 .shops-page__apply::after {

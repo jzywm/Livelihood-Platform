@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
+  CATEGORY_MAX_LENGTH,
   LIST_TYPE_LABELS,
   LIST_TYPE_OPTIONS,
   RANKINGS_CONTRACT_QUERY_KEYS,
   RANKINGS_FILTER_PARAMS,
   SUBJECT_TYPE_LABELS,
   SUBJECT_TYPE_OPTIONS,
+  isCategoryOverlong,
   normalizeCategory,
   normalizeRankingsQuery,
   otherListType,
@@ -119,6 +121,25 @@ describe('P-05 品类归一(口径 P-21:自由文本,不做码表校验)', () =>
   it.each(['', '   ', undefined, null, 123])('空值 / 非字符串 %j 视为不筛', (value) => {
     expect(normalizeCategory(value)).toBeUndefined()
     expect(normalizeRankingsQuery({ category: value }).category).toBeUndefined()
+  })
+})
+
+describe('P-05 品类契约长度(maxLength 50;BUG-004)', () => {
+  it('契约上限常量等于 openapi 的 maxLength: 50', () => {
+    expect(CATEGORY_MAX_LENGTH).toBe(50)
+    expect(isCategoryOverlong('餐'.repeat(50))).toBe(false)
+    expect(isCategoryOverlong('餐'.repeat(51))).toBe(true)
+  })
+
+  it('60 字品类归一后截到 50,不会原样进 query', () => {
+    expect(normalizeCategory('餐'.repeat(60))).toHaveLength(50)
+
+    const requestQuery = toRequestQuery(normalizeRankingsQuery({ category: '餐'.repeat(60) }))
+    expect(String(requestQuery.category)).toHaveLength(50)
+  })
+
+  it('截断前先去掉首尾空白', () => {
+    expect(normalizeCategory(`  ${'餐'.repeat(60)}  `)).toHaveLength(50)
   })
 })
 

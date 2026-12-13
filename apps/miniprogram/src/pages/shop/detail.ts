@@ -6,8 +6,9 @@
  *    (`MerchantDetail.archive` / `commitment` / `ageGate`);价目表按契约既有
  *    `GET /cred/merchants/{merchantId}/price` 独立装载(docs/02 §五 P-04 的第二个数据块,
  *    非本页自造接口),主信息不因价目表失败而回退;
- * 2. 分态:`3006`(业务码)/ HTTP 404 → 专用「店不存在」态;`200` 但 `archive` 为空 → 空态;
- *    其余错误 → 错误态(`describeRequestError` 出文案);两者 MUST 分开,不把不存在画成空档案;
+ * 2. 分态:`3006`(业务码)/ HTTP 404 → 专用「店不存在」态;链接缺 `merchantId` → 专用
+ *    「缺少店铺编号」态(不发请求、不冒充店不存在);`200` 但 `archive` 为空 → 空态;
+ *    其余错误 → 错误态(`describeRequestError` 出文案);三者 MUST 分开,不把不存在画成空档案;
  * 3. 视图模型:只输出契约字段的白名单(证照 / 处罚 / 抽检 / 投诉率 / 好评率 / 信用分 /
  *    异常标记 / 承诺 / 禁购),契约外字段(联系方式、证件号等)一律不进入模板;
  * 4. 口径 P-20:溯源/后厨入口按前端固定路由拼接、不做本人视图分叉;本页引用处标注
@@ -20,6 +21,7 @@
  */
 
 import { ApiError, cred } from '@minsheng/api-client'
+import { DATE_PLACEHOLDER, formatDate } from '@minsheng/shared'
 import type { RequestErrorCopy } from '../../request'
 import { describeRequestError } from '../../request'
 import { parseMerchantDetailQuery } from '../../router'
@@ -37,8 +39,11 @@ export type MerchantArchive = NonNullable<MerchantDetail['archive']>
 /** 价目条目(`PriceListItem`) */
 export type PriceListItem = NonNullable<NonNullable<PriceListQueryResult['items']>[number]>
 
-/** 主信息区的五种状态:比四态容器多一个「店不存在」专用态 */
-export type ShopMainState = 'loading' | 'ready' | 'empty' | 'error' | 'not-found'
+/**
+ * 主信息区的六种状态:比四态容器多两个专用态 —— `not-found`(404 / 3006)与
+ * `missing-param`(链接未带 `merchantId`);两者 MUST 互斥,不共用标题与面板。
+ */
+export type ShopMainState = 'loading' | 'ready' | 'empty' | 'error' | 'not-found' | 'missing-param'
 
 /** 价目表区独立装载的四种状态 */
 export type ShopPriceState = 'loading' | 'ready' | 'empty' | 'error'
@@ -52,15 +57,38 @@ export type DataErrorKind = 'network' | 'service'
 /** 「店不存在」业务码(services/_common/openapi.yaml 的 ErrorCode:3006 对象不存在) */
 export const SHOP_NOT_FOUND_CODE = 3006
 
-/** 专用「店不存在」态文案:与空态 MUST 不同 */
+/** 专用「店不存在」态文案:与空态、缺参态 MUST 不同 */
 export const SHOP_NOT_FOUND_TITLE = '店不存在'
-export const SHOP_NOT_FOUND_DESC = '该店铺可能已下架，或链接缺少有效的店铺编号。'
+export const SHOP_NOT_FOUND_DESC = '该店铺可能已下架，请返回找好店重新选择。'
+
+/**
+ * 专用缺参态文案:链接未带 `merchantId` 只表示入口参数不完整,不代表店铺不存在。
+ * MUST NOT 与 `SHOP_NOT_FOUND_TITLE` 共用标题,也不得借用通用空态(`DataState`)文案。
+ */
+export const SHOP_MISSING_PARAM_TITLE = '缺少店铺编号'
+export const SHOP_MISSING_PARAM_DESC = '链接未携带店铺编号，请从找好店重新进入并选择一家店铺。'
+/** 缺参面板的动作文案:去路是找好店(与空档案态各自一套,不互相借用) */
+export const SHOP_MISSING_PARAM_ACTION_TEXT = '返回找好店'
 
 /** 空档案态引导动作文案 */
 export const SHOP_EMPTY_ACTION_TEXT = '返回找好店'
 
-/** 价目表空态说明(不与主信息空态共用一句话) */
-export const SHOP_PRICE_EMPTY_HINT = '该店暂未公示价目表'
+/**
+ * 空档案态的标题与说明(design D6:本页场景文案显式传给 `DataState`)。
+ *
+ * `200` + 空档案是「店铺存在但暂无公示」,与「店不存在」「缺少店铺编号」都不是一回事,
+ * 也 MUST NOT 借用 `DataState` 的通用默认「暂无内容 / 换个筛选条件或稍后再试」——
+ * 本页根本没有筛选控件,那句默认文案会误导用户去改一个不存在的条件(BUG-008 同类问题)。
+ */
+export const SHOP_EMPTY_TITLE = '暂无公示档案'
+export const SHOP_EMPTY_DESCRIPTION =
+  '该店铺档案暂无公示内容，可稍后再查看，或返回找好店重新选择'
+
+/** 价目表空态标题(design D6:本页没有筛选控件,不得沿用「暂无内容 / 换个筛选条件」) */
+export const SHOP_PRICE_EMPTY_TITLE = '暂无公示价目表'
+
+/** 价目表空态说明(不与主信息空态共用一句话,也不借用筛选话术) */
+export const SHOP_PRICE_EMPTY_DESCRIPTION = '该店暂未公示价目表，可稍后再查看'
 
 /** 契约 `MerchantRealNameStatus` 的枚举取值(CRED-04 写死,不新增未定义取值) */
 export type MerchantRealNameStatus = NonNullable<MerchantArchive['realNameStatus']>
@@ -159,9 +187,9 @@ export const isShopNotFound = (error: unknown): boolean =>
 export const toDataErrorKind = (copy: RequestErrorCopy | null): DataErrorKind =>
   copy?.kind === 'network' || copy?.kind === 'timeout' ? 'network' : 'service'
 
-/** 主信息状态 → `DataState` 状态(不存在态由页面自己的专用面板渲染,不进四态容器) */
+/** 主信息状态 → `DataState` 状态(不存在 / 缺参两个专用态由页面自己的面板渲染,不进四态容器) */
 export const toMainDataState = (state: ShopMainState): DataViewState =>
-  state === 'not-found' ? 'empty' : state
+  state === 'not-found' || state === 'missing-param' ? 'empty' : state
 
 /** 空串按缺失处理,模板不渲染空白行 */
 const readText = (value: string | undefined): string | null =>
@@ -176,7 +204,8 @@ const readText = (value: string | undefined): string | null =>
 export const isEmptyArchive = (detail: MerchantDetail | null | undefined): boolean => {
   if (detail === null || detail === undefined) return true
   const archive = detail.archive
-  if (archive === undefined) return true
+  // 契约对象字段可空:服务端可能显式回 `null`(与未下发同义),两者都按「无档案」处理
+  if (archive === null || archive === undefined) return true
   const hasText =
     readText(archive.merchantId) !== null ||
     readText(archive.name) !== null ||
@@ -243,7 +272,8 @@ export const toMaskingView = (detail: MerchantDetail): MaskingView => {
 /** 档案主体 → 视图模型:字段白名单,契约外字段不进入模板 */
 export const toArchiveView = (detail: MerchantDetail): ArchiveView | null => {
   const archive = detail.archive
-  if (archive === undefined) return null
+  // 可空对象字段:null 与 undefined 同为「未下发」,不展示该区
+  if (archive === null || archive === undefined) return null
   return {
     merchantId: archive.merchantId,
     name: archive.name,
@@ -260,17 +290,31 @@ export const toArchiveView = (detail: MerchantDetail): ArchiveView | null => {
   }
 }
 
-/** 履约承诺(`CommitmentResult.status`)的展示文案;缺失返回 null */
-export const toCommitmentText = (commitment: MerchantDetail['commitment']): string | null => {
-  if (commitment === undefined) return null
+/**
+ * 履约承诺(`CommitmentResult.status`)的展示文案;缺省返回 null。
+ *
+ * 契约 `MerchantDetail.commitment` 是可选对象,服务端未承诺时可能**显式回 `null`**
+ * (P-04 实测 `data.commitment=null`)。`null` 与 `undefined` 一视同仁地当「无该字段」:
+ * 不展示承诺行,也 MUST NOT 臆断成「未承诺」;直接读 `null.status` 会抛 `TypeError`,
+ * 使整页渲染中断、加载骨架永不退出 —— 所以这里是判空而不是 `??` 裹一层默认值。
+ */
+export const toCommitmentText = (
+  commitment: MerchantDetail['commitment'] | null,
+): string | null => {
+  if (commitment === null || commitment === undefined) return null
   if (commitment.status === 'COMMITTED') return '未成年人禁入承诺：已签署'
   if (commitment.status === 'REVOKED') return '未成年人禁入承诺：已撤销'
   return `未成年人禁入承诺：${commitment.status}`
 }
 
-/** 禁购标记(`AgeGateResult.restricted`)的展示文案;缺失返回 null */
-export const toAgeGateText = (ageGate: MerchantDetail['ageGate']): string | null => {
-  if (ageGate === undefined) return null
+/**
+ * 禁购标记(`AgeGateResult.restricted`)的展示文案;缺省返回 null。
+ *
+ * `ageGate` 同为可选对象且服务端可能回 `null`:与 `undefined` 同样按「无该字段」处理,
+ * 不展示该行,也不臆断成「未开启」(spec「标记缺省不臆断」)。
+ */
+export const toAgeGateText = (ageGate: MerchantDetail['ageGate'] | null): string | null => {
+  if (ageGate === null || ageGate === undefined) return null
   return ageGate.restricted ? '未成年人禁购标记：已开启' : '未成年人禁购标记：未开启'
 }
 
@@ -285,12 +329,19 @@ export const toPriceItemViews = (
     priceText: formatMoney(item.price),
   }))
 
-/** 价目表版本行:版本号 + 更新日期(只取日期,避免时区差异让单测漂移) */
+/**
+ * 价目表版本行:版本号 + 更新日期(只取日期,不擅自加时分)。
+ *
+ * `updatedAt` 是契约 `format: date-time`,MUST 按 `Asia/Shanghai` 换算后再取日期
+ * (spec「时间展示口径」):`2026-01-15T22:30:00Z` 应展示为 `2026-01-16`,直接截取 UTC
+ * 字面量会差一天。口径与订单 / 商品 / 我的 / 物流同源,统一走 `@minsheng/shared` 的 `formatDate`。
+ */
 export const toPriceVersionText = (result: PriceListQueryResult | null): string | null => {
   if (result === null) return null
   const updatedAt = readText(result.updatedAt)
-  const updatedDate = updatedAt === null ? null : updatedAt.slice(0, 10)
-  return updatedDate === null ? `版本 v${result.version}` : `版本 v${result.version} · 更新于 ${updatedDate}`
+  const updatedDate = updatedAt === null ? null : formatDate(updatedAt)
+  if (updatedDate === null || updatedDate === DATE_PLACEHOLDER) return `版本 v${result.version}`
+  return `版本 v${result.version} · 更新于 ${updatedDate}`
 }
 
 /** 把任意异常翻译成页面文案(401 / 429 等分流口径由请求层唯一提供) */
@@ -299,7 +350,7 @@ export const describeShopError = (error: unknown): RequestErrorCopy =>
 
 /**
  * 解析页面 query:只认契约路径参数名 `merchantId`;缺失 / 空串 / 非契约名(`id`)均返回 null,
- * 页面据此落「店不存在」态(不白屏、不发无意义请求)。
+ * 页面据此落专用「缺少店铺编号」态(不白屏、不发无意义请求、不冒充「店不存在」)。
  */
 export const parseShopQuery = (query: RawQuery = {}): string | null =>
   parseMerchantDetailQuery(query)?.merchantId ?? null

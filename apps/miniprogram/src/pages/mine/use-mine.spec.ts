@@ -337,3 +337,124 @@ describe('P-08 证照入口:按会话角色显隐(不依赖三区加载态)', ()
     expect(controller.identity.merchantEntryVisible).toBe(true)
   })
 })
+
+describe('巡页回归:已知页面缺陷（docs/qa/MP-缺陷台账.md）', () => {
+  // BUG-007:404 + 3006「无信用档案」是合法空态,不得折成服务错误态;
+  // 只有网络错误与 5xx 才走错误态 + 重试。
+  it('BUG-007:404 + 3006 落「暂无信用档案」空态,而不是服务错误态', async () => {
+    const failure = toRegionFailure(
+      new ApiError('对象不存在', { kind: 'http', code: 3006, status: 404 }),
+    )
+    // ① 失败映射本身:ready(合法空态),不携带错误文案
+    expect(failure.status).toBe('ready')
+    expect(failure.message).not.toContain('服务')
+    expect(failure.message).not.toContain('对象不存在')
+
+    // ② 状态机:信用分区 ready + data 为空 + archiveMissing,不落 error
+    const noArchive = () => {
+      throw new ApiError('对象不存在', { kind: 'http', code: 3006, status: 404 })
+    }
+    const fake = createFakeRequest((path, query) => {
+      if (path === SCORE_MINE_PATH) return noArchive()
+      return successHandler(1)(path, query)
+    })
+    const controller = createMineController({ request: fake.request, now: () => NOW })
+
+    await controller.loadAll()
+
+    expect(controller.score.status).toBe('ready')
+    expect(controller.score.status).not.toBe('error')
+    expect(controller.score.data).toBeNull()
+    expect(controller.score.archiveMissing).toBe(true)
+    expect(controller.score.message).toBe('')
+  })
+
+  it('BUG-007 的反面:5xx 与网络错误仍落错误态(保留重试入口)', async () => {
+    const service = createFakeRequest(() => {
+      throw new ApiError('服务暂时不可用', { kind: 'http', status: 500 })
+    })
+    const serviceController = createMineController({ request: service.request, now: () => NOW })
+    await serviceController.reloadScore()
+    expect(serviceController.score.status).toBe('error')
+    expect(serviceController.score.errorKind).toBe('service')
+    expect(serviceController.score.archiveMissing).toBe(false)
+    expect(serviceController.score.message).toBe('服务暂时不可用')
+
+    const network = createFakeRequest(() => {
+      throw new ApiError('网络连接失败,请检查网络', { kind: 'network' })
+    })
+    const networkController = createMineController({ request: network.request, now: () => NOW })
+    await networkController.reloadScore()
+    expect(networkController.score.status).toBe('error')
+    expect(networkController.score.errorKind).toBe('network')
+    expect(networkController.score.archiveMissing).toBe(false)
+  })
+
+  // BUG-017 (= 静态 S-05):切月无请求序号,慢的旧月响应会覆盖新月份列表与高亮。
+  it('BUG-017:切月竞态下旧月响应不得覆盖新月份', async () => {
+    let resolveJanuary!: (value: unknown) => void
+    const january = new Promise<unknown>((resolve) => {
+      resolveJanuary = resolve
+    })
+    const fake = createFakeRequest((path, query) => {
+      if (path === SCORE_MINE_PATH) return scoreResult()
+      if (path === WALLET_SUMMARY_PATH) return summaryResult()
+      if (path === WALLET_FLOWS_PATH) {
+        return String(query.from ?? '').startsWith('2026-01')
+          ? january
+          : flowPage(1, FLOW_PAGE_SIZE, 1)
+      }
+      throw new Error(`未预期的 path: ${path}`)
+    })
+    const controller = createMineController({ request: fake.request, now: () => NOW })
+
+    const first = controller.selectMonth('2026-01')
+    await controller.selectMonth('2026-02')
+
+    // 2 月已完成:1 条流水、总数 1、第 1 页
+    expect(controller.flows.month).toBe('2026-02')
+    expect(controller.flows.items).toHaveLength(1)
+    expect(controller.flows.total).toBe(1)
+    expect(controller.flows.page).toBe(1)
+
+    // 旧月慢响应到达:整份丢弃 —— 不写 items、不写 page、不写 total、不写 error
+    resolveJanuary(flowPage(1, FLOW_PAGE_SIZE, 5))
+    await first
+
+    expect(controller.flows.month).toBe('2026-02')
+    expect(controller.flows.items).toHaveLength(1)
+    expect(controller.flows.total).toBe(1)
+    expect(controller.flows.page).toBe(1)
+    expect(controller.flows.status).toBe('ready')
+    expect(controller.flows.message).toBe('')
+  })
+
+  it('BUG-017 补充:旧月的失败也不得把新月份的列表打成错误态', async () => {
+    let rejectJanuary!: (reason: unknown) => void
+    const january = new Promise<unknown>((_resolve, reject) => {
+      rejectJanuary = reject
+    })
+    const fake = createFakeRequest((path, query) => {
+      if (path === SCORE_MINE_PATH) return scoreResult()
+      if (path === WALLET_SUMMARY_PATH) return summaryResult()
+      if (path === WALLET_FLOWS_PATH) {
+        return String(query.from ?? '').startsWith('2026-01')
+          ? january
+          : flowPage(1, FLOW_PAGE_SIZE, 1)
+      }
+      throw new Error(`未预期的 path: ${path}`)
+    })
+    const controller = createMineController({ request: fake.request, now: () => NOW })
+
+    const first = controller.selectMonth('2026-01')
+    await controller.selectMonth('2026-02')
+
+    rejectJanuary(new ApiError('服务暂时不可用', { kind: 'http', status: 500 }))
+    await first
+
+    expect(controller.flows.month).toBe('2026-02')
+    expect(controller.flows.status).toBe('ready')
+    expect(controller.flows.message).toBe('')
+    expect(controller.flows.items).toHaveLength(1)
+  })
+})

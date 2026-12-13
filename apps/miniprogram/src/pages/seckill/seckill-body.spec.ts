@@ -5,6 +5,8 @@ import type { SeckillModel } from './use-seckill'
 import { makeActivity } from './test-fixtures'
 import { toSeckillCardView, toSeckillDetailView } from './view'
 import { EMPTY_RECEIVER_ERRORS, emptyReceiver } from '../order/receiver'
+// jsdom 没有布局引擎,安全区高度只能断言在样式声明上;真机 / 开发者工具 iPhone 机型的肉眼验收见任务 5.3
+import seckillBodySource from './seckill-body.vue?raw'
 
 /**
  * P-11 渲染层单测(任务 3.1 / 2.3;R13 演示标注判据 + 售罄置灰)。
@@ -180,5 +182,86 @@ describe('倒计时与活动信息渲染', () => {
 
     expect(wrapper.get('[data-field="purchase-error"]').text()).toBe('建单失败')
     expect(wrapper.get('[data-action="purchase"]').attributes('disabled')).toBeUndefined()
+  })
+})
+
+/** 取出 SFC 的样式块;缺样式块直接失败,避免断言落在空字符串上假通过 */
+const styleBlockOf = (source: string): string => {
+  const matched = source.match(/<style[^>]*>([\s\S]*?)<\/style>/)
+  if (matched?.[1] === undefined) throw new Error('SFC 缺少样式块')
+  return matched[1]
+}
+
+/** 按选择器取一条规则的声明体(去注释);找不到直接失败,不静默返回空串 */
+const declarationsOf = (css: string, selector: string): string => {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const matched = css.match(new RegExp(`(?:^|[\\s,}])${escaped}\\s*\\{([^}]*)\\}`))
+  if (matched?.[1] === undefined) throw new Error(`样式块里找不到 ${selector}`)
+  return matched[1].replace(/\/\*[\s\S]*?\*\//g, '')
+}
+
+const SAFE_AREA_BOTTOM = 'env(safe-area-inset-bottom)'
+const PURCHASE_BAR = '.seckill-purchase'
+const PAGE = '.seckill-page'
+
+/**
+ * BUG-018 / S-14:底部固定抢购条必须避让安全区(iPhone 全面屏 home indicator),
+ * 滚动容器的底部预留也要同步叠加,否则条变高后会压住最后一条内容。
+ *
+ * jsdom 无布局:`env()` 只会算成 0,测不出按钮是否被压住,因此本组只钉样式契约——
+ * ① 抢购条与滚动容器都声明了 `env(safe-area-inset-bottom)`;② 它们各自落在自己的规则体内,
+ * 且全文件只有这两处;③ 做法是 `padding-bottom` 的 calc 叠加,不是整体位移。
+ */
+describe('BUG-018:底部固定抢购条避让安全区(静态断言)', () => {
+  const styleBlock = styleBlockOf(seckillBodySource)
+  const purchaseBar = declarationsOf(styleBlock, PURCHASE_BAR)
+  const page = declarationsOf(styleBlock, PAGE)
+
+  it('抢购条样式含 env(safe-area-inset-bottom)', () => {
+    expect(styleBlock).toContain(SAFE_AREA_BOTTOM)
+    expect(purchaseBar).toContain(SAFE_AREA_BOTTOM)
+  })
+
+  it('避让做成 padding-bottom 的 calc 叠加,保留原 28rpx 节奏,不整体位移', () => {
+    // 原 shorthand 仍在(上/右/下内边距的视觉节奏不变),只是底部再叠一层安全区
+    expect(purchaseBar).toMatch(/padding:\s*20rpx\s+32rpx\s+28rpx\s*;/)
+    expect(purchaseBar).toMatch(
+      /padding-bottom:\s*calc\(\s*28rpx\s*\+\s*env\(safe-area-inset-bottom\)\s*\)\s*;/,
+    )
+    // 裁决:不得改成 `bottom: env(...)` / `transform` 这类整体位移
+    expect(purchaseBar).toMatch(/bottom:\s*0\s*;/)
+    // 只在独立属性的起始位置匹配:`padding-bottom:` 不是 `bottom:`
+    expect(purchaseBar).not.toMatch(/(?:^|[;\s])bottom:\s*[^;]*env\(/)
+    expect(purchaseBar).not.toMatch(/transform:\s*[^;]*env\(/)
+  })
+
+  it('滚动容器底部预留同步叠加安全区,基数 220rpx 保留', () => {
+    // 抢购条自己变高了,滚动容器的预留必须跟着长,否则最后一条内容被压住
+    expect(page).toContain(SAFE_AREA_BOTTOM)
+    expect(page).toMatch(
+      /padding-bottom:\s*calc\(\s*220rpx\s*\+\s*env\(safe-area-inset-bottom\)\s*\)\s*;/,
+    )
+    // 不能退回裸数值:那正是本条缺陷的形态
+    expect(page).not.toMatch(/padding-bottom:\s*220rpx\s*;/)
+    // 布局方向不变,只叠底部安全区
+    expect(page).toMatch(/flex-direction:\s*column\s*;/)
+  })
+
+  it('安全区声明只出现在抢购条与滚动容器两处,不污染其他区域', () => {
+    const css = styleBlock.replace(/\/\*[\s\S]*?\*\//g, '')
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((matched) => ({
+      selector: (matched[1] ?? '').trim(),
+      body: matched[2] ?? '',
+    }))
+    const withSafeArea = rules.filter((rule) => rule.body.includes(SAFE_AREA_BOTTOM))
+    expect(withSafeArea.map((rule) => rule.selector).sort()).toEqual([PAGE, PURCHASE_BAR].sort())
+  })
+
+  it('该选择器就是底部抢购条本身:类名挂在 data-field="purchase-bar" 的固定条上', () => {
+    const wrapper = mount(SeckillBody, { props: { model: baseModel() } })
+    const bar = wrapper.get('[data-field="purchase-bar"]')
+    expect(bar.classes()).toContain('seckill-purchase')
+    // 按钮在条内:安全区内边距抬升的正是按钮所在容器
+    expect(bar.find('[data-action="purchase"]').exists()).toBe(true)
   })
 })

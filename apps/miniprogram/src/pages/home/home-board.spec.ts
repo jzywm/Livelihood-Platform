@@ -1,13 +1,17 @@
 /**
  * 首页展示层单测(P-02;tasks 2.2;design D8:`.vue` 不进 lint/tsc,组件正确性由本文件兜底)。
  *
- * 覆盖四条验收:
+ * 覆盖的验收:
  * 1. 「无今日提醒」:渲染后的文本不含「今日提醒」(queryByText 为空);
  * 2. 「快捷入口不依赖接口」:两个接口都失败时 4 个入口仍渲染,点击走已注册路由
  *    (tab 走 switchTab、页面栈页走 navigateTo);
- * 3. 「单卡失败不影响其余」:红黑榜失败时该卡 errorKind = network、账户区正常;反之账户区
+ * 3. 「商品未就绪时入口不可点」(BUG-001):商品详情入口保持可见、标注「暂未开放」、disabled,
+ *    点击 navigateTo 0 次;同组「秒杀会场」照常跳转;
+ * 4. 「首页空态不借用筛选文案」(BUG-011):红榜空态显示「暂无红榜数据」+「去红黑榜看看」,
+ *    不含「换个筛选条件」;
+ * 5. 「单卡失败不影响其余」:红黑榜失败时该卡 errorKind = network、账户区正常;反之账户区
  *    service 错误时红黑榜照常渲染;
- * 4. 「红黑榜摘要卡数据」:成功时按契约字段渲染(名称 / 分数 / 红黑档 / 主体类型 / 上榜原因)。
+ * 6. 「红黑榜摘要卡数据」:成功时按契约字段渲染(名称 / 分数 / 红黑档 / 主体类型 / 上榜原因)。
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -31,7 +35,12 @@ import {
   loadHomeSections,
   toSectionView,
 } from './home-data'
-import { PRODUCT_ENTRIES, QUICK_ENTRIES, openQuickEntry } from './quick-entries'
+import {
+  PRODUCT_ENTRIES,
+  QUICK_ENTRIES,
+  openQuickEntry,
+  openRankingsBoard,
+} from './quick-entries'
 import { openMerchantDetail } from './detail-nav'
 
 /** 账户区就绪数据(契约字段) */
@@ -72,6 +81,7 @@ const queryByText = (wrapper: VueWrapper, text: string) =>
 interface MountHandlers {
   readonly onRetryAccount?: () => void
   readonly onRetryRedBlack?: () => void
+  readonly onOpenRankings?: () => void
 }
 
 /** 装配 HomeBoard:入口常量与两区快照都由页面注入,这里只替换回调 */
@@ -88,7 +98,9 @@ const mountBoard = (
       goodsEntries: PRODUCT_ENTRIES,
       onRetryAccount: handlers.onRetryAccount ?? (() => {}),
       onRetryRedBlack: handlers.onRetryRedBlack ?? (() => {}),
-      // 页面装配的顺序:入口点击 → openQuickEntry(纯导航逻辑);摘要条目 → openMerchantDetail
+      // 页面装配的顺序:入口点击 → openQuickEntry(纯导航逻辑);摘要条目 → openMerchantDetail;
+      // 红榜空态 → openRankingsBoard(与快捷入口同一条 P-05 纯导航)
+      onOpenRankings: handlers.onOpenRankings ?? openRankingsBoard,
       onSelect: openQuickEntry,
       onSelectMerchant: openMerchantDetail,
     },
@@ -149,6 +161,9 @@ describe('首页:快捷入口不依赖接口', () => {
 
     const entries = wrapper.findAll('[data-entry]')
     expect(entries).toHaveLength(4)
+    // 4 个快捷入口全部可点(商品详情的置灰不影响它们)
+    expect(entries.every((entry) => entry.attributes('data-available') === 'true')).toBe(true)
+    expect(entries.every((entry) => entry.attributes('disabled') === undefined)).toBe(true)
 
     for (const key of ['shops', 'rankings', 'mine', 'assistant']) {
       await wrapper.find(`[data-entry="${key}"]`).trigger('click')
@@ -186,30 +201,44 @@ describe('首页:红黑榜摘要条目跳一店一档(任务 4.1;design D5)', ()
   })
 })
 
-describe('首页:商品与秒杀入口不依赖接口(任务 4.4)', () => {
-  it('两个接口都失败时,商品详情与秒杀会场两入口仍可跳转', async () => {
+describe('首页:商品详情入口暂未开放(BUG-001;spec「商品未就绪时入口不可点」)', () => {
+  it('两个接口都失败时入口仍可见但不可点:标注「暂未开放」、点击不跳转;秒杀会场照常跳转', async () => {
     installFakeUni(() => ({ fail: 'request:fail' }))
     const sections = createHomeSections()
     await loadHomeSections(sections)
     expect(sections.account.state.value).toBe('error')
     expect(sections.redBlack.state.value).toBe('error')
 
-    const { navigateTo } = installNavigation()
+    const { navigateTo, switchTab } = installNavigation()
     const wrapper = mountBoard(toSectionView(sections.account), toSectionView(sections.redBlack))
 
     const entries = wrapper.findAll('[data-goods-entry]')
     expect(entries).toHaveLength(2)
-    expect(entries.map((entry) => entry.text())).toEqual(['商品详情', '秒杀会场'])
+    // 入口保持可见(不隐藏),文案由「商品详情」+「暂未开放」组成
+    expect(entries.map((entry) => entry.text())).toEqual(['商品详情暂未开放', '秒杀会场'])
 
-    await wrapper.get('[data-goods-entry="itemDetail"]').trigger('click')
+    const itemEntry = wrapper.get('[data-goods-entry="itemDetail"]')
+    expect(itemEntry.attributes('data-available')).toBe('false')
+    expect(itemEntry.attributes('aria-disabled')).toBe('true')
+    expect((itemEntry.element as HTMLButtonElement).disabled).toBe(true)
+    expect(wrapper.text()).toContain('暂未开放')
+    expect(wrapper.find('[data-goods-entry="seckill"]').attributes('data-available')).toBe('true')
+
+    // ① 点击商品详情:navigateTo 与 switchTab 都不被调用(不可进入的入口不可点)
+    await itemEntry.trigger('click')
+    expect(navigateTo).not.toHaveBeenCalled()
+    expect(switchTab).not.toHaveBeenCalled()
+
+    // 导航层同样拒绝:即使绕过按钮直接调用 openQuickEntry,也不发起跳转
+    openQuickEntry(PRODUCT_ENTRIES[0])
+    expect(navigateTo).not.toHaveBeenCalled()
+    expect(switchTab).not.toHaveBeenCalled()
+
+    // ④ 同组其余入口仍可点击并跳转
     await wrapper.get('[data-goods-entry="seckill"]').trigger('click')
-
-    expect(navigateTo).toHaveBeenCalledWith({ url: PAGE_PATHS.itemDetail })
+    expect(navigateTo).toHaveBeenCalledTimes(1)
     expect(navigateTo).toHaveBeenCalledWith({ url: PAGE_PATHS.seckill })
-    expect(navigateTo).toHaveBeenCalledTimes(2)
-    for (const url of [PAGE_PATHS.itemDetail, PAGE_PATHS.seckill]) {
-      expect(isRegisteredRoute(url)).toBe(true)
-    }
+    expect(isRegisteredRoute(PAGE_PATHS.seckill)).toBe(true)
   })
 })
 
@@ -282,24 +311,49 @@ describe('首页:红黑榜摘要卡按契约字段渲染', () => {
     expect(wrapper.find('.home-section--redblack').text()).toContain('放心供应商')
   })
 
-  it('红黑榜为空 → 该卡呈空态并提供重新加载动作', async () => {
+  it('红黑榜为空 → 该卡呈「暂无红榜数据」空态并提供「去红黑榜看看」入口', async () => {
     const empty: HomeSectionView<readonly RedBlackSummary[]> = {
       state: 'empty',
       data: [],
       errorKind: null,
       errorMessage: null,
     }
-    const onRetryRedBlack = vi.fn()
+    const { switchTab } = installNavigation()
 
-    const wrapper = mountBoard(ACCOUNT_READY, empty, { onRetryRedBlack })
+    const wrapper = mountBoard(ACCOUNT_READY, empty)
 
     const redBlackState = wrapper.find('.home-section--redblack .data-state')
     expect(redBlackState.attributes('data-state')).toBe('empty')
+    expect(wrapper.find('.home-section--redblack').text()).toContain('暂无红榜数据')
+    expect(wrapper.find('.home-section--redblack').text()).not.toContain('换个筛选条件')
+
     const action = wrapper.find('.home-section--redblack .data-state__empty-action')
     expect(action.exists()).toBe(true)
-    expect(action.text()).toContain('重新加载')
+    expect(action.text()).toContain('去红黑榜看看')
 
+    // 空态动作直达 P-05(红黑榜是 tab 页,走 switchTab)
     await action.trigger('click')
-    expect(onRetryRedBlack).toHaveBeenCalledTimes(1)
+    expect(switchTab).toHaveBeenCalledTimes(1)
+    expect(switchTab).toHaveBeenCalledWith({ url: PAGE_PATHS.rankings })
+  })
+})
+
+describe('巡页回归:已知页面缺陷（docs/qa/MP-缺陷台账.md）', () => {
+  // BUG-011:首页没有筛选控件,空态却复用「换个筛选条件」;修复后由 it.fails 转正。
+  it('BUG-011:首页红黑榜空态显示「暂无红榜数据」,不出现「换个筛选条件」', () => {
+    const empty: HomeSectionView<readonly RedBlackSummary[]> = {
+      state: 'empty',
+      data: [],
+      errorKind: null,
+      errorMessage: null,
+    }
+    const wrapper = mountBoard(ACCOUNT_READY, empty)
+
+    const redBlackText = wrapper.find('.home-section--redblack').text()
+    expect(redBlackText).toContain('暂无红榜数据')
+    expect(wrapper.text()).not.toContain('换个筛选条件')
+    expect(wrapper.find('.home-section--redblack .data-state__empty-action').text()).toContain(
+      '去红黑榜看看',
+    )
   })
 })

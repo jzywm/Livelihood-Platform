@@ -11,10 +11,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_SHOPS_QUERY_PARAMS,
+  SHOPS_MIN_SCORE_ERROR,
   SHOPS_PAGE_SIZE_DEFAULT,
   SHOPS_PAGE_SIZE_MAX,
   SHOPS_TEXT_MAX_LENGTH,
   buildMerchantsQuery,
+  checkShopsMinScore,
   normalizeShopsParams,
 } from './params'
 
@@ -103,6 +105,36 @@ describe('minScore 合法区间(契约 minimum 0 / maximum 100)', () => {
         'minScore',
       )
     }
+  })
+})
+
+describe('minScore 输入校验(spec「非法信用分就地提示」/ BUG-005)', () => {
+  it('合法值(含 0 / 100 / 小数)返回 ok 与原值', () => {
+    for (const [raw, expected] of [
+      ['0', 0],
+      [0, 0],
+      ['55.5', 55.5],
+      ['100', 100],
+      [100, 100],
+    ] as const) {
+      expect(checkShopsMinScore(raw)).toEqual({ ok: true, value: expected })
+    }
+  })
+
+  it('空白 / 未填视为不筛选,而不是非法', () => {
+    for (const raw of ['', '   ', null, undefined]) {
+      expect(checkShopsMinScore(raw)).toEqual({ ok: true, value: null })
+    }
+  })
+
+  it('非数字与越界都判非法,并给出统一的就地提示文案', () => {
+    for (const raw of ['abc', '1e', '101', '-1', 150, -5, Number.POSITIVE_INFINITY]) {
+      expect(checkShopsMinScore(raw)).toEqual({
+        ok: false,
+        message: SHOPS_MIN_SCORE_ERROR,
+      })
+    }
+    expect(SHOPS_MIN_SCORE_ERROR).toBe('请输入 0-100 的数字')
   })
 })
 

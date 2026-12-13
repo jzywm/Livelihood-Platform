@@ -10,15 +10,21 @@
  * - 我的订单 → P-13(`openOrderList`);
  * - 经营端证照上传 → P-08(`openMerchantOcr`,仅经营侧角色可见,非经营角色不渲染入口)。
  *
+ * 两处口径(ruling / design D4、D6):
+ * - 信用分 `404 + 3006` 是「暂无信用档案」这一合法空态,落 `ready` 而不是错误态;
+ * - 钱包流水用单调递增 `requestSeq` 丢弃旧月 / 旧页响应,只呈现最后一次请求。
+ *
  * 错误文案统一走 `describeRequestError`(R8),不在页面里硬编码中文错误串;
  * 四态交给 `DataState.vue` 渲染,本文件只产出 `status` / `errorKind` / `message`。
  */
 
 import { getPrimaryRole } from '@minsheng/shared'
+import { ApiError } from '@minsheng/api-client'
 import { reactive } from 'vue'
 import { PAGE_PATHS, buildPageUrl } from '../../router'
 import { describeRequestError } from '../../request'
 import type { RequestErrorCopy } from '../../request'
+import { createRequestSeq } from '../../utils/request-seq'
 import {
   FLOW_PAGE_SIZE,
   MONTH_COUNT,
@@ -47,18 +53,37 @@ export type MineErrorKind = 'network' | 'service'
 
 /** 一次取数失败落到页面上的三件事 */
 export interface RegionFailure {
-  readonly status: 'error' | 'forbidden'
+  /**
+   * `ready` 不是「失败」:它是本页裁定为**合法空态**的响应(目前只有「无信用档案」),
+   * 页面据此渲染空态而不是错误态,也不给重试(BUG-007 / spec「无信用档案不是服务故障」)。
+   */
+  readonly status: 'ready' | 'error' | 'forbidden'
   readonly errorKind: MineErrorKind
   readonly message: string
 }
 
 /**
+ * 无信用档案的业务码:`GET /cred/score/mine` 在账户尚无档案时返回 `404 + 3006`。
+ * 这是**合法的空态**而不是服务故障(ruling / BUG-007):本页收到 3006 只表示「还没有档案」。
+ */
+export const NO_CREDIT_ARCHIVE_CODE = 3006
+
+/** 404 + 3006:账户尚无信用档案(5xx 与网络错误不在此列,仍走错误态) */
+const isNoCreditArchive = (error: unknown): boolean =>
+  error instanceof ApiError && error.code === NO_CREDIT_ARCHIVE_CODE && error.status === 404
+
+/**
  * 异常 → 数据区状态。
+ * - `404 + 3006`(无信用档案)→ `ready`:合法空态,不套「服务暂时不可用」,也不要求重试;
  * - `2002` 等无权限 → 无权限态,由 `DataState` 的 `permissionReason` 呈现原因;
  * - 传输层 / 超时 → 网络态;其余(业务码、HTTP 5xx 等)→ 服务态;
  * - 文案一律来自 `describeRequestError`,不在这里另起一套。
  */
 export const toRegionFailure = (error: unknown): RegionFailure => {
+  // 3006 先于文案映射判定:否则会把「对象不存在」原样带成错误态(BUG-007 的根因)
+  if (isNoCreditArchive(error)) {
+    return { status: 'ready', errorKind: 'service', message: '' }
+  }
   const copy: RequestErrorCopy = describeRequestError(error)
   if (copy.kind === 'forbidden') {
     return { status: 'forbidden', errorKind: 'service', message: copy.message }
@@ -73,6 +98,11 @@ export interface ScoreRegion {
   errorKind: MineErrorKind
   message: string
   data: ScoreMineView | null
+  /**
+   * 账户尚无信用档案(`404 + 3006`):`status` 是 `ready`,`data` 为 null。
+   * 视图据此渲染「暂无信用档案」空态并说明获取方式,**不提供重试**(ruling / 设计 D6)。
+   */
+  archiveMissing: boolean
 }
 
 export interface SummaryRegion {
@@ -220,6 +250,7 @@ export const createMineController = (options: MineControllerOptions = {}): MineC
     errorKind: 'service',
     message: '',
     data: null,
+    archiveMissing: false,
   })
   const summary = reactive<SummaryRegion>({
     status: 'loading',
@@ -244,6 +275,7 @@ export const createMineController = (options: MineControllerOptions = {}): MineC
   const reloadScore = async (): Promise<void> => {
     score.status = 'loading'
     score.message = ''
+    score.archiveMissing = false
     try {
       score.data = await fetchScoreMine(deps)
       score.status = 'ready'
@@ -252,6 +284,12 @@ export const createMineController = (options: MineControllerOptions = {}): MineC
       score.status = failure.status
       score.errorKind = failure.errorKind
       score.message = failure.message
+      if (failure.status === 'ready') {
+        // 404 + 3006:没有档案。保留 null 数据,由视图渲染「暂无信用档案」空态;
+        // 不写错误文案、不给重试(只有网络错误与 5xx 才回到 error 态)。
+        score.data = null
+        score.archiveMissing = true
+      }
     }
   }
 
@@ -269,11 +307,23 @@ export const createMineController = (options: MineControllerOptions = {}): MineC
     }
   }
 
+  /**
+   * 钱包流水的请求序号(design D4):切月 / 翻页 / 重试共用一把。
+   * 每次取数先 `next()` 换号;响应回来先比对,序号不是当前值就整份丢弃
+   * ——不写 items / page / total / error,只呈现最后一次请求的结果。
+   */
+  const flowSeq = createRequestSeq()
+
   /** 首屏 / 重试 / 切月共用:回到第 1 页并替换列表(一次请求) */
   const reloadFlows = async (): Promise<void> => {
+    const token = flowSeq.next()
+    // 快照本次查询的月份:即使后续切月改了 `flows.month`,本次请求的 query 与序号仍一一对应
+    const month = flows.month
     flows.status = 'loading'
     flows.message = ''
     flows.loadMoreError = ''
+    // 重载即作废在途翻页:旧页的 `loadingMore` 不会再把新列表锁住
+    flows.loadingMore = false
     flows.items = []
     flows.total = 0
     flows.hasMore = false
@@ -282,14 +332,16 @@ export const createMineController = (options: MineControllerOptions = {}): MineC
       const page = await fetchWalletFlows(deps, {
         page: 1,
         pageSize: flows.pageSize,
-        month: flows.month,
+        month,
       })
+      if (!flowSeq.isCurrent(token)) return
       flows.items = [...page.items]
       flows.total = page.total
       flows.page = page.page
       flows.hasMore = page.items.length > 0 && page.items.length < page.total
       flows.status = 'ready'
     } catch (error) {
+      if (!flowSeq.isCurrent(token)) return
       const failure = toRegionFailure(error)
       flows.status = failure.status
       flows.errorKind = failure.errorKind
@@ -307,23 +359,29 @@ export const createMineController = (options: MineControllerOptions = {}): MineC
   /** 翻页:page 递增;没有下一页时直接返回,不发请求 */
   const loadMore = async (): Promise<void> => {
     if (flows.status !== 'ready' || !flows.hasMore || flows.loadingMore) return
+    const token = flowSeq.next()
+    // 与序号一起快照页码与月份:旧月份 / 旧页码的响应不会写回新状态
+    const nextPage = flows.page + 1
+    const month = flows.month
     flows.loadingMore = true
     flows.loadMoreError = ''
-    const nextPage = flows.page + 1
     try {
       const page = await fetchWalletFlows(deps, {
         page: nextPage,
         pageSize: flows.pageSize,
-        month: flows.month,
+        month,
       })
+      if (!flowSeq.isCurrent(token)) return
       flows.items = [...flows.items, ...page.items]
       flows.total = page.total
       flows.page = page.page
       flows.hasMore = page.items.length > 0 && flows.items.length < page.total
     } catch (error) {
+      // 增量失败只写就地错误,保留已加载列表;旧请求的失败同样整份丢弃(design D5)
+      if (!flowSeq.isCurrent(token)) return
       flows.loadMoreError = describeRequestError(error).message
     } finally {
-      flows.loadingMore = false
+      if (flowSeq.isCurrent(token)) flows.loadingMore = false
     }
   }
 

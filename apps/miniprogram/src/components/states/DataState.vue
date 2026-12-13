@@ -26,11 +26,11 @@
       </view>
     </view>
 
-    <!-- 空态：必须附带引导动作，不能只显示「暂无数据」；标题与描述由页面传参，未传时用通用文案 -->
+    <!-- 空态：必须附带引导动作，不能只显示「暂无数据」；标题与描述由页面显式传参，未传时用通用文案 -->
     <view v-else-if="state === 'empty'" class="data-state__panel data-state__panel--empty">
       <view class="data-state__icon data-state__icon--empty">空</view>
       <text class="data-state__title">{{ emptyTitle }}</text>
-      <text class="data-state__desc">{{ emptyDesc }}</text>
+      <text class="data-state__desc">{{ resolvedEmptyDescription }}</text>
       <button class="data-state__action data-state__empty-action" @click="handleEmptyAction">
         {{ emptyActionText }}
       </button>
@@ -68,12 +68,23 @@ const props = withDefaults(
     errorKind?: DataErrorKind
     permissionReason?: string
     /**
-     * 空态标题与描述：业务文案由页面传参（openspec 变更 complete-miniprogram-consumer 7.3）。
+     * 空态标题与描述：业务文案由调用方显式传入（complete-miniprogram-consumer 7.3，
+     * fix-miniprogram-page-defects D6「文案按场景传入，不共用默认值」）。
      *
      * 此前空态标题固定为「暂无内容」，页面只能把真正的空态文案写进 `ready` 插槽里绕开，
      * 结果同一份「空」有两种实现。现在页面直接传文案，四态仍只有一个渲染点。
+     *
+     * 两个字段的默认值只为兼容既有调用点保留：未传时渲染结果与改造前逐字节一致。
+     * 组件不按路由猜场景，也不替调用方决定文案；与筛选无关的场景 MUST 显式传参，
+     * 不得沿用默认的「换个筛选条件或稍后再试」。
      */
     emptyTitle?: string
+    /** 空态描述（本字段为推荐写法）；与兼容别名 `emptyDesc` 同时传入时以本字段为准 */
+    emptyDescription?: string
+    /**
+     * @deprecated 空态描述的兼容别名，等价于 `emptyDescription`（旧调用点仍在用）。
+     * 新代码用 `emptyDescription`；两者都不传时才回退默认文案。
+     */
     emptyDesc?: string
     emptyActionText?: string
     onEmptyAction?: () => void
@@ -96,6 +107,12 @@ const errorTitle = computed(() =>
 const errorDesc = computed(() =>
   props.errorKind === 'network' ? '请检查网络连接后重试' : '服务开小差了，请稍后重试',
 )
+
+/**
+ * 空态描述取值顺序：`emptyDescription`（推荐） → `emptyDesc`（兼容别名） → 默认文案。
+ * `emptyDesc` 的默认值负责兜底，所以两者都不传时仍是改造前的「换个筛选条件或稍后再试」。
+ */
+const resolvedEmptyDescription = computed(() => props.emptyDescription ?? props.emptyDesc)
 
 function handleEmptyAction() {
   props.onEmptyAction?.()

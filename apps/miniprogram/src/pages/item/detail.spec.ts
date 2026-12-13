@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import type { ItemDetailResult, ItemReviewPage, SkuView } from './data'
 import {
   POSITIVE_RATE_MISSING_TEXT,
-  formatDateTime,
   isAllSoldOut,
   selectInitialSku,
   toItemMainView,
@@ -174,14 +173,29 @@ describe('主信息与评价条目映射', () => {
     expect(toItemMainView(null)).toBeNull()
   })
 
-  it('评价条目按契约字段渲染,时间不做时区换算', () => {
+  it('评价条目按契约字段渲染,时间按东八区展示(UTC 10:00 → 18:00)', () => {
     const reviews = toReviewItemViews(reviewPage())
     expect(reviews).toHaveLength(1)
     expect(reviews[0]).toMatchObject({
       ratingText: '5 分',
       buyerNameMasked: '李**',
-      createdAtText: '2026-09-05 10:00',
+      createdAtText: '2026-09-05 18:00',
     })
-    expect(formatDateTime(undefined)).toBe('—')
+  })
+
+  it('评价时间非法时降级为统一占位符,不原样回显乱码', () => {
+    const page = reviewPage({
+      items: [
+        {
+          reviewId: 'rv_bad',
+          orderId: 'O-1',
+          rating: 4,
+          content: '味道不错',
+          buyerNameMasked: '王**',
+          createdAt: 'not-a-date',
+        },
+      ],
+    })
+    expect(toReviewItemViews(page)[0]?.createdAtText).toBe('—')
   })
 })

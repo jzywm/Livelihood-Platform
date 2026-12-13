@@ -196,6 +196,61 @@ describe('P-05 只使用契约内参数', () => {
   })
 })
 
+describe('P-05 品类提交:同值去重与契约长度(BUG-003 / BUG-004)', () => {
+  it('同值品类只发一次请求:确认与失焦两条提交路径合流', async () => {
+    const { calls, fetchPage } = recordingFetcher(pageOf([item()]))
+    const controller = createRankingsController({ fetchPage })
+
+    await controller.start()
+    await controller.setCategory('餐饮')
+    await controller.setCategory('餐饮')
+
+    expect(calls).toHaveLength(2)
+    expect(calls[calls.length - 1]).toMatchObject({ page: 1, category: '餐饮' })
+  })
+
+  it('同值但首尾空白不同,也按归一后的值去重', async () => {
+    const { calls, fetchPage } = recordingFetcher(pageOf([item()]))
+    const controller = createRankingsController({ fetchPage })
+
+    await controller.start()
+    await controller.setCategory('  餐饮  ')
+    await controller.setCategory('餐饮')
+
+    expect(calls).toHaveLength(2)
+  })
+
+  it('改变品类值时正常再发一条,并回到第 1 页(不是时间窗去抖)', async () => {
+    const { calls, fetchPage } = recordingFetcher(pageOf([item()], { total: 120 }))
+    const controller = createRankingsController({ fetchPage })
+
+    await controller.start()
+    await controller.goToPage(2)
+    await controller.setCategory('餐饮')
+    await controller.setCategory('生鲜')
+
+    expect(calls).toHaveLength(4)
+    expect(calls[calls.length - 1]).toMatchObject({ page: 1, category: '生鲜' })
+  })
+
+  it('60 字品类不发超长请求:归一截到契约上限 50', async () => {
+    const { calls, fetchPage } = recordingFetcher(pageOf([item()]))
+    const controller = createRankingsController({ fetchPage })
+
+    await controller.start()
+    await controller.setCategory('餐'.repeat(60))
+
+    expect(calls[calls.length - 1]?.category).toHaveLength(50)
+  })
+
+  it('从页面 query 带入超长品类同样不会原样下发', async () => {
+    const { calls, fetchPage } = recordingFetcher(pageOf([item()]))
+    await createRankingsController({ fetchPage }).start({ category: '餐'.repeat(60) })
+
+    expect(calls[0]?.category).toHaveLength(50)
+  })
+})
+
 describe('P-05 四态与空态引导', () => {
   it('请求未返回时为 loading,返回空页时为 empty', async () => {
     let release: ((page: RedBlackPage) => void) | undefined
@@ -304,9 +359,79 @@ describe('P-05 四态与空态引导', () => {
   })
 })
 
+describe('P-05 列表并发:旧响应整份丢弃(design D4 / spec「列表并发与增量失败」)', () => {
+  /** 手动收放的取数替身:记录每次下发参数,响应由用例决定到达顺序 */
+  const deferredFetcher = () => {
+    const calls: RankingsQuery[] = []
+    const pending: { resolve: (page: RedBlackPage) => void; reject: (error: unknown) => void }[] =
+      []
+    const fetchPage = (query: RankingsQuery): Promise<RedBlackPage> => {
+      calls.push(query)
+      return new Promise<RedBlackPage>((resolve, reject) => {
+        pending.push({ resolve, reject })
+      })
+    }
+    return { calls, pending, fetchPage }
+  }
+
+  it('spec「旧筛选的下一页不污染新列表」:旧榜单慢响应到达后不写列表、不写页码', async () => {
+    const { calls, pending, fetchPage } = deferredFetcher()
+    const controller = createRankingsController({ fetchPage })
+
+    // 红榜第 1 页先回,让 totalPages > 1,「加载更多」才真的会发第 2 页请求
+    const firstPage = controller.start()
+    pending[0]?.resolve(pageOf([item({ name: '红榜第 1 页' })], { total: 120 }))
+    await firstPage
+
+    // 「全部」的加载更多在途时,用户切到黑榜(spec 场景:旧筛选的下一页不污染新列表)
+    const staleNextPage = controller.goToPage(2)
+    const switched = controller.switchListType('BLACK')
+
+    expect(calls.map((query) => `${query.listType}-${query.page}`)).toEqual([
+      'RED-1',
+      'RED-2',
+      'BLACK-1',
+    ])
+
+    // 新榜单先回,旧榜单第 2 页后回:旧响应 MUST 被丢弃
+    pending[2]?.resolve(pageOf([item({ name: '黑榜最新' })], { total: 40 }))
+    await switched
+    pending[1]?.resolve(pageOf([item({ name: '红榜旧第 2 页' })], { total: 999 }))
+    await staleNextPage
+
+    expect(controller.items.value.map((row) => row.name)).toEqual(['黑榜最新'])
+    expect(controller.total.value).toBe(40)
+    // 旧响应不得把页码写回(切换后仍是第 1 页)
+    expect(controller.page.value).toBe(1)
+    expect(controller.listType.value).toBe('BLACK')
+    expect(controller.state.value).toBe('ready')
+  })
+
+  it('旧请求的失败同样丢弃:不把已就绪的新列表打回错误态', async () => {
+    const { pending, fetchPage } = deferredFetcher()
+    const controller = createRankingsController({ fetchPage })
+
+    const firstPage = controller.start()
+    const switched = controller.switchListType('BLACK')
+
+    pending[1]?.resolve(pageOf([item({ name: '黑榜最新' })]))
+    await switched
+    pending[0]?.reject(new ApiError('旧请求超时', { kind: 'network' }))
+    await firstPage
+
+    expect(controller.state.value).toBe('ready')
+    expect(controller.items.value.map((row) => row.name)).toEqual(['黑榜最新'])
+  })
+})
+
 describe('P-05 展示用格式化', () => {
-  it('updatedAt 只取日期部分', () => {
+  it('updatedAt 按东八区取日期部分:UTC 前 10 位不是展示结果', () => {
+    // 东八区 18:30,仍是同一天
     expect(formatUpdatedAt('2026-01-15T10:30:00Z')).toBe('2026-01-15')
+    // 东八区 23:59,边界内仍是同一天
+    expect(formatUpdatedAt('2026-01-15T15:59:00Z')).toBe('2026-01-15')
+    // 东八区次日 06:30:直接截 UTC 字面量会错成 01-15
+    expect(formatUpdatedAt('2026-01-15T22:30:00Z')).toBe('2026-01-16')
     expect(formatUpdatedAt(undefined)).toBe('')
   })
 })

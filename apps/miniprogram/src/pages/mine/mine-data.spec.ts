@@ -146,13 +146,13 @@ describe('契约 → 视图(不引入契约外字段)', () => {
     expect(view).toEqual({
       subjectTypeLabel: '人员',
       scoreText: '88',
-      updatedAtText: '2026-01-15 10:30',
+      updatedAtText: '2026-01-15 18:30',
       dims: [
         { name: '基础合规', weightText: '60%', scoreText: '92' },
         { name: '经营行为', weightText: '40%', scoreText: '82' },
       ],
       deductions: [
-        { reason: '投诉办结扣分', pointsText: '-2', metaText: '2026-01-10 09:00 · 可申诉' },
+        { reason: '投诉办结扣分', pointsText: '-2', metaText: '2026-01-10 17:00 · 可申诉' },
       ],
     })
   })
@@ -176,11 +176,14 @@ describe('契约 → 视图(不引入契约外字段)', () => {
     expect(toWalletSummaryView({ totalIn: '0', totalOut: '0' }).byType).toEqual([])
   })
 
-  it('流水类型缺省标「未分类」,时间格式化不换算时区', () => {
+  it('流水类型缺省标「未分类」,时间按东八区换算为 YYYY-MM-DD HH:mm', () => {
     expect(flowTypeLabel(undefined)).toBe('未分类')
     expect(flowTypeLabel('REFUND')).toBe('退款')
-    expect(formatDateTime('2026-01-15T10:30:00Z')).toBe('2026-01-15 10:30')
-    expect(formatDateTime('not-a-time')).toBe('not-a-time')
+    // spec「时间展示口径」:服务端 UTC → Asia/Shanghai,10:30Z 展示为 18:30
+    expect(formatDateTime('2026-01-15T10:30:00Z')).toBe('2026-01-15 18:30')
+    expect(formatDateTime('2026-11-30T07:11:28Z')).toBe('2026-11-30 15:11')
+    // 非法时间降级为统一占位符,不把原始串直接抛给用户
+    expect(formatDateTime('not-a-time')).toBe('—')
   })
 
   it('流水分页视图取 list / total / page / pageSize', () => {
@@ -194,7 +197,7 @@ describe('契约 → 视图(不引入契约外字段)', () => {
           directionLabel: '出账',
           amount: '12.80',
           statusLabel: '成功',
-          occurredAtText: '2026-01-15 10:30',
+          occurredAtText: '2026-01-15 18:30',
         },
       ],
       total: 1,

@@ -18,7 +18,8 @@
  * **文案为何取中性**:取消与送达共用同一 `422 + 3007`(`LOCATION_NOT_VISIBLE`)闸门,客户端
  * 不区分两者,因此终态文案不得写死「配送完成」(对已取消的订单不成立)。
  *
- * 本文件只做「契约类型 → 展示视图」、时间格式化与路径拼接,不引入契约外字段,
+ * 本文件只做「契约类型 → 展示视图」、时间展示(委托 `@minsheng/shared` 的东八区统一口径)与路径拼接,
+ * 不引入契约外字段,
  * 也不自算平面坐标(坐标口径由 `map-marker.ts` 交给小程序地图组件)。
  *
  * 取数口径(implement-delivery-realtime 8.2):进入时调一次 `getOrdersTrack`、轮询
@@ -27,6 +28,7 @@
  * 因此视图按缺省处理(空串),页面据此显示缺省文案而不是占位假名。
  */
 
+import { formatDateTimeMinute } from '@minsheng/shared'
 import { ApiError, delivery as deliveryApi } from '@minsheng/api-client'
 import type { delivery } from '@minsheng/api-client'
 import type { RawQuery } from '../../router'
@@ -86,7 +88,10 @@ export interface RiderPositionView {
   readonly distanceText: string | null
   /** 距离对应的 ETA 文案(如 `预计 6 分钟（直线估算）`);无距离时为 null */
   readonly etaText: string | null
-  /** 位置更新时间的本地时分秒展示 */
+  /**
+   * 位置更新时间的展示文案 `YYYY-MM-DD HH:mm`(东八区)。
+   * 与订单、商品、我的共用 `@minsheng/shared` 的同一口径,保证同一时间跨页一致(design D2)。
+   */
   readonly updatedAtText: string
 }
 
@@ -104,15 +109,6 @@ const VEHICLE_TYPE_LABELS = {
 /** 车型枚举 → 中文;契约缺省时不猜车型,返回空串 */
 export const vehicleTypeLabel = (type: VehicleType | undefined): string =>
   type === undefined ? '' : VEHICLE_TYPE_LABELS[type]
-
-/** 本地时分秒;非法时间原样返回,不伪造一个「现在」 */
-export const formatUpdatedAt = (iso: string): string => {
-  const time = Date.parse(iso)
-  if (!Number.isFinite(time)) return iso
-  const date = new Date(time)
-  const pad = (value: number): string => String(value).padStart(2, '0')
-  return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
-}
 
 /** 契约 `dropoff` → 展示视图;缺失 / null 时不臆造,返回 null(权限由服务端 403/422 保证) */
 export const toDropoffView = (
@@ -160,7 +156,13 @@ export const formatEta = (distanceMeters: number | null | undefined): string | n
   return minutes === null ? null : `预计 ${minutes} 分钟（直线估算）`
 }
 
-/** 契约位置 → 展示视图 */
+/**
+ * 契约位置 → 展示视图。
+ *
+ * `updatedAtText` 走 `@minsheng/shared` 的 `formatDateTimeMinute`(openspec
+ * fix-miniprogram-page-defects design D2):输出东八区 `YYYY-MM-DD HH:mm`,与订单、商品、我的
+ * 同一口径,同一时间跨页显示一致;非法 / 空值降级为 `DATE_PLACEHOLDER`,不伪造「现在」。
+ */
 export const toPositionView = (location: RiderRealtimeLocation): RiderPositionView => ({
   orderId: location.orderId,
   riderName: location.riderName ?? '',
@@ -172,7 +174,7 @@ export const toPositionView = (location: RiderRealtimeLocation): RiderPositionVi
   dropoff: toDropoffView(location.dropoff),
   distanceText: formatDistance(location.distanceMeters),
   etaText: formatEta(location.distanceMeters),
-  updatedAtText: formatUpdatedAt(location.updatedAt),
+  updatedAtText: formatDateTimeMinute(location.updatedAt),
 })
 
 /* ────────────────────────── 已绘轨迹点(只追加,不覆盖) ────────────────────────── */
@@ -258,6 +260,17 @@ export const isLocationCutOff = (error: unknown): boolean =>
 
 /** 「位置暂不可用」文案(R10:网络 / 5xx 类失败与「送达切断」不得混为一谈) */
 export const POSITION_UNAVAILABLE_NOTICE = '位置暂不可用'
+
+/**
+ * 历史轨迹为空(`200` + `points: []`)时的空态文案。
+ *
+ * 这是「该单还没有轨迹点」,不是服务故障:P-09 实测里空轨迹被通用错误态吞掉,
+ * 用户看到「服务暂时不可用 / 请求失败」。文案由页面显式传给 `DataState`(design D6),
+ * MUST NOT 借用默认的「暂无内容 / 换个筛选条件」—— 本页根本没有筛选控件。
+ */
+export const TRAIL_EMPTY_TITLE = '暂无轨迹'
+export const TRAIL_EMPTY_DESCRIPTION =
+  '该订单暂无历史轨迹点，骑手位置更新后会自动绘出；稍后再看即可'
 
 /**
  * 是否「暂时取不到位置」:网络 / 超时 / 5xx。

@@ -83,10 +83,31 @@ export const LIST_TYPE_OPTIONS: readonly {
   readonly label: string
 }[] = RED_BLACK_LIST_TYPES.map((value) => ({ value, label: LIST_TYPE_LABELS[value] }))
 
-/** 品类归一:去首尾空白;空串 / 纯空白 / 非字符串视为「不筛」(口径 P-21,不校验码表) */
+/** 契约 `category` 的 `maxLength`(`services/cred/docs/openapi.yaml:579`) */
+export const CATEGORY_MAX_LENGTH = 50
+
+/** 品类超长的就地提示文案(spec「品类超长就地提示」;BUG-004) */
+export const CATEGORY_TOO_LONG_HINT = `品类最多 ${CATEGORY_MAX_LENGTH} 个字符，请缩短后再筛选`
+
+/**
+ * 用户输入的品类是否超过契约长度。
+ *
+ * 输入控件用 `maxlength` 先限制,这里供 `input` 事件做兜底判断:超长时 MUST 就地提示并
+ * **停止提交**,MUST NOT 把超长值原样作为筛选条件发请求(BUG-004)。
+ */
+export const isCategoryOverlong = (value: string): boolean => value.length > CATEGORY_MAX_LENGTH
+
+/**
+ * 品类归一:去首尾空白并按契约 `maxLength` 截到 50 字符;
+ * 空串 / 纯空白 / 非字符串视为「不筛」(口径 P-21,不校验码表)。
+ *
+ * 长度首先由输入控件兜住(`maxlength` + 就地提示,见 `RankingsFilters.vue`);本函数是
+ * **非用户输入路径**(页面 query、程序化调用)的兜底:即便拿到 60 字也不会把超长值
+ * 原样发给服务端,输入非法不会被表现成「没有数据」(BUG-004)。
+ */
 export const normalizeCategory = (value: unknown): string | undefined => {
   if (typeof value !== 'string') return undefined
-  const trimmed = value.trim()
+  const trimmed = value.trim().slice(0, CATEGORY_MAX_LENGTH)
   return trimmed === '' ? undefined : trimmed
 }
 

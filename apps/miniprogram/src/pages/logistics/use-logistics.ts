@@ -13,10 +13,10 @@
  *    清掉轮询与「更新于 x 秒前」定时器,**清空最后位置**(服务端不会返回最后一次位置,页面
  *    不得再渲染上一次的经纬度),保留已绘轨迹并显示 `DELIVERED_NOTICE`;**取消与送达共用同一
  *    `422 + 3007` 闸门**,客户端不区分两者,故该文案取中性表述(不写「配送完成」);
- * 4. **断流不清空**:非终态失败(网络 / 超时 / 5xx)保留 `position`,标记 `stale`,继续轮询;
- *    还没有任何位置时按「位置暂不可用」展示(`unavailable`)并继续轮询,这两种失败都
- *    **不是**送达终态(R10);`elapsedSeconds` 由独立的 1s 定时器推进,所以「更新于 x 秒前」
- *    会随时间递增;
+ * 4. **断流不清空**:非终态失败(网络 / 超时 / 5xx,以及 `200 + data: null`「位置暂不可用」)
+ *    保留 `position`,标记 `stale`,继续轮询;还没有任何位置时按「位置暂不可用」展示
+ *    (`unavailable`)并继续轮询,这几种情况都**不是**送达终态(R10);`elapsedSeconds` 由独立的
+ *    1s 定时器推进,所以「更新于 x 秒前」会随时间递增;
  * 5. **随页面生命周期启停**:`onShow` 启动(回前台立即刷新一次),`onHide` / `onUnload` 停止;
  *    卸载后在途结果不再写回,也不再排下一次请求。
  *
@@ -134,6 +134,11 @@ export interface LogisticsController {
   readonly requests: Ref<number>
   /** 已发出的历史轨迹请求数:进入只拉一次,因此整页会话最多每单 +1 */
   readonly trackRequests: Ref<number>
+  /**
+   * 历史轨迹点数(`TrackResult.points` 的长度)。
+   * `0` 表示该单还没有轨迹点(`200` + `points: []`),页面据此出「暂无轨迹」空态。
+   */
+  readonly trackPointCount: Ref<number>
   readonly load: (nextOrderId: string) => void
   readonly retry: () => void
   readonly onShow: () => void
@@ -159,6 +164,7 @@ export const createLogisticsController = (
   const failure = ref<LogisticsFailureView | null>(null)
   const requests = ref(0)
   const trackRequests = ref(0)
+  const trackPointCount = ref(0)
 
   /** 同一时刻至多一个轮询定时器与一个「x 秒前」定时器 */
   let pollTimer: ReturnType<typeof setTimeout> | null = null
@@ -284,7 +290,10 @@ export const createLogisticsController = (
     try {
       const result = await fetchRiderTrack(requested)
       if (destroyed || orderId.value !== requested) return
-      for (const point of toTrailPoints(result)) trail.push(point)
+      const points = toTrailPoints(result)
+      // 历史轨迹点数单独记一份:轮询追加点不改变「该单有没有历史轨迹」的判定
+      trackPointCount.value = points.length
+      for (const point of points) trail.push(point)
       historyState.value = 'ready'
     } catch (error) {
       if (destroyed || orderId.value !== requested) return
@@ -305,6 +314,25 @@ export const createLogisticsController = (
     }
   }
 
+  /**
+   * 「这次没取到位置」:有最后位置就保留并标断流,没有就显示「位置暂不可用」。
+   *
+   * 两处共用:
+   * - `200 + data: null`(服务端明确不返回位置,如非配送中)—— P-09 实测;
+   * - 网络 / 超时 / 5xx 等暂时性失败(R10)。
+   *
+   * 两者都不是送达终态(终态只认 `422 + 3007`),也都不是整页错误:页面保持 `ready`,
+   * 轮询继续(由 `fetchOnce` 的 `finally` 排下一次)。
+   */
+  const markPositionUnavailable = (): void => {
+    unavailable.value = position.value === null
+    stale.value = position.value !== null
+    failure.value = null
+    phase.value = 'ready'
+    refreshElapsed()
+    startTickTimer()
+  }
+
   const fetchOnce = async (): Promise<void> => {
     if (destroyed || inFlightOrder !== null || missingOrder.value || delivered.value) return
     // 历史轨迹还在拉:等它落定再取实时位置,保证已绘轨迹是「历史点 + 之后的新点」
@@ -317,6 +345,12 @@ export const createLogisticsController = (
     try {
       const location = await fetchRiderLocation(requested)
       if (destroyed || orderId.value !== requested) return
+      // 200 + data:null:契约字段可空,服务端「位置暂不可用」时回空数据而不是错误码。
+      // 这不是送达终态、也不是整页错误 —— 按「暂不可用」展示并继续轮询(P-09 实测)。
+      if (location === null || location === undefined) {
+        markPositionUnavailable()
+        return
+      }
       applyLocation(location)
     } catch (error) {
       if (destroyed || orderId.value !== requested) return
@@ -338,10 +372,7 @@ export const createLogisticsController = (
       // R10:网络 / 超时 / 5xx 只是「暂时取不到位置」,不是送达终态 ——
       // 有最后位置就保留并标断流,没有就显示「位置暂不可用」,两种情况都继续轮询
       if (isTransientFailure(error)) {
-        unavailable.value = position.value === null
-        stale.value = position.value !== null
-        failure.value = null
-        phase.value = 'ready'
+        markPositionUnavailable()
         return
       }
       // 其余(业务错误等):还有最后位置可保留就只标断流,否则落错误态可重试
@@ -424,6 +455,7 @@ export const createLogisticsController = (
     // 换单即换会话:旧单在途的取数不再算「本单在途」,新单可以立刻取数(回写仍按订单号校验)
     inFlightOrder = null
     historyState.value = 'idle'
+    trackPointCount.value = 0
     elapsedSeconds.value = 0
     stale.value = false
     unavailable.value = false
@@ -485,6 +517,7 @@ export const createLogisticsController = (
     failureMessage: computed(() => failure.value?.message ?? ''),
     requests,
     trackRequests,
+    trackPointCount,
     load,
     retry,
     onShow,

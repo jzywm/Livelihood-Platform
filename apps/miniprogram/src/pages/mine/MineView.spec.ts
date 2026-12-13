@@ -130,6 +130,8 @@ describe('信用分:构成与扣分明细', () => {
     expect(wrapper.text()).toContain('投诉办结扣分')
     expect(wrapper.text()).toContain('-2')
     expect(wrapper.text()).toContain('可申诉')
+    // 扣分时间同样走统一口径(东八区):09:00Z → 17:00
+    expect(wrapper.text()).toContain('2026-01-10 17:00 · 可申诉')
   })
 
   it('扣分项为空时兜底显示「暂无扣分」', async () => {
@@ -149,6 +151,70 @@ describe('信用分:构成与扣分明细', () => {
     expect(wrapper.find('[data-region="deductions-empty"]').exists()).toBe(true)
     expect(wrapper.text()).toContain('暂无扣分')
     expect(wrapper.find('.mine__deduction').exists()).toBe(false)
+  })
+
+  it('BUG-007:404 + 3006 显示「暂无信用档案」空态,不是错误态且没有重试按钮', async () => {
+    const handler = (path: string, query: Query): unknown => {
+      if (path === SCORE_MINE_PATH) {
+        throw new ApiError('对象不存在', { kind: 'http', code: 3006, status: 404 })
+      }
+      return successHandler(1)(path, query)
+    }
+    const { wrapper, controller } = await mountMine(handler)
+
+    // 状态与渲染:ready + 空档案面板
+    expect(controller.score.status).toBe('ready')
+    expect(controller.score.archiveMissing).toBe(true)
+    expect(wrapper.find('[data-region="score-empty"]').exists()).toBe(true)
+    expect(wrapper.find('[data-region="score"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('暂无信用档案')
+    expect(wrapper.text()).toContain('实名认证')
+
+    // 不得冒充服务故障 / 资源不存在,也不给重试
+    expect(wrapper.text()).not.toContain('服务暂时不可用')
+    expect(wrapper.text()).not.toContain('服务开小差')
+    expect(wrapper.text()).not.toContain('对象不存在')
+    expect(wrapper.find('.data-state__retry').exists()).toBe(false)
+    expect(wrapper.find('.data-state__panel--error').exists()).toBe(false)
+    // 空档案面板本身不带任何按钮(既不是「重新加载」也不是「刷新看看」)
+    expect(wrapper.find('[data-region="score-empty"]').find('button').exists()).toBe(false)
+
+    // 其余两区照常就绪,不被信用分空态拖累
+    expect(controller.summary.status).toBe('ready')
+    expect(controller.flows.status).toBe('ready')
+  })
+
+  it('BUG-007 的反面:5xx 与网络错误仍走错误态并保留重试按钮', async () => {
+    const service = await mountMine((path, query) => {
+      if (path === SCORE_MINE_PATH) {
+        throw new ApiError('服务暂时不可用', { kind: 'http', status: 500 })
+      }
+      return successHandler(1)(path, query)
+    })
+    expect(service.controller.score.status).toBe('error')
+    expect(service.wrapper.text()).toContain('服务暂时不可用')
+    expect(service.wrapper.find('.data-state__retry').exists()).toBe(true)
+
+    const network = await mountMine((path, query) => {
+      if (path === SCORE_MINE_PATH) {
+        throw new ApiError('网络连接失败,请检查网络', { kind: 'network' })
+      }
+      return successHandler(1)(path, query)
+    })
+    expect(network.controller.score.status).toBe('error')
+    expect(network.controller.score.errorKind).toBe('network')
+    expect(network.wrapper.text()).toContain('网络连接失败')
+    expect(network.wrapper.find('.data-state__retry').exists()).toBe(true)
+  })
+
+  it('服务端时间按 YYYY-MM-DD HH:mm 东八区展示(与订单/商品/物流同口径)', async () => {
+    const { wrapper } = await mountMine(successHandler(1))
+
+    // 2026-01-15T10:30:00Z = 东八区 18:30,不是 UTC 字面量 10:30
+    expect(wrapper.find('.mine__flow-time').text()).toBe('2026-01-15 18:30')
+    expect(wrapper.find('.mine__score-meta').text()).toContain('2026-01-15 18:30')
+    expect(wrapper.text()).toMatch(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}/)
+    expect(wrapper.text()).not.toContain('2026-01-15 10:30')
   })
 })
 
@@ -178,7 +244,7 @@ describe('钱包流水:列表、空态与翻页', () => {
     expect(wrapper.text()).toContain('服务费')
     expect(wrapper.text()).toContain('出账')
     expect(wrapper.text()).toContain('成功')
-    expect(wrapper.text()).toContain('2026-01-15 10:30')
+    expect(wrapper.text()).toContain('2026-01-15 18:30')
   })
 
   it('无流水时显示「暂无记录」,不是错误态', async () => {

@@ -5,21 +5,20 @@
  *    - 商品/规格价是 PROD 契约里的**字符串小数**,原样展示、不转 number;
  *    - 订单金额只用 TRADE `OrderDetail.totalAmount`(契约现有类型是 number),
  *      **MUST NOT** 用「单价 × 数量」在前端算一个金额覆盖它;
- *    - 两种类型并存是 P-02 的既有分歧,页面按契约现状渲染并标注「口径 P-02」。
+ *    - 两种类型并存是 P-02 的既有分歧,页面按契约现状原样渲染;该口径只作为
+ *      内部实现约束保留,**MUST NOT** 作为「口径 P-02」这类术语展示给用户
+ *      (spec「不向用户展示开发术语」)。
  * 2. **支付是模拟**:本期无真实支付通道(TRADE `/pay` 契约写明 `simulated` 固定 true),
  *    支付区文案必须含「模拟」且不引导真实付款。
  *
  * 本文件不取数、不依赖 Vue,便于逐条单测(取数、状态机与幂等键见 `confirm-page.ts`)。
  */
 
+import { formatDateTimeMinute } from '@minsheng/shared'
 import type { ItemDetail, OrderDetail, PayResult, SkuView } from './confirm-data'
 
 /** 本页下单数量:契约 `OrderCreateRequest.qty` 最小 1;P-12 query 没有数量参数,缺省一件 */
 export const ORDER_QTY = 1
-
-/** 金额口径标注(P-02:字符串小数与 number 的分歧,按契约现状渲染) */
-export const MONEY_STANDARD_TEXT =
-  '口径 P-02：商品价格按契约字符串小数展示，订单金额为 number；两者均以服务端返回为准，前端不重算'
 
 /** 订单金额尚未取到时的占位(不拿前端计算的金额顶替) */
 export const AMOUNT_PENDING_TEXT = '下单后以服务端订单金额为准'
@@ -44,7 +43,6 @@ export interface OrderAmountView {
   readonly totalAmountText: string
   /** server = 服务端 `OrderDetail.totalAmount`;pending = 还没取到 */
   readonly totalAmountSource: 'server' | 'pending'
-  readonly standardText: string
 }
 
 const readText = (value: string | undefined | null): string | null => {
@@ -69,15 +67,12 @@ export const formatMoney = (value: string | number | null | undefined): string =
   return '—'
 }
 
-const ISO_DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/
-
-/** `date-time` 字面量截取为 `YYYY-MM-DD HH:mm`,不经过本地时区换算 */
-export const formatDateTime = (value: string | undefined): string => {
-  if (typeof value !== 'string') return '—'
-  const matched = ISO_DATE_TIME.exec(value)
-  if (matched === null) return value
-  return `${matched[1]}-${matched[2]}-${matched[3]} ${matched[4]}:${matched[5]}`
-}
+/**
+ * 服务端 `date-time` → `YYYY-MM-DD HH:mm`(东八区,与订单 / 商品 / 我的 / 物流同一口径)。
+ * 空值与非法值统一占位 `—`,不抛错(design D2 / spec「时间展示口径」)。
+ */
+export const formatDateTime = (value: string | undefined): string =>
+  typeof value !== 'string' || value === '' ? '—' : formatDateTimeMinute(value)
 
 /**
  * 商品 + 预选规格 → 展示视图。
@@ -133,7 +128,6 @@ export const toOrderAmountView = (
   qtyText: String(qty),
   totalAmountText: order === null ? pendingText : formatMoney(order.totalAmount),
   totalAmountSource: order === null ? 'pending' : 'server',
-  standardText: MONEY_STANDARD_TEXT,
 })
 
 /** 支付区固定标注:支付是模拟的(不是可移除的演示文案) */

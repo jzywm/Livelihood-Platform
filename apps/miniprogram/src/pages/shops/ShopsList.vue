@@ -18,7 +18,7 @@
       :error-kind="errorKind"
       :permission-reason="permissionReason"
       empty-title="没有符合条件的店"
-      empty-desc="换个关键词或放宽信用分再试"
+      empty-description="换个关键词或放宽信用分再试"
       empty-action-text="清除筛选"
       :on-empty-action="onEmptyAction"
       :on-retry="onRetry"
@@ -44,8 +44,23 @@
         </view>
       </view>
 
+      <!--
+        增量失败(design D5):翻页失败只影响增量,已加载的卡片照常渲染,
+        底部就地提示并允许重试;不把整页切到错误面板、也不清空列表。
+      -->
+      <view v-if="loadMoreError !== ''" class="shops-list__more-error">
+        <text class="shops-list__more-error-text">{{ loadMoreError }}</text>
+        <button
+          class="shops-list__more-retry"
+          :disabled="loadingMore"
+          @click="onRetryLoadMore"
+        >
+          {{ loadingMore ? '加载中…' : '重试' }}
+        </button>
+      </view>
+
       <button
-        v-if="hasMore"
+        v-else-if="hasMore"
         class="shops-list__more"
         :disabled="loadingMore"
         @click="onLoadMore"
@@ -71,9 +86,13 @@ const props = withDefaults(
     permissionReason?: string
     hasMore?: boolean
     loadingMore?: boolean
+    /** 加载更多的增量错误文案(非空即在列表底部就地提示,不影响整页状态) */
+    loadMoreError?: string
     onEmptyAction?: () => void
     onRetry?: () => void
     onLoadMore?: () => void
+    /** 增量失败后的重试(仍请求 `page + 1`,由页面状态机保证) */
+    onRetryLoadMore?: () => void
     /** 条目点击(任务 4.1):由页面注入 P-04 跳转,本组件不自己拼 URL */
     onSelect?: (merchantId: string) => void
   }>(),
@@ -83,6 +102,7 @@ const props = withDefaults(
     permissionReason: '当前账号无权查看该内容，请联系管理员开通权限。',
     hasMore: false,
     loadingMore: false,
+    loadMoreError: '',
   },
 )
 
@@ -160,6 +180,41 @@ const handleSelect = (merchantId: string): void => {
 }
 
 .shops-list__more::after {
+  border: 0;
+}
+
+/* 增量失败提示:与「加载更多」同一条底部位置,换行显示原因 + 重试,不遮挡已加载卡片 */
+.shops-list__more-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  padding: 24rpx;
+  background: #ffffff;
+  border-radius: 24rpx;
+}
+
+.shops-list__more-error-text {
+  flex: 1;
+  font-size: 26rpx;
+  line-height: 1.6;
+  color: #d93025;
+}
+
+.shops-list__more-retry {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0 40rpx;
+  height: 64rpx;
+  line-height: 64rpx;
+  font-size: 26rpx;
+  color: #1a73e8;
+  background: #ffffff;
+  border: 1rpx solid #c7d7f5;
+  border-radius: 32rpx;
+}
+
+.shops-list__more-retry::after {
   border: 0;
 }
 </style>

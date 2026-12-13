@@ -201,6 +201,84 @@ describe('四态容器 DataState', () => {
   })
 })
 
+/**
+ * 空态标题/描述由调用方显式传入（fix-miniprogram-page-defects 任务 1.2，设计 D6）。
+ * 组件只提供能力：传什么渲染什么，不按路由猜场景；未传时保持改造前的默认值。
+ */
+describe('空态文案由调用方显式传入（D6）', () => {
+  it('传入自定义 emptyTitle 与 emptyDescription 时渲染调用方文案', () => {
+    const wrapper = mount(DataState, {
+      props: {
+        state: 'empty',
+        emptyTitle: '暂无红榜数据',
+        emptyDescription: '去红黑榜看看近期公示的商户',
+      },
+    })
+
+    expect(wrapper.find('.data-state__panel--empty').exists()).toBe(true)
+    expect(wrapper.find('.data-state__title').text()).toBe('暂无红榜数据')
+    expect(wrapper.find('.data-state__desc').text()).toBe('去红黑榜看看近期公示的商户')
+    // 与筛选无关的场景不得混入通用筛选话术
+    expect(wrapper.text()).not.toContain('换个筛选条件')
+  })
+
+  it('只传 emptyTitle 时描述取既有默认值', () => {
+    const wrapper = mount(DataState, {
+      props: { state: 'empty', emptyTitle: '暂无信用档案' },
+    })
+
+    expect(wrapper.find('.data-state__title').text()).toBe('暂无信用档案')
+    expect(wrapper.find('.data-state__desc').text()).toBe('换个筛选条件或稍后再试')
+  })
+
+  it('只传 emptyDescription 时标题取既有默认值', () => {
+    const wrapper = mount(DataState, {
+      props: {
+        state: 'empty',
+        emptyDescription: '账户还没有信用档案，完成实名后可查看。',
+      },
+    })
+
+    expect(wrapper.find('.data-state__title').text()).toBe('暂无内容')
+    expect(wrapper.find('.data-state__desc').text()).toBe('账户还没有信用档案，完成实名后可查看。')
+  })
+
+  it('两个文案都不传时渲染既有默认值，面板结构与文案逐字不变', () => {
+    const wrapper = mount(DataState, { props: { state: 'empty' } })
+
+    expect(wrapper.find('.data-state__panel--empty').exists()).toBe(true)
+    expect(wrapper.find('.data-state__icon--empty').text()).toBe('空')
+    expect(wrapper.find('.data-state__title').text()).toBe('暂无内容')
+    expect(wrapper.find('.data-state__desc').text()).toBe('换个筛选条件或稍后再试')
+    expect(wrapper.find('.data-state__empty-action').text()).toBe('刷新看看')
+    // 整块可见文本（图标/标题/描述/按钮）与改造前完全一致，不只是字段各自相等
+    expect(wrapper.text().replace(/\s+/g, '')).toBe('空暂无内容换个筛选条件或稍后再试刷新看看')
+  })
+
+  it('emptyDescription 与兼容别名 emptyDesc 同时传入时以 emptyDescription 为准', () => {
+    const wrapper = mount(DataState, {
+      props: {
+        state: 'empty',
+        emptyTitle: '暂无记录',
+        emptyDescription: '本月没有流水',
+        emptyDesc: '旧别名文案',
+      },
+    })
+
+    expect(wrapper.find('.data-state__desc').text()).toBe('本月没有流水')
+    expect(wrapper.text()).not.toContain('旧别名文案')
+  })
+
+  it('仅传兼容别名 emptyDesc 时仍渲染该值（旧调用点行为不变）', () => {
+    const wrapper = mount(DataState, {
+      props: { state: 'empty', emptyDesc: '旧调用点描述' },
+    })
+
+    expect(wrapper.find('.data-state__title').text()).toBe('暂无内容')
+    expect(wrapper.find('.data-state__desc').text()).toBe('旧调用点描述')
+  })
+})
+
 describe('加载态与最终内容高度同构（骨架行结构 / 共享高度变量）', () => {
   it('骨架每一行都引用与最终卡片同一组高度变量，自身不写高度字面量', () => {
     const skeletonCss = styleBlockOf(dataStateSource)

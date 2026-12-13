@@ -76,7 +76,7 @@ import { parseOrderConfirmQuery } from './confirm-params'
 /** 建单意图的场景 slug:与 `IDEMPOTENT_WRITES` 的 `POST /trade/orders` 表项一致 */
 export const ORDER_SUBMIT_INTENT = 'trade.order'
 
-/** 页面主状态:与四态容器 `DataState` 同名(缺参也用 empty 呈现) */
+/** 页面主状态:与四态容器 `DataState` 同名;缺参不走 empty,由 `.vue` 的专用面板渲染 */
 export type ConfirmPageState = 'loading' | 'ready' | 'empty' | 'error'
 
 /** 错误态两档文案(与 `DataState` 的 `errorKind` 同口径) */
@@ -225,10 +225,11 @@ export const useOrderConfirm = (deps: OrderConfirmDeps = {}): OrderConfirmPage =
 
   const submitHintText = computed<string | null>(() => {
     if (submitError.value === null) return null
+    // 用户词汇,不用「幂等键」等实现术语(spec「不向用户展示开发术语」/ BUG-013)
     if (outcome.value === 'unknown') {
-      return '结果未知：重试会复用同一幂等键，不会产生第二张订单'
+      return '结果未知：重试不会重复下单，请稍后在订单页查看结果'
     }
-    return '重试会复用同一幂等键，不会产生第二张订单'
+    return '重试不会重复下单，请放心再次提交'
   })
 
   const payResultText = computed<string | null>(() =>
@@ -238,7 +239,7 @@ export const useOrderConfirm = (deps: OrderConfirmDeps = {}): OrderConfirmPage =
   const submitLabel = computed<string>(() => {
     if (submitting.value) return '提交中…'
     if (orderId.value !== null) return '订单已创建'
-    if (submitError.value !== null) return '重新提交（复用同一幂等键）'
+    if (submitError.value !== null) return '重新提交'
     return '提交订单'
   })
 

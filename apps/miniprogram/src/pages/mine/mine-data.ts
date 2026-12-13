@@ -12,6 +12,7 @@
  * 本文件只做「契约类型 → 展示视图」的取值与格式化,不引入契约外字段。
  */
 
+import { formatDateTimeMinute } from '@minsheng/shared'
 import { request } from '../../request'
 import type { RequestOptions } from '../../request'
 import type { acc, cred } from '@minsheng/api-client'
@@ -143,17 +144,14 @@ export const flowStatusLabel = (status: FlowStatus): string => FLOW_STATUS_LABEL
 
 /* ────────────────────────── 格式化 ────────────────────────── */
 
-const ISO_DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/
-
 /**
- * `date-time` → `YYYY-MM-DD HH:mm`。
- * 只做字面量截取,不经过 `Date` 时区换算:服务端给的是 UTC,页面不擅自加 8 小时(避免两端不一致)。
+ * 服务端 `date-time` → `YYYY-MM-DD HH:mm`(东八区)。
+ *
+ * 口径与订单 / 商品 / 物流一致(openspec fix-miniprogram-page-defects design D2、
+ * spec「时间展示口径」):直接复用 `@minsheng/shared` 的 `formatDateTimeMinute`,
+ * 不再做 UTC 字面量截取——服务端给的是 UTC,页面展示换算到 `Asia/Shanghai`。
  */
-export const formatDateTime = (value: string): string => {
-  const matched = ISO_DATE_TIME.exec(value)
-  if (matched === null) return value
-  return `${matched[1]}-${matched[2]}-${matched[3]} ${matched[4]}:${matched[5]}`
-}
+export const formatDateTime = formatDateTimeMinute
 
 const percentText = (weight: number | undefined): string =>
   weight === undefined ? '权重未定' : `${Math.round(weight * 100)}%`

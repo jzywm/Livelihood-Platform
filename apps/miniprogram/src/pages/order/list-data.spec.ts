@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest'
 import {
   ALL_ORDER_STATUS,
   EMPTY_TIMELINE_TEXT,
+  LOGISTICS_UNAVAILABLE_TEXT,
   ORDER_STATUSES,
   ORDER_STATUS_FILTERS,
   ORDER_STATUS_LABELS,
@@ -165,7 +166,8 @@ describe('列表条目 → 卡片视图', () => {
     expect(row.counterpartName).toBe('XX农资')
     expect(row.totalAmountText).toBe('¥2560.00')
     expect(row.statusLabel).toBe('待收货')
-    expect(row.createdAtText).toBe('2026-09-01 10:00')
+    // 东八区口径:服务端 10:00Z → 18:00(design D2)
+    expect(row.createdAtText).toBe('2026-09-01 18:00')
     expect(row.statusHint).toContain('可确认收货')
     expect(row.actions.cancel.enabled).toBe(false)
     expect(row.actions.accept.enabled).toBe(true)
@@ -184,6 +186,12 @@ describe('列表条目 → 卡片视图', () => {
 
   it('运行期收到契约外状态时降级为「状态未知」而不是抛错', () => {
     expect(orderStatusLabel('UNKNOWN' as OrderStatus)).toBe('状态未知')
+  })
+
+  // spec「时间展示口径」/「订单时间按本地时区」:07:11Z 在东八区是 15:11,不是 07:11。
+  it('订单时间按本地时区展示:2026-11-30T07:11:28Z → 2026-11-30 15:11', () => {
+    const row = toOrderRow(orderItem({ createdAt: '2026-11-30T07:11:28Z' }))
+    expect(row.createdAtText).toBe('2026-11-30 15:11')
   })
 })
 
@@ -218,8 +226,8 @@ describe('订单详情 → 视图', () => {
     expect(view?.itemName).toBe('太阳能杀虫灯')
     expect(view?.qtyText).toBe('25')
     expect(view?.feeRateText).toBe('服务费率 1.00%')
-    expect(view?.shippedAtText).toBe('2026-09-05 10:00')
-    expect(view?.acceptedAtText).toBe('2026-09-09 09:00')
+    expect(view?.shippedAtText).toBe('2026-09-05 18:00')
+    expect(view?.acceptedAtText).toBe('2026-09-09 17:00')
     expect(view?.escrow).toEqual({
       escrowId: 'esc_1',
       statusLabel: '已放款',
@@ -232,6 +240,30 @@ describe('订单详情 → 视图', () => {
       feeAmountText: '¥32.00',
       statusLabel: '已分账',
     })
+  })
+
+  // spec「页面互达 / 从订单进入物流」(P-61):物流入口只认详情回显的 deliveryOrderId,
+  // 缺号时必须置灰并提示,不得拿交易单号兜底。
+  it('物流入口叠加 deliveryOrderId:有号才放开,缺号置灰并提示「物流信息暂不可用」', () => {
+    const base = detailResult()
+    const order = base.order
+    expect(order).toBeDefined()
+    if (order === undefined) return
+
+    const withId = toOrderDetailView({
+      ...base,
+      order: { ...order, status: 'SHIPPED', deliveryOrderId: 'D-123384775489617920' },
+    })
+    expect(withId?.deliveryOrderId).toBe('D-123384775489617920')
+    expect(withId?.actions.logistics.enabled).toBe(true)
+
+    const withoutId = toOrderDetailView({
+      ...base,
+      order: { ...order, status: 'SHIPPED', deliveryOrderId: null },
+    })
+    expect(withoutId?.deliveryOrderId).toBeNull()
+    expect(withoutId?.actions.logistics.enabled).toBe(false)
+    expect(withoutId?.actions.logistics.disabledReason).toBe(LOGISTICS_UNAVAILABLE_TEXT)
   })
 
   it('契约可缺省字段缺省时降级:无 order → null(页面走空态),无 escrow/split → null', () => {
@@ -279,7 +311,7 @@ describe('状态时间轴', () => {
       'SHIPPED',
     ])
     expect(rows.map((row) => row.actorRoleLabel)).toEqual(['消费者', '消费者', '商户'])
-    expect(rows[2]?.occurredAtText).toBe('2026-09-03 10:00')
+    expect(rows[2]?.occurredAtText).toBe('2026-09-03 18:00')
   })
 
   it('缺字段时降级不白屏:occurredAt 缺失显示占位并排到末尾,note 为空不渲染', () => {

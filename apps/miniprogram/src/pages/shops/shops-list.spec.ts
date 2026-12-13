@@ -65,6 +65,32 @@ describe('列表渲染', () => {
 
     expect(wrapper.find('.shops-list__more').exists()).toBe(false)
   })
+
+  // spec「加载更多失败保留列表」:增量错误只占底部一行,卡片与整页状态都不受影响。
+  it('有增量错误时保留已渲染卡片,底部提示并可点重试', async () => {
+    const onRetryLoadMore = vi.fn()
+    const onLoadMore = vi.fn()
+    const wrapper = mount(ShopsList, {
+      props: {
+        state: 'ready',
+        items: [merchant('a', 95), merchant('b', 90)],
+        hasMore: true,
+        loadMoreError: '请求失败，请稍后重试',
+        onLoadMore,
+        onRetryLoadMore,
+      },
+    })
+
+    expect(wrapper.findAll('.shop-card')).toHaveLength(2)
+    expect(wrapper.get('.shops-list__more-error-text').text()).toContain('请求失败')
+    // 出错时不再显示「加载更多」,只给重试,避免用户分不清两个入口
+    expect(wrapper.find('.shops-list__more').exists()).toBe(false)
+
+    await wrapper.get('.shops-list__more-retry').trigger('click')
+
+    expect(onRetryLoadMore).toHaveBeenCalledTimes(1)
+    expect(onLoadMore).not.toHaveBeenCalled()
+  })
 })
 
 describe('条目跳转一店一档(任务 4.1;design D5)', () => {

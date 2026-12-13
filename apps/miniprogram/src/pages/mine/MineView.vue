@@ -40,7 +40,19 @@
         :permission-reason="controller.score.message"
         :on-retry="reloadScore"
       >
-        <view class="mine__card" data-region="score">
+        <!-- 404 + 3006「无信用档案」是合法空态:说明获取方式,不给重试按钮(ruling / 设计 D6) -->
+        <view
+          v-if="controller.score.archiveMissing"
+          class="mine__card mine__archive-empty"
+          data-region="score-empty"
+        >
+          <text class="mine__archive-empty-title">暂无信用档案</text>
+          <text class="mine__archive-empty-desc">
+            完成实名认证并产生交易或服务记录后，系统会为您建立信用档案。
+          </text>
+        </view>
+
+        <view v-else class="mine__card" data-region="score">
           <view class="mine__score-head">
             <text class="mine__score-value">{{ controller.score.data?.scoreText }}</text>
             <text class="mine__score-meta">
@@ -166,7 +178,7 @@
         :permission-reason="controller.flows.message"
         :data-region="flowsState === 'empty' ? 'flows-empty' : undefined"
         empty-title="暂无记录"
-        :empty-desc="`${controller.flows.month} 没有流水`"
+        :empty-description="`${controller.flows.month} 没有流水`"
         :on-empty-action="reloadFlows"
         :on-retry="reloadFlows"
       >
@@ -356,6 +368,28 @@ const loadMore = (): void => {
   background: #ffffff;
   border-radius: 24rpx;
   box-shadow: 0 8rpx 24rpx rgba(31, 41, 55, 0.06);
+}
+
+/* 无信用档案空态:只说明情况与获取方式,不提供重试按钮(BUG-007) */
+.mine__archive-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16rpx;
+  padding: 64rpx 40rpx;
+}
+
+.mine__archive-empty-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.mine__archive-empty-desc {
+  font-size: 26rpx;
+  line-height: 1.6;
+  color: #6b7280;
+  text-align: center;
 }
 
 .mine__score-head {

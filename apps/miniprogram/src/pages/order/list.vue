@@ -110,6 +110,8 @@
               :state="detailState"
               :error-kind="detailErrorKind"
               :permission-reason="detailMessage"
+              empty-title="订单详情暂不可用"
+              empty-description="服务端未返回该订单的详情，可重新加载"
               empty-action-text="重新加载"
               :on-empty-action="onRetryDetail"
               :on-retry="onRetryDetail"
@@ -156,22 +158,23 @@
                   <text class="order-detail__value">{{ detail.acceptedAtText }}</text>
                 </view>
 
-                <!-- 物流入口(P-09):可配送状态可点,其余状态置灰;不可点时点击不跳转、不弹错 -->
+                <!-- 物流入口(P-09):可配送且订单详情回显了 deliveryOrderId 才可点;
+                     缺号 / 取详情失败置灰并提示,不可点时点击不跳转、不弹错 -->
                 <view class="order-detail__actions" data-region="detail-actions">
                   <button
                     class="order-card__action"
                     data-action="logistics"
-                    :disabled="!detail.actions.logistics.enabled"
+                    :disabled="!logisticsEnabled"
                     @click="onOpenLogistics"
                   >
                     {{ detail.actions.logistics.label }}
                   </button>
                   <text
-                    v-if="!detail.actions.logistics.enabled"
+                    v-if="!logisticsEnabled"
                     class="order-detail__action-hint"
                     data-field="logistics-hint"
                   >
-                    {{ detail.actions.logistics.disabledReason }}
+                    {{ logisticsHint }}
                   </text>
                 </view>
 
@@ -315,6 +318,8 @@ const {
   detailMessage,
   timeline,
   timelineMessage,
+  logisticsEnabled,
+  logisticsHint,
   actionError,
   isPending,
   start,
@@ -367,9 +372,9 @@ const onReview = (orderId: string): void => {
   openReview(orderId)
 }
 
-/** 详情区物流入口:落点 P-09 + `orderId` 由控制器拼,本文件不拼 URL */
+/** 详情区物流入口:点击时先取订单详情拿 deliveryOrderId,URL 由控制器拼,本文件不拼 URL */
 const onOpenLogistics = (): void => {
-  openLogistics()
+  void openLogistics()
 }
 </script>
 
