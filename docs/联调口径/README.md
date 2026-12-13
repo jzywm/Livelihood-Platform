@@ -161,13 +161,13 @@
 | P-39 | 卖家账户映射缺口：PROD `supplierId`(`s_` 前缀）→ `order.seller_id`(bigint ACC 账户号) 无权威映射，临时取尾部数字、解析失败下单 `504 + 5002` | 待定 ★ | services/trade、services/prod、services/acc、P-34 | 2026-11-29 |
 | P-40 | ACC `CaptchaChallenge` 补**可选** `image`（仅 `IMAGE`，与 `backgroundImage` 按 `type` 互斥）；端侧优先读 `image`，缺省回退 `backgroundImage` | 已定（契约已改，后端实现待排期） | acc openapi、小程序登录页 | 2026-11-30 |
 | P-41 | CRED `MerchantArchive` / `MerchantDetail` 各补**可选** `realNameStatus`（`UNREALNAMED` / `REALNAMING` / `REALNAMED`）与 `desensitized`（boolean，脱敏由服务端完成、端侧只读标记） | 已定（契约已改，后端实现待排期） | cred openapi、小程序一店一档 | 2026-11-30 |
-| P-42 | AICORE OCR 补 `POST /aicore/ocr/uploads` 与 `POST /aicore/ocr/tasks/{taskId}/adopt`；`TaskResult` 补**可选** `adopted` / `adoptedAt` 只读面（持久化模型见 P-48） | 已定（契约已改，后端实现待排期） | aicore openapi、小程序证照页、PC M-04 | 2026-11-30 |
+| P-42 | AICORE OCR 补 `POST /aicore/ocr/uploads` 与 `POST /aicore/ocr/tasks/{taskId}/adopt`；`TaskResult` 补**可选** `adopted` / `adoptedAt` 只读面（持久化模型见 P-48） | 已落地（全链路受 **M1 图像源替身** 限制，SUCCEEDED 段为夹具验证；真实提交仍 `4003`） | aicore openapi、小程序证照页、PC M-04 | 2026-12-07 |
 | P-43 | TRADE `review` / `cancel` / `accept` 声明**必填** `Idempotency-Key`（`$ref` 到 `_common`）；服务端去重由 `trade_write_idempotency` 承载，无 Redis 也成立 | 已落地 | trade openapi、小程序评价页与订单页 | 2026-11-30 |
 | P-44 | PROD 秒杀扣减声明**可选** `Idempotency-Key`（`SeckillIdempotencyKey`，同键重放返回同一凭证）；服务端尚未消费该头 | 已定（契约已改，后端实现待排期） | prod openapi、小程序秒杀页 | 2026-11-30 |
 | P-45 | TRADE 建单 `required` 五项含 `receiverName` / `receiverPhone` / `receiverAddress`；`OrderDetail` 同三字段**可选**回显，非本人不输出 | 已落地 | trade openapi、小程序下单确认/订单页 | 2026-11-30 |
 | P-46 | 订单详情**仅买家本人**（非本人 `403 + 2002`）；契约描述已改为该口径，时间轴仍为「交易双方/监管」 | 已收口 | services/trade、P-34 | 2026-11-30 |
 | P-47 | 秒杀凭证「先核销后报错」不可回滚：先 `consume`（C-18 原子取删）再校验/落库，失败则凭证已消失；本期接受该窗口、只写 WARN、不做补偿 | 待定 ★ | services/trade、services/prod、C-18、design D6 | 2026-11-30 |
-| P-48 | AICORE OCR `adopt` 的持久化数据模型未定：表名与唯一键（是否 `task_id` 唯一）、是否随 OCR 任务月表分片、`adopted_at` 时区与可空性、采纳人留痕与保留期 | 待定 ★ | aicore openapi、aicore `er.md`（待补采纳表）、小程序证照页、P-42 | 2026-11-30 |
+| P-48 | AICORE OCR `adopt` 的持久化数据模型：表名与唯一键（是否 `task_id` 唯一）、是否随 OCR 任务月表分片、`adopted_at` 时区与可空性、采纳人留痕与保留期 | 已定档（2026-12-07：采纳结论落 `ai_task.adopted` / `adopted_at` 两列，`er.md` v1.6） | aicore openapi、aicore `er.md`（v1.6 已补采纳两列）、小程序证照页、P-42 | 2026-12-07 |
 | E-52 | `DELIVERY_DB_URL` / `DELIVERY_DB_USER` / `DELIVERY_DB_PASSWORD`（DELIVERY 数据源三项；真库取 `127.0.0.1:3307`，与 TRADE 同口径） | 待定 ★ | services/delivery、E-09 / E-48 | 2026-11-30 |
 | E-53 | `DELIVERY_REDIS_URI`（骑手位置 + 心跳去重；**可选：缺省走内存兜底，生产必填**） | 待定 ★ | services/delivery、E-24 / E-39 | 2026-11-30 |
 | E-54 | `DELIVERY_INTERNAL_TOKEN`（`X-Internal-Token`，守卫 `/delivery/internal/**`） | 待定 ★ | services/delivery、C-01 | 2026-11-30 |
@@ -179,25 +179,29 @@
 | E-59 | `ACC_INTERNAL_TOKEN` / `ACC_CALLBACK_SECRET` / `ACC_JWT_SECRET`（内部 Token / 回调签名 / 令牌签名；生产必注入，模板 `changeme`） | 已落地 | services/acc、P-49、design D5 | 2026-12-05 |
 | P-49 | ACC 作用域环境变量从未进联调口径（含新增 `ACC_CAPTCHA_TEST_MODE`）；本次补登 E-56~E-59，`services/acc/.env.example` 同批补 5 行（`ACC_DB_*` + `ACC_REDIS_PASSWORD` + `ACC_CAPTCHA_TEST_MODE`） | 已落地（5 行与 E-56~E-59 一致；`ACC_REALNAME_AUTHORIZE_URL_TEMPLATE` 的键名 / 绑定性未作结论） | services/acc、E-56~E-59、`application.yml`、`.env.example` | 2026-12-05 |
 
-| P-50 | PROD → CRED 出向未转发 `X-User-Id` / `X-User-Role`,商品列表 / 详情 / 秒杀经网关全 `504 + 5002` | 待定 | services/prod(`CredClient` / `ClientHeaders`)、services/cred、C-10 / C-15、apps/pc 经营端、apps/miniprogram | 2026-12-05 |
+| P-50 | PROD → CRED 出向未转发 `X-User-Id` / `X-User-Role`,商品列表 / 详情 / 秒杀经网关全 `504 + 5002` | 已落地（2026-12-07：出向统一转发身份头，不逐调用点手拼） | services/prod(`CredClient` / `ClientHeaders`)、services/cred、C-10 / C-15、apps/pc 经营端、apps/miniprogram | 2026-12-07 |
 | P-51 | `POST /prod/items/{itemId}/delist` 对已存在商品回 `500 + 5000`;PC 批量下架发的 `DELETE` 同路径不在契约 | 待定 | services/prod(delist 用例与存证链尾)、prod openapi、PC 经营端商品管理页 | 2026-12-05 |
-| P-52 | PRD-4 `GET /prod/items/{itemId}/skus` 契约已定、服务未实现(`500 + 5000`) | 待定 | services/prod、prod openapi / er.md(`sku` 表)、小程序商品详情、PC 规格库存页 | 2026-12-05 |
-| P-53 | PRD-5 `GET /prod/items/{itemId}/reviews` 评价只读聚合契约已定、服务未实现 | 待定 | services/prod、services/trade(内部读)、小程序 P-14 评价区、`contract.md` 评价归属行 | 2026-12-05 |
+| P-52 | PRD-4 `GET /prod/items/{itemId}/skus` 契约已定、服务未实现(`500 + 5000`) | 已落地（2026-12-07：`V5__sku.sql` 建 `prod.sku` + 只读实现） | services/prod、prod openapi / er.md(`sku` 表)、小程序商品详情、PC 规格库存页 | 2026-12-07 |
+| P-53 | PRD-5 `GET /prod/items/{itemId}/reviews` 评价只读聚合契约已定、服务未实现 | 已落地（2026-12-07：经 TRADE 内部读通道只读聚合） | services/prod、services/trade(内部读)、小程序 P-14 评价区、`contract.md` 评价归属行 | 2026-12-07 |
 | P-54 | 秒杀活动**写端点**未落契约、服务端无实现(「保存活动」页面无写请求) | 待定 | prod openapi 秒杀段、`SeckillController`、PC 秒杀活动管理页、P-44 / P-30 | 2026-12-05 |
 | P-55 | ACC `GET /acc/funds/audit` 无缺省时间窗,不带 `from` / `to` 全量扫 → 网关 `504 + 5002` | 待定 | services/acc(funds/audit)、acc openapi、PC 监管端资金审计页、C-01 | 2026-12-05 |
 | P-56 | ACC `POST /acc/funds/reconcile` 走桩通道 → `502 + 4002`(通道地址 / 凭据未登记) | 待定 | services/acc(reconcile / 通道流水来源)、`env.md`、PC 监管端对账页 | 2026-12-05 |
-| P-57 | 网关透传大写角色、ASSIST 只认小写 → 助手 7 个 operation 经网关全 `403 + 2002` | 待定 | services/gateway、services/assist(`core/security.py` 角色码表)、PC 助手 dock、小程序助手 | 2026-12-05 |
+| P-57 | 网关透传大写角色、ASSIST 只认小写 → 助手 7 个 operation 经网关全 `403 + 2002` | 已落地（2026-12-07：归一放在 ASSIST 入口，网关未改） | services/gateway、services/assist(`core/security.py` 角色码表)、PC 助手 dock、小程序助手 | 2026-12-07 |
 | P-58 | ACC-09 `GET /acc/me` 不下发 `merchantId` → 证照卡「商户编号未就绪」/ 档案页空态(F 与 L 合并) | 待定 | acc openapi `SessionView`、services/acc、services/cred(映射方案)、PC 工作台与档案页、小程序商户页 | 2026-12-05 |
-| P-59 | 跨端验收样本不足:`accept` 需 MFA(`403 + 2003`)、`cancel` 需 `PENDING_PAYMENT` 样本(`422 + 3007`) | 待定 | 验收种子 / 脚本、PC 商户订单页、小程序订单与评价页、ACC MFA、P-43 / P-35 | 2026-12-05 |
+| P-59 | 跨端验收样本不足:`accept` 需 MFA(`403 + 2003`)、`cancel` 需 `PENDING_PAYMENT` 样本(`422 + 3007`) | 已落地（样本口径，2026-12-07：两条样本由本地种子提供，闸门未绕） | 验收种子 / 脚本、PC 商户订单页、小程序订单与评价页、ACC MFA、P-43 / P-35 | 2026-12-07 |
 | P-60 | CRED-5 / CRED-7 幂等头未落契约、服务端不消费 `Idempotency-Key`(同键两次均 `200 + code=0`) | 待定 | cred openapi(CRED-5 / CRED-7)、services/cred 写入口、PC 档案与价目表页、P-43 | 2026-12-05 |
-| P-61 | P-09 物流入口:小程序 P-13 传**交易单号**给 DELIVERY `track` / `rider-location`,而契约只认**配送单号** → `404 + 3006`(配送单号 `D-VERIFY-001` → `200 + code=0`) | 短期方案已落地（`OrderDetail.deliveryOrderId`），中期 `?tradeOrderId=` 反查未做 | services/trade(订单详情 `deliveryOrderId`)、services/delivery(`track` 反查 `?tradeOrderId=`)、trade / delivery openapi、小程序 P-09 与 P-13 | 2026-12-05 |
-| P-62 | PROD 秒杀扣减闸门内部异常:秒杀扣减 `POST /prod/seckill/activities/{actId}/order` 恒 `504 + 5002`,失败在 PROD 内部 `SeckillStockGate` 抛 `java.lang.UnsupportedOperationException: ValueOutput does not support set(long)`(此前误归 P-50) | 待定 | services/prod(`SeckillStockGate`)、services/_common(`LettuceStringRedisOps.eval` 的 `ScriptOutputType.VALUE`)、小程序 P-11 / P-12 秒杀两步、PC 秒杀页、P-50(误归来源) | 2026-12-05 |
+| P-61 | P-09 物流入口:小程序 P-13 传**交易单号**给 DELIVERY `track` / `rider-location`,而契约只认**配送单号** → `404 + 3006`(配送单号 `D-VERIFY-001` → `200 + code=0`) | 已落地（2026-12-07：`OrderDetail.deliveryOrderId` 已回显并被小程序 P-13 入口接入；中期 `?tradeOrderId=` 反查未做） | services/trade(订单详情 `deliveryOrderId`)、services/delivery(`track` 反查 `?tradeOrderId=`)、trade / delivery openapi、小程序 P-09 与 P-13 | 2026-12-07 |
+| P-62 | PROD 秒杀扣减闸门内部异常:秒杀扣减 `POST /prod/seckill/activities/{actId}/order` 恒 `504 + 5002`,失败在 PROD 内部 `SeckillStockGate` 抛 `java.lang.UnsupportedOperationException: ValueOutput does not support set(long)`(此前误归 P-50) | 已落地（2026-12-07：共享 Redis 运维类按整数解码，参考 ACC 先例） | services/prod(`SeckillStockGate`)、services/_common(`LettuceStringRedisOps.eval` 的 `ScriptOutputType.VALUE`)、小程序 P-11 / P-12 秒杀两步、PC 秒杀页、P-50(误归来源) | 2026-12-07 |
 | C-20 | TRADE → DELIVERY 内部建单 `POST /delivery/internal/orders`（`X-Internal-Token` 两侧同值（E-44 / E-54）+ `Idempotency-Key = trade-delivery:<orderId>`；缺/错 Token `401 + 2001`、参数/坐标 `400 + 1001/1002`、同键不同单 `409 + 3008`、依赖不可用 `504 + 5002`；`uk_trade_order` 第二道保险） | 已定 | services/trade、services/delivery、E-44 / E-54 / E-60 / E-61、P-63 | 2026-12-05 |
 | C-21 | TRADE → PROD 取货点坐标权威读 `GET /prod/internal/suppliers/{supplierId}/pickup`（`status` `ACTIVE`/`DISABLED`，`pickup{detail,lng,lat}` **或 `null`**；未绑定 `404 + 3006`、已绑定未登记坐标 `200 + pickup=null`） | 已落地 | services/prod、services/trade、E-50 / E-44、P-63 | 2026-12-05 |
 | E-60 | `TRADE_DELIVERY_BASE_URL` / `TRADE_DELIVERY_READ_TIMEOUT_MS`（DELIVERY 出向直连 `http://localhost:8084` / 读超时 `2000`；连接 `1000` 为代码常量；E-43 / E-45 的「只有三项」为桩期判断，DELIVERY 另立本行） | 待定 ★ | services/trade、C-20、E-09 / E-43 / E-45 | 2026-12-05 |
 | E-61 | `TRADE_DELIVERY_RIDER_ACCOUNT_ID`（演示骑手 `20001`，同 `scripts/delivery-rider-demo.mjs`；接入真实派单后改由派单结果决定） | 待定 ★ | services/trade、C-20、design D5 | 2026-12-05 |
 | P-63 | 取货点坐标登记责任：PROD `supplier_binding` 三列由运维 / 种子登记，**未登记 = 不建配送单（不造假坐标）**；里程碑 = 首次需要真实配送单前 | 待定 | services/prod、services/trade、C-21、E-60 / E-61、运维 / 种子登记方 | 2026-12-05 |
 | P-64 | 品类无枚举接口，前端字典（`SHOP_CATEGORIES` 七项：农资 / 生鲜 / 粮油 / 餐饮 / 家政 / 维修 / 零售）为 CRED 现有品类的**客户端快照**；新增 / 改名品类须同步 `packages/shared/src/categories.ts`（同源契约缺口见 P-21） | 待定 | `packages/shared/src/categories.ts` 与 `index.ts`、apps/pc 找好店品类筛选、cred openapi（CRED-02 / CRED-14 的 `category`）、P-21 | 2026-12-07 |
+| P-65 | PROD → CRED 读信用分的 `subjectId` 口径错误：PROD 以**供应商号** `s_0001` 调 CRED 信用分回 `400 参数格式错误` → PROD 折 `5002` → 网关 `504`，P-11 秒杀会场读不到信用分（关联 BUG-022，与已落地的 P-50 不同根因） | 待定 ★ | `services/prod`（秒杀会场 / 详情组装里的 CRED 调用与 `subjectId` 取值）、`services/cred`（信用分读受理口径）、C-10、小程序 P-11 / P-12、`docs/qa/MP-缺陷台账.md` BUG-022、P-39 / P-50 | 2026-12-07 |
+| E-62 | `PROD_TRADE_BASE_URL`（PROD → TRADE 只读聚合直连地址，缺省 `http://127.0.0.1:8087`，服务间直连不经网关） | 已落地 | services/prod、P-53、E-09 / E-43 | 2026-12-07 |
+| E-63 | `PROD_TRADE_READ_TIMEOUT_MS`（读超时 `800`ms，在网关 `prod` 路由 1000ms 之下留 200ms 余量） | 已落地 | services/prod、P-53、E-21 | 2026-12-07 |
+| P-66 | PROD 如何权威取得 CRED 信用主体号：`"m_" + accountId` 的拼接规则**未被证明**等于 CRED `merchant_id`（后者是入驻时 `infra-idgen` 的雪花号，`account_id` 只是 `uk_account`），三条候选（CRED 反查 / `supplier_binding` 增列 / 入驻缓存）**待定**；`SUPPLIER` 主体类型是否才是 PROD 的取值类型**并入本条**；默认 ★ **未取证前一律 fail-closed**，不原样送供应商号、不用推断拼接，降级为「无信用分」+ 含供应商号 WARN | 待定 | `services/prod`（`ItemDetailQuery.toCredSubjectId` 唯一换算点 + 六个调用面、`supplier_binding`）、`services/cred`（反查契约 / `SUPPLIER` 受理口径）、C-10、小程序 P-11 / P-12、BUG-022、P-65 | 2026-12-13 |
 
 ## 6. 待确认队列(状态 `待定`,按影响面从大到小)
 
