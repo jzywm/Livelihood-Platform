@@ -112,7 +112,7 @@ class SeckillStockGateGuardTest {
     @DisplayName("脚本返回不可识别值：按 5002 拒绝，不把未知返回当成功")
     void acquireRejectsUnrecognisedScriptResult() {
         StringRedisOps redisOps = mock(StringRedisOps.class);
-        when(redisOps.eval(anyString(), anyList(), anyList())).thenReturn("unexpected");
+        when(redisOps.evalInteger(anyString(), anyList(), anyList())).thenReturn("unexpected");
 
         SeckillStockGate gate = new SeckillStockGate(redisOps);
         ProdBusinessException failure = catchThrowableOfType(

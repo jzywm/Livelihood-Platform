@@ -148,6 +148,46 @@ class CredClientTest {
     }
 
     @Test
+    @DisplayName("P-50 出向统一转发 X-User-Id / X-User-Role（缺失/空白不发，不伪造身份）")
+    void forwardsInboundIdentityHeadersToCred() {
+        MockHttpServletRequest inbound = new MockHttpServletRequest();
+        inbound.addHeader("X-User-Id", "1002");
+        inbound.addHeader("X-User-Role", "CONSUMER");
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(inbound));
+        server.expect(requestTo(BASE_URL + "/cred/scores/s_1"))
+                .andExpect(header(ClientHeaders.USER_ID_HEADER, "1002"))
+                .andExpect(header(ClientHeaders.USER_ROLE_HEADER, "CONSUMER"))
+                .andRespond(withSuccess(SCORE_JSON, MediaType.APPLICATION_JSON));
+        assertThat(client.findCreditProfile("s_1")).isPresent();
+        server.verify();
+
+        RequestContextHolder.resetRequestAttributes();
+        MockHttpServletRequest blank = new MockHttpServletRequest();
+        blank.addHeader("X-User-Id", "   ");
+        blank.addHeader("X-User-Role", "");
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(blank));
+        RestClient.Builder builder = RestClient.builder().baseUrl(BASE_URL);
+        MockRestServiceServer second = MockRestServiceServer.bindTo(builder).build();
+        second.expect(requestTo(BASE_URL + "/cred/scores/s_1"))
+                .andExpect(headerDoesNotExist(ClientHeaders.USER_ID_HEADER))
+                .andExpect(headerDoesNotExist(ClientHeaders.USER_ROLE_HEADER))
+                .andRespond(withSuccess(SCORE_JSON, MediaType.APPLICATION_JSON));
+        assertThat(new CredClient(builder.build(), TOKEN).findCreditProfile("s_1")).isPresent();
+        second.verify();
+    }
+
+    @Test
+    @DisplayName("P-50 无入向请求上下文（定时任务/单测直调）：不发身份头，也不发空 Token")
+    void omitsIdentityHeadersWithoutRequestContext() {
+        server.expect(requestTo(BASE_URL + "/cred/scores/s_1"))
+                .andExpect(headerDoesNotExist(ClientHeaders.USER_ID_HEADER))
+                .andExpect(headerDoesNotExist(ClientHeaders.USER_ROLE_HEADER))
+                .andRespond(withSuccess(SCORE_JSON, MediaType.APPLICATION_JSON));
+        assertThat(client.findCreditProfile("s_1")).isPresent();
+        server.verify();
+    }
+
+    @Test
     @DisplayName("10.1 未配置内部 Token 时不发 X-Internal-Token（E-20）")
     void omitsInternalTokenWhenNotConfigured() {
         RestClient.Builder builder = RestClient.builder().baseUrl(BASE_URL);

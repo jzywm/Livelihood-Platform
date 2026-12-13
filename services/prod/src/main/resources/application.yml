@@ -44,6 +44,16 @@ prod:
     internal-token: "${PROD_AICORE_INTERNAL_TOKEN:}"
     read-timeout-ms: ${PROD_AICORE_READ_TIMEOUT_MS:3000}
 
+  # TRADE 出向端口（P-53；ItemReviewReadPort）：只读聚合单品评价（GET /trade/internal/.../reviews）。
+  # 写归 TRADE、PROD 只读；读失败按契约降级为 reviewCount=0 的合法空聚合，不整体 5xx。
+  # Token 复用平台内部 Token：PROD_INTERNAL_TOKEN 与 TRADE 侧 TRADE_INTERNAL_TOKEN（E-44）同值，
+  # 由部署方按同一 secret 注入；未配置时不发 X-Internal-Token（TRADE fail-closed 401 → 本侧降级）。
+  trade:
+    base-url: "${PROD_TRADE_BASE_URL:http://localhost:8087}"
+    internal-token: "${PROD_INTERNAL_TOKEN:}"
+    # 读超时须小于网关 PROD 路由的 1000ms：通道慢/失败时 PROD 要在网关截断前返回合法空聚合（P-53）。
+    read-timeout-ms: ${PROD_TRADE_READ_TIMEOUT_MS:800}
+
   # 依赖桩开关（E-18）：空/未设置 = 关闭；只有字面量 true 在构建/启动层翻译为 -Pstub +
   # spring.profiles.active=stub。服务代码不读该键决定用哪个实现（生产构建物检索不到 stub 标识）。
   dep-stub: ${PROD_DEP_STUB:false}

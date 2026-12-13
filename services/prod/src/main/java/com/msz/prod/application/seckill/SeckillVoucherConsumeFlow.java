@@ -45,19 +45,26 @@ public class SeckillVoucherConsumeFlow {
     /**
      * 核销脚本：{@code HMGET} 三字段 + {@code DEL}，同一脚本内原子完成（GETDEL 语义的 Hash 版）。
      *
-     * <p>{@code KEYS = [凭证键]}；无 {@code ARGV}。键不存在（或字段全 {@code nil}）返回空表——
-     * {@code hmget} 对不存在的键返回三个 {@code false}，故以 {@code fields[1] == false} 判「无凭证」。
-     * 用 {@code hmget} 而不是 {@code hgetall}：字段顺序固定为 {@code actId/itemId/quantity}，
-     * 调用方不必依赖 Hash 的内部遍历顺序。</p>
+     * <p>{@code KEYS = [凭证键]}；无 {@code ARGV}。返回<b>单个 bulk 字符串</b>
+     * （{@code actId \u001f itemId \u001f quantity}，{@code string.char(31)} 分隔），
+     * 而不是 Lua 数组——真实 Lettuce 的 {@code ScriptOutputType.VALUE} 对数组回复只会解出
+     * 单值/不完整列表（P-62 联调实测：核销把三字段读成 1 个字段而误判 3007，且脚本已删键）。
+     * bulk 回复在 {@code VALUE} 下确定可解，字段顺序也由本脚本固定，不依赖 Hash 遍历顺序。</p>
+     *
+     * <p>键不存在 → 空串且<b>不删键</b>；字段残缺 → 先删键再返回空串（坏凭证一次性销毁、不留可重试中间态）。</p>
      */
     public static final String CONSUME_SCRIPT = """
             -- seckill:consume
             local fields = redis.call('hmget', KEYS[1], 'actId', 'itemId', 'quantity')
             if fields[1] == false then
-              return {}
+              return ''
             end
             redis.call('del', KEYS[1])
-            return fields
+            if fields[2] == false or fields[3] == false then
+              return ''
+            end
+            local sep = string.char(31)
+            return fields[1] .. sep .. fields[2] .. sep .. fields[3]
             """;
 
     /** 核销失败统一业务码：凭证无效 / 已核销 / 字段坏（不新增码值）。 */
@@ -135,12 +142,19 @@ public class SeckillVoucherConsumeFlow {
     }
 
     /**
-     * 把 {@code EVAL} 的返回值收成字符串列表：兼容 Lettuce {@code VALUE} 的 {@code List<Object>}、
-     * 数组形态与单值形态；{@code null}（键不存在 / 空表）收成空列表。
+     * 把 {@code EVAL} 的返回值收成字符串列表：生产脚本返回<b>分隔符拼接的单个 bulk 字符串</b>
+     * （{@link #CONSUME_SCRIPT}），内存替身/历史形态可能返回 {@code List<Object>}、数组或单值；
+     * {@code null}（键不存在）收成空列表。
      */
     private static List<String> toStringList(Object raw) {
         if (raw == null) {
             return List.of();
+        }
+        if (raw instanceof String text) {
+            if (text.isEmpty()) {
+                return List.of();
+            }
+            return java.util.Arrays.asList(text.split("\u001f", -1));
         }
         if (raw instanceof List<?> list) {
             return list.stream().map(SeckillVoucherConsumeFlow::text).toList();

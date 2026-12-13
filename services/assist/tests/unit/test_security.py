@@ -54,6 +54,39 @@ def test_unknown_role_raises_forbidden() -> None:
     assert excinfo.value.code == 2002
 
 
+@pytest.mark.parametrize(
+    ("raw_role", "normalized_role"),
+    [
+        ("CONSUMER", "consumer"),  # ACC 令牌原样（网关透传的大写）
+        ("MERCHANT", "merchant"),
+        ("SUPPLIER", "supplier"),
+        ("WORKER", "worker"),
+        ("REGULATOR", "regulator"),
+        ("Merchant", "merchant"),  # 大小写混合
+        ("  Regulator  ", "regulator"),  # 带空白
+    ],
+)
+def test_role_case_is_normalized_at_entry_and_passes_whitelist(
+    raw_role: str, normalized_role: str
+) -> None:
+    """P-57：入口把 `X-User-Role` 归一为小写，归一后能过白名单（与直连小写等价）。"""
+
+    identity = identity_from_headers({"X-User-Id": "acc_1001", "X-User-Role": raw_role})
+
+    assert identity.role == normalized_role
+    # 归一后与配置里的小写角色白名单等价：不会因为大小写被挡成 2002
+    require_role(identity, {normalized_role})
+
+
+def test_unknown_role_after_normalization_still_forbidden() -> None:
+    """P-57 红线：大小写归一不等于放宽白名单，未识别角色仍 2002，不落到 consumer。"""
+
+    for raw_role in ("ADMIN", "Admin", "SUPERUSER", ""):
+        with pytest.raises(Forbidden) as excinfo:
+            identity_from_headers({"X-User-Id": "acc_1001", "X-User-Role": raw_role})
+        assert excinfo.value.code == 2002, raw_role
+
+
 def test_mfa_defaults_false_and_jti_optional() -> None:
     identity = identity_from_headers(
         {"X-User-Id": "acc_1001", "X-User-Role": "worker", "X-User-Mfa": "0"}

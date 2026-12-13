@@ -8,7 +8,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 /**
  * PROD 配置载体（前缀 {@code prod}，design §6 / D6）：只做**绑定 + 启动期校验**，不含任何业务判断。
  *
- * <p>绑定的五组值：Redis / 幂等 / 存证（横切）与 CRED / AICORE（出向端口，任务 5.2）。
+ * <p>绑定的值：Redis / 幂等 / 存证（横切）与 CRED / AICORE / TRADE（出向端口，任务 5.2 / P-53）。
  * 月表拦截器参数归 {@code config/ShardingConfiguration}；出向端口的 Bean 装配归
  * {@code config/OutboundClientConfiguration}。所有敏感项由环境变量注入
  * （{@code PROD_REDIS_URI} / {@code PROD_CRED_INTERNAL_TOKEN} 等），仓库内不落真实口令。</p>
@@ -28,6 +28,11 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  *   <tr><td>{@code prod.aicore.base-url} / {@code .internal-token} / {@code .read-timeout-ms}</td>
  *       <td>{@code http://localhost:8083} / 空串 / {@code 3000}</td>
  *       <td>AICORE 出向端口（C-11 / E-19 / E-20 / E-21）</td></tr>
+ *   <tr><td>{@code prod.trade.base-url} / {@code .internal-token} / {@code .read-timeout-ms}</td>
+ *       <td>{@code http://localhost:8087} / 空串 / {@code 800}</td>
+ *       <td>TRADE 内部评价只读端口（P-53 / design D5）；Token 复用平台内部 Token
+ *       {@code PROD_INTERNAL_TOKEN}（与 E-44 {@code TRADE_INTERNAL_TOKEN} 同值）；读超时须小于
+ *       网关 PROD 路由的 1000ms，才能在被网关截断前完成空聚合降级</td></tr>
  *   <tr><td>{@code prod.internal-token}</td><td>空串（= fail-closed）</td>
  *       <td><b>进向</b>内部 Token：守卫 {@code /prod/internal/**}（本变更 8.1 的秒杀凭证核销，口径 C-18）；
  *       与上两行的出向 Token 分属两个方向，不复用变量</td></tr>
@@ -53,6 +58,7 @@ public class ProdProperties implements InitializingBean {
     private final EvidenceSettings evidence = new EvidenceSettings();
     private final CreditSettings credit = new CreditSettings();
     private final AiCoreSettings aicore = new AiCoreSettings();
+    private final TradeSettings trade = new TradeSettings();
 
     /**
      * 进向内部 Token（{@code X-Internal-Token}，守卫 {@code /prod/internal/**}；本变更 8.1 的核销端点）。
@@ -91,6 +97,7 @@ public class ProdProperties implements InitializingBean {
         }
         requireHttpBaseUrl("prod.credit.base-url", credit.getBaseUrl(), "PROD_CRED_BASE_URL");
         requireHttpBaseUrl("prod.aicore.base-url", aicore.getBaseUrl(), "PROD_AICORE_BASE_URL");
+        requireHttpBaseUrl("prod.trade.base-url", trade.getBaseUrl(), "PROD_TRADE_BASE_URL");
         if (credit.getReadTimeoutMs() <= 0) {
             throw new IllegalStateException(
                     "prod.credit.read-timeout-ms 必须为正数: " + credit.getReadTimeoutMs());
@@ -99,9 +106,14 @@ public class ProdProperties implements InitializingBean {
             throw new IllegalStateException(
                     "prod.aicore.read-timeout-ms 必须为正数: " + aicore.getReadTimeoutMs());
         }
+        if (trade.getReadTimeoutMs() <= 0) {
+            throw new IllegalStateException(
+                    "prod.trade.read-timeout-ms 必须为正数: " + trade.getReadTimeoutMs());
+        }
         warnIfTokenMissing("prod.credit.internal-token", credit.getInternalToken(), "PROD_CRED_INTERNAL_TOKEN");
         warnIfTokenMissing("prod.aicore.internal-token", aicore.getInternalToken(),
                 "PROD_AICORE_INTERNAL_TOKEN");
+        warnIfTokenMissing("prod.trade.internal-token", trade.getInternalToken(), "PROD_INTERNAL_TOKEN");
         if (internalToken == null || internalToken.isBlank()) {
             log.warn("prod.internal-token 未配置：/prod/internal/** 一律返回 401 fail-closed"
                     + "（环境变量 PROD_INTERNAL_TOKEN，口径 C-18）");
@@ -144,6 +156,15 @@ public class ProdProperties implements InitializingBean {
 
     public AiCoreSettings getAicore() {
         return aicore;
+    }
+
+    /**
+     * TRADE 出向配置（P-53 的评价内部读通道）。
+     *
+     * @return TRADE 基址 / 内部 Token / 读超时绑定
+     */
+    public TradeSettings getTrade() {
+        return trade;
     }
 
     /**
@@ -255,6 +276,49 @@ public class ProdProperties implements InitializingBean {
 
         /** 读/连接超时，毫秒；缺省 {@code 3000}（E-21 已定档；连接与读超时同值）。 */
         private int readTimeoutMs = 3_000;
+
+        public String getBaseUrl() {
+            return baseUrl;
+        }
+
+        public void setBaseUrl(String baseUrl) {
+            this.baseUrl = baseUrl;
+        }
+
+        public String getInternalToken() {
+            return internalToken;
+        }
+
+        public void setInternalToken(String internalToken) {
+            this.internalToken = internalToken;
+        }
+
+        public int getReadTimeoutMs() {
+            return readTimeoutMs;
+        }
+
+        public void setReadTimeoutMs(int readTimeoutMs) {
+            this.readTimeoutMs = readTimeoutMs;
+        }
+    }
+
+    /**
+     * TRADE 出向端口配置（P-53；基址 / Token / 读超时）。
+     *
+     * <p>只用于服务端间「单品评价内部读通道」{@code GET /trade/internal/items/{itemId}/reviews}；
+     * Token 复用平台内部 Token（{@code PROD_INTERNAL_TOKEN}，与 E-44 {@code TRADE_INTERNAL_TOKEN}
+     * 同一 secret），不另开变量。读失败由用例降级为空聚合，不把商品详情整体打成 5xx。</p>
+     */
+    public static class TradeSettings {
+
+        /** TRADE 基址；缺省 {@code http://localhost:8087}（E-09 端口），由 {@code PROD_TRADE_BASE_URL} 覆盖。 */
+        private String baseUrl = "http://localhost:8087";
+
+        /** 内部 Token（{@code X-Internal-Token}）；缺省空串 = 未注入，客户端不发该头。 */
+        private String internalToken = "";
+
+        /** 读/连接超时，毫秒；缺省 {@code 800}（须小于网关 PROD 路由的 1000ms，才能在被网关截断前完成「读失败 → 空聚合」降级）。 */
+        private int readTimeoutMs = 800;
 
         public String getBaseUrl() {
             return baseUrl;

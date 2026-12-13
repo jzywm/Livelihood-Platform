@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service;
  * {@code prod:seckill:stock:{actId}:{spec}}，TTL = 距 {@code end_at} 剩余秒；
  * 用 {@code SET NX} 写入，已有键不覆盖（多实例同时预热只有一份生效，且不会把已被扣减的余量写回旧值）。</p>
  *
- * <p><b>闸门（单次 Lua，{@code StringRedisOps.eval}）</b>一次完成三件事：</p>
+ * <p><b>闸门（单次 Lua，{@code StringRedisOps.evalInteger}）</b>一次完成三件事：</p>
  * <ol>
  *   <li>{@code quantity ≥ 1} 与限购校验（{@code quantity ≤ purchaseLimit}）——不通过直接返回，
  *       不占用一人一单键；</li>
@@ -25,6 +25,12 @@ import org.springframework.stereotype.Service;
  *   <li>{@code DECRBY} 库存键，结果 {@code < 0} 则 {@code INCRBY} 回补并 {@code DEL} 一人一单键
  *       （售罄不吞掉用户的购买资格）。</li>
  * </ol>
+ *
+ * <p><b>整数解码（P-62）</b>：闸门脚本 {@code return left} / {@code return -N} 都是整数回复，
+ * 必须走 {@link StringRedisOps#evalInteger}（Lettuce {@code ScriptOutputType.INTEGER}）；此前误用
+ * {@code eval} 的 {@code VALUE} 解码，真实 Redis 抛
+ * {@code ValueOutput does not support set(long)}，扣减恒 {@code 5002}。修复只改解码类型，
+ * <b>不把 5002 改判成成功、不吞异常</b>：Redis 不可用仍拒绝服务。</p>
  *
  * <p><b>不降级为无限购</b>：Redis 不可用时本类把异常翻成 {@code 5002}（HTTP {@code 504}）拒绝服务，
  * <b>不会</b>「放行到 DB 再兜底」——那会在热点路径上把并发压回数据库并失去一人一单。</p>
@@ -152,7 +158,7 @@ public class SeckillStockGate {
         String stockKey = SeckillRedisKeys.stockKey(actId, spec);
         Object raw;
         try {
-            raw = redisOps.eval(GATE_SCRIPT, List.of(userKey, stockKey),
+            raw = redisOps.evalInteger(GATE_SCRIPT, List.of(userKey, stockKey),
                     List.of(Integer.toString(quantity), Integer.toString(purchaseLimit),
                             Long.toString(Math.max(ttlSeconds, 1L))));
         } catch (RuntimeException e) {
@@ -189,7 +195,7 @@ public class SeckillStockGate {
         String stockKey = SeckillRedisKeys.stockKey(actId, spec);
         String userKey = SeckillRedisKeys.userKey(actId, accountId);
         try {
-            redisOps.eval(COMPENSATE_SCRIPT, List.of(stockKey, userKey),
+            redisOps.evalInteger(COMPENSATE_SCRIPT, List.of(stockKey, userKey),
                     List.of(Integer.toString(quantity)));
         } catch (RuntimeException e) {
             log.error("回补秒杀库存失败（Redis 恢复后需人工核对）actId={} spec={} accountId={} quantity={}",

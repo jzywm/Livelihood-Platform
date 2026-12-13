@@ -8,9 +8,11 @@ import java.util.Objects;
 /**
  * 存证链尾的 Redis 适配（design §2.4 / 变更设计 D5）：键 {@code prod:evidence:tail:{itemId}}。
  *
- * <p><b>只用 {@code eval} 的原因</b>：{@code StringRedisOps} 的原语是六原语 +
+ * <p><b>只用 {@code evalInteger} 的原因</b>：{@code StringRedisOps} 的原语是六原语 +
  * {@code set(key, value, ttlSeconds)}（design D10），覆盖写有了、但<b>没有「比较后写」</b>；链尾又是
- * 「每行覆盖」的单写点，因此「比较当前链尾 → 覆盖 → 刷新 TTL」必须合成一次原子操作。Lua 脚本语义：</p>
+ * 「每行覆盖」的单写点，因此「比较当前链尾 → 覆盖 → 刷新 TTL」必须合成一次原子操作。脚本
+ * {@code return 1} / {@code return 0} 是整数回复，必须走 {@code evalInteger}（P-62：{@code eval} 的
+ * {@code VALUE} 解码在真实 Redis 上会抛 {@code ValueOutput does not support set(long)}）。Lua 脚本语义：</p>
  * <ol>
  *   <li>{@code GET} 链尾；键缺失时只接受「期望值是创世哈希」（否则返回 0，拒绝在陌生状态上接链）；</li>
  *   <li>当前值 ≠ 期望值 → 返回 0（并发已被别人推进，调用方回滚重试）；</li>
@@ -68,7 +70,7 @@ public final class RedisEvidenceTailStore implements EvidenceTailStore {
         }
         String expected = Objects.requireNonNull(expectedTail, "expectedTail");
         String next = Objects.requireNonNull(newTail, "newTail");
-        Object result = redis.eval(APPEND_SCRIPT, List.of(keyOf(itemId)),
+        Object result = redis.evalInteger(APPEND_SCRIPT, List.of(keyOf(itemId)),
                 List.of(expected, next, String.valueOf(ttlSeconds), genesisHash));
         return isSuccess(result);
     }

@@ -31,7 +31,10 @@ public class SeckillVoucherStore {
     /**
      * 凭证写入脚本：{@code HSET} 四个字段 + {@code EXPIRE}，一次 eval 原子完成。
      *
-     * <p>{@code KEYS = [凭证键]}；{@code ARGV = [actId, itemId, quantity, issued_at, ttlSeconds]}。</p>
+     * <p>{@code KEYS = [凭证键]}；{@code ARGV = [actId, itemId, quantity, issued_at, ttlSeconds]}。
+     * 脚本 {@code return 1} 是<b>整数回复</b>，必须走 {@code evalInteger}
+     * （P-62：{@code eval} 的 {@code VALUE} 解码在真实 Redis 上会抛
+     * {@code ValueOutput does not support set(long)}，导致签发失败折成 {@code 5002}）。</p>
      */
     public static final String ISSUE_SCRIPT = """
             -- seckill:voucher
@@ -66,7 +69,7 @@ public class SeckillVoucherStore {
     public void issue(String voucher, String actId, String itemId, int quantity, Instant issuedAt) {
         String key = SeckillRedisKeys.voucherKey(voucher);
         try {
-            redisOps.eval(ISSUE_SCRIPT, List.of(key),
+            redisOps.evalInteger(ISSUE_SCRIPT, List.of(key),
                     List.of(actId == null ? "" : actId,
                             itemId == null ? "" : itemId,
                             Integer.toString(quantity),

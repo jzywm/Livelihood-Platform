@@ -20,8 +20,9 @@ import java.util.Map;
  *   <li><b>voucher</b>：{@code HSET} 四字段 + {@code EXPIRE}。</li>
  *   <li><b>consume</b>（本变更 8.1 的核销）：{@code HMGET actId/itemId/quantity} + {@code DEL}
  *       在<b>一次 {@code eval}</b> 内完成——语义等价于 Redis {@code GETDEL}（Hash 键无法用原生
- *       {@code GETDEL}），{@code actId} 缺失即返回空表<b>且不删键</b>，与生产脚本逐行对应；
- *       第二次调用必然返回空表（键已删），用于断言「二次核销 3007」。</li>
+ *       {@code GETDEL}），返回 {@code string.char(31)} 拼接的单个 bulk 字符串；
+ *       {@code actId} 缺失即返回空串<b>且不删键</b>，与生产脚本逐行对应；
+ *       第二次调用必然返回空串（键已删），用于断言「二次核销 3007」。</li>
  * </ul>
  *
  * <p>{@link #unavailable()} 让所有原语抛异常，用于断言「Redis 不可用即拒绝服务、不降级为无限购」。</p>
@@ -170,20 +171,23 @@ public final class FakeSeckillRedisOps implements StringRedisOps {
      * {@code actId} 取不到（键不存在 / 字段缺失）→ 返回空表且<b>不删键</b>；取到则删键（含 TTL）
      * 并回三字段。因此同一凭证第二次核销必然返回空表 → 应用层 {@code 3007}。</p>
      */
-    private List<String> consume(List<String> keys) {
+    private String consume(List<String> keys) {
         String voucherKey = keys.get(0);
         Map<String, String> fields = hashes.get(voucherKey);
         if (fields == null || !fields.containsKey("actId")) {
-            return List.of();
+            return "";
         }
         ttls.remove(voucherKey);
         hashes.remove(voucherKey);
-        // 字段缺失一律返回 null（不是空串）：真实 Redis `HMGET` 对缺失字段回 nil，
-        // 生产侧据此判「凭证字段坏」。用 Arrays.asList 而非 List.of —— 后者不接受 null 元素。
-        return java.util.Arrays.asList(
-                fields.get("actId"),
-                fields.get("itemId"),
-                fields.get("quantity"));
+        // 生产脚本返回 string.char(31) 拼接的单个 bulk 字符串（P-62：Lettuce VALUE 对数组回复不可靠）；
+        // 字段残缺返回空串（坏凭证一次性销毁、不交给调用方）。
+        String actId = fields.get("actId");
+        String itemId = fields.get("itemId");
+        String quantity = fields.get("quantity");
+        if (actId == null || itemId == null || quantity == null) {
+            return "";
+        }
+        return actId + "\u001f" + itemId + "\u001f" + quantity;
     }
 
     /**

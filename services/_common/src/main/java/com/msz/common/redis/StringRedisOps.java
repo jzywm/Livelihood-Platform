@@ -33,6 +33,32 @@ public interface StringRedisOps {
     Object eval(String script, List<String> keys, List<String> args);
 
     /**
+     * 执行<b>整数回复</b>的 Lua 脚本（脚本以 {@code return <整数>} 结束），返回 Redis 的整数回复。
+     *
+     * <p><b>为什么要单列一个原语（P-62，真实缺陷记录）</b>：{@link #eval} 的 Lettuce 实现按
+     * {@code ScriptOutputType.VALUE}（{@code ValueOutput}）解码；该输出类型只认识 bulk/status 回复，
+     * 遇到整数回复会抛 {@code UnsupportedOperationException: io.lettuce.core.output.ValueOutput
+     * does not support set(long)}。PROD 的秒杀闸门/凭证脚本与存证链尾脚本都是 {@code return 1}
+     * （或扣减后余量）的整数回复，若走 {@link #eval} 会在真实 Redis 上失败并被折成 {@code 5002}。
+     * 与 ACC 同类修复同口径（{@code AccLettuceStringRedisOps} 用 {@code ScriptOutputType.INTEGER}）。</p>
+     *
+     * <p><b>default 委托</b>：内存测试替身/历史实现只需保留现有 {@link #eval} 语义即可继续工作；
+     * 真实 Lettuce 实现覆盖本方法为 {@code ScriptOutputType.INTEGER}。调用方据此显式声明
+     * 「本脚本返回整数」，不再让解码类型由实现碰运气。</p>
+     *
+     * <p>MUST NOT 用于返回字符串/数组的脚本（那会得到整数解码错误）；返回数组的脚本继续用
+     * {@link #eval}。</p>
+     *
+     * @param script Lua 脚本（整数回复）
+     * @param keys   KEYS 入参
+     * @param args   ARGV 入参
+     * @return 整数回复（Lettuce 实现为 {@link Long}；default 委托的结果由实现决定）
+     */
+    default Object evalInteger(String script, List<String> keys, List<String> args) {
+        return eval(script, keys, args);
+    }
+
+    /**
      * SET（覆盖写 + 秒级 TTL）：等价 {@code SET key value EX ttlSeconds}，已存在的键整串覆盖，
      * 不做 NX 判断（需要「仅当不存在才写」用 {@link #setNx(String, String, long)}）。
      *

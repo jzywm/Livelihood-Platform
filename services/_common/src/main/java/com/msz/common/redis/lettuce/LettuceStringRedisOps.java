@@ -61,6 +61,28 @@ public final class LettuceStringRedisOps implements StringRedisOps, AutoCloseabl
     }
 
     /**
+     * 执行<b>整数回复</b>的 Lua 脚本：按 {@link ScriptOutputType#INTEGER} 解码（返回 {@link Long}）。
+     *
+     * <p><b>为什么必须单独走 INTEGER（P-62，真实缺陷记录，2026-12-07）</b>：
+     * {@link ScriptOutputType#VALUE} 的 {@code ValueOutput} 只认识 bulk/status 回复，遇到
+     * {@code return 1} / {@code decrby} 这类整数回复会抛
+     * {@code UnsupportedOperationException: io.lettuce.core.output.ValueOutput does not support set(long)}。
+     * PROD 的秒杀闸门（{@code SeckillStockGate}）、凭证写入（{@code SeckillVoucherStore}）与存证链尾
+     * （{@code RedisEvidenceTailStore}）脚本都是整数回复，此前经 {@link #eval} 解码导致真实 Redis 下
+     * 秒杀扣减恒 {@code 5002}（网关折成 {@code 504}）。ACC 同类缺陷的修复先例见
+     * {@code AccLettuceStringRedisOps#eval}（{@code ScriptOutputType.INTEGER}）。</p>
+     *
+     * <p>返回数组/字符串的脚本（如秒杀凭证核销的 {@code HMGET}）仍走 {@link #eval} 的
+     * {@code VALUE}，两者互不替代。</p>
+     */
+    @Override
+    public Object evalInteger(String script, List<String> keys, List<String> args) {
+        String[] keysArray = keys.toArray(new String[0]);
+        String[] argsArray = args.toArray(new String[0]);
+        return sync.eval(script, ScriptOutputType.INTEGER, keysArray, argsArray);
+    }
+
+    /**
      * SET 覆盖原语（D10）：同步 {@code SET key value EX ttlSeconds}。
      *
      * <p>不带 {@code NX}/{@code XX}：已存在的键整串覆盖；TTL 走 {@link SetArgs.Builder#ex(long)}

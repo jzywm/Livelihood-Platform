@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.msz.prod.application.port.AiReviewPort;
 import com.msz.prod.application.port.CreditReadPort;
+import com.msz.prod.application.port.ItemReviewReadPort;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -41,11 +42,17 @@ class ProdPropertiesBindingTest {
         assertThat(properties.getAicore().getInternalToken()).isEmpty();
         assertThat(properties.getAicore().getReadTimeoutMs()).isEqualTo(3_000);
 
+        assertThat(properties.getTrade().getBaseUrl()).isEqualTo("http://localhost:8087");
+        assertThat(properties.getTrade().getInternalToken())
+                .as("P-53 复用平台内部 Token，未注入时为空串（不发该头）").isEmpty();
+        assertThat(properties.getTrade().getReadTimeoutMs())
+                .as("须小于网关 PROD 路由 1000ms，才能在网关截断前降级").isEqualTo(800);
+
         properties.validate();
     }
 
     @Test
-    @DisplayName("prod.credit.* / prod.aicore.* 六项全部绑定成功")
+    @DisplayName("prod.credit.* / prod.aicore.* / prod.trade.* 九项全部绑定成功")
     void bindsCreditAndAicoreClientSettings() {
         runner.withPropertyValues(
                         "prod.credit.base-url=https://cred.internal:8443",
@@ -53,7 +60,10 @@ class ProdPropertiesBindingTest {
                         "prod.credit.read-timeout-ms=1500",
                         "prod.aicore.base-url=http://aicore.internal:8083",
                         "prod.aicore.internal-token=aicore-internal-token-placeholder",
-                        "prod.aicore.read-timeout-ms=2500")
+                        "prod.aicore.read-timeout-ms=2500",
+                        "prod.trade.base-url=http://trade.internal:8087",
+                        "prod.trade.internal-token=trade-internal-token-placeholder",
+                        "prod.trade.read-timeout-ms=1800")
                 .run(context -> {
                     assertThat(context).hasNotFailed();
                     ProdProperties properties = context.getBean(ProdProperties.class);
@@ -66,18 +76,24 @@ class ProdPropertiesBindingTest {
                     assertThat(properties.getAicore().getInternalToken())
                             .isEqualTo("aicore-internal-token-placeholder");
                     assertThat(properties.getAicore().getReadTimeoutMs()).isEqualTo(2_500);
+                    assertThat(properties.getTrade().getBaseUrl()).isEqualTo("http://trade.internal:8087");
+                    assertThat(properties.getTrade().getInternalToken())
+                            .isEqualTo("trade-internal-token-placeholder");
+                    assertThat(properties.getTrade().getReadTimeoutMs()).isEqualTo(1_800);
                 });
     }
 
     @Test
-    @DisplayName("OutboundClientConfiguration 预留两个端口 Bean 位（懒加载，不创建真实客户端）")
+    @DisplayName("OutboundClientConfiguration 预留三个端口 Bean 位（懒加载，不创建真实客户端）")
     void outboundConfigurationReservesBothPortBeanSlots() {
         runner.run(context -> {
             assertThat(context).hasNotFailed();
             assertThat(context.containsBean("creditReadPort")).isTrue();
             assertThat(context.containsBean("aiReviewPort")).isTrue();
+            assertThat(context.containsBean("itemReviewReadPort")).isTrue();
             assertThat(context.getBeanNamesForType(CreditReadPort.class)).hasSize(1);
             assertThat(context.getBeanNamesForType(AiReviewPort.class)).hasSize(1);
+            assertThat(context.getBeanNamesForType(ItemReviewReadPort.class)).hasSize(1);
         });
 
         assertThat(OutboundClientConfiguration.CREDIT_BASE_URL_KEY).isEqualTo("prod.credit.base-url");
@@ -90,6 +106,11 @@ class ProdPropertiesBindingTest {
                 .isEqualTo("prod.aicore.internal-token");
         assertThat(OutboundClientConfiguration.AICORE_READ_TIMEOUT_KEY)
                 .isEqualTo("prod.aicore.read-timeout-ms");
+        assertThat(OutboundClientConfiguration.TRADE_BASE_URL_KEY).isEqualTo("prod.trade.base-url");
+        assertThat(OutboundClientConfiguration.TRADE_INTERNAL_TOKEN_KEY)
+                .isEqualTo("prod.trade.internal-token");
+        assertThat(OutboundClientConfiguration.TRADE_READ_TIMEOUT_KEY)
+                .isEqualTo("prod.trade.read-timeout-ms");
     }
 
     @Test
@@ -103,10 +124,14 @@ class ProdPropertiesBindingTest {
                 "prod.credit.read-timeout-ms 必须为正数: 0");
         assertFailsWithRootCause("prod.aicore.read-timeout-ms=-1",
                 "prod.aicore.read-timeout-ms 必须为正数: -1");
+        assertFailsWithRootCause("prod.trade.base-url=",
+                "prod.trade.base-url 未配置：出向端口缺基址不得启动（环境变量 PROD_TRADE_BASE_URL）");
+        assertFailsWithRootCause("prod.trade.read-timeout-ms=0",
+                "prod.trade.read-timeout-ms 必须为正数: 0");
     }
 
     @Test
-    @DisplayName("application.yml 的 7 个 PROD_* 占位与登记口径一致，且无 TRACE 残留")
+    @DisplayName("application.yml 的 PROD_* 占位与登记口径一致（含 P-53 的 TRADE 出向），且无 TRACE 残留")
     void applicationYamlCarriesRegisteredEnvPlaceholders() throws IOException {
         String yaml = Files.readString(APPLICATION_YML, StandardCharsets.UTF_8);
 
@@ -119,6 +144,10 @@ class ProdPropertiesBindingTest {
                 "${PROD_AICORE_BASE_URL:http://localhost:8083}",
                 "${PROD_AICORE_INTERNAL_TOKEN:}",
                 "${PROD_AICORE_READ_TIMEOUT_MS:3000}",
+                "  trade:",
+                "${PROD_TRADE_BASE_URL:http://localhost:8087}",
+                "${PROD_INTERNAL_TOKEN:}",
+                "${PROD_TRADE_READ_TIMEOUT_MS:800}",
                 "${PROD_DEP_STUB:false}");
         assertThat(yaml).as("C-09 裁剪后 PROD 不接 TRACE，配置里不得出现 PROD_TRACE_*")
                 .doesNotContain("PROD_TRACE");

@@ -12,6 +12,8 @@ from assist.main import create_app
 from tests.api.conftest import build_ctx
 
 CONSUMER = {"X-User-Id": "u-5001", "X-User-Role": "consumer", "X-User-Mfa": "false"}
+# 网关按 ACC 令牌**原样**透传的大写角色（六方枚举大写，P-57）
+CONSUMER_UPPER = {"X-User-Id": "u-5001", "X-User-Role": "CONSUMER", "X-User-Mfa": "false"}
 REGULATOR = {"X-User-Id": "u-5002", "X-User-Role": "regulator", "X-User-Mfa": "false"}
 
 
@@ -24,6 +26,19 @@ def test_identity_headers_from_gateway_are_parsed():
     body = client.get("/assist/quick-actions", headers=CONSUMER).json()
     intents = {card["intent"] for card in body["data"]["actions"]}
     assert "complaint" in intents, "consumer 角色被正确解析"
+
+
+def test_uppercase_role_from_gateway_is_normalized():
+    """P-57：网关原样转发 ACC 的大写角色，服务入口归一后不再 403 + 2002。"""
+
+    client = _client(build_ctx())
+    quick_actions = client.get("/assist/quick-actions", headers=CONSUMER_UPPER)
+    assert quick_actions.status_code == 200, quick_actions.text
+    assert quick_actions.json()["code"] == 0
+
+    chat = client.post("/assist/chat", json={"message": "怎么投诉"}, headers=CONSUMER_UPPER)
+    assert chat.status_code == 200, chat.text
+    assert chat.json()["code"] == 0
 
 
 def test_missing_identity_header_is_2001():

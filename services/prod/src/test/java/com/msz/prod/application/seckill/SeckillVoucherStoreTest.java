@@ -68,7 +68,7 @@ class SeckillVoucherStoreTest {
     @DisplayName("Redis 不可用：签发按 5002 失败，不返回「无凭证的成功」")
     void issueFailsWithDependencyTimeoutWhenRedisIsDown() {
         StringRedisOps redisOps = mock(StringRedisOps.class);
-        when(redisOps.eval(anyString(), anyList(), anyList()))
+        when(redisOps.evalInteger(anyString(), anyList(), anyList()))
                 .thenThrow(new IllegalStateException("Redis 不可用（测试替身）"));
         SeckillVoucherStore store = new SeckillVoucherStore(redisOps);
 

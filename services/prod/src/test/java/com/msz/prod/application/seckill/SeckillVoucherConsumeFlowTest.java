@@ -43,6 +43,27 @@ class SeckillVoucherConsumeFlowTest {
     }
 
     @Test
+    @DisplayName("8.1 生产脚本形态：单个 bulk 字符串（char(31) 分隔）→ 三字段正确解析")
+    void delimitedStringResultIsParsed() {
+        redis.result = "act_1\u001fitem_9001\u001f2";
+
+        SeckillVoucherConsumeOutcome outcome = flow.consume(VOUCHER);
+
+        assertThat(outcome.actId()).isEqualTo("act_1");
+        assertThat(outcome.itemId()).isEqualTo("item_9001");
+        assertThat(outcome.quantity()).isEqualTo(2);
+        assertThat(redis.evalCalls).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("8.1 空串（键不存在 / 字段残缺）→ 3007")
+    void emptyStringResultIsRejected() {
+        redis.result = "";
+
+        assertInvalid(flow, VOUCHER);
+    }
+
+    @Test
     @DisplayName("8.1 正常路径：三字符串字段 → actId/itemId/quantity，且只发一次 EVAL（脚本+键正确、无 ARGV）")
     void threeStringFieldsProduceOutcomeWithSingleEval() {
         redis.result = List.of("act_1", "item_9001", "2");

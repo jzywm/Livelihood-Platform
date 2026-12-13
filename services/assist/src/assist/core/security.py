@@ -43,13 +43,20 @@ def _normalized(headers: Mapping[str, str]) -> dict[str, str]:
 
 
 def identity_from_headers(headers: Mapping[str, str]) -> Identity:
-    """解析身份头：缺 `X-User-Id` → 2001，角色不在 `ROLES` → 2002。"""
+    """解析身份头：缺 `X-User-Id` → 2001，角色不在 `ROLES` → 2002。
+
+    角色头在此**入口**统一归一为小写（P-57，口径 `口径 P-57`）：ACC 令牌里的角色是六方
+    枚举的大写形态，网关原样转发，而服务内白名单是小写码表。
+    归一放在本入口一处，网关不改、端侧也不做大小写转换；白名单本身不放宽，归一后仍
+    不认识的取值照样 2002（**不**当成 `consumer` 放行）。
+    """
 
     normalized = _normalized(headers)
     account_id = normalized.get(_USER_ID, "")
     if not account_id:
         raise Unauthorized("缺少身份头 X-User-Id")
-    role = normalized.get(_USER_ROLE, "")
+    # _normalized 已去空白，这里再 strip() 一次并把大小写归一，保证只按小写码表比对
+    role = normalized.get(_USER_ROLE, "").strip().lower()
     if role not in ROLES:
         raise Forbidden("角色不在允许范围内")
     return Identity(
