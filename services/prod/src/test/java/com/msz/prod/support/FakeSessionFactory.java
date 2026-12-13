@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 import com.msz.prod.repository.FavoriteMapper;
 import com.msz.prod.repository.InquiryMapper;
 import com.msz.prod.repository.ItemMapper;
+import com.msz.prod.repository.SkuMapper;
 import com.msz.prod.repository.SupplierBindingMapper;
 import org.apache.ibatis.session.SqlSession;
 import org.apache.ibatis.session.SqlSessionFactory;
@@ -32,11 +33,26 @@ public final class FakeSessionFactory {
      * @return 可注入用例的工厂替身
      */
     public static SqlSessionFactory of(ItemMapper itemMapper, SupplierBindingMapper bindingMapper) {
+        return of(itemMapper, bindingMapper, new FakeSkuMapper());
+    }
+
+    /**
+     * 构建认识 {@link ItemMapper} / {@link SupplierBindingMapper} / {@link SkuMapper} 的会话工厂
+     * （组 6 读接口 + P-52 规格列表）。
+     *
+     * @param itemMapper    商品目录假件
+     * @param bindingMapper 供应商绑定假件
+     * @param skuMapper     规格假件
+     * @return 可注入用例的工厂替身
+     */
+    public static SqlSessionFactory of(ItemMapper itemMapper, SupplierBindingMapper bindingMapper,
+                                       SkuMapper skuMapper) {
         SqlSessionFactory factory = mock(SqlSessionFactory.class);
         SqlSession session = mock(SqlSession.class);
         when(factory.openSession()).thenReturn(session);
         when(session.getMapper(ItemMapper.class)).thenReturn(itemMapper);
         when(session.getMapper(SupplierBindingMapper.class)).thenReturn(bindingMapper);
+        when(session.getMapper(SkuMapper.class)).thenReturn(skuMapper);
         return factory;
     }
 

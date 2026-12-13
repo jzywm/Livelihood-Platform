@@ -27,9 +27,9 @@ import org.junit.jupiter.api.Test;
  *
  * <p>断言五件事：</p>
  * <ol>
- *   <li>迁移目录存在，且 V1 五张不分片表 / V2 收藏 13 张月表 / V3 绑定种子 / V4 取货点三列
- *       四个前向脚本齐全（V4 只加列、可空、无默认值、不回填）；</li>
- *   <li>6 张业务表齐全：{@code item} / {@code favorite}（13 张 {@code favorite_YYYYMM}）/
+ *   <li>迁移目录存在，且 V1 五张不分片表 / V2 收藏 13 张月表 / V3 绑定种子 / V4 取货点三列 /
+ *       V5 {@code sku} 表五个前向脚本齐全（V4 只加列、可空、无默认值、不回填）；</li>
+ *   <li>7 张业务表齐全：{@code item} / {@code sku} / {@code favorite}（13 张 {@code favorite_YYYYMM}）/
  *       {@code inquiry} / {@code seckill_activity} / {@code seckill_sku} / {@code supplier_binding}；</li>
  *   <li>每张表的列名 / 类型 / 默认值与 {@code services/prod/docs/er.md} §6 数据字典逐条一致
  *       （{@code status}/{@code responded_at}、{@code uk_activity_spec} + {@code version}、
@@ -53,9 +53,9 @@ class MigrationScriptTest {
     private static final Pattern CREATE_TABLE =
             Pattern.compile("CREATE\\s+TABLE\\s+([a-z_][a-z0-9_]*)", Pattern.CASE_INSENSITIVE);
 
-    /** 不分片的 5 张表（第 6 张逻辑表 favorite 由 13 张月表承载）。 */
+    /** 不分片的 6 张表（第 7 张逻辑表 favorite 由 13 张月表承载）。 */
     private static final List<String> UNSHARDED_TABLES =
-            List.of("item", "inquiry", "seckill_activity", "seckill_sku", "supplier_binding");
+            List.of("item", "sku", "inquiry", "seckill_activity", "seckill_sku", "supplier_binding");
 
     /** 收藏月表的月份基准：脚本编写当月（2026-11），预建 13 个月（当月 + 未来 12 个月）。 */
     private static final YearMonth FAVORITE_BASELINE_MONTH = YearMonth.of(2026, 11);
@@ -75,12 +75,13 @@ class MigrationScriptTest {
     }
 
     @Test
-    @DisplayName("迁移目录含既有三个前向脚本（V1 五表 / V2 收藏月表 / V3 绑定种子）+ V4 取货点三列")
+    @DisplayName("迁移目录含既有四个前向脚本（V1 五表 / V2 收藏月表 / V3 绑定种子 / V4 取货点三列）+ V5 sku 表")
     void migrationDirectoryHasThreeForwardOnlyScripts() {
         assertThat(SCRIPTS.keySet())
-                .as("既有三个前向脚本（本变更只追加 V4，不改旧文件）")
+                .as("既有四个前向脚本（本变更只追加 V5，不改旧文件）")
                 .contains("V1__prod_schema.sql", "V2__favorite_monthly_tables.sql",
-                        "V3__supplier_binding_seed.sql", "V4__supplier_binding_pickup.sql");
+                        "V3__supplier_binding_seed.sql", "V4__supplier_binding_pickup.sql",
+                        "V5__sku.sql");
         assertThat(SCRIPTS.keySet())
                 .as("迁移文件名必须是 Flyway 的 V<版本>__<描述>.sql 形态（后续追加月份表只加文件、不改旧文件）")
                 .allMatch(name -> name.matches("^V\\d+__[a-z0-9_]+\\.sql$"));
@@ -116,17 +117,17 @@ class MigrationScriptTest {
     }
 
     @Test
-    @DisplayName("6 张业务表齐全：5 张不分片表 + 13 张 favorite_YYYYMM 月表，无裸表 favorite")
+    @DisplayName("7 张业务表齐全：6 张不分片表 + 13 张 favorite_YYYYMM 月表，无裸表 favorite")
     void sixBusinessTablesAreDeclared() {
         List<String> tables = declaredTables();
         List<String> monthTables = tables.stream().filter(name -> name.startsWith("favorite_")).toList();
         List<String> unsharded = tables.stream().filter(name -> !name.startsWith("favorite_")).toList();
 
         assertThat(unsharded)
-                .as("er.md §2 实体清单：5 张不分片表")
+                .as("er.md §2 实体清单：6 张不分片表")
                 .containsExactlyInAnyOrderElementsOf(UNSHARDED_TABLES);
         assertThat(monthTables).as("favorite 预建 13 个月表").hasSize(FAVORITE_MONTH_COUNT);
-        assertThat(tables).as("6 张业务表 = 5 张不分片 + favorite（13 张月表）")
+        assertThat(tables).as("7 张业务表 = 6 张不分片 + favorite（13 张月表）")
                 .hasSize(UNSHARDED_TABLES.size() + FAVORITE_MONTH_COUNT);
         assertThat(tables).as("不存在名为 favorite 的裸物理表（裸表名只出现在 SQL 里经拦截器改写）")
                 .doesNotContain("favorite");
@@ -328,6 +329,15 @@ class MigrationScriptTest {
                     "STATUS ENUM('ACTIVE','DISABLED') NOT NULL DEFAULT 'ACTIVE'",
                     "CREATED_AT DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)",
                     "UPDATED_AT DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)");
+            case "sku" -> List.of(
+                    "SKU_ID BIGINT UNSIGNED NOT NULL",
+                    "ITEM_ID BIGINT UNSIGNED NOT NULL",
+                    "SPEC VARCHAR(100) NOT NULL DEFAULT ''",
+                    "PRICE DECIMAL(18,2) NOT NULL",
+                    "STOCK INT UNSIGNED NOT NULL DEFAULT 0",
+                    "VERSION INT UNSIGNED NOT NULL DEFAULT 0",
+                    "CREATED_AT DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)",
+                    "UPDATED_AT DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)");
             default -> throw new IllegalArgumentException("未登记的表: " + table);
         };
     }
@@ -357,6 +367,10 @@ class MigrationScriptTest {
             case "supplier_binding" -> List.of(
                     "PRIMARY KEY (ACCOUNT_ID)",
                     "KEY IDX_SUPPLIER_ID (SUPPLIER_ID)");
+            case "sku" -> List.of(
+                    "PRIMARY KEY (SKU_ID)",
+                    "UNIQUE KEY UK_ITEM_SPEC (ITEM_ID, SPEC)",
+                    "KEY IDX_ITEM_ID (ITEM_ID)");
             default -> throw new IllegalArgumentException("未登记的表: " + table);
         };
     }

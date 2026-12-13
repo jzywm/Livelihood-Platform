@@ -7,6 +7,7 @@ import com.msz.common.idgen.WorkerIdRegistry;
 import com.msz.common.sharding.MonthlyShardingInterceptor;
 import com.msz.prod.infrastructure.idgen.ProdIdGenerator;
 import com.msz.prod.repository.FavoriteMapper;
+import com.msz.prod.repository.SkuMapper;
 import com.msz.prod.support.FakeStringRedisOps;
 import javax.sql.DataSource;
 import org.apache.ibatis.session.Configuration;
@@ -37,7 +38,7 @@ class ShardingConfigurationBeanTest {
     private final ShardingConfiguration configuration = new ShardingConfiguration();
 
     @Test
-    @DisplayName("prodSqlSessionFactory：6 个 Mapper、驼峰映射、STATEMENT 会话缓存、唯一月表拦截器")
+    @DisplayName("prodSqlSessionFactory：7 个 Mapper、驼峰映射、STATEMENT 会话缓存、唯一月表拦截器")
     void prodSqlSessionFactoryExposesConfiguredMyBatis() {
         MonthlyShardingInterceptor interceptor = configuration.monthlyShardingInterceptor();
 
@@ -51,9 +52,12 @@ class ShardingConfigurationBeanTest {
                 .containsExactly(interceptor);
 
         assertThat(mybatis.hasMapper(FavoriteMapper.class))
-                .as("6 表 Mapper 在工厂里显式注册").isTrue();
+                .as("7 表 Mapper 在工厂里显式注册").isTrue();
+        assertThat(mybatis.hasMapper(SkuMapper.class))
+                .as("sku 表 Mapper（P-52）在工厂里显式注册").isTrue();
         assertThat(mybatis.getMappedStatementNames())
-                .contains("com.msz.prod.repository.FavoriteMapper.insert");
+                .contains("com.msz.prod.repository.FavoriteMapper.insert",
+                        "com.msz.prod.repository.SkuMapper.selectByItemId");
     }
 
     @Test

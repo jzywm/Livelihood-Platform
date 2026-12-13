@@ -2,8 +2,10 @@ package com.msz.prod.support;
 
 import com.msz.prod.application.assist.AssistQuery;
 import com.msz.prod.application.item.ItemDetailQuery;
+import com.msz.prod.application.item.ItemSkuQuery;
 import com.msz.prod.application.item.MyItemQuery;
 import com.msz.prod.application.market.MarketSearchQuery;
+import com.msz.prod.application.review.ItemReviewQuery;
 import com.msz.prod.application.support.SupplierBindingResolver;
 import com.msz.prod.application.supplier.SupplierProfileQuery;
 import org.apache.ibatis.session.SqlSessionFactory;
@@ -24,13 +26,19 @@ public final class ReadFixture {
     /** 供应商绑定假件（种子/运维登记的替身）。 */
     public final FakeSupplierBindingMapper bindings = new FakeSupplierBindingMapper();
 
+    /** 商品规格假件（P-52）。 */
+    public final FakeSkuMapper skus = new FakeSkuMapper();
+
+    /** TRADE 评价只读假件（P-53）。 */
+    public final FakeItemReviewReadPort itemReviews = new FakeItemReviewReadPort();
+
     /** CRED 只读假件。 */
     public final FakeCreditReadPort credit = new FakeCreditReadPort();
 
     /** AICORE 假件（读接口不应触发）。 */
     public final FakeAiReviewPort aiReview = new FakeAiReviewPort();
 
-    private final SqlSessionFactory sessionFactory = FakeSessionFactory.of(items, bindings);
+    private final SqlSessionFactory sessionFactory = FakeSessionFactory.of(items, bindings, skus);
 
     private final SupplierBindingResolver resolver = new SupplierBindingResolver(sessionFactory);
 
@@ -47,6 +55,23 @@ public final class ReadFixture {
     /** 商品详情用例。 */
     public ItemDetailQuery itemDetail() {
         return new ItemDetailQuery(sessionFactory, credit);
+    }
+
+    /** 商品规格列表用例（PRD-4）。 */
+    public ItemSkuQuery itemSku() {
+        return new ItemSkuQuery(sessionFactory);
+    }
+
+    /** 商品评价只读聚合用例（PRD-5）。 */
+    public ItemReviewQuery itemReview() {
+        return new ItemReviewQuery(sessionFactory,
+                BeanProviders.present(com.msz.prod.application.port.ItemReviewReadPort.class, itemReviews));
+    }
+
+    /** 商品评价只读聚合用例（未装配 TRADE 端口，模拟 stub profile）。 */
+    public ItemReviewQuery itemReviewWithoutPort() {
+        return new ItemReviewQuery(sessionFactory,
+                BeanProviders.absent(com.msz.prod.application.port.ItemReviewReadPort.class));
     }
 
     /** 供应商主页用例。 */

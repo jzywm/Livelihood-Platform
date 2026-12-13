@@ -10,6 +10,7 @@ import com.msz.prod.pojo.entity.InquiryEntity;
 import com.msz.prod.pojo.entity.ItemEntity;
 import com.msz.prod.pojo.entity.SeckillActivityEntity;
 import com.msz.prod.pojo.entity.SeckillSkuEntity;
+import com.msz.prod.pojo.entity.SkuEntity;
 import com.msz.prod.pojo.entity.SupplierBindingEntity;
 import java.io.IOException;
 import java.lang.reflect.Method;
@@ -38,11 +39,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * 任务 3.2 验收：6 个 Mapper 的<b>结构与契约</b>断言（不连数据库）。
+ * 任务 3.2 验收：7 个 Mapper 的<b>结构与契约</b>断言（不连数据库）。
  *
  * <p>四类断言：</p>
  * <ol>
- *   <li><b>装配</b>：{@link ProdDaoSupport} 产出的 {@link SqlSessionFactory} 注册了 6 个 Mapper、
+ *   <li><b>装配</b>：{@link ProdDaoSupport} 产出的 {@link SqlSessionFactory} 注册了 7 个 Mapper、
  *       驼峰映射、{@code LocalCacheScope.STATEMENT}，且<b>只挂了 1 个月表拦截器</b>（G-05 / design D4）；</li>
  *   <li><b>返回类型</b>：每个方法只返回 {@code pojo/entity}、{@code List<entity>} 或基础类型
  *       （不出现 {@code *View} / {@code *Body}，G-18）；</li>
@@ -54,9 +55,9 @@ import org.junit.jupiter.api.Test;
  */
 class MapperContractTest {
 
-    /** 6 个注解式 Mapper（{@code er.md} §6 一表一个）。 */
+    /** 7 个注解式 Mapper（{@code er.md} §6 一表一个）。 */
     private static final List<Class<?>> MAPPERS = List.of(
-            ItemMapper.class, FavoriteMapper.class, InquiryMapper.class,
+            ItemMapper.class, SkuMapper.class, FavoriteMapper.class, InquiryMapper.class,
             SeckillActivityMapper.class, SeckillSkuMapper.class, SupplierBindingMapper.class);
 
     /** Mapper → 它唯一可引用的 er.md 表名（favorite 为逻辑裸表名，物理名按月改写）。 */
@@ -66,11 +67,12 @@ class MapperContractTest {
     private static final Map<Class<?>, List<String>> ER_INDEXES = new LinkedHashMap<>();
 
     private static final Set<Class<?>> ENTITY_TYPES = Set.of(
-            ItemEntity.class, FavoriteEntity.class, InquiryEntity.class,
+            ItemEntity.class, SkuEntity.class, FavoriteEntity.class, InquiryEntity.class,
             SeckillActivityEntity.class, SeckillSkuEntity.class, SupplierBindingEntity.class);
 
     static {
         ER_TABLE.put(ItemMapper.class, "item");
+        ER_TABLE.put(SkuMapper.class, "sku");
         ER_TABLE.put(FavoriteMapper.class, "favorite");
         ER_TABLE.put(InquiryMapper.class, "inquiry");
         ER_TABLE.put(SeckillActivityMapper.class, "seckill_activity");
@@ -79,6 +81,8 @@ class MapperContractTest {
 
         ER_INDEXES.put(ItemMapper.class,
                 List.of("idx_supplier_status", "idx_category_status", "idx_status_updated"));
+        ER_INDEXES.put(SkuMapper.class,
+                List.of("uk_item_spec", "idx_item_id"));
         ER_INDEXES.put(FavoriteMapper.class,
                 List.of("idx_account_created", "uk_account_target"));
         ER_INDEXES.put(InquiryMapper.class,
@@ -92,7 +96,7 @@ class MapperContractTest {
     }
 
     @Test
-    @DisplayName("工厂注册 6 个 Mapper、驼峰映射、STATEMENT 缓存，且只挂 1 个月表拦截器")
+    @DisplayName("工厂注册 7 个 Mapper、驼峰映射、STATEMENT 缓存，且只挂 1 个月表拦截器")
     void factoryRegistersSixMappersAndSingleMonthlyInterceptor() {
         DataSource dataSource = mock(DataSource.class);
         MonthlyShardingInterceptor interceptor = new ShardingConfiguration().monthlyShardingInterceptor();
@@ -112,7 +116,7 @@ class MapperContractTest {
                 .first()
                 .isSameAs(interceptor);
 
-        assertThat(MAPPERS).hasSize(6);
+        assertThat(MAPPERS).hasSize(7);
         for (Class<?> mapper : MAPPERS) {
             assertThat(configuration.hasMapper(mapper))
                     .as("factory 必须已注册 %s", mapper.getSimpleName())
