@@ -86,6 +86,20 @@ export function formatDateTime(value: string | null | undefined): string {
   return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second}`
 }
 
+/**
+ * `YYYY-MM-DD HH:mm`(东八区);非法/空返回占位符。
+ *
+ * 消费端面向用户的统一展示口径(openspec fix-miniprogram-page-defects design D2):
+ * 订单、商品、我的、物流四处共用同一函数,不混用 UTC 字面量与本机时区。
+ * 入参是服务端 ISO/UTC 字符串,输出按 `Asia/Shanghai` 换算后的分钟级时间。
+ */
+export function formatDateTimeMinute(value: string | null | undefined): string {
+  const date = toInstant(value)
+  if (date === null) return DATE_PLACEHOLDER
+  const p = readShanghaiParts(date)
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`
+}
+
 /** `YYYY-MM-DD`(东八区);非法/空返回占位符 */
 export function formatDate(value: string | null | undefined): string {
   const date = toInstant(value)

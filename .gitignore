@@ -119,6 +119,9 @@ testdata/accounts/tokens-10k.csv
 # ---- 压测运行产物：JTL / HTML Dashboard 含运行期凭据，不入库（perf/coverage/ 已被上方 coverage/ 规则覆盖）----
 perf/results/
 
+# ---- 个人简历：含真实姓名与联系方式，仅本机留存，禁止入库 ----
+/resume/
+
 # ---- AI 开发日志：全量本地，仅 3 篇 + README 入库 ----
 AI_DEV_LOG/*
 !AI_DEV_LOG/README.md

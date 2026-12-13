@@ -4,6 +4,7 @@ import {
   DISPLAY_TIME_ZONE,
   formatDate,
   formatDateTime,
+  formatDateTimeMinute,
   formatRelative,
   toDateParam,
   toMonthParam,
@@ -38,6 +39,53 @@ describe('formatDateTime · UTC → Asia/Shanghai', () => {
       expect(formatDateTime(value)).toBe(DATE_PLACEHOLDER)
     }
     expect(() => formatDateTime('not-a-date')).not.toThrow()
+  })
+})
+
+describe('formatDateTimeMinute · 统一展示口径 YYYY-MM-DD HH:mm(东八区)', () => {
+  it('服务端 UTC 字面量按东八区换算:07:11Z → 15:11', () => {
+    // spec「时间展示口径 / 订单时间按本地时区」的唯一验收样本
+    expect(formatDateTimeMinute('2026-11-30T07:11:28Z')).toBe('2026-11-30 15:11')
+  })
+
+  it('Z 后缀按 UTC 解释,秒被截断而不是四舍五入', () => {
+    expect(formatDateTimeMinute('2026-11-30T07:11:59Z')).toBe('2026-11-30 15:11')
+    expect(formatDateTimeMinute('2026-11-30T07:11:28.900Z')).toBe('2026-11-30 15:11')
+  })
+
+  it('跨日:UTC 16:30 已是东八区次日 00:30', () => {
+    expect(formatDateTimeMinute('2026-11-30T16:30:00Z')).toBe('2026-12-01 00:30')
+  })
+
+  it('月末:23:59 与次日 00:00 的整点边界', () => {
+    expect(formatDateTimeMinute('2026-01-31T15:59:00Z')).toBe('2026-01-31 23:59')
+    expect(formatDateTimeMinute('2026-01-31T16:00:00Z')).toBe('2026-02-01 00:00')
+  })
+
+  it('跨年:UTC 12-31 16:00 为东八区次年 01-01 00:00', () => {
+    expect(formatDateTimeMinute('2025-12-31T16:00:00Z')).toBe('2026-01-01 00:00')
+  })
+
+  it('带偏移的 ISO 串按绝对时间换算;只有日期时按 UTC 零点解释', () => {
+    expect(formatDateTimeMinute('2026-11-30T15:11:28+08:00')).toBe('2026-11-30 15:11')
+    expect(formatDateTimeMinute('2026-01-15')).toBe('2026-01-15 08:00')
+  })
+
+  it('空值 / 非法值返回既有占位符,不抛错', () => {
+    for (const value of ['not-a-date', '', '   ', null, undefined]) {
+      expect(formatDateTimeMinute(value)).toBe(DATE_PLACEHOLDER)
+    }
+    expect(() => formatDateTimeMinute('not-a-date')).not.toThrow()
+  })
+
+  it('与 formatDateTime 同一时区口径(仅少秒),保证跨页一致', () => {
+    for (const value of [
+      '2026-11-30T07:11:28Z',
+      '2026-11-30T16:30:00Z',
+      '2026-01-31T16:00:00Z',
+    ]) {
+      expect(formatDateTimeMinute(value)).toBe(formatDateTime(value).slice(0, 16))
+    }
   })
 })
 
