@@ -123,6 +123,30 @@ def model_meta_update_statement(
     return update(table).where(table.c.task_id == task_id).values(model_meta=dict(model_meta))
 
 
+def adopted_update_statement(month: str, task_id: str, *, adopted_at: datetime) -> Update:
+    """构造「首次采纳」语句：**只在 `adopted = 0` 时**写 `adopted=1` / `adopted_at`。
+
+    P-42 缺口② / P-48 裁决的落点。三条口径：
+
+    - **只写两列**（`adopted` / `adopted_at`）：采纳是**结论列**，与执行器写回的
+      `status`/`progress`/`finished_at` 是两条互不相交的写通道（同 `model_meta_update_statement`
+      的分工），一条 UPDATE 同时改两种列会让排障时分不清写入者；
+    - **`WHERE adopted = 0` 是幂等的实现**：重复采纳的第二条 UPDATE 匹配 0 行，
+      于是 `adopted_at` **不会被刷新**（契约 `OcrAdoptResult.adoptedAt` 逐字
+      「首次落库时间；重复采纳不刷新」）。并发两次采纳也只有一次能匹配到行；
+    - **不写 `status`**：采纳不改变任务状态机（任务仍是 `SUCCEEDED`）。
+
+    语句单独成纯函数（同 `status_update_statement` 的理由）：「只写这两列」因此可被用例
+    机械检查 `SET` 列集合与 `WHERE` 条件，而不是靠人读方法体。
+    """
+    table = physical_table(TASK_LOGICAL_TABLE, month)
+    return (
+        update(table)
+        .where(table.c.task_id == task_id, table.c.adopted == 0)
+        .values(adopted=True, adopted_at=adopted_at)
+    )
+
+
 class TaskRepo(BaseRepo[AiTask]):
     """`ai_task` 的读写仓储（分片表：物理名 `ai_task_YYYYMM`）。"""
 
@@ -263,6 +287,30 @@ class TaskRepo(BaseRepo[AiTask]):
         require_shard_key(task_id, field="task_id")
         statement = model_meta_update_statement(
             shard.month, task_id, model_meta=model_meta
+        )
+        return self._update(session, statement)
+
+    def mark_adopted(
+        self,
+        session: Session,
+        task_id: str,
+        *,
+        shard: ShardKey,
+        adopted_at: datetime,
+    ) -> int:
+        """写入**首次采纳**结论，返回受影响行数（`0` = 已经采纳过或行不存在）。
+
+        语句由 `adopted_update_statement` 构造（`WHERE adopted = 0`），故：
+
+        - **幂等**：重复调用不会刷新 `adopted_at`，第二次返回 `0`；
+        - **调用方 MUST 检查返回值**：`0` 在本层有两种含义（已采纳 / 行不在），
+          service 层通过「先读行再写、写后重读」区分——`0` 时重读一次即可拿到既有结论，
+          重读不到行才是真的不存在；
+        - `task_id` 走 `require_shard_key`（与其余方法同口径）。
+        """
+        require_shard_key(task_id, field="task_id")
+        statement = adopted_update_statement(
+            shard.month, task_id, adopted_at=adopted_at
         )
         return self._update(session, statement)
 

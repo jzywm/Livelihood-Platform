@@ -1349,6 +1349,10 @@ SNAPSHOT_WHITELIST: tuple[str, ...] = (
     "created_at",
     "finished_at",
     "account_id",
+    # P-42 / P-48：采纳结论只读面（`TaskResult.adopted` / `adoptedAt` 的来源）。
+    # 它们进快照是**有意的**：写接口与轮询回执 MUST 同源（`er.md` §6.1 v1.6）。
+    "adopted",
+    "adopted_at",
 )
 
 
@@ -1595,11 +1599,13 @@ def _reverse_read_order_anchor_and_replacement() -> tuple[str, str]:
         "            status=SUCCEEDED,\n"
         "            progress=100,\n"
         "            error_code=None,\n"
-        "            created_at=datetime(\n"
-        "                int(task_id[5:9]), int(task_id[9:11]), 1, tzinfo=UTC\n"
+        "            created_at=datetime.fromisoformat(\n"
+        '                f"{task_id[5:9]}-{task_id[9:11]}-01T00:00:00+00:00"\n'
         "            ),\n"
         "            finished_at=None,\n"
         "            account_id=account_id,\n"
+        "            adopted=False,\n"
+        "            adopted_at=None,\n"
         "        )\n"
         "        load_task_result(session, probe)\n"
         "        snapshot = load_owned_task(session, task_id=task_id,"

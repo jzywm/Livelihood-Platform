@@ -6,7 +6,10 @@
 > 数据域归属：**独立库 `aicore`**（自建，与主站库隔离，M1 起；服务自有库原则，边界基准 v2.0 §2.12）；权威数据（A-02 档案/信用分、A-08 预警）仍在 CRED/DASH，经内部接口事件回写（不复制权威数据）。
 > **技术选型（2026-09-16 定档）**：独立库 `aicore` 维持 **MySQL 8**（与全平台一致，**不引入 PostgreSQL**）；用户习惯与购买影响因素**不由本服务持有**——本服务仅提供 `POST /aicore/habit/summarize` **无状态计算**（只算不存、不建记忆表），权威存储归 PROFILE（`profile_habit` / `profile_habit_factor` / `behavior_daily_agg`，边界基准 v2.0 §2.11/§4.16-C16）；短期会话记忆归 Redis（ASSIST 30 分钟 TTL），与长期习惯分属两条数据线（PDD v1.19 §4.4）。
 > 口径：与 openapi.yaml 冲突时以 openapi.yaml 为准。
-> 版本：v1.5 · 2026-09-21（v1.0「不落业务库」口径；v1.1 按用户拍板方案 A 改为**独立库 `aicore`**；v1.2 新增 **AI 准确率提升闭环结构**——`ocr_correction`（人工复核纠错回流）、`ai_task.model_meta`（模型/Prompt 血缘）、`review_verdict.authority_written/authority_event_id`（C8 人工确认才可写权威数据 + 事件对账），共 9 表；并登记「习惯权重无状态计算、不落库」边界；**v1.3 将 `ai_task.task_id` 定为 `task_` + 创建月 `YYYYMM` + UUID hex（自描述分片月，总长恒 32）**——修掉「上月提交、次月轮询即 404」，详见 §5.4/§7.1；**v1.4 增 `ai_task.input_json`**——承载提交入参载荷 `{imageKey, docType, scene}`，让异步处理器拿到「处理什么」（`ClaimedTask` 只有 task_id/type/account_id/created_at）；`scene` 由「只校验不落库」改为进载荷，详见 §6.1/§7.1）；**v1.5 文档口径修正（2026-09-21，全支终审 §3 的 M-5/M-6/M-7 与 §4 Nit；无表结构/字段变更）**——① `error_code` 改为**非穷举**表述并补 `1002/3006/5000`（ER 块与 §6.1 两处同步）；② `corrected_at` 的路由口径与 §4/§6.1 统一为「路由键取该任务行的 `created_at`，并与 `task_id` 内嵌创建月**交叉断言**」（原 ER 块写"同月分表路由键"，与 §6.1 **互斥**；2026-09-21 复审 M-3 再统一——原文「以 `task_id` 所在月为准」表**来源**、与实现不符，原句已在 §1 ER 块 / §5.2 / §5.4 / §6.3 行内保留）；③ §5.4 关系说明改为与实现同源（路由键取 `created_at`，再与 `task_id` 内嵌月**交叉断言**）；④ §7.9 接口映射笔误 `/aicore/qa` → `/aicore/vision/qa`。
+> 版本：v1.6 · 2026-12-07（在 v1.5 基础上增 **OCR 采纳持久化**：`ai_task.adopted` / `ai_task.adopted_at` 两列，
+> 落实 P-42 缺口②与 P-48 裁决——任务与采纳 1:1、重复采纳不刷新；同步 §1 ER 图 / §6.1 数据字典 / §7.1 表设计说明书；
+> 既有列、索引、分表方案与「只增不改」口径均不变。v1.5 及更早的修订见下方原文留痕。）
+> 历史版本：v1.5 · 2026-09-21（v1.0「不落业务库」口径；v1.1 按用户拍板方案 A 改为**独立库 `aicore`**；v1.2 新增 **AI 准确率提升闭环结构**——`ocr_correction`（人工复核纠错回流）、`ai_task.model_meta`（模型/Prompt 血缘）、`review_verdict.authority_written/authority_event_id`（C8 人工确认才可写权威数据 + 事件对账），共 9 表；并登记「习惯权重无状态计算、不落库」边界；**v1.3 将 `ai_task.task_id` 定为 `task_` + 创建月 `YYYYMM` + UUID hex（自描述分片月，总长恒 32）**——修掉「上月提交、次月轮询即 404」，详见 §5.4/§7.1；**v1.4 增 `ai_task.input_json`**——承载提交入参载荷 `{imageKey, docType, scene}`，让异步处理器拿到「处理什么」（`ClaimedTask` 只有 task_id/type/account_id/created_at）；`scene` 由「只校验不落库」改为进载荷，详见 §6.1/§7.1）；**v1.5 文档口径修正（2026-09-21，全支终审 §3 的 M-5/M-6/M-7 与 §4 Nit；无表结构/字段变更）**——① `error_code` 改为**非穷举**表述并补 `1002/3006/5000`（ER 块与 §6.1 两处同步）；② `corrected_at` 的路由口径与 §4/§6.1 统一为「路由键取该任务行的 `created_at`，并与 `task_id` 内嵌创建月**交叉断言**」（原 ER 块写"同月分表路由键"，与 §6.1 **互斥**；2026-09-21 复审 M-3 再统一——原文「以 `task_id` 所在月为准」表**来源**、与实现不符，原句已在 §1 ER 块 / §5.2 / §5.4 / §6.3 行内保留）；③ §5.4 关系说明改为与实现同源（路由键取 `created_at`，再与 `task_id` 内嵌月**交叉断言**）；④ §7.9 接口映射笔误 `/aicore/qa` → `/aicore/vision/qa`。
 > **文档同步（2026-09-20，无结构变更）**：`openapi.yaml` 升 v1.2.0，新增 M1 纠错写入口 `POST /aicore/ocr/tasks/{taskId}/corrections`，§7.3 接口映射已同步；**表结构、字段、索引、分表方案与「只增不改」口径均不变**（该入口恰好落实 §6.3/§7.3 既有约定，未新增列）。
 
 ## 1. ER 图（Mermaid）
@@ -29,6 +32,8 @@ erDiagram
         boolean is_eval_sample "是否固定评估集样本,准确率回归基线"
         datetime created_at "提交时间UTC,分表键"
         datetime finished_at "完成时间"
+        boolean adopted "OCR采纳结论(P-42/P-48):0未采纳/1已采纳,与任务1:1"
+        datetime adopted_at "首次采纳时间UTC(重复采纳不刷新,可空)"
     }
 
     OCR_RESULT {
@@ -333,6 +338,8 @@ erDiagram
 | is_eval_sample | tinyint(1) | NO | — | 0 | **固定评估集样本标记（2026-09-16 增）**：模型/Prompt/阈值改动前后的准确率回归基线 |
 | created_at | datetime(3) | NO | — | CURRENT_TIMESTAMP(3) | 提交时间，**分表键** |
 | finished_at | datetime(3) | YES | — | NULL | 完成时间（终态时） |
+| adopted | tinyint(1) | NO | — | 0 | **OCR 采纳结论（P-42 缺口② / P-48 裁决）**：0 未采纳 / 1 已采纳；与任务 1:1（`task_id` 主键天然唯一），重复采纳 MUST NOT 刷新 `adopted_at` |
+| adopted_at | datetime(3) | YES | — | NULL | **首次采纳时间（UTC）**；仅 `adopted=1` 时有值，重复采纳不刷新；与 `OcrAdoptResult.adoptedAt` / `TaskResult.adoptedAt` 同源 |
 
 ### 6.2 ocr_result（证照 OCR 结果，随任务同月分表 ocr_result_YYYYMM）
 
@@ -474,6 +481,14 @@ erDiagram
   `task_id`/`type`/`account_id`/`created_at`，没有本列就无从知道「处理什么」（三路只读取证的 F1）。`imageKey` 是 OSS 对象键、
   **不是图像内容**，故本表仍满足「不存证件/人脸原始数据」（§7.1 安全条）。本列**不是**血缘（血缘归 `model_meta`），两者分工不同。
 - **评估集（2026-09-16 增）**：`is_eval_sample=true` 的样本构成**固定回归集**，模型/Prompt/阈值改动前后跑同一集对比，避免「无对照的变好了」。
+- **采纳结论（v1.6 增，P-42 缺口② / P-48 裁决）**：`adopted` + `adopted_at` 两列记录 OCR 任务的人工「采纳/确认」结论，
+  **1:1 落 `ai_task` 行**（`task_id` 主键天然唯一，不新建采纳表、不另造分片）。
+  - 写入口唯一：`POST /aicore/ocr/tasks/{taskId}/adopt`；只可采纳**本人提交且 `SUCCEEDED`** 的 OCR 任务
+    （不存在 `3006` / 越权 `2002` / 非 OCR 或非 `SUCCEEDED` `422 + 3007`）；
+  - **幂等**：`UPDATE ... WHERE adopted = 0` 保证重复采纳只成功一次，`adopted_at` 是**首次**落库时间、
+    重复采纳不刷新、不产生第二次时间轴/审计副作用；
+  - 只读面：`GET /aicore/tasks/{taskId}` 的 `TaskResult.adopted` / `adoptedAt`（可选，未采纳/非 OCR 时缺省），
+    端侧 MUST NOT 通过重复调用写接口读状态；结论只用于平台内闭环，不回流第三方模型训练（R-05/C8）。
 - **安全**：不存证件/人脸原始数据；result 内容脱敏输出。
 - **生命周期**：热表 12 个月 → 归档 OSS（Parquet/压缩）；审计日志 ≥6 月（WORM）。
 - **接口映射**：GET /aicore/tasks/{taskId}；生产方为各提交接口（POST /aicore/ocr、POST /aicore/vision/reviews 等）。

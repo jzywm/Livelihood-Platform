@@ -57,7 +57,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Annotated, Any, Final, Literal, cast
 
 from fastapi import APIRouter, Depends, Path
@@ -65,8 +65,13 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from aicore.api.deps import SessionFactory, get_account_id, get_engine_factory, get_now
-from aicore.core.envelope import Envelope
-from aicore.service.task.query import TaskSnapshot, load_owned_task, load_task_result
+from aicore.core.envelope import Envelope, utc_iso
+from aicore.service.task.query import (
+    OCR_TASK_TYPE,
+    TaskSnapshot,
+    load_owned_task,
+    load_task_result,
+)
 from aicore.service.task.state import (
     FAILED,
     MANUAL_REVIEW,
@@ -101,11 +106,6 @@ DECLARED_STATUSES: Final[tuple[TaskStatusValue, ...]] = (
     FAILED,
     MANUAL_REVIEW,
 )
-
-#: UTC ISO 8601 的后缀替换对（与 `core/envelope.py::utc_timestamp` 同一口径）。
-_ISO_SUFFIX: Final = "+00:00"
-_ISO_ZULU: Final = "Z"
-
 
 @dataclass(frozen=True, slots=True)
 class LoadedTask:
@@ -219,6 +219,11 @@ class TaskResult(BaseModel):
     errorCode: str | None = None  # noqa: N815
     createdAt: str  # noqa: N815
     finishedAt: str | None = None  # noqa: N815
+    # P-42 / P-48 的只读面：**可选**，未采纳 / 非 OCR 任务时缺省（按未采纳呈现）。
+    # 由路由的 `response_model_exclude_unset=True` 配合 `_to_result` 的「只在已采纳时传值」
+    # 实现「缺省」而不是「null」——契约写的是 optional，不是 nullable。
+    adopted: bool | None = None
+    adoptedAt: str | None = None  # noqa: N815
 
 
 router = APIRouter(prefix="/aicore", tags=["task"])
@@ -227,6 +232,11 @@ router = APIRouter(prefix="/aicore", tags=["task"])
 @router.get(
     "/tasks/{taskId}",
     response_model=Envelope[TaskResult],
+    # **只在「已采纳」时才带上 adopted / adoptedAt**：契约把两者声明为可选，
+    # 未采纳 / 非 OCR 任务时缺省。`_to_result` 只在有结论时把这两个键传进模型，
+    # 故 exclude_unset 只影响它们；其余可空字段（result / errorCode / finishedAt /
+    # progress）在 `_to_result` 里**逐字显式传值**，仍是 `null` 而不是缺键。
+    response_model_exclude_unset=True,
     summary="查询异步 AI 任务进度与结果【M1 · K-02】",
 )
 async def get_task(
@@ -329,29 +339,27 @@ def _to_result(loaded: LoadedTask) -> TaskResult:
         errorCode=(
             loaded.snapshot.error_code if loaded.snapshot.status == FAILED else None
         ),
-        createdAt=_utc_iso(loaded.snapshot.created_at) or "",
+        createdAt=utc_iso(loaded.snapshot.created_at) or "",
         finishedAt=(
-            _utc_iso(loaded.snapshot.finished_at)
+            utc_iso(loaded.snapshot.finished_at)
             if is_terminal(loaded.snapshot.status)
             else None
         ),
+        **_adoption_fields(loaded.snapshot),
     )
 
 
-def _utc_iso(value: datetime | None) -> str | None:
-    """时间 → **UTC ISO 8601**（`Z` 结尾），与 `_common/openapi.yaml` 的 `timestamp` 同形。
+def _adoption_fields(snapshot: TaskSnapshot) -> dict[str, object]:
+    """采纳结论只读面：**只在「OCR 且已采纳」时**返回两个键。
 
-    库里的值可能是两种形态，都要收口到同一种输出：
-
-    - **naive**：MySQL `DATETIME` 不存时区（`models.py` 偏差 2 明确不写 `timezone=True`），
-      而 `er.md` §6 通用约定是「**UTC 存储**」——故 naive 值按 UTC 解释。
-      这是**约定**而非猜测：库里存的就是 UTC，只是驱动不带时区信息；
-    - **aware**：先 `astimezone(UTC)` 再渲染，避免输出成 `+08:00` 这种与契约不符的形状。
-
-    渲染方式与 `core/envelope.py::utc_timestamp` 逐字一致（`isoformat()` 再把 `+00:00` 换成 `Z`）：
-    全服务的时间戳形状只允许有一种，前端与日志解析才不必各写一套。
+    契约 `TaskResult.adopted` / `adoptedAt` 逐字「可选字段：任务未采纳时缺省
+    （按未采纳呈现），非 OCR 任务不返回」。故这里返回**空字典**表达「缺省」，
+    而不是 `{"adopted": False}`——后者会让「未采纳」与「老部署没有该能力」在端上分不开。
     """
-    if value is None:
-        return None
-    normalized = value if value.tzinfo is not None else value.replace(tzinfo=UTC)
-    return normalized.astimezone(UTC).isoformat().replace(_ISO_SUFFIX, _ISO_ZULU)
+    if snapshot.task_type != OCR_TASK_TYPE or not snapshot.adopted:
+        return {}
+    fields: dict[str, object] = {"adopted": True}
+    adopted_at = utc_iso(snapshot.adopted_at)
+    if adopted_at is not None:
+        fields["adoptedAt"] = adopted_at
+    return fields

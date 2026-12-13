@@ -36,6 +36,8 @@ CREATE TABLE IF NOT EXISTS `{table}` (
     `is_eval_sample` tinyint(1)   NOT NULL DEFAULT 0        COMMENT '固定评估集样本标记：模型/Prompt/阈值改动前后的准确率回归基线',
     `created_at`     datetime(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '提交时间，分表键',
     `finished_at`    datetime(3)  NULL     DEFAULT NULL     COMMENT '完成时间（终态时）',
+    `adopted`        tinyint(1)   NOT NULL DEFAULT 0        COMMENT 'OCR 采纳结论（P-42/P-48）：0 未采纳 / 1 已采纳，与任务 1:1',
+    `adopted_at`     datetime(3)  NULL     DEFAULT NULL     COMMENT '首次采纳时间（UTC；重复采纳不刷新）',
     PRIMARY KEY (`task_id`),
     KEY `idx_account_created` (`account_id`, `created_at`),
     UNIQUE KEY `uk_idem` (`account_id`, `idem_key`),

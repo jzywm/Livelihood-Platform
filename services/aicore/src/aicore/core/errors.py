@@ -300,6 +300,11 @@ class AiCoreError(Exception):
     #: 缺省码：未声明码值的派生类按「内部错误」处理（不猜业务语义）。
     code: int = INTERNAL_ERROR_CODE
 
+    #: 可选的 HTTP 状态覆盖（**只有契约明确要求「同码不同状态」时才允许设**）。
+    #: 缺省 `None` ⇒ 走 `HTTP_STATUS_BY_ERROR_CODE` 的锁定映射；今天唯一的覆盖者是
+    #: `AdoptStateError`（3007 + 422，契约 `/aicore/ocr/tasks/{taskId}/adopt` 的 `'422'` 档）。
+    http_status: int | None = None
+
     def __init__(self, message: str | None = None) -> None:
         if self.code not in AICORE_ERROR_CODES:
             raise ValueError(
@@ -383,6 +388,23 @@ class ConflictError(AiCoreError):
     code: int = CONFLICT_CODE
 
 
+class AdoptStateError(ConflictError):
+    """OCR 采纳的状态不允许（业务码 **`3007`**，HTTP **422**）。
+
+    契约 `POST /aicore/ocr/tasks/{taskId}/adopt` 的 `'422'` 档逐字写着
+    「状态不允许采纳（code=3007）：任务仍在处理或已失败，不可采纳」——它与
+    `corrections` 的 `409 + 3007` 是**同一个业务码、不同的送达状态**，故不能复用
+    `ConflictError` 的 `409` 映射，也不能改成 `1003`（请求参数完全合法，冲突来自服务端状态）。
+
+    为此 `AiCoreError` 增加了一个可选的 `http_status` 覆盖点：**缺省 `None` 时仍走
+    `HTTP_STATUS_BY_ERROR_CODE` 的锁定映射**（既有异常一个都不变），只有本类显式覆盖成 422。
+    这样「码 → 状态」的唯一大表保持不动，例外只出现在声明它的类上，可审可查。
+    """
+
+    code: int = CONFLICT_CODE
+    http_status: int = 422
+
+
 class ChannelFailureError(AiCoreError):
     """大模型 / 视觉 API 失败（`4003`，HTTP 502）：**等到响应但响应是失败**。
 
@@ -461,7 +483,11 @@ async def _handle_ai_core_error(request: Request, exc: Exception) -> JSONRespons
     个参数声明为基类，写窄类型过不了 mypy strict；类型由注册契约保证，故此处 `cast`。
     """
     error = cast(AiCoreError, exc)
-    status_code = HTTP_STATUS_BY_ERROR_CODE[error.code]
+    status_code = (
+        error.http_status
+        if error.http_status is not None
+        else HTTP_STATUS_BY_ERROR_CODE[error.code]
+    )
     body = _error_body(error.code, error.message)
     logger.info(
         "业务异常 code=%s http=%s method=%s path=%s traceId=%s",

@@ -85,6 +85,8 @@ EXPECTED_COLUMNS: dict[type[Base], tuple[str, ...]] = {
         "is_eval_sample",
         "created_at",
         "finished_at",
+        "adopted",
+        "adopted_at",
     ),
     # 11_ocr_result.template.sql
     OcrResult: (
@@ -198,6 +200,8 @@ EXPECTED_NULLABLE: dict[type[Base], dict[str, bool]] = {
         "is_eval_sample": False,
         "created_at": False,
         "finished_at": True,
+        "adopted": False,
+        "adopted_at": True,
     },
     OcrResult: {
         "task_id": False,
@@ -416,6 +420,7 @@ EXPECTED_SERVER_DEFAULTS: dict[type[Base], dict[str, str]] = {
         "progress": "0",
         "is_eval_sample": "0",
         "created_at": "CURRENT_TIMESTAMP(3)",
+        "adopted": "0",
     },
     OcrResult: {"category_match": "0", "needs_manual_review": "0"},
     OcrCorrection: {"corrected_at": "CURRENT_TIMESTAMP(3)"},
@@ -732,7 +737,7 @@ def test_datetime_column_count_is_not_vacuous() -> None:
         for column in table.columns
         if isinstance(column.type, DateTime)
     )
-    assert total == 11, f"datetime(3) 列应有 11 列，实际扫到 {total} 列"
+    assert total == 12, f"datetime(3) 列应有 12 列，实际扫到 {total} 列"
 
 
 def test_other_types_render_as_ddl_synonyms() -> None:

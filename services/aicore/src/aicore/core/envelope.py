@@ -72,6 +72,20 @@ def utc_timestamp() -> str:
     return datetime.now(UTC).isoformat().replace("+00:00", "Z")
 
 
+def utc_iso(value: datetime | None) -> str | None:
+    """任意时间 → 契约形状的 UTC ISO 8601（`Z` 结尾）；`None` 原样返回。
+
+    `createdAt` / `finishedAt` / `adoptedAt` 三处共用同一实现：库里的 MySQL `DATETIME`
+    读回来是 **naive**（`models.py` 偏差 2 不写 `timezone=True`），而 `er.md` §6 的约定是
+    **UTC 存储**，故 naive 按 UTC 解释；aware 值先 `astimezone(UTC)` 再渲染，
+    避免输出成 `+08:00` 这种与契约示例不符的形状。
+    """
+    if value is None:
+        return None
+    normalized = value if value.tzinfo is not None else value.replace(tzinfo=UTC)
+    return normalized.astimezone(UTC).isoformat().replace("+00:00", "Z")
+
+
 class Envelope[T](BaseModel):
     """平台统一响应信封：`code` / `message` / `traceId` / `timestamp` + 可选 `data`。
 

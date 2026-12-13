@@ -150,6 +150,14 @@ class AiTask(Base):
         server_default=text("CURRENT_TIMESTAMP(3)"),
     )
     finished_at: Mapped[datetime | None] = mapped_column(_datetime_ms(), nullable=True)
+    # 采纳结论（P-42 缺口② / P-48 裁决）：与任务 1:1，唯一性由 task_id 主键天然保证。
+    # `adopted_at` 是**首次采纳**落库时间，重复采纳 MUST NOT 刷新（见 task_repo.mark_adopted）。
+    adopted: Mapped[bool] = mapped_column(
+        Boolean(),
+        nullable=False,
+        server_default=text("0"),
+    )
+    adopted_at: Mapped[datetime | None] = mapped_column(_datetime_ms(), nullable=True)
 
     __table_args__ = (
         Index("idx_account_created", "account_id", "created_at"),

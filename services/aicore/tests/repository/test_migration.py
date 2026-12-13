@@ -86,6 +86,9 @@ BASELINE_REVISION: Final[str] = "2523574bd75d"
 #: Task 1 的新迁移（`ai_task.input_json` 幂等加列）。按文件名认，避免"取目录里第 N 个文件"。
 ADD_INPUT_JSON_MIGRATION: Final[Path] = VERSIONS_DIR / "6f1c9a4d2b70_add_ai_task_input_json.py"
 
+#: P-42/P-48 的新迁移（`ai_task.adopted` / `adopted_at` 幂等加列）。
+ADD_ADOPTED_MIGRATION: Final[Path] = VERSIONS_DIR / "b7d1e4c9a2f3_add_ai_task_adopted.py"
+
 #: 该迁移要补的列名与类型（逐字对齐 `er.md` §6.1 v1.4 与 DDL 模板）。
 INPUT_JSON_COLUMN: Final[str] = "input_json"
 INPUT_JSON_TYPE: Final[str] = "json"
@@ -568,9 +571,15 @@ def test_autogenerate_converges_on_upgraded_db(probe_tmp: Path) -> None:
         "库与模型已经一致，探针迁移里 MUST NOT 有任何 op.* 调用，实际："
         f"{sorted(set(calls))}\n生成物：{generated[0]}"
     )
-    # 真实交付目录不受影响：可执行迁移恰好是"基线 + Task 1 的加列迁移"两条。
+    # 真实交付目录不受影响：可执行迁移恰好是"基线 + 加输入载荷列 + 加采纳两列"三条。
     delivery = sorted(path.name for path in VERSIONS_DIR.glob("*.py"))
-    assert delivery == sorted([_baseline_path().name, ADD_INPUT_JSON_MIGRATION.name]), (
+    assert delivery == sorted(
+        [
+            _baseline_path().name,
+            ADD_INPUT_JSON_MIGRATION.name,
+            ADD_ADOPTED_MIGRATION.name,
+        ]
+    ), (
         f"临时产物泄漏进了 versions/（或交付清单少了迁移）：{delivery}"
     )
     engine.dispose()

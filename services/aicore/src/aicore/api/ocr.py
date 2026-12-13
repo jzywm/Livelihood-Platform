@@ -80,7 +80,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Final, Literal
 
-from fastapi import APIRouter, Depends, Header
+from fastapi import APIRouter, Depends, Header, Path
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
@@ -92,8 +92,10 @@ from aicore.api.deps import (
     get_settings,
 )
 from aicore.core.config import Settings
-from aicore.core.envelope import Envelope
+from aicore.core.envelope import Envelope, utc_iso
 from aicore.core.errors import PARAM_MISSING_CODE, PARAM_VALUE_CODE, ParamError
+from aicore.service.ocr_upload import issue_upload_ticket, validate_file_name
+from aicore.service.task.adopt import AdoptedTask, adopt_ocr_task
 from aicore.service.task.confidence import confidence_thresholds
 from aicore.service.task.registry import TaskPolicy, assert_submittable
 from aicore.service.task.state import PROCESSING
@@ -201,8 +203,17 @@ def require_doc_type(payload: OcrRequest) -> DocType:
     """
     if payload.docType is None:
         raise ParamError("缺少必填字段 docType（证照类型）", code=PARAM_MISSING_CODE)
+    return validate_doc_type(payload.docType)
+
+
+def validate_doc_type(value: str) -> DocType:
+    """`DocType` 枚举判定（非法 → `1003`）。
+
+    单独成函数是为了让 `POST /aicore/ocr/uploads` 的**可选** `docType` 复用同一份取值域：
+    上传接口没给就不校验，给了必须走这里（MUST NOT 在别处再写一份字符串清单）。
+    """
     try:
-        return DocType(payload.docType)
+        return DocType(value)
     except ValueError:
         raise ParamError(
             f"docType 取值非法：只能是 {[member.value for member in DocType]} 之一",
@@ -328,3 +339,129 @@ def _submit_in_session(
             policy=policy,
             thresholds=thresholds,
         )
+
+
+# ---------------------------------------------------------------------------
+# P-42 缺口①：证照图像直传凭证（`POST /aicore/ocr/uploads`）
+#
+# 契约：`OcrUploadRequest{fileName, docType?}` → `OcrUploadTicket{imageKey, uploadUrl}`。
+# 对象存储在本机未接入，签发地址是占位实现——口径与「进程内替身」一致，见
+# `service/ocr_upload.py` 的模块 docstring（那里也记了 MUST NOT 过度声称的边界）。
+# ---------------------------------------------------------------------------
+
+
+class OcrUploadRequest(BaseModel):
+    """`openapi.yaml` 的 `OcrUploadRequest`（`required: [fileName]`）。"""
+
+    fileName: str | None = None  # noqa: N815 —— 平台契约字段名就是 camelCase
+    docType: str | None = None  # noqa: N815
+
+
+class OcrUploadTicket(BaseModel):
+    """`openapi.yaml` 的 `OcrUploadTicket`（`required: [imageKey, uploadUrl]`）。"""
+
+    imageKey: str  # noqa: N815
+    uploadUrl: str  # noqa: N815
+
+
+@router.post(
+    "/ocr/uploads",
+    response_model=Envelope[OcrUploadTicket],
+    summary="申请证照图像直传凭证（返回对象键与上传地址）【M1 · K-01】",
+)
+async def request_ocr_upload(
+    payload: OcrUploadRequest,
+    account_id: Annotated[str, Depends(get_account_id)],
+    now: Annotated[datetime, Depends(get_now)],
+) -> Envelope[OcrUploadTicket]:
+    """签发一次直传凭证：服务端生成对象键与（占位的）上传地址。
+
+    三条校验：
+    - `fileName` 必填、不得含路径、≤255（`validate_file_name`，缺失 `1001` / 非法 `1003`）；
+    - `docType` 可选，给了必须是 `DocType` 枚举（非法 `1003`）；
+    - `account_id` 由网关注入（缺失即 `2001`），只以**哈希前缀**进对象键。
+
+    本接口**不落库、不校验图像内容**（契约逐字）。真实 OSS 未接入这件事由
+    `service/ocr_upload.py` 在首次签发时打一条 WARNING（MUST NOT 静默）。
+    """
+    file_name = validate_file_name(payload.fileName)
+    doc_type = None if payload.docType is None else validate_doc_type(payload.docType).value
+    ticket = issue_upload_ticket(
+        account_id=account_id,
+        file_name=file_name,
+        doc_type=doc_type,
+        now=now,
+    )
+    return Envelope[OcrUploadTicket].ok(
+        OcrUploadTicket(imageKey=ticket.image_key, uploadUrl=ticket.upload_url)
+    )
+
+
+# ---------------------------------------------------------------------------
+# P-42 缺口② / P-48：OCR 采纳持久化（`POST /aicore/ocr/tasks/{taskId}/adopt`）
+#
+# 持久化列 `ai_task.adopted` / `adopted_at`；幂等与状态口径见 `service/task/adopt.py`。
+# ---------------------------------------------------------------------------
+
+
+class OcrAdoptResult(BaseModel):
+    """`openapi.yaml` 的 `OcrAdoptResult`（`required: [taskId, adopted, adoptedAt]`）。
+
+    `adoptedAt` 用**字符串**而不是 `datetime`：契约示例是 `Z` 结尾的 UTC ISO 8601，
+    而 pydantic 默认把 aware datetime 渲染成 `+00:00`。全服务的时间戳形状只能有一种
+    （与 `GET /aicore/tasks/{taskId}` 的 `_utc_iso` 同源），故这里直接用 `utc_iso()`。
+    """
+
+    taskId: str  # noqa: N815
+    adopted: bool
+    adoptedAt: str  # noqa: N815
+
+
+@router.post(
+    "/ocr/tasks/{taskId}/adopt",
+    response_model=Envelope[OcrAdoptResult],
+    summary="采纳/确认 OCR 核验结果（持久化）【M1 · K-01 / 准确率闭环】",
+)
+async def adopt_ocr(
+    task_id: Annotated[str, Path(alias="taskId")],
+    account_id: Annotated[str, Depends(get_account_id)],
+    factory: Annotated[SessionFactory, Depends(get_engine_factory)],
+    now: Annotated[datetime, Depends(get_now)],
+) -> Envelope[OcrAdoptResult]:
+    """采纳一个本人提交且 `SUCCEEDED` 的 OCR 任务（幂等：重复采纳返回既有结论）。
+
+    - 会话用 `write_session()`：本接口是**写**路径（`adopted` / `adopted_at`）；
+    - 归属与状态判定在 service（`adopt_ocr_task`）：不存在 `3006`、越权 `2002`、
+      非 OCR / 非 `SUCCEEDED` `422 + 3007`；
+    - 时间取 `get_now()` 注入的时钟，重复采纳时**不使用**它——返回库里那个
+      `adopted_at`（契约逐字「重复采纳不刷新」）。
+    """
+    adopted: AdoptedTask = await run_in_threadpool(
+        _adopt_in_session,
+        factory,
+        task_id=task_id,
+        account_id=account_id,
+        now=now,
+    )
+    return Envelope[OcrAdoptResult].ok(
+        OcrAdoptResult(
+            taskId=adopted.task_id,
+            adopted=True,
+            adoptedAt=utc_iso(adopted.adopted_at) or "",
+        )
+    )
+
+
+def _adopt_in_session(
+    factory: SessionFactory,
+    *,
+    task_id: str,
+    account_id: str,
+    now: datetime,
+) -> AdoptedTask:
+    """在工作线程里开会话并完成采纳（同步函数，故经 `run_in_threadpool` 调用）。
+
+    与 `_submit_in_session` 同一条线程亲和性口径：会话在哪个线程建就在哪个线程闭合。
+    """
+    with factory.write_session() as session:
+        return adopt_ocr_task(session, task_id=task_id, account_id=account_id, now=now)

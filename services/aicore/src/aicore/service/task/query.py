@@ -142,6 +142,11 @@ class TaskSnapshot:
     created_at: datetime
     finished_at: datetime | None
     account_id: str
+    # P-42 / P-48：采纳结论只读面。`adopted_at` 只在 `adopted=True` 时有意义；
+    # 两者都由 `api/tasks.py::_to_result` 按「OCR 且已采纳」决定是否进响应，
+    # 快照里保留是为了让「已采纳」这件事只有一个读取来源（与 adopt 写接口同源）。
+    adopted: bool
+    adopted_at: datetime | None
 
 
 def snapshot_of(task: AiTask) -> TaskSnapshot:
@@ -159,6 +164,10 @@ def snapshot_of(task: AiTask) -> TaskSnapshot:
         created_at=task.created_at,
         finished_at=task.finished_at,
         account_id=task.account_id,
+        # `Boolean()` 列驱动读回 `bool`；用 `bool(...)` 收口只在 **None**（未赋值的
+        # 测试实体）时把「没有这个结论」安全地当作未采纳——它与库默认值 0 同义。
+        adopted=bool(task.adopted),
+        adopted_at=task.adopted_at,
     )
 
 
