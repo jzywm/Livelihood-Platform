@@ -66,6 +66,7 @@ jobs:
         run: |
           node scripts/check-doc-contract-status.mjs
           node scripts/check-doc-operation-refs.mjs
+          node scripts/check-service-tech-docs.mjs
 
       - name: Check contract drift (report only)
         run: node scripts/check-contract-drift.mjs --report

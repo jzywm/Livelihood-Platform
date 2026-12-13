@@ -67,6 +67,8 @@ docker compose -f infra/docker-compose.yml up -d   # 起依赖：MySQL 8(3307) /
 
 ## 5. 文档导航
 
+> 9 个可部署服务 + `_common` 依赖库的**技术文档已全部交付**，路径统一为 `services/<svc>/docs/tech.md`，骨架与写作口径见 [14-服务技术文档规范.md](standards/14-服务技术文档规范.md)，交付状态登记见 [技术文档索引.md](技术文档索引.md)。表中服务行只给入口，逐章内容以各文件为准。
+
 | 文件 | 读它解决什么问题 |
 |---|---|
 | [docs/01-项目介绍.md](architecture/01-项目介绍.md) | 为什么开这个项目 / 架构 / 要完成的任务 / 项目基本信息 |
@@ -87,6 +89,16 @@ docker compose -f infra/docker-compose.yml up -d   # 起依赖：MySQL 8(3307) /
 | [apps/miniprogram/docs/02-页面接口映射.md](../apps/miniprogram/docs/02-页面接口映射.md) | 每个页面调哪些接口、字段从哪来 |
 | [apps/miniprogram/docs/03-技术选型与目录骨架.md](../apps/miniprogram/docs/03-技术选型与目录骨架.md) | 用什么框架（uni-app）、目录怎么摆 |
 | [docs/frontend/联调切换清单.md](frontend/联调切换清单.md) | PC 后台从 MSW 切到真接口的逐页清单与判定口径 |
+| [services/acc/docs/tech.md](../services/acc/docs/tech.md) | `acc` 技术文档：账号 / 实名 / 会话族 / 钱包记账的分层、链路与契约台账（14 号规范 §十一 的基准范例） |
+| [services/gateway/docs/tech.md](../services/gateway/docs/tech.md) | `gateway` 技术文档：唯一入口的路由、鉴权、限流、超时熔断与 operation 台账（无库服务的裁剪写法） |
+| [services/cred/docs/tech.md](../services/cred/docs/tech.md) | `cred` 技术文档：信用分、一店一档、红黑榜与价目表的机制与边界 |
+| [services/prod/docs/tech.md](../services/prod/docs/tech.md) | `prod` 技术文档：商品 / SKU / 评价域的结构、链路与 operation 交付台账 |
+| [services/trade/docs/tech.md](../services/trade/docs/tech.md) | `trade` 技术文档：订单与托管的状态机、分表与事务边界、交付差额清单与去向 |
+| [services/delivery/docs/tech.md](../services/delivery/docs/tech.md) | `delivery` 技术文档：配送单生命周期、位置与轨迹、交付差额登记与去向 |
+| [services/profile/docs/tech.md](../services/profile/docs/tech.md) | `profile` 技术文档：画像 7 表的存储结论、习惯/行为采集链路与内部读接口 |
+| [services/aicore/docs/tech.md](../services/aicore/docs/tech.md) | `aicore` 技术文档：OCR / 视觉审核 / 任务 Lease，第 4 章按 `.importlinter` 契约写分层 |
+| [services/assist/docs/tech.md](../services/assist/docs/tech.md) | `assist` 技术文档：SSE 对话、导航白名单与推荐，分层契约与 aicore 不同（无 repository 层） |
+| [services/_common/docs/tech.md](../services/_common/docs/tech.md) | `_common` 机制文档（lib 形态）：信封 / 幂等 / ID 生成 / 分片路由 / Redis 机制五节 |
 
 ## 6. 事实边界（本套文档的自我约束）
 

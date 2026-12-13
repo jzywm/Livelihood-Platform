@@ -22,6 +22,7 @@ run pnpm lint
 run node scripts/check-doc-consistency.mjs
 run node scripts/check-doc-contract-status.mjs
 run node scripts/check-doc-operation-refs.mjs
+run node scripts/check-service-tech-docs.mjs
 run openspec validate --all --strict
 
 if [ "$FAILED" -ne 0 ]; then
