@@ -80,11 +80,13 @@ docker compose -f infra/docker-compose.yml up -d   # 起依赖：MySQL 8(3307) /
 | [docs/07-目录结构与命名约定.md](standards/07-目录结构与命名约定.md) | 代码该放哪、叫什么、不许放哪 |
 | [docs/08-开发规范与门禁.md](standards/08-开发规范与门禁.md) | 分层规范、提交规范、哪些门禁自动拦 |
 | [docs/09-测试与验收.md](standards/09-测试与验收.md) | 每个服务怎么测、多少用例、验收命令 |
+| [docs/15-图形化表达与出图约定.md](standards/15-图形化表达与出图约定.md) | 技术问题要用图说清时选哪个技能（archify / diagram-design / visual-explainer）、产物放哪、怎么自检 |
 | [docs/10-部署与运维说明.md](design/10-部署与运维说明.md) | 部署形态、环境变量、健康检查、降级 |
 | [docs/12-实时物流方案.md](design/12-实时物流方案.md) | 实时位置与轨迹：3 个契约接口、存储、小程序地图实现 |
 | [docs/13-Agent推荐设计.md](design/13-Agent推荐设计.md) | 推荐链路：画像 / 商品画像 / 匹配 / 上下文 / ReAct / 工具 / 评估 |
 | [docs/11-决策记录.md](adr/11-决策记录.md) | 已定的 33 条决策 + 被否决的选项与理由 + ADR-001 |
 | [90-文件清单.md](90-文件清单.md) | 目录树 + 入口级文件索引 |
+| [docs/diagrams/README.md](diagrams/README.md) | 图形产物（架构图 / 评审页）清单与自检命令 |
 | [apps/miniprogram/docs/01-页面清单与路由.md](../apps/miniprogram/docs/01-页面清单与路由.md) | 小程序有哪些页、路由怎么定、角色怎么隔离 |
 | [apps/miniprogram/docs/02-页面接口映射.md](../apps/miniprogram/docs/02-页面接口映射.md) | 每个页面调哪些接口、字段从哪来 |
 | [apps/miniprogram/docs/03-技术选型与目录骨架.md](../apps/miniprogram/docs/03-技术选型与目录骨架.md) | 用什么框架（uni-app）、目录怎么摆 |
