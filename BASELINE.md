@@ -660,3 +660,41 @@ cd services/aicore; ./.venv/Scripts/python -m pytest -q --ignore=tests/unit/test
 - 与本文件上一小节的差异：trade **344 → 354**（G5 补 10 例：地址超长 1、空串/null 坐标 2、C-21 客户端 5、V5 迁移 2），其余模块数字不变。
 - `check-doc-consistency`（PASS 19）/ `check-doc-contract-status`（PASS 12）/ `openspec validate --all --strict`（25/25）同批复跑均 exit 0。
 - 空串坐标口径（G5 裁决）：Jackson 2.19 把 `""` 强转为 `null`，服务层收不到空串，故 `""` 成对等价「未携带」→ `200` 且不建单；契约只声明「可选/成对」，未声明空串语义，按已记录行为处理，不改绑定层。
+
+## 变更基线 · 2026-12-13 · close-backlog-and-fix-cred-subject-id（A 组落盘后的干净树基线）
+
+**日期**：2026-12-13　**范围**：本变更任务 2.1 —— 在 A 组七个提交落盘后的**干净工作区**上复跑前端全量门禁，建立「哪些红是新的」基线事实。**未改任何 `services/**` 实现、`openspec/**` 工件与 CI 配置**（本小节只追加台账）。
+
+**提交基线**（A 组，工作区已干净）
+
+| 提交 | 内容 | 规模 |
+|---|---|---|
+| `d4f094d` | `fix(miniprogram)` 小程序端侧 + `fix-miniprogram-page-defects` 工件 | 68 文件 / +4267 −440 |
+| `564b24d` | `feat(prod)` SKU / 评价只读聚合 + `V5__sku.sql` | 27 文件 / +1268 −29 |
+| `399a848` | `feat(aicore)` OCR 上传与采纳端点 | 18 文件 / +1172 −36 |
+| `e8f382a` | `docs(tech)` 十个服务技术文档 + 门禁脚本 | 17 文件 / +10509 −16 |
+| `6d56396` | `chore(qa)` 口径台账与缺陷清单回写 | 17 文件 / +1648 −18 |
+| `914fc01` | `feat(prod,common,assist)` 出向身份头 + Redis 整数解码 | 21 文件 / +485 −56 |
+| `214e2cc` | `feat(shared)` 分钟级时间格式化 + `.gitignore` 补 `/resume/` | 3 文件 / +65 −0 |
+
+**前端全量门禁（干净树复跑）**
+
+| 命令 | 退出码 | 计数 |
+|---|---|---|
+| `pnpm lint` | **0** | eslint 无输出 |
+| `pnpm typecheck` | **0** | 5 个 tsconfig 全部通过（pc / shared / api-client / ui / miniprogram） |
+| `pnpm test` | **1** | Test Files **1 failed / 256 passed（257）**；Tests **1 failed / 3297 passed（3298）**；Duration 971.40s |
+| `pnpm --filter @minsheng/miniprogram test` | **0** | Test Files **68 passed（68）**；Tests **842 passed（842）** |
+
+**红项（现象 / 判定 / 归属）**
+
+| 现象 | 判定 | 归属 |
+|---|---|---|
+| `pnpm test` 单条失败：`apps/pc/src/routes/acceptance.test.tsx > 6.1 消费端(CONSUMER):根命名空间可达 > CONSUMER 直达 /shops 渲染 找好店`，`Unable to find role="heading" and name "找好店"` | **非本变更引入的抖动**。依据三条：① `git log d4f094d~1..HEAD -- apps/pc` **零提交**，本变更七个提交均未触碰 PC 端；② 该用例**单跑通过**（`pnpm vitest run ... -t "CONSUMER 直达 /shops 渲染 找好店"` → 1 passed）；③ 全量跑时该文件 `43 tests | 1 failed`、且该文件耗时 **399403ms**（异常长），属 jsdom + msw 在 257 文件并发下的超时抖动 | `verify-frontend-e2e-acceptance` / PC 前端（既有），**不阻断本变更**；登记为后续变更的抖动治理项，本变更不在此修 |
+| AICORE 全量套件：`tests/unit/test_provider_mock.py` 2 失败（socket 自检把事件循环 self-pipe 误判为违规）+ `tests/unit/test_trace.py` 1 错误（全量运行时序污染，单跑通过） | **既有基线红项**。依据：把本次 aicore 改动**全部 stash** 后复跑，**同样这 3 项依旧失败**；三个文件均未被本变更触碰（`git log` 溯源到 bootstrap 提交 `be95375`） | AICORE 测试环境（既有），修复另立待办；本变更新增的 24 个 OCR 用例**全绿** |
+
+**未执行（如实登记）**
+
+- **`mvn -B verify` 全量**：本小节仅复跑前端三条（任务 2.1 的验收面）；Java 全量 `verify` 留到任务 4.1 收口时执行。
+- **Python pytest 全量**：同上，AICORE 侧的红项已在上表登记，`assist` 未跑。
+- **真机 / 微信开发者工具点验**：不在本变更范围（见 tasks.md「Workflow follow-up」的遗留清单）。

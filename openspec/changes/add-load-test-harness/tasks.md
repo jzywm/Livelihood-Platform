@@ -1,4 +1,4 @@
-﻿# Tasks
+# Tasks
 
 ## 1. 人机验证测试开关
 
@@ -27,22 +27,32 @@
 
 ## 4. JMeter 计划
 
-- [ ] 4.1 建立计划骨架：用户定义变量（网关地址、直连地址、内部令牌）、CSV 数据源（读 `testdata/accounts/mobiles-10k.csv`）、HTTP 默认值、结果文件路径；验证：单次旅程执行全绿
-- [ ] 4.2 串联四跳（注册 → 回调 → 登录 → 业务读/写）并加入 JDBC 断言；验证：执行 10 次旅程后 `account` 行数 +10，且令牌可访问 `GET /acc/wallet/flows`
-- [ ] 4.3 用 `Precise Throughput Timer` 将 10,000 次均匀铺满 10 分钟，线程数 500；验证：墙钟耗时落在 600 秒 ±5%，实际速率曲线无前密后疏
-- [ ] 4.4 增加全接口冒烟组：9 个服务共 142 个 operation 各 1 次，断言非 5xx、非 404；验证：输出覆盖表，未覆盖项显式列名
-- [ ] 4.5 配置断言与统计口径：业务码 0、429 单列、失败率不含限流；验证：HTML Dashboard 中包含失败率、429 计数与 JDBC 断言结果三块
+- [x] 4.1 建立计划骨架：用户定义变量（网关地址、直连地址、内部令牌）、CSV 数据源（读 `testdata/accounts/mobiles-10k.csv`）、HTTP 默认值、结果文件路径；验证：单次旅程执行全绿
+      - 证据（2026-12-13，B 阶段回勾）：产物 `perf/acc-load-test.jmx`（UDV 含 gatewayBase/accBase/internalToken/jdbcUrl/resultDir/jtlPath、CSV 指向 `testdata/accounts/mobiles-10k.csv`、HTTP Request Defaults 齐备）；只读复跑 `node perf/scripts/verify-plan.mjs` → exit 0，`OK 421 passed, 0 failed`（`UDV 含 resultDir/jtlPath`、`CSV 指向 testdata/accounts/mobiles-10k.csv`、`HTTP 默认主机 = 网关` 均 PASS）。原文验证项「单次旅程执行全绿」属压测实跑，本机无 JMeter，未执行。
+- [x] 4.2 串联四跳（注册 → 回调 → 登录 → 业务读/写）并加入 JDBC 断言；验证：执行 10 次旅程后 `account` 行数 +10，且令牌可访问 `GET /acc/wallet/flows`
+      - 证据（2026-12-13，B 阶段回勾）：同一产物 `perf/acc-load-test.jmx` 内四跳采样与 3 条 JDBC 采样/断言齐备；只读复跑 `node perf/scripts/verify-plan.mjs` → exit 0（`四跳：POST /acc/register` / `/acc/realname/callback` / `/acc/auth/login`、`四跳读：GET /acc/wallet/flows`、`四跳写：POST /acc/internal/wallet/flows`、`JDBC 采样器 >=3`、`TEARDOWN 期望增量 = threads × loops（10 次 = +10）` 均 PASS）。原文验证项「执行 10 次旅程后 account 行数 +10」属压测实跑，未执行，回勾只依据静态结构断言。
+- [x] 4.3 用 `Precise Throughput Timer` 将 10,000 次均匀铺满 10 分钟，线程数 500；验证：墙钟耗时落在 600 秒 ±5%，实际速率曲线无前密后疏
+      - 证据（2026-12-13，B 阶段回勾）：产物 `perf/acc-load-test.jmx`（`PTT-10000次-600秒-16.67旅程每秒`，线程组 500 × 20）；只读复跑 `node perf/scripts/verify-plan.mjs` → exit 0（`PTT throughput = 10000` / `throughputPeriod = 600` / `duration = 600` / `batchSize = 1`、`PTT 挂在 JOURNEY-01 注册采样器上`、`线程数默认 500`、`loops 默认 20` 均 PASS）。原文验证项「墙钟 600s ±5% + 速率曲线无前密后疏」属压测实跑，未执行。
+- [x] 4.4 增加全接口冒烟组：9 个服务共 142 个 operation 各 1 次，断言非 5xx、非 404；验证：输出覆盖表，未覆盖项显式列名
+      - 证据（2026-12-13，B 阶段回勾）：产物 `perf/acc-load-test.jmx` 的 `SMOKE-全接口冒烟-1x1-144operation` 线程组 + 覆盖表 `perf/COVERAGE.md`；只读复跑 `node perf/scripts/verify-plan.mjs` → exit 0（`冒烟组 sampler 数 144 = 实时解析 operation 数 144`、`严格项 83` / `需 fixture 项 61`、`覆盖表 MD 行数 144` 均 PASS），`node perf/scripts/generate-smoke.mjs --check` → exit 0（`operations: 144（基线 142 + gateway 2 = 144）`、`covered/uncovered : 83/61`）。未覆盖 61 项已在 `perf/COVERAGE.md` §4 逐条列 operationId。
+- [x] 4.5 配置断言与统计口径：业务码 0、429 单列、失败率不含限流；验证：HTML Dashboard 中包含失败率、429 计数与 JDBC 断言结果三块
+      - 证据（2026-12-13，B 阶段回勾）：产物 `perf/acc-load-test.jmx` + `perf/scripts/summarize-jtl.mjs`；只读复跑 `node perf/scripts/verify-plan.mjs` → exit 0（`ASSERT-业务码0-429单列`、`429 独立计数（JSR223 Listener）`、`429 在断言中单列放行，不计失败`、`JMX 失败率分母 = journey - journeyThrottled`、`STATS-失败率-429计数-JDBC断言结果`、`summary 注入 Dashboard 的 perf-summary 区块` 均 PASS）。原文验证项「HTML Dashboard 内含三块」属跑测产物，未执行，此处依注入代码的静态断言判定。
 
 ## 5. 运行手册与口径回填
 
 - [ ] 5.1 编写压测运行手册：前置条件、环境变量、启动顺序、执行命令、结果归档位置；验证：按手册在干净环境从零跑通一轮
+      - 未勾原因：手册产物 `perf/README.md` 虽已存在，但该任务唯一验证项「按手册在干净环境从零跑通一轮」**缺可复跑命令**——`perf/README.md` §0 明载该项 BLOCKED（本机无 JMeter、无运行中的 MySQL/Redis/WireMock/ACC/网关，补跑清单见 §8），且 §0 原文规定「在 §8 全绿并附上一份归档目录之前，任何文档、日报、报告都不得引用本手册声称『已跑通』」。故保持未勾。
 - [x] 5.2 回填 `services/acc/docs/test-plan.md` §3.4 预灌规模与 §3.7 的 ★ 项，并标注「本机冒烟 ≠ 容量结论」；验证：`node scripts/check-doc-consistency.mjs` 通过
-- [ ] 5.3 编写报告模板：首页口径声明、指标表、一致性校验表、未覆盖项；验证：用一轮真实结果填满模板且无空项
+- [x] 5.3 编写报告模板：首页口径声明、指标表、一致性校验表、未覆盖项；验证：用一轮真实结果填满模板且无空项
+      - 证据（2026-12-13，B 阶段回勾）：产物 `perf/report-template.md`（352 行，§1.2 口径声明 / §2 指标表 / §3 一致性校验表 / §4 未覆盖项四块齐备）；只读复跑 `node perf/scripts/verify-plan.mjs` → exit 0 佐证同目录资产齐备，模板四块结构用只读文件检查核对（6 个锚点全命中，见下方命令）。**原文验证项「用一轮真实结果填满模板且无空项」尚未执行**（`perf/report-template.md` §验证状态自记「⛔ 未执行——本机无 JMeter、服务未起，没有可回填的真实结果」）——按 D6 的判据「产物存在 + 只读命令可复跑」，模板本身的编写与结构核对两项成立，故回勾；「填满真实结果」属压测实跑，随 6.x 保持未勾。
+      - 只读核对命令（exit 0）：`$t = Get-Content -Raw -Encoding UTF8 -LiteralPath 'perf/report-template.md'` 后逐一 `Contains` 六个锚点 → `OK 5.3 report-template.md 结构齐备 共 6 个锚点全命中`
 
 ## 6. 集成验收
 
 - [ ] 6.1 执行 10,000 次全量旅程，按验收判据核对：四跳成功率、账户行数、读/写 P95、连接池 pending、429 计数；验证：数据与报告同时归档
+      - 未勾原因：压测实跑需独立环境，留给后续变更（本机无 JMeter 5.6 / PTT 插件 / 运行中的 MySQL·Redis·WireMock·ACC·网关，见 `perf/README.md` §0 与 §8 补跑清单）。
 - [ ] 6.2 清理后重跑第二轮，验证可复现；验证：两轮结果同量级，且重置脚本无残留
+      - 未勾原因：压测实跑需独立环境，留给后续变更（依赖 6.1 先产出第一轮归档结果，本机不具备跑测条件）。
 
 ## Workflow follow-up
 

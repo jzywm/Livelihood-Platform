@@ -36,6 +36,7 @@
 
 - [x] 6.1a 钉住可执行的页面缺陷：BUG-007（`use-mine.spec.ts`）、BUG-008/BUG-013（`confirm-page.spec.ts`）、BUG-010（`shop/detail.spec.ts`）、BUG-011（`home-board.spec.ts`）、BUG-012（`ReviewView.spec.ts`）、BUG-014（`login/logic.spec.ts`）、BUG-015（`shops-page.spec.ts`）、BUG-016（`list-controller.spec.ts`）、BUG-017（`use-mine.spec.ts`）、BUG-005（`shops-page.spec.ts`）、BUG-003（`RankingsFilters.spec.ts`）各加一条 `it.fails`，共 12 条，实跑通过（预期失败）；验证：相关 spec 整文件跑均 passed。
 - [ ] 6.1b 仅剩 BUG-002（运行时守卫+页面双触发，单测环境复现不了）与 BUG-018（安全区需真机）未落钉；验证：修复变更按台账 §6 补集成用例，真机验收时确认 safe-area。
+      - 保持未勾（2026-12-13 复核）：剩余阻塞项为 BUG-018——`env(safe-area-inset-bottom)` 只在真机 / 微信开发者工具 iPhone 机型下非 0，本机无 iPhone 也无真机模拟器（用户 2026-12-07 裁定，见 `fix-miniprogram-page-defects` 5.3）；证据缺口 = BUG-018 的真机机型记录 + 抢购条不被 home indicator 压住的截图（另一条 BUG-002 的控制器级单飞用例 `login/logic.spec.ts:557-559` 与 H5 手工回归已由修复变更 2.1 / 5.2 落地，台账 §6 该行已标「不再是缺口」，不再构成阻塞）；解除条件 = 取得 iPhone 真机（或开发者工具 iPhone 机型）肉眼确认安全区并留存截图后回勾。
 - [x] 6.2 原始输出与截图留存到 `.tmp/mp-audit/`（不入库），台账可只凭记录复跑；验证：`.tmp/mp-audit/` 下 token/日志/脚本齐全。
 - [x] 6.3 `openspec validate --all --strict` 全绿；验证：命令输出 26 passed / 0 failed。
 - [x] 6.4 清掉 `.env.local`（base/演示开关会让单测 URL 与开关断言漂移）后跑全量：65 文件 / 755 用例全绿；验证：`pnpm --filter @minsheng/miniprogram test` 输出 `65 passed / 755 passed`。
