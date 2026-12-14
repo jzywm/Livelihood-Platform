@@ -783,3 +783,26 @@
 2. **归档前置**：`openspec validate --all --strict` 现为 25 passed / 1 failed，失败项是**另一会话**新建的 `audit-miniprogram-pages`（工件不全）；它补齐或清理前，`--all` 不会全绿。
 3. **后端侧遗留**：P-64（品类枚举/字典端点）、P-58（`Account.merchantId` → 证照页降级文案）、P-55（资金流水审计缺省时间窗）。
 4. **SUSPECT-01 仍待慢网复现**：`ShopsPage` 在 loading 时禁用整条筛选；品类已非文本输入，但关键词框仍是，影响未消。
+
+## 会话索引（续：2026-12-14）
+
+| 日期 | 主题 | 关键产出 |
+| --- | --- | --- |
+| 2026-12-13～14 · 会话 1 | `close-backlog-and-fix-cred-subject-id` 三阶段执行（fan-out：父拆组 / 子实现 / 父凭证据勾选），25/25 全勾 | 7 个分组提交（`d4f094d` / `564b24d` / `399a848` / `e8f382a` / `6d56396` / `914fc01` / `214e2cc`）入库原 159 项脏改动；`.gitignore` 补 `/resume/`；新增 `CredSubjectResolution` / `CredSubjectResolver` / `ResolvingCreditReadPort`（唯一解析点 + fail-closed）；`CredClient` 4xx 分流；`BASELINE.md` 记录 `mvn -B verify` 8 模块 2594 用例 0 失败；`docs/qa/MP-缺陷台账.md` BUG-022 与 `04-逐页点验清单.md` P-11 回写；`docs/联调口径/pending.md` P-65 状态改「已降级为无信用分（fail-closed），权威映射待 P-66」+ 新增 **P-66** |
+| 2026-12-14 · 会话 2 | `close-backlog-and-fix-cred-subject-id` 归档：delta 合入主 spec + 移入 archive | 主规格 `openspec/specs/prod-service/spec.md` 的「出向依赖」需求 3 → **6** 场景（新增「信用主体号在单一解析点确定」「依赖返回不可用的请求形态」「解析口径未被证明时的边界」），需求总数保持 12 条；归档 `openspec/changes/archive/2026-12-14-close-backlog-and-fix-cred-subject-id/`；`AI_DEV_LOG/2026-12-14.md` |
+
+## 复刻要点（2026-12-14 追加 · 个人文件必须先进 .gitignore）
+
+- **「已被 gitignore 忽略」必须用 `git ls-files -o --exclude-standard` 实证，不能只看 `git check-ignore -v` 的退出码**：`git check-ignore -v resume/` 在本仓报 `.gitignore:121` 且 exit 0，但第 121 行是**空行**、全文无 `resume` 规则——这是「带尾斜杠且无规则命中」时回退报第一条空行的**假阳性**。真正的判据是 `git ls-files -o --exclude-standard -- resume/`，它会列出 `.md` / `.pdf`（`.docx` 才被已有规则挡住）→ `git add -A` 会提交个人简历。
+- **判「既有红项」的方法 = stash 本次改动再跑**：AICORE 全量套件 2 失败 + 1 错误，`git stash push -u -- services/aicore` 后复跑**同样这 3 项失败**，且三文件溯源到 bootstrap 提交 → 既有基线红项，不是本次引入；反之则应修。
+- **测试夹具也要与生产装配同构**：解析点在 `CreditReadPort` 边界（装饰器），若测试注入裸 `FakeCreditReadPort` 而把 `creditScore=92` 打到 `s_1` 上，测的就是**生产不存在的链路**（真实链路上 `s_1` 永远无分）。正确做法：夹具用带装饰器的端口，另留**端口级工厂**给「规则断言」，两组互不替代；断言 `profileReads()==0` 是天然的反向验证。
+- **不要为了绿而放宽测试**：P-62 新增 `evalInteger` default 方法后 `StringRedisOpsSetTest` 失败——该断言护的是「六原语签名不变」，不是「禁止新增 default 方法」，故改测试补 `NEW_DEFAULT_PRIMITIVES` 并保留原断言力度（未用 `@Disabled` / 未删用例 / 未放宽 `containsExactly`）。
+- **本机 Docker 里的 Redis 是真实可用的**：Docker Desktop 未启动时 `docker ps` 报管道不存在；`C:\Users\<用户>\AppData\Local\Programs\DockerDesktop\resources\bin` 需手动加进 PATH。启动后 `docker compose -f infra/docker-compose.yml up -d mysql redis` 即可（both healthy、Redis PONG）。**gateway 的 3 项集成测试与 PROD 秒杀链路都依赖它**，没有它会把「环境缺失」误判成代码问题。
+- **PowerShell / bash 下 `-D` 属性要加引号**：`mvn ... "-Dmaven.test.failure.ignore=true"`，否则 `-D` 会被拆成两个参数。
+- **日志乱码用 ASCII 锚点判定**：控制台代码页差异导致中文 WARN 显示乱码，判据用 `supplierId=s_0001` 这类 ASCII 片段更稳。
+
+## 下一步（2026-12-14 · 本变更已归档）
+
+1. **P-66 权威映射待定**：三条候选（CRED 只读反查 / `supplier_binding` 增列 `cred_subject_id` / 入驻时缓存），默认 fail-closed；需 CRED 书面确认后才能放开 `ACCOUNT_PREFIX_MAPPING_ENABLED`。
+2. **其余在途变更的未勾项**：`add-load-test-harness` 5.1/6.1/6.2（压测实跑）、`add-peak-hour-simulation` 23 项（压测实跑）、`audit-miniprogram-pages` 6.1b（BUG-002 单测环境复现不了 + BUG-018 真机）、`fix-miniprogram-page-defects` 5.3（真机安全区）、`verify-frontend-e2e-acceptance` 1.4/2.5（微信开发者工具内点验）。
+3. **PC 端并发抖动治理**：`apps/pc/src/routes/acceptance.test.tsx` 的全量跑超时（单跑通过），已登记在 `BASELINE.md` 红项表。
