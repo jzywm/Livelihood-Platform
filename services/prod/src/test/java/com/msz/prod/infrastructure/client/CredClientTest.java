@@ -213,6 +213,48 @@ class CredClientTest {
     }
 
     @Test
+    @DisplayName("3.4 CRED 400 + 1002（主体号形态非法）→ 按未解析降级返回 empty，MUST NOT 折成 504 + 5002")
+    void badRequestDegradesInsteadOfBecomingGatewayTimeout() {
+        // 这是 P-65 的现场：CRED 收到 s_ 号即判参数非法。旧实现把它归入 RestClientException
+        // 分支 → 5002 → 网关 504，把「我方送错了主体号」伪装成「依赖不可用」（design D4）。
+        server.expect(requestTo(BASE_URL + "/cred/scores/s_0001"))
+                .andRespond(withStatus(HttpStatus.BAD_REQUEST)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"code\":1002,\"message\":\"参数格式错误\",\"data\":null}"));
+
+        assertThat(client.findCreditProfile("s_0001"))
+                .as("400 MUST 按未解析降级为空，而不是抛 5002")
+                .isEmpty();
+        // 350*: 若实现退回「折成 5002」，这行会抛 ReadFailureException 而失败
+        server.verify();
+    }
+
+    @Test
+    @DisplayName("3.4 其余 4xx（如 403）同样按未解析降级，不折 5002")
+    void otherClientErrorsAlsoDegrade() {
+        server.expect(requestTo(BASE_URL + "/cred/scores/s_403"))
+                .andRespond(withStatus(HttpStatus.FORBIDDEN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"code\":2002,\"message\":\"越权\",\"data\":null}"));
+        assertThat(client.findCreditProfile("s_403")).as("4xx 一律降级，不折 5002").isEmpty();
+        server.verify();
+    }
+
+    @Test
+    @DisplayName("3.4 5xx 不是「主体号有问题」：仍按依赖失败上抛 5002（只有 4xx 才降级）")
+    void serverErrorsStillFailAsDependencyUnavailable() {
+        server.expect(requestTo(BASE_URL + "/cred/scores/s_500"))
+                .andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"code\":5000,\"message\":\"服务异常\",\"data\":null}"));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> client.findCreditProfile("s_500"))
+                .as("5xx 是依赖故障，仍抛 ReadFailureException（→ 504 + 5002）")
+                .isInstanceOf(ReadFailureException.class);
+        server.verify();
+    }
+
+    @Test
     @DisplayName("10.1 红黑榜由信用分本地派生：不发 /cred/redblack，≥85→RED、<60→BLACK、60~84/无分→NONE")
     void derivesRedBlackStatusFromCreditScoreWithoutCallingRedBlackEndpoint() {
         // 契约 GET /cred/redblack 只有分页榜单、没有按主体查询的参数：本服务 MUST NOT 拼 ?subjectId=

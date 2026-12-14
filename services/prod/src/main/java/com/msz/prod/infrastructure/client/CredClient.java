@@ -9,6 +9,8 @@ import com.msz.prod.application.support.ReadFailureException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.context.annotation.Profile;
 import org.springframework.web.client.HttpClientErrorException;
@@ -70,6 +72,8 @@ public class CredClient implements CreditReadPort {
             new ParameterizedTypeReference<>() {
             };
 
+    private static final Logger log = LoggerFactory.getLogger(CredClient.class);
+
     private final RestClient restClient;
 
     private final String internalToken;
@@ -95,10 +99,22 @@ public class CredClient implements CreditReadPort {
                     .headers(headers -> ClientHeaders.apply(headers, internalToken))
                     .retrieve()
                     .body(SCORE_TYPE);
-        } catch (HttpClientErrorException.NotFound e) {
-            // C-10：CRED 明确「该主体无信用分记录」，如实降级，不伪造分数、不阻断列表
+        } catch (HttpClientErrorException e) {
+            // ── 4xx 分流（spec「依赖返回不可用的请求形态」，任务 3.4）────────────────────
+            if (e.getStatusCode().value() == 404) {
+                // CRED 明确「该主体无信用分记录」→ NO_RECORD，如实降级（C-10）
+                // 不伪造分数、不阻断列表。
+                log.warn("CRED 无该主体的信用分记录（按无信用分降级）：subjectId={}", subject);
+                return Optional.empty();
+            }
+            // 其余 4xx（含 400 + 1002「主体号形态非法」）→ 未解析 + 带主体号的 WARN。
+            // MUST NOT 折成 504 + 5002：那是「依赖不可用」的语义，用它表达「我方送错了主体号」
+            // 是把己方缺陷伪装成依赖故障（design D4；P-62 已有「误归 P-50」的前科）。
+            log.warn("CRED 拒绝了主体号（视为未解析，按无信用分降级）：subjectId={} status={} reason={}",
+                    subject, e.getStatusCode().value(), e.getStatusText());
             return Optional.empty();
         } catch (ResourceAccessException e) {
+            // 只有真正的超时 / 连接失败才继续上抛 → 504 + 5002
             throw e;
         } catch (RestClientException e) {
             throw unavailable("读取 CRED 信用分失败 subjectId=" + subject, e);

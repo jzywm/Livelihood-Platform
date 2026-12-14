@@ -15,7 +15,6 @@ import com.msz.prod.repository.ItemMapper;
 import java.util.Optional;
 import org.apache.ibatis.session.SqlSession;
 import org.apache.ibatis.session.SqlSessionFactory;
-import com.msz.prod.repository.SupplierBindingMapper;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
@@ -57,7 +56,6 @@ public class ItemDetailQuery {
         ItemEntity row;
         long listedCount;
         /** 供应商 → CRED 主体号的映射结果（见下方 toCredSubject 注释）。 */
-        String credSubjectId;
         try (SqlSession session = sessionFactory.openSession()) {
             ItemMapper mapper = session.getMapper(ItemMapper.class);
             row = mapper.selectById(itemId);
@@ -65,17 +63,19 @@ public class ItemDetailQuery {
                 throw ReadFailureException.notFound("item 不存在：" + rawItemId);
             }
             listedCount = mapper.countBySupplierAndStatus(row.getSupplierId(), "LISTED");
-            credSubjectId = toCredSubjectId(session, row.getSupplierId());
         }
 
         String supplierId = row.getSupplierId() == null ? "" : row.getSupplierId().trim();
-        Optional<CreditProfile> credit = credSubjectId.isEmpty()
+        // 主体号换算已收敛到 CreditReadPort 边界的唯一解析点（design D3 / 任务 3.2），
+        // 本用例不再自拼 "m_" + accountId —— 该拼接已被 P-66 取证判为不等价。
+        // 解析不出时端口返回 empty，下面按「无信用分」降级（creditScore=0 / trusted=false）。
+        Optional<CreditProfile> credit = supplierId.isEmpty()
                 ? Optional.empty()
-                : creditReadPort.findCreditProfile(credSubjectId);
+                : creditReadPort.findCreditProfile(supplierId);
         double creditScore = CreditScores.scoreOf(credit);
         RedBlackStatus redBlack = supplierId.isEmpty()
                 ? RedBlackStatus.NONE
-                : creditReadPort.findRedBlackStatus(credSubjectId);
+                : creditReadPort.findRedBlackStatus(supplierId);
 
         ItemSummary item = new ItemSummary(
                 "item_" + row.getItemId(),
@@ -101,28 +101,6 @@ public class ItemDetailQuery {
     }
 
 
-    /**
-     * 供应商号 → CRED 主体号（联调发现的跨服务口径缺口）。
-     *
-     * <p>CRED 的主体号只认 {@code m_}（商户）/ {@code p_}（个人）/ 裸数字，前缀不匹配即
-     * {@code 400 + 1002 参数格式错误}；而 PROD 的供应商号形如 {@code s_0001}。若直接把
-     * {@code s_*} 传过去，商品详情与下单会被包成 {@code 504 + 5002}。
-     * 这里按 {@code supplier_binding} 的生效绑定取 {@code account_id}，拼成 {@code m_<accountId>}
-     * ——即「供应商归属哪个账户，就查哪个账户的信用」，不做前缀剥离，避免与真实商户号撞车。</p>
-     *
-     * @return 可传给 CRED 的主体号；无生效绑定时返回空串（按「该供应商无信用分」降级，不阻断详情）
-     */
-    private static String toCredSubjectId(SqlSession session, String supplierId) {
-        String trimmed = supplierId == null ? "" : supplierId.trim();
-        if (!trimmed.startsWith("s_")) {
-            return trimmed;
-        }
-        return session.getMapper(SupplierBindingMapper.class).selectAllBySupplierId(trimmed).stream()
-                .filter(binding -> "ACTIVE".equals(binding.getStatus()))
-                .findFirst()
-                .map(binding -> "m_" + binding.getAccountId())
-                .orElse("");
-    }
 
     private static long parseItemId(String rawItemId) {
         if (rawItemId == null || rawItemId.isBlank()) {

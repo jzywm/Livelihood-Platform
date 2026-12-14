@@ -25,6 +25,16 @@ import org.springframework.scheduling.annotation.ScheduledAnnotationBeanPostProc
  * <p>不连真库 / 真 Redis / 真 CRED：数据来自 {@code FakeItemMapper}，信用分来自组 5 端口的
  * {@code FakeCreditReadPort}，Redis 是内存替身（带调用记录）。也不等到 02:00——直接调用生成方法，
  * cron / zone 用注解断言钉死。</p>
+ *
+ * <p><b>两套装配，各证一件事，不得互相替代</b>（design D3）：</p>
+ * <ul>
+ *   <li><b>【规则组】</b>用 {@code fixture.taskAssumingCredit()}：端口级替身，
+ *       <b>假设</b>「解析点总能给出主体号」。证明的是「候选口径（只收 LISTED）+ 信用加权排序 +
+ *       同分稳定 + 快照形状」这些<b>规则本身</b>——P-66 定档后它们必须一字不差地成立；</li>
+ *   <li><b>【无信用分口径】</b>用 {@code fixture.task()}：<b>生产装配</b>（带主体号解析装饰器）。
+ *       证明的是「{@code s_} 号解析不出主体号时，候选为空 / 不发 CRED 请求 / 页面仍 200」。
+ *       这一条<b>不能</b>用规则组替身替代——用替身去断言降级等于把要证明的事预设成假的。</li>
+ * </ul>
  */
 class RecommendSnapshotTest {
 
@@ -52,9 +62,9 @@ class RecommendSnapshotTest {
     }
 
     @Test
-    @DisplayName("9.1 生成今日快照：键含版本号、TTL 2 天、只收「在售 + 信用分可用」、按信用加权排序")
+    @DisplayName("【规则组】9.1 生成今日快照：键含版本号、TTL 2 天、只收「在售 + 信用分可用」、按信用加权排序")
     void generatesVersionedSnapshotWithTwoDayTtl() throws Exception {
-        boolean written = fixture.task().generateFor(TODAY);
+        boolean written = fixture.taskAssumingCredit().generateFor(TODAY);
 
         assertThat(written).as("首次生成应写入").isTrue();
         assertThat(fixture.redis.keys()).containsExactly(TODAY_KEY);
@@ -80,6 +90,30 @@ class RecommendSnapshotTest {
         assertThat(fixture.credit.profileReads())
                 .as("每个供应商在一次生成内只读一次信用分（含未评级的那家）")
                 .isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("【无信用分口径】生产链路生成今日快照：s_ 号解析不出主体号 → 候选为空、零 CRED 请求、"
+            + "快照仍是合法空快照（P-66）")
+    void productionChainDegradesEverySupplierToNoScore() throws Exception {
+        boolean written = fixture.task().generateFor(TODAY);
+
+        assertThat(written).as("「没有候选」也是一份合法快照，照常写一次，不因此失败").isTrue();
+        assertThat(fixture.redis.keys()).containsExactly(TODAY_KEY);
+
+        JsonNode snapshot = fixture.json().readTree(fixture.redis.peek(TODAY_KEY));
+        assertThat(snapshot.path("version").asText())
+                .as("空快照同样带版本号，读路径才能按版本整页取数").isEqualTo("20261126");
+        assertThat(snapshot.path("items").isArray())
+                .as("items 必须是数组而不是缺字段/null（契约形状不因降级而变化）").isTrue();
+        assertThat(snapshot.path("items")).as("P-66 定档前没有任何供应商能拿到可信分数")
+                .isEmpty();
+        assertThat(snapshot.toString())
+                .as("降级不是「写 0 分凑行」：没有任何行，也就没有 creditScore 冒充分数")
+                .doesNotContain("item_9001", "item_9002", "creditScore");
+        assertThat(fixture.credit.profileReads())
+                .as("解析不出主体号 → MUST NOT 发 CRED 请求；若实现退回「透传/拼接 s_ 号」，这里会大于 0")
+                .isZero();
     }
 
     @Test

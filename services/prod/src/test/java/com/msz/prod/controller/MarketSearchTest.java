@@ -37,6 +37,11 @@ class MarketSearchTest {
     @BeforeEach
     void setUp() {
         fixture = new ReadFixture();
+        // 规则组的分数来源：端口级替身（假设权威映射已定档，见类 Javadoc ①）。
+        fixture.creditAssumingAuthorityResolved.withProfile("s_1", 92.0d)
+                .withProfile("s_2", 70.0d)
+                .withProfile("s_4", 88.0d);
+        // 生产链路的诱饵：即便 CRED 侧「恰好」有以供应商号为键的记录，也不得去查。
         fixture.credit.withProfile("s_1", 92.0d)
                 .withProfile("s_2", 70.0d)
                 .withProfile("s_4", 88.0d);
@@ -56,11 +61,8 @@ class MarketSearchTest {
                 .details(9001L, "b_20260901001", "50kg/袋", "[\"oss://seed.jpg\"]",
                         "[\"oss://report.pdf\"]");
 
-        ItemReadController controller = new ItemReadController(
-                fixture.marketSearch(), fixture.myItem(), fixture.itemDetail());
-        mvc = MockMvcBuilders.standaloneSetup(controller)
-                .setControllerAdvice(new GlobalExceptionHandler())
-                .build();
+        // 缺省 mvc：与生产同构（带主体号解析装饰器 → 全员 0 分）。
+        mvc = mvcFor(fixture, fixture.marketSearch());
     }
 
     @Test
@@ -118,12 +120,32 @@ class MarketSearchTest {
     }
 
     @Test
-    @DisplayName("creditMin 按 CRED 信用分过滤；无信用记录按 0 处理不阻断列表")
+    @DisplayName("【规则组】creditMin 按 CRED 信用分过滤；无信用记录按 0 处理不阻断列表")
     void creditMinFiltersByCreditScore() throws Exception {
-        JsonNode body = getJson("/prod/items?creditMin=80");
+        JsonNode body = getJson(mvcFor(fixture, fixture.marketSearchAssumingCredit()),
+                "/prod/items?creditMin=80");
 
         assertThat(ids(body)).containsExactlyInAnyOrder("item_9001", "item_9002", "item_9005");
         assertThat(body.at("/data/total").asLong()).isEqualTo(3L);
+        fixture.assertAiUntouched();
+    }
+
+    @Test
+    @DisplayName("【无信用分口径】creditMin>0 且供应商号一律未解析 → 空列表 + total=0，接口仍 200（P-66）")
+    void creditMinWithoutResolvableSubjectIdReturnsEmptyList() throws Exception {
+        JsonNode body = getJson(mvc, "/prod/items?creditMin=80");
+
+        assertThat(body.path("code").asInt())
+                .as("无信用分只降级，MUST NOT 折成 504 / 5002").isZero();
+        assertThat(ids(body))
+                .as("P-66 定档前所有供应商 creditScore=0 < 80 → 无一行可选；"
+                        + "MUST NOT 用账户号加前缀换分数来凑满列表")
+                .isEmpty();
+        assertThat(body.at("/data/total").asLong()).isZero();
+        assertThat(body.at("/data/page").asInt()).isEqualTo(1);
+        assertThat(fixture.credit.profileReads())
+                .as("解析不出主体号 → 一次 CRED 请求都不发；若实现把 s_ 号透传，这里会大于 0")
+                .isZero();
         fixture.assertAiUntouched();
     }
 
@@ -181,10 +203,23 @@ class MarketSearchTest {
     }
 
     private JsonNode getJson(String path) throws Exception {
+        return getJson(mvc, path);
+    }
+
+    private static JsonNode getJson(MockMvc mvc, String path) throws Exception {
         MvcResult result = mvc.perform(get(path))
                 .andExpect(status().isOk())
                 .andReturn();
         return JSON.readTree(result.getResponse().getContentAsString(StandardCharsets.UTF_8));
+    }
+
+    private static MockMvc mvcFor(ReadFixture fixture,
+                                  com.msz.prod.application.market.MarketSearchQuery query) {
+        ItemReadController controller = new ItemReadController(
+                query, fixture.myItem(), fixture.itemDetail());
+        return MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
     }
 
     private static List<String> ids(JsonNode body) {

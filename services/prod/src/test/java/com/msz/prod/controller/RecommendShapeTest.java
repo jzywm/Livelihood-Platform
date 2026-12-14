@@ -32,6 +32,16 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
  *       （R-07：换一个登录主体，同一版本结果不变）；</li>
  *   <li><b>数据不足仍合法</b>：没有候选行时返回 {@code list=[]} 的合法分页 200，不 500。</li>
  * </ol>
+ *
+ * <p><b>两套装配，各证一件事，不得互相替代</b>（design D3）：</p>
+ * <ul>
+ *   <li><b>【规则组】</b>{@code mvc} / {@code pricedMvc} 由 {@code controllerAssumingCredit()} 装配
+ *       （端口级替身，<b>假设</b>权威映射已定档）：证明响应<b>形状</b>、字段白名单、排序定稿、
+ *       无个性化这些<b>规则</b>——它们必须与信用分是否可得无关地成立；</li>
+ *   <li><b>【无信用分口径】</b>{@code productionMvc} 由 {@code controller()} 装配（生产链路，带主体号
+ *       解析装饰器）：证明 {@code s_} 号解析不出主体号时，接口仍 200 + 合法空页，且<b>零 CRED 请求</b>。
+ *       用规则组替身去断言这一条等于把要证明的事预设成假的。</li>
+ * </ul>
  */
 class RecommendShapeTest {
 
@@ -44,7 +54,11 @@ class RecommendShapeTest {
 
     private RecommendFixture fixture;
 
+    /** 规则组：假设权威映射已定档的装配（端口级替身）。 */
     private MockMvc mvc;
+
+    /** fail-closed 组：与生产同构的装配（带主体号解析装饰器）。 */
+    private MockMvc productionMvc;
 
     @BeforeEach
     void setUp() {
@@ -60,6 +74,11 @@ class RecommendShapeTest {
 
         ReadFixture read = new ReadFixture();
         mvc = MockMvcBuilders.standaloneSetup(
+                        fixture.controllerAssumingCredit(),
+                        new ItemReadController(read.marketSearch(), read.myItem(), read.itemDetail()))
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
+        productionMvc = MockMvcBuilders.standaloneSetup(
                         fixture.controller(),
                         new ItemReadController(read.marketSearch(), read.myItem(), read.itemDetail()))
                 .setControllerAdvice(new GlobalExceptionHandler())
@@ -67,7 +86,7 @@ class RecommendShapeTest {
     }
 
     @Test
-    @DisplayName("9.3 形状：MarketPage + MarketItem 字段白名单，无契约外字段")
+    @DisplayName("【规则组】9.3 形状：MarketPage + MarketItem 字段白名单，无契约外字段")
     void shapeIsMarketPageWithMarketItemFieldsOnly() throws Exception {
         JsonNode body = getJson("/prod/items/recommended");
 
@@ -89,6 +108,35 @@ class RecommendShapeTest {
         assertThat(first.path("traceComplete").asBoolean())
                 .as("C-09 裁剪后 traceComplete 恒 false，如实输出").isFalse();
         assertThat(first.path("supplierName").asText()).startsWith("供应商***");
+    }
+
+    @Test
+    @DisplayName("【无信用分口径】供应商号无权威主体号：推荐页 200 + 合法空页，creditScore 不得冒充分数，"
+            + "且零 CRED 请求（P-66）")
+    void productionChainReturnsEmptyPageWithoutFabricatingScores() throws Exception {
+        MvcResult result = productionMvc.perform(get("/prod/items/recommended")).andReturn();
+
+        assertThat(result.getResponse().getStatus())
+                .as("无信用分只降级，MUST NOT 折成 504 / 5002").isEqualTo(200);
+        JsonNode body = JSON.readTree(result.getResponse().getContentAsString(StandardCharsets.UTF_8));
+        assertThat(body.path("code").asInt()).isZero();
+        assertThat(body.at("/data/list"))
+                .as("所有供应商「无信用分」→ 无候选行；MUST NOT 用账户号加前缀换分数来凑满首页")
+                .isEmpty();
+        assertThat(body.at("/data/total").asLong()).isZero();
+        assertThat(body.at("/data/list/0/creditScore").isMissingNode())
+                .as("没有任何行，也就没有任何 creditScore 字段——不用 0 分冒充「有分」")
+                .isTrue();
+        assertThat(fieldNames(body.path("data")))
+                .as("空页同样是契约形状（list/total/page/pageSize），不降级成契约外结构")
+                .containsExactlyInAnyOrder("list", "total", "page", "pageSize");
+
+        JsonNode second = JSON.readTree(productionMvc.perform(get("/prod/items/recommended"))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8));
+        assertThat(second.at("/data/list")).as("命中已写入的空快照：结果稳定，不因重复请求变样").isEmpty();
+        assertThat(fixture.credit.profileReads())
+                .as("解析不出主体号 → MUST NOT 发 CRED 请求；若实现退回「透传/拼接 s_ 号」，这里会大于 0")
+                .isZero();
     }
 
     @Test
@@ -114,7 +162,7 @@ class RecommendShapeTest {
     }
 
     @Test
-    @DisplayName("9.3 非竞价、信用加权：92 分的便宜货排在 70 分的贵货之前（价格不参与权重）")
+    @DisplayName("【规则组】9.3 非竞价、信用加权：92 分的便宜货排在 70 分的贵货之前（价格不参与权重）")
     void creditWeightedOrderDoesNotUsePrice() throws Exception {
         RecommendFixture priced = new RecommendFixture();
         priced.credit.withProfile("s_cheap", 92.0d).withProfile("s_expensive", 70.0d);
@@ -123,7 +171,7 @@ class RecommendShapeTest {
                         "2026-11-20T10:00:00Z")
                 .add(9302L, "s_expensive", "农资", "昂贵但低信用", "9999.00", "袋", "LISTED",
                         "2026-11-21T10:00:00Z");
-        MockMvc pricedMvc = MockMvcBuilders.standaloneSetup(priced.controller())
+        MockMvc pricedMvc = MockMvcBuilders.standaloneSetup(priced.controllerAssumingCredit())
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
 
@@ -135,7 +183,7 @@ class RecommendShapeTest {
     }
 
     @Test
-    @DisplayName("9.3 R-07：不做行为画像——换登录主体/重复请求，同一版本结果逐字不变")
+    @DisplayName("【规则组】9.3 R-07：不做行为画像——换登录主体/重复请求，同一版本结果逐字不变")
     void resultDoesNotDependOnBehaviourProfile() throws Exception {
         MvcResult first = mvc.perform(get("/prod/items/recommended").header("X-User-Id", "20260825001"))
                 .andReturn();
@@ -152,7 +200,7 @@ class RecommendShapeTest {
     }
 
     @Test
-    @DisplayName("9.3 路径不被 /prod/items/{itemId} 吞掉：字面量映射优先")
+    @DisplayName("【规则组】9.3 路径不被 /prod/items/{itemId} 吞掉：字面量映射优先")
     void recommendedPathIsNotShadowedByItemDetailPath() throws Exception {
         MvcResult result = mvc.perform(get("/prod/items/recommended")).andReturn();
 
@@ -164,7 +212,7 @@ class RecommendShapeTest {
     }
 
     @Test
-    @DisplayName("9.3 traceId 只读取不透传新值")
+    @DisplayName("【规则组】9.3 traceId 只读取不透传新值")
     void envelopeEchoesInboundTraceId() throws Exception {
         MvcResult result = mvc.perform(get("/prod/items/recommended").header("X-Request-Id", "trace-rec-1"))
                 .andReturn();

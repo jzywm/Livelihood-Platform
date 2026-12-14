@@ -27,6 +27,12 @@ import org.slf4j.LoggerFactory;
  * <p>口径（design D8「生成失败」）：<b>保留上一版</b>（不删旧键）、<b>记 ERROR 日志</b>、
  * <b>保留原 TTL</b>（不续期、不缩短）。因此失败后首页仍能读到昨日版本，不会因一次依赖抖动
  * 变成空页。</p>
+ *
+ * <p><b>本类只用端口级装配</b>（{@code builderAssumingCredit()} / {@code taskAssumingCredit()}）：
+ * 这里要证明的是「生成<b>已经</b>进入取分阶段、CRED 抛异常时怎么办」——若走生产链路的解析装饰器，
+ * {@code s_} 号在 P-66 定档前根本到不了 CRED，异常也就无从触发，失败路径反而测不到。无信用分降级
+ * 的口径另由 {@code RecommendSnapshotTest} / {@code RecommendQueryTest} 的【无信用分口径】组覆盖，
+ * <b>两组不得互相替代</b>。</p>
  */
 class RecommendSnapshotFailureTest {
 
@@ -48,7 +54,7 @@ class RecommendSnapshotFailureTest {
     @DisplayName("9.4 生成失败：上一版仍在、TTL 不变、记 ERROR，且不删键不改 TTL")
     void failedGenerationKeepsPreviousVersionAndTtl() {
         fixture.clock.moveTo(YESTERDAY);
-        assertThat(fixture.task().generateFor(YESTERDAY)).isTrue();
+        assertThat(fixture.taskAssumingCredit().generateFor(YESTERDAY)).isTrue();
         String yesterdayKey = RecommendFixture.keyOf(YESTERDAY);
         String oldBody = fixture.redis.peek(yesterdayKey);
         Long oldTtl = fixture.redis.ttlOf(yesterdayKey);
@@ -99,13 +105,14 @@ class RecommendSnapshotFailureTest {
     @DisplayName("9.4 写入阶段失败同样保留上一版（Redis 抖动不导致旧键丢失）")
     void failedWriteKeepsPreviousVersion() {
         fixture.clock.moveTo(YESTERDAY);
-        assertThat(fixture.task().generateFor(YESTERDAY)).isTrue();
+        assertThat(fixture.taskAssumingCredit().generateFor(YESTERDAY)).isTrue();
         String yesterdayKey = RecommendFixture.keyOf(YESTERDAY);
         String oldBody = fixture.redis.peek(yesterdayKey);
 
         fixture.clock.moveTo(TODAY);
         RecommendSnapshotTask failing = new RecommendSnapshotTask(
-                fixture.clock, fixture.builder(), new RecommendSnapshotStore(throwingWrites(), fixture.json()));
+                fixture.clock, fixture.builderAssumingCredit(),
+                new RecommendSnapshotStore(throwingWrites(), fixture.json()));
 
         assertThat(failing.generateFor(TODAY)).isFalse();
         assertThat(fixture.redis.peek(yesterdayKey)).as("写入失败不影响旧版本").isEqualTo(oldBody);

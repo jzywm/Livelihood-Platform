@@ -25,6 +25,18 @@ import org.junit.jupiter.api.Test;
  *
  * <p>断言对象是「返回哪几行、顺序如何、越界抛哪个业务码」——筛选与排序口径错了会直接改变
  * 采购方看到的市场列表，属于业务行为而非实现细节。</p>
+ *
+ * <h2>信用分相关的两组用例（P-66 语义）</h2>
+ *
+ * <p><b>① 规则组</b>（{@code creditMinFiltersByScore} / {@code sortByCredit}，走
+ * {@link ReadFixture#marketSearchAssumingCredit()}）：锁「分数筛选与分数排序规则本身」。规则要能被
+ * 测出，输入就必须含「有分」的行；此处的端口替身假设「权威映射已定档」，<b>不改商品行的供应商号</b>
+ * （调用面收到的仍是 {@code s_1}），故不声明任何换算规则。</p>
+ *
+ * <p><b>② 兜底组</b>（{@code creditMinFiltersEverythingOut*} / {@code sortByCreditWithoutScore*}，
+ * 走 {@link ReadFixture#marketSearch()}，与生产同构）：{@code P-66} 定档前供应商号一律未解析，
+ * 全部行都是 0 分——{@code creditMin>0} 时无一行可选、{@code sortBy=CREDIT} 退化为按
+ * {@code itemId} 稳定排序。这是本变更上线后的<b>真实用户可见行为</b>，必须被锁住，且不得整页失败。</p>
  */
 class MarketSearchQueryTest {
 
@@ -32,11 +44,20 @@ class MarketSearchQueryTest {
 
     private ReadFixture fixture;
 
+    /** 生产链路的检索用例（带主体号解析装饰器）。 */
     private MarketSearchQuery query;
+
+    /** 端口级的检索用例（假设权威映射已定档，只用于规则组）。 */
+    private MarketSearchQuery queryAssumingCredit;
 
     @BeforeEach
     void setUp() {
         fixture = new ReadFixture();
+        // 规则组的分数来源：端口级替身。
+        fixture.creditAssumingAuthorityResolved.withProfile("s_1", 90.0d)
+                .withProfile("s_2", 60.0d)
+                .withProfile("s_3", 95.0d);
+        // 生产链路的诱饵：即便 CRED 侧「恰好」有以供应商号为键的记录，也不得去查。
         fixture.credit.withProfile("s_1", 90.0d)
                 .withProfile("s_2", 60.0d)
                 .withProfile("s_3", 95.0d);
@@ -51,6 +72,7 @@ class MarketSearchQueryTest {
         // 边界行：供应商、名称、价格、创建时间全为 null 的存量行（读接口不得整页失败）
         fixture.items.add(nullSupplierRow());
         query = fixture.marketSearch();
+        queryAssumingCredit = fixture.marketSearchAssumingCredit();
     }
 
     @Test
@@ -77,13 +99,64 @@ class MarketSearchQueryTest {
                 .isEqualTo(4L);
     }
 
+    // ─────────────────────────── ① 规则组（端口级：假设权威映射已定档） ───────────────────────────
+
     @Test
-    @DisplayName("creditMin：按 CRED 信用分下限过滤，无画像的供应商按 0 分档")
+    @DisplayName("【规则组】creditMin：按 CRED 信用分下限过滤，60 分的 s_2 被排除")
     void creditMinFiltersByScore() {
-        MarketSearchResult result = query.search(
+        MarketSearchResult result = queryAssumingCredit.search(
                 criteria(null, null, null, 80.0d, null, null, null, null, null, null));
 
         assertThat(codes(result)).containsExactlyInAnyOrder("item_9401", "item_9403");
+    }
+
+    @Test
+    @DisplayName("【规则组】sortBy=CREDIT：按信用分排序，同分按 itemId 稳定")
+    void sortByCredit() {
+        MarketSearchResult desc = queryAssumingCredit.search(
+                criteria(null, null, null, null, null, null, null, null, "CREDIT", "DESC"));
+        assertThat(codes(desc)).containsExactly("item_9403", "item_9401", "item_9402", "item_9405");
+
+        MarketSearchResult asc = queryAssumingCredit.search(
+                criteria(null, null, null, null, null, null, null, null, "CREDIT", "ASC"));
+        assertThat(codes(asc)).containsExactly("item_9405", "item_9402", "item_9401", "item_9403");
+    }
+
+    // ───────────────────── ② 兜底组（与生产同构：s_ 号一律未解析 → 0 分） ─────────────────────
+
+    @Test
+    @DisplayName("【无信用分口径】creditMin>0 且全部供应商未解析 → 过滤掉全部行，但 total=0 不整页失败（P-66）")
+    void creditMinFiltersEverythingOutWhenNoSubjectIdResolves() {
+        MarketSearchResult result = query.search(
+                criteria(null, null, null, 80.0d, null, null, null, null, null, null));
+
+        assertThat(codes(result))
+                .as("P-66 定档前所有供应商 creditScore=0 < 80 → 无一行可选；"
+                        + "MUST NOT 用账户号加前缀换分数来凑满列表")
+                .isEmpty();
+        assertThat(result.total()).isZero();
+        assertThat(result.page()).isEqualTo(1);
+        assertThat(result.pageSize()).isEqualTo(20);
+        assertThat(fixture.credit.profileReads())
+                .as("解析不出主体号 → 不发 CRED 请求；若实现把 s_ 号透传，这里会大于 0")
+                .isZero();
+        fixture.assertAiUntouched();
+    }
+
+    @Test
+    @DisplayName("【无信用分口径】sortBy=CREDIT 且全部 0 分 → 退化为按 itemId 稳定排序，不整页失败")
+    void sortByCreditWithoutScoreDegradesToStableItemIdOrder() {
+        MarketSearchResult desc = query.search(
+                criteria(null, null, null, null, null, null, null, null, "CREDIT", "DESC"));
+        assertThat(codes(desc))
+                .as("全部分数相等（均为 0）→ 只由 itemId 决定顺序，不抛错也不丢行")
+                .containsExactly("item_9401", "item_9402", "item_9403", "item_9405");
+
+        MarketSearchResult asc = query.search(
+                criteria(null, null, null, null, null, null, null, null, "CREDIT", "ASC"));
+        assertThat(codes(asc))
+                .as("升/降序在同值时一致，均为 itemId 升序（稳定排序契约）")
+                .containsExactly("item_9401", "item_9402", "item_9403", "item_9405");
     }
 
     @Test
@@ -109,7 +182,7 @@ class MarketSearchQueryTest {
 
         assertThat(query.search(
                         criteria(null, null, null, null, null, null, null, "不存在的关键词", null, null))
-                .total())
+                        .total())
                 .isZero();
     }
 
@@ -122,18 +195,6 @@ class MarketSearchQueryTest {
         assertThat(result.items()).isEmpty();
         assertThat(result.total()).isZero();
         assertThat(result.page()).isEqualTo(1);
-    }
-
-    @Test
-    @DisplayName("sortBy=CREDIT：按信用分排序，同分按 itemId 稳定")
-    void sortByCredit() {
-        MarketSearchResult desc = query.search(
-                criteria(null, null, null, null, null, null, null, null, "CREDIT", "DESC"));
-        assertThat(codes(desc)).containsExactly("item_9403", "item_9401", "item_9402", "item_9405");
-
-        MarketSearchResult asc = query.search(
-                criteria(null, null, null, null, null, null, null, null, "CREDIT", "ASC"));
-        assertThat(codes(asc)).containsExactly("item_9405", "item_9402", "item_9401", "item_9403");
     }
 
     @Test
@@ -236,7 +297,6 @@ class MarketSearchQueryTest {
     @DisplayName("超过一批（100 行）的在售池：分页扫描会继续取下一页，结果不丢行")
     void batchesBeyondOnePageAreScanned() {
         ReadFixture large = new ReadFixture();
-        large.credit.withProfile("s_1", 90.0d);
         for (int index = 0; index < 150; index++) {
             large.items.add(10_000L + index, "s_1", "农资", "批量商品" + index, "10.00", "袋", LISTED,
                     String.format("2026-10-01T%02d:%02d:00Z", index % 24, index % 60));

@@ -67,12 +67,30 @@ public final class FakeSessionFactory {
     public static SqlSessionFactory ofSeckill(ItemMapper itemMapper,
                                               com.msz.prod.repository.SeckillActivityMapper activityMapper,
                                               com.msz.prod.repository.SeckillSkuMapper skuMapper) {
+        return ofSeckill(itemMapper, activityMapper, skuMapper, new FakeSupplierBindingMapper());
+    }
+
+    /**
+     * 同上，但额外接上 {@link SupplierBindingMapper} —— 供秒杀用例装配
+     * {@code CredSubjectResolver}（主体号解析点要读绑定表）。
+     *
+     * @param itemMapper     商品目录假件（活动内嵌 {@code item} 卡）
+     * @param activityMapper 秒杀活动假件
+     * @param skuMapper      秒杀活动库存假件
+     * @param bindingMapper  供应商绑定假件（解析点读它判断「本域有无 ACTIVE 绑定」）
+     * @return 可注入秒杀用例的工厂替身
+     */
+    public static SqlSessionFactory ofSeckill(ItemMapper itemMapper,
+                                              com.msz.prod.repository.SeckillActivityMapper activityMapper,
+                                              com.msz.prod.repository.SeckillSkuMapper skuMapper,
+                                              SupplierBindingMapper bindingMapper) {
         SqlSessionFactory factory = mock(SqlSessionFactory.class);
         SqlSession session = mock(SqlSession.class);
         when(factory.openSession()).thenReturn(session);
         when(session.getMapper(ItemMapper.class)).thenReturn(itemMapper);
         when(session.getMapper(com.msz.prod.repository.SeckillActivityMapper.class)).thenReturn(activityMapper);
         when(session.getMapper(com.msz.prod.repository.SeckillSkuMapper.class)).thenReturn(skuMapper);
+        when(session.getMapper(SupplierBindingMapper.class)).thenReturn(bindingMapper);
         return factory;
     }
 

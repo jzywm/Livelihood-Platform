@@ -3,9 +3,12 @@ package com.msz.prod.config;
 import com.msz.prod.application.port.AiReviewPort;
 import com.msz.prod.application.port.CreditReadPort;
 import com.msz.prod.application.port.ItemReviewReadPort;
+import com.msz.prod.application.support.CredSubjectResolver;
+import com.msz.prod.application.support.ResolvingCreditReadPort;
 import com.msz.prod.infrastructure.client.AicoreClient;
 import com.msz.prod.infrastructure.client.CredClient;
 import com.msz.prod.infrastructure.client.TradeReviewClient;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -69,20 +72,31 @@ public class OutboundClientConfiguration {
     public static final String TRADE_READ_TIMEOUT_KEY = "prod.trade.read-timeout-ms";
 
     /**
-     * CRED 只读端口（任务 10.1 的 {@link CredClient}）：只读信用分 / 红黑榜，
-     * CRED {@code 404} 按「无信用分」降级，超时 {@code 504} + {@code 5002}。
+     * CRED 只读端口（任务 10.1 的 {@link CredClient} 外面包一层主体号解析装饰器）：
+     * 只读信用分 / 红黑榜，CRED {@code 404} 按「无信用分」降级，超时 {@code 504} + {@code 5002}。
+     *
+     * <p><b>为什么在这里包装饰器</b>（design D3 / 任务 3.2）：解析点落在 {@link CreditReadPort}
+     * 的边界上，六个调用面（商品详情 / 选品广场 / 供应商档案 / 决策辅助 / 秒杀列表与详情）注入的
+     * 仍是本接口，<b>一行代码都不用改</b>，也不存在「逐调用点手拼主体号」的可能——那是 P-50 的教训。
+     * 解析不出权威主体号时，装饰器直接返回「无信用分」，<b>不发请求、不折 504</b>（fail-closed，P-66）。</p>
      *
      * @param properties CRED 基址 / 内部 Token / 读超时绑定
-     * @return CRED 只读端口
+     * @param resolvers  主体号解析点（唯一换算落点，当前按 P-66 恒为未解析）
+     * @return CRED 只读端口（已带解析）
      */
     @Bean
     @Profile("!stub")
     @ConditionalOnMissingBean(CreditReadPort.class)
-    public CreditReadPort creditReadPort(ProdProperties properties) {
+    public CreditReadPort creditReadPort(ProdProperties properties,
+                                         ObjectProvider<CredSubjectResolver> resolvers) {
         ProdProperties.CreditSettings settings = properties.getCredit();
-        return new CredClient(
+        CredClient client = new CredClient(
                 restClient(settings.getBaseUrl(), settings.getReadTimeoutMs()),
                 settings.getInternalToken());
+        CredSubjectResolver resolver = resolvers.getIfAvailable();
+        // 解析器是 @Service（组件扫描注册）；仅在「不扫描本包」的测试上下文里可能缺席，
+        // 此时不包装——生产与集成上下文一定有它，缺它才是真问题（由启动失败暴露）。
+        return resolver == null ? client : new ResolvingCreditReadPort(client, resolver);
     }
 
     /**

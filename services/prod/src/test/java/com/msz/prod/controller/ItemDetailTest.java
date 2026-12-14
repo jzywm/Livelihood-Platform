@@ -34,9 +34,12 @@ class ItemDetailTest {
     @BeforeEach
     void setUp() {
         fixture = new ReadFixture();
-        // 详情按 supplier_binding 把供应商号映射成 CRED 主体号（m_<accountId>）再查信用，
-        // 故这里既要登记生效绑定，也要把信用分桩打到映射后的主体号上（P-xx 联调口径）。
+        // 供应商号 → CRED 主体号的换算是推断拼接（"m_" + accountId），已被 P-66 取证判为不符，
+        // 故链路上不再有任何权威映射：s_ 开头的供应商号一律「未解析」→ 按无信用分降级
+        // （creditScore = 0 / trusted = false）。这里仍登记一条生效绑定，用于证明
+        // 「即便绑定了账户，也不会拿账户号拼主体号去查」。
         fixture.bindings.bind(500001L, "s_1", "ACTIVE");
+        // 打一条「万一真被拼出来」的画像：若实现偷偷拼接，下面的断言会由 0 变成 92 而失败。
         fixture.credit.withProfile("m_500001", 92.0d);
         fixture.items
                 .add(9001L, "s_1", "农资", "小麦种子（50kg/袋）", "128.00", "袋", "LISTED",
@@ -78,10 +81,13 @@ class ItemDetailTest {
                 .isEqualTo("oss://report-2.pdf");
         assertThat(item.path("images")).hasSize(2);
         assertThat(item.path("price").asText()).isEqualTo("128.00");
-        assertThat(item.path("creditScore").asDouble()).isEqualTo(92.0d);
+        assertThat(item.path("creditScore").asDouble())
+                .as("供应商号无权威主体号 → 按无信用分降级为 0，不把账户号拼成 m_ 去查（P-66）")
+                .isZero();
+        assertThat(item.path("creditScore").isNumber()).as("creditScore 字段必须始终存在").isTrue();
         assertThat(body.at("/data/supplierProfile/supplierId").asText()).isEqualTo("s_1");
         assertThat(body.at("/data/supplierProfile/trusted").asBoolean())
-                .as("trusted = creditScore >= 85").isTrue();
+                .as("trusted = creditScore >= 85，无信用分自然为 false").isFalse();
         assertThat(body.at("/data/supplierProfile/itemCount").asInt())
                 .as("itemCount 只数 LISTED").isEqualTo(2);
         assertThat(raw)

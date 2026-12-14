@@ -1,11 +1,14 @@
 package com.msz.prod.support;
 
+import com.msz.prod.application.port.CreditReadPort;
 import com.msz.prod.application.seckill.SeckillActivityQuery;
 import com.msz.prod.application.seckill.SeckillClock;
 import com.msz.prod.application.seckill.SeckillOrderFlow;
 import com.msz.prod.application.seckill.SeckillStatusCalibrationTask;
 import com.msz.prod.application.seckill.SeckillStockGate;
 import com.msz.prod.application.seckill.SeckillVoucherStore;
+import com.msz.prod.application.support.CredSubjectResolver;
+import com.msz.prod.application.support.ResolvingCreditReadPort;
 import com.msz.prod.controller.GlobalExceptionHandler;
 import com.msz.prod.controller.SeckillController;
 import org.apache.ibatis.session.SqlSessionFactory;
@@ -59,6 +62,19 @@ public final class SeckillFixture {
     /** CRED 只读假件（商品卡 {@code creditScore}）。 */
     public final FakeCreditReadPort credit = new FakeCreditReadPort();
 
+    /**
+     * 「权威映射已定档」的端口替身：<b>只给「信用分字段/排序/派生」这类与解析点无关的规则用</b>，
+     * <b>不代表生产链路</b>。
+     *
+     * <p>秒杀列表与详情是 spec 点名的六个调用面之一，生产注入的是带 {@code CredSubjectResolver}
+     * 装饰器的端口。{@code P-66} 定档前 {@code s_} 号一律解析不出 → 分数恒 0，故「商品卡带 92 分」
+     * 这类断言只能在端口级替身上成立。理由与 {@code ReadFixture} 同名成员一致。</p>
+     */
+    public final FakeCreditReadPort creditAssumingAuthorityResolved = new FakeCreditReadPort();
+
+    /** 供应商绑定假件（解析点读它判断「本域有无 ACTIVE 绑定」）。 */
+    public final FakeSupplierBindingMapper bindings = new FakeSupplierBindingMapper();
+
     /** Redis 假件（预热 / 闸门 / 凭证）。 */
     public final FakeSeckillRedisOps redis = new FakeSeckillRedisOps();
 
@@ -69,12 +85,21 @@ public final class SeckillFixture {
     public final FakeIdGenerator idGenerator = new FakeIdGenerator();
 
     private final SqlSessionFactory sessionFactory =
-            FakeSessionFactory.ofSeckill(items, activities, skus);
+            FakeSessionFactory.ofSeckill(items, activities, skus, bindings);
+
+    /**
+     * 生产装配的信用端口（带主体号解析装饰器，与 {@code OutboundClientConfiguration} 同构）。
+     *
+     * <p>秒杀商品卡的 {@code creditScore} 走这条链路才是真实行为（{@code P-66} 定档前恒 0）。</p>
+     */
+    public final CreditReadPort resolvingCredit =
+            new ResolvingCreditReadPort(credit, new CredSubjectResolver(sessionFactory));
 
     /** 预置标准场景（商品 + 进行中活动 + 库存 100/已售 10 + 供应商信用分）。 */
     public SeckillFixture seedOngoingActivity() {
         items.add(ITEM_ID, "s_1", "农资", "小麦种子", "128.00", "袋", "LISTED",
                 "2026-11-01T10:00:00Z");
+        creditAssumingAuthorityResolved.withProfile("s_1", 92.0d);
         credit.withProfile("s_1", 92.0d);
         activities.add(ACT_ID, ITEM_TEXT, "99.00", 2, "ONGOING", START_AT, END_AT);
         skus.add(SKU_ID, ACT_ID, "", 100, 10);
@@ -106,9 +131,19 @@ public final class SeckillFixture {
         return new SeckillVoucherStore(redis);
     }
 
-    /** 会场查询用例。 */
+    /** 会场查询用例（<b>生产装配</b>：带主体号解析装饰器 → {@code P-66} 定档前信用分恒 0）。 */
     public SeckillActivityQuery query() {
-        return new SeckillActivityQuery(sessionFactory, credit, gate(), clock);
+        return new SeckillActivityQuery(sessionFactory, resolvingCredit, gate(), clock);
+    }
+
+    /**
+     * 会场查询用例（<b>端口级</b>：假设权威映射已定档，{@link #creditAssumingAuthorityResolved}）。
+     *
+     * <p>只用于验证「商品卡分数透出 / 排序 / 派生」这些<b>规则</b>；断言「无信用分降级」的用例
+     * 必须用 {@link #query()}。</p>
+     */
+    public SeckillActivityQuery queryAssumingCredit() {
+        return new SeckillActivityQuery(sessionFactory, creditAssumingAuthorityResolved, gate(), clock);
     }
 
     /** 秒杀下单用例。 */
@@ -136,9 +171,18 @@ public final class SeckillFixture {
         return sessionFactory;
     }
 
-    /** 走真实 DispatcherServlet 的 MockMvc（含统一错误出口）。 */
+    /** 走真实 DispatcherServlet 的 MockMvc（含统一错误出口；<b>生产装配</b>）。 */
     public MockMvc mvc() {
-        return MockMvcBuilders.standaloneSetup(new SeckillController(query(), orderFlow()))
+        return mvcFor(query());
+    }
+
+    /** 走真实 DispatcherServlet 的 MockMvc（<b>端口级</b>装配，假设权威映射已定档）。 */
+    public MockMvc mvcAssumingCredit() {
+        return mvcFor(queryAssumingCredit());
+    }
+
+    private MockMvc mvcFor(SeckillActivityQuery query) {
+        return MockMvcBuilders.standaloneSetup(new SeckillController(query, orderFlow()))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
     }

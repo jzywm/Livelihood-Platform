@@ -35,13 +35,19 @@ class SeckillActivityQueryTest {
 
     private SeckillFixture fixture;
 
+    /** 生产装配（带主体号解析装饰器 → 信用分恒 0）。 */
     private MockMvc mvc;
+
+    /** 端口级装配（假设权威映射已定档，只用于信用分规则组）。 */
+    private MockMvc mvcAssumingCredit;
 
     @BeforeEach
     void setUp() {
         fixture = new SeckillFixture();
         fixture.items.add(SeckillFixture.ITEM_ID, "s_1", "农资", "小麦种子", "128.00", "袋", "LISTED",
                 "2026-11-01T10:00:00Z");
+        fixture.creditAssumingAuthorityResolved.withProfile("s_1", 92.0d);
+        // 生产链路的诱饵：即便 CRED 侧「恰好」有以供应商号为键的记录，也不得去查。
         fixture.credit.withProfile("s_1", 92.0d);
         fixture.activities
                 .add("act_late_ongoing", "item_9001", "88.00", 3, "ONGOING",
@@ -58,12 +64,13 @@ class SeckillActivityQueryTest {
                 .add(3L, "act_upcoming", "", 20, 0)
                 .add(4L, "act_ended", "", 30, 30);
         mvc = fixture.mvc();
+        mvcAssumingCredit = fixture.mvcAssumingCredit();
     }
 
     @Test
-    @DisplayName("11.2 缺省列表 = 进行中 + 预告；进行中在前，同状态按 startAt 升序")
+    @DisplayName("【规则组】11.2 缺省列表 = 进行中 + 预告；进行中在前，同状态按 startAt 升序")
     void defaultListReturnsOngoingThenUpcomingOrderedByStartAt() throws Exception {
-        JsonNode body = getJson("/prod/seckill/activities");
+        JsonNode body = getJson(mvcAssumingCredit, "/prod/seckill/activities");
 
         assertThat(ids(body)).containsExactly("act_early_ongoing", "act_late_ongoing", "act_upcoming");
         assertThat(body.at("/data/total").asLong()).isEqualTo(3L);
@@ -84,6 +91,40 @@ class SeckillActivityQueryTest {
         assertThat(item.path("price").asText()).as("价格复用选品广场的字符串小数口径").isEqualTo("128.00");
         assertThat(item.path("creditScore").asDouble()).isEqualTo(92.0d);
         assertThat(item.path("traceComplete").asBoolean()).isFalse();
+    }
+
+    @Test
+    @DisplayName("【无信用分口径】供应商号无权威主体号 → 列表商品卡 creditScore=0，页面仍 200 不阻断（P-66）")
+    void withoutResolvableSubjectIdListDegradesToNoScore() throws Exception {
+        JsonNode body = getJson("/prod/seckill/activities");
+
+        assertThat(body.path("code").asInt())
+                .as("无信用分只降级，MUST NOT 折成 504 / 5002").isZero();
+        assertThat(ids(body))
+                .as("信用分缺失不影响活动本身照常返回").hasSize(3);
+        for (JsonNode row : body.at("/data/list")) {
+            JsonNode item = row.path("item");
+            assertThat(item.has("creditScore"))
+                    .as("creditScore 是契约必填字段，降级也不得省略").isTrue();
+            assertThat(item.path("creditScore").isNumber()).isTrue();
+            assertThat(item.path("creditScore").asDouble())
+                    .as("P-66 定档前不得用账户号加前缀换分数").isZero();
+        }
+        assertThat(fixture.credit.profileReads())
+                .as("解析不出主体号 → 一次 CRED 请求都不发；若实现把 s_ 号透传，这里会大于 0")
+                .isZero();
+    }
+
+    @Test
+    @DisplayName("【无信用分口径】详情商品卡同样 creditScore=0（P-66）")
+    void withoutResolvableSubjectIdDetailDegradesToNoScore() throws Exception {
+        JsonNode data = getJson("/prod/seckill/activities/act_early_ongoing").at("/data");
+
+        assertThat(data.path("activity").path("actId").asText()).isEqualTo("act_early_ongoing");
+        JsonNode item = data.path("activity").path("item");
+        assertThat(item.path("creditScore").isNumber()).as("字段必须存在且为数字").isTrue();
+        assertThat(item.path("creditScore").asDouble()).isZero();
+        assertThat(fixture.credit.profileReads()).isZero();
     }
 
     @Test
@@ -158,6 +199,10 @@ class SeckillActivityQueryTest {
     }
 
     private JsonNode getJson(String path) throws Exception {
+        return getJson(mvc, path);
+    }
+
+    private static JsonNode getJson(MockMvc mvc, String path) throws Exception {
         MvcResult result = mvc.perform(get(path).header("X-User-Id", Long.toString(ACCOUNT)))
                 .andExpect(status().isOk())
                 .andReturn();
