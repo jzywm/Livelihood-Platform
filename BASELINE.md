@@ -734,4 +734,5 @@ cd services/aicore; ./.venv/Scripts/python -m pytest -q --ignore=tests/unit/test
 - **`mvn -B verify` 中的 gateway 模块**：因上述 Redis 缺失未通过，未计入「全绿」；其余 6 模块已单独跑通并计入上表。
 - **Python 全量**：`assist` 未跑；`aicore` 已跑（红项见上表）。
 - **真机 / 微信开发者工具点验**：不在本变更范围。
-- **真实链路端到端（本变更任务 3.6）**：本机无 Redis，起不了 PROD 与网关，记「未取证」并保持未勾。
+- **真实链路端到端（本变更任务 3.6）**：~~本机无 Redis，起不了 PROD 与网关，记「未取证」并保持未勾。~~ **2026-12-14 18:20 已补跑并取证（更正上句）**：用户指出本机 Docker 环境可用后，先启动 Docker Desktop，再 `docker compose -f infra/docker-compose.yml up -d mysql redis`（两者均 healthy、Redis `PING`→`PONG`），起 CRED（8085）与 PROD（8086，Flyway `now at version v5`）。`GET http://localhost:8086/prod/seckill/activities?page=1&pageSize=20&status=ENDED` → **HTTP 200 + `code=0`**、`creditScore: 0.0`；PROD 日志 WARN 一条含 `supplierId=s_0001`（`CredSubjectResolver`），全日志 `504` = 0、`5002` = 0。**附**：档期内的唯一活动 `act9001` 为 `ENDED`，故默认查询返回空列表属正确行为（缺省只返回进行中 + 预告）。
+      - **gateway 红项的环境前提也已具备**：本节上表把 gateway 3 项失败归为「本机无 Redis」，现 Redis 已在 6379 提供，`mvn -B verify` 含 gateway 时具备复跑条件（本轮未重跑，如实保留原结论）。
