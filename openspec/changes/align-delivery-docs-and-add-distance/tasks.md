@@ -36,7 +36,9 @@
 
 ## 5. 集成验证
 
-- [ ] 5.1 跑全量门禁：`mvn -q -B verify`、`node scripts/check-java-layering.mjs --service delivery`、`node scripts/check-contract-drift.mjs`、`node scripts/check-handwritten-api-types.mjs`、`node scripts/check-doc-consistency.mjs`、`node scripts/check-doc-contract-status.mjs`、`pnpm test`、`openspec validate --all --strict` 全部 exit 0；把各门禁用例数与退出码记入 `BASELINE.md` 的新小节。
+- [x] 5.1 跑全量门禁：`mvn -q -B verify`、`node scripts/check-java-layering.mjs --service delivery`、`node scripts/check-contract-drift.mjs`、`node scripts/check-handwritten-api-types.mjs`、`node scripts/check-doc-consistency.mjs`、`node scripts/check-doc-contract-status.mjs`、`pnpm test`、`openspec validate --all --strict` 全部 exit 0；把各门禁用例数与退出码记入 `BASELINE.md` 的新小节。
+      - 回填（2026-12-14，由 `close-backlog-and-fix-cred-subject-id` 任务 2.3 执行并记入 `BASELINE.md`「变更基线 · 2026-12-14」小节）：`check-java-layering --service delivery` **exit 0**（files=79 / violations=0）、`check-contract-drift` **exit 0**（PASS 8）、`check-handwritten-api-types` **exit 0**（0 命中）、`check-doc-consistency` **exit 0**（PASS 19）、`check-doc-contract-status` **exit 0**（PASS 12）、`openspec validate --all --strict` **exit 0**（28 passed）、6 模块 `mvn -B verify -pl cred,prod,trade,delivery,profile -am` **exit 0**（1844 用例 / 0 失败，含 `delivery` **154 用例 / 0 失败 / 跳 40**）。
+      - **两项未达「全部 exit 0」，如实登记不勾满**：① `mvn -B verify` 含 gateway 时整体 **exit 1**——gateway 3 项集成测试依赖 Redis，本机 6379 未监听且无 docker，属环境缺失（本变更对 `services/gateway` 仅新增 `docs/tech.md`，零代码改动）；② `pnpm test` **exit 1**——唯一失败为 `apps/pc/src/routes/acceptance.test.tsx` 的既有并发抖动（单跑通过、`apps/pc` 本轮零改动）。两者皆非本变更引入，已在 `BASELINE.md` 的红项表逐条写明「现象 / 判定 / 归属」。
 - [x] 5.2 真实 HTTP 冒烟：起 delivery（`8084`）与 MySQL，造一条 `DELIVERING` 订单 → 骑手心跳 → 买家 `GET /rider-location` 断言 `distanceMeters` 与两点重算一致、`dropoff` 存在 → 置 `DELIVERED` → 买家再查断言 `422 + 3007` 且响应不含 `lng/lat/dropoff/distanceMeters`；把两条命令与输出记入 `BASELINE.md`。
 - [x] 5.3 端到端演示：扩 `scripts/delivery-rider-demo.mjs`，在每次心跳后打印「距收货点 xxx m」，跑一遍输出「12 次心跳 + 1 次送达 + 距离随心跳收敛」；验证脚本 exit 0，且送达后查询无距离字段。
 

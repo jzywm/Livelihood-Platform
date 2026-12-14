@@ -698,3 +698,40 @@ cd services/aicore; ./.venv/Scripts/python -m pytest -q --ignore=tests/unit/test
 - **`mvn -B verify` 全量**：本小节仅复跑前端三条（任务 2.1 的验收面）；Java 全量 `verify` 留到任务 4.1 收口时执行。
 - **Python pytest 全量**：同上，AICORE 侧的红项已在上表登记，`assist` 未跑。
 - **真机 / 微信开发者工具点验**：不在本变更范围（见 tasks.md「Workflow follow-up」的遗留清单）。
+
+## 变更基线 · 2026-12-14 · close-backlog-and-fix-cred-subject-id（任务 2.3 / 4.1 全量门禁）
+
+**日期**：2026-12-14　**范围**：任务 2.3（补齐 `align-delivery-docs-and-add-distance` 5.1 的全量门禁）与任务 4.1（本变更收口的全量门禁）。**未为让门禁变绿而修改任何实现**（D6）。
+
+**逐条命令与退出码**
+
+| 命令 | 退出码 | 结果 |
+|---|---|---|
+| `mvn -B verify -pl services/cred,services/prod,services/trade,services/delivery,services/profile -am` | **0** | **BUILD SUCCESS**，6 模块 **1844 用例 / 0 失败 / 104 跳过**：`_common` 81 / `cred` 468（跳 3）/ `prod` **473**（跳 9）/ `trade` 354（跳 51）/ `delivery` 154（跳 40）/ `profile` 314（跳 1） |
+| `mvn -B verify`（全量，含 gateway） | **1** | gateway 模块 **1 失败 + 2 错误**，其后模块 SKIPPED；根因见下表「红项」，**非本变更引入** |
+| `node scripts/check-java-layering.mjs --service delivery` | **0** | `LAYERING_CHECK services=1 files=79 violations=0 exempted=0 baselineEntries=0` |
+| `node scripts/check-contract-drift.mjs` | **0** | `PASS 8 / FAIL 0 / SKIP 1` |
+| `node scripts/check-handwritten-api-types.mjs` | **0** | `0 命中 —— 业务源码无手写同名字面量类型，也无同形复制 DTO` |
+| `node scripts/check-doc-consistency.mjs` | **0** | `PASS 19 / FAIL 0 / SKIP 3`，输出「无差异」 |
+| `node scripts/check-doc-contract-status.mjs` | **0** | `PASS 12 / FAIL 0 / 未判定行 79 / 跳过表 11`，输出「无差异」 |
+| `node scripts/check-service-tech-docs.mjs` | **0** | `PASS 410 / FAIL 0 / SKIP 2` |
+| `node scripts/check-doc-operation-refs.mjs` | **0** | `PASS 113 / FAIL 0 / SKIP 0` |
+| `pnpm lint` | **0** | eslint 无输出 |
+| `pnpm typecheck` | **0** | 5 个 tsconfig 全部通过 |
+| `pnpm test` | **1** | Test Files **1 failed / 256 passed（257）**、Tests **1 failed / 3297 passed（3298）**；唯一失败见下表「红项」 |
+| `openspec validate --all --strict` | **0** | `Totals: 28 passed, 0 failed (28 items)` |
+
+**红项（现象 / 判定 / 归属）**
+
+| 现象 | 判定 | 归属 |
+|---|---|---|
+| `mvn -B verify` 中 gateway 模块 3 项失败：`GatewayApplicationTest.contextLoadsAndHealthIsUp`（阻塞读 5s 超时）、`GatewayCircuitBreakerIntegrationTest.opensAfterConsecutiveFailuresThenRecoversHalfOpen`（期望 200 实得 504）、`GatewayRedisModeIntegrationTest.healthReportsDownWhenRedisUnreachable`（阻塞读超时） | **环境缺失，非本变更引入**。三条同源：gateway 运行时依赖 **Redis**，本机 6379 未监听且未安装 redis/memurai、无 docker。佐证：本变更对 `services/gateway` 的改动**只有新增 `docs/tech.md`**（`git diff 85dbfa3..HEAD --stat -- services/gateway` 仅该文件），零代码改动 | 环境（gateway 集成测试），需具备 Redis 的环境复跑；**不阻断本变更**——其余 6 模块 `verify` 全绿 |
+| `pnpm test` 单条失败：`apps/pc/src/routes/acceptance.test.tsx > 6.1 消费端(CONSUMER) > CONSUMER 直达 /shops 渲染 找好店` | **既有并发抖动，非本变更引入**（与 2026-12-13 基线同一条）。佐证：该用例**单跑通过**；`apps/pc` 在本变更多个提交中零改动；该文件全量跑耗时异常长 | `verify-frontend-e2e-acceptance` / PC 前端（既有），登记为抖动治理项 |
+| AICORE 全量套件 2 失败 + 1 错误（`test_provider_mock.py` socket 自检、`test_trace.py` 时序污染） | **既有基线红项**（stash 本次改动后同样复现，三文件未被触碰） | AICORE（既有）；本变更新增 24 个 OCR 用例全绿 |
+
+**未执行（如实登记）**
+
+- **`mvn -B verify` 中的 gateway 模块**：因上述 Redis 缺失未通过，未计入「全绿」；其余 6 模块已单独跑通并计入上表。
+- **Python 全量**：`assist` 未跑；`aicore` 已跑（红项见上表）。
+- **真机 / 微信开发者工具点验**：不在本变更范围。
+- **真实链路端到端（本变更任务 3.6）**：本机无 Redis，起不了 PROD 与网关，记「未取证」并保持未勾。

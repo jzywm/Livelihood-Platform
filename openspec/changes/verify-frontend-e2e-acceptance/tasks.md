@@ -9,6 +9,7 @@
 - [x] 1.2 按 `docs/standards/06-环境搭建与本地运行.md` §3.5 起依赖与服务：确认 3307 / 6379 监听，依次起 ACC（`ACC_DB_URL` 指向 3307 的 `acc`、`ACC_REDIS_HOST=localhost`、`ACC_SESSION_STORE=redis`）、CRED、PROD、TRADE、DELIVERY、PROFILE、GATEWAY，再按各自 README 起 ASSIST（`ASSIST_PORT=8082`）与 AICORE（8083）；验证：8080 `/acc/captcha` 回 `code=0`，8085 / 8086 / 8087 的 `/health` 为 200，8081 `/gateway/health` 为 200，8082 / 8083 探活可连；任何一项起不来即停下并登记原因，不跳过。
 - [x] 1.3 生成并导入 ACC 种子账户（`node scripts/seed-acc-account.mjs 13800001111 1001 > seed.sql` → 3307 的 `acc` 库），走通「取验证码 → `POST /acc/captcha/verify` → `POST /acc/auth/miniprogram/login`」；验证：登录返回 `code=0` 且响应体含 `accessToken` / `refreshToken`（只记字段存在，不抄令牌值），验证码答案只从 Redis 读取、不写进任何文件。
 - [ ] 1.4 建立小程序联调构建：新建 `apps/miniprogram/.env.local`（`VITE_API_BASE_URL=http://localhost:8081/api/v1`、`VITE_MP_DEMO_ENABLED=`），执行 `pnpm --filter @minsheng/miniprogram build:mp-weixin`，用微信开发者工具导入 `apps/miniprogram/dist/build/mp-weixin`（测试号 + 勾「不校验合法域名」）；验证：首页可渲染，任意请求 URL 命中 `localhost:8081/api/v1`，`.env.local` 不在 `git status` 中。
+      - 保持未勾（2026-12-14 复核，`close-backlog-and-fix-cred-subject-id` 任务 2.4）：阻塞原因 = **微信开发者工具内动作未完成**，与本文件 `:16` 的执行说明一致——工具自动化只能连到 `currentPage` / `systemInfo`，`page.$$('text')` 60s 超时，故 2.1–2.4/2.6 走 HTTP 等价复现。证据缺口 = 工具内「首页渲染 + 请求 URL 命中 localhost:8081」的实测截图/日志；解除条件 = 在微信开发者工具内导入 `dist/build/mp-weixin` 并完成一次真实渲染点验。
 - [x] 1.5 新建 `docs/frontend/端到端验收手册.md`：写入服务/端口/必需 env 矩阵、种子账户与验证码取值、工具导入步骤、四档结论定义、逐页与逐端点记录模板；验证：手册中的命令按原文逐条可执行（至少 ACC 探活、种子导入、小程序构建三条复跑通过）。
 
 ## 2. 小程序联调（6.1–6.3 + 逐页 + 人工项）
@@ -20,6 +21,7 @@
 - [x] 2.3 执行 6.3 秒杀两步：P-11 扣库存取凭证 → P-12 以凭证建单；构造建单失败后重试，确认只重建单、不重复扣减；验证：观察记录写入 04 清单 P-11 / P-12 行，且与 `use-seckill.spec.ts` 的断言口径一致。
 - [x] 2.4 完成 14 页逐页点验：按 `apps/miniprogram/docs/04-逐页点验清单.md` §二 逐行执行进入方式与观察点，原地改写结论（四档），并同步 §一 的分布统计；验证：14 行均有日期与证据，分布与本轮实际一致，无一行写「全部通过」。
 - [ ] 2.5 完成 8 项人工点验：工具内可完成的 5 项（断网入口、验证码展示与重取、OCR 选图上传、模拟支付标注、页面栈前进/返回）当场做完并记录；软键盘与真机地图 2 项标注「需真机补」；评价回显 1 项按 PRD-5 缺口登记 P 编号；验证：§四 每项有状态与证据，未做项保持未完成，不勾成通过。
+      - 保持未勾（2026-12-14 复核，`close-backlog-and-fix-cred-subject-id` 任务 2.4）：阻塞原因 = **8 项人工点验需真机 / 微信工具**（软键盘与真机地图 2 项标注「需真机补」；工具内 5 项因自动化超时未做；评价回显按 PRD-5 挂 P-53 已落地但页面未复跑）。证据缺口 = §四 每项的状态与证据；解除条件 = 真机 + 微信开发者工具内逐项点验并记录证据。
 - [x] 2.6 P-09 增量点验：物流页在配送中显示「距收货地址 x.x km · 预计 x 分钟（直线估算）」，轮询换坐标后距离与 ETA 变化，送达 / `422 + 3007` 后收货点 marker、连线、距离文案消失且只留已绘轨迹；验证：三种状态各一条记录，文案标注「直线估算 / 不落库」，不写成实时路网距离。
 
 ## 3. PC 联调（13 页 36 行）
