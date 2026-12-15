@@ -10,6 +10,7 @@ import {
 } from '@minsheng/shared'
 import type { Role } from '@minsheng/shared'
 import { clearIntentRecords } from '../lib/intentStorage'
+import { clearSessionHint } from '../lib/sessionHint'
 
 /**
  * 会话 store —— 只做 React 侧投影 + 登录/登出动作编排。
@@ -38,6 +39,11 @@ export interface SessionState {
   role: Role | null
   /** 角色加载态:登录后到服务端回填角色前为 true,守卫据此放行等待 */
   roleLoading: boolean
+  /**
+   * 启动引导未决态:桌面端启动后、静默续期结论出来之前为 true。
+   * 守卫据此**不判未登录**(不跳转、不给无权限态),避免首帧闪一下登录页。
+   */
+  bootstrapping: boolean
 }
 
 export interface SessionActions {
@@ -79,6 +85,8 @@ export interface SessionActions {
   setPrimaryRole(role: Role | null): void
   setUserId(userId: string | null): void
   setRoleLoading(loading: boolean): void
+  /** 标记启动引导的未决/结束(由 `SessionGate` 驱动) */
+  setBootstrapping(bootstrapping: boolean): void
   /** 从 shared auth 重新同步一次真相(外部写入、令牌过期后) */
   syncFromAuth(): void
 }
@@ -111,6 +119,7 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
   primaryRole: getPrimaryRole(),
   role: getPrimaryRole(),
   roleLoading: false,
+  bootstrapping: false,
   login: ({ token, roles = [], primaryRole = null, userId = null }) => {
     const previousUserId = get().userId
     setSession({ token, roles, primaryRole })
@@ -134,6 +143,8 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
   logout: () => {
     const previousUserId = get().userId
     clearSession()
+    // 登出即清除「曾登录」提示:下次启动不该再尝试用已吊销的凭据续期(design.md D3)
+    clearSessionHint()
     // 登出即清:上一账号的键 MUST NOT 被下一次登录复用(design.md D6、spec 账号隔离)
     clearIntentRecords(previousUserId)
     set({ authenticated: false, userId: null, roles: [], primaryRole: null, role: null, roleLoading: false })
@@ -173,6 +184,7 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
   },
   setUserId: (userId) => set({ userId }),
   setRoleLoading: (roleLoading) => set({ roleLoading }),
+  setBootstrapping: (bootstrapping) => set({ bootstrapping }),
   syncFromAuth: () => {
     const nextRoles = getRoles()
     const nextPrimary = getPrimaryRole()
@@ -187,3 +199,4 @@ export const selectPrimaryRole = (state: SessionStore): Role | null => state.pri
 /** `primaryRole` 的别名选择器(既有页面按单值订阅时仍可用) */
 export const selectRole = (state: SessionStore): Role | null => state.role
 export const selectRoleLoading = (state: SessionStore): boolean => state.roleLoading
+export const selectBootstrapping = (state: SessionStore): boolean => state.bootstrapping

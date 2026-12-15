@@ -48,6 +48,7 @@ import {
   loginLandingRoute,
   scopeKeyOfPath,
 } from '../routes/registry'
+import { markSessionHint } from '../lib/sessionHint'
 import { useSessionStore } from '../stores/sessionStore'
 
 /**
@@ -430,6 +431,9 @@ export function LoginPage() {
         userId: session.accountId,
         ...(role === null ? {} : { roles: [role], primaryRole: role }),
       })
+      // 置位「本机曾登录」标记(add-desktop-session-bootstrap D3):下次桌面端启动才知道
+      // 值得用 Cookie 试一次续期;标记只含固定值,不含令牌与账户信息
+      markSessionHint()
 
       // 回跳:来路只在本角色可进入时胜出;否则按本次登录回传的角色落地
       // (refactor-multi-end-routing spec「登录按主角色落地」+ fix-merchant-login-landing design D1)

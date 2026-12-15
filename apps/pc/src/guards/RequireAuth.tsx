@@ -2,7 +2,7 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { isAuthenticated } from '@minsheng/shared'
 import type { Role } from '@minsheng/shared'
 import { ForbiddenPage } from '../pages/placeholders'
-import { useSessionStore } from '../stores/sessionStore'
+import { selectBootstrapping, useSessionStore } from '../stores/sessionStore'
 import { LOGIN_PATH } from '../routes/paths'
 
 /** 守卫判定结果:放行 / 跳登录 / 无权限态 */
@@ -44,6 +44,15 @@ export default function RequireAuth({ requiredRoles = [] }: { requiredRoles?: re
   const location = useLocation()
   const roles = useSessionStore((state) => state.roles)
   const roleLoading = useSessionStore((state) => state.roleLoading)
+  const bootstrapping = useSessionStore(selectBootstrapping)
+
+  /**
+   * 启动引导未决:此刻会话还没恢复,`isAuthenticated()` 必然是 false,
+   * 按常规判定会把用户甩去登录页(并留下一条假的来路),所以此处什么都不渲染、
+   * 也**不做任何判定**;结论出来(`SessionGate` 收尾)后本组件会重新渲染。
+   */
+  if (bootstrapping) return null
+
   const decision = resolveGuard({
     authenticated: isAuthenticated(),
     roles,

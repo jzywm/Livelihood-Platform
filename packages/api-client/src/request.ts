@@ -1,3 +1,13 @@
+/**
+ * 统一请求出口:拼装、鉴权头、幂等键、信封拆解、令牌换发。
+ *
+ * 两条换发入口共用同一个在途请求(不可放宽):
+ * - 业务请求收到 401 后由本文件自动换发并重放一次;
+ * - 桌面客户端启动时经 `renewSession()` 主动换发(引导期)。
+ *
+ * 刷新令牌是「单次使用 + 轮换 + 重用检测」的,任何情况下都不得让同一次轮换并发两次,
+ * 也不得在被拒后重试——重放旧凭据会让服务端吊销整族令牌。
+ */
 import { ApiError } from './error'
 import type { ApiEnvelope, ApiErrorKind } from './error'
 import { createAdapterTransport } from './transport/direct'
@@ -299,13 +309,54 @@ const unwrap = <T>({ status, body }: TransportResult): T => {
   return body as T
 }
 
-/** 单飞换发:同一时刻至多一次在途,并发调用共享同一结果 */
-let refreshPromise: Promise<string | null> | null = null
+/**
+ * 一次换发的结论:
+ * - `renewed`:拿到新短令牌;
+ * - `rejected`:服务端明确拒绝(无 Cookie / 已过期 / 已轮换过 / 被吊销);
+ * - `error`:传输层失败(网络、超时、取消),**不代表凭据失效**。
+ */
+export type SessionRenewOutcome = 'renewed' | 'rejected' | 'error'
 
-const refreshSession = (): Promise<string | null> => {
+export interface SessionRenewOptions {
+  /** 换发请求的超时(毫秒);缺省沿用 VITE_API_TIMEOUT_MS,再缺省 DEFAULT_TIMEOUT_MS */
+  timeoutMs?: number
+}
+
+/**
+ * 一次成功换发带回的会话材料(契约:`services/acc/docs/openapi.yaml#/acc/auth/refresh`)。
+ * 刷新响应本身已含账户号与角色,启动恢复因此不必再拉一次 `/acc/me`。
+ */
+export interface RenewedSession {
+  readonly accessToken: string
+  readonly expiresIn?: number
+  readonly accountId?: string
+  readonly role?: string
+}
+
+export interface SessionRenewResult {
+  readonly outcome: SessionRenewOutcome
+  /** 仅 `renewed` 时非 null */
+  readonly session: RenewedSession | null
+}
+
+interface RefreshAttempt {
+  readonly outcome: SessionRenewOutcome
+  readonly session: RenewedSession | null
+}
+
+/** 单飞换发:同一时刻至多一次在途,并发调用共享同一结果 */
+let refreshPromise: Promise<RefreshAttempt> | null = null
+
+/**
+ * 发起(或加入)唯一一次换发。
+ *
+ * 超时取**首个**调用方传入的值:后到的并发调用复用在途请求,不会二次协商超时——
+ * 启动引导总是先于业务请求发起,因此启动期的短超时不会被 401 路径的长超时替换。
+ */
+const renewOnce = (timeoutMs?: number): Promise<RefreshAttempt> => {
   if (refreshPromise !== null) return refreshPromise
 
-  refreshPromise = (async (): Promise<string | null> => {
+  refreshPromise = (async (): Promise<RefreshAttempt> => {
     try {
       const config = resolveApiConfig(readApiEnv())
       const transportImpl = await getTransport()
@@ -313,22 +364,32 @@ const refreshSession = (): Promise<string | null> => {
         url: `${config.baseUrl}${REFRESH_PATH}`,
         method: 'POST',
         headers: { Accept: 'application/json', 'X-Request-Id': newRequestId() },
-        timeoutMs: config.timeoutMs,
+        timeoutMs: timeoutMs ?? config.timeoutMs,
         // 长令牌只经 HttpOnly Cookie 下发,换发必须让浏览器自动携带
         withCredentials: true,
       })
 
-      if (!isEnvelope(result.body) || result.body.code !== API_CODE_SUCCESS) return null
-
-      const data = result.body.data as { accessToken?: unknown } | undefined
+      const data =
+        isEnvelope(result.body) && result.body.code === API_CODE_SUCCESS
+          ? (result.body.data as Record<string, unknown> | undefined)
+          : undefined
       const token =
         typeof data?.accessToken === 'string' && data.accessToken !== '' ? data.accessToken : null
-      if (token === null) return null
+      if (token === null) return { outcome: 'rejected', session: null }
 
       refreshedToken = token
-      return token
+      return {
+        outcome: 'renewed',
+        session: {
+          accessToken: token,
+          ...(typeof data?.expiresIn === 'number' ? { expiresIn: data.expiresIn } : {}),
+          ...(typeof data?.accountId === 'string' ? { accountId: data.accountId } : {}),
+          ...(typeof data?.role === 'string' ? { role: data.role } : {}),
+        },
+      }
     } catch {
-      return null
+      // 传输失败与「凭据被拒」必须分开:前者不应触发清会话
+      return { outcome: 'error', session: null }
     } finally {
       refreshPromise = null
     }
@@ -336,6 +397,16 @@ const refreshSession = (): Promise<string | null> => {
 
   return refreshPromise
 }
+
+/**
+ * 启动期主动换发(桌面客户端引导专用):用 HttpOnly Cookie 里的长令牌换一张短令牌。
+ *
+ * 不抛异常、不重试、不自行清理会话:只把结论交给调用方决定下一步。
+ * 与业务请求的 401 换发共用同一在途请求,不会产生并发轮换。
+ */
+export const renewSession = async (
+  options: SessionRenewOptions = {},
+): Promise<SessionRenewResult> => renewOnce(options.timeoutMs)
 
 /**
  * 统一请求函数:拼 base URL、注入鉴权头 / 链路标识 / 幂等键、超时与取消、
@@ -355,7 +426,8 @@ export const request = async <T>(
     if (!(error instanceof ApiError) || error.kind !== 'unauthenticated') throw error
     if (path.startsWith(AUTH_EXEMPT_PREFIX)) throw error
 
-    const token = await refreshSession()
+    const { session } = await renewOnce()
+    const token = session?.accessToken ?? null
     if (token === null) {
       // 换发被拒:交给应用层清理会话,原错误直接上抛,不循环重试
       notifySessionExpired()

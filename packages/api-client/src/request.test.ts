@@ -4,6 +4,7 @@ import {
   API_CODE_SUCCESS,
   DEFAULT_TIMEOUT_MS,
   mapCodeToKind,
+  renewSession,
   request,
   resolveApiConfig,
   setAuthTokenProvider,
@@ -439,5 +440,97 @@ describe('request · 令牌换发单飞', () => {
     })
 
     expect(calls).toHaveLength(1)
+  })
+})
+
+describe('renewSession · 启动期主动换发', () => {
+  const refreshReturnsToken: Responder = (call) =>
+    call.url.endsWith('/acc/auth/refresh')
+      ? {
+          status: 200,
+          data: envelope(API_CODE_SUCCESS, {
+            accessToken: 'tk-start',
+            expiresIn: 900,
+            accountId: 'acc_1001',
+            role: 'MERCHANT',
+          }),
+        }
+      : headerOf('Authorization', call) === 'Bearer tk-start'
+        ? { status: 200, data: envelope(API_CODE_SUCCESS, { ok: true }) }
+        : { status: 200, data: envelope(2001) }
+
+  it('换发成功返回 renewed 与会话材料,并让后续请求直接带上新令牌', async () => {
+    respond = refreshReturnsToken
+
+    const result = await renewSession()
+    expect(result.outcome).toBe('renewed')
+    expect(result.session).toEqual({
+      accessToken: 'tk-start',
+      expiresIn: 900,
+      accountId: 'acc_1001',
+      role: 'MERCHANT',
+    })
+
+    await request('/acc/profile/me')
+    expect(headerOf('Authorization')).toBe('Bearer tk-start')
+  })
+
+  it('凭据被拒(401 + 2001)返回 rejected:不抛异常、不通知会话失效', async () => {
+    const expired = vi.fn()
+    setSessionExpiredHandler(expired)
+    respond = () => ({ status: 401, data: envelope(2001) })
+
+    await expect(renewSession()).resolves.toEqual({ outcome: 'rejected', session: null })
+
+    expect(calls).toHaveLength(1)
+    expect(expired).not.toHaveBeenCalled()
+  })
+
+  it('传输异常返回 error,与「凭据被拒」可区分', async () => {
+    respond = () => {
+      throw new TypeError('Failed to fetch')
+    }
+
+    await expect(renewSession()).resolves.toEqual({ outcome: 'error', session: null })
+  })
+
+  it('超时取传入值,未传时回落到配置值', async () => {
+    respond = refreshReturnsToken
+
+    await renewSession({ timeoutMs: 3000 })
+    expect(lastCall().url.endsWith('/acc/auth/refresh')).toBe(true)
+    expect(lastCall().timeout).toBe(3000)
+
+    await renewSession()
+    expect(lastCall().timeout).toBe(DEFAULT_TIMEOUT_MS)
+  })
+
+  it('与业务请求的 401 换发并发时只发一次,两条路径拿到同一结论', async () => {
+    let release = (): void => {}
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    let refreshCount = 0
+
+    respond = async (call) => {
+      if (call.url.endsWith('/acc/auth/refresh')) {
+        refreshCount += 1
+        await gate
+        return { status: 200, data: envelope(API_CODE_SUCCESS, { accessToken: 'tk-new' }) }
+      }
+      return headerOf('Authorization', call) === 'Bearer tk-new'
+        ? { status: 200, data: envelope(API_CODE_SUCCESS, { ok: true }) }
+        : { status: 200, data: envelope(2001) }
+    }
+
+    const startup = renewSession()
+    const business = request<{ ok: boolean }>('/acc/profile/me')
+    // 让业务请求先撞上 2001 并入在途换发,再放行换发响应
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    release()
+
+    await expect(startup).resolves.toMatchObject({ outcome: 'renewed', session: { accessToken: 'tk-new' } })
+    await expect(business).resolves.toEqual({ ok: true })
+    expect(refreshCount).toBe(1)
   })
 })

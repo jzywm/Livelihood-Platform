@@ -22,6 +22,7 @@ import { Role, clearSession, getToken, isRole } from '@minsheng/shared'
 // 视觉基线的期望值只取令牌(不写色值 / 圆角 / 阴影字面量)
 import { designTokens } from '@minsheng/ui'
 import { loginLandingRoute } from '../routes/registry'
+import { SESSION_HINT_KEY } from '../lib/sessionHint'
 import { useSessionStore } from '../stores/sessionStore'
 import { LoginPage, describeFailure, resolveRedirectTarget } from './LoginPage'
 
@@ -622,5 +623,33 @@ describe('登录页视觉基线(白底卡片 / 品牌区 / 页面背景,tasks 5.
     // 品牌语是视觉块,不抢一级标题:既不等于 h1 文本,也不是 h1 元素
     expect(h1.textContent).not.toContain('从种子到餐桌')
     expect(screen.getByText('民生甄选 · 从种子到餐桌').tagName).not.toBe('H1')
+  })
+})
+
+describe('「本机曾登录」提示标记(add-desktop-session-bootstrap tasks 2.1 / 3.2)', () => {
+  it('登录成功后置位,且只写固定值 1(不含令牌/账户)', async () => {
+    window.localStorage.clear()
+    await renderAndWaitCaptcha()
+
+    fillAndSubmit('13800138000', '1234')
+    await waitFor(() => expect(useSessionStore.getState().authenticated).toBe(true))
+
+    expect(window.localStorage.getItem(SESSION_HINT_KEY)).toBe('1')
+    // 标记只有一个键:不得夹带令牌或账户号(可读存储里出现敏感值即违规)
+    expect(window.localStorage.length).toBe(1)
+    expect(window.localStorage.getItem(SESSION_HINT_KEY)).not.toContain(SESSION.accessToken)
+    window.localStorage.clear()
+  })
+
+  it('验证码失败不建会话,也不置位标记', async () => {
+    window.localStorage.clear()
+    verifyCaptcha.mockResolvedValue({ success: false, verifyToken: null })
+    await renderAndWaitCaptcha()
+
+    fillAndSubmit('13800138000', '0000')
+
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('验证码错误'))
+    expect(useSessionStore.getState().authenticated).toBe(false)
+    expect(window.localStorage.getItem(SESSION_HINT_KEY)).toBeNull()
   })
 })

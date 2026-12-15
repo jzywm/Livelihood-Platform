@@ -9,6 +9,7 @@ import {
   setSession,
 } from '@minsheng/shared'
 import { loginLandingRoute, requiredRolesByScope } from '../routes/registry'
+import { hasSessionHint, markSessionHint } from '../lib/sessionHint'
 import type { RouteScopeKey } from '../routes/registry'
 import { resolveGuard } from '../guards/RequireAuth'
 import type { GuardDecision } from '../guards/RequireAuth'
@@ -386,5 +387,27 @@ describe('sessionStore:演示身份注入 MERCHANT / REGULATOR(任务 4.1、desi
     expect(useSessionStore.getState().roles).toEqual([])
     expect(useSessionStore.getState().primaryRole).toBeNull()
     expect(landingRouteOfSession()).toBeNull()
+  })
+})
+describe('sessionStore:「本机曾登录」标记(add-desktop-session-bootstrap tasks 2.1)', () => {
+  it('登出清除标记;登录动作本身不写标记(置位由登录页负责)', () => {
+    window.localStorage.clear()
+
+    act(() => {
+      useSessionStore.getState().login({
+        token: 'jwt-token',
+        roles: [Role.MERCHANT],
+        primaryRole: Role.MERCHANT,
+      })
+    })
+    expect(hasSessionHint()).toBe(false)
+
+    markSessionHint()
+    expect(hasSessionHint()).toBe(true)
+
+    act(() => {
+      useSessionStore.getState().logout()
+    })
+    expect(hasSessionHint()).toBe(false)
   })
 })
