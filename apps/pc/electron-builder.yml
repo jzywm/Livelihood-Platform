@@ -1,0 +1,57 @@
+# electron-builder 配置（openspec/changes/add-electron-desktop-packaging 任务 2.2，design 决策 4）。
+# 用法：在 apps/pc 下执行 `pnpm --filter @minsheng/pc electron:build`（= 先 vite build 再 electron-builder），
+# 或在仓库根执行 `pnpm package:pc`。
+#
+# 只打「已经构建好的产物」：dist/ 是渲染层构建结果，electron/ 是主进程与承载，二者都不含源码。
+# 这里刻意不列 node_modules —— 主进程只 require electron 与 node 内置模块，渲染层依赖已被 vite 打进
+# dist/assets。少一层 node_modules 既让 asar 变小，也绕开 pnpm 提升结构在打包时的兼容问题（任务 5.2 口径）。
+
+appId: cn.minsheng.zhenxuan
+productName: 民生甄选
+asar: true
+
+directories:
+  # 图标等打包资源放在 apps/pc/build（不进 asar）
+  buildResources: build
+  # 产物**不能**放 dist：dist 是 vite 的输出，也是 files 的输入，放一起会被清理逻辑连坐
+  output: release
+
+# 只装这三样：主进程代码、渲染层产物、包元数据。
+#
+# `!node_modules/**` 不能省：electron-builder 会**自动**把 package.json 里 dependencies 的
+# 生产依赖打进 asar（实测 13699 个条目）。本应用不需要它们——渲染层依赖已被 vite 打进
+# dist/assets，主进程只 require electron 与 node 内置模块。打进 asar 只会让安装包变大、
+# 并把一堆第三方源码（含 .d.ts/.map）带进交付物，违反 spec「MUST NOT 打入源码或开发期依赖」。
+files:
+  - electron/**
+  - dist/**
+  - package.json
+  - '!node_modules/**'
+  # 工作区包(workspace:*)是**构建期**依赖:vite 已把它们打进 dist/assets,主进程也不 require,
+  # 只有 electron-builder 的依赖收集器会固执地把它们复制进来(实测残留 199 条)。
+  - '!node_modules/@minsheng/**'
+
+# 交付说明随安装包一起发出：spec「未签名与手动更新的交付声明」要求安装包 MUST 附带该说明。
+# 落到 `resources/桌面客户端说明.md`（与 app.asar 同级），安装后可直接打开查看；
+# 源文件仍是 `docs/frontend/桌面客户端说明.md`，不在仓库里存第二份拷贝。
+extraResources:
+  - from: '../../docs/frontend/桌面客户端说明.md'
+    to: '桌面客户端说明.md'
+
+win:
+  icon: build/icon.ico
+  target:
+    - nsis
+    - portable
+
+nsis:
+  # 不默认静默装到 C 盘：桌面客户端要给用户选安装位置的机会（安装包仍是一路「下一步」）
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  # 安装包/卸载项显示的产品名（属性页里「发布者」来自 package.json 的 author，见任务 2.3）
+  shortcutName: 民生甄选
+  artifactName: ${productName} Setup ${version}.${ext}
+
+portable:
+  artifactName: ${productName} ${version}.${ext}

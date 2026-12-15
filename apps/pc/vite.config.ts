@@ -51,6 +51,29 @@ const noMockInBuild = (outDir: string): Plugin => ({
 })
 
 /**
+ * 开发态剥掉 `index.html` 里的 CSP meta（openspec/changes/add-electron-desktop-packaging 任务 4.1）。
+ *
+ * 为什么要剥：`@vitejs/plugin-react` 的开发态在页面里**内联**一段 react-refresh preamble
+ * （`<script type="module">import RefreshRuntime …</script>`），而生产构建里不允许出现内联脚本
+ * （`script-src 'self'`）。CSP meta 是同一份 index.html，dev 期若不剥掉，页面直接被 CSP 拦成白屏，
+ * 与「只在打包态收紧策略」的目标冲突。
+ *
+ * 边界：**只在 serve 生效**（`apply: 'serve'`）。`vite build` 与 `vite preview` 都不经此插件，
+ * 所以打包产物里的 CSP 与 index.html 逐字一致（任务 4.3 的校验依赖这一点），
+ * 生产策略的验证必须在 `electron:preview` 或安装包里做，而不是 dev。
+ */
+const stripCspInServe = (): Plugin => ({
+  name: 'minsheng:strip-csp-in-serve',
+  apply: 'serve',
+  transformIndexHtml(html) {
+    return html.replace(
+      /[ \t]*<meta\b[^>]*?http-equiv=["']Content-Security-Policy["'][^>]*?>\r?\n?/gi,
+      '',
+    )
+  },
+})
+
+/**
  * 开发态同源代理(openspec/changes/adopt-antd-backoffice-shell 任务 3.1,design D6)。
  *
  * 口径出处(不自行发明):
@@ -93,13 +116,13 @@ const resolveDevProxy = (baseUrl: string): DevProxyPlan | null => {
 }
 
 /**
- * base 随运行形态分流(tasks 3.1「浏览器直接刷新子路由不 404」的落地条件):
- * - 开发/预览(serve,含 vite 与 vite preview)用绝对根 '/'。SPA history fallback 让 /manage/xxx 返回
- *   index.html;其中的资源路径必须是 /assets/index-*.js 才能按根路径取到——若用相对 './',
- *   浏览器在深链下会把它解析成 /manage/assets/...,资源 404,页面无法挂载。
- * - 生产构建(build)保留 './':Electron 套壳以 file:// 加载 dist,必须相对路径。
- * (待补充:若将来 apps/pc 演进为 apps/web 独立 Web 部署,生产 base 也需改为 '/'
- *  ——该二选一在 design.md Open Questions 1 仍未裁定)
+ * base 恒为绝对根 '/'（openspec/changes/add-electron-desktop-packaging 任务 3.1）。
+ *
+ * 原因：`/manage/xxx` 这类深链刷新时，必须让页面里的资源仍按根路径解析。
+ * - SPA history fallback 让 /manage/xxx 返回 index.html；
+ * - 资源路径必须是 /assets/index-*.js。若用相对 './'，浏览器在深链下会把它解析成
+ *   /manage/assets/...，资源 404，页面无法挂载——桌面端以回环 http 承载后同样如此
+ *  （Electron 套壳不再用 file://，见 change 的 design.md 决策 1 与 6）。
  */
 export default defineConfig(({ command, mode }) => {
   // VITE_MSW_ENABLED 的登记见 docs/联调口径/env.md E-16 与根 .env.example。
@@ -108,7 +131,8 @@ export default defineConfig(({ command, mode }) => {
   const mswEnabled = command === 'serve' && env.VITE_MSW_ENABLED === 'true'
 
   const apiBaseUrl = (env.VITE_API_BASE_URL ?? '').trim()
-  // 只在 dev(serve)启用:生产构建仍用绝对地址(Electron 以 file:// 加载 dist,无同源可言)。
+  // 只在 dev(serve)启用：生产构建的接口基址由 `.env.production` 固化为相对前缀 `/api/v1`，
+  // 运行时由主进程的本地承载按配置反代到网关（见 electron/config.cjs），构建期不再写死网关地址。
   const devProxy = command === 'serve' ? resolveDevProxy(apiBaseUrl) : null
   if (command === 'serve') {
     if (apiBaseUrl === '') {
@@ -132,8 +156,8 @@ export default defineConfig(({ command, mode }) => {
       : { 'import.meta.env.VITE_API_BASE_URL': JSON.stringify(devProxy.prefix) }
 
   return {
-    base: command === 'serve' ? '/' : './',
-    plugins: [react(), noMockInBuild(join(process.cwd(), 'dist'))],
+    base: '/',
+    plugins: [react(), noMockInBuild(join(process.cwd(), 'dist')), stripCspInServe()],
     define: { __MSW_ENABLED__: JSON.stringify(mswEnabled), ...devSameOriginDefine },
     server: {
       port: 5173,

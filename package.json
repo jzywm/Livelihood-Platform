@@ -11,6 +11,8 @@
   "scripts": {
     "dev:pc": "pnpm --filter @minsheng/pc dev",
     "dev:pc:electron": "pnpm --filter @minsheng/pc electron:dev",
+    "electron:preview": "pnpm --filter @minsheng/pc electron:preview",
+    "package:pc": "pnpm --filter @minsheng/pc electron:build",
     "build:pc": "pnpm --filter @minsheng/pc build",
     "dev:mp": "pnpm --filter @minsheng/miniprogram dev:h5",
     "dev:mp:weixin": "pnpm --filter @minsheng/miniprogram dev:mp-weixin",
