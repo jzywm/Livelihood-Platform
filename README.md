@@ -50,4 +50,6 @@ mvn -q verify                                      # Java：8 模块，内嵌 Ma
 
 **端口口径**：ACC 8080 / GATEWAY 8081 / ASSIST 8082 / AICORE 8083 / DELIVERY 8084 / CRED 8085 / PROD 8086 / TRADE 8087 / PROFILE 8088（登记表 `docs/联调口径/env.md` E-09；其中 ASSIST 部署侧需显式 `ASSIST_PORT=8082`，代码缺省 8000）。
 
+**第一次在本机跑起来**：[QUICKSTART.md](QUICKSTART.md)（三条路线：只跑前端 / 最小后端链路 / 全量 9 服务，含探活与故障速查）。
+
 **文档入口**：[docs/README.md](docs/README.md)；台账：[docs/90-文件清单.md](docs/90-文件清单.md)。
