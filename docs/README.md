@@ -91,6 +91,7 @@ docker compose -f infra/docker-compose.yml up -d   # 起依赖：MySQL 8(3307) /
 | [apps/miniprogram/docs/02-页面接口映射.md](../apps/miniprogram/docs/02-页面接口映射.md) | 每个页面调哪些接口、字段从哪来 |
 | [apps/miniprogram/docs/03-技术选型与目录骨架.md](../apps/miniprogram/docs/03-技术选型与目录骨架.md) | 用什么框架（uni-app）、目录怎么摆 |
 | [docs/frontend/联调切换清单.md](frontend/联调切换清单.md) | PC 后台从 MSW 切到真接口的逐页清单与判定口径 |
+| [docs/frontend/桌面客户端说明.md](frontend/桌面客户端说明.md) | 桌面端（Electron）怎么跑、怎么配后端、怎么出安装包；承载端口/日志位置/故障排查/CSP 口径 |
 | [services/acc/docs/tech.md](../services/acc/docs/tech.md) | `acc` 技术文档：账号 / 实名 / 会话族 / 钱包记账的分层、链路与契约台账（14 号规范 §十一 的基准范例） |
 | [services/gateway/docs/tech.md](../services/gateway/docs/tech.md) | `gateway` 技术文档：唯一入口的路由、鉴权、限流、超时熔断与 operation 台账（无库服务的裁剪写法） |
 | [services/cred/docs/tech.md](../services/cred/docs/tech.md) | `cred` 技术文档：信用分、一店一档、红黑榜与价目表的机制与边界 |

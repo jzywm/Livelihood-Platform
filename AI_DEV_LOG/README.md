@@ -789,6 +789,7 @@
 | 日期 | 主题 | 关键产出 |
 | --- | --- | --- |
 | 2026-12-13～14 · 会话 1 | `close-backlog-and-fix-cred-subject-id` 三阶段执行（fan-out：父拆组 / 子实现 / 父凭证据勾选），25/25 全勾 | 7 个分组提交（`d4f094d` / `564b24d` / `399a848` / `e8f382a` / `6d56396` / `914fc01` / `214e2cc`）入库原 159 项脏改动；`.gitignore` 补 `/resume/`；新增 `CredSubjectResolution` / `CredSubjectResolver` / `ResolvingCreditReadPort`（唯一解析点 + fail-closed）；`CredClient` 4xx 分流；`BASELINE.md` 记录 `mvn -B verify` 8 模块 2594 用例 0 失败；`docs/qa/MP-缺陷台账.md` BUG-022 与 `04-逐页点验清单.md` P-11 回写；`docs/联调口径/pending.md` P-65 状态改「已降级为无信用分（fail-closed），权威映射待 P-66」+ 新增 **P-66** |
+| 2026-12-15 · 会话 1 | `add-electron-desktop-packaging` 执行（22 项中 20 项勾选，3.3/5.1 待渲染层静默换票） | 主进程四文件 `apps/pc/electron/{config,server,logger,main}.cjs`（回环承载 + `/api/v1` 反代 + SPA 回落 + 单实例 + 可读失败兜底 + `main.log`）、`electron-builder.yml` + `build/icon.ico`（nsis + portable 双产物 `民生甄选 Setup 0.1.0.exe` / `民生甄选 0.1.0.exe`）、asar 收敛至 63 项（`!node_modules/**` + `@minsheng/*` 移 devDeps）、`.env.production` 相对基址 + `vite.config.ts` base 改 `/`、`index.html` CSP（dev 由插件剥除）、`scripts/check-desktop-shell.mjs`（9 例 + `--self-test`）、`docs/frontend/桌面客户端说明.md`（9 节） |
 | 2026-12-14 · 会话 2 | `close-backlog-and-fix-cred-subject-id` 归档：delta 合入主 spec + 移入 archive | 主规格 `openspec/specs/prod-service/spec.md` 的「出向依赖」需求 3 → **6** 场景（新增「信用主体号在单一解析点确定」「依赖返回不可用的请求形态」「解析口径未被证明时的边界」），需求总数保持 12 条；归档 `openspec/changes/archive/2026-12-14-close-backlog-and-fix-cred-subject-id/`；`AI_DEV_LOG/2026-12-14.md` |
 
 ## 复刻要点（2026-12-14 追加 · 个人文件必须先进 .gitignore）
