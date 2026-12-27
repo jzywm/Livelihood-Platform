@@ -22,6 +22,7 @@ from assist.core.metrics import (
     Counters,
     DailyMetrics,
     MetricsStore,
+    RedisCounters,
     configure_counters,
     counters,
     utc_date,
@@ -312,3 +313,24 @@ def test_configure_counters_switches_backend() -> None:
         assert counters() is fake
     finally:
         configure_counters(original)
+
+
+def test_redis_counters_inc_uses_single_lua_round_trip() -> None:
+    """W124：HINCRBY + EXPIRE 合并为一次 eval，不再串行两次 Redis 往返。"""
+    calls = []
+
+    class FakeRedis:
+        def eval(self, script, numkeys, key, name, n, ttl):
+            calls.append((script, numkeys, key, name, n, ttl))
+            return n
+
+    client = FakeRedis()
+    rc = RedisCounters(client=client, clock=lambda: BASE_TS, ttl_seconds=123)
+    rc.inc("recommend_total", 2)
+
+    assert len(calls) == 1
+    script, numkeys, key, name, n, ttl = calls[0]
+    assert "HINCRBY" in script and "EXPIRE" in script
+    assert numkeys == 1
+    assert key == f"metrics:counters:{utc_date(BASE_TS)}"
+    assert (name, n, ttl) == ("recommend_total", 2, 123)

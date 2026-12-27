@@ -1,0 +1,385 @@
+{
+  "task": "W152 07 AI 助手线 · 微信开发者工具 · 02 登录、首页与 AI 助手",
+  "startedAt": "2026-12-20T11:39:31.791Z",
+  "client": "wechat-devtools + miniprogram-automator",
+  "automatorEndpoint": "ws://127.0.0.1:9420",
+  "account": "13800001111",
+  "answerSource": "执行 Bot 从登录页实际渲染 PNG 的主色分离 ASCII 位图读出，经命令行 --answer 传入；未调用 /acc/captcha/test-answer，未从服务端日志/测试代码/其他 Bot 取答案。",
+  "answerFromTestAnswer": false,
+  "message": "推荐大米，预算50元以内",
+  "screenshots": [
+    {
+      "file": "shots/W152-07-MP-02-login-filled.png",
+      "bytes": 29432,
+      "at": "2026-12-20T11:39:33.487Z",
+      "attempt": 1,
+      "inspectedByHuman": false,
+      "note": "未经人工目视核对"
+    },
+    {
+      "file": "shots/W152-07-MP-03-mine-after-login.png",
+      "bytes": 45597,
+      "at": "2026-12-20T11:39:36.913Z",
+      "attempt": 1,
+      "inspectedByHuman": false,
+      "note": "未经人工目视核对"
+    },
+    {
+      "file": "shots/W152-07-MP-04-home.png",
+      "bytes": 84642,
+      "at": "2026-12-20T11:39:44.607Z",
+      "attempt": 1,
+      "inspectedByHuman": false,
+      "note": "未经人工目视核对"
+    },
+    {
+      "file": "shots/W152-07-MP-05-assistant-welcome.png",
+      "bytes": 31901,
+      "at": "2026-12-20T11:39:48.067Z",
+      "attempt": 1,
+      "inspectedByHuman": false,
+      "note": "未经人工目视核对"
+    },
+    {
+      "file": "shots/W152-07-MP-06-assistant-input.png",
+      "bytes": 33298,
+      "at": "2026-12-20T11:39:49.518Z",
+      "attempt": 1,
+      "inspectedByHuman": false,
+      "note": "未经人工目视核对"
+    },
+    {
+      "file": "shots/W152-07-MP-07-assistant-reply.png",
+      "bytes": 93602,
+      "at": "2026-12-20T11:39:54.841Z",
+      "attempt": 1,
+      "inspectedByHuman": false,
+      "note": "未经人工目视核对"
+    }
+  ],
+  "failure": null,
+  "env": {
+    "SDKVersion": "3.18.2",
+    "platform": "devtools",
+    "model": "iPhone 12/13 (Pro)",
+    "version": "8.0.5",
+    "windowWidth": 390,
+    "windowHeight": 753,
+    "accountInfo": {
+      "miniProgram": {
+        "appId": "wxf73b0025894fedb4",
+        "envVersion": "develop",
+        "version": ""
+      }
+    }
+  },
+  "routeBefore": {
+    "at": 1797766771857,
+    "route": "pages/login/index",
+    "stack": [
+      "pages/login/index"
+    ]
+  },
+  "captchaCheck": {
+    "currentSha256": "893238a466cbc0eb54b9c3269fd982968764ffa959f2a549994b3d1c64f978fc",
+    "savedSha256": "893238a466cbc0eb54b9c3269fd982968764ffa959f2a549994b3d1c64f978fc",
+    "matchesRenderedReadImage": true,
+    "captchaId": "cap_128098538008612864",
+    "expireAt": "2026-12-20T11:42:51.434927Z",
+    "get200Count": 2
+  },
+  "manualInput": {
+    "at": "2026-12-20T11:39:32.128Z",
+    "account": "13800001111",
+    "codeRead": "Y66M",
+    "codeLength": 4,
+    "filledValuesMask": [
+      "13800001111",
+      "matched-read-answer"
+    ],
+    "readEvidence": "mp/mp-captcha-read.json",
+    "testAnswerUsed": false,
+    "note": "执行 Bot 读出后通过命令行参数传入；脚本只执行输入动作，不自动推断答案。"
+  },
+  "filledScreenshot": "C:/soft/progrom/Livelihood-Platform/docs/qa/w152-07-mp-assistant-walk-20261220/shots/W152-07-MP-02-login-filled.png",
+  "verify": {
+    "at": "2026-12-20T11:39:33.925Z",
+    "method": "POST",
+    "url": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+    "status": 200,
+    "ms": 107,
+    "code": 0,
+    "dataSuccess": true,
+    "tokenMeta": [
+      {
+        "path": "data.verifyToken",
+        "type": "string",
+        "present": true,
+        "length": 21
+      }
+    ]
+  },
+  "login": {
+    "at": "2026-12-20T11:39:33.937Z",
+    "method": "POST",
+    "url": "http://127.0.0.1:8081/api/v1/acc/auth/miniprogram/login",
+    "status": 200,
+    "ms": 90,
+    "code": 0,
+    "tokenMeta": [
+      {
+        "path": "data.accessToken",
+        "type": "string",
+        "present": true,
+        "length": 324
+      },
+      {
+        "path": "data.tokenType",
+        "type": "string",
+        "present": true,
+        "length": 6
+      },
+      {
+        "path": "data.refreshToken",
+        "type": "string",
+        "present": true,
+        "length": 325
+      }
+    ]
+  },
+  "routeAfterLogin": {
+    "at": 1797766775498,
+    "route": "pages/mine/index",
+    "stack": [
+      "pages/mine/index"
+    ]
+  },
+  "landingText": "我的订单按状态筛选 · 取消订单 · 确认收货 · 查看物流›我的信用分仅本人可见85人员 · 更新于 2026-12-17 00:00得分构成基础合规60%88经营行为40%80.5扣分明细演示数据：一次超时未履约32026-11-20 18:00 · 可申诉记账汇总累计入账0累计出账0分类合计暂无分类合计钱包流水按月查询 · 翻页加载2026年12月2026年11月2026年10月2026年9月2026年8月2026年7月空暂无记录2026-12 没有流水刷新看看",
+  "mineScreenshot": "C:/soft/progrom/Livelihood-Platform/docs/qa/w152-07-mp-assistant-walk-20261220/shots/W152-07-MP-03-mine-after-login.png",
+  "storageAfterLogin": {
+    "keys": [
+      "msz.miniprogram.session.access-token",
+      "msz.miniprogram.session.refresh-token",
+      "msz.miniprogram.session.access-expires-at",
+      "msz.miniprogram.session.refresh-expires-at"
+    ],
+    "accessTokenPresent": true,
+    "accessTokenLength": 324,
+    "refreshTokenPresent": true,
+    "refreshTokenLength": 325
+  },
+  "home": {
+    "methodUsed": "switchTab",
+    "switchTabError": null,
+    "switchTabRecommend": {
+      "status": 200,
+      "code": 0,
+      "ms": 125
+    },
+    "recommend": {
+      "at": "2026-12-20T11:39:40.686Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+      "status": 200,
+      "ms": 125,
+      "code": 0,
+      "dataKeys": [
+        "candidates",
+        "insufficient",
+        "notice",
+        "mode",
+        "degraded",
+        "demo",
+        "personalized"
+      ],
+      "recommendationsCount": null,
+      "phase": "home-after-login-switchtab"
+    },
+    "dom": {
+      "recommendState": "ready",
+      "itemCount": 20
+    },
+    "pageText": "快捷入口找好店红黑榜我的助手商品与秒杀商品详情暂未开放秒杀会场为你推荐通用推荐恒温鲜鸡蛋 30 枚演示数据¥35.80 · 信用分 91 · 溯源完整 · 好评率 93%品类：食材供应商信用分 91，满足放心候选阈值（≥80）溯源完整，可扫码验真价格处于同类中位（35.8 元，较最贵的同类低 59%）好评率 93%酿造生抽 1.8L演示数据¥26.90 · 信用分 84 · 溯源完整 · 好评率 91%品类：食材供应商信用分 84，满足放心候选阈值（≥80）溯源完整，可扫码验真价格为同类最低（26.9 元）好评率 91%原味挂面 5kg演示数据¥32.00 · 信用分 87 · 溯源完整 · 好评率 89%品类：食材供应商信用分 87，满足放心候选阈值（≥80）溯源完整，可扫码验真价格处于同类中位（32 元，较最贵的同类低 64%）好评率 89%干香菇 500g演示数据¥42.50 · 信用分 90 · 溯源完整 · 好评率 95%品类：食材供应商信用分 90，满足放心候选阈值（≥80）溯源完整，可扫码验真价格处于同类中位（42.5 元，较最贵的同类低 52%）好评率 95%干黄豆 2.5kg演示数据¥38.00 · 信用分 83 · 溯源完整 · 好评率 87%品类：食材供应商信用分 83，满足放心候选阈值（≥80）溯源完整，可扫码验真价格处于同类中位（38 元，较最贵的同类低 57%）好评率 87%高筋面粉 10kg演示数据¥45.00 · 信用分 85 · 溯源完整 · 好评率 90%品类：食材供应商信用分 85，满足放心候选阈值（≥80）溯源完整，可扫码验真价格处于同类中位（45 元，较最贵的同类低 49%）好评率 90%五常大米 5kg演示数据¥59.90 · 信用分 92 · 溯源完整 · 好评率 96%品类：食材供应商信用分 92，满足放心候选阈值（≥80）溯源完整，可扫码验真价格处于同类中位（59.9 元，较最贵的同类低 32%）好评率 96%纯牛奶 250ml×24演示数据¥74.90 · 信用分 89 · 溯源完整 · 好评率 93%品类：食材供应商信用分 89，满足放心候选阈值（≥80）溯源完整，可扫码验真价格处于同类中位（74.9 元，较最贵的同类低 15%）好评率 93%非转基因食用油 5L演示数据¥79.00 · 信用分 88 · 溯源完整 · 好评率 94%品类：食材供应商信用分 88，满足放心候选阈值（≥80）溯源完整，可扫码验真价格处于同类中位（79 元，较最贵的同类低 10%）好评率 94%东北长粒香米 10kg演示数据¥88.00 · 信用分 86 · 溯源完整 · 好评率 92%品类：食材供应商信用分 86，满足放心候选阈值（≥80）溯源完整，可扫码验真价格为同类最高（88 元）好评率 92%红黑榜摘要演*****鲜红榜商户 · 信用分 86信用分≥85 入红榜演*****馆红榜商户 · 信用分 90.5信用分≥85 入红榜演******店红榜商户 · 信用分 88信用分≥85 入红榜演*****油红榜商户 · 信用分 94信用分≥85 入红榜演*****馆红榜商户 · 信用分 92.5信用分≥85 入红榜账户信息手机号138****1111角色消费者实名状态已实名"
+  },
+  "homeScreenshot": "C:/soft/progrom/Livelihood-Platform/docs/qa/w152-07-mp-assistant-walk-20261220/shots/W152-07-MP-04-home.png",
+  "assistant": {
+    "route": {
+      "at": 1797766786545,
+      "route": "pages/assistant/index",
+      "stack": [
+        "pages/home/index",
+        "pages/assistant/index"
+      ]
+    },
+    "welcomeText": "助手只帮你找页面、给推荐；去不去、信不信由你决定。帮我找附近的店我要投诉看看我的信用分扫码验真 可以问我「怎么投诉一家店」，或者「哪里看红黑榜」。 发送",
+    "quickActions": {
+      "status": 200,
+      "code": 0,
+      "keys": [
+        "nearby_store",
+        "complaint_quick",
+        "credit_quick",
+        "trace_scan"
+      ]
+    },
+    "quickLabels": [
+      "帮我找附近的店",
+      "我要投诉",
+      "看看我的信用分",
+      "扫码验真"
+    ],
+    "quickCount": 4,
+    "inputValue": "推荐大米，预算50元以内",
+    "chat": {
+      "at": "2026-12-20T11:39:49.906Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/assist/chat",
+      "status": 200,
+      "ms": 155,
+      "code": 0,
+      "intent": "recommend",
+      "intentType": "RECOMMEND",
+      "reply": "品类：食材；供应商信用分 84，满足放心候选阈值（≥80）；溯源完整，可扫码验真；价格为同类最低（26.9 元）；好评率 91%",
+      "recommendationsCount": 5,
+      "first": {
+        "itemId": "item_food_soy_010",
+        "name": "酿造生抽 1.8L",
+        "price": 26.9,
+        "category": "食材",
+        "reasons": [
+          "品类：食材",
+          "供应商信用分 84，满足放心候选阈值（≥80）",
+          "溯源完整，可扫码验真",
+          "价格为同类最低（26.9 元）",
+          "好评率 91%"
+        ],
+        "reasonTraceIds": [
+          "rt-8f348905d63b32f3",
+          "rt-6f2f0650714d5a68",
+          "rt-7d7f5380a12e313b",
+          "rt-9da183e342a99380",
+          "rt-414488215fea98a9"
+        ],
+        "actions": null,
+        "keys": [
+          "itemId",
+          "name",
+          "category",
+          "price",
+          "creditScore",
+          "traceComplete",
+          "reviewRate",
+          "reasons",
+          "reasonTraceIds"
+        ]
+      },
+      "actions": [
+        {
+          "type": "RECOMMEND",
+          "title": "为您找到符合条件的推荐，可在页面查看详情"
+        }
+      ]
+    },
+    "chatPhaseRecommendPost": 0,
+    "chatPhaseRecommendOptions": 0,
+    "allRecommendPosts": [
+      {
+        "phase": "prelogin-home",
+        "status": 401,
+        "ms": 43
+      },
+      {
+        "phase": "home-after-login-switchtab",
+        "status": 200,
+        "ms": 125
+      }
+    ],
+    "dom": {
+      "recommendRegions": [
+        {
+          "state": "ready",
+          "source": "chat-reply"
+        }
+      ],
+      "cardCount": 5,
+      "cards": [
+        {
+          "name": "酿造生抽 1.8L",
+          "price": "¥26.9",
+          "reasons": [
+            "品类：食材",
+            "供应商信用分 84，满足放心候选阈值（≥80）",
+            "溯源完整，可扫码验真",
+            "价格为同类最低（26.9 元）",
+            "好评率 91%"
+          ]
+        },
+        {
+          "name": "原味挂面 5kg",
+          "price": "¥32",
+          "reasons": [
+            "品类：食材",
+            "供应商信用分 87，满足放心候选阈值（≥80）",
+            "溯源完整，可扫码验真",
+            "价格处于同类中位（32 元，较最贵的同类低 29%）",
+            "好评率 89%"
+          ]
+        },
+        {
+          "name": "恒温鲜鸡蛋 30 枚",
+          "price": "¥35.8",
+          "reasons": [
+            "品类：食材",
+            "供应商信用分 91，满足放心候选阈值（≥80）",
+            "溯源完整，可扫码验真",
+            "价格处于同类中位（35.8 元，较最贵的同类低 20%）",
+            "好评率 93%"
+          ]
+        },
+        {
+          "name": "干黄豆 2.5kg",
+          "price": "¥38",
+          "reasons": [
+            "品类：食材",
+            "供应商信用分 83，满足放心候选阈值（≥80）",
+            "溯源完整，可扫码验真",
+            "价格处于同类中位（38 元，较最贵的同类低 16%）",
+            "好评率 87%"
+          ]
+        },
+        {
+          "name": "干香菇 500g",
+          "price": "¥42.5",
+          "reasons": [
+            "品类：食材",
+            "供应商信用分 90，满足放心候选阈值（≥80）",
+            "溯源完整，可扫码验真",
+            "价格处于同类中位（42.5 元，较最贵的同类低 6%）",
+            "好评率 95%"
+          ]
+        }
+      ],
+      "reasonCounts": [
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "allReasonsCount": 25,
+      "actionLabels": [
+        "为您找到符合条件的推荐，可在页面查看详情"
+      ],
+      "pageText": "助手只帮你找页面、给推荐；去不去、信不信由你决定。帮我找附近的店我要投诉看看我的信用分扫码验真推荐大米，预算50元以内品类：食材；供应商信用分 84，满足放心候选阈值（≥80）；溯源完整，可扫码验真；价格为同类最低（26.9 元）；好评率 91%为您找到符合条件的推荐，可在页面查看详情酿造生抽 1.8L¥26.9品类：食材供应商信用分 84，满足放心候选阈值（≥80）溯源完整，可扫码验真价格为同类最低（26.9 元）好评率 91%原味挂面 5kg¥32品类：食材供应商信用分 87，满足放心候选阈值（≥80）溯源完整，可扫码验真价格处于同类中位（32 元，较最贵的同类低 29%）好评率 89%恒温鲜鸡蛋 30 枚¥35.8品类：食材供应商信用分 91，满足放心候选阈值（≥80）溯源完整，可扫码验真价格处于同类中位（35.8 元，较最贵的同类低 20%）好评率 93%干黄豆 2.5kg¥38品类：食材供应商信用分 83，满足放心候选阈值（≥80）溯源完整，可扫码验真价格处于同类中位（38 元，较最贵的同类低 16%）好评率 87%干香菇 500g¥42.5品类：食材供应商信用分 90，满足放心候选阈值（≥80）溯源完整，可扫码验真价格处于同类中位（42.5 元，较最贵的同类低 6%）好评率 95%平台助手生成，请以页面信息为准发送"
+    }
+  },
+  "assistantWelcomeScreenshot": "C:/soft/progrom/Livelihood-Platform/docs/qa/w152-07-mp-assistant-walk-20261220/shots/W152-07-MP-05-assistant-welcome.png",
+  "assistantInputScreenshot": "C:/soft/progrom/Livelihood-Platform/docs/qa/w152-07-mp-assistant-walk-20261220/shots/W152-07-MP-06-assistant-input.png",
+  "assistantReplyScreenshot": "C:/soft/progrom/Livelihood-Platform/docs/qa/w152-07-mp-assistant-walk-20261220/shots/W152-07-MP-07-assistant-reply.png",
+  "consoleErrors": [],
+  "consoleErrorsCount": 0,
+  "logRecordCount": 15,
+  "testAnswerCalls": 0,
+  "testAnswerCallRecords": [],
+  "endedAt": "2026-12-20T11:39:54.882Z"
+}

@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1280" height="870" viewBox="0 0 1280 870" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="deployment-title deployment-desc" id="deployment-root">
+<title id="deployment-title">部署图：本机开发形态</title>
+<desc id="deployment-desc">同一台 Windows 机器上，浏览器与微信开发者工具访问 8081 网关和 5173 的 H5 静态站，9 个宿主进程依赖 Docker 中的 MySQL 3307 与 Redis 6379，真实 OSS 未接入，容器交付包是已实测 8.3a/8.3b 但 8.3 尚未验收的备选形态。</desc>
+<defs>
+      <style>#deployment-root { --paper:#faf9f6;--ink:#2d3142;--muted:#5c6478;--accent:#bf4520;--link:#2e5aa8;--line:#d8d3c8 }
+      #deployment-root { color: var(--ink); font-family: Geist,"Noto Sans SC","Microsoft YaHei",sans-serif; }
+      #deployment-root .question { font-size:15px;line-height:1.6;font-weight:600;margin:0 0 18px;padding:10px 14px;border-left:3px solid var(--link);background:#f3f6fb;color:var(--ink) }
+      #deployment-root .meta { display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px }
+      #deployment-root .chip { font:500 11px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 10px;background:#fff }
+      #deployment-root .diagram-container { background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;overflow-x:auto }
+      #deployment-root .legend { display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;line-height:1.5;color:var(--muted) }
+      #deployment-root .legend-title { font:600 11px/1.4 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted) }
+      #deployment-root .legend-item { display:inline-flex;align-items:center;gap:7px }
+      #deployment-root .swatch { display:inline-block;flex:0 0 auto }
+      #deployment-root .swatch.node { width:24px;height:14px;border:1.2px solid var(--ink);border-radius:3px;background:#fff }
+      #deployment-root .swatch.alternate { width:24px;height:14px;border:1.2px dashed #4f5d75;border-radius:3px;background:#fff }
+      #deployment-root .swatch.line { width:28px;height:0;border-top:1.5px solid var(--link) }
+      #deployment-root .swatch.line.data { border-top-color:#4f5d75 }
+      #deployment-root .swatch.line.off { border-top-color:#8a8f9c;border-top-style:dashed }
+      #deployment-root p.note { font-size:14px;line-height:1.7;color:var(--muted);margin:0 0 14px }
+      #deployment-root table { width:100%;border-collapse:collapse;font-size:13px;line-height:1.6;margin:10px 0 18px }
+      #deployment-root th, #deployment-root td { text-align:left;vertical-align:top;border-bottom:1px solid var(--line);padding:8px 10px }
+      #deployment-root th { font-weight:600;color:var(--ink);background:#f5f2eb }
+      #deployment-root td code, #deployment-root p code, #deployment-root li code { font:500 11px/1.5 "JetBrains Mono",ui-monospace,monospace;color:#3b4254 }
+      #deployment-root ul { font-size:14px;line-height:1.8;color:var(--muted);padding-left:20px;margin:0 0 16px }
+      #deployment-root .legend-note { font-size:13px;line-height:1.7;color:var(--muted);margin-top:10px }</style>
+<marker id="deployment-arrow-link" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="8" refX="10" refY="4" orient="auto"><polygon points="0 0, 10 4, 0 8" fill="#2e5aa8"/></marker>
+<marker id="deployment-arrow" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="8" refX="10" refY="4" orient="auto"><polygon points="0 0, 10 4, 0 8" fill="#4f5d75"/></marker>
+<marker id="deployment-arrow-ext" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="8" refX="10" refY="4" orient="auto"><polygon points="0 0, 10 4, 0 8" fill="#8a8f9c"/></marker>
+</defs>
+
+<!-- Zones: 终端（同机） / Windows 宿主 / 外部服务 -->
+<g data-source="scripts/handover/start-demo.mjs:644-746">
+<rect x="40" y="35" width="700" height="125" rx="8" fill="#2d3142" stroke="#2d3142" stroke-width="1" stroke-dasharray="4 4" fill-opacity="0.025" stroke-opacity="0.25"/>
+<text x="56" y="56" fill="#5c6478" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace" letter-spacing="0.08em">TERMINAL · 与宿主同机</text>
+</g>
+<g data-source="scripts/handover/start-demo.mjs:701-746">
+<rect x="40" y="190" width="700" height="470" rx="8" fill="#2d3142" stroke="#2d3142" stroke-width="1" stroke-dasharray="4 4" fill-opacity="0.025" stroke-opacity="0.25"/>
+<text x="720" y="214" fill="#5c6478" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace" text-anchor="end" letter-spacing="0.08em">WINDOWS 宿主 · 本机开发形态</text>
+</g>
+<g data-source="docs/standards/06-环境搭建与本地运行.md:143; openspec/changes/add-handover-package-and-perf-dashboard/tasks.md:59-60">
+<rect x="850" y="580" width="390" height="170" rx="8" fill="#2d3142" stroke="#2d3142" stroke-width="1" stroke-dasharray="4 4" fill-opacity="0.025" stroke-opacity="0.25"/>
+<text x="1220" y="604" fill="#5c6478" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace" text-anchor="end" letter-spacing="0.08em">外部服务</text>
+</g>
+
+<!-- Network paths (behind nodes) -->
+<path d="M140,150 V330 H120 V350" fill="none" stroke="#2e5aa8" stroke-width="1.5" marker-end="url(#deployment-arrow-link)" data-source="apps/miniprogram/.env.local:3; 成果/06-启动包/README.md:148-156"/>
+<path d="M545,150 V175 H200 V350" fill="none" stroke="#2e5aa8" stroke-width="1.5" marker-end="url(#deployment-arrow-link)" data-source="apps/miniprogram/.env.local:3; 成果/06-启动包/README.md:148-156"/>
+<path d="M300,150 V212 H470 V240" fill="none" stroke="#2e5aa8" stroke-width="1.5" marker-end="url(#deployment-arrow-link)" data-source="成果/06-启动包/README.md:126; 成果/06-启动包/serve-h5.mjs:1-14"/>
+<path d="M740,305 H870" fill="none" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#deployment-arrow)" data-source="infra/docker-compose.yml:8-19; scripts/handover/start-demo.mjs:645-664"/>
+<path d="M740,415 H870" fill="none" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#deployment-arrow)" data-source="infra/docker-compose.yml:29-34; scripts/handover/start-demo.mjs:645-664"/>
+<path d="M740,640 H820 V675 H870" fill="none" stroke="#8a8f9c" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#deployment-arrow-ext)" data-source="docs/standards/06-环境搭建与本地运行.md:143; openspec/changes/add-handover-package-and-perf-dashboard/tasks.md:59-60"/>
+
+<!-- Path labels -->
+<text x="128" y="300" fill="#2e5aa8" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace" text-anchor="end">API :8081</text>
+<text x="212" y="250" fill="#2e5aa8" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace">API :8081</text>
+<text x="385" y="198" fill="#2e5aa8" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace" text-anchor="middle">加载 :5173</text>
+<text x="795" y="293" fill="#4f5d75" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace" text-anchor="middle">JDBC:3307</text>
+<text x="795" y="403" fill="#4f5d75" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace" text-anchor="middle">REDIS:6379</text>
+<text x="800" y="628" fill="#8a8f9c" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace" text-anchor="middle">上传 · 未接入</text>
+
+<!-- Node: browser -->
+<g data-source="成果/06-启动包/README.md:123-127,148-156">
+<rect x="60" y="70" width="280" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1.2"/>
+<text x="76" y="102" fill="#2d3142" font-size="14" font-weight="600" font-family="Geist, 'Noto Sans SC', sans-serif">浏览器（H5）</text>
+<text x="76" y="126" fill="#4f5d75" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace">127.0.0.1:5173 · Chrome</text>
+</g>
+
+<!-- Node: WeChat devtools / real device -->
+<g data-source="docs/qa/w156-8.3b-container-walk-20261221/REPORT.md:11; openspec/changes/add-frontend-test-gates/design.md:18,38">
+<rect x="380" y="70" width="330" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1.2"/>
+<text x="396" y="102" fill="#2d3142" font-size="14" font-weight="600" font-family="Geist, 'Noto Sans SC', sans-serif">微信开发者工具 / 真机</text>
+<text x="396" y="126" fill="#4f5d75" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace">基础库 3.18.2</text>
+</g>
+
+<!-- Node: H5 static site -->
+<g data-source="成果/06-启动包/serve-h5.mjs:1-14; 成果/06-启动包/README.md:30,77,94,126">
+<rect x="430" y="240" width="280" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1.2"/>
+<text x="446" y="272" fill="#2d3142" font-size="14" font-weight="600" font-family="Geist, 'Noto Sans SC', sans-serif">H5 静态站</text>
+<text x="446" y="296" fill="#4f5d75" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace">serve-h5.mjs · 5173</text>
+</g>
+
+<!-- Host processes: 9 service nodes (no container rect) -->
+<g data-source="scripts/handover/start-demo.mjs:344-481,705; 成果/06-启动包/README.md:83-94,155-156">
+<g data-source="scripts/handover/start-demo.mjs:344-359; 成果/06-启动包/README.md:85">
+<rect x="60" y="350" width="200" height="70" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1.2"/>
+<text x="74" y="379" fill="#2d3142" font-size="14" font-weight="600" font-family="Geist, 'Noto Sans SC', sans-serif">gateway</text>
+<text x="246" y="379" fill="#4f5d75" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace" text-anchor="end">8081</text>
+<text x="74" y="403" fill="#4f5d75" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace">java · 唯一鉴权入口</text>
+</g>
+<g data-source="scripts/handover/start-demo.mjs:360-374; 成果/06-启动包/README.md:86">
+<rect x="290" y="350" width="200" height="70" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1.2"/>
+<text x="304" y="379" fill="#2d3142" font-size="14" font-weight="600" font-family="Geist, 'Noto Sans SC', sans-serif">acc</text>
+<text x="476" y="379" fill="#4f5d75" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace" text-anchor="end">8080</text>
+<text x="304" y="403" fill="#4f5d75" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace">java</text>
+</g>
+<g data-source="scripts/handover/start-demo.mjs:375-389; 成果/06-启动包/README.md:87">
+<rect x="520" y="350" width="200" height="70" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1.2"/>
+<text x="534" y="379" fill="#2d3142" font-size="14" font-weight="600" font-family="Geist, 'Noto Sans SC', sans-serif">cred</text>
+<text x="706" y="379" fill="#4f5d75" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace" text-anchor="end">8085</text>
+<text x="534" y="403" fill="#4f5d75" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace">java</text>
+</g>
+<g data-source="scripts/handover/start-demo.mjs:390-404; 成果/06-启动包/README.md:88">
+<rect x="60" y="440" width="200" height="70" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1.2"/>
+<text x="74" y="469" fill="#2d3142" font-size="14" font-weight="600" font-family="Geist, 'Noto Sans SC', sans-serif">prod</text>
+<text x="246" y="469" fill="#4f5d75" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace" text-anchor="end">8086</text>
+<text x="74" y="493" fill="#4f5d75" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace">java</text>
+</g>
+<g data-source="scripts/handover/start-demo.mjs:405-420; 成果/06-启动包/README.md:89">
+<rect x="290" y="440" width="200" height="70" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1.2"/>
+<text x="304" y="469" fill="#2d3142" font-size="14" font-weight="600" font-family="Geist, 'Noto Sans SC', sans-serif">profile</text>
+<text x="476" y="469" fill="#4f5d75" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace" text-anchor="end">8088</text>
+<text x="304" y="493" fill="#4f5d75" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace">java</text>
+</g>
+<g data-source="scripts/handover/start-demo.mjs:421-435; 成果/06-启动包/README.md:90">
+<rect x="520" y="440" width="200" height="70" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1.2"/>
+<text x="534" y="469" fill="#2d3142" font-size="14" font-weight="600" font-family="Geist, 'Noto Sans SC', sans-serif">aicore</text>
+<text x="706" y="469" fill="#4f5d75" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace" text-anchor="end">8083</text>
+<text x="534" y="493" fill="#4f5d75" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace">py</text>
+</g>
+<g data-source="scripts/handover/start-demo.mjs:436-450; 成果/06-启动包/README.md:91">
+<rect x="60" y="530" width="200" height="70" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1.2"/>
+<text x="74" y="559" fill="#2d3142" font-size="14" font-weight="600" font-family="Geist, 'Noto Sans SC', sans-serif">assist</text>
+<text x="246" y="559" fill="#4f5d75" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace" text-anchor="end">8082</text>
+<text x="74" y="583" fill="#4f5d75" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace">py</text>
+</g>
+<g data-source="scripts/handover/start-demo.mjs:451-465; 成果/06-启动包/README.md:92">
+<rect x="290" y="530" width="200" height="70" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1.2"/>
+<text x="304" y="559" fill="#2d3142" font-size="14" font-weight="600" font-family="Geist, 'Noto Sans SC', sans-serif">trade</text>
+<text x="476" y="559" fill="#4f5d75" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace" text-anchor="end">8087</text>
+<text x="304" y="583" fill="#4f5d75" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace">java</text>
+</g>
+<g data-source="scripts/handover/start-demo.mjs:466-480; 成果/06-启动包/README.md:93">
+<rect x="520" y="530" width="200" height="70" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1.2"/>
+<text x="534" y="559" fill="#2d3142" font-size="14" font-weight="600" font-family="Geist, 'Noto Sans SC', sans-serif">delivery</text>
+<text x="706" y="559" fill="#4f5d75" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace" text-anchor="end">8084</text>
+<text x="534" y="583" fill="#4f5d75" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace">java</text>
+</g>
+</g>
+
+<!-- Node: Docker Desktop with MySQL and Redis nodes -->
+<g data-source="infra/docker-compose.yml:8-19,29-34; scripts/handover/start-demo.mjs:645-664">
+<rect x="850" y="210" width="390" height="330" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1.2"/>
+<text x="870" y="242" fill="#2d3142" font-size="14" font-weight="600" font-family="Geist, 'Noto Sans SC', sans-serif">Docker Desktop</text>
+<text x="1220" y="242" fill="#4f5d75" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace" text-anchor="end">minsheng-deps</text>
+<g data-source="infra/docker-compose.yml:8-19">
+<rect x="870" y="260" width="350" height="90" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1.2"/>
+<text x="890" y="298" fill="#2d3142" font-size="14" font-weight="600" font-family="Geist, 'Noto Sans SC', sans-serif">MySQL 8.0.35</text>
+<text x="890" y="324" fill="#4f5d75" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace">3307→3306</text>
+</g>
+<g data-source="infra/docker-compose.yml:29-34">
+<rect x="870" y="370" width="350" height="90" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1.2"/>
+<text x="890" y="408" fill="#2d3142" font-size="14" font-weight="600" font-family="Geist, 'Noto Sans SC', sans-serif">Redis 7-alpine</text>
+<text x="890" y="434" fill="#4f5d75" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace">6379</text>
+</g>
+</g>
+
+<!-- Node: container delivery package (dashed, alternate) -->
+<g data-source="infra/docker-compose.handover.yml:3-8,15-17,20-401; infra/docker-compose.yml:8-53; docs/qa/w148-8.3a-container-20261220/REPORT.md:23-46; docs/qa/w156-8.3b-container-walk-20261221/REPORT.md:12-16,23,38-39">
+<rect x="40" y="690" width="700" height="150" rx="6" fill="#ffffff" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="60" y="714" fill="#2d3142" font-size="14" font-weight="600" font-family="Geist, 'Noto Sans SC', sans-serif">容器交付包（备选）</text>
+<text x="60" y="738" fill="#4f5d75" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace">compose handover 13 个 service 键（含 trade-month-init 一次性 init）</text>
+<text x="60" y="760" fill="#4f5d75" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace">常驻 12 个容器；healthcheck 12 处（handover）+ 2 处（base）= 14 处</text>
+<text x="60" y="782" fill="#4f5d75" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace">9 个业务镜像构建通过（W148/W156 记录，2026-12-21）</text>
+<text x="60" y="804" fill="#4f5d75" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace">12 个 handover 容器 healthy（W156 实测，2026-12-21 记录，现状未复验）</text>
+<text x="60" y="826" fill="#bf4520" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace">8.3 整体未验收 · tasks 仍为 [ ]</text>
+</g>
+
+<!-- Node: OSS (not connected, dashed) -->
+<g data-source="docs/standards/06-环境搭建与本地运行.md:143; openspec/changes/add-handover-package-and-perf-dashboard/tasks.md:59-60">
+<rect x="870" y="620" width="350" height="110" rx="6" fill="#ffffff" stroke="#8a8f9c" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="890" y="656" fill="#2d3142" font-size="14" font-weight="600" font-family="Geist, 'Noto Sans SC', sans-serif">对象存储 OSS</text>
+<text x="890" y="684" fill="#bf4520" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace">未接入</text>
+<text x="890" y="710" fill="#8a8f9c" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace">F4 / G-1 仍开</text>
+</g>
+</svg>

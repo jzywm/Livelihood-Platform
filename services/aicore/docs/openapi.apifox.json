@@ -3153,6 +3153,17 @@
                               "format": "date-time",
                               "description": "完成时间（SUCCEEDED/FAILED/MANUAL_REVIEW 时）",
                               "example": "2026-01-15T10:30:05Z"
+                            },
+                            "adopted": {
+                              "type": "boolean",
+                              "description": "采纳结论只读面（仅 OCR 任务；与 `POST /aicore/ocr/tasks/{taskId}/adopt` 的 `adopted` 同源）。 端侧据此只读呈现采纳结论；`adopted=true` 时 `adoptedAt` 为采纳时间。端侧 MUST NOT 通过重复调用 adopt 写接口来读取状态——对原本未采纳的任务那会产生真实写副作用。 该字段可选：任务未采纳时缺省（按未采纳呈现），非 OCR 任务不返回。",
+                              "example": true
+                            },
+                            "adoptedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "description": "采纳时间（UTC ISO 8601；仅 `adopted=true` 时返回，与 adopt 接口的 `adoptedAt` 同源，重复采纳不刷新）。 端侧据此只读呈现采纳结论；`adopted=true` 时本字段为采纳时间。端侧 MUST NOT 通过重复调用 adopt 写接口来读取状态。可选字段：未采纳或非 OCR 任务时缺省。",
+                              "example": "2026-01-15T11:30:00Z"
                             }
                           }
                         }
@@ -9835,6 +9846,17 @@
             "format": "date-time",
             "description": "完成时间（SUCCEEDED/FAILED/MANUAL_REVIEW 时）",
             "example": "2026-01-15T10:30:05Z"
+          },
+          "adopted": {
+            "type": "boolean",
+            "description": "采纳结论只读面（仅 OCR 任务；与 `POST /aicore/ocr/tasks/{taskId}/adopt` 的 `adopted` 同源）。 端侧据此只读呈现采纳结论；`adopted=true` 时 `adoptedAt` 为采纳时间。端侧 MUST NOT 通过重复调用 adopt 写接口来读取状态——对原本未采纳的任务那会产生真实写副作用。 该字段可选：任务未采纳时缺省（按未采纳呈现），非 OCR 任务不返回。",
+            "example": true
+          },
+          "adoptedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "采纳时间（UTC ISO 8601；仅 `adopted=true` 时返回，与 adopt 接口的 `adoptedAt` 同源，重复采纳不刷新）。 端侧据此只读呈现采纳结论；`adopted=true` 时本字段为采纳时间。端侧 MUST NOT 通过重复调用 adopt 写接口来读取状态。可选字段：未采纳或非 OCR 任务时缺省。",
+            "example": "2026-01-15T11:30:00Z"
           }
         }
       },

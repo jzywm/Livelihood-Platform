@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "智能助手服务 ASSIST · 接口文档",
-    "version": "1.1.0",
-    "description": "智能助手服务（ASSIST）前端接口文档。模块 J：使用指导（J-01）、页面跳转（J-02）、对话内商品推荐（J-03）、\n多轮上下文（J-04）、兜底与人工反馈（J-05）、内容安全与幻觉管控（J-06）、澄清式导购（J-13）、\n助手操作悬浮卡 + 一键代做（J-15）。\n口径对齐：PDD §5.7 / §6.4.12；需求口径 PRD §5.12（J 组）、`27-智能助手Agent需求.md`、功能列表 J-01~J-15。\n- 本文件 paths 仅含前端可调接口，可直接喂 packages/api-client 生成 TS 类型。\n- 画像功能 J-07~J-11 归属 PROFILE 画像服务，不在本服务（推荐接口仅叠加授权画像权重）。\n- 公共组件（Envelope / PageResult / 错误码 / 分页 / 鉴权）引用 ../../_common/openapi.yaml，勿复制内联。\n- 平台硬护栏（PDD §5.7.2）：脱敏前置 → 白名单路由 → FAQ 规则 → 内容安全 → 非竞价 → 审计日志，\n  在 LangChain 编排之外强制执行，不开放自由工具/函数调用；对话数据不出域、脱敏日志 ≤30 天。\n- 全部接口 M1 交付（J-13 澄清导购 M1 基础版、M2 增强）。\n- **v1.0.1（2026-11-08）口径对齐**：限流统一 HTTP 429 + 业务码 `2004`；新增内部只读接口 `GET /assist/internal/metrics`（供 DASH 读脱敏聚合治理指标）；画像权重改由 PROFILE 返回（`POST /profile/recommend`），40/30/20/10 规则排序与画像叠加在本服务内合成（叠加不替代、价格与画像无关）。\n"
+    "version": "1.3.0",
+    "description": "智能助手服务（ASSIST）前端接口文档。模块 J：使用指导（J-01）、页面跳转（J-02）、对话内商品推荐（J-03）、\n多轮上下文（J-04）、兜底与人工反馈（J-05）、内容安全与幻觉管控（J-06）、澄清式导购（J-13）、\n助手操作悬浮卡 + 一键代做（J-15）。\n口径对齐：PDD §5.7 / §6.4.12；需求口径 PRD §5.12（J 组）、`27-智能助手Agent需求.md`、功能列表 J-01~J-15。\n- 本文件 paths 仅含前端可调接口，可直接喂 packages/api-client 生成 TS 类型。\n- 画像功能 J-07~J-11 归属 PROFILE 画像服务，不在本服务（推荐接口仅叠加授权画像权重）。\n- 公共组件（Envelope / PageResult / 错误码 / 分页 / 鉴权）引用 ../../_common/openapi.yaml，勿复制内联。\n- 平台硬护栏（PDD §5.7.2）：脱敏前置 → 白名单路由 → FAQ 规则 → 内容安全 → 非竞价 → 审计日志，\n  在 LangChain 编排之外强制执行，不开放自由工具/函数调用；对话数据不出域、脱敏日志 ≤30 天。\n- 全部接口 M1 交付（J-13 澄清导购 M1 基础版、M2 增强）。\n- **v1.0.1（2026-11-08）口径对齐**：限流统一 HTTP 429 + 业务码 `2004`；新增内部只读接口 `GET /assist/internal/metrics`（供 DASH 读脱敏聚合治理指标）；画像权重由 PROFILE 内部接口提供（`GET /profile/internal/profile` 读画像与授权状态、`POST /profile/internal/profile` 取画像权重；旧 `POST /profile/recommend` 已废止），40/30/20/10 规则排序与画像叠加在本服务内合成（叠加不替代、价格与画像无关）。\n- **v1.2.0（2026-12-17）**：`POST /assist/recommend` 响应新增 `mode`（PERSONALIZED/GENERAL）、`degraded`、`demo`、`personalized`（旧字段不改名不删）；排序新增品类匹配（命中偏好品类系数 >1、未命中为 1）与同品类连续占位 ≤3 的多样性上限；演示目录候选带 `demo=true` 供前端标注。\n- **v1.3.0（2026-12-17）**：候选新增 `reasonTraceIds`（与 `reasons` 按序对齐，可回溯每条理由的真实字段）；`ChatReply` 新增可选 `recommendations`（对话内推荐的完整候选，仅推荐分支返回）；推荐响应支持 LLM 成本护栏（日阈值超限/模型通道不可用时 `degraded=llm` 且 `notice` 含「通用推荐」）。\n"
   },
   "servers": [
     {
@@ -272,6 +272,80 @@
                                     "type": "object",
                                     "description": "动作帧携带的请求上下文；`type=RECOMMEND` 时为 `RecommendRequest` 风格的检索条件（品类 / 关键词 / 预算 / 是否只看可信商家），缺省表示该帧不带可执行上下文",
                                     "additionalProperties": true
+                                  }
+                                }
+                              }
+                            },
+                            "recommendations": {
+                              "type": "array",
+                              "description": "对话内推荐（任务 5.1）的完整候选列表；仅规则推荐分支返回，其余分支不出现该键。展示时兼容旧版 Candidate 消费方（reasonTraceIds 为新增字段）",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "itemId",
+                                  "name",
+                                  "price",
+                                  "creditScore",
+                                  "traceComplete",
+                                  "reasons"
+                                ],
+                                "properties": {
+                                  "itemId": {
+                                    "type": "string",
+                                    "description": "商品编号",
+                                    "example": "item_20260115001"
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "商品名称",
+                                    "example": "五常大米 5kg"
+                                  },
+                                  "category": {
+                                    "type": "string",
+                                    "description": "品类",
+                                    "example": "食材"
+                                  },
+                                  "price": {
+                                    "type": "number",
+                                    "description": "价格（元；同一商品对所有人同价，不杀熟）",
+                                    "example": 59.9
+                                  },
+                                  "creditScore": {
+                                    "type": "number",
+                                    "format": "float",
+                                    "minimum": 0,
+                                    "maximum": 100,
+                                    "description": "供应商信用分（候选阈值 ≥80，2026-09-11 已定档）",
+                                    "example": 92
+                                  },
+                                  "traceComplete": {
+                                    "type": "boolean",
+                                    "description": "溯源链完整",
+                                    "example": true
+                                  },
+                                  "reviewRate": {
+                                    "type": "number",
+                                    "format": "float",
+                                    "minimum": 0,
+                                    "maximum": 1,
+                                    "description": "好评率（0-1）",
+                                    "example": 0.96
+                                  },
+                                  "reasons": {
+                                    "type": "array",
+                                    "description": "推荐理由（模板化透明输出，只取自候选真实字段）",
+                                    "items": {
+                                      "type": "string",
+                                      "example": "供应商信用分 92，溯源完整，好评率 96%"
+                                    }
+                                  },
+                                  "reasonTraceIds": {
+                                    "type": "array",
+                                    "description": "与 reasons 按序对齐的可回溯编号（由候选编号+字段名+字段值确定性生成，可由候选对象复算）",
+                                    "items": {
+                                      "type": "string",
+                                      "example": "rt-0a1b2c3d4e5f6a7b"
+                                    }
                                   }
                                 }
                               }
@@ -1343,7 +1417,7 @@
           "recommend"
         ],
         "summary": "对话内商品推荐（透明理由，非竞价）【M1 · J-03】",
-        "description": "对话内商品/服务推荐（J-03）。候选 = 在售 + 供应商信用分 ≥ 80（2026-09-11 已定档）\n+ 溯源完整；排序 = 信用 40% + 溯源完整度 30% + 价格 20% + 好评率 10%（2026-09-11 已定档）；\n推荐理由模板化透明输出（candidates[].reasons）；trustedOnly=true 只看放心供应商。\n边界：非竞价（无付费置顶/虚假销量）；价格不因画像差异化（不杀熟，J-07 授权画像权重仅叠加排序）；\n强监管品类只推荐、不替代行政许可；候选不足 → insufficient=true 如实提示，不硬凑。\n画像叠加（J-09）：本服务调 PROFILE 取回**画像与习惯/购买影响因素权重**，与 40/30/20/10 规则排序在本服务内合成（**叠加不替代**，排序仍在 ASSIST，v1.0.1 起）；理由标注画像依据，未授权字段不入画像、不参与排序。\n",
+        "description": "对话内商品/服务推荐（J-03）。候选 = 在售 + 供应商信用分 ≥ 80（2026-09-11 已定档）\n+ 溯源完整；排序 = 信用 40% + 溯源完整度 30% + 价格 20% + 好评率 10%（2026-09-11 已定档）；\n推荐理由模板化透明输出（candidates[].reasons）；trustedOnly=true 只看放心供应商。\n边界：非竞价（无付费置顶/虚假销量）；价格不因画像差异化（不杀熟，J-07 授权画像权重仅叠加排序）；\n强监管品类只推荐、不替代行政许可；候选不足 → insufficient=true 如实提示，不硬凑。\n画像叠加（J-09）：本服务调 PROFILE 取回**画像与习惯/购买影响因素权重**，与 40/30/20/10 规则排序在本服务内合成（**叠加不替代**，排序仍在 ASSIST，v1.0.1 起）；理由标注画像依据，未授权字段不入画像、不参与排序。\n计分维度（v1.2.0）：规则四维（信用/溯源/价格/好评）之外，`CATEGORY_PREF` 归属「品类匹配」维度——命中偏好品类时按画像权重叠乘（系数 1+权重，>1），未命中为 1；`PRICE_SENSITIVITY` 归入价格维度；`OCCUPATION` / `AGE_FIT` 仅进理由、不改分。同屏同品类连续占位 ≤3（候选池品类不足时尽力而为，不丢候选），结果对同一输入与权重可复算。\n降级标记（v1.2.0）：`mode` 为 `PERSONALIZED`（已启用画像权重）或 `GENERAL`（仅通用规则）；`degraded` 为本次实际走过的降级路径来源码，未降级为 null，优先级为 `page_fallback`（候选源整体失败，返回结构化信号、候选为空，由前端按 design D4 回落 PROD 全局快照/错误态）> `llm`（模型通道不可用或熔断已打开，强制通用排序）> `profile_missing`（画像端口缺失）> `personalization_off`（画像端口存在但返回空权重）> `insufficient`（候选不足）；候选不足时保留 `insufficient=true`，并在无更早降级来源码时令 `degraded=insufficient`，同时始终携带 `notice` 提示；`personalized` 表示本次是否实际应用画像（等价于 `mode=PERSONALIZED`）；`demo=true` 表示候选来自演示目录，前端须标注「演示数据」。\n",
         "requestBody": {
           "required": true,
           "content": {
@@ -1461,12 +1535,16 @@
                           "type": "object",
                           "required": [
                             "candidates",
-                            "insufficient"
+                            "insufficient",
+                            "mode",
+                            "degraded",
+                            "demo",
+                            "personalized"
                           ],
                           "properties": {
                             "candidates": {
                               "type": "array",
-                              "description": "候选列表（信用 40% + 溯源 30% + 价格 20% + 好评 10% 规则排序）",
+                              "description": "候选列表（信用 40% + 溯源 30% + 价格 20% + 好评 10% 规则排序；同品类连续占位 ≤3）",
                               "items": {
                                 "type": "object",
                                 "required": [
@@ -1521,10 +1599,18 @@
                                   },
                                   "reasons": {
                                     "type": "array",
-                                    "description": "推荐理由（模板化透明输出）",
+                                    "description": "推荐理由（模板化透明输出，只取自候选真实字段）",
                                     "items": {
                                       "type": "string",
                                       "example": "供应商信用分 92，溯源完整，好评率 96%"
+                                    }
+                                  },
+                                  "reasonTraceIds": {
+                                    "type": "array",
+                                    "description": "与 reasons 按序对齐的可回溯编号（由候选编号+字段名+字段值确定性生成，可由候选对象复算）",
+                                    "items": {
+                                      "type": "string",
+                                      "example": "rt-0a1b2c3d4e5f6a7b"
                                     }
                                   }
                                 }
@@ -1532,13 +1618,38 @@
                             },
                             "insufficient": {
                               "type": "boolean",
-                              "description": "候选不足（<阈值/无完整溯源），如实提示不硬凑",
+                              "description": "候选不足（无达标候选，<阈值/无完整溯源），如实提示不硬凑；整页回退时亦为 true（候选为空），需结合 degraded 判定原因",
                               "example": false
                             },
                             "notice": {
                               "type": "string",
-                              "description": "候选不足时的如实提示文案",
+                              "description": "候选不足、整页回退或模型通道不可用/当日 LLM 额度耗尽时的如实提示文案；其余降级态下可为 null。模型降级时含「通用推荐」字样",
                               "example": "当前品类符合「放心」标准的在售商品较少，已为您展示最接近的选项"
+                            },
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "PERSONALIZED",
+                                "GENERAL"
+                              ],
+                              "description": "本次排序模式：PERSONALIZED=已应用画像权重；GENERAL=仅通用规则（画像缺失/关闭个性化/模型失败/候选不足等）",
+                              "example": "GENERAL"
+                            },
+                            "degraded": {
+                              "type": "string",
+                              "nullable": true,
+                              "description": "降级来源码（未降级为 null）；五级来源码为 page_fallback / llm / profile_missing / personalization_off / insufficient，按实际走过的降级路径取一个（优先级同上）",
+                              "example": "profile_missing"
+                            },
+                            "demo": {
+                              "type": "boolean",
+                              "description": "候选是否来自演示目录（true 时前端须标注「演示数据」）",
+                              "example": true
+                            },
+                            "personalized": {
+                              "type": "boolean",
+                              "description": "本次是否实际应用画像权重（与 mode=PERSONALIZED 等价）",
+                              "example": false
                             }
                           }
                         }
@@ -3545,6 +3656,80 @@
               }
             }
           },
+          "recommendations": {
+            "type": "array",
+            "description": "对话内推荐（任务 5.1）的完整候选列表；仅规则推荐分支返回，其余分支不出现该键。展示时兼容旧版 Candidate 消费方（reasonTraceIds 为新增字段）",
+            "items": {
+              "type": "object",
+              "required": [
+                "itemId",
+                "name",
+                "price",
+                "creditScore",
+                "traceComplete",
+                "reasons"
+              ],
+              "properties": {
+                "itemId": {
+                  "type": "string",
+                  "description": "商品编号",
+                  "example": "item_20260115001"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "商品名称",
+                  "example": "五常大米 5kg"
+                },
+                "category": {
+                  "type": "string",
+                  "description": "品类",
+                  "example": "食材"
+                },
+                "price": {
+                  "type": "number",
+                  "description": "价格（元；同一商品对所有人同价，不杀熟）",
+                  "example": 59.9
+                },
+                "creditScore": {
+                  "type": "number",
+                  "format": "float",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "description": "供应商信用分（候选阈值 ≥80，2026-09-11 已定档）",
+                  "example": 92
+                },
+                "traceComplete": {
+                  "type": "boolean",
+                  "description": "溯源链完整",
+                  "example": true
+                },
+                "reviewRate": {
+                  "type": "number",
+                  "format": "float",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "好评率（0-1）",
+                  "example": 0.96
+                },
+                "reasons": {
+                  "type": "array",
+                  "description": "推荐理由（模板化透明输出，只取自候选真实字段）",
+                  "items": {
+                    "type": "string",
+                    "example": "供应商信用分 92，溯源完整，好评率 96%"
+                  }
+                },
+                "reasonTraceIds": {
+                  "type": "array",
+                  "description": "与 reasons 按序对齐的可回溯编号（由候选编号+字段名+字段值确定性生成，可由候选对象复算）",
+                  "items": {
+                    "type": "string",
+                    "example": "rt-0a1b2c3d4e5f6a7b"
+                  }
+                }
+              }
+            }
+          },
           "disclaimer": {
             "type": "string",
             "description": "合规标注（J-06，前端必须展示）",
@@ -3684,10 +3869,18 @@
           },
           "reasons": {
             "type": "array",
-            "description": "推荐理由（模板化透明输出）",
+            "description": "推荐理由（模板化透明输出，只取自候选真实字段）",
             "items": {
               "type": "string",
               "example": "供应商信用分 92，溯源完整，好评率 96%"
+            }
+          },
+          "reasonTraceIds": {
+            "type": "array",
+            "description": "与 reasons 按序对齐的可回溯编号（由候选编号+字段名+字段值确定性生成，可由候选对象复算）",
+            "items": {
+              "type": "string",
+              "example": "rt-0a1b2c3d4e5f6a7b"
             }
           }
         }
@@ -3696,12 +3889,16 @@
         "type": "object",
         "required": [
           "candidates",
-          "insufficient"
+          "insufficient",
+          "mode",
+          "degraded",
+          "demo",
+          "personalized"
         ],
         "properties": {
           "candidates": {
             "type": "array",
-            "description": "候选列表（信用 40% + 溯源 30% + 价格 20% + 好评 10% 规则排序）",
+            "description": "候选列表（信用 40% + 溯源 30% + 价格 20% + 好评 10% 规则排序；同品类连续占位 ≤3）",
             "items": {
               "type": "object",
               "required": [
@@ -3756,10 +3953,18 @@
                 },
                 "reasons": {
                   "type": "array",
-                  "description": "推荐理由（模板化透明输出）",
+                  "description": "推荐理由（模板化透明输出，只取自候选真实字段）",
                   "items": {
                     "type": "string",
                     "example": "供应商信用分 92，溯源完整，好评率 96%"
+                  }
+                },
+                "reasonTraceIds": {
+                  "type": "array",
+                  "description": "与 reasons 按序对齐的可回溯编号（由候选编号+字段名+字段值确定性生成，可由候选对象复算）",
+                  "items": {
+                    "type": "string",
+                    "example": "rt-0a1b2c3d4e5f6a7b"
                   }
                 }
               }
@@ -3767,13 +3972,38 @@
           },
           "insufficient": {
             "type": "boolean",
-            "description": "候选不足（<阈值/无完整溯源），如实提示不硬凑",
+            "description": "候选不足（无达标候选，<阈值/无完整溯源），如实提示不硬凑；整页回退时亦为 true（候选为空），需结合 degraded 判定原因",
             "example": false
           },
           "notice": {
             "type": "string",
-            "description": "候选不足时的如实提示文案",
+            "description": "候选不足、整页回退或模型通道不可用/当日 LLM 额度耗尽时的如实提示文案；其余降级态下可为 null。模型降级时含「通用推荐」字样",
             "example": "当前品类符合「放心」标准的在售商品较少，已为您展示最接近的选项"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "PERSONALIZED",
+              "GENERAL"
+            ],
+            "description": "本次排序模式：PERSONALIZED=已应用画像权重；GENERAL=仅通用规则（画像缺失/关闭个性化/模型失败/候选不足等）",
+            "example": "GENERAL"
+          },
+          "degraded": {
+            "type": "string",
+            "nullable": true,
+            "description": "降级来源码（未降级为 null）；五级来源码为 page_fallback / llm / profile_missing / personalization_off / insufficient，按实际走过的降级路径取一个（优先级同上）",
+            "example": "profile_missing"
+          },
+          "demo": {
+            "type": "boolean",
+            "description": "候选是否来自演示目录（true 时前端须标注「演示数据」）",
+            "example": true
+          },
+          "personalized": {
+            "type": "boolean",
+            "description": "本次是否实际应用画像权重（与 mode=PERSONALIZED 等价）",
+            "example": false
           }
         }
       },

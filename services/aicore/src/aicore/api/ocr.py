@@ -80,7 +80,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Final, Literal
 
-from fastapi import APIRouter, Depends, Header, Path
+from fastapi import APIRouter, Depends, Header, Path, Request
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
@@ -370,6 +370,7 @@ class OcrUploadTicket(BaseModel):
     summary="申请证照图像直传凭证（返回对象键与上传地址）【M1 · K-01】",
 )
 async def request_ocr_upload(
+    request: Request,
     payload: OcrUploadRequest,
     account_id: Annotated[str, Depends(get_account_id)],
     now: Annotated[datetime, Depends(get_now)],
@@ -383,14 +384,19 @@ async def request_ocr_upload(
 
     本接口**不落库、不校验图像内容**（契约逐字）。真实 OSS 未接入这件事由
     `service/ocr_upload.py` 在首次签发时打一条 WARNING（MUST NOT 静默）。
+
+    W154：`app.state.mock_object_store` 存在（`main.py` 只在显式启用且非 test 时挂载）
+    则把**同一个** store 传入签发函数，`uploadUrl` 指向本机 mock 端点；否则走原占位分支。
     """
     file_name = validate_file_name(payload.fileName)
     doc_type = None if payload.docType is None else validate_doc_type(payload.docType).value
+    mock_store = getattr(request.app.state, "mock_object_store", None)
     ticket = issue_upload_ticket(
         account_id=account_id,
         file_name=file_name,
         doc_type=doc_type,
         now=now,
+        mock_store=mock_store,
     )
     return Envelope[OcrUploadTicket].ok(
         OcrUploadTicket(imageKey=ticket.image_key, uploadUrl=ticket.upload_url)

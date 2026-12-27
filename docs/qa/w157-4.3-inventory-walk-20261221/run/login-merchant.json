@@ -1,0 +1,121 @@
+{
+  "name": "login-merchant",
+  "at": "2026-12-21T13:29:41.161Z",
+  "steps": [
+    {
+      "id": "login-merchant",
+      "label": "登录页 手机号 13800002222 + 图形验证码 → 提交",
+      "markerLine": 400,
+      "requests": [
+        {
+          "line": 401,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/captcha/verify",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 402,
+          "method": "POST",
+          "path": "/api/v1/acc/captcha/verify",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 403,
+          "method": "POST",
+          "path": "/api/v1/acc/auth/miniprogram/login",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 404,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/auth/miniprogram/login",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 405,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/me",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 406,
+          "method": "GET",
+          "path": "/api/v1/acc/me",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 407,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 408,
+          "method": "OPTIONS",
+          "path": "/api/v1/assist/recommend",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 409,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 410,
+          "method": "POST",
+          "path": "/api/v1/assist/recommend",
+          "status": 200,
+          "code": 0,
+          "message": "ok",
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T13:29:34.435Z",
+      "endedAt": "2026-12-21T13:29:41.160Z",
+      "result": {
+        "before": {
+          "loc": "http://127.0.0.1:5173/#/pages/login/index",
+          "btn": "登录",
+          "inputs": 2
+        },
+        "vals": [
+          "13800002222",
+          "XS32"
+        ],
+        "after": {
+          "loc": "http://127.0.0.1:5173/#/",
+          "text": "首页 | 快捷入口 | 找好店 | 红黑榜 | 我的 | 助手 | 商品与秒杀 | 商品详情暂未开放 | 秒杀会场 | 为你推荐 | 通用推荐 | 恒温鲜鸡蛋 30 枚 | 演示数据 | ¥35.80 · 信用分 91 · 溯源完整 · 好评率 93% | 品类：食材 | 供应商信用分 91，满足放心候选阈值（≥80） | 溯源完整，可扫码验真 | 价格处于同类中位（35.8 元，较最贵的同类低 59%） | 好评率 93% | 酿造生抽 1.8L | 演示数据 | ¥26.",
+          "btn": ""
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "task": "W163 tasks 1.3：1005 账号（演示账号）PC 登录链",
+  "generatedAt": "2026-12-21T08:54:47.417Z",
+  "baseUrl": "http://127.0.0.1:8081/api/v1",
+  "mobile": "13800005555",
+  "expectedAccountId": "acc_1005",
+  "accountType": "演示账号（account_id=1005，MERCHANT/REALNAMED/ACTIVE）",
+  "requestCount": 4,
+  "requests": [
+    {
+      "seq": 1,
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+      "httpStatus": 200,
+      "code": 0,
+      "message": "成功",
+      "durationMs": 296
+    },
+    {
+      "seq": 2,
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+      "httpStatus": 200,
+      "code": 0,
+      "message": "成功",
+      "durationMs": 560
+    },
+    {
+      "seq": 3,
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/acc/auth/login",
+      "httpStatus": 200,
+      "code": 0,
+      "message": "成功",
+      "durationMs": 648
+    },
+    {
+      "seq": 4,
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/acc/me",
+      "httpStatus": 200,
+      "code": 0,
+      "message": "成功",
+      "durationMs": 187
+    }
+  ],
+  "checks": {
+    "captcha": {
+      "http200": true,
+      "code0": true,
+      "type": "IMAGE",
+      "captchaId": "cap_128419343015874560",
+      "imageSha256": "03aae16960a0091d34264c5e5aa749b1da6acbe55de56b91e1c3f421761ad994"
+    },
+    "verify": {
+      "http200": true,
+      "code0": true,
+      "dataSuccess": true,
+      "verifyTokenPresent": true,
+      "verifyTokenLength": 21
+    },
+    "login": {
+      "http200": true,
+      "code0": true,
+      "accountId": "acc_1005",
+      "role": "MERCHANT",
+      "tokenType": "Bearer",
+      "mfa": false,
+      "accessTokenPresent": true,
+      "accessTokenLength": 324,
+      "refreshCookiePresent": true
+    },
+    "me": {
+      "http200": true,
+      "code0": true,
+      "accountId": "acc_1005",
+      "role": "MERCHANT",
+      "realNameStatus": "REALNAMED",
+      "walletStatus": "ACTIVE"
+    },
+    "allPassed": true,
+    "testAnswerCalls": 0
+  },
+  "testAnswerCalls": 0,
+  "note": "验证码由执行 Bot 将 PNG 转 ASCII 位图后目视转写并手工传入；verify 返回的 verifyToken 作为 login 的 captchaToken；accessToken 仅用于随后的 /acc/me，日志中均已脱敏。",
+  "logFile": "login-chain.log",
+  "logLineCount": 97,
+  "logLineNumbers": {
+    "request1StartLine": 4,
+    "request2StartLine": 23,
+    "request3StartLine": 40,
+    "request4StartLine": 61
+  }
+}

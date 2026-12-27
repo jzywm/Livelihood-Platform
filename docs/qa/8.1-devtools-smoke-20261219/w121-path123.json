@@ -1,0 +1,222 @@
+{
+  "task": "W121 路径①②③（v2）",
+  "operator": "软件公司-验收官",
+  "startedAt": "2026-12-18T21:28:27.123Z",
+  "paths": {
+    "path1": {
+      "attempts": [
+        {
+          "attempt": 1,
+          "at": "2026-12-18T21:28:58.220Z",
+          "route": {
+            "route": "pages/login/index",
+            "options": {
+              "redirect": "%2Fpages%2Fmine%2Findex"
+            },
+            "stack": [
+              "pages/login/index"
+            ]
+          },
+          "redirect": "%2Fpages%2Fmine%2Findex",
+          "text": "登录 登录成功后将返回来路：/pages/mine/index 手机号 人机验证 验证码图片未随挑战下发，请点「换一张」重试 换一张 登录",
+          "pageDataHint": "登录成功后将返回来路：/pages/mine/index",
+          "decodedShown": true,
+          "inputCount": 2
+        }
+      ],
+      "afterRelaunch": {
+        "route": "pages/home/index",
+        "options": {},
+        "stack": [
+          "pages/home/index"
+        ]
+      },
+      "chosen": {
+        "attempt": 1,
+        "at": "2026-12-18T21:28:58.220Z",
+        "route": {
+          "route": "pages/login/index",
+          "options": {
+            "redirect": "%2Fpages%2Fmine%2Findex"
+          },
+          "stack": [
+            "pages/login/index"
+          ]
+        },
+        "redirect": "%2Fpages%2Fmine%2Findex",
+        "text": "登录 登录成功后将返回来路：/pages/mine/index 手机号 人机验证 验证码图片未随挑战下发，请点「换一张」重试 换一张 登录",
+        "pageDataHint": "登录成功后将返回来路：/pages/mine/index",
+        "decodedShown": true,
+        "inputCount": 2
+      },
+      "pass": true,
+      "shot": "w121-path1-login.png"
+    },
+    "path2": {
+      "rounds": [
+        {
+          "round": 1,
+          "at": "2026-12-18T21:29:01.635Z",
+          "inputs": 2,
+          "tappedGhost": true,
+          "captcha": {
+            "status": 200,
+            "ms": 510,
+            "hasImage": false,
+            "keys": [
+              "captchaId",
+              "type",
+              "expireAt"
+            ]
+          },
+          "captchaId": "cap_127522537260191744",
+          "testAnswerHttp": 200,
+          "testAnswer": "C8G9",
+          "filled": [
+            "13800001111",
+            "C8G9"
+          ],
+          "loginMs": 30389,
+          "net": [
+            {
+              "method": "GET",
+              "url": "/api/v1/acc/captcha?type=IMAGE",
+              "status": 200,
+              "ms": 510,
+              "code": 0,
+              "message": "成功"
+            },
+            {
+              "method": "POST",
+              "url": "/api/v1/acc/captcha/verify",
+              "status": 200,
+              "ms": 514,
+              "code": 0,
+              "message": "成功"
+            },
+            {
+              "method": "POST",
+              "url": "/api/v1/acc/auth/miniprogram/login",
+              "status": 504,
+              "ms": 1311,
+              "code": 5002,
+              "message": "依赖超时 / 熔断"
+            }
+          ],
+          "ok": false,
+          "text": "登录 登录成功后将返回来路：/pages/mine/index 手机号 人机验证 验证码图片未随挑战下发，请点「换一张」重试 换一张 依赖超时 / 熔断 重新获取验证码",
+          "route": {
+            "route": "pages/login/index",
+            "options": {
+              "redirect": "%2Fpages%2Fmine%2Findex"
+            },
+            "stack": [
+              "pages/login/index"
+            ]
+          }
+        },
+        {
+          "round": 2,
+          "at": "2026-12-18T21:29:35.417Z",
+          "inputs": 2,
+          "tappedGhost": true,
+          "captcha": {
+            "status": 200,
+            "ms": 505,
+            "hasImage": false,
+            "keys": [
+              "captchaId",
+              "type",
+              "expireAt"
+            ]
+          },
+          "captchaId": "cap_127522680210460672",
+          "testAnswerHttp": 200,
+          "testAnswer": "7PBJ",
+          "filled": [
+            "13800001111",
+            "7PBJ"
+          ],
+          "loginMs": 3584,
+          "net": [
+            {
+              "method": "GET",
+              "url": "/api/v1/acc/captcha?type=IMAGE",
+              "status": 200,
+              "ms": 505,
+              "code": 0,
+              "message": "成功"
+            },
+            {
+              "method": "POST",
+              "url": "/api/v1/acc/captcha/verify",
+              "status": 200,
+              "ms": 317,
+              "code": 0,
+              "message": "成功"
+            },
+            {
+              "method": "POST",
+              "url": "/api/v1/acc/auth/miniprogram/login",
+              "status": 200,
+              "ms": 417,
+              "code": 0,
+              "message": "成功"
+            }
+          ],
+          "ok": true,
+          "landed": {
+            "route": "pages/mine/index",
+            "options": {},
+            "stack": [
+              "pages/mine/index"
+            ]
+          }
+        }
+      ],
+      "after": {
+        "route": "pages/mine/index",
+        "options": {},
+        "stack": [
+          "pages/mine/index"
+        ]
+      },
+      "afterText": "我的订单 按状态筛选 · 取消订单 · 确认收货 · 查看物流 › 我的信用分 仅本人可见 记账汇总 钱包流水 按月查询 · 翻页加载 2026年12月 2026年11月 2026年10月 2026年9月 2026年8月 2026年7月",
+      "shot": "w121-path2-after-login.png",
+      "pass": true
+    },
+    "path3": {
+      "items": [
+        {
+          "key": "shops",
+          "error": "未找到 .home-entry[data-entry=shops]",
+          "pass": false
+        },
+        {
+          "key": "rankings",
+          "error": "未找到 .home-entry[data-entry=rankings]",
+          "pass": false
+        },
+        {
+          "key": "mine",
+          "error": "未找到 .home-entry[data-entry=mine]",
+          "pass": false
+        },
+        {
+          "key": "assistant",
+          "error": "未找到 .home-entry[data-entry=assistant]",
+          "pass": false
+        }
+      ],
+      "home": {
+        "route": "pages/home/index",
+        "options": {},
+        "stack": [
+          "pages/home/index"
+        ]
+      },
+      "pass": false
+    }
+  },
+  "finishedAt": "2026-12-18T21:31:01.719Z"
+}

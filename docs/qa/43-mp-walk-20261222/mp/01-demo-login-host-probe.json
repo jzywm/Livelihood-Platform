@@ -1,0 +1,79 @@
+{
+  "at": "2026-12-22T03:41:43.817Z",
+  "endpoint": "http://127.0.0.1:8081/api/v1/acc/auth/demo-login",
+  "note": "宿主栈 demo-login 探测；演示码从 成果/06-启动包/docker-compose.demo.yml 读取，不在证据落明文；演示账号手机号已掩码（公开测试账号，非密钥）。 另含 3 次诊断探测（03:30:55Z 网关 1 次、03:35Z 直连 ACC 2 次），合计 6 次 demo-login 探测，均未产生会话；不计入走查请求。",
+  "attempts": [
+    {
+      "at": "2026-12-22T03:41:44.251Z",
+      "status": 404,
+      "ms": 431,
+      "code": 3006,
+      "message": "对象不存在",
+      "dataKeys": [],
+      "accessTokenPresent": false,
+      "accessTokenLength": 0,
+      "role": null,
+      "accountId": null,
+      "mobileMasked": "138****1111"
+    },
+    {
+      "at": "2026-12-22T03:41:44.418Z",
+      "status": 404,
+      "ms": 166,
+      "code": 3006,
+      "message": "对象不存在",
+      "dataKeys": [],
+      "accessTokenPresent": false,
+      "accessTokenLength": 0,
+      "role": null,
+      "accountId": null,
+      "mobileMasked": "138****2222"
+    },
+    {
+      "at": "2026-12-22T03:41:44.530Z",
+      "status": 404,
+      "ms": 112,
+      "code": 3006,
+      "message": "对象不存在",
+      "dataKeys": [],
+      "accessTokenPresent": false,
+      "accessTokenLength": 0,
+      "role": null,
+      "accountId": null,
+      "mobileMasked": "138****3333"
+    }
+  ],
+  "totalDemoLoginRequests": 6,
+  "diagnosticProbes": [
+    {
+      "at": "2026-12-22T03:30:55.630720100Z",
+      "method": "POST",
+      "endpoint": "http://127.0.0.1:8081/api/v1/acc/auth/demo-login",
+      "status": 404,
+      "code": 3006,
+      "message": "对象不存在",
+      "traceId": "41a70e7f-cfa7-4430-8765-dfe1493f3567",
+      "note": "宿主网关诊断；无 token 返回。原始响应见会话记录 #6979。"
+    },
+    {
+      "at": "2026-12-22T03:35:08.828404700Z",
+      "method": "POST",
+      "endpoint": "http://127.0.0.1:8080/acc/auth/demo-login",
+      "status": 404,
+      "code": 3006,
+      "message": "对象不存在",
+      "traceId": "",
+      "note": "直连 ACC 诊断（无 /api/v1 前缀）。"
+    },
+    {
+      "at": "2026-12-22T03:35:10.420557100Z",
+      "method": "POST",
+      "endpoint": "http://127.0.0.1:8080/api/v1/acc/auth/demo-login",
+      "status": 500,
+      "code": 5000,
+      "message": "内部错误",
+      "traceId": "",
+      "note": "直连 ACC 诊断（带 /api/v1 前缀）。"
+    }
+  ]
+}

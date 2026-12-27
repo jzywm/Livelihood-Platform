@@ -1,5 +1,7 @@
 package com.msz.gateway.config;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.time.Duration;
@@ -51,8 +53,16 @@ public record GatewayProperties(Auth auth, RateLimit rateLimit, Store store, Lis
         }
     }
 
-    /** 三级限流初值(TBD-3 定档):读 1000/s/账号、写 100/s/账号、AI 10/min/账号、资金 100/s、IP 200/s。 */
-    public record RateLimit(Limit ip, Limit read, Limit write, Limit ai, Limit funds) {
+    /**
+     * 限流初值(TBD-3 定档):读 1000/s/账号、写 100/s/账号、AI 10/min/账号、
+     * 推荐读路径 60/min/账号、资金 100/s、IP 200/s。
+     */
+    public record RateLimit(Limit ip, Limit read, Limit write, Limit ai, Limit recommend, Limit funds) {
+
+        private static final Logger log = LoggerFactory.getLogger(RateLimit.class);
+
+        /** 推荐读路径默认 60 次/60 秒/账号（与 AI 对话档解耦）。 */
+        public static final Limit DEFAULT_RECOMMEND = new Limit(60, 60);
 
         public static RateLimit defaults() {
             return new RateLimit(
@@ -60,12 +70,26 @@ public record GatewayProperties(Auth auth, RateLimit rateLimit, Store store, Lis
                     new Limit(1000, 1),
                     new Limit(100, 1),
                     new Limit(10, 60),
+                    DEFAULT_RECOMMEND,
                     new Limit(100, 1));
         }
 
-        /** 分级 → 容量(资金链路独立桶,不被其他流量挤占)。 */
+        /**
+         * 缺省归一：{@code gateway.rate-limit.recommend} 未配置时回落 60 次/60 秒并告警。
+         * 放在紧凑构造器是因为 {@code @ConfigurationProperties} 记录绑定只认唯一构造器。
+         */
+        public RateLimit {
+            if (recommend == null) {
+                log.warn("gateway.rate-limit.recommend 未配置，回落默认 {}/{} 秒",
+                        DEFAULT_RECOMMEND.capacity(), DEFAULT_RECOMMEND.windowSeconds());
+                recommend = DEFAULT_RECOMMEND;
+            }
+        }
+
+        /** 分级 → 容量(资金链路与推荐路径独立桶,不被其他流量挤占)。 */
         public Limit limitFor(com.msz.gateway.ratelimit.Tier tier) {
             return switch (tier) {
+                case RECOMMEND -> recommend;
                 case AI -> ai;
                 case FUNDS -> funds;
                 case WRITE -> write;

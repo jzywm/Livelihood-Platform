@@ -1,0 +1,115 @@
+{
+  "task": "W152 07 AI 助手线 · 微信开发者工具 · 02 登录、首页与 AI 助手",
+  "startedAt": "2026-12-20T11:22:44.269Z",
+  "client": "wechat-devtools + miniprogram-automator",
+  "automatorEndpoint": "ws://127.0.0.1:9420",
+  "account": "13800001111",
+  "answerSource": "执行 Bot 从登录页实际渲染 PNG 的主色分离 ASCII 位图读出，经命令行 --answer 传入；未调用 /acc/captcha/test-answer，未从服务端日志/测试代码/其他 Bot 取答案。",
+  "answerFromTestAnswer": false,
+  "message": "推荐大米，预算50元以内",
+  "screenshots": [
+    {
+      "file": "shots/W152-07-MP-02-login-filled.png",
+      "bytes": 29060,
+      "at": "2026-12-20T11:22:45.935Z",
+      "attempt": 1,
+      "inspectedByHuman": false,
+      "note": "未经人工目视核对"
+    },
+    {
+      "file": "shots/W152-07-MP-90-login-verify-failed.png",
+      "bytes": 34965,
+      "at": "2026-12-20T11:22:47.841Z",
+      "attempt": 1,
+      "inspectedByHuman": false,
+      "note": "未经人工目视核对"
+    },
+    {
+      "file": "shots/W152-07-MP-90-walk-failed.png",
+      "bytes": 34965,
+      "at": "2026-12-20T11:22:49.227Z",
+      "attempt": 1,
+      "inspectedByHuman": false,
+      "note": "未经人工目视核对"
+    }
+  ],
+  "failure": {
+    "at": "2026-12-20T11:22:47.842Z",
+    "message": "verify 未通过: {\"at\":\"2026-12-20T11:22:46.400Z\",\"method\":\"POST\",\"url\":\"http://127.0.0.1:8081/api/v1/acc/captcha/verify\",\"status\":200,\"ms\":126,\"code\":0,\"dataSuccess\":false,\"tokenMeta\":[{\"path\":\"data.verifyToken\",\"type\":\"object\",\"present\":false,\"length\":null}]}",
+    "stack": "Error: verify 未通过: {\"at\":\"2026-12-20T11:22:46.400Z\",\"method\":\"POST\",\"url\":\"http://127.0.0.1:8081/api/v1/acc/captcha/verify\",\"status\":200,\"ms\":126,\"code\":0,\"dataSuccess\":false,\"tokenMeta\":[{\"path\":\"data.verifyToken\",\"type\":\"object\",\"present\":false,\"length\":null}]}\n    at file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w152-07-mp-assistant-walk-20261220/mp/02-login-and-walk.mjs:174:11"
+  },
+  "env": {
+    "SDKVersion": "3.18.2",
+    "platform": "devtools",
+    "model": "iPhone 12/13 (Pro)",
+    "version": "8.0.5",
+    "windowWidth": 390,
+    "windowHeight": 753,
+    "accountInfo": {
+      "miniProgram": {
+        "appId": "wxf73b0025894fedb4",
+        "envVersion": "develop",
+        "version": ""
+      }
+    }
+  },
+  "routeBefore": {
+    "at": 1797765764336,
+    "route": "pages/login/index",
+    "stack": [
+      "pages/login/index"
+    ]
+  },
+  "captchaCheck": {
+    "currentSha256": "f179df18f94cde4a4ae0c98674ae685f9d55316f69cd22504e54f7cd182ed0dd",
+    "savedSha256": "f179df18f94cde4a4ae0c98674ae685f9d55316f69cd22504e54f7cd182ed0dd",
+    "matchesRenderedReadImage": true,
+    "captchaId": "cap_128094456741105664",
+    "expireAt": "2026-12-20T11:26:38.389069600Z",
+    "get200Count": 2
+  },
+  "manualInput": {
+    "at": "2026-12-20T11:22:44.586Z",
+    "account": "13800001111",
+    "codeRead": "SJVT",
+    "codeLength": 4,
+    "filledValuesMask": [
+      "13800001111",
+      "matched-read-answer"
+    ],
+    "readEvidence": "mp/mp-captcha-read.json",
+    "testAnswerUsed": false,
+    "note": "执行 Bot 读出后通过命令行参数传入；脚本只执行输入动作，不自动推断答案。"
+  },
+  "filledScreenshot": "C:/soft/progrom/Livelihood-Platform/docs/qa/w152-07-mp-assistant-walk-20261220/shots/W152-07-MP-02-login-filled.png",
+  "verify": {
+    "at": "2026-12-20T11:22:46.400Z",
+    "method": "POST",
+    "url": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+    "status": 200,
+    "ms": 126,
+    "code": 0,
+    "dataSuccess": false,
+    "tokenMeta": [
+      {
+        "path": "data.verifyToken",
+        "type": "object",
+        "present": false,
+        "length": null
+      }
+    ]
+  },
+  "consoleErrors": [],
+  "consoleErrorsCount": 0,
+  "testAnswerCalls": 0,
+  "failureText": "登录登录成功后将返回来路：/pages/mine/index手机号人机验证换一张验证码不正确或已过期，请重新获取重新获取验证码",
+  "failureRoute": {
+    "at": 1797765767902,
+    "route": "pages/login/index",
+    "stack": [
+      "pages/login/index"
+    ]
+  },
+  "failureScreenshot": "C:/soft/progrom/Livelihood-Platform/docs/qa/w152-07-mp-assistant-walk-20261220/shots/W152-07-MP-90-walk-failed.png",
+  "endedAt": "2026-12-20T11:22:49.228Z"
+}

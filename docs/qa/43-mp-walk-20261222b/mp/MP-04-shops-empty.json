@@ -1,0 +1,172 @@
+{
+  "item": "MP-04",
+  "page": "找好店·空结果",
+  "phase": "MP-04-empty",
+  "emptyText": "找好店按信用分从高到低筛选空没有符合条件的店换个关键词或放宽信用分再试清除筛选",
+  "at": "2026-12-22T09:55:18.899Z",
+  "route": {
+    "at": 1797933318556,
+    "route": "pages/shops/index",
+    "options": {},
+    "stack": [
+      "pages/shops/index"
+    ]
+  },
+  "requests": [
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/cred/merchants?page=1&pageSize=20",
+      "data": null,
+      "startedAt": 1797933293876,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "list": [
+            {
+              "merchantId": "m_2007",
+              "name": "演示·诚信粮油",
+              "category": "零售",
+              "creditScore": 94,
+              "reviewRate": 0.98,
+              "complaintRate": 0.5
+            },
+            {
+              "merchantId": "m_2001",
+              "name": "演示·安康面馆",
+              "category": "餐饮",
+              "creditScore": 92.5,
+              "reviewRate": 0.98,
+              "complaintRate": 0.5
+            },
+            {
+              "merchantId": "m_2004",
+              "name": "演示·明厨小馆",
+              "category": "餐饮",
+              "creditScore": 90.5,
+              "reviewRate": 0.98,
+              "complaintRate": 0.5
+            },
+            {
+              "merchantId": "m_2002",
+              "name": "演示·邻里便利店",
+              "category": "零售",
+              "creditScore": 88,
+              "reviewRate": 0.95,
+              "complaintRate": 0.2
+            },
+            {
+              "merchantId": "m_2005",
+              "name": "演示·惠民生鲜",
+              "category": "零售",
+              "creditScore": 86,
+              "reviewRate": 0.95,
+              "complaintRate": 0.2
+            },
+            {
+              "merchantId": "m_2006",
+              "name": "演示·便民维修",
+              "category": "生活服务",
+              "creditScore": 82,
+              "reviewRate": 0.95,
+              "complaintRate": 0.2
+            },
+            {
+              "merchantId": "m_2008",
+              "name": "演示·康养推拿",
+              "category": "生活服务",
+              "creditScore": 79.5,
+              "reviewRate": 0.95,
+              "complaintRate": 0.2
+            },
+            {
+              "merchantId": "m_2003",
+              "name": "演示·清爽理发店",
+              "category": "生活服务",
+              "creditScore": 76,
+              "reviewRate": 0.95,
+              "complaintRate": 0.2
+            }
+          ],
+          "total": 8,
+          "page": 1,
+          "pageSize": 20
+        },
+        "traceId": "mxyj288k-kdjkvc3v",
+        "timestamp": "2026-12-22T09:54:54.063092Z"
+      },
+      "fail": null,
+      "ms": 233,
+      "phase": "MP-04-shops",
+      "which": "success"
+    },
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/cred/merchants?page=1&pageSize=20&keyword=%E4%B8%8D%E5%AD%98%E5%9C%A8%E7%9A%84%E5%BA%97%E9%93%BAxyz",
+      "data": null,
+      "startedAt": 1797933302940,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "list": [],
+          "total": 0,
+          "page": 1,
+          "pageSize": 20
+        },
+        "traceId": "mxyj2f8b-gbj59wvd",
+        "timestamp": "2026-12-22T09:55:03.037949500Z"
+      },
+      "fail": null,
+      "ms": 119,
+      "phase": "MP-04-shops",
+      "which": "success"
+    }
+  ],
+  "consoleErrors": [],
+  "pageText": "找好店按信用分从高到低筛选空没有符合条件的店换个关键词或放宽信用分再试清除筛选",
+  "dom": {
+    "[data-field]": [],
+    "[data-state]": [],
+    "[data-action]": [],
+    "[data-region]": [],
+    "[data-merchant-id]": [],
+    "[data-order-id]": [],
+    "[data-item-id]": [],
+    "[data-act-id]": [],
+    "[data-sku-id]": []
+  },
+  "requestSummary": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/cred/merchants?page=1&pageSize=20",
+      "status": 200,
+      "code": 0,
+      "ms": 233,
+      "fail": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/cred/merchants?page=1&pageSize=20&keyword=%E4%B8%8D%E5%AD%98%E5%9C%A8%E7%9A%84%E5%BA%97%E9%93%BAxyz",
+      "status": 200,
+      "code": 0,
+      "ms": 119,
+      "fail": null
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "shots/W185-MP-shops-empty.png",
+      "bytes": 23628,
+      "at": "2026-12-22T09:55:19.948Z",
+      "inspectedByHuman": false,
+      "note": "未经人工目视核对"
+    }
+  ]
+}

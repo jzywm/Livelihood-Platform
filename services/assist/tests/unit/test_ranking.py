@@ -15,7 +15,9 @@ from assist.port.catalog import CatalogItem
 from assist.port.profile import ProfileWeight
 from assist.provider.mock_catalog import DEMO_ITEMS
 from assist.service.ranking import (
+    CATEGORY_PREF_CODE,
     DEFAULT_WEIGHTS,
+    DIVERSITY_MAX_CONSECUTIVE,
     FACTOR_TO_DIMENSION,
     WEIGHT_KEYS,
     RankedCandidate,
@@ -105,6 +107,7 @@ CANDIDATE_KEYS = {
     "traceComplete",
     "reviewRate",
     "reasons",
+    "reasonTraceIds",
 }
 
 
@@ -155,9 +158,13 @@ def test_factor_to_dimension_mapping() -> None:
         assert FACTOR_TO_DIMENSION[code] == "price"
     for code in ("REVIEW", "BRAND"):
         assert FACTOR_TO_DIMENSION[code] == "review"
+    # tasks 1.1：统一契约码 CATEGORY_PREF 并新增品类匹配维度；补 PRICE_SENSITIVITY 映射。
+    assert FACTOR_TO_DIMENSION["CATEGORY_PREF"] == "category"
+    assert FACTOR_TO_DIMENSION["PRICE_SENSITIVITY"] == "price"
+    # 旧误写码不再保留：既不在码表内（只进理由），也不会误计品类分。
+    assert "CATEGORY_PREFERENCE" not in FACTOR_TO_DIMENSION
     for code in (
         "OCCUPATION",
-        "CATEGORY_PREFERENCE",
         "AGE_FIT",
         "TIME_SLOT",
         "FREQUENCY",
@@ -431,6 +438,219 @@ def test_to_candidate_dict_is_camel_case_per_openapi() -> None:
     assert candidate["traceComplete"] is True
     assert candidate["reviewRate"] == 0.9
     assert candidate["reasons"] == list(entry.reasons)
+
+
+def _two_category_items() -> list[CatalogItem]:
+    return [
+        _item("item_food", category="食材", price=50.0, credit_score=90.0, review_rate=0.5),
+        _item("item_wine", category="酒类", price=50.0, credit_score=90.0, review_rate=0.5),
+    ]
+
+
+def test_category_pref_hit_boosts_only_preferred_category() -> None:
+    # tasks 1.1 命中态：CATEGORY_PREF 权重 0.5 → 命中偏好品类系数 1+0.5=1.5，未命中为 1。
+    items = _two_category_items()
+    plain = {entry.item.item_id: entry for entry in rank(items)}
+    weights = [
+        ProfileWeight(
+            factor_code=CATEGORY_PREF_CODE,
+            weight=0.5,
+            evidence="习惯结论：CATEGORY_PREF · CAT_FOOD_GRAIN",
+        )
+    ]
+    boosted = {entry.item.item_id: entry for entry in rank(items, profile_weights=weights)}
+    assert boosted["item_food"].score == pytest.approx(plain["item_food"].score * 1.5)
+    assert boosted["item_wine"].score == pytest.approx(plain["item_wine"].score)
+    food_reasons = boosted["item_food"].reasons
+    assert any(
+        "画像依据：CATEGORY_PREF 命中偏好品类「食材」" in reason
+        and "品类匹配加权 ×1.5" in reason
+        for reason in food_reasons
+    ), "命中偏好的候选必须给出可追溯的品类匹配理由"
+    assert not any("命中偏好品类" in reason for reason in boosted["item_wine"].reasons)
+
+
+def test_category_pref_miss_keeps_scores_and_has_no_category_reason() -> None:
+    # tasks 1.1 未命中态：证据指向偏好品类，但候选都不属于该品类 → 系数为 1、分数不变。
+    items = [
+        _item("item_wine_a", category="酒类", price=50.0, credit_score=90.0, review_rate=0.5),
+        _item("item_wine_b", category="酒类", price=80.0, credit_score=88.0, review_rate=0.6),
+    ]
+    plain = _shape(rank(items))
+    weights = [
+        ProfileWeight(
+            factor_code=CATEGORY_PREF_CODE,
+            weight=0.8,
+            evidence="2026-12 计入「品类偏好 CAT_FOOD_GRAIN」",
+        )
+    ]
+    boosted = rank(items, profile_weights=weights)
+    assert _shape(boosted) == plain
+    assert all(not any("命中偏好品类" in reason for reason in entry.reasons) for entry in boosted)
+
+
+def test_category_pref_without_evidence_or_empty_weights_is_pure_rules() -> None:
+    # tasks 1.1 权重为空态：无画像权重 / CATEGORY_PREF 无可用证据 → 纯规则排序且分数不变。
+    items = DEMO_ITEMS
+    plain = _shape(rank(items))
+    assert _shape(rank(items, profile_weights=[])) == plain
+    no_evidence = rank(items, profile_weights=[ProfileWeight(CATEGORY_PREF_CODE, weight=0.6)])
+    assert _shape(no_evidence) == plain
+    assert all(
+        any("证据未带可映射的偏好品类" in reason for reason in entry.reasons)
+        for entry in no_evidence
+    ), "无法映射偏好品类时必须如实写明只作理由展示、不参与计分"
+
+
+def test_corrupt_category_code_only_enters_reason_without_scoring() -> None:
+    # 未知品类码不猜、不计分，只进理由说明（真实候选源接入后再扩词表）。
+    items = _two_category_items()
+    plain = _shape(rank(items))
+    tagged = rank(
+        items,
+        profile_weights=[
+            ProfileWeight(
+                CATEGORY_PREF_CODE,
+                weight=0.9,
+                evidence="习惯结论：CATEGORY_PREF · CAT_UNKNOWN_999",
+            )
+        ],
+    )
+    assert _shape(tagged) == plain
+    assert all(
+        any("证据未带可映射的偏好品类" in reason for reason in entry.reasons)
+        for entry in tagged
+    )
+
+
+def test_legacy_misspelled_category_preference_is_unrecognized_reason_only() -> None:
+    # 统一后的旧误写码不再作为品类映射生效：不计分，仅按未识别码进理由。
+    items = _two_category_items()
+    plain = _shape(rank(items))
+    tagged = rank(
+        items,
+        profile_weights=[
+            ProfileWeight(
+                "CATEGORY_PREFERENCE",
+                weight=0.5,
+                evidence="习惯结论：CATEGORY_PREF · CAT_FOOD_GRAIN",
+            )
+        ],
+    )
+    assert _shape(tagged) == plain
+    assert all(
+        any("CATEGORY_PREFERENCE" in reason and "不参与排序计分" in reason for reason in entry.reasons)
+        for entry in tagged
+    )
+
+
+def test_price_sensitivity_is_mapped_to_price_dimension() -> None:
+    # tasks 1.1：PRICE_SENSITIVITY 缺映射补齐；系数走既有「叠加不替代」口径。
+    items = [
+        _item("item_cheap", price=50.0, credit_score=90.0, review_rate=0.5),
+        _item("item_dear", price=100.0, credit_score=90.0, review_rate=0.5),
+    ]
+    plain = {entry.item.item_id: entry.score for entry in rank(items)}
+    boosted = rank(items, profile_weights=[ProfileWeight("PRICE_SENSITIVITY", weight=2.0)])
+    scores = {entry.item.item_id: entry.score for entry in boosted}
+    # 手算：基础 = 信用36 + 溯源30 + 好评5 = 71；便宜者价格维 1.0×20×2 = 40
+    assert scores["item_cheap"] == pytest.approx(plain["item_cheap"] + 20.0)
+    assert scores["item_dear"] == pytest.approx(plain["item_dear"])
+    cheap = next(entry for entry in boosted if entry.item.item_id == "item_cheap")
+    assert any(
+        "画像依据：PRICE_SENSITIVITY 使价格维度加权 ×2" in reason for reason in cheap.reasons
+    )
+
+
+def test_occupation_and_age_fit_remain_reason_only() -> None:
+    # tasks 1.1：OCCUPATION / AGE_FIT 维持 None（只进理由、不改分）。
+    items = DEMO_ITEMS
+    plain = _shape(rank(items))
+    for code in ("OCCUPATION", "AGE_FIT"):
+        assert FACTOR_TO_DIMENSION[code] is None
+        tagged = rank(items, profile_weights=[ProfileWeight(code, weight=1.5)])
+        assert _shape(tagged) == plain, f"{code} 不得改变分数"
+        assert all(any(code in reason for reason in entry.reasons) for entry in tagged)
+
+
+def test_rank_is_deterministic_for_same_input_and_weights() -> None:
+    # tasks 1.2：同输入同输出（含重排后的同一批候选，输入顺序不改变最终结果）。
+    weights = {"credit": 35, "trace": 25, "price": 25, "review": 15}
+    profile_weights = [
+        ProfileWeight("CREDIT", weight=1.3),
+        ProfileWeight("PRICE_SENSITIVITY", weight=1.2),
+        ProfileWeight(
+            CATEGORY_PREF_CODE,
+            weight=0.4,
+            evidence="习惯结论：CATEGORY_PREF · CAT_FOOD_GRAIN",
+        ),
+    ]
+    items = list(DEMO_ITEMS)
+    first = [
+        (entry.item.item_id, entry.score, list(entry.reasons))
+        for entry in rank(items, weights=weights, profile_weights=profile_weights)
+    ]
+    second = [
+        (entry.item.item_id, entry.score, list(entry.reasons))
+        for entry in rank(list(reversed(items)), weights=weights, profile_weights=profile_weights)
+    ]
+    assert first == second
+    # 重复调用同样是同一结果
+    again = [
+        (entry.item.item_id, entry.score, list(entry.reasons))
+        for entry in rank(items, weights=weights, profile_weights=profile_weights)
+    ]
+    assert first == again
+
+
+def test_same_category_consecutive_run_capped_at_three() -> None:
+    # tasks 1.2：5 条同品类高分候选 + 2 条其它品类低分候选 → 连续同品类占位不得超过上限 3。
+    assert DIVERSITY_MAX_CONSECUTIVE == 3
+    foods = [
+        _item(f"item_food_{score}", category="食材", credit_score=score, price=50.0, review_rate=0.5)
+        for score in (95.0, 94.0, 93.0, 92.0, 91.0)
+    ]
+    wines = [
+        _item("item_wine_84", category="酒类", credit_score=84.0, price=50.0, review_rate=0.5),
+        _item("item_wine_83", category="酒类", credit_score=83.0, price=50.0, review_rate=0.5),
+    ]
+    ranked = rank(foods + wines)
+    ids = [entry.item.item_id for entry in ranked]
+    assert len(ids) == 7, "多样性重排不得丢候选"
+    assert set(ids) == {item.item_id for item in foods + wines}
+    run = 1
+    max_run = 1
+    for previous, current in zip(ranked, ranked[1:]):
+        if current.item.category == previous.item.category:
+            run += 1
+        else:
+            run = 1
+        max_run = max(max_run, run)
+    assert max_run <= DIVERSITY_MAX_CONSECUTIVE
+    # 贪心保留排名：前 3 仍是最高的 3 条同品类候选；随后让位给排名最高的不同品类
+    assert ids[:3] == ["item_food_95.0", "item_food_94.0", "item_food_93.0"]
+    assert ids[3] == "item_wine_84"
+    assert ids == [
+        "item_food_95.0",
+        "item_food_94.0",
+        "item_food_93.0",
+        "item_wine_84",
+        "item_food_92.0",
+        "item_food_91.0",
+        "item_wine_83",
+    ]
+
+
+def test_diversity_is_best_effort_for_single_category_pool() -> None:
+    # 候选池只有同品类（且无其它品类可让位）时：不丢候选、保持规则顺序，上限只能尽力而为。
+    foods = [
+        _item(f"item_food_{score}", category="食材", credit_score=score, price=50.0, review_rate=0.5)
+        for score in (95.0, 94.0, 93.0, 92.0, 91.0)
+    ]
+    plain_ids = [food.item_id for food in foods]
+    ranked = rank(foods)
+    assert [entry.item.item_id for entry in ranked] == plain_ids
+    assert len(ranked) == 5
 
 
 def test_ties_break_by_item_id() -> None:

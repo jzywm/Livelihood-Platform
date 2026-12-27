@@ -26,6 +26,11 @@ dependencies = [
     "structlog>=24.0",
     "cryptography>=50.0",
     "pillow>=12.3",
+    # W154（08 商户 OCR mock 闭环，选项 A）：`POST /aicore/mock-oss/{imageKey:path}` 接收
+    # multipart 上传，FastAPI 的 `UploadFile` / `File(...)` 依赖 python-multipart 解析表单。
+    # 该端点只用于本机 mock 闭环（默认关闭，见 core/config.py 的 mock_object_store_base_url），
+    # 不改变真实 OSS 未接入（F4 / G-1）的口径。
+    "python-multipart>=0.0.18",
 ]
 
 [project.optional-dependencies]

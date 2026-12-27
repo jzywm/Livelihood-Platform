@@ -1,0 +1,422 @@
+{
+  "name": "seckill",
+  "at": "2026-12-21T12:51:14.567Z",
+  "steps": [
+    {
+      "id": "seckill-load",
+      "label": "秒杀会场加载+选中活动",
+      "markerLine": 237,
+      "requests": [
+        {
+          "line": 238,
+          "method": "GET",
+          "path": "/api/v1/acc/me",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 239,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 240,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/me",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 241,
+          "method": "POST",
+          "path": "/api/v1/assist/recommend",
+          "status": 200,
+          "code": 0,
+          "message": "ok",
+          "failed": null
+        },
+        {
+          "line": 242,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 243,
+          "method": "OPTIONS",
+          "path": "/api/v1/assist/recommend",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 244,
+          "method": "GET",
+          "path": "/api/v1/prod/seckill/activities?page=1&pageSize=20",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 245,
+          "method": "OPTIONS",
+          "path": "/api/v1/prod/seckill/activities?page=1&pageSize=20",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 246,
+          "method": "GET",
+          "path": "/api/v1/prod/seckill/activities/act9001",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 247,
+          "method": "OPTIONS",
+          "path": "/api/v1/prod/seckill/activities/act9001",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 248,
+          "method": "GET",
+          "path": "/api/v1/prod/seckill/activities?page=1&pageSize=20",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 249,
+          "method": "OPTIONS",
+          "path": "/api/v1/prod/seckill/activities?page=1&pageSize=20",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 250,
+          "method": "GET",
+          "path": "/api/v1/prod/seckill/activities/act9001",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 251,
+          "method": "OPTIONS",
+          "path": "/api/v1/prod/seckill/activities/act9001",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 252,
+          "method": "GET",
+          "path": "/api/v1/prod/seckill/activities/act9001",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 253,
+          "method": "OPTIONS",
+          "path": "/api/v1/prod/seckill/activities/act9001",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:50:43.058Z",
+      "endedAt": "2026-12-21T12:50:52.618Z",
+      "result": {
+        "before": {
+          "url": "http://127.0.0.1:5173/#/pages/seckill/index?actId=act9001",
+          "text": "秒杀会场 | 秒杀会场 | 倒计时以服务端时间为准，售罄即止 | 进行中与预告 | 演示·有机小米 | 抢购中 | ¥9.90 | ¥12.80 | 零售 · 剩 20 件 | 已抢 0% · 每人限购 2 件 | 活动详情 | 演示·有机小米 | 抢购中 | 零售 | ¥9.90 | ¥12.80 | 已抢 0% | 共 20 件 · 剩 20 件 | 每人限购 2 件 | 本账号已抢 0 件 | 还可抢 2 件 | 距结束 640163:09:10 | 收货信息（下单必填） | 收货人 | 请填写收货人姓名 | 联系电话 | 请填写 11 位手机号 | 收货地址 | 请填写详细收货地址 | 距结束 640163:09:10 | 剩 20 件 | 立即抢购",
+          "states": [
+            "ready",
+            "ready"
+          ]
+        },
+        "clicked": true,
+        "after": {
+          "url": "http://127.0.0.1:5173/#/pages/seckill/index?actId=act9001",
+          "text": "秒杀会场 | 秒杀会场 | 倒计时以服务端时间为准，售罄即止 | 进行中与预告 | 演示·有机小米 | 抢购中 | ¥9.90 | ¥12.80 | 零售 · 剩 20 件 | 已抢 0% · 每人限购 2 件 | 活动详情 | 演示·有机小米 | 抢购中 | 零售 | ¥9.90 | ¥12.80 | 已抢 0% | 共 20 件 · 剩 20 件 | 每人限购 2 件 | 本账号已抢 0 件 | 还可抢 2 件 | 距结束 640163:09:07 | 收货信息（下单必填） | 收货人 | 请填写收货人姓名 | 联系电话 | 请填写 11 位手机号 | 收货地址 | 请填写详细收货地址 | 距结束 640163:09:07 | 剩 20 件 | 立即抢购",
+          "states": [
+            "ready",
+            "ready"
+          ]
+        }
+      }
+    },
+    {
+      "id": "seckill-list-detail-retry",
+      "label": "列表/详情请求失败→重试",
+      "markerLine": 254,
+      "requests": [
+        {
+          "line": 255,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/me",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 256,
+          "method": "GET",
+          "path": "/api/v1/acc/me",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 257,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 258,
+          "method": "POST",
+          "path": "/api/v1/assist/recommend",
+          "status": 200,
+          "code": 0,
+          "message": "ok",
+          "failed": null
+        },
+        {
+          "line": 259,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 260,
+          "method": "OPTIONS",
+          "path": "/api/v1/assist/recommend",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 261,
+          "method": "GET",
+          "path": "/api/v1/prod/seckill/activities?page=1&pageSize=20",
+          "status": null,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 262,
+          "method": "GET",
+          "path": "/api/v1/prod/seckill/activities/act9001",
+          "status": null,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 263,
+          "method": "GET",
+          "path": "/api/v1/prod/seckill/activities?page=1&pageSize=20",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 264,
+          "method": "OPTIONS",
+          "path": "/api/v1/prod/seckill/activities?page=1&pageSize=20",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 265,
+          "method": "GET",
+          "path": "/api/v1/acc/me",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 266,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 267,
+          "method": "POST",
+          "path": "/api/v1/assist/recommend",
+          "status": 200,
+          "code": 0,
+          "message": "ok",
+          "failed": null
+        },
+        {
+          "line": 268,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/me",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 269,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 270,
+          "method": "OPTIONS",
+          "path": "/api/v1/assist/recommend",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 271,
+          "method": "GET",
+          "path": "/api/v1/prod/seckill/activities?page=1&pageSize=20",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 272,
+          "method": "OPTIONS",
+          "path": "/api/v1/prod/seckill/activities?page=1&pageSize=20",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 273,
+          "method": "GET",
+          "path": "/api/v1/prod/seckill/activities/act9001",
+          "status": null,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 274,
+          "method": "GET",
+          "path": "/api/v1/prod/seckill/activities/act9001",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 275,
+          "method": "OPTIONS",
+          "path": "/api/v1/prod/seckill/activities/act9001",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 276,
+          "method": "GET",
+          "path": "/api/v1/prod/seckill/activities/act9001",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 277,
+          "method": "OPTIONS",
+          "path": "/api/v1/prod/seckill/activities/act9001",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:50:52.620Z",
+      "endedAt": "2026-12-21T12:51:14.566Z",
+      "result": {
+        "before": {
+          "url": "http://127.0.0.1:5173/#/pages/seckill/index?actId=act9001",
+          "text": "秒杀会场 | 秒杀会场 | 倒计时以服务端时间为准，售罄即止 | 进行中与预告 | ! | 网络连接失败 | 请检查网络连接后重试 | 重新加载 | 网络异常,请检查网络后重试 | 活动详情 | ! | 网络连接失败 | 请检查网络连接后重试 | 重新加载 | 网络异常,请检查网络后重试 | 收货信息（下单必填） | 收货人 | 请填写收货人姓名 | 联系电话 | 请填写 11 位手机号 | 收货地址 | 请填写详细收货地址 | 倒计时待同步 | 立即抢购",
+          "states": [
+            "error",
+            "error"
+          ]
+        },
+        "clickedList": true,
+        "mid": {
+          "url": "http://127.0.0.1:5173/#/pages/seckill/index?actId=act9001",
+          "text": "秒杀会场 | 秒杀会场 | 倒计时以服务端时间为准，售罄即止 | 进行中与预告 | 演示·有机小米 | 抢购中 | ¥9.90 | ¥12.80 | 零售 · 剩 20 件 | 已抢 0% · 每人限购 2 件 | 活动详情 | ! | 网络连接失败 | 请检查网络连接后重试 | 重新加载 | 网络异常,请检查网络后重试 | 收货信息（下单必填） | 收货人 | 请填写收货人姓名 | 联系电话 | 请填写 11 位手机号 | 收货地址 | 请填写详细收货地址 | 倒计时待同步 | 立即抢购",
+          "states": [
+            "ready",
+            "error"
+          ]
+        },
+        "clickedDetail": true,
+        "after": {
+          "url": "http://127.0.0.1:5173/#/pages/seckill/index?actId=act9001",
+          "text": "秒杀会场 | 秒杀会场 | 倒计时以服务端时间为准，售罄即止 | 进行中与预告 | 演示·有机小米 | 抢购中 | ¥9.90 | ¥12.80 | 零售 · 剩 20 件 | 已抢 0% · 每人限购 2 件 | 活动详情 | 演示·有机小米 | 抢购中 | 零售 | ¥9.90 | ¥12.80 | 已抢 0% | 共 20 件 · 剩 20 件 | 每人限购 2 件 | 本账号已抢 0 件 | 还可抢 2 件 | 距结束 640163:08:51 | 收货信息（下单必填） | 收货人 | 请填写收货人姓名 | 联系电话 | 请填写 11 位手机号 | 收货地址 | 请填写详细收货地址 | 距结束 640163:08:51 | 剩 20 件 | 立即抢购",
+          "states": [
+            "ready",
+            "ready"
+          ]
+        }
+      }
+    }
+  ]
+}

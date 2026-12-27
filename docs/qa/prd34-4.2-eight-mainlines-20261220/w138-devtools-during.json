@@ -1,0 +1,116 @@
+{
+  "at": "2026-12-20T06:14:33.765Z",
+  "phase": "before",
+  "devtoolsProcesses": [
+    {
+      "ProcessId": 11788,
+      "Name": "微信开发者工具.exe",
+      "ExecutablePath": "C:\\soft\\微信web开发者工具\\微信开发者工具.exe"
+    },
+    {
+      "ProcessId": 5304,
+      "Name": "微信开发者工具.exe",
+      "ExecutablePath": "C:\\soft\\微信web开发者工具\\微信开发者工具.exe"
+    },
+    {
+      "ProcessId": 10076,
+      "Name": "微信开发者工具.exe",
+      "ExecutablePath": "C:\\soft\\微信web开发者工具\\微信开发者工具.exe"
+    },
+    {
+      "ProcessId": 1964,
+      "Name": "微信开发者工具.exe",
+      "ExecutablePath": "C:\\soft\\微信web开发者工具\\微信开发者工具.exe"
+    },
+    {
+      "ProcessId": 14128,
+      "Name": "微信开发者工具.exe",
+      "ExecutablePath": "C:\\soft\\微信web开发者工具\\微信开发者工具.exe"
+    },
+    {
+      "ProcessId": 14204,
+      "Name": "微信开发者工具.exe",
+      "ExecutablePath": "C:\\soft\\微信web开发者工具\\微信开发者工具.exe"
+    },
+    {
+      "ProcessId": 8308,
+      "Name": "微信开发者工具.exe",
+      "ExecutablePath": "C:\\soft\\微信web开发者工具\\微信开发者工具.exe"
+    },
+    {
+      "ProcessId": 7648,
+      "Name": "wxfilewatcher_x64.exe",
+      "ExecutablePath": "C:\\soft\\微信web开发者工具\\wxfilewatcher_x64.exe"
+    },
+    {
+      "ProcessId": 13380,
+      "Name": "微信开发者工具.exe",
+      "ExecutablePath": "C:\\soft\\微信web开发者工具\\微信开发者工具.exe"
+    },
+    {
+      "ProcessId": 5300,
+      "Name": "微信开发者工具.exe",
+      "ExecutablePath": "C:\\soft\\微信web开发者工具\\微信开发者工具.exe"
+    },
+    {
+      "ProcessId": 10860,
+      "Name": "微信开发者工具.exe",
+      "ExecutablePath": "C:\\soft\\微信web开发者工具\\微信开发者工具.exe"
+    },
+    {
+      "ProcessId": 3256,
+      "Name": "微信开发者工具.exe",
+      "ExecutablePath": "C:\\soft\\微信web开发者工具\\微信开发者工具.exe"
+    },
+    {
+      "ProcessId": 2584,
+      "Name": "微信开发者工具.exe",
+      "ExecutablePath": "C:\\soft\\微信web开发者工具\\微信开发者工具.exe"
+    },
+    {
+      "ProcessId": 11160,
+      "Name": "微信开发者工具.exe",
+      "ExecutablePath": "C:\\soft\\微信web开发者工具\\微信开发者工具.exe"
+    },
+    {
+      "ProcessId": 7092,
+      "Name": "微信开发者工具.exe",
+      "ExecutablePath": "C:\\soft\\微信web开发者工具\\微信开发者工具.exe"
+    },
+    {
+      "ProcessId": 3872,
+      "Name": "微信开发者工具.exe",
+      "ExecutablePath": "C:\\soft\\微信web开发者工具\\微信开发者工具.exe"
+    },
+    {
+      "ProcessId": 7104,
+      "Name": "微信开发者工具.exe",
+      "ExecutablePath": "C:\\soft\\微信web开发者工具\\微信开发者工具.exe"
+    },
+    {
+      "ProcessId": 8736,
+      "Name": "微信开发者工具.exe",
+      "ExecutablePath": "C:\\soft\\微信web开发者工具\\微信开发者工具.exe"
+    },
+    {
+      "ProcessId": 9788,
+      "Name": "微信开发者工具.exe",
+      "ExecutablePath": "C:\\soft\\微信web开发者工具\\微信开发者工具.exe"
+    },
+    {
+      "ProcessId": 11924,
+      "Name": "微信开发者工具.exe",
+      "ExecutablePath": "C:\\soft\\微信web开发者工具\\微信开发者工具.exe"
+    },
+    {
+      "ProcessId": 9148,
+      "Name": "微信开发者工具.exe",
+      "ExecutablePath": "C:\\soft\\微信web开发者工具\\微信开发者工具.exe"
+    }
+  ],
+  "nodeDevtoolsProcs": [],
+  "listeners": [
+    "  TCP    127.0.0.1:9420         0.0.0.0:0              LISTENING       8308",
+    "  TCP    127.0.0.1:18888        0.0.0.0:0              LISTENING       11788"
+  ]
+}

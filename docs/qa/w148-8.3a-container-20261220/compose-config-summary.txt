@@ -1,0 +1,32 @@
+[compose-default] exit=0; command=docker compose -f infra/docker-compose.handover.yml --env-file 'C:\Users\Administrator\.w148-handover-8.3a\secrets.env' config
+stderr=''
+  name: minsheng-handover
+  DEMO_LOGIN_ENABLED: "false"
+  target: 8081
+  published: "8081"
+  target: /usr/share/nginx/html
+  target: /etc/nginx/conf.d/default.conf
+  target: 80
+  published: "5173"
+  target: /var/lib/mysql
+  target: /docker-entrypoint-initdb.d/01-databases.sql
+  target: /data
+  name: minsheng-handover_default
+  name: minsheng-handover_mysql-data
+  name: minsheng-handover_redis-data
+[compose-override] exit=0; command=docker compose -f infra/docker-compose.handover.yml --env-file 'C:\Users\Administrator\.w148-handover-8.3a\secrets.env' --env-file 'C:\Users\Administrator\.w148-handover-8.3a\ports.env' config
+stderr=''
+  name: minsheng-handover
+  DEMO_LOGIN_ENABLED: "false"
+  target: 8081
+  published: "18081"
+  target: /usr/share/nginx/html
+  target: /etc/nginx/conf.d/default.conf
+  target: 80
+  published: "15173"
+  target: /var/lib/mysql
+  target: /docker-entrypoint-initdb.d/01-databases.sql
+  target: /data
+  name: minsheng-handover_default
+  name: minsheng-handover_mysql-data
+  name: minsheng-handover_redis-data

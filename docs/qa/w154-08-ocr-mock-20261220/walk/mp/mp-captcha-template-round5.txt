@@ -1,0 +1,11 @@
+C:\soft\progrom\Livelihood-Platform\docs\qa\w152-07-mp-assistant-walk-20261220\mp\captcha-template.py:10: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  c = Counter(im.getdata()); bg = c.most_common(1)[0][0]
+image=mp/mp-captcha.original.png size=120x44 background=(244, 247, 250) glyphs=4
+char1 color=(26, 62, 71) bbox=(11,5)-(28,31) size=(18, 27)
+  F=0.594 E=0.464 6=0.442 S=0.435 Y=0.430 8=0.428 Q=0.427 5=0.419
+char2 color=(31, 47, 53) bbox=(38,7)-(54,31) size=(17, 25)
+  3=0.738 8=0.622 S=0.599 J=0.586 6=0.565 B=0.556 9=0.553 0=0.548
+char3 color=(31, 87, 93) bbox=(63,6)-(86,33) size=(24, 28)
+  K=0.652 R=0.535 H=0.478 N=0.453 B=0.451 M=0.449 X=0.444 W=0.442
+char4 color=(21, 85, 68) bbox=(92,6)-(114,31) size=(23, 26)
+  8=0.733 B=0.726 S=0.702 5=0.665 0=0.661 E=0.655 6=0.649 3=0.639

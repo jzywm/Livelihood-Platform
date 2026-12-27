@@ -1,0 +1,68 @@
+{
+  "item": "MP-28/29",
+  "page": "秒杀会场",
+  "note": "MP-30/31 收货信息/下单路径阻塞，未点击抢购",
+  "at": "2026-12-22T10:46:48.186Z",
+  "route": {
+    "at": 1797936407205,
+    "route": "pages/seckill/index",
+    "options": {},
+    "stack": [
+      "pages/seckill/index"
+    ]
+  },
+  "requests": [
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/prod/seckill/activities?page=1&pageSize=20",
+      "data": null,
+      "startedAt": 1797936399310,
+      "status": 504,
+      "ok": false,
+      "resBody": {
+        "code": 5002,
+        "message": "依赖超时 / 熔断",
+        "data": null,
+        "traceId": "mxykwsej-avcv6sds",
+        "timestamp": "2026-12-22T10:46:40.798003900Z"
+      },
+      "fail": null,
+      "ms": 1679,
+      "phase": "MP-28-31",
+      "which": "success"
+    }
+  ],
+  "consoleErrors": [],
+  "pageText": "秒杀会场倒计时以服务端时间为准，售罄即止进行中与预告!服务暂时不可用服务开小差了，请稍后重试重新加载依赖超时 / 熔断活动详情!服务暂时不可用服务开小差了，请稍后重试重新加载依赖超时 / 熔断收货信息（下单必填）收货人联系电话收货地址倒计时待同步立即抢购",
+  "dom": {
+    "[data-field]": [],
+    "[data-state]": [],
+    "[data-action]": [],
+    "[data-region]": [],
+    "[data-merchant-id]": [],
+    "[data-order-id]": [],
+    "[data-item-id]": [],
+    "[data-act-id]": [],
+    "[data-sku-id]": []
+  },
+  "requestSummary": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/prod/seckill/activities?page=1&pageSize=20",
+      "status": 504,
+      "code": 5002,
+      "ms": 1679,
+      "fail": null
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "shots/W185-MP-seckill.png",
+      "bytes": 28546,
+      "at": "2026-12-22T10:46:50.288Z",
+      "inspectedByHuman": false,
+      "note": "未经人工目视核对"
+    }
+  ]
+}

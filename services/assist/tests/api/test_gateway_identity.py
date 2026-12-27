@@ -7,6 +7,7 @@
 
 from fastapi.testclient import TestClient
 
+from assist.core.ratelimit import FixedWindowLimiter, RateLimiter
 from assist.main import create_app
 
 from tests.api.conftest import build_ctx
@@ -71,8 +72,13 @@ def test_service_only_serves_rewritten_prefix():
 
 
 def test_rate_limited_recommend_returns_2004():
-    client = _client(build_ctx(rate_limit_max=1))
-    client.post("/assist/recommend", json={"category": "食材"}, headers=CONSUMER)
+    ctx = build_ctx(recommend_rate_limit_max=1)
+    # 测试注入固定时钟：两次请求必须落在同一 60 秒窗口，避免偶发跨窗口导致首请求被放行的抖动；
+    # 不改变生产限流实现与语义。
+    ctx.recommend_limiter = RateLimiter(FixedWindowLimiter(1, 60, clock=lambda: 0.0))
+    client = _client(ctx)
+    first = client.post("/assist/recommend", json={"category": "食材"}, headers=CONSUMER)
+    assert first.status_code == 200
     second = client.post("/assist/recommend", json={"category": "食材"}, headers=CONSUMER)
     assert second.status_code == 429
     assert second.json()["code"] == 2004

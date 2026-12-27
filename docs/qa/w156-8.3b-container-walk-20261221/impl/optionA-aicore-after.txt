@@ -1,0 +1,18 @@
+== aicore after 2026-12-21T07:56:12Z ==
+Up 25 seconds (healthy) msz/aicore:0.1.0-SNAPSHOT 6efab6b2b08d
+--- container id/start ---
+6efab6b2b08d082d59ffe28c616741415485597f0353d627fe103d735485f146 running 2026-12-21T07:55:47.58890056Z msz/aicore:0.1.0-SNAPSHOT
+--- env mock base ---
+AICORE_MOCK_OBJECT_STORE_BASE_URL=http://127.0.0.1:15173
+--- port mapping ---
+no public port '8083' published for minsheng-handover-aicore-1
+--- host 18083 listener ---
+NONE
+--- container processes ---
+18310               python -m uvicorn aicore.main:app --host 0.0.0.0 --port 8083
+--- host 18083 connect ---
+curl: (7) Failed to connect to 127.0.0.1 port 18083 after 2124 ms: Could not connect to server
+000
+--- health via published? none ---
+--- image id ---
+msz/aicore:0.1.0-SNAPSHOT fbb66c083248

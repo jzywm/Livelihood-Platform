@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1600" height="1480" id="sequence-merchant-audit-root" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1480" role="img" aria-labelledby="merchant-audit-title merchant-audit-desc" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif">
+      <title id="merchant-audit-title">商户 / 证照审核链路时序图：商户端、gateway、cred、外部 Stub 端口、MySQL</title>
+      <desc id="merchant-audit-desc">商户端经 gateway 调用 cred 的商户入驻接口，cred 经 ACC、OSS、AICORE 三个 Stub 端口完成实名、证照对象存在性与 OCR 预审，再把 merchant、merchant_archive、certificate 三表原子落库并返回 PENDING；REGULATOR 可读取审核列表但不能按 auditStatus 过滤。审核通过 / 驳回只在 openapi 契约中定义，服务端未实现，图中以第二个 alt 标注 APPROVED / REJECTED 两个分支，不画调用箭头。</desc>
+      <defs>
+      <style>#sequence-merchant-audit-root { --bg: #f6f3ec;
+    --paper: #fffdf8;
+    --ink: #20262b;
+    --muted: #5b6470;
+    --line: #4f5d75;
+    --call: #2e5aa8;
+    --coral: #bf4520;
+    --hair: #ded8cb; }
+      #sequence-merchant-audit-root { color: var(--ink); }
+      #sequence-merchant-audit-root { font-family: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif; }
+      #sequence-merchant-audit-root .wrap { max-width: 1600px; margin: 0 auto; }
+      #sequence-merchant-audit-root .lead { font-size: 15px; font-weight: 600; margin: 6px 0 4px; }
+      #sequence-merchant-audit-root .sub { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+      #sequence-merchant-audit-root .toolbar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+      #sequence-merchant-audit-root .toolbar a { color: var(--call); text-decoration: none; }
+      #sequence-merchant-audit-root .toolbar a:hover { text-decoration: underline; }
+      #sequence-merchant-audit-root .toolbar .pill { border: 1px solid var(--hair); background: var(--paper); border-radius: 999px; padding: 1px 9px; color: var(--muted); }
+      #sequence-merchant-audit-root .canvas { background: var(--paper); border: 1px solid var(--hair); border-radius: 6px; padding: 10px; overflow-x: auto; }
+      #sequence-merchant-audit-root .note { margin-top: 16px; background: var(--paper); border: 1px solid var(--hair);
+    border-left: 3px solid var(--coral); border-radius: 4px; padding: 12px 16px;
+    font-size: 14px; line-height: 1.75; }
+      #sequence-merchant-audit-root .note p { margin: 4px 0; }
+      #sequence-merchant-audit-root .note strong { color: var(--ink); }
+      #sequence-merchant-audit-root .note code, #sequence-merchant-audit-root .source-index code, #sequence-merchant-audit-root .gap-table code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    font-size: 13px; background: #f1ede3; border-radius: 3px; padding: 0 3px; }
+      #sequence-merchant-audit-root details.source-index, #sequence-merchant-audit-root details.gap-index { margin-top: 14px; background: var(--paper); border: 1px solid var(--hair);
+    border-radius: 4px; padding: 8px 14px; }
+      #sequence-merchant-audit-root details.source-index summary, #sequence-merchant-audit-root details.gap-index summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+      #sequence-merchant-audit-root details.source-index table, #sequence-merchant-audit-root details.gap-index table { border-collapse: collapse; width: 100%; margin-top: 8px; font-size: 13px; }
+      #sequence-merchant-audit-root details.source-index th, #sequence-merchant-audit-root details.source-index td, #sequence-merchant-audit-root details.gap-index th, #sequence-merchant-audit-root details.gap-index td { border-top: 1px solid var(--hair); padding: 5px 8px; text-align: left; vertical-align: top; }
+      #sequence-merchant-audit-root details.source-index th, #sequence-merchant-audit-root details.gap-index th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+      #sequence-merchant-audit-root details.source-index td:first-child { white-space: nowrap; font-family: "SFMono-Regular", Consolas, monospace; font-weight: 600; }
+      #sequence-merchant-audit-root details.gap-index td:first-child { white-space: nowrap; font-weight: 600; }
+      #sequence-merchant-audit-root .foot { margin-top: 14px; color: var(--muted); font-size: 13px; }</style>
+        <marker id="sequence-merchant-audit-arrow-link" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#2e5aa8"/>
+        </marker>
+        <marker id="sequence-merchant-audit-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#4f5d75"/>
+        </marker>
+        <marker id="sequence-merchant-audit-arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#bf4520"/>
+        </marker>
+      </defs>
+
+      <rect x="0" y="0" width="1600" height="1480" fill="#fffdf8"/>
+      <text x="60" y="42" font-size="24" font-weight="700" fill="#1f262b">民生甄选 · 商户 / 证照审核链路时序图（UML）</text>
+      <text x="60" y="69" font-size="15" fill="#5b6470" data-role="oneline">入驻写三表，列表从哪来，审核动作只画契约？</text>
+
+      <!-- 生命线 -->
+      <line x1="180" y1="146" x2="180" y2="1330" stroke="#2d3142" stroke-width="1" stroke-dasharray="3,3" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:107" stroke-opacity="0.22"/>
+      <line x1="480" y1="146" x2="480" y2="1330" stroke="#2d3142" stroke-width="1" stroke-dasharray="3,3" data-source="services/gateway/src/main/resources/application.yml:146-152" stroke-opacity="0.22"/>
+      <line x1="800" y1="146" x2="800" y2="1330" stroke="#2d3142" stroke-width="1" stroke-dasharray="3,3" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:107" stroke-opacity="0.22"/>
+      <line x1="1080" y1="146" x2="1080" y2="1330" stroke="#2d3142" stroke-width="1" stroke-dasharray="3,3" data-source="services/cred/src/main/java/com/msz/cred/config/CredConfiguration.java:113-142" stroke-opacity="0.22"/>
+      <line x1="1380" y1="146" x2="1380" y2="1330" stroke="#2d3142" stroke-width="1" stroke-dasharray="3,3" data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:23,51,130" stroke-opacity="0.22"/>
+
+      <!-- alt 1：角色闸门与审核列表 -->
+      <rect x="150" y="600" width="1260" height="460" fill="#2d3142" stroke="#2d3142" stroke-width="1" data-source="services/cred/src/main/java/com/msz/cred/controller/support/CredRequests.java:147-152" fill-opacity="0.02" stroke-opacity="0.22"/>
+      <rect x="160" y="608" width="50" height="24" rx="2" fill="#f6f3ec" stroke="#2d3142" stroke-width="1" data-source="services/cred/src/main/java/com/msz/cred/controller/support/CredRequests.java:147-152" stroke-opacity="0.22"/>
+      <text x="185" y="625" text-anchor="middle" font-family="'SFMono-Regular',Consolas,monospace" font-size="13" letter-spacing="0.12em" fill="#5b6470" data-source="services/cred/src/main/java/com/msz/cred/controller/support/CredRequests.java:147-152">ALT</text>
+      <text x="220" y="625" font-size="13" fill="#5b6470" data-source="services/cred/src/main/java/com/msz/cred/controller/support/CredRequests.java:147-152">审核列表角色闸门（仅 REGULATOR）</text>
+      <text x="180" y="662" font-size="13" fill="#5b6470" data-source="services/cred/src/main/java/com/msz/cred/controller/support/CredRequests.java:147-152">[Bearer 验签通过]</text>
+      <text x="500" y="662" font-size="13" fill="#5b6470" data-source="services/cred/src/main/java/com/msz/cred/controller/support/CredRequests.java:147-152">X-User-Role=REGULATOR</text>
+      <line x1="158" y1="914" x2="1402" y2="914" stroke="#2d3142" stroke-width="1" stroke-dasharray="4,3" data-source="services/cred/src/main/java/com/msz/cred/controller/support/CredRequests.java:147-152" stroke-opacity="0.20"/>
+      <text x="172" y="934" font-size="13" fill="#5b6470" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:63-80">[else 未登录]</text>
+      <text x="172" y="956" font-size="13" fill="#5b6470" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:63-80">401+2001 · gateway 短路</text>
+      <text x="172" y="978" font-size="13" fill="#5b6470" data-source="services/_common/src/main/java/com/msz/common/api/ErrorCode.java:21">ErrorCode.UNAUTHORIZED</text>
+      <text x="172" y="1002" font-size="13" fill="#5b6470" data-source="services/cred/src/main/java/com/msz/cred/controller/support/CredRequests.java:147-152">[else 非 REGULATOR]</text>
+      <text x="172" y="1024" font-size="13" fill="#5b6470" data-source="services/cred/src/main/java/com/msz/cred/controller/support/CredRequests.java:147-152">403+2002 · cred 校验</text>
+      <text x="172" y="1046" font-size="13" fill="#5b6470" data-source="services/_common/src/main/java/com/msz/common/api/ErrorCode.java:22">ErrorCode.FORBIDDEN</text>
+
+      <!-- alt 2：审核通过 / 驳回（仅契约） -->
+      <rect x="150" y="1080" width="1260" height="260" fill="#2d3142" stroke="#2d3142" stroke-width="1" data-source="services/cred/docs/openapi.yaml:190-252" fill-opacity="0.02" stroke-opacity="0.22"/>
+      <rect x="160" y="1088" width="50" height="24" rx="2" fill="#f6f3ec" stroke="#2d3142" stroke-width="1" data-source="services/cred/docs/openapi.yaml:190-252" stroke-opacity="0.22"/>
+      <text x="185" y="1105" text-anchor="middle" font-family="'SFMono-Regular',Consolas,monospace" font-size="13" letter-spacing="0.12em" fill="#5b6470" data-source="services/cred/docs/openapi.yaml:190-252">ALT</text>
+      <text x="220" y="1105" font-size="13" fill="#5b6470" data-source="services/cred/docs/openapi.yaml:198">审核动作（仅契约 · 服务端未实现）</text>
+      <line x1="760" y1="1130" x2="760" y2="1328" stroke="#2d3142" stroke-width="1" stroke-dasharray="4,3" data-source="services/cred/docs/openapi.yaml:190-252" stroke-opacity="0.20"/>
+      <text x="180" y="1148" font-size="13" fill="#5b6470" data-source="services/cred/docs/openapi.yaml:190-200">[APPROVED 审核通过]</text>
+      <text x="180" y="1172" font-size="13" fill="#5b6470" data-source="services/cred/docs/openapi.yaml:190-200">POST /cred/merchants/{merchantId}/review</text>
+      <text x="180" y="1194" font-size="13" fill="#5b6470" data-source="services/cred/docs/openapi.yaml:190-200">action=APPROVE</text>
+      <text x="180" y="1216" font-size="13" fill="#5b6470" data-source="services/cred/docs/openapi.yaml:190-200">PENDING → APPROVED</text>
+      <text x="180" y="1246" font-size="13" fill="#5b6470" data-source="services/cred/docs/openapi.yaml:190-200">[REJECTED 驳回]</text>
+      <text x="180" y="1270" font-size="13" fill="#5b6470" data-source="services/cred/docs/openapi.yaml:193-214">action=REJECT · reason 必填</text>
+      <text x="180" y="1292" font-size="13" fill="#5b6470" data-source="services/cred/docs/openapi.yaml:193-214">PENDING → REJECTED</text>
+      <text x="180" y="1314" font-size="13" fill="#5b6470" data-source="services/cred/docs/openapi.yaml:193-214">reason 缺省/超长 → 1002</text>
+      <text x="800" y="1148" font-size="13" fill="#5b6470" data-source="services/cred/docs/openapi.yaml:198">服务端无 /review 映射</text>
+      <text x="800" y="1172" font-size="13" fill="#5b6470" data-source="services/cred/docs/openapi.yaml:196-197">契约失败：404+3006</text>
+      <text x="800" y="1194" font-size="13" fill="#5b6470" data-source="services/cred/docs/openapi.yaml:196-197">422+3007 / 403+2002 / 1002</text>
+      <text x="800" y="1216" font-size="13" fill="#5b6470" data-source="services/cred/docs/openapi.yaml:198">仅文档，不画调用箭头</text>
+      <text x="800" y="1246" font-size="13" fill="#5b6470" data-source="services/cred/src/main/java/com/msz/cred/repository/MerchantDao.java:50-61">档案在 M5 已写入</text>
+      <text x="800" y="1270" font-size="13" fill="#5b6470" data-source="services/cred/src/main/java/com/msz/cred/repository/MerchantDao.java:50-61">无审核后二次写档案</text>
+
+      <!-- 激活条 -->
+      <rect x="176" y="176" width="8" height="408" fill="#2d3142" stroke="#4f5d75" stroke-width="0.8" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:107,137" fill-opacity="0.06"/>
+      <rect x="476" y="176" width="8" height="408" fill="#2d3142" stroke="#4f5d75" stroke-width="0.8" data-source="services/gateway/src/main/resources/application.yml:146-152" fill-opacity="0.06"/>
+      <rect x="796" y="226" width="8" height="292" fill="#2d3142" stroke="#4f5d75" stroke-width="0.8" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:107" fill-opacity="0.06"/>
+      <rect x="1076" y="280" width="8" height="92" fill="#2d3142" stroke="#4f5d75" stroke-width="0.8" data-source="services/cred/src/main/java/com/msz/cred/config/CredConfiguration.java:113-142" fill-opacity="0.06"/>
+      <rect x="1376" y="384" width="8" height="88" fill="#2d3142" stroke="#4f5d75" stroke-width="0.8" data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:23,51,130" fill-opacity="0.06"/>
+      <rect x="176" y="600" width="8" height="200" fill="#2d3142" stroke="#4f5d75" stroke-width="0.8" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:107,137" fill-opacity="0.06"/>
+      <rect x="476" y="600" width="8" height="200" fill="#2d3142" stroke="#4f5d75" stroke-width="0.8" data-source="services/gateway/src/main/resources/application.yml:146-152" fill-opacity="0.06"/>
+      <rect x="796" y="600" width="8" height="174" fill="#2d3142" stroke="#4f5d75" stroke-width="0.8" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:107" fill-opacity="0.06"/>
+
+      <!-- 消息 M1-M12 -->
+      <!-- M1 -->
+      <line x1="180" y1="200" x2="476" y2="200" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#sequence-merchant-audit-arrow-link)" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:107-115; services/gateway/src/main/resources/application.yml:146-152" data-label="M1 提交入驻"/>
+      <rect x="280" y="174" width="96" height="24" rx="2" fill="#f6f3ec" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:107-115; services/gateway/src/main/resources/application.yml:146-152"/>
+      <text x="328" y="191" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:107-115; services/gateway/src/main/resources/application.yml:146-152" data-label="M1">M1 提交入驻</text>
+      <!-- M2 -->
+      <line x1="484" y1="252" x2="796" y2="252" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#sequence-merchant-audit-arrow-link)" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:86-106" data-label="M2 验签转发"/>
+      <rect x="592" y="226" width="96" height="24" rx="2" fill="#f6f3ec" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:86-106"/>
+      <text x="640" y="243" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:86-106" data-label="M2">M2 验签转发</text>
+      <!-- M3 -->
+      <line x1="804" y1="304" x2="1076" y2="304" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="2,4" marker-end="url(#sequence-merchant-audit-arrow)" data-source="services/cred/src/main/java/com/msz/cred/application/merchant/MerchantOnboardService.java:91,104; services/cred/src/main/java/com/msz/cred/application/merchant/MerchantOcrPrecheck.java:52,57; services/cred/src/main/java/com/msz/cred/config/CredConfiguration.java:113-142" data-label="M3 调 Stub"/>
+      <rect x="895" y="278" width="90" height="24" rx="2" fill="#f6f3ec" data-source="services/cred/src/main/java/com/msz/cred/application/merchant/MerchantOnboardService.java:91,104; services/cred/src/main/java/com/msz/cred/application/merchant/MerchantOcrPrecheck.java:52,57; services/cred/src/main/java/com/msz/cred/config/CredConfiguration.java:113-142"/>
+      <text x="940" y="295" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/cred/src/main/java/com/msz/cred/application/merchant/MerchantOnboardService.java:91,104; services/cred/src/main/java/com/msz/cred/application/merchant/MerchantOcrPrecheck.java:52,57; services/cred/src/main/java/com/msz/cred/config/CredConfiguration.java:113-142" data-label="M3">M3 调 Stub</text>
+      <!-- M4 -->
+      <line x1="1084" y1="356" x2="804" y2="356" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="2,4" marker-end="url(#sequence-merchant-audit-arrow)" data-source="services/cred/src/main/java/com/msz/cred/infrastructure/gateway/StubAccPort.java:19-21; services/cred/src/main/java/com/msz/cred/infrastructure/gateway/StubOssPort.java:11-13; services/cred/src/main/java/com/msz/cred/infrastructure/gateway/StubAicorePort.java:12-13" data-label="M4 Stub 返回"/>
+      <rect x="892" y="330" width="104" height="24" rx="2" fill="#f6f3ec" data-source="services/cred/src/main/java/com/msz/cred/infrastructure/gateway/StubAccPort.java:19-21; services/cred/src/main/java/com/msz/cred/infrastructure/gateway/StubOssPort.java:11-13; services/cred/src/main/java/com/msz/cred/infrastructure/gateway/StubAicorePort.java:12-13"/>
+      <text x="944" y="347" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/cred/src/main/java/com/msz/cred/infrastructure/gateway/StubAccPort.java:19-21; services/cred/src/main/java/com/msz/cred/infrastructure/gateway/StubOssPort.java:11-13; services/cred/src/main/java/com/msz/cred/infrastructure/gateway/StubAicorePort.java:12-13" data-label="M4">M4 Stub 返回</text>
+      <!-- M5 -->
+      <line x1="804" y1="408" x2="1376" y2="408" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#sequence-merchant-audit-arrow-link)" data-source="services/cred/src/main/java/com/msz/cred/application/merchant/MerchantOnboardService.java:109-112; services/cred/src/main/java/com/msz/cred/repository/MerchantDao.java:50-61" data-label="M5 三表落库"/>
+      <rect x="1036" y="382" width="108" height="24" rx="2" fill="#f6f3ec" data-source="services/cred/src/main/java/com/msz/cred/application/merchant/MerchantOnboardService.java:109-112; services/cred/src/main/java/com/msz/cred/repository/MerchantDao.java:50-61"/>
+      <text x="1090" y="399" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/cred/src/main/java/com/msz/cred/application/merchant/MerchantOnboardService.java:109-112; services/cred/src/main/java/com/msz/cred/repository/MerchantDao.java:50-61" data-label="M5">M5 三表落库</text>
+      <!-- M6 -->
+      <line x1="1384" y1="460" x2="804" y2="460" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#sequence-merchant-audit-arrow)" data-source="services/cred/src/main/java/com/msz/cred/repository/MerchantDao.java:56-60" data-label="M6 commit 成功"/>
+      <rect x="1035" y="434" width="118" height="24" rx="2" fill="#f6f3ec" data-source="services/cred/src/main/java/com/msz/cred/repository/MerchantDao.java:56-60"/>
+      <text x="1094" y="451" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/cred/src/main/java/com/msz/cred/repository/MerchantDao.java:56-60" data-label="M6">M6 commit 成功</text>
+      <!-- M7 -->
+      <line x1="796" y1="512" x2="484" y2="512" stroke="#bf4520" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#sequence-merchant-audit-arrow-accent)" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:107-115; services/cred/src/main/java/com/msz/cred/application/merchant/MerchantOnboardService.java:115-116" data-label="M7 200 入库"/>
+      <rect x="592" y="486" width="96" height="24" rx="2" fill="#f6f3ec" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:107-115; services/cred/src/main/java/com/msz/cred/application/merchant/MerchantOnboardService.java:115-116"/>
+      <text x="640" y="503" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:107-115; services/cred/src/main/java/com/msz/cred/application/merchant/MerchantOnboardService.java:115-116" data-label="M7">M7 200 入库</text>
+      <!-- M8 -->
+      <line x1="476" y1="564" x2="180" y2="564" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#sequence-merchant-audit-arrow)" data-source="services/gateway/src/main/resources/application.yml:146-152" data-label="M8 200 返回"/>
+      <rect x="280" y="538" width="96" height="24" rx="2" fill="#f6f3ec" data-source="services/gateway/src/main/resources/application.yml:146-152"/>
+      <text x="328" y="555" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/gateway/src/main/resources/application.yml:146-152" data-label="M8">M8 200 返回</text>
+      <!-- M9 -->
+      <line x1="184" y1="644" x2="476" y2="644" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#sequence-merchant-audit-arrow-link)" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:137-153; services/gateway/src/main/resources/application.yml:146-152; apps/pc/src/features/supervise/archives/data.ts:107-117" data-label="M9 查审核列表"/>
+      <rect x="276" y="618" width="108" height="24" rx="2" fill="#f6f3ec" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:137-153; services/gateway/src/main/resources/application.yml:146-152; apps/pc/src/features/supervise/archives/data.ts:107-117"/>
+      <text x="330" y="635" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:137-153; services/gateway/src/main/resources/application.yml:146-152; apps/pc/src/features/supervise/archives/data.ts:107-117" data-label="M9">M9 查审核列表</text>
+      <!-- M10 -->
+      <line x1="484" y1="690" x2="796" y2="690" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#sequence-merchant-audit-arrow-link)" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:86-106" data-label="M10 注入角色"/>
+      <rect x="588" y="664" width="104" height="24" rx="2" fill="#f6f3ec" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:86-106"/>
+      <text x="640" y="681" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:86-106" data-label="M10">M10 注入角色</text>
+      <!-- M11 -->
+      <line x1="796" y1="736" x2="484" y2="736" stroke="#bf4520" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#sequence-merchant-audit-arrow-accent)" data-source="services/cred/src/main/java/com/msz/cred/controller/support/CredRequests.java:147-152; services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:144-153" data-label="M11 200 列表"/>
+      <rect x="588" y="710" width="104" height="24" rx="2" fill="#f6f3ec" data-source="services/cred/src/main/java/com/msz/cred/controller/support/CredRequests.java:147-152; services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:144-153"/>
+      <text x="640" y="727" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/cred/src/main/java/com/msz/cred/controller/support/CredRequests.java:147-152; services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:144-153" data-label="M11">M11 200 列表</text>
+      <!-- M12 -->
+      <line x1="476" y1="782" x2="180" y2="782" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#sequence-merchant-audit-arrow)" data-source="services/gateway/src/main/resources/application.yml:146-152" data-label="M12 200 返回"/>
+      <rect x="278" y="756" width="104" height="24" rx="2" fill="#f6f3ec" data-source="services/gateway/src/main/resources/application.yml:146-152"/>
+      <text x="330" y="773" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/gateway/src/main/resources/application.yml:146-152" data-label="M12">M12 200 返回</text>
+
+      <!-- 字段注记：PENDING 不是队列 -->
+      <text x="1400" y="380" font-size="13" fill="#bf4520" data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:33">audit_status = PENDING</text>
+      <text x="1400" y="398" font-size="13" fill="#bf4520" data-source="services/cred/src/main/java/com/msz/cred/application/merchant/MerchantAuditService.java:69-100">字段状态，非队列表</text>
+
+      <!-- 参与者 -->
+      <g data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:107,137">
+        <rect x="70" y="88" width="220" height="58" rx="6" fill="#fffdf8" stroke="#20262b" stroke-width="1.5"/>
+        <text x="180" y="116" text-anchor="middle" font-size="16" font-weight="600" fill="#1f262b">商户端 / 监管方</text>
+        <text x="180" y="137" text-anchor="middle" font-size="13" fill="#5b6470">Bearer 调用方（提交 / 查询）</text>
+      </g>
+      <g data-source="services/gateway/src/main/resources/application.yml:146-152">
+        <rect x="380" y="88" width="200" height="58" rx="6" fill="#fdf3ee" stroke="#bf4520" stroke-width="1.6"/>
+        <text x="480" y="116" text-anchor="middle" font-family="'SFMono-Regular',Consolas,monospace" font-size="16" font-weight="600" fill="#1f262b">gateway</text>
+        <text x="480" y="137" text-anchor="middle" font-size="13" fill="#5b6470">JwtAuthFilter · 路由</text>
+      </g>
+      <rect x="430" y="150" width="100" height="24" fill="#fffdf8" data-source="services/gateway/src/main/resources/application.yml:146-152"/>
+      <text x="480" y="168" text-anchor="middle" font-size="13" fill="#bf4520" data-source="services/gateway/src/main/resources/application.yml:146-152">唯一鉴权点</text>
+      <g data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:107">
+        <rect x="710" y="88" width="180" height="58" rx="6" fill="#fffdf8" stroke="#20262b" stroke-width="1.5"/>
+        <text x="800" y="116" text-anchor="middle" font-family="'SFMono-Regular',Consolas,monospace" font-size="16" font-weight="600" fill="#1f262b">cred</text>
+        <text x="800" y="137" text-anchor="middle" font-size="13" fill="#5b6470">入驻 · OCR 预审 · 审核列表</text>
+      </g>
+      <g data-source="services/cred/src/main/java/com/msz/cred/config/CredConfiguration.java:113-142">
+        <rect x="990" y="88" width="180" height="58" rx="6" fill="#f6f3ec" stroke="#4f5d75" stroke-width="1.5"/>
+        <text x="1080" y="116" text-anchor="middle" font-size="16" font-weight="600" fill="#1f262b">外部端口（Stub）</text>
+        <text x="1080" y="137" text-anchor="middle" font-size="13" fill="#5b6470">ACC / OSS / AICORE</text>
+      </g>
+      <rect x="990" y="150" width="180" height="24" fill="#fffdf8" data-source="services/cred/src/main/java/com/msz/cred/config/CredConfiguration.java:113-142"/>
+      <text x="1080" y="168" text-anchor="middle" font-size="13" fill="#4f5d75" data-source="services/cred/src/main/java/com/msz/cred/config/CredConfiguration.java:113-142">全部为桩 · 无网络调用</text>
+      <g data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:23,51,130">
+        <rect x="1290" y="88" width="180" height="58" rx="6" fill="#fffdf8" stroke="#20262b" stroke-width="1.5"/>
+        <text x="1380" y="116" text-anchor="middle" font-family="'SFMono-Regular',Consolas,monospace" font-size="16" font-weight="600" fill="#1f262b">MySQL</text>
+        <text x="1380" y="137" text-anchor="middle" font-size="13" fill="#5b6470">merchant/archive/证照</text>
+      </g>
+
+      <!-- 图例 -->
+      <g id="merchant-audit-legend" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:107,137">
+        <text x="60" y="1368" font-size="13" font-weight="600" fill="#20262b">图例</text>
+        <line x1="60" y1="1392" x2="96" y2="1392" stroke="#2e5aa8" stroke-width="1.2"/>
+        <polygon points="100,1392 91,1387 91,1397" fill="#2e5aa8"/>
+        <text x="112" y="1397" font-size="13" fill="#5b6470">调用（蓝实线）</text>
+        <line x1="300" y1="1392" x2="336" y2="1392" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,3"/>
+        <polygon points="340,1392 331,1387 331,1397" fill="#4f5d75"/>
+        <text x="352" y="1397" font-size="13" fill="#5b6470">返回（灰虚线）</text>
+        <line x1="540" y1="1392" x2="576" y2="1392" stroke="#bf4520" stroke-width="1.4" stroke-dasharray="5,3"/>
+        <polygon points="580,1392 571,1387 571,1397" fill="#bf4520"/>
+        <text x="592" y="1397" font-size="13" fill="#5b6470">主成功（珊瑚虚线）</text>
+        <line x1="60" y1="1422" x2="96" y2="1422" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="2,4"/>
+        <polygon points="100,1422 91,1417 91,1427" fill="#4f5d75"/>
+        <text x="112" y="1427" font-size="13" fill="#5b6470">Stub 桩端口（无网络）</text>
+        <rect x="310" y="1414" width="48" height="22" fill="none" stroke="#2d3142" stroke-width="1" stroke-opacity="0.30"/>
+        <text x="334" y="1429" text-anchor="middle" font-size="13" fill="#5b6470">alt</text>
+        <text x="376" y="1427" font-size="13" fill="#5b6470">条件分支 · 2 个</text>
+        <text x="600" y="1427" font-size="13" fill="#5b6470">M1–M12 = 消息简称</text>
+        <text x="60" y="1452" font-size="13" fill="#5b6470">三表 = merchant 等 3 表</text>
+        <text x="400" y="1452" font-size="13" fill="#5b6470">消息全称见下方索引</text>
+      </g>
+    </svg>

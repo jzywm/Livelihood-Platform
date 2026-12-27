@@ -1,0 +1,99 @@
+{
+  "name": "assistant-wallet",
+  "at": "2026-12-21T13:28:13.146Z",
+  "steps": [
+    {
+      "id": "assistant-wallet-action",
+      "label": "助手 发送「打开我的钱包」→NAVIGATE 动作卡→点击执行",
+      "markerLine": 391,
+      "requests": [
+        {
+          "line": 392,
+          "method": "GET",
+          "path": "/api/v1/assist/quick-actions",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 393,
+          "method": "OPTIONS",
+          "path": "/api/v1/assist/quick-actions",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 394,
+          "method": "POST",
+          "path": "/api/v1/acc/auth/miniprogram/refresh",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 395,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/auth/miniprogram/refresh",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 396,
+          "method": "GET",
+          "path": "/api/v1/assist/quick-actions",
+          "status": 200,
+          "code": 0,
+          "message": "ok",
+          "failed": null
+        },
+        {
+          "line": 397,
+          "method": "OPTIONS",
+          "path": "/api/v1/assist/quick-actions",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 398,
+          "method": "POST",
+          "path": "/api/v1/assist/chat",
+          "status": 200,
+          "code": 0,
+          "message": "ok",
+          "failed": null
+        },
+        {
+          "line": 399,
+          "method": "OPTIONS",
+          "path": "/api/v1/assist/chat",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T13:28:02.837Z",
+      "endedAt": "2026-12-21T13:28:13.146Z",
+      "result": {
+        "actions": [
+          "已为您找到「我的钱包」，点击直达"
+        ],
+        "labels": [],
+        "loc": "http://127.0.0.1:5173/#/pages/assistant/index",
+        "clicked": true,
+        "afterLoc": "http://127.0.0.1:5173/#/pages/assistant/index",
+        "notice": [
+          "没找到可跳转的页面，换个说法"
+        ]
+      }
+    }
+  ]
+}

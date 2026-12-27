@@ -22,6 +22,7 @@
 
 import { computed, ref } from 'vue'
 import type { ComputedRef } from 'vue'
+import { tryRuntime } from '../../runtime/uni'
 
 /** 本地留存键名:`mp.<页面域>.receiver.<版本>`,版本变化时旧值自然失效 */
 export const RECEIVER_STORAGE_KEY = 'mp.order.receiver.v1'
@@ -142,7 +143,7 @@ interface UniStorageLike {
 }
 
 const readGlobalUni = (): UniStorageLike | null => {
-  const candidate = (globalThis as { uni?: unknown }).uni
+  const candidate = tryRuntime<UniStorageLike>('pages/order/receiver')
   return candidate !== null && typeof candidate === 'object' ? (candidate as UniStorageLike) : null
 }
 

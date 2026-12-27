@@ -1,0 +1,19 @@
+{
+  "task": "W188 MP-15 rewalk captcha capture",
+  "role": "consumer",
+  "maskedAccount": "138****1111",
+  "startedAt": "2026-12-23T09:45:05.034Z",
+  "readBy": "Bot bitmap transcription (read_image on saved PNG, not OCR, not human)",
+  "mode": "real graphical captcha login; captcha/auth not disabled",
+  "routeBefore": {
+    "at": 1798019105427,
+    "route": "pages/login/index",
+    "stack": [
+      "pages/login/index"
+    ]
+  },
+  "attempt1Error": "timeout captcha image ",
+  "attempt2Error": "timeout captcha image ",
+  "attempt3Error": "timeout captcha image ",
+  "error": "Error: captcha image element missing after 3 attempts\n    at file:///C:/soft/progrom/Livelihood-Platform/.tmp/w188/cap.mjs:24:20"
+}

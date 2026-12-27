@@ -1,0 +1,53 @@
+{
+  "phase": "before",
+  "at": "2026-12-20T09:59:11.199Z",
+  "atLocal": "2026-12-20 17:59:22+08:00",
+  "backend": [
+    "acc:pid=13332:2026-12-20T15:40:17.743:LISTEN:listener=13332",
+    "gateway:pid=11220:2026-12-20T11:42:01.513:LISTEN:listener=11220",
+    "cred:pid=6700:2026-12-20T11:06:28.775:LISTEN:listener=6700",
+    "prod:pid=14120:2026-12-20T09:56:53.852:LISTEN:listener=14120",
+    "profile:pid=8520:2026-12-20T09:57:58.037:LISTEN:listener=8520",
+    "aicore:pid=4072:2026-12-20T09:59:17.248:LISTEN:listener=1380",
+    "assist:pid=8760:2026-12-20T09:59:30.822:LISTEN:listener=14312",
+    "trade:pid=11608:2026-12-20T09:59:41.142:LISTEN:listener=11608",
+    "delivery:pid=11852:2026-12-20T10:00:46.648:LISTEN:listener=11852"
+  ],
+  "h5Pid": {
+    "pid": 1436,
+    "name": "node",
+    "start": "2026-12-20T11:56:45.049"
+  },
+  "h5": {
+    "url": "http://127.0.0.1:5173/",
+    "status": 200,
+    "size": 578426,
+    "sha256": "ab0372b853b94286d60579469aba3113649d1f9b4f5b0ee637e91bc9bcf06247"
+  },
+  "routes": {
+    "count": 8,
+    "allReady": true,
+    "timeouts": {
+      "acc": 1000,
+      "assist": 5000,
+      "aicore": 5000,
+      "cred": 1000,
+      "delivery": 1000,
+      "prod": 1000,
+      "trade": 3000,
+      "profile": 1000
+    }
+  },
+  "devtools": {
+    "count": 0,
+    "pids": [],
+    "names": []
+  },
+  "port9420": [],
+  "port18888": [],
+  "repo": {
+    "head": "97898e3847866a02b0d3211f9ff63089e9fba41f",
+    "porcelainLines": 231
+  }
+}
+written C:\soft\progrom\Livelihood-Platform\docs\qa\w142-07-assistant-walk-20261220\env\env-before.json

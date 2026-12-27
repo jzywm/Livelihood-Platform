@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>民生甄选 · 设计图集（UML 8 类 + 4 张核心链路时序图）</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --surface:#fff; --ink:#1b1f24; --ink-2:#4a5560; --ink-3:#7a8694;
+    --line:#e2e6ea; --line-2:#eef1f4; --accent:#1f6feb; --accent-soft:#eaf2ff;
+    --ok:#0f7b3f; --ok-soft:#e7f6ec; --warn:#8a5a00; --warn-soft:#fdf3e0;
+    --bad:#a51d2d; --bad-soft:#fdecee; --pending:#5b6470; --pending-soft:#eef1f4;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{--bg:#12161b; --surface:#191e25; --ink:#e8edf2; --ink-2:#a9b4c0; --ink-3:#7d8894;
+      --line:#2a323c; --line-2:#222a33; --accent:#6ba4ff; --accent-soft:#1b2a44;
+      --ok:#5fd08a; --ok-soft:#13291d; --warn:#f0c069; --warn-soft:#2b2416;
+      --bad:#ff8b98; --bad-soft:#2e1619; --pending:#9aa6b3; --pending-soft:#20262e;}
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:0 0 56px;background:var(--bg);color:var(--ink);
+    font:15px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 24px}
+  header.top{background:var(--surface);border-bottom:1px solid var(--line);padding:34px 0 24px;margin-bottom:26px}
+  h1{font-size:25px;margin:0 0 8px;letter-spacing:-.2px}
+  .sub{color:var(--ink-2);margin:0 0 14px}
+  .meta{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--pending-soft);
+    border:1px solid var(--line);font-size:12.5px;white-space:nowrap}
+  h2{font-size:18px;margin:32px 0 4px;padding-bottom:8px;border-bottom:2px solid var(--line)}
+  .lead{color:var(--ink-2);font-size:13.5px;margin:8px 0 16px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:12px}
+  .card.miss{border-style:dashed;background:transparent}
+  .card-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+  .card-h h3{font-size:16px;margin:0}
+  .card p{margin:0 0 6px}
+  .d{color:var(--ink-2);font-size:13.5px}
+  .m{color:var(--ink-3);font-size:12.5px}
+  .warn{color:var(--bad);font-size:12.5px;font-weight:600}
+  .muted{color:var(--ink-3)}
+  .tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;
+    white-space:nowrap;border:1px solid transparent}
+  .t-ok{background:var(--ok-soft);color:var(--ok);border-color:var(--ok)}
+  .t-warn{background:var(--warn-soft);color:var(--warn);border-color:var(--warn)}
+  .t-pending{background:var(--pending-soft);color:var(--pending);border-color:var(--line)}
+  .t-info{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+  table{width:100%;border-collapse:collapse;font-size:13px;background:var(--surface)}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--line-2);text-align:center}
+  th{background:var(--pending-soft);font-size:12.5px;color:var(--ink-2);font-weight:600}
+  td:first-child,th:first-child{text-align:left;white-space:nowrap}
+  td.yes{color:var(--ok);font-weight:600}
+  td.no{color:var(--bad);font-weight:600}
+  code{font:12.5px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;background:var(--line-2);
+    padding:1px 5px;border-radius:4px}
+  a{color:var(--accent)}
+  .notice{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 8px 8px 0;
+    padding:12px 16px;margin:16px 0;font-size:13.5px}
+  .notice b{display:block;margin-bottom:4px}
+  footer{margin-top:36px;padding-top:16px;border-top:1px solid var(--line);font-size:12.5px;
+    color:var(--ink-3);line-height:1.8}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1>民生甄选 · 设计图集</h1>
+    <p class="sub">UML 8 类各至少 1 张，另加 4 张核心链路时序图。图内每个节点与连线都带 <code>data-source</code> 指到真实文件行号。</p>
+    <div class="meta">
+      <span class="chip">生成时间 2026-12-26 15:51</span>
+      <span class="chip">离线可开 · 零 script · 零外部资源</span>
+      <span class="chip"><span class="tag t-ok">图集齐全</span></span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<div class="notice">
+  <b>这些图证明了什么、没证明什么</b>
+  每张图都有 <code>self_check.py</code> 与 <code>verify_geometry.py</code> 的实跑输出，且事实出处可逐条回溯到源码 / <code>openapi.yaml</code> / <code>er.md</code> / PRD 的行号。
+  这<b>不等于</b>「图已人工核对」或「UML 已通过评审」——本页只陈述脚本自检结果与出处可回溯性。
+</div>
+
+<h2>覆盖情况</h2>
+<p class="lead">AC-5.2 要求 UML 8 类每类至少 1 张、4 张核心链路时序图齐全。下表是当前实际产出。</p>
+<table>
+  <thead><tr><th>UML 类别</th><th>用例图</th><th>类图</th><th>时序图</th><th>活动图</th><th>状态图</th><th>组件图</th><th>部署图</th><th>ER 数据模型图</th></tr></thead>
+  <tbody><tr><td>张数</td><td class="yes">✓ 1</td><td class="yes">✓ 1</td><td class="yes">✓ 4</td><td class="yes">✓ 2</td><td class="yes">✓ 1</td><td class="yes">✓ 1</td><td class="yes">✓ 1</td><td class="yes">✓ 1</td></tr></tbody>
+</table>
+<p class="lead" style="margin-top:12px">
+  核心链路时序图：<b>4 / 4</b>（已齐）。
+</p>
+
+<h2>一、核心链路时序图（AC-5.2 指定 4 张）</h2>
+<p class="lead">登录鉴权、下单支付、商户 / 证照审核、AI 助手动作帧——这四条是交付演示必须能讲通的链路。</p>
+      <article class="card" id="seq-login">
+        <div class="card-h"><h3>民生甄选 · 登录鉴权时序图（UML）</h3><span class="tag t-info">时序图</span></div>
+        <p class="d">免密登录 POST /acc/auth/login → 网关鉴权 → 会话族写入 → 携带 Bearer 访问受保护接口 → 失败分支。</p>
+        <p class="m">
+          <a href="sequence-login.html">打开图（离线）</a> · <a href="sequence-login.svg">导出 SVG</a>
+          · 事实出处 <b>68</b> 条 <code>data-source</code>
+          · 30,716 B
+        </p>
+      </article>
+      <article class="card" id="seq-order-pay">
+        <div class="card-h"><h3>民生甄选 · 下单支付时序图（UML）</h3><span class="tag t-info">时序图</span></div>
+        <p class="d">下单 → 幂等键 → 托管冻结 → 支付回调 → 订单状态推进与超时关单。</p>
+        <p class="m">
+          <a href="sequence-order-pay.html">打开图（离线）</a> · <a href="sequence-order-pay.svg">导出 SVG</a>
+          · 事实出处 <b>117</b> 条 <code>data-source</code>
+          · 54,137 B
+        </p>
+      </article>
+      <article class="card" id="seq-merchant-audit">
+        <div class="card-h"><h3>民生甄选 · 商户 / 证照审核链路时序图（UML）</h3><span class="tag t-info">时序图</span></div>
+        <p class="d">商户提交证照 → OCR → 审核队列 → 监管方通过或驳回 → 落库与档案；经 Stub 的往返以虚线标注。</p>
+        <p class="m">
+          <a href="sequence-merchant-audit.html">打开图（离线）</a> · <a href="sequence-merchant-audit.svg">导出 SVG</a>
+          · 事实出处 <b>93</b> 条 <code>data-source</code>
+          · 43,298 B
+        </p>
+      </article>
+      <article class="card" id="seq-assist">
+        <div class="card-h"><h3>民生甄选 · AI 助手动作帧时序图（UML）</h3><span class="tag t-info">时序图</span></div>
+        <p class="d">AI 助手对话 → 动作帧下发 → 客户端执行别名动作 → 白名单校验与回执。</p>
+        <p class="m">
+          <a href="sequence-assist.html">打开图（离线）</a> · <a href="sequence-assist.svg">导出 SVG</a>
+          · 事实出处 <b>67</b> 条 <code>data-source</code>
+          · 38,223 B
+        </p>
+      </article>
+
+<h2>二、UML 结构与行为图</h2>
+<p class="lead">用例、类、活动、状态、组件、部署、ER 数据模型。时序图已在上节，不重复列。</p>
+      <article class="card" id="use-case">
+        <div class="card-h"><h3>系统用例图：民生甄选小程序（D5 图集 · UML）</h3><span class="tag t-info">用例图</span></div>
+        <p class="d">14 个业务用例、六方角色、9 个微服务，以及「用例 → 微服务」的支撑关系。</p>
+        <p class="m">
+          <a href="use-case.html">打开图（离线）</a> · <a href="use-case.svg">导出 SVG</a>
+          · 事实出处 <b>70</b> 条 <code>data-source</code>
+          · 36,962 B
+        </p>
+      </article>
+      <article class="card" id="class-domain">
+        <div class="card-h"><h3>民生甄选 · 领域模型类图</h3><span class="tag t-info">类图</span></div>
+        <p class="d">订单、托管、商户、钱包流水等核心领域对象及其属性、方法与关联。</p>
+        <p class="m">
+          <a href="class-domain.html">打开图（离线）</a> · <a href="class-domain.svg">导出 SVG</a>
+          · 事实出处 <b>36</b> 条 <code>data-source</code>
+          · 59,976 B
+        </p>
+      </article>
+      <article class="card" id="activity-order">
+        <div class="card-h"><h3>活动图：下单主流程（①）</h3><span class="tag t-info">活动图</span></div>
+        <p class="d">① 下单主流程：路由守卫、入参校验、Redis 幂等占槽、普通 / 秒杀分支、同事务落单与失败回滚。</p>
+        <p class="m">
+          <a href="activity-order.html">打开图（离线）</a> · <a href="activity-order.svg">导出 SVG</a>
+          · 事实出处 <b>46</b> 条 <code>data-source</code>
+          · 28,541 B
+        </p>
+      </article>
+      <article class="card" id="activity-order-2">
+        <div class="card-h"><h3>活动图：模拟支付与履约（②③）</h3><span class="tag t-info">活动图</span></div>
+        <p class="d">②③ 模拟支付、发货、验收与后台定时器：15 分钟关单 / 48 小时自动确认。</p>
+        <p class="m">
+          <a href="activity-order-2.html">打开图（离线）</a> · <a href="activity-order-2.svg">导出 SVG</a>
+          · 事实出处 <b>51</b> 条 <code>data-source</code>
+          · 32,495 B
+        </p>
+      </article>
+      <article class="card" id="state-order">
+        <div class="card-h"><h3>订单状态机图：trade.order 九值（D5 图集 · M1）</h3><span class="tag t-info">状态图</span></div>
+        <p class="d">订单 9 个状态与合法迁移，含定时器驱动的自动关单与自动确认收货。</p>
+        <p class="m">
+          <a href="state-order.html">打开图（离线）</a> · <a href="state-order.svg">导出 SVG</a>
+          · 事实出处 <b>34</b> 条 <code>data-source</code>
+          · 40,673 B
+        </p>
+      </article>
+      <article class="card" id="components">
+        <div class="card-h"><h3>民生甄选 · 系统组件图（UML）</h3><span class="tag t-info">组件图</span></div>
+        <p class="d">客户端 → 网关 → 8 个业务服务 → MySQL / Redis 的组件与协议关系；Stub 出向不画成真实调用。</p>
+        <p class="m">
+          <a href="components.html">打开图（离线）</a> · <a href="components.svg">导出 SVG</a>
+          · 事实出处 <b>42</b> 条 <code>data-source</code>
+          · 44,340 B
+        </p>
+      </article>
+      <article class="card" id="deploy">
+        <div class="card-h"><h3>部署图：本机开发形态（D5 图集 · M1）</h3><span class="tag t-info">部署图</span></div>
+        <p class="d">开发者机器、宿主进程、Docker 数据面与未接入外部依赖的真实部署形态。</p>
+        <p class="m">
+          <a href="deployment.html">打开图（离线）</a> · <a href="deployment.svg">导出 SVG</a>
+          · 事实出处 <b>27</b> 条 <code>data-source</code>
+          · 28,247 B
+        </p>
+      </article>
+      <article class="card" id="er-cred">
+        <div class="card-h"><h3>ER 数据模型图</h3><span class="tag t-info">ER 数据模型图</span></div>
+        <p class="d">商户、档案、信用分、红黑榜等实体及其主外键与唯一约束。</p>
+        <p class="m">
+          <a href="er-cred.html">打开图（离线）</a> · <a href="er-cred.svg">导出 SVG</a>
+          · 事实出处 <b>37</b> 条 <code>data-source</code>
+          · 52,587 B
+        </p>
+      </article>
+      <article class="card" id="gateway-filter-chain">
+        <div class="card-h"><h3>网关过滤器链：顺序即语义</h3><span class="tag t-info">过滤器链图</span></div>
+        <p class="d">全局 -20 / -10 / 0 与路由级 1 / 2 / 3（CircuitBreaker 包住 5 / 10 / 100 / 转发）的执行顺序、短路错误码与 Redis fail-closed 依赖。</p>
+        <p class="m">
+          <a href="gateway-filter-chain.html">打开图（离线）</a> · <a href="gateway-filter-chain.svg">导出 SVG</a>
+          · 事实出处 <b>27</b> 条 <code>data-source</code>
+          · 27,097 B
+        </p>
+      </article>
+
+<footer>
+  <div><b>源文件</b>：本目录内是 <code>docs/diagrams/</code> 的只读副本，用 <code>node scripts/build-diagram-atlas.mjs</code> 重新生成；改图请改源文件，不要改这里。</div>
+  <div style="margin-top:6px"><b>登记与自检</b>：逐图登记（生成工具、事实出处、最近核对日期）在 <code>docs/diagrams/README.md</code>；<code>self_check.py</code> 与 <code>verify_geometry.py</code> 的逐图原始输出与 exit code 留档在 <code>docs/qa/d5-design-atlas-20261224/SELF-CHECK.md</code>，AC-5.1～AC-5.5 逐条判定与未取得项在 <code>docs/qa/d5-design-atlas-20261224/VERIFY.md</code>。</div>
+  <div style="margin-top:6px"><b>零外部资源口径</b>：本目录全部文件中 <code>@import</code>、<code>fonts.googleapis</code>、<code>&lt;script src=</code>、外链 <code>href/src</code> 的命中数均为 0；<code>components.html</code> 有 5 处 <code>http://127.0.0.1</code> / <code>http://localhost</code> 形式的<b>本机地址文本</b>，位于 <code>&lt;code&gt;</code> 内、不是可加载资源，按 AC-5.1「外链资源」口径判定为满足，此处如实披露字面计数。图内 <code>xmlns="http://www.w3.org/2000/svg"</code> 是命名空间声明，不是外链。</div>
+  <div style="margin-top:6px"><b>导出格式</b>：AC-5.1 要求「SVG 优先，PNG 作兼容」，本目录每张图均提供 SVG（离线可直接打开），未生成 PNG。</div>
+  <div style="margin-top:6px"><b>回到展示页</b>：<a href="../07-成果展示.html">07-成果展示.html</a>（主线能力矩阵按锚点链到本页各图）。</div>
+</footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,76 @@
+{
+  "phase": "after",
+  "at": "2026-12-20T17:55:17.817Z",
+  "atLocal": "2026-12-21 01:56:09+08:00",
+  "backend": [
+    "acc:pid=13332:2026-12-20T15:40:17.743:LISTEN:listener=13332",
+    "gateway:pid=11220:2026-12-20T11:42:01.513:LISTEN:listener=11220",
+    "cred:pid=6700:2026-12-20T11:06:28.775:LISTEN:listener=6700",
+    "prod:pid=14120:2026-12-20T09:56:53.852:LISTEN:listener=14120",
+    "profile:pid=8520:2026-12-20T09:57:58.037:LISTEN:listener=8520",
+    "aicore:pid=14068:2026-12-20T22:55:27.744:LISTEN:listener=12588",
+    "assist:pid=8760:2026-12-20T09:59:30.822:LISTEN:listener=14312",
+    "trade:pid=11608:2026-12-20T09:59:41.142:LISTEN:listener=11608",
+    "delivery:pid=11852:2026-12-20T10:00:46.648:LISTEN:listener=11852"
+  ],
+  "h5Pid": {
+    "pid": 1436,
+    "name": "node",
+    "start": "2026-12-20T11:56:45.049"
+  },
+  "h5": {
+    "url": "http://127.0.0.1:5173/",
+    "status": 200,
+    "size": 578426,
+    "sha256": "ab0372b853b94286d60579469aba3113649d1f9b4f5b0ee637e91bc9bcf06247"
+  },
+  "routes": {
+    "count": 8,
+    "allReady": true
+  },
+  "aicore": {
+    "health": {
+      "status": 200,
+      "body": "{\"status\":\"ok\"}"
+    },
+    "openapi": {
+      "status": 200,
+      "pathCount": 6,
+      "paths": [
+        "/health",
+        "/aicore/ocr",
+        "/aicore/ocr/uploads",
+        "/aicore/ocr/tasks/{taskId}/adopt",
+        "/aicore/tasks/{taskId}",
+        "/aicore/habit/summarize"
+      ],
+      "mockOssPresent": false,
+      "ocrPaths": [
+        "/aicore/ocr",
+        "/aicore/ocr/uploads",
+        "/aicore/ocr/tasks/{taskId}/adopt",
+        "/aicore/tasks/{taskId}"
+      ]
+    },
+    "logLines": 1135
+  },
+  "devtools": {
+    "count": 0,
+    "pids": [],
+    "names": []
+  },
+  "port9420": [],
+  "port18888": [],
+  "port5415": [
+    {
+      "addr": "127.0.0.1",
+      "port": 5415,
+      "pid": 10444
+    }
+  ],
+  "repo": {
+    "head": "97898e3847866a02b0d3211f9ff63089e9fba41f",
+    "porcelainLines": 252
+  },
+  "tasksLine42": "line 41: - [ ] 4.2 八条主线逐条走查（登录、首页、一店一档、下单、订单与红黑榜、我的、AI 助手对话+推荐卡、商户 OCR 上传+识别结果），每条留截图与接口日志。AI 助手线须在 Network 面板看到 `/assist/chat`、`/assist/recommend` 实际请求；商户 OCR 线须看到 `/aicore/ocr`、`/aicore/ocr/uploads` 实际请求，且 `aicore` 以 `provider=mock` 起（`dev`/`test` 允许，`prod` 拒绝）。验证：八组证据齐全，H5 与微信开发者工具两端结论一致或差异已登记（AC-06、AC-15）。"
+}

@@ -1,0 +1,184 @@
+{
+  "task": "W156 8.3b 容器内走查 · 微信开发者工具 01–07",
+  "client": "wechat-devtools + miniprogram-automator",
+  "automatorEndpoint": "ws://127.0.0.1:9420",
+  "apiBaseExpected": "http://127.0.0.1:18081/api/v1",
+  "distUnderTest": ".tmp/w156/mp-18081",
+  "startedAt": "2026-12-21T08:30:34.220Z",
+  "env": {
+    "account": {
+      "miniProgram": {
+        "appId": "wxf73b0025894fedb4",
+        "envVersion": "develop",
+        "version": ""
+      }
+    },
+    "SDKVersion": "3.18.2",
+    "platform": "devtools",
+    "model": "iPhone 12/13 (Pro)",
+    "version": "8.0.5",
+    "system": "iOS 10.0.1",
+    "windowWidth": 390,
+    "windowHeight": 753
+  },
+  "lines": {
+    "01-login": {
+      "status": "done",
+      "at": "2026-12-21T08:30:42.303Z"
+    },
+    "02-home": {
+      "status": "done",
+      "at": "2026-12-21T08:30:50.386Z"
+    },
+    "03-shop-profile": {
+      "status": "done",
+      "at": "2026-12-21T08:31:25.321Z"
+    },
+    "04-order": {
+      "status": "error",
+      "error": "Error: 未解析到订单号\n    at 04-order (file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/mp/02-walk.mjs:353:27)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async main (file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/mp/02-walk.mjs:484:7)",
+      "at": "2026-12-21T08:32:13.780Z"
+    },
+    "05-orders-rankings": {
+      "status": "done",
+      "at": "2026-12-21T08:32:55.187Z"
+    },
+    "06-mine": {
+      "status": "done",
+      "at": "2026-12-21T08:33:03.253Z"
+    },
+    "07-assistant": {
+      "status": "done",
+      "at": "2026-12-21T08:33:21.563Z"
+    }
+  },
+  "screenshots": [
+    {
+      "file": "W156-MP-02-login-filled.png",
+      "bytes": 30031,
+      "at": "2026-12-21T08:30:36.276Z",
+      "attempt": 1
+    },
+    {
+      "file": "W156-MP-03-login-success.png",
+      "bytes": 38340,
+      "at": "2026-12-21T08:30:42.196Z",
+      "attempt": 1
+    },
+    {
+      "file": "W156-MP-04-home.png",
+      "bytes": 65688,
+      "at": "2026-12-21T08:30:50.263Z",
+      "attempt": 1
+    },
+    {
+      "file": "W156-MP-05-shops-list.png",
+      "bytes": 56944,
+      "at": "2026-12-21T08:30:55.133Z",
+      "attempt": 1
+    },
+    {
+      "file": "W156-MP-06-shop-profile.png",
+      "bytes": 18895,
+      "at": "2026-12-21T08:31:25.216Z",
+      "attempt": 1
+    },
+    {
+      "file": "W156-MP-07-item-detail.png",
+      "bytes": 44433,
+      "at": "2026-12-21T08:31:32.836Z",
+      "attempt": 1
+    },
+    {
+      "file": "W156-MP-08-order-confirm-empty.png",
+      "bytes": 51940,
+      "at": "2026-12-21T08:31:38.716Z",
+      "attempt": 1
+    },
+    {
+      "file": "W156-MP-09-order-confirm-filled.png",
+      "bytes": 52522,
+      "at": "2026-12-21T08:31:41.767Z",
+      "attempt": 1
+    },
+    {
+      "file": "W156-MP-12-orders-list.png",
+      "bytes": 34582,
+      "at": "2026-12-21T08:32:47.292Z",
+      "attempt": 1
+    },
+    {
+      "file": "W156-MP-15-rankings.png",
+      "bytes": 48160,
+      "at": "2026-12-21T08:32:55.054Z",
+      "attempt": 1
+    },
+    {
+      "file": "W156-MP-16-mine.png",
+      "bytes": 38355,
+      "at": "2026-12-21T08:33:03.047Z",
+      "attempt": 1
+    },
+    {
+      "file": "W156-MP-17-assistant-welcome.png",
+      "bytes": 31893,
+      "at": "2026-12-21T08:33:13.989Z",
+      "attempt": 1
+    },
+    {
+      "file": "W156-MP-18-assistant-reply.png",
+      "bytes": 85712,
+      "at": "2026-12-21T08:33:19.833Z",
+      "attempt": 1
+    }
+  ],
+  "errors": [
+    {
+      "line": "04-order",
+      "error": "Error: 未解析到订单号\n    at 04-order (file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/mp/02-walk.mjs:353:27)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async main (file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/mp/02-walk.mjs:484:7)",
+      "at": "2026-12-21T08:32:13.780Z"
+    }
+  ],
+  "account": "13800001111",
+  "currentGroup": "07-assistant",
+  "orderDetailSkipped": true,
+  "assistant07": {
+    "recommendationsCount": 5,
+    "totalReasons": 25,
+    "firstItem": {
+      "itemId": "item_food_soy_010",
+      "name": "酿造生抽 1.8L",
+      "category": "食材",
+      "price": 26.9,
+      "creditScore": 84,
+      "traceComplete": true,
+      "reviewRate": 0.91,
+      "reasons": [
+        "品类：食材",
+        "供应商信用分 84，满足放心候选阈值（≥80）",
+        "溯源完整，可扫码验真",
+        "价格为同类最低（26.9 元）",
+        "好评率 91%"
+      ],
+      "reasonCount": 5
+    },
+    "domRegions": [
+      {
+        "state": "ready",
+        "source": "chat-reply"
+      }
+    ],
+    "cardCount": 5,
+    "regionCount": 1
+  },
+  "finishedAt": "2026-12-21T08:33:21.565Z",
+  "finalRoute": {
+    "route": "pages/assistant/index",
+    "stack": [
+      "pages/home/index",
+      "pages/assistant/index"
+    ]
+  },
+  "consoleErrors": [],
+  "testAnswerCalls": 0
+}

@@ -1,0 +1,56 @@
+{
+  "kind": "request",
+  "method": "POST",
+  "url": "http://127.0.0.1:8081/api/v1/acc/auth/miniprogram/login",
+  "header": {
+    "Accept": "application/json",
+    "X-Request-Id": "mxvkvwxw-2s70vyw5",
+    "Authorization": "REDACTED:length=10",
+    "Content-Type": "application/json",
+    "Idempotency-Key": "mxvkvwxw-rk8lfvjy"
+  },
+  "data": "{\"mobile\":\"13800001111\",\"captchaToken\":\"[REDACTED:ct length=21]\"}",
+  "startedAt": 1797754960005,
+  "status": 200,
+  "ok": true,
+  "resBody": {
+    "code": 0,
+    "message": "成功",
+    "data": {
+      "accessToken": "[REDACTED:length=324]",
+      "tokenType": "Bearer",
+      "expiresIn": 900,
+      "accountId": "acc_1001",
+      "role": "CONSUMER",
+      "mfa": false,
+      "refreshToken": "[REDACTED:length=325]",
+      "refreshExpiresIn": 604800
+    },
+    "traceId": "mxvkvwxw-2s70vyw5",
+    "timestamp": "2026-12-20T08:22:40.085683100Z"
+  },
+  "fail": null,
+  "ms": 92,
+  "phase": "login-submit",
+  "which": "success",
+  "tokenMeta": [
+    {
+      "path": "data.accessToken",
+      "type": "string",
+      "present": true,
+      "length": 324
+    },
+    {
+      "path": "data.tokenType",
+      "type": "string",
+      "present": true,
+      "length": 6
+    },
+    {
+      "path": "data.refreshToken",
+      "type": "string",
+      "present": true,
+      "length": 325
+    }
+  ]
+}

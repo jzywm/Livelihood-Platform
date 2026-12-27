@@ -1,0 +1,396 @@
+{
+  "line": "08-merchant-ocr",
+  "lineTitle": "08 商户 OCR 上传+识别结果",
+  "client": "wechat-devtools + miniprogram-automator",
+  "automatorEndpoint": "ws://127.0.0.1:9420",
+  "pages": [
+    {
+      "page": "merchant-login-submit",
+      "at": "2026-12-20T06:09:30.458Z",
+      "route": {
+        "route": "pages/mine/index",
+        "stack": [
+          "pages/mine/index"
+        ]
+      },
+      "requests": [
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+          "data": null,
+          "startedAt": 1797746967319,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "captchaId": "cap_128015893123829760",
+              "type": "IMAGE",
+              "expireAt": "2026-12-20T06:14:27.349438600Z"
+            },
+            "traceId": "mxvg4lqv-yhu8ahza",
+            "timestamp": "2026-12-20T06:09:27.350422700Z"
+          },
+          "fail": null,
+          "ms": 40,
+          "which": "success"
+        },
+        {
+          "kind": "request",
+          "method": "POST",
+          "url": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+          "data": "{\"captchaId\":\"cap_128015893123829760\",\"code\":\"5WPA\"}",
+          "startedAt": 1797746967939,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "success": true,
+              "verifyToken": "ct_128015895762046976"
+            },
+            "traceId": "mxvg4m82-roy2hh8d",
+            "timestamp": "2026-12-20T06:09:27.976459700Z"
+          },
+          "fail": null,
+          "ms": 45,
+          "which": "success"
+        },
+        {
+          "kind": "request",
+          "method": "POST",
+          "url": "http://127.0.0.1:8081/api/v1/acc/auth/miniprogram/login",
+          "data": "{\"mobile\":\"13800002222\",\"captchaToken\":\"ct_128015895762046976\"}",
+          "startedAt": 1797746967986,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "accessToken": "<redacted>",
+              "tokenType": "Bearer",
+              "expiresIn": 900,
+              "accountId": "acc_1002",
+              "role": "MERCHANT",
+              "mfa": false,
+              "refreshToken": "<redacted>",
+              "refreshExpiresIn": 604800
+            },
+            "traceId": "mxvg4m9e-r3q12o83",
+            "timestamp": "2026-12-20T06:09:28.045717100Z"
+          },
+          "fail": null,
+          "ms": 69,
+          "which": "success"
+        },
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:8081/api/v1/cred/score/mine",
+          "data": null,
+          "startedAt": 1797746968563,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "subjectId": "m_2004",
+              "subjectType": "MERCHANT",
+              "score": 90.5,
+              "dims": [
+                {
+                  "name": "基础合规",
+                  "weight": 0.6,
+                  "score": 92.5
+                },
+                {
+                  "name": "经营行为",
+                  "weight": 0.4,
+                  "score": 90.5
+                }
+              ],
+              "updatedAt": "2026-12-16T16:00:00Z",
+              "deductions": []
+            },
+            "traceId": "mxvg4mpe-9xhinvd7",
+            "timestamp": "2026-12-20T06:09:28.629638300Z"
+          },
+          "fail": null,
+          "ms": 144,
+          "which": "success"
+        },
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:8081/api/v1/acc/wallet/summary",
+          "data": null,
+          "startedAt": 1797746968566,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "totalIn": "0",
+              "totalOut": "0",
+              "byType": []
+            },
+            "traceId": "mxvg4mpe-gy9o6qhi",
+            "timestamp": "2026-12-20T06:09:28.644637900Z"
+          },
+          "fail": null,
+          "ms": 144,
+          "which": "success"
+        },
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:8081/api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-12-01&to=2026-12-31",
+          "data": null,
+          "startedAt": 1797746968571,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "list": [],
+              "total": 0,
+              "page": 1,
+              "pageSize": 20
+            },
+            "traceId": "mxvg4mpe-p24fro87",
+            "timestamp": "2026-12-20T06:09:28.661640Z"
+          },
+          "fail": null,
+          "ms": 142,
+          "which": "success"
+        }
+      ],
+      "textFile": "dom-MP-merchant-login-success.txt",
+      "textExcerpt": "我的订单按状态筛选 · 取消订单 · 确认收货 · 查看物流›证照上传经营端：营业执照等证照自动识别与核对›我的信用分仅本人可见90.5商户 · 更新于 2026-12-17 00:00得分构成基础合规60%92.5经营行为40%90.5扣分明细暂无扣分记账汇总累计入账0累计出账0分类合计暂无分类合计钱包流水按月查询 · 翻页加载2026年12月2026年11月2026年10月2026年9月2026年8月2026年7月空暂无记录2026-12 没有流水刷新看看",
+      "screenshot": null,
+      "notes": "商户账号 13800002222；登录成功落 mine",
+      "extra": {
+        "account": "13800002222",
+        "captchaId": "cap_128015893123829760",
+        "testAnswerHttp": 200,
+        "token": {
+          "issuedAt": "2026-12-20T06:09:30.391Z",
+          "account": "13800002222",
+          "ttlSecondsInMemory": 900,
+          "storageTtlSecondsRemaining": 898,
+          "storageKeys": [
+            "msz.miniprogram.session.access-token",
+            "msz.miniprogram.session.refresh-token",
+            "msz.miniprogram.session.access-expires-at",
+            "msz.miniprogram.session.refresh-expires-at"
+          ],
+          "hasAccessToken": true,
+          "hasRefreshToken": true,
+          "storageAccessExpiresAt": 1797747868056,
+          "storageRefreshExpiresAt": 1798351768056
+        }
+      }
+    },
+    {
+      "page": "merchant-mine",
+      "at": "2026-12-20T06:09:42.331Z",
+      "route": {
+        "route": "pages/mine/index",
+        "stack": [
+          "pages/mine/index"
+        ]
+      },
+      "requests": [
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+          "data": null,
+          "startedAt": 1797746967319,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "captchaId": "cap_128015893123829760",
+              "type": "IMAGE",
+              "expireAt": "2026-12-20T06:14:27.349438600Z"
+            },
+            "traceId": "mxvg4lqv-yhu8ahza",
+            "timestamp": "2026-12-20T06:09:27.350422700Z"
+          },
+          "fail": null,
+          "ms": 40,
+          "which": "success"
+        },
+        {
+          "kind": "request",
+          "method": "POST",
+          "url": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+          "data": "{\"captchaId\":\"cap_128015893123829760\",\"code\":\"5WPA\"}",
+          "startedAt": 1797746967939,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "success": true,
+              "verifyToken": "ct_128015895762046976"
+            },
+            "traceId": "mxvg4m82-roy2hh8d",
+            "timestamp": "2026-12-20T06:09:27.976459700Z"
+          },
+          "fail": null,
+          "ms": 45,
+          "which": "success"
+        },
+        {
+          "kind": "request",
+          "method": "POST",
+          "url": "http://127.0.0.1:8081/api/v1/acc/auth/miniprogram/login",
+          "data": "{\"mobile\":\"13800002222\",\"captchaToken\":\"ct_128015895762046976\"}",
+          "startedAt": 1797746967986,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "accessToken": "<redacted>",
+              "tokenType": "Bearer",
+              "expiresIn": 900,
+              "accountId": "acc_1002",
+              "role": "MERCHANT",
+              "mfa": false,
+              "refreshToken": "<redacted>",
+              "refreshExpiresIn": 604800
+            },
+            "traceId": "mxvg4m9e-r3q12o83",
+            "timestamp": "2026-12-20T06:09:28.045717100Z"
+          },
+          "fail": null,
+          "ms": 69,
+          "which": "success"
+        },
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:8081/api/v1/cred/score/mine",
+          "data": null,
+          "startedAt": 1797746968563,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "subjectId": "m_2004",
+              "subjectType": "MERCHANT",
+              "score": 90.5,
+              "dims": [
+                {
+                  "name": "基础合规",
+                  "weight": 0.6,
+                  "score": 92.5
+                },
+                {
+                  "name": "经营行为",
+                  "weight": 0.4,
+                  "score": 90.5
+                }
+              ],
+              "updatedAt": "2026-12-16T16:00:00Z",
+              "deductions": []
+            },
+            "traceId": "mxvg4mpe-9xhinvd7",
+            "timestamp": "2026-12-20T06:09:28.629638300Z"
+          },
+          "fail": null,
+          "ms": 144,
+          "which": "success"
+        },
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:8081/api/v1/acc/wallet/summary",
+          "data": null,
+          "startedAt": 1797746968566,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "totalIn": "0",
+              "totalOut": "0",
+              "byType": []
+            },
+            "traceId": "mxvg4mpe-gy9o6qhi",
+            "timestamp": "2026-12-20T06:09:28.644637900Z"
+          },
+          "fail": null,
+          "ms": 144,
+          "which": "success"
+        },
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:8081/api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-12-01&to=2026-12-31",
+          "data": null,
+          "startedAt": 1797746968571,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "list": [],
+              "total": 0,
+              "page": 1,
+              "pageSize": 20
+            },
+            "traceId": "mxvg4mpe-p24fro87",
+            "timestamp": "2026-12-20T06:09:28.661640Z"
+          },
+          "fail": null,
+          "ms": 142,
+          "which": "success"
+        }
+      ],
+      "textFile": "dom-MP-merchant-mine.txt",
+      "textExcerpt": "我的订单按状态筛选 · 取消订单 · 确认收货 · 查看物流›证照上传经营端：营业执照等证照自动识别与核对›我的信用分仅本人可见90.5商户 · 更新于 2026-12-17 00:00得分构成基础合规60%92.5经营行为40%90.5扣分明细暂无扣分记账汇总累计入账0累计出账0分类合计暂无分类合计钱包流水按月查询 · 翻页加载2026年12月2026年11月2026年10月2026年9月2026年8月2026年7月空暂无记录2026-12 没有流水刷新看看",
+      "screenshot": "PRD34-4.2-08-merchant-mine-MP.png",
+      "notes": "商户“我的”页，存在 merchant-ocr 入口",
+      "extra": {
+        "hasMerchantOcrEntry": true,
+        "account": "13800002222"
+      }
+    },
+    {
+      "page": "ocr-idle",
+      "at": "2026-12-20T06:10:07.663Z",
+      "route": {
+        "route": "pages/merchant/ocr/index",
+        "stack": [
+          "pages/mine/index",
+          "pages/merchant/ocr/index"
+        ]
+      },
+      "requests": [],
+      "textFile": "dom-MP-ocr-idle.txt",
+      "textExcerpt": "证照上传AI 只标记，是否采纳由你确认（R-05 / C8）证照类型营业执照许可证检测报告选择证照图片 提交 OCR 核验 先选择一张证照图片 选择证照图片并提交，识别结果按置信度分三档呈现；低置信结果需人工更正 ",
+      "screenshot": "PRD34-4.2-08-ocr-upload-idle-MP.png",
+      "notes": "商户 OCR 页空闲态，尚未选择图片；下一步需通过原生 chooseImage 选图后才会 POST /aicore/ocr/uploads，再由页面直传签发 URL 后 POST /aicore/ocr",
+      "extra": null
+    }
+  ]
+}

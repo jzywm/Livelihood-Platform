@@ -1,0 +1,16 @@
+bash.exe: warning: could not find /tmp, please create!
+ Network minsheng-handover_default Creating 
+ Volume minsheng-handover_redis-data Creating 
+ Volume minsheng-handover_mysql-data Creating 
+ Volume minsheng-handover_redis-data Created 
+ Volume minsheng-handover_mysql-data Created 
+ Network minsheng-handover_default Created 
+ Container minsheng-handover-redis-1 Creating 
+ Container minsheng-handover-mysql-1 Creating 
+ Container minsheng-handover-redis-1 Created 
+ Container minsheng-handover-mysql-1 Created 
+ Container minsheng-handover-redis-1 Starting 
+ Container minsheng-handover-mysql-1 Starting 
+ Container minsheng-handover-redis-1 Started 
+ Container minsheng-handover-mysql-1 Started 
+UP_EXIT=0

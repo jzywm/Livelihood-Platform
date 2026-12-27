@@ -1,0 +1,144 @@
+{
+  "label": "attempt2",
+  "startedAt": "2026-12-18T14:24:58.430Z",
+  "note": "path4 retry: first full run hit transient 504/5002 burst (gateway route timeout 1s) so .shop-card was empty",
+  "attempts": [],
+  "startRoute": {
+    "route": "pages/shops/index",
+    "options": {},
+    "stack": [
+      "pages/shops/index"
+    ]
+  },
+  "polls": [
+    {
+      "i": 0,
+      "at": "2026-12-18T14:25:12.436Z",
+      "cardCount": 0,
+      "ids": [],
+      "text": "找好店 按信用分从高到低 筛选"
+    },
+    {
+      "i": 1,
+      "at": "2026-12-18T14:25:15.718Z",
+      "cardCount": 8,
+      "ids": [
+        "m_2007",
+        "m_2001",
+        "m_2004",
+        "m_2002",
+        "m_2005"
+      ],
+      "text": "找好店 按信用分从高到低 筛选 演示·诚信粮油 信用分 94 零售 好评率 98% 演示·安康面馆 信用分 92.5 餐饮 好评率 98% 演示·明厨小馆 信用分 90.5 餐饮 好评率 98% 演示·邻里便利店 信用分 88 零售 好评率 95% 演示·惠民生鲜 信用分 86 零售 好评率 95% 演示·便民维修 信用分 82 生活服务 好评率 95% 演示·康养推拿 信用分 79.5 生活服务"
+    }
+  ],
+  "cardCount": 8,
+  "cards": [
+    "m_2007",
+    "m_2001",
+    "m_2004",
+    "m_2002",
+    "m_2005",
+    "m_2006",
+    "m_2008",
+    "m_2003"
+  ],
+  "shopsRoute": {
+    "route": "pages/shops/index",
+    "options": {},
+    "stack": [
+      "pages/shops/index"
+    ]
+  },
+  "shotShops": true,
+  "detailTries": [
+    {
+      "round": 1,
+      "at": "2026-12-18T14:25:35.509Z",
+      "route": {
+        "route": "pages/shop/detail",
+        "options": {
+          "merchantId": "m_2001"
+        },
+        "stack": [
+          "pages/shops/index",
+          "pages/shop/detail"
+        ]
+      },
+      "text": "! 服务暂时不可用 服务开小差了，请稍后重试 重新加载 依赖超时 / 熔断",
+      "prices": [],
+      "isErrorState": true
+    },
+    {
+      "round": 2,
+      "at": "2026-12-18T14:25:49.513Z",
+      "route": {
+        "route": "pages/shop/detail",
+        "options": {
+          "merchantId": "m_2001"
+        },
+        "stack": [
+          "pages/shops/index",
+          "pages/shop/detail"
+        ]
+      },
+      "text": "! 服务暂时不可用 服务开小差了，请稍后重试 重新加载 依赖超时 / 熔断",
+      "prices": [],
+      "isErrorState": true
+    },
+    {
+      "round": 3,
+      "at": "2026-12-18T14:26:03.438Z",
+      "route": {
+        "route": "pages/shop/detail",
+        "options": {
+          "merchantId": "m_2001"
+        },
+        "stack": [
+          "pages/shops/index",
+          "pages/shop/detail"
+        ]
+      },
+      "text": "! 服务暂时不可用 服务开小差了，请稍后重试 重新加载 依赖超时 / 熔断",
+      "prices": [],
+      "isErrorState": true
+    }
+  ],
+  "detail": {
+    "route": "pages/shop/detail",
+    "options": {
+      "merchantId": "m_2001"
+    },
+    "stack": [
+      "pages/shops/index",
+      "pages/shop/detail"
+    ]
+  },
+  "text": "! 服务暂时不可用 服务开小差了，请稍后重试 重新加载 依赖超时 / 熔断",
+  "priceTokens": [],
+  "price28": false,
+  "price18": false,
+  "price12": false,
+  "shotDetail": true,
+  "detailNetwork": [
+    {
+      "method": "GET",
+      "url": "/api/v1/cred/merchants/m_2001",
+      "status": 504,
+      "ms": 1391,
+      "code": 5002,
+      "message": "依赖超时 / 熔断"
+    }
+  ],
+  "afterBack": {
+    "route": "pages/shops/index",
+    "options": {},
+    "stack": [
+      "pages/shops/index"
+    ]
+  },
+  "afterBackText": "找好店 按信用分从高到低 筛选 演示·诚信粮油 信用分 94 零售 好评率 98% 演示·安康面馆 信用分 92.5 餐饮 好评率 98% 演示·明厨小馆 信用分 90.5 餐饮 好评率 98% 演示·邻里便利店 信用分 88 零售 好评率 95% 演示·惠民生鲜 信用分 86 零售 好评率 95% 演示·便民维修 信用分 82 生活服务 好评率 95% 演示·康养推拿 信用分 79.5 生活服务 好评率 95% 演示·清爽理发店 信用分 76 生活服务 好评率 95%",
+  "shotBack": true,
+  "pass": false,
+  "finishedAt": "2026-12-18T14:26:13.934Z"
+}

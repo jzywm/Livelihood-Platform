@@ -1,0 +1,97 @@
+{
+  "task": "W152 07 AI 助手线复走（仅 MP）· 登录图形验证码读数记录",
+  "recordedAt": "2026-12-20T11:22:33.821Z",
+  "model": "deepseek-v4.1-flash-1214",
+  "modelVisionInput": false,
+  "readBy": "执行 Bot（通过 Pillow 主色分离 ASCII 位图辅助转写；模型未使用图像输入）",
+  "isHumanVisualInspection": false,
+  "isOcr": false,
+  "readSource": {
+    "file": "mp/mp-captcha.original.png",
+    "source": "登录页 .login__captcha-image 当前 src 的 data URL 解码（页面实际渲染的同一张 PNG，120x44）",
+    "sha256": "f179df18f94cde4a4ae0c98674ae685f9d55316f69cd22504e54f7cd182ed0dd",
+    "bytes": 3206,
+    "captchaId": "cap_128094456741105664",
+    "expireAt": "2026-12-20T11:26:38.389069600Z"
+  },
+  "method": "按字符主色把四位字符分组，打印逐像素 ASCII 位图后由执行 Bot 转写；对环形/折线字形结合整体轮廓判定。未调用 /acc/captcha/test-answer，未读取测试代码或服务端日志取答案，非 OCR 服务、未联网。",
+  "asciiEvidence": [
+    "mp/mp-captcha-ascii-threshold.txt"
+  ],
+  "asciiScript": "mp/captcha-ascii-threshold.py",
+  "glyphsLeftToRight": [
+    {
+      "order": 1,
+      "color": [
+        81,
+        61,
+        82
+      ],
+      "bbox": [
+        9,
+        7,
+        32,
+        31
+      ],
+      "pixels": 197,
+      "read": "S",
+      "note": "上、中、下横弧与左右竖笔构成 S 形。"
+    },
+    {
+      "order": 2,
+      "color": [
+        79,
+        61,
+        88
+      ],
+      "bbox": [
+        40,
+        9,
+        58,
+        32
+      ],
+      "pixels": 102,
+      "read": "J",
+      "note": "右侧竖笔到底后向左回钩，判定 J。"
+    },
+    {
+      "order": 3,
+      "color": [
+        78,
+        49,
+        67
+      ],
+      "bbox": [
+        66,
+        8,
+        88,
+        33
+      ],
+      "pixels": 125,
+      "read": "V",
+      "note": "左右两斜笔向下汇合，判定 V。"
+    },
+    {
+      "order": 4,
+      "color": [
+        80,
+        89,
+        61
+      ],
+      "bbox": [
+        92,
+        8,
+        110,
+        32
+      ],
+      "pixels": 106,
+      "read": "T",
+      "note": "顶部横笔 + 居中竖笔，判定 T。"
+    }
+  ],
+  "answerRead": "SJVT",
+  "answerFromTestAnswer": false,
+  "answerFromServerLogOrCodeOrOtherBot": false,
+  "answerEntered": "SJVT",
+  "note": "读取后经命令行 --answer 手工传入 02 脚本；本记录不是真人目视。"
+}

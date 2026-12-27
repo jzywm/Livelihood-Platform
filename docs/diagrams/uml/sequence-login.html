@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>民生甄选 · 登录鉴权时序图（UML）</title>
+<style>
+  :root {
+    --bg: #f6f3ec;
+    --paper: #fffdf8;
+    --ink: #20262b;
+    --muted: #5b6470;
+    --line: #4f5d75;
+    --call: #2e5aa8;
+    --coral: #bf4520;
+    --hair: #ded8cb;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+    line-height: 1.65;
+    padding: 22px 26px 34px;
+  }
+  .wrap { max-width: 1600px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 2px; letter-spacing: 0.01em; }
+  .lead { font-size: 15px; font-weight: 600; margin: 6px 0 4px; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+  .toolbar a { color: var(--call); text-decoration: none; }
+  .toolbar a:hover { text-decoration: underline; }
+  .toolbar .pill { border: 1px solid var(--hair); background: var(--paper); border-radius: 999px; padding: 1px 9px; color: var(--muted); }
+  .canvas { background: var(--paper); border: 1px solid var(--hair); border-radius: 6px; padding: 10px; overflow-x: auto; }
+  svg { display: block; width: 100%; height: auto; min-width: 960px; }
+  .note {
+    margin-top: 16px; background: var(--paper); border: 1px solid var(--hair);
+    border-left: 3px solid var(--coral); border-radius: 4px; padding: 12px 16px;
+    font-size: 14px; line-height: 1.75;
+  }
+  .note p { margin: 4px 0; }
+  .note strong { color: var(--ink); }
+  .note code, .source-index code {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    font-size: 13px; background: #f1ede3; border-radius: 3px; padding: 0 3px;
+  }
+  details.source-index {
+    margin-top: 14px; background: var(--paper); border: 1px solid var(--hair);
+    border-radius: 4px; padding: 8px 14px;
+  }
+  details.source-index summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+  details.source-index table { border-collapse: collapse; width: 100%; margin-top: 8px; font-size: 13px; }
+  details.source-index th, details.source-index td { border-top: 1px solid var(--hair); padding: 5px 8px; text-align: left; vertical-align: top; }
+  details.source-index th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+  details.source-index td:first-child { white-space: nowrap; font-family: "SFMono-Regular", Consolas, monospace; font-weight: 600; }
+  .foot { margin-top: 14px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>民生甄选 · 登录鉴权时序图（UML）</h1>
+  <p class="lead">登录后谁验签、注身份，失败返回什么？</p>
+  <p class="sub">D5 设计图集第二批 · 核心链路时序图 1/4 — 纯后端链路：手机号 + 人机验证一次性票据免密登录；access token 走 <code>Authorization: Bearer</code>，gateway 验签并注入受信头，业务服务按角色鉴权。</p>
+  <div class="toolbar">
+    <span class="pill">UML 时序图</span>
+    <span class="pill">5 条生命线 · 14 条消息 · 1 个 alt（3 区域）</span>
+    <a href="sequence-login.svg">打开同名 SVG</a>
+    <span>离线自包含 · 无脚本 · 零外部资源</span>
+  </div>
+
+  <div class="canvas">
+    <svg id="diagram-login" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1060" role="img" aria-labelledby="login-title login-desc" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif">
+      <title id="login-title">登录鉴权时序图：客户端、gateway、acc、Redis、cred</title>
+      <desc id="login-desc">展示手机号加人机验证票据登录、acc 签发 access token 与 refresh 会话族、gateway 验签并注入 X-User-* 受信头、cred 按 REGULATOR 角色放行的完整时序；alt 片段分出 Bearer 验签通过的主成功路径、鉴权失败返回 401+2001 的 else 路径，以及 Redis 不可用时 fail-closed 返回 503+5003 的分支。</desc>
+
+      <defs>
+        <marker id="arrow-link" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#2e5aa8"/>
+        </marker>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#4f5d75"/>
+        </marker>
+        <marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#bf4520"/>
+        </marker>
+      </defs>
+
+      <!-- 背景 -->
+      <rect x="0" y="0" width="1600" height="1060" fill="#f6f3ec"/>
+
+      <!-- 标题与一句话 -->
+      <text x="60" y="42" font-size="24" font-weight="700" fill="#1f262b">民生甄选 · 登录鉴权时序图（UML）</text>
+      <text x="60" y="69" font-size="15" fill="#5b6470">登录后谁验签、注身份，失败返回什么？</text>
+
+      <!-- 生命线 -->
+      <line x1="180" y1="146" x2="180" y2="946" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3" data-source="services/acc/src/main/java/com/msz/acc/controller/AuthController.java:95"/>
+      <line x1="480" y1="146" x2="480" y2="946" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:55"/>
+      <line x1="800" y1="146" x2="800" y2="946" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3" data-source="services/acc/src/main/java/com/msz/acc/controller/AuthController.java:95"/>
+      <line x1="1080" y1="146" x2="1080" y2="946" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3" data-source="services/acc/src/main/java/com/msz/acc/infrastructure/auth/session/RedisSessionStore.java:59-63;services/gateway/src/main/java/com/msz/gateway/auth/RedisRevocationStore.java:14"/>
+      <line x1="1380" y1="146" x2="1380" y2="946" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:137"/>
+
+      <!-- 阶段标签 -->
+      <text x="20" y="180" font-size="13" fill="#5b6470" data-source="services/acc/src/main/java/com/msz/acc/controller/AuthController.java:95-101">一、登录签发</text>
+      <text x="20" y="468" font-size="13" fill="#5b6470" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:86-123">二、受保护访问</text>
+
+      <!-- alt 组合片段（3 个区域） -->
+      <rect x="160" y="500" width="1400" height="446" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:69-83"/>
+      <rect x="160" y="500" width="52" height="22" rx="2" fill="#f6f3ec" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+      <text x="186" y="516" text-anchor="middle" font-family="'SFMono-Regular',Consolas,monospace" font-size="13" letter-spacing="0.06em" fill="#5b6470">ALT</text>
+      <text x="172" y="524" font-size="13" fill="#5b6470" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:69-83">[Bearer 验签通过 · jti 未吊销]</text>
+      <line x1="160" y1="776" x2="1560" y2="776" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:113-117"/>
+      <text x="172" y="800" font-size="13" fill="#5b6470" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:113-117">[else · 鉴权失败 401+2001]</text>
+      <line x1="160" y1="858" x2="1560" y2="858" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:109-123"/>
+      <text x="172" y="882" font-size="13" fill="#5b6470" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:109-123">[Redis 不可用 · fail-closed]</text>
+
+      <!-- 激活条 -->
+      <rect x="476" y="230" width="8" height="200" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8" data-source="services/gateway/src/main/resources/application.yml:92-102"/>
+      <rect x="796" y="286" width="8" height="100" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8" data-source="services/acc/src/main/java/com/msz/acc/application/SessionFlow.java:126"/>
+      <rect x="1076" y="286" width="8" height="56" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8" data-source="services/acc/src/main/java/com/msz/acc/infrastructure/auth/session/RedisSessionStore.java:59-63"/>
+      <rect x="476" y="482" width="8" height="460" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:69-123"/>
+      <rect x="1076" y="564" width="8" height="56" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8" data-source="services/gateway/src/main/java/com/msz/gateway/auth/RedisRevocationStore.java:23-27"/>
+      <rect x="1376" y="652" width="8" height="56" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:137"/>
+
+      <!-- 消息 M1-M14 -->
+      <!-- M1 -->
+      <line x1="180" y1="204" x2="476" y2="204" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)" data-source="services/acc/src/main/java/com/msz/acc/controller/AuthController.java:95-101" data-label="M1 提交登录"/>
+      <rect x="268" y="180" width="120" height="20" rx="2" fill="#f6f3ec" data-source="services/acc/src/main/java/com/msz/acc/controller/AuthController.java:95-101"/>
+      <text x="328" y="195" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/acc/src/main/java/com/msz/acc/controller/AuthController.java:95-101" data-label="M1">M1 提交登录</text>
+      <!-- M2 -->
+      <line x1="484" y1="248" x2="796" y2="248" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:57-59" data-label="M2 白名单放行"/>
+      <rect x="570" y="224" width="140" height="20" rx="2" fill="#f6f3ec" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:57-59"/>
+      <text x="640" y="239" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:57-59" data-label="M2">M2 白名单放行</text>
+      <!-- M3 -->
+      <line x1="804" y1="292" x2="1076" y2="292" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)" data-source="services/acc/src/main/java/com/msz/acc/application/SessionFlow.java:126" data-label="M3 写会话族"/>
+      <rect x="880" y="268" width="120" height="20" rx="2" fill="#f6f3ec" data-source="services/acc/src/main/java/com/msz/acc/application/SessionFlow.java:126"/>
+      <text x="940" y="283" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/acc/src/main/java/com/msz/acc/application/SessionFlow.java:126" data-label="M3">M3 写会话族</text>
+      <!-- M4 -->
+      <line x1="1076" y1="336" x2="804" y2="336" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#arrow)" data-source="services/acc/src/main/java/com/msz/acc/infrastructure/auth/session/RedisSessionStore.java:59-63" data-label="M4 写入成功"/>
+      <rect x="880" y="312" width="120" height="20" rx="2" fill="#f6f3ec" data-source="services/acc/src/main/java/com/msz/acc/infrastructure/auth/session/RedisSessionStore.java:59-63"/>
+      <text x="940" y="327" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/acc/src/main/java/com/msz/acc/infrastructure/auth/session/RedisSessionStore.java:59-63" data-label="M4">M4 写入成功</text>
+      <!-- M5 -->
+      <line x1="796" y1="380" x2="484" y2="380" stroke="#bf4520" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#arrow-accent)" data-source="services/acc/src/main/java/com/msz/acc/controller/AuthController.java:98-100" data-label="M5 200 登录"/>
+      <rect x="576" y="356" width="128" height="20" rx="2" fill="#f6f3ec" data-source="services/acc/src/main/java/com/msz/acc/controller/AuthController.java:98-100"/>
+      <text x="640" y="371" text-anchor="middle" font-size="13" fill="#bf4520" data-source="services/acc/src/main/java/com/msz/acc/controller/AuthController.java:98-100" data-label="M5">M5 200 登录</text>
+      <!-- M6 -->
+      <line x1="476" y1="424" x2="180" y2="424" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#arrow)" data-source="services/gateway/src/main/resources/application.yml:92-102" data-label="M6 200 返回"/>
+      <rect x="268" y="400" width="120" height="20" rx="2" fill="#f6f3ec" data-source="services/gateway/src/main/resources/application.yml:92-102"/>
+      <text x="328" y="415" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/gateway/src/main/resources/application.yml:92-102" data-label="M6">M6 200 返回</text>
+      <!-- M7 -->
+      <line x1="180" y1="488" x2="476" y2="488" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:137" data-label="M7 带 Bearer"/>
+      <rect x="263" y="464" width="130" height="20" rx="2" fill="#f6f3ec" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:137"/>
+      <text x="328" y="479" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:137" data-label="M7">M7 带 Bearer</text>
+      <!-- M8 -->
+      <line x1="484" y1="570" x2="1076" y2="570" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)" data-source="services/gateway/src/main/java/com/msz/gateway/auth/RedisRevocationStore.java:23-27" data-label="M8 查吊销"/>
+      <rect x="720" y="546" width="120" height="20" rx="2" fill="#f6f3ec" data-source="services/gateway/src/main/java/com/msz/gateway/auth/RedisRevocationStore.java:23-27"/>
+      <text x="780" y="561" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/gateway/src/main/java/com/msz/gateway/auth/RedisRevocationStore.java:23-27" data-label="M8">M8 查吊销</text>
+      <!-- M9 -->
+      <line x1="1076" y1="614" x2="484" y2="614" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#arrow)" data-source="services/gateway/src/main/java/com/msz/gateway/auth/RedisRevocationStore.java:23-27" data-label="M9 未吊销"/>
+      <rect x="720" y="590" width="120" height="20" rx="2" fill="#f6f3ec" data-source="services/gateway/src/main/java/com/msz/gateway/auth/RedisRevocationStore.java:23-27"/>
+      <text x="780" y="605" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/gateway/src/main/java/com/msz/gateway/auth/RedisRevocationStore.java:23-27" data-label="M9">M9 未吊销</text>
+      <!-- M10 -->
+      <line x1="484" y1="658" x2="1376" y2="658" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:86-106" data-label="M10 注入头转发"/>
+      <rect x="858" y="634" width="144" height="20" rx="2" fill="#f6f3ec" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:86-106"/>
+      <text x="930" y="649" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:86-106" data-label="M10">M10 注入头转发</text>
+      <!-- M11 -->
+      <line x1="1376" y1="702" x2="484" y2="702" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#arrow)" data-source="services/cred/src/main/java/com/msz/cred/controller/support/CredRequests.java:147-152" data-label="M11 角色放行"/>
+      <rect x="864" y="678" width="132" height="20" rx="2" fill="#f6f3ec" data-source="services/cred/src/main/java/com/msz/cred/controller/support/CredRequests.java:147-152"/>
+      <text x="930" y="693" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/cred/src/main/java/com/msz/cred/controller/support/CredRequests.java:147-152" data-label="M11">M11 角色放行</text>
+      <!-- M12 -->
+      <line x1="476" y1="746" x2="180" y2="746" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#arrow)" data-source="services/gateway/src/main/resources/application.yml:146-152" data-label="M12 200 返回"/>
+      <rect x="268" y="722" width="120" height="20" rx="2" fill="#f6f3ec" data-source="services/gateway/src/main/resources/application.yml:146-152"/>
+      <text x="328" y="737" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/gateway/src/main/resources/application.yml:146-152" data-label="M12">M12 200 返回</text>
+      <!-- M13 -->
+      <line x1="476" y1="838" x2="180" y2="838" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#arrow)" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:113-116" data-label="M13 401+2001"/>
+      <rect x="258" y="814" width="140" height="20" rx="2" fill="#f6f3ec" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:113-116"/>
+      <text x="328" y="829" text-anchor="middle" font-size="13" fill="#bf4520" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:113-116" data-label="M13">M13 401+2001</text>
+      <!-- M14 -->
+      <line x1="476" y1="926" x2="180" y2="926" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#arrow)" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:109-123;services/_common/src/main/java/com/msz/common/api/ErrorCode.java:49" data-label="M14 503+5003"/>
+      <rect x="253" y="902" width="150" height="20" rx="2" fill="#f6f3ec" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:109-123;services/_common/src/main/java/com/msz/common/api/ErrorCode.java:49"/>
+      <text x="328" y="917" text-anchor="middle" font-size="13" fill="#bf4520" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:109-123;services/_common/src/main/java/com/msz/common/api/ErrorCode.java:49" data-label="M14">M14 503+5003</text>
+
+      <!-- 参与者 -->
+      <g data-source="services/acc/src/main/java/com/msz/acc/controller/AuthController.java:95">
+        <rect x="70" y="88" width="220" height="58" rx="6" fill="#fffdf8" stroke="#20262b" stroke-width="1.5"/>
+        <text x="180" y="116" text-anchor="middle" font-size="16" font-weight="600" fill="#1f262b">小程序 / H5</text>
+        <text x="180" y="136" text-anchor="middle" font-size="13" fill="#5b6470">客户端（请求方）</text>
+      </g>
+      <g data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:55">
+        <rect x="380" y="88" width="200" height="58" rx="6" fill="#fdf3ee" stroke="#bf4520" stroke-width="1.6"/>
+        <text x="480" y="116" text-anchor="middle" font-family="'SFMono-Regular',Consolas,monospace" font-size="16" font-weight="600" fill="#1f262b">gateway</text>
+        <text x="480" y="136" text-anchor="middle" font-size="13" fill="#5b6470">Spring Cloud Gateway</text>
+      </g>
+      <rect x="412" y="154" width="136" height="20" rx="2" fill="#f6f3ec"/>
+      <text x="480" y="169" text-anchor="middle" font-size="13" fill="#bf4520" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:55">唯一鉴权点</text>
+      <g data-source="services/acc/src/main/java/com/msz/acc/controller/AuthController.java:95">
+        <rect x="710" y="88" width="180" height="58" rx="6" fill="#fffdf8" stroke="#20262b" stroke-width="1.5"/>
+        <text x="800" y="116" text-anchor="middle" font-family="'SFMono-Regular',Consolas,monospace" font-size="16" font-weight="600" fill="#1f262b">acc</text>
+        <text x="800" y="136" text-anchor="middle" font-size="13" fill="#5b6470">账户与令牌签发</text>
+      </g>
+      <g data-source="services/gateway/src/main/java/com/msz/gateway/auth/RedisRevocationStore.java:14">
+        <rect x="990" y="88" width="180" height="58" rx="6" fill="#fffdf8" stroke="#20262b" stroke-width="1.5"/>
+        <text x="1080" y="116" text-anchor="middle" font-family="'SFMono-Regular',Consolas,monospace" font-size="16" font-weight="600" fill="#1f262b">Redis</text>
+        <text x="1080" y="136" text-anchor="middle" font-size="13" fill="#5b6470">会话族 / 吊销名单</text>
+      </g>
+      <g data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:137">
+        <rect x="1290" y="88" width="180" height="58" rx="6" fill="#fffdf8" stroke="#20262b" stroke-width="1.5"/>
+        <text x="1380" y="116" text-anchor="middle" font-family="'SFMono-Regular',Consolas,monospace" font-size="16" font-weight="600" fill="#1f262b">cred</text>
+        <text x="1380" y="136" text-anchor="middle" font-size="13" fill="#5b6470">业务服务（示例）</text>
+      </g>
+
+      <!-- 图例 -->
+      <g id="login-legend" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:69-123">
+        <text x="60" y="972" font-size="13" font-weight="600" fill="#20262b">图例</text>
+        <line x1="60" y1="996" x2="96" y2="996" stroke="#2e5aa8" stroke-width="1.2"/>
+        <polygon points="100,996 91,991 91,1001" fill="#2e5aa8"/>
+        <text x="112" y="1001" font-size="13" fill="#5b6470">同步调用（实线）</text>
+        <line x1="280" y1="996" x2="316" y2="996" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,3"/>
+        <polygon points="320,996 311,991 311,1001" fill="#4f5d75"/>
+        <text x="332" y="1001" font-size="13" fill="#5b6470">返回（虚线）</text>
+        <line x1="476" y1="996" x2="512" y2="996" stroke="#bf4520" stroke-width="1.4" stroke-dasharray="5,3"/>
+        <polygon points="516,996 507,991 507,1001" fill="#bf4520"/>
+        <text x="528" y="1001" font-size="13" fill="#bf4520">主成功响应（珊瑚色）</text>
+        <text x="760" y="1001" font-size="13" fill="#5b6470">M1–M14 = 消息序号</text>
+        <rect x="60" y="1014" width="32" height="16" fill="none" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+        <text x="102" y="1029" font-size="13" fill="#5b6470">alt = 条件分支；else 为失败或非主路径</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="note">
+    <p><strong>读图</strong>：实线 = 同步调用，虚线 = 返回（实心箭头），珊瑚色 = 主成功响应；灰色/珊瑚色失败响应表示鉴权失败或依赖不可用。Redis 生命线涵盖两处用途——acc 会话族/refresh 存储（<code>ACC_SESSION_STORE=redis</code> 时启用，默认 memory）与 gateway 吊销名单 <code>revoked:jti:{jti}</code>（<code>GATEWAY_STORE</code> 默认 redis）。</p>
+    <p><strong>登录口径（以代码为准）</strong>：没有「密码登录」。先经 <code>GET /api/v1/acc/captcha</code> 取挑战、<code>POST /api/v1/acc/captcha/verify</code> 校验后取得一次性票据，再提交 <code>POST /api/v1/acc/auth/login</code>，请求体只有 <code>{mobile, captchaToken}</code>（<code>AuthController.java:58</code>）。<code>SessionFlow.login</code> 先校验手机号格式，再消费一次性票据；票据无效/已消费、账户不存在/已注销/已冻结统一抛 <code>AuthException</code> → <strong>401 + 2001</strong>，不暴露票据状态、不枚举账户（<code>SessionFlow.java:79-93</code>、<code>AuthController.java:95-101</code>）。</p>
+    <p><strong>双 token</strong>：access token 默认 15 分钟（<code>AccessTokenIssuer.ACCESS_TOKEN_TTL_SECONDS=900</code>，声明 <code>sub/role/mfa/jti/fam/typ</code>，HS256 手写签名）；refresh 走会话族（<code>issueNewFamily</code>）。Web 端 refresh 只通过 <code>Set-Cookie</code> 下发（<code>HttpOnly; Secure; SameSite</code> 可配，<code>Path=/api/v1/acc/auth</code>），登录响应体给 access token；响应体里的 refresh 字段是否出现以 <code>SessionView</code> 为准（<code>AuthController.java:98-100</code>、<code>AccProperties.java:182</code>）。</p>
+    <p><strong>网关鉴权</strong>：白名单按原始路径 + 段边界匹配后直接放行（登录、刷新、验证码等，<code>application.yml:298-305</code>）；其余请求没有 <code>Authorization: Bearer &lt;token&gt;</code> 直接 401+2001，验签失败/过期、已吊销同样 401+2001；通过后先剥离客户端伪造的 <code>X-User-*</code>，再注入 <code>X-User-Id / X-User-Role / X-User-Mfa / X-User-Jti</code> 并保留 Authorization 转发（<code>JwtAuthFilter.java:57-106</code>）。吊销名单查 <code>revoked:jti:{jti}</code>；Redis 不可用时 fail-closed 返回 <strong>503 + 5003</strong>（<code>JwtAuthFilter.java:109-122</code>、<code>ErrorCode.java:49</code>）。网关不解析 Cookie，只认 Bearer。</p>
+    <p><strong>业务服务侧</strong>：以 cred 为例，<code>TrustedHeaderAuthFilter</code> 在受保护路径上缺少 <code>X-User-Id</code> 就直接 401+2001；<code>CredRequests.requireRegulator</code> 要求角色为 <code>REGULATOR</code>，否则 403+2002；示例接口 <code>GET /api/v1/cred/merchants/audit</code>（网关 <code>RewritePath</code> 后为 <code>/cred/merchants/audit</code>，<code>MerchantController.java:136-152</code>、<code>CredRequests.java:147-152</code>）。acc 入向同样信任网关注入头并 fail-closed（<code>services/acc/.../TrustedHeaderAuthFilter.java:61-76</code>）。</p>
+    <p><strong>Redis 两处用途</strong>：gateway 吊销名单（<code>GATEWAY_STORE</code> 默认 <code>redis</code>，key 前缀 <code>revoked:jti:</code>）；acc 会话族与 refresh 映射（<code>ACC_SESSION_STORE=redis</code> 时启用，key 前缀 <code>acc:session:</code> / <code>acc:refresh:</code>；默认 <code>memory</code> 时为内存实现）。</p>
+  </div>
+
+  <details class="source-index">
+    <summary>消息与出处索引（M1–M14，图内每条 data-source 对应下表）</summary>
+    <table>
+      <thead><tr><th>序号</th><th>消息</th><th>事实出处</th></tr></thead>
+      <tbody>
+        <tr><td>M1</td><td>客户端 POST /api/v1/acc/auth/login（mobile + captchaToken）</td><td><code>services/acc/src/main/java/com/msz/acc/controller/AuthController.java:58,95-101</code></td></tr>
+        <tr><td>M2</td><td>gateway 白名单命中，转发至 acc</td><td><code>services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:57-59</code>；<code>services/gateway/src/main/resources/application.yml:92-102,298-305</code></td></tr>
+        <tr><td>M3</td><td>acc 写会话族与 refresh（store=redis 时）</td><td><code>services/acc/src/main/java/com/msz/acc/application/SessionFlow.java:126</code>；<code>services/acc/src/main/java/com/msz/acc/infrastructure/auth/session/RedisSessionStore.java:59-63,172-176</code></td></tr>
+        <tr><td>M4</td><td>Redis 写入成功，返回 acc（ISSUE_SCRIPT 内 SET 执行完成）</td><td><code>services/acc/src/main/java/com/msz/acc/infrastructure/auth/session/RedisSessionStore.java:59-63</code></td></tr>
+        <tr><td>M5</td><td>acc 返回 200 + accessToken，refresh 走 Set-Cookie</td><td><code>services/acc/src/main/java/com/msz/acc/controller/AuthController.java:98-100</code>；<code>services/acc/src/main/java/com/msz/acc/infrastructure/auth/session/AccessTokenIssuer.java:33,68</code></td></tr>
+        <tr><td>M6</td><td>gateway 把 200 登录响应回传客户端</td><td><code>services/gateway/src/main/resources/application.yml:92-102</code></td></tr>
+        <tr><td>M7</td><td>客户端携带 Bearer 访问 GET /api/v1/cred/merchants/audit</td><td><code>services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:136-152</code>；<code>services/gateway/src/main/resources/application.yml:146-152</code></td></tr>
+        <tr><td>M8</td><td>gateway 查 Redis：EXISTS revoked:jti:{jti}</td><td><code>services/gateway/src/main/java/com/msz/gateway/auth/RedisRevocationStore.java:14,23-27</code>；<code>services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:75-76</code></td></tr>
+        <tr><td>M9</td><td>Redis 返回未吊销（0/1）</td><td><code>services/gateway/src/main/java/com/msz/gateway/auth/RedisRevocationStore.java:23-27</code></td></tr>
+        <tr><td>M10</td><td>gateway 剥离伪造头并注入 X-User-Id/Role/Mfa/Jti 后转发 cred</td><td><code>services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:86-106</code></td></tr>
+        <tr><td>M11</td><td>cred 校验角色（仅 REGULATOR）后返回 200 Envelope</td><td><code>services/cred/src/main/java/com/msz/cred/controller/support/CredRequests.java:147-152</code>；<code>services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:144-152</code></td></tr>
+        <tr><td>M12</td><td>gateway 把 200 响应回传客户端</td><td><code>services/gateway/src/main/resources/application.yml:146-152</code>；<code>services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:148-152</code></td></tr>
+        <tr><td>M13</td><td>[else] 鉴权失败返回 401 + 2001</td><td><code>services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:109-122</code>；<code>services/_common/src/main/java/com/msz/common/api/ErrorCode.java:21,58</code></td></tr>
+        <tr><td>M14</td><td>[Redis 不可用] fail-closed 返回 503 + 5003</td><td><code>services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:109-123</code>；<code>services/_common/src/main/java/com/msz/common/api/ErrorCode.java:49</code></td></tr>
+      </tbody>
+    </table>
+    <p class="foot">失败细分：缺 Bearer · 验签失败/过期 · jti 已吊销 → 401+2001；Redis 不可用 → 503+5003；其余行为见上方说明。</p>
+  </details>
+
+  <p class="foot">D5 设计图集 · 登录鉴权时序图（纯后端链路）；源码事实以仓库当前实现为准，行号随源码变更需同步更新本图与登记表。</p>
+</div>
+</body>
+</html>

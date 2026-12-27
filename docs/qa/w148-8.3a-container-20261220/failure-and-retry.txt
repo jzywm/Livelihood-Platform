@@ -1,0 +1,13 @@
+W148 8.3a 运行失败/重试记录（东八区）
+
+1) 2026-12-20 18:44 首次执行 run-8.3a.sh：exit 127。
+   - 原因：本机 MSYS bash 没有 tee；脚本 log() 当时使用 `printf ... | tee -a run.log`，报 `tee: command not found`。
+   - 影响：在创建任何容器之前即失败；未创建 minsheng-handover-* 容器，未占用 18081/15173；run.log 未写入成功记录。
+   - 处理：将 log() 改为纯 printf 同时写 run.log 与 stdout；`bash -n run-8.3a.sh` 通过后，18:45:43 重新执行成功。
+   - 留痕限制：失败当次的 run-console.log 随后续成功运行被覆盖；上述失败事实来自当次会话工具输出，当前 run-console.log 是成功运行输出。没有 failure-raw.txt（只在脚本失败时才会生成，最终成功运行未生成）。
+
+2) 成功重跑后的失败/重试：无。
+   - up-01-mysql-redis.txt / up-02-backends.txt / up-03-gateway.txt / up-04-h5.txt 的 UP_EXIT 均为 0；down.txt 的 DOWN_EXIT=0。
+   - 9 个镜像构建均 exit_code=0（见 build-summary.txt 与 build-*.log），构建期间无重试。
+
+3) 探活脚本中的非失败现象：cred 未带 token 返回 401，wget EXIT=6（预期未鉴权）；详见 probes-9-services.txt 与 REPORT.md。

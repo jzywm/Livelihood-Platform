@@ -1,0 +1,166 @@
+{
+  "task": "W135 路径①②（20261220-final）",
+  "operator": "软件公司-验收官",
+  "startedAt": "2026-12-20T04:16:07.218Z",
+  "paths": {
+    "path1": {
+      "attempts": [
+        {
+          "attempt": 1,
+          "at": "2026-12-20T04:16:26.605Z",
+          "route": {
+            "route": "pages/login/index",
+            "options": {
+              "redirect": "%2Fpages%2Fmine%2Findex"
+            },
+            "stack": [
+              "pages/login/index"
+            ]
+          },
+          "redirect": "%2Fpages%2Fmine%2Findex",
+          "text": "登录 登录成功后将返回来路：/pages/mine/index 手机号 人机验证 验证码图片未随挑战下发，请点「换一张」重试 换一张 登录",
+          "pageDataHint": "登录成功后将返回来路：/pages/mine/index",
+          "decodedShown": true,
+          "inputCount": 2
+        }
+      ],
+      "afterRelaunch": {
+        "route": "pages/login/index",
+        "options": {
+          "redirect": "%2Fpages%2Fhome%2Findex"
+        },
+        "stack": [
+          "pages/login/index"
+        ]
+      },
+      "chosen": {
+        "attempt": 1,
+        "at": "2026-12-20T04:16:26.605Z",
+        "route": {
+          "route": "pages/login/index",
+          "options": {
+            "redirect": "%2Fpages%2Fmine%2Findex"
+          },
+          "stack": [
+            "pages/login/index"
+          ]
+        },
+        "redirect": "%2Fpages%2Fmine%2Findex",
+        "text": "登录 登录成功后将返回来路：/pages/mine/index 手机号 人机验证 验证码图片未随挑战下发，请点「换一张」重试 换一张 登录",
+        "pageDataHint": "登录成功后将返回来路：/pages/mine/index",
+        "decodedShown": true,
+        "inputCount": 2
+      },
+      "pass": true,
+      "shot": "w122-path1-login.png"
+    },
+    "path2": {
+      "rounds": [
+        {
+          "round": 1,
+          "at": "2026-12-20T04:16:27.697Z",
+          "inputs": 2,
+          "tappedGhost": true,
+          "captcha": {
+            "status": 200,
+            "ms": 48
+          },
+          "captchaId": "cap_127987457592397824",
+          "testAnswerHttp": 200,
+          "filled": [
+            "13800001111",
+            "5S57"
+          ],
+          "loginMs": 1077,
+          "net": [
+            {
+              "method": "GET",
+              "url": "/api/v1/acc/captcha?type=IMAGE",
+              "status": 200,
+              "ms": 48,
+              "code": 0,
+              "message": "成功"
+            },
+            {
+              "method": "POST",
+              "url": "/api/v1/acc/captcha/verify",
+              "status": 200,
+              "ms": 85,
+              "code": 0,
+              "message": "成功"
+            },
+            {
+              "method": "POST",
+              "url": "/api/v1/acc/auth/miniprogram/login",
+              "status": 200,
+              "ms": 93,
+              "code": 0,
+              "message": "成功"
+            },
+            {
+              "method": "GET",
+              "url": "/api/v1/cred/score/mine",
+              "status": 200,
+              "ms": 107,
+              "code": 0,
+              "message": "成功"
+            },
+            {
+              "method": "GET",
+              "url": "/api/v1/acc/wallet/summary",
+              "status": 200,
+              "ms": 253,
+              "code": 0,
+              "message": "成功"
+            },
+            {
+              "method": "GET",
+              "url": "/api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-12-01&to=2026-12-31"
+            }
+          ],
+          "loginReq": {
+            "method": "POST",
+            "url": "/api/v1/acc/auth/miniprogram/login",
+            "status": 200,
+            "ms": 93,
+            "code": 0,
+            "message": "成功"
+          },
+          "ok": true,
+          "landed": {
+            "route": "pages/mine/index",
+            "options": {},
+            "stack": [
+              "pages/mine/index"
+            ]
+          },
+          "tokenIssuedAt": "2026-12-20T04:16:29.626Z",
+          "tokenTtlSeconds": 900,
+          "tokenExpiresAt": "2026-12-20T04:31:29.626Z"
+        }
+      ],
+      "after": {
+        "route": "pages/mine/index",
+        "options": {},
+        "stack": [
+          "pages/mine/index"
+        ]
+      },
+      "afterText": "我的订单 按状态筛选 · 取消订单 · 确认收货 · 查看物流 › 我的信用分 仅本人可见 85 人员 · 更新于 2026-12-17 00:00 得分构成 基础合规 60% 88 经营行为 40% 80.5 扣分明细 演示数据：一次超时未履约 3 2026-11-20 18:00 · 可申诉 记账汇总 累计入账 0 累计出账 0 分类合计 暂无分类合计 钱包流水 按月查询 · 翻页加载 2026年12月 2026年11月 2026年10月 2026年9月 2026年8月 2026年7月 空 暂无记录 2026-12 没有流水 刷新看看",
+      "shot": "w122-path2-after-login.png",
+      "pass": true,
+      "postsBoth200": true
+    }
+  },
+  "env": {
+    "wxVersion": "wxf73b0025894fedb4",
+    "sdk": "3.18.2"
+  },
+  "token": {
+    "issuedAt": "2026-12-20T04:16:29.626Z",
+    "ttlSeconds": 900,
+    "expiresAt": "2026-12-20T04:31:29.626Z",
+    "source": "AccProperties.java:196 accessTokenTtlSeconds=900L"
+  },
+  "finishedAt": "2026-12-20T04:16:32.677Z"
+}

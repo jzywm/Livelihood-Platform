@@ -1,0 +1,44 @@
+{
+  "page": "shops",
+  "route": "/pages/shops/index",
+  "actualUrl": "http://127.0.0.1:5173/#/pages/shops/index",
+  "hashRoute": "#/pages/shops/index",
+  "title": "找好店",
+  "state": "normal",
+  "httpStatus": [
+    {
+      "method": "GET",
+      "url": "/api/v1/cred/merchants?page=1&pageSize=20",
+      "status": 200
+    }
+  ],
+  "textDigest": "找好店\n找好店\n按信用分从高到低\n商户名 / 商品关键词\n品类（如：餐饮）\n最低信用分（0-100）\n筛选\nW190-演示商户10\n信用分 95\n零售\n好评率 0%\n演示·诚信粮油\n信用分 94\n零售\n好评率 98%\nW190-演示商户09\n信用分 94\n餐饮\n好评率 0%\nW190-演示商户08\n信用分 93\n农资\n好评率 0%\n演示·安康面馆\n信用分 92.5\n餐饮\n好评率 98%\nW190-演示商户07\n信用分 92\n生活服务\n好评率 0%\nW190-演示商户06\n信用分 91\n零售\n好评率 0%\nW190-演示商户16\n信用分 91\n农资\n好评率 0%\n演示·明厨小馆\n信用分 90.5\n餐饮\n好评率 98%\nW190-演示商户05\n信用分 90\n餐饮\n好评率 0%\nW190-演示商户15\n信用分 90\n生活服务\n好评率 0%\nW190-演示商户04\n信用分 89\n农资\n好评率 0%\nW190-演示商户14\n信用分 89\n零售\n好评率 0%\n演示·邻里便利店\n信用分 88\n零售\n好评率 95%\nW190-演示商户03\n信用分 88\n生活服务\n好评率 0%\nW190-演示商户13\n信用分 88\n餐饮\n好评率 0%\nW190-演示商户02\n信用分 87\n零售\n好评率 0%\nW190-演示商户12\n信用分 87\n农资\n好评率 0%\n演示·惠民生鲜\n信用分 86\n零售\n好评率 95%\nW190-演示商户01\n信用分 86\n餐饮\n好评率 0%\n加载更多\n首页\n找好店\n红黑榜\n我的",
+  "textLength": 648,
+  "capturedAt": "2026-12-24T11:14:18.106Z",
+  "screenshot": "D1-h5-02-shops-normal.png",
+  "screenshotBytes": 61071,
+  "screenshotSha256": "e4cbb348a2c9a45cc2499e4c3bab8807b42a235479bff80ebac25aa70eceb7ed",
+  "viewport": "375x812",
+  "evidence": {
+    "counts": {
+      "homeEntries": 0,
+      "shopCards": 20,
+      "rankingItems": 0,
+      "orderCards": 0,
+      "loginInputs": 0,
+      "ocrDocButtons": 0,
+      "confirmSubmit": 0,
+      "seckillCards": 0
+    },
+    "orderCards": [],
+    "beforeTextDigest": "找好店\n找好店\n按信用分从高到低\n商户名 / 商品关键词\n品类（如：餐饮）\n最低信用分（0-100）\n筛选\nW190-演示商户10\n信用分 95\n零售\n好评率 0%\n演示·诚信粮油\n信用分 94\n零售\n好评率 98%\nW190-演示商户09",
+    "sessionKeysPresent": [
+      "msz.miniprogram.session.access-expires-at",
+      "msz.miniprogram.session.refresh-expires-at",
+      "msz.miniprogram.session.refresh-token",
+      "msz.miniprogram.session.access-token"
+    ]
+  },
+  "notes": "渲染 20 张商户卡；GET /cred/merchants 200。",
+  "captureMethod": "既有 headless Chrome（--remote-debugging-port=14615）经 CDP；Page.captureScreenshot；视口 375x812；页面先 Page.navigate 再 Page.reload。"
+}

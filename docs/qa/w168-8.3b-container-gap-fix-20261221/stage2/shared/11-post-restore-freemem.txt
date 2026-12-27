@@ -1,0 +1,6 @@
+utc=2026-12-22T02:13:01.596Z
+freemem_bytes=2131640320
+freemem_gib=1.9852
+threshold_bytes=4294967296
+pass=false
+note=恢复后采样（宿主9服务与H5已恢复）；本样本不作为阶段二资源闸门通过依据。

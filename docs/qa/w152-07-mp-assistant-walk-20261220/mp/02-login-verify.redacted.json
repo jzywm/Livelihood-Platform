@@ -1,0 +1,29 @@
+{
+  "kind": "request",
+  "method": "POST",
+  "url": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+  "header": {
+    "Accept": "application/json",
+    "X-Request-Id": "mxvrx4df-r63iwmyj",
+    "Content-Type": "application/json",
+    "Idempotency-Key": "mxvrx4df-edvaujfi"
+  },
+  "data": "{\"captchaId\":\"cap_128098538008612864\",\"code\":\"Y66M\"}",
+  "startedAt": 1797766773604,
+  "status": 200,
+  "ok": true,
+  "resBody": {
+    "code": 0,
+    "message": "成功",
+    "data": {
+      "success": true,
+      "verifyToken": "[REDACTED:length=21]"
+    },
+    "traceId": "mxvrx4df-r63iwmyj",
+    "timestamp": "2026-12-20T11:39:33.696766800Z"
+  },
+  "fail": null,
+  "ms": 107,
+  "phase": "login-submit",
+  "which": "success"
+}

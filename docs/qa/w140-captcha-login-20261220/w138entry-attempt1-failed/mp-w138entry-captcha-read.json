@@ -1,0 +1,44 @@
+{
+  "task": "W141 微信开发者工具 01 登录：W138 入口补充轮第 1 次尝试（失败，已保留证据，未用自动答案救场）",
+  "attempt": "attempt1（失败）",
+  "recordedAt": "2026-12-20T08:25:51Z",
+  "model": "deepseek-v4.1-flash-1214",
+  "modelVisionInput": false,
+  "readBy": "执行 Bot（模型无图像输入，使用 Pillow 颜色分离 ASCII 位图辅助转写）",
+  "isHumanVisualInspection": false,
+  "isOcr": false,
+  "readSource": {
+    "file": "mp-w138entry-captcha-second.original.png",
+    "sha256": "d055611cfb9f8a1bc9a0a315db57889ffdc3411a979cd0999e7ead75be171dcb",
+    "bytes": 3814,
+    "captchaId": "cap_128049892751839232",
+    "firstCaptchaId": "cap_128049851135954944",
+    "firstImageSha256": "8e03c07ab828f7d6f26b0b1d3734eaef94465f12ab0feb43eafb152820fec976"
+  },
+  "method": "按主色把四个字符分成四组，逐组打印 ASCII 位图；由执行 Bot 目视转写。",
+  "asciiEvidence": "mp-w138entry-captcha-ascii.txt",
+  "glyphs": [
+    { "order": 1, "color": [54, 60, 49], "bbox": [11, 7, 30, 29], "pixels": 198, "read": "8" },
+    { "order": 2, "color": [31, 68, 47], "bbox": [43, 7, 58, 28], "pixels": 90, "read": "Y" },
+    { "order": 3, "color": [49, 87, 74], "bbox": [63, 10, 80, 32], "pixels": 104, "read": "V" },
+    { "order": 4, "color": [29, 58, 73], "bbox": [94, 9, 108, 29], "pixels": 137, "read": "6" }
+  ],
+  "answerRead": "8YV6",
+  "answerEntered": "8YV6",
+  "answerFromTestAnswer": false,
+  "answerFromServerLogOrCodeOrOtherBot": false,
+  "verifyAccepted": false,
+  "verifyResponse": {
+    "http": 200,
+    "code": 0,
+    "data": { "success": false, "verifyToken": null },
+    "message": "验证码不正确或已过期，请重新获取"
+  },
+  "screenshots": [
+    "W140-CAPTCHA-MP-W138ENTRY-05-login-filled.png",
+    "W140-CAPTCHA-MP-W138ENTRY-90-login-verify-failed.png",
+    "W140-CAPTCHA-MP-W138ENTRY-90-login-failed.png"
+  ],
+  "postAttemptState": "登录页保留验证码图与错误提示「验证码不正确或已过期，请重新获取」，没有登录成功，没有 test-answer 调用（整轮 0 次）。",
+  "note": "未能确认具体误读字符；未使用任何服务端/自动答案纠错。随后点换一张获取新验证码，第二次尝试成功（见上级目录 mp-w138entry-* 与 mp-w138entry-captcha-read.json）。"
+}

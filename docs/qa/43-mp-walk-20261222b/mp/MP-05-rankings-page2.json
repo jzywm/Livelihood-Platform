@@ -1,0 +1,78 @@
+{
+  "item": "MP-05",
+  "page": "红黑榜",
+  "phase": "MP-05-page2",
+  "query": "?page=2&listType=RED&type=MERCHANT",
+  "at": "2026-12-22T10:04:22.252Z",
+  "route": {
+    "at": 1797933861341,
+    "route": "pages/rankings/index",
+    "options": {
+      "page": "2",
+      "listType": "RED",
+      "type": "MERCHANT"
+    },
+    "stack": [
+      "pages/rankings/index"
+    ]
+  },
+  "requests": [
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=2&pageSize=20&type=MERCHANT&listType=RED",
+      "data": null,
+      "startedAt": 1797933856249,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "list": [],
+          "total": 5,
+          "page": 2,
+          "pageSize": 20
+        },
+        "traceId": "mxyjea5y-iy0ypdq7",
+        "timestamp": "2026-12-22T10:04:16.664687900Z"
+      },
+      "fail": null,
+      "ms": 697,
+      "phase": "MP-05-page2",
+      "which": "success"
+    }
+  ],
+  "consoleErrors": [],
+  "pageText": "红黑榜按主体类型与红黑分类公示，榜单每日定时刷新榜单红榜黑榜主体类型商户人员供应商品类空暂无内容换个筛选条件或稍后再试看看黑榜",
+  "dom": {
+    "[data-field]": [],
+    "[data-state]": [],
+    "[data-action]": [],
+    "[data-region]": [],
+    "[data-merchant-id]": [],
+    "[data-order-id]": [],
+    "[data-item-id]": [],
+    "[data-act-id]": [],
+    "[data-sku-id]": []
+  },
+  "requestSummary": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=2&pageSize=20&type=MERCHANT&listType=RED",
+      "status": 200,
+      "code": 0,
+      "ms": 697,
+      "fail": null
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "shots/W185-MP-rankings-page2.png",
+      "bytes": 23759,
+      "at": "2026-12-22T10:04:24.150Z",
+      "inspectedByHuman": false,
+      "note": "未经人工目视核对"
+    }
+  ]
+}

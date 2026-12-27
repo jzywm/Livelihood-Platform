@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>民生甄选 · 下单支付时序图（UML）</title>
+<style>
+  :root {
+    --bg: #f6f3ec;
+    --paper: #fffdf8;
+    --ink: #20262b;
+    --muted: #5b6470;
+    --line: #4f5d75;
+    --call: #2e5aa8;
+    --coral: #bf4520;
+    --hair: #ded8cb;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+    line-height: 1.65;
+    padding: 22px 26px 34px;
+  }
+  .wrap { max-width: 1600px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 2px; letter-spacing: 0.01em; }
+  .lead { font-size: 15px; font-weight: 600; margin: 6px 0 4px; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+  .toolbar a { color: var(--call); text-decoration: none; }
+  .toolbar a:hover { text-decoration: underline; }
+  .toolbar .pill { border: 1px solid var(--hair); background: var(--paper); border-radius: 999px; padding: 1px 9px; color: var(--muted); }
+  .canvas { background: var(--paper); border: 1px solid var(--hair); border-radius: 6px; padding: 10px; overflow-x: auto; }
+  svg { display: block; width: 100%; height: auto; min-width: 960px; }
+  .note {
+    margin-top: 16px; background: var(--paper); border: 1px solid var(--hair);
+    border-left: 3px solid var(--coral); border-radius: 4px; padding: 12px 16px;
+    font-size: 14px; line-height: 1.75;
+  }
+  .note p { margin: 4px 0; }
+  .note strong { color: var(--ink); }
+  .note code, .source-index code {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    font-size: 13px; background: #f1ede3; border-radius: 3px; padding: 0 3px;
+  }
+  details.source-index {
+    margin-top: 14px; background: var(--paper); border: 1px solid var(--hair);
+    border-radius: 4px; padding: 8px 14px;
+  }
+  details.source-index summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+  details.source-index table { border-collapse: collapse; width: 100%; margin-top: 8px; font-size: 13px; }
+  details.source-index th, details.source-index td { border-top: 1px solid var(--hair); padding: 5px 8px; text-align: left; vertical-align: top; }
+  details.source-index th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+  details.source-index td:first-child { white-space: nowrap; font-family: "SFMono-Regular", Consolas, monospace; font-weight: 600; }
+  .foot { margin-top: 14px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>民生甄选 · 下单支付时序图（UML）</h1>
+  <p class="lead">下单怎么幂等，已支付再付返回什么？</p>
+  <p class="sub">D5 设计图集第二批 · 核心链路时序图 2/4 — 创建订单以 Redis 槽位 + 月表唯一键兜底幂等；带秒杀凭证时先查同键单、再核销；支付为模拟通道，已 PAID 提前返回。</p>
+  <div class="toolbar">
+    <span class="pill">UML 时序图</span>
+    <span class="pill">6 条生命线 · 26 条消息 · 4 个 alt（6 区域）</span>
+    <a href="sequence-order-pay.svg">打开同名 SVG</a>
+    <span>离线自包含 · 无脚本 · 零外部资源</span>
+  </div>
+
+  <div class="canvas">
+    <svg id="diagram-order-pay" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1700" role="img" aria-labelledby="order-pay-title order-pay-desc" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif">
+      <title id="order-pay-title">下单支付时序图：客户端、gateway、trade、PROD、Redis、MySQL</title>
+      <desc id="order-pay-desc">展示创建订单的 Redis 幂等槽与月表唯一键兜底、带秒杀凭证时的同键单校验与核销、PROD 商品读取和卖家账户解析、托管与事件同事务写入，以及模拟支付的 PENDING_PAYMENT 到 PAID 迁移、已 PAID 提前返回分支。</desc>
+
+      <defs>
+        <marker id="arrow-link" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#2e5aa8"/>
+        </marker>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#4f5d75"/>
+        </marker>
+        <marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#bf4520"/>
+        </marker>
+      </defs>
+
+      <!-- 背景 -->
+      <rect x="0" y="0" width="1600" height="1700" fill="#f6f3ec"/>
+
+      <!-- 标题与一句话 -->
+      <text x="60" y="42" font-size="24" font-weight="700" fill="#1f262b">民生甄选 · 下单支付时序图（UML）</text>
+      <text x="60" y="69" font-size="15" fill="#5b6470">下单怎么幂等，已支付再付返回什么？</text>
+
+      <!-- 生命线 -->
+      <line x1="140" y1="146" x2="140" y2="1584" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3" data-source="services/trade/src/main/java/com/msz/trade/controller/OrderCommandController.java:84-91"/>
+      <line x1="400" y1="146" x2="400" y2="1584" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:55"/>
+      <line x1="660" y1="146" x2="660" y2="1584" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3" data-source="services/trade/src/main/java/com/msz/trade/controller/OrderCommandController.java:95-104"/>
+      <line x1="920" y1="146" x2="920" y2="1584" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3" data-source="services/prod/src/main/java/com/msz/prod/controller/ItemReadController.java:42-43,119-124;services/prod/src/main/java/com/msz/prod/controller/InternalSeckillController.java:39-64;services/prod/src/main/java/com/msz/prod/controller/InternalSupplierAccountController.java:38-65"/>
+      <line x1="1180" y1="146" x2="1180" y2="1584" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3" data-source="services/trade/src/main/java/com/msz/trade/infrastructure/idempotency/RedisOrderIdempotencyGuard.java:12-14"/>
+      <line x1="1440" y1="146" x2="1440" y2="1584" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3" data-source="services/trade/src/main/resources/db/migration/V1__trade_schema.sql:32"/>
+
+      <!-- 阶段标签 -->
+      <text x="20" y="180" font-size="13" fill="#5b6470" data-source="services/trade/src/main/java/com/msz/trade/controller/OrderCommandController.java:84-91">一、创建订单 · 幂等 + 托管冻结</text>
+      <text x="20" y="1136" font-size="13" fill="#5b6470" data-source="services/trade/src/main/java/com/msz/trade/controller/OrderCommandController.java:95-104">二、模拟支付（无幂等键）</text>
+
+      <!-- alt 组合片段：创建订单 -->
+      <rect x="120" y="348" width="1420" height="752" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:324"/>
+      <rect x="120" y="348" width="52" height="22" rx="2" fill="#f6f3ec" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+      <text x="146" y="364" text-anchor="middle" font-family="'SFMono-Regular',Consolas,monospace" font-size="13" letter-spacing="0.06em" fill="#5b6470">ALT</text>
+      <text x="180" y="366" font-size="13" fill="#5b6470" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:324">[tryClaim = true · 首次请求]</text>
+      <line x1="120" y1="990" x2="1540" y2="990" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:324-329,406-409"/>
+      <text x="132" y="1012" font-size="13" fill="#5b6470" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:324-329,406-409">[else · tryClaim = false / uk_idem 命中]</text>
+
+      <!-- alt 组合片段 B1：带凭证先查同键单 -->
+      <rect x="180" y="390" width="1340" height="118" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:346-348,456-464"/>
+      <rect x="180" y="390" width="52" height="22" rx="2" fill="#f6f3ec" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+      <text x="206" y="406" text-anchor="middle" font-family="'SFMono-Regular',Consolas,monospace" font-size="13" letter-spacing="0.06em" fill="#5b6470">ALT</text>
+      <text x="240" y="408" font-size="13" fill="#5b6470" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:346-348,456-464">[带秒杀凭证 · 先查同键单]</text>
+
+      <!-- alt 组合片段 B2：带凭证核销校验 -->
+      <rect x="180" y="610" width="1340" height="118" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:352-354,481-498"/>
+      <rect x="180" y="610" width="52" height="22" rx="2" fill="#f6f3ec" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+      <text x="206" y="626" text-anchor="middle" font-family="'SFMono-Regular',Consolas,monospace" font-size="13" letter-spacing="0.06em" fill="#5b6470">ALT</text>
+      <text x="240" y="628" font-size="13" fill="#5b6470" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:352-354,481-498">[带秒杀凭证 · 核销校验]</text>
+
+      <!-- alt 组合片段：支付 -->
+      <rect x="120" y="1236" width="1420" height="320" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:521-523"/>
+      <rect x="120" y="1236" width="52" height="22" rx="2" fill="#f6f3ec" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+      <text x="146" y="1252" text-anchor="middle" font-family="'SFMono-Regular',Consolas,monospace" font-size="13" letter-spacing="0.06em" fill="#5b6470">ALT</text>
+      <text x="180" y="1254" font-size="13" fill="#5b6470" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:521-523">[已 PAID · 幂等返回]</text>
+      <line x1="120" y1="1354" x2="1540" y2="1354" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:525"/>
+      <text x="132" y="1376" font-size="13" fill="#5b6470" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:525">[else · PENDING_PAYMENT 条件更新]</text>
+
+      <!-- 激活条 -->
+      <rect x="396" y="208" width="8" height="884" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8" data-source="services/gateway/src/main/resources/application.yml:200-206"/>
+      <rect x="396" y="1174" width="8" height="362" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8" data-source="services/gateway/src/main/resources/application.yml:200-206"/>
+      <rect x="656" y="248" width="8" height="842" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:309-340"/>
+      <rect x="656" y="1212" width="8" height="324" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:515-537"/>
+      <rect x="916" y="548" width="8" height="46" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8" data-source="services/trade/src/main/java/com/msz/trade/infrastructure/client/ProdItemClient.java:59-91"/>
+      <rect x="916" y="664" width="8" height="46" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8" data-source="services/trade/src/main/java/com/msz/trade/infrastructure/client/SeckillVoucherClient.java:75-101"/>
+      <rect x="916" y="762" width="8" height="46" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8" data-source="services/trade/src/main/java/com/msz/trade/infrastructure/client/SellerAccountClient.java:69-93"/>
+      <rect x="1176" y="280" width="8" height="48" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8" data-source="services/trade/src/main/java/com/msz/trade/infrastructure/idempotency/RedisOrderIdempotencyGuard.java:12-14,51-59"/>
+      <rect x="1436" y="444" width="8" height="46" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:456-464"/>
+      <rect x="1436" y="846" width="8" height="46" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8" data-source="services/trade/src/main/java/com/msz/trade/repository/OrderDao.java:91-106"/>
+      <rect x="1436" y="1408" width="8" height="48" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8" data-source="services/trade/src/main/java/com/msz/trade/repository/OrderDao.java:120-131"/>
+
+      <!-- 消息 M1-M16、M4a-M4h、M12a-M12b -->
+      <!-- M1 -->
+      <line x1="140" y1="204" x2="396" y2="204" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)" data-source="services/trade/src/main/java/com/msz/trade/controller/OrderCommandController.java:54-55,84-91" data-label="M1 提交下单"/>
+      <rect x="208" y="180" width="120" height="20" rx="2" fill="#f6f3ec" data-source="services/trade/src/main/java/com/msz/trade/controller/OrderCommandController.java:54-55,84-91"/>
+      <text x="268" y="195" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/trade/src/main/java/com/msz/trade/controller/OrderCommandController.java:54-55,84-91" data-label="M1">M1 提交下单</text>
+      <!-- M2 -->
+      <line x1="404" y1="244" x2="656" y2="244" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:86-106;services/gateway/src/main/resources/application.yml:200-206" data-label="M2 验签注头改写"/>
+      <rect x="464" y="220" width="132" height="20" rx="2" fill="#f6f3ec" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:86-106;services/gateway/src/main/resources/application.yml:200-206"/>
+      <text x="530" y="235" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:86-106;services/gateway/src/main/resources/application.yml:200-206" data-label="M2">M2 验签注头改写</text>
+      <!-- M3 -->
+      <line x1="664" y1="284" x2="1176" y2="284" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)" data-source="services/trade/src/main/java/com/msz/trade/infrastructure/idempotency/RedisOrderIdempotencyGuard.java:12-14,51-59" data-label="M3 抢幂等槽"/>
+      <rect x="860" y="260" width="120" height="20" rx="2" fill="#f6f3ec" data-source="services/trade/src/main/java/com/msz/trade/infrastructure/idempotency/RedisOrderIdempotencyGuard.java:12-14,51-59"/>
+      <text x="920" y="275" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/trade/src/main/java/com/msz/trade/infrastructure/idempotency/RedisOrderIdempotencyGuard.java:12-14,51-59" data-label="M3">M3 抢幂等槽</text>
+      <!-- M4 -->
+      <line x1="1176" y1="324" x2="664" y2="324" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#arrow)" data-source="services/trade/src/main/java/com/msz/trade/infrastructure/idempotency/RedisOrderIdempotencyGuard.java:51-59" data-label="M4 抢占结果"/>
+      <rect x="860" y="300" width="120" height="20" rx="2" fill="#f6f3ec" data-source="services/trade/src/main/java/com/msz/trade/infrastructure/idempotency/RedisOrderIdempotencyGuard.java:51-59"/>
+      <text x="920" y="315" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/trade/src/main/java/com/msz/trade/infrastructure/idempotency/RedisOrderIdempotencyGuard.java:51-59" data-label="M4">M4 抢占结果</text>
+      <!-- M4a -->
+      <line x1="664" y1="448" x2="1436" y2="448" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:456-464" data-label="M4a 查同键单"/>
+      <rect x="984" y="424" width="132" height="20" rx="2" fill="#f6f3ec" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:456-464"/>
+      <text x="1050" y="439" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:456-464" data-label="M4a">M4a 查同键单</text>
+      <!-- M4b -->
+      <line x1="1436" y1="486" x2="664" y2="486" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#arrow)" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:456-464" data-label="M4b 未命中"/>
+      <rect x="990" y="462" width="120" height="20" rx="2" fill="#f6f3ec" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:456-464"/>
+      <text x="1050" y="477" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:456-464" data-label="M4b">M4b 未命中</text>
+      <!-- M4c -->
+      <line x1="664" y1="552" x2="916" y2="552" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:349;services/trade/src/main/java/com/msz/trade/infrastructure/client/ProdItemClient.java:59-91" data-label="M4c 取商品"/>
+      <rect x="730" y="528" width="120" height="20" rx="2" fill="#f6f3ec" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:349;services/trade/src/main/java/com/msz/trade/infrastructure/client/ProdItemClient.java:59-91"/>
+      <text x="790" y="543" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:349;services/trade/src/main/java/com/msz/trade/infrastructure/client/ProdItemClient.java:59-91" data-label="M4c">M4c 取商品</text>
+      <!-- M4d -->
+      <line x1="916" y1="590" x2="664" y2="590" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#arrow)" data-source="services/trade/src/main/java/com/msz/trade/infrastructure/client/ProdItemClient.java:59-91" data-label="M4d 商品信息"/>
+      <rect x="730" y="566" width="120" height="20" rx="2" fill="#f6f3ec" data-source="services/trade/src/main/java/com/msz/trade/infrastructure/client/ProdItemClient.java:59-91"/>
+      <text x="790" y="581" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/trade/src/main/java/com/msz/trade/infrastructure/client/ProdItemClient.java:59-91" data-label="M4d">M4d 商品信息</text>
+      <!-- M4e -->
+      <line x1="664" y1="668" x2="916" y2="668" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:352-354,481-498;services/trade/src/main/java/com/msz/trade/infrastructure/client/SeckillVoucherClient.java:75-101" data-label="M4e 核销凭证"/>
+      <rect x="730" y="644" width="120" height="20" rx="2" fill="#f6f3ec" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:352-354,481-498;services/trade/src/main/java/com/msz/trade/infrastructure/client/SeckillVoucherClient.java:75-101"/>
+      <text x="790" y="659" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:352-354,481-498;services/trade/src/main/java/com/msz/trade/infrastructure/client/SeckillVoucherClient.java:75-101" data-label="M4e">M4e 核销凭证</text>
+      <!-- M4f -->
+      <line x1="916" y1="706" x2="664" y2="706" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#arrow)" data-source="services/trade/src/main/java/com/msz/trade/infrastructure/client/SeckillVoucherClient.java:75-101" data-label="M4f 核销成功"/>
+      <rect x="730" y="682" width="120" height="20" rx="2" fill="#f6f3ec" data-source="services/trade/src/main/java/com/msz/trade/infrastructure/client/SeckillVoucherClient.java:75-101"/>
+      <text x="790" y="697" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/trade/src/main/java/com/msz/trade/infrastructure/client/SeckillVoucherClient.java:75-101" data-label="M4f">M4f 核销成功</text>
+      <!-- M4g -->
+      <line x1="664" y1="766" x2="916" y2="766" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:356;services/trade/src/main/java/com/msz/trade/infrastructure/client/SellerAccountClient.java:69-93" data-label="M4g 解析卖家"/>
+      <rect x="730" y="742" width="120" height="20" rx="2" fill="#f6f3ec" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:356;services/trade/src/main/java/com/msz/trade/infrastructure/client/SellerAccountClient.java:69-93"/>
+      <text x="790" y="757" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:356;services/trade/src/main/java/com/msz/trade/infrastructure/client/SellerAccountClient.java:69-93" data-label="M4g">M4g 解析卖家</text>
+      <!-- M4h -->
+      <line x1="916" y1="804" x2="664" y2="804" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#arrow)" data-source="services/trade/src/main/java/com/msz/trade/infrastructure/client/SellerAccountClient.java:69-93" data-label="M4h 卖家账户"/>
+      <rect x="730" y="780" width="120" height="20" rx="2" fill="#f6f3ec" data-source="services/trade/src/main/java/com/msz/trade/infrastructure/client/SellerAccountClient.java:69-93"/>
+      <text x="790" y="795" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/trade/src/main/java/com/msz/trade/infrastructure/client/SellerAccountClient.java:69-93" data-label="M4h">M4h 卖家账户</text>
+      <!-- M5 -->
+      <line x1="664" y1="850" x2="1436" y2="850" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:399" data-label="M5 三表落库"/>
+      <rect x="990" y="826" width="120" height="20" rx="2" fill="#f6f3ec" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:399"/>
+      <text x="1050" y="841" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:399" data-label="M5">M5 三表落库</text>
+      <!-- M6 -->
+      <line x1="1436" y1="888" x2="664" y2="888" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#arrow)" data-source="services/trade/src/main/java/com/msz/trade/repository/OrderDao.java:91-106" data-label="M6 提交成功"/>
+      <rect x="990" y="864" width="120" height="20" rx="2" fill="#f6f3ec" data-source="services/trade/src/main/java/com/msz/trade/repository/OrderDao.java:91-106"/>
+      <text x="1050" y="879" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/trade/src/main/java/com/msz/trade/repository/OrderDao.java:91-106" data-label="M6">M6 提交成功</text>
+      <!-- M7 -->
+      <line x1="656" y1="926" x2="404" y2="926" stroke="#bf4520" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#arrow-accent)" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:414-419" data-label="M7 200 下单"/>
+      <rect x="458" y="902" width="144" height="20" rx="2" fill="#f6f3ec" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:414-419"/>
+      <text x="530" y="917" text-anchor="middle" font-size="13" fill="#bf4520" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:414-419" data-label="M7">M7 200 下单</text>
+      <!-- M8 -->
+      <line x1="396" y1="964" x2="140" y2="964" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#arrow)" data-source="services/trade/src/main/java/com/msz/trade/controller/OrderCommandController.java:84-91" data-label="M8 200 返回"/>
+      <rect x="196" y="940" width="144" height="20" rx="2" fill="#f6f3ec" data-source="services/trade/src/main/java/com/msz/trade/controller/OrderCommandController.java:84-91"/>
+      <text x="268" y="955" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/trade/src/main/java/com/msz/trade/controller/OrderCommandController.java:84-91" data-label="M8">M8 200 返回</text>
+      <!-- M9 -->
+      <line x1="656" y1="1048" x2="404" y2="1048" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#arrow)" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:324-327,406-408" data-label="M9 409+3008 冲突"/>
+      <rect x="442" y="1024" width="176" height="20" rx="2" fill="#f6f3ec" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:324-327,406-408"/>
+      <text x="530" y="1039" text-anchor="middle" font-size="13" fill="#bf4520" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:324-327,406-408" data-label="M9">M9 409+3008 冲突</text>
+      <!-- M10 -->
+      <line x1="396" y1="1086" x2="140" y2="1086" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#arrow)" data-source="services/trade/src/main/java/com/msz/trade/controller/GlobalExceptionHandler.java:142-143" data-label="M10 409+3008"/>
+      <rect x="188" y="1062" width="160" height="20" rx="2" fill="#f6f3ec" data-source="services/trade/src/main/java/com/msz/trade/controller/GlobalExceptionHandler.java:142-143"/>
+      <text x="268" y="1077" text-anchor="middle" font-size="13" fill="#bf4520" data-source="services/trade/src/main/java/com/msz/trade/controller/GlobalExceptionHandler.java:142-143" data-label="M10">M10 409+3008</text>
+      <!-- M11 -->
+      <line x1="140" y1="1170" x2="396" y2="1170" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)" data-source="services/trade/src/main/java/com/msz/trade/controller/OrderCommandController.java:95-104" data-label="M11 提交支付"/>
+      <rect x="202" y="1146" width="132" height="20" rx="2" fill="#f6f3ec" data-source="services/trade/src/main/java/com/msz/trade/controller/OrderCommandController.java:95-104"/>
+      <text x="268" y="1161" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/trade/src/main/java/com/msz/trade/controller/OrderCommandController.java:95-104" data-label="M11">M11 提交支付</text>
+      <!-- M12 -->
+      <line x1="404" y1="1208" x2="656" y2="1208" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:86-106" data-label="M12 验签转发"/>
+      <rect x="464" y="1184" width="132" height="20" rx="2" fill="#f6f3ec" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:86-106"/>
+      <text x="530" y="1199" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:86-106" data-label="M12">M12 验签转发</text>
+      <!-- M12a -->
+      <line x1="656" y1="1296" x2="404" y2="1296" stroke="#bf4520" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#arrow-accent)" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:521-523" data-label="M12a 200 已支付"/>
+      <rect x="450" y="1272" width="160" height="20" rx="2" fill="#f6f3ec" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:521-523"/>
+      <text x="530" y="1287" text-anchor="middle" font-size="13" fill="#bf4520" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:521-523" data-label="M12a">M12a 200 已支付</text>
+      <!-- M12b -->
+      <line x1="396" y1="1334" x2="140" y2="1334" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#arrow)" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:521-523" data-label="M12b 200 已支付"/>
+      <rect x="188" y="1310" width="160" height="20" rx="2" fill="#f6f3ec" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:521-523"/>
+      <text x="268" y="1325" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:521-523" data-label="M12b">M12b 200 已支付</text>
+      <!-- M13 -->
+      <line x1="664" y1="1412" x2="1436" y2="1412" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:525-526" data-label="M13 更新已支付"/>
+      <rect x="984" y="1388" width="132" height="20" rx="2" fill="#f6f3ec" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:525-526"/>
+      <text x="1050" y="1403" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:525-526" data-label="M13">M13 更新已支付</text>
+      <!-- M14 -->
+      <line x1="1436" y1="1452" x2="664" y2="1452" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#arrow)" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:527-532" data-label="M14 rows=1"/>
+      <rect x="978" y="1428" width="144" height="20" rx="2" fill="#f6f3ec" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:527-532"/>
+      <text x="1050" y="1443" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:527-532" data-label="M14">M14 rows=1</text>
+      <!-- M15 -->
+      <line x1="656" y1="1492" x2="404" y2="1492" stroke="#bf4520" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#arrow-accent)" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:534-541" data-label="M15 200 已支付"/>
+      <rect x="450" y="1468" width="160" height="20" rx="2" fill="#f6f3ec" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:534-541"/>
+      <text x="530" y="1483" text-anchor="middle" font-size="13" fill="#bf4520" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:534-541" data-label="M15">M15 200 已支付</text>
+      <!-- M16 -->
+      <line x1="396" y1="1532" x2="140" y2="1532" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#arrow)" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:536-541" data-label="M16 200 返回"/>
+      <rect x="196" y="1508" width="144" height="20" rx="2" fill="#f6f3ec" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:536-541"/>
+      <text x="268" y="1523" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:536-541" data-label="M16">M16 200 返回</text>
+
+      <!-- 参与者 -->
+      <g data-source="services/trade/src/main/java/com/msz/trade/controller/OrderCommandController.java:84-91">
+        <rect x="40" y="88" width="200" height="58" rx="6" fill="#fffdf8" stroke="#20262b" stroke-width="1.5"/>
+        <text x="140" y="116" text-anchor="middle" font-size="16" font-weight="600" fill="#1f262b">小程序 / H5</text>
+        <text x="140" y="136" text-anchor="middle" font-size="13" fill="#5b6470">客户端（请求方）</text>
+      </g>
+      <g data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:55">
+        <rect x="300" y="88" width="200" height="58" rx="6" fill="#fdf3ee" stroke="#bf4520" stroke-width="1.6"/>
+        <text x="400" y="116" text-anchor="middle" font-family="'SFMono-Regular',Consolas,monospace" font-size="16" font-weight="600" fill="#1f262b">gateway</text>
+        <text x="400" y="136" text-anchor="middle" font-size="13" fill="#5b6470">Spring Cloud Gateway</text>
+      </g>
+      <rect x="332" y="154" width="136" height="20" rx="2" fill="#f6f3ec"/>
+      <text x="400" y="169" text-anchor="middle" font-size="13" fill="#bf4520" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:55">唯一鉴权点</text>
+      <g data-source="services/trade/src/main/java/com/msz/trade/controller/OrderCommandController.java:95-104">
+        <rect x="560" y="88" width="200" height="58" rx="6" fill="#fffdf8" stroke="#20262b" stroke-width="1.5"/>
+        <text x="660" y="116" text-anchor="middle" font-family="'SFMono-Regular',Consolas,monospace" font-size="16" font-weight="600" fill="#1f262b">trade</text>
+        <text x="660" y="136" text-anchor="middle" font-size="13" fill="#5b6470">交易 / 托管（8087）</text>
+      </g>
+      <g data-source="services/prod/src/main/java/com/msz/prod/controller/ItemReadController.java:42-43,119-124;services/prod/src/main/java/com/msz/prod/controller/InternalSeckillController.java:39-64;services/prod/src/main/java/com/msz/prod/controller/InternalSupplierAccountController.java:38-65">
+        <rect x="820" y="88" width="200" height="58" rx="6" fill="#fffdf8" stroke="#20262b" stroke-width="1.5"/>
+        <text x="920" y="116" text-anchor="middle" font-family="'SFMono-Regular',Consolas,monospace" font-size="16" font-weight="600" fill="#1f262b">PROD</text>
+        <text x="920" y="136" text-anchor="middle" font-size="13" fill="#5b6470">商品 / 卖家账户</text>
+      </g>
+      <g data-source="services/trade/src/main/java/com/msz/trade/infrastructure/idempotency/RedisOrderIdempotencyGuard.java:12-14">
+        <rect x="1080" y="88" width="200" height="58" rx="6" fill="#fffdf8" stroke="#20262b" stroke-width="1.5"/>
+        <text x="1180" y="116" text-anchor="middle" font-family="'SFMono-Regular',Consolas,monospace" font-size="16" font-weight="600" fill="#1f262b">Redis</text>
+        <text x="1180" y="136" text-anchor="middle" font-size="13" fill="#5b6470">下单幂等槽位</text>
+      </g>
+      <g data-source="services/trade/src/main/resources/db/migration/V1__trade_schema.sql:32">
+        <rect x="1340" y="88" width="200" height="58" rx="6" fill="#fffdf8" stroke="#20262b" stroke-width="1.5"/>
+        <text x="1440" y="116" text-anchor="middle" font-family="'SFMono-Regular',Consolas,monospace" font-size="16" font-weight="600" fill="#1f262b">MySQL</text>
+        <text x="1440" y="136" text-anchor="middle" font-size="13" fill="#5b6470">交易月表 / 事件 / 托管</text>
+      </g>
+
+      <!-- 图例 -->
+      <g id="order-pay-legend" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:309-340,515-537">
+        <text x="60" y="1612" font-size="13" font-weight="600" fill="#20262b">图例</text>
+        <line x1="60" y1="1640" x2="96" y2="1640" stroke="#2e5aa8" stroke-width="1.2"/>
+        <polygon points="100,1640 91,1635 91,1645" fill="#2e5aa8"/>
+        <text x="112" y="1645" font-size="13" fill="#5b6470">同步调用（实线）</text>
+        <line x1="280" y1="1640" x2="316" y2="1640" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,3"/>
+        <polygon points="320,1640 311,1635 311,1645" fill="#4f5d75"/>
+        <text x="332" y="1645" font-size="13" fill="#5b6470">返回（虚线）</text>
+        <line x1="476" y1="1640" x2="512" y2="1640" stroke="#bf4520" stroke-width="1.4" stroke-dasharray="5,3"/>
+        <polygon points="516,1640 507,1635 507,1645" fill="#bf4520"/>
+        <text x="528" y="1645" font-size="13" fill="#bf4520">主成功响应（珊瑚色）</text>
+        <text x="760" y="1645" font-size="13" fill="#5b6470">M1–M16 = 主编号</text>
+        <rect x="60" y="1660" width="32" height="16" fill="none" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+        <text x="102" y="1675" font-size="13" fill="#5b6470">alt = 条件分支；else 为失败或非主路径</text>
+        <text x="620" y="1675" font-size="13" fill="#5b6470">M4a–M4h / M12a–M12b = 分支补充消息</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="note">
+    <p><strong>读图</strong>：实线 = 同步调用，虚线 = 返回（实心箭头），珊瑚色 = 主成功响应或错误响应标签；alt 内 else 为失败或非主路径。原图底部注已全部移入本卡片；本次按台账补画 PROD 生命线与 M4a–M4h、M12a/M12b，既有 M1–M16 的编号与事实不放宽。</p>
+    <p><strong>创建订单与幂等（M1–M10）</strong>：入口 <code>POST /api/v1/trade/orders</code>（<code>OrderCommandController.java:84-91</code>），请求头 <code>Idempotency-Key</code>（<code>OrderCommandController.java:54-55</code>）。缺失/空白 → <strong>400 + 1001</strong>，超过 64 字符 → <strong>400 + 1002</strong>（<code>OrderCommandService.java:1072-1080</code>、<code>ErrorCode.java:16-17</code>）。<code>tryClaim</code> 以 Redis <code>SET NX trade:idem:{buyerId}:{idemKey}</code> 占槽，TTL 缺省 24h（<code>RedisOrderIdempotencyGuard.java:12-14,51-59</code>）；槽位已占 → 409 + 3008（<code>OrderCommandService.java:324-327</code>、<code>ErrorCode.java:34</code>）。Redis 不可用时 <code>tryClaim</code> 捕获异常并 fail-open 返回 true，由订单月表唯一键 <code>uk_idem(buyer_id, idem_key)</code> 兜底：命中时整批回滚并返回 409 + 3008（<code>OrderCommandService.java:406-409</code>、<code>V1__trade_schema.sql:43,50</code>）。</p>
+    <p><strong>PROD 调用与秒杀凭证分支</strong>：<code>doCreate</code> 先按带秒杀凭证条件查同键单（<code>OrderCommandService.java:346-348</code> 调 <code>requireNoExistingIdemOrder</code>，实现见 <code>:456-464</code>；命中即 3008，不再调 PROD 核销）→ M4a/M4b。随后无条件读取 PROD 商品并校验在售（<code>:349-350</code>）→ M4c/M4d；PROD 侧商品详情入口为 <code>GET /prod/items/{itemId}</code>（<code>ItemReadController.java:42-43,119-124</code>）。带凭证时再核销（<code>OrderCommandService.java:352-354</code> 调 <code>consumeSeckillVoucher</code>，实现见 <code>:481-498</code>）→ M4e/M4f；PROD 侧核销入口为 <code>POST /prod/internal/seckill/vouchers/{voucher}/consume</code>（<code>InternalSeckillController.java:39-64</code>）。核销响应缺 <code>itemId</code> → 5002、凭证商品不匹配 → 3007，均不落单（<code>OrderCommandService.java:483-495</code>）。最后解析卖家账户（<code>:356</code>）→ M4g/M4h；PROD 侧入口为 <code>GET /prod/internal/suppliers/{supplierId}/account</code>（<code>InternalSupplierAccountController.java:38-65</code>）。</p>
+    <p><strong>订单、托管、事件同事务</strong>：解析卖家账户后计算总额（<code>OrderCommandService.java:356-359</code>）；托管在<strong>创建时</strong>即写入 <code>escrow.setStatus("FROZEN")</code>、<code>amount = totalAmount</code>、<code>channelOrderNo = null</code> 与 SHA-256 哈希链，事件为 <code>CREATED / CONSUMER</code>（<code>OrderCommandService.java:386-399</code>）；三行在同一个 <code>SqlSession</code> 中提交，失败整批回滚（<code>OrderDao.java:91-106</code>；DDL 状态枚举见 <code>V1__trade_schema.sql:42,71</code>，事件表见 <code>:127-131</code>）。<strong>托管不是支付时冻结。</strong>解析卖家账户失败按 fail-closed 映射 <strong>504 + 5002</strong>，不落单（<code>SellerAccountClient.java:27-31,133</code>、<code>ErrorCode.java:48</code>、<code>GlobalExceptionHandler.java:151-152</code>）。</p>
+    <p><strong>支付是模拟通道，不是支付回调</strong>：<code>POST /api/v1/trade/orders/{orderId}/pay</code> 不要求 <code>Idempotency-Key</code>，只有买家本人可调用（<code>OrderCommandController.java:95-104</code>、<code>OrderCommandService.java:515-518</code>）。<strong>已 PAID 重复调用</strong>：先按订单当前状态直接返回 <code>paidView</code>（<code>OrderCommandService.java:521-523,539-542</code>），图中 M12a/M12b 为这条提前返回分支；否则才走 <code>PENDING_PAYMENT → PAID</code> 条件更新与 <code>PAID</code> 事件同事务（<code>:525-526</code>、<code>OrderDao.java:120-131</code>）；0 行时回读，若并发下已 PAID 则幂等成功，否则 <strong>422 + 3007</strong>（<code>OrderCommandService.java:527-532</code>、<code>ErrorCode.java:33</code>、<code>GlobalExceptionHandler.java:141-146</code>）；非买家 <strong>403 + 2002</strong>（<code>OrderAccess.java:34-38</code>、<code>ErrorCode.java:22</code>）。支付方法只调用本地订单 DAO 与 <code>publishPaid</code>（best-effort 领域事件，失败不阻断，<code>OrderCommandService.java:945-957</code>），<strong>没有支付回调接口、没有对 acc 的客户端调用</strong>，返回 <code>simulated=true</code>（<code>PayView.java:18</code>）。</p>
+    <p><strong>钱包流水不在本链路</strong>：<code>acc.wallet_flow_YYYYMM</code> 只由 acc 内部接口 <code>POST /acc/internal/wallet/flows</code> 记账（<code>services/acc/src/main/java/com/msz/acc/controller/InternalController.java:64-79</code>、<code>RecordFlowService.java:43-71</code>），本链路没有调用它，也没有结算服务（trade 不调用 acc）；因此图中不画 acc 生命线或 wallet_flow 消息，也<strong>不存在「余额不足」错误码/分支</strong>；<code>3004</code> 是信用分不足（<code>ErrorCode.java:30,65</code>），与本链路无关。acc 侧把 SETTLE→ACC 记为契约缺口 D-12。</p>
+    <p><strong>回滚与失败分支</strong>：<code>OrderDao.updateStatusWithEscrowAndEvent</code> 在取消、超时关单、验收时同时更新订单与托管；托管条件更新 0 行就抛 <code>IllegalStateException</code> 且不提交会话，订单状态一起回滚（<code>OrderDao.java:181-203,279-302</code>，取消分支 <code>:192-196</code>、验收分支 <code>:291-298</code>）。下单时读 PROD / 解析卖家账户失败按 fail-closed 不落单（<code>SellerAccountClient.java:27-31,133</code>）；幂等重复与 <code>uk_idem</code> 命中见上。</p>
+    <p><strong>超时关单是后台机制</strong>：<code>OrderAutoFlowScheduler</code> 以 <code>@Scheduled(fixedDelayString="${trade.schedule.scan-interval-ms:60000}")</code> 触发，抢租约 <code>trade.order-auto-flow</code>（<code>OrderAutoFlowScheduler.java:39,70-71,89-90</code>）；逐月表扫 <code>PENDING_PAYMENT</code> 且 <code>created_at &lt;= now - 15m</code> 的订单（<code>OrderAutoFlowService.java:141</code>、<code>OrderAutoFlowPolicy.java:29,58-64</code>），通过 <code>updateStatusWithEscrowAndEvent</code> 在同一事务里写 <code>CLOSED</code>、托管 <code>FROZEN → REFUNDED</code>、<code>CANCELLED / OPERATOR</code> 事件，随后触发库存回补（<code>OrderAutoFlowService.java:75,81,180-203</code>）。它是背景任务，不是本次请求的同步消息。</p>
+    <p><strong>错误码到 HTTP 的映射</strong>：<code>1xxx</code> → 400（含 1001/1002）；<code>2001</code> → 401；<code>2xxx</code> → 403（含 2002）；<code>3008</code> → 409；其余 <code>3xxx</code>（含 3007）→ 422；<code>4xxx</code> → 502；<code>5002</code> → 504；<code>5003</code> → 503（<code>GlobalExceptionHandler.java:126-157</code>）。</p>
+    <p><strong>本次台账纠正（P3–P6）</strong>：P3 补入 PROD 生命线与商品/核销/卖家账户三条真实调用（<code>OrderCommandService.java:349,352-354,356</code>）；P4 补入带凭证先查同键单（<code>:346-348,456-464</code>）与核销（<code>:481-498</code>）分支；P5 在支付主链补入已 PAID 提前返回（<code>:521-523</code>）；P6 把 M2 的 RewritePath 出处补到 <code>services/gateway/src/main/resources/application.yml:200-206</code>（RewritePath 在 <code>:206</code>），M2 的 data-source 现为 JwtAuthFilter 与 application.yml 的组合值。</p>
+  </div>
+
+  <details class="source-index">
+    <summary>消息与出处索引（M1–M16、M4a–M4h、M12a–M12b，图内每条 data-source 对应下表）</summary>
+    <table>
+      <thead><tr><th>序号</th><th>消息</th><th>事实出处</th></tr></thead>
+      <tbody>
+        <tr><td>M1</td><td>小程序提交下单请求，携带 Idempotency-Key</td><td><code>services/trade/src/main/java/com/msz/trade/controller/OrderCommandController.java:54-55,84-91</code></td></tr>
+        <tr><td>M2</td><td>gateway 验签、注入 X-User-*，RewritePath 后转发 trade</td><td><code>services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:86-106</code>；<code>services/gateway/src/main/resources/application.yml:200-206</code></td></tr>
+        <tr><td>M3</td><td>trade 占幂等槽：SET NX trade:idem:{buyerId}:{idemKey}</td><td><code>services/trade/src/main/java/com/msz/trade/infrastructure/idempotency/RedisOrderIdempotencyGuard.java:12-14,51-59</code>；<code>OrderCommandService.java:324</code></td></tr>
+        <tr><td>M4</td><td>Redis 返回 true（首次）/ false（已占用）</td><td><code>services/trade/src/main/java/com/msz/trade/infrastructure/idempotency/RedisOrderIdempotencyGuard.java:51-59</code></td></tr>
+        <tr><td>M4a</td><td>[带凭证] trade 查同键订单是否存在</td><td><code>services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:456-464</code></td></tr>
+        <tr><td>M4b</td><td>[带凭证] MySQL 返回同键单查询结果（未命中）</td><td><code>services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:456-464</code></td></tr>
+        <tr><td>M4c</td><td>trade 按 itemId 读取 PROD 商品</td><td><code>services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:349</code>；<code>services/trade/src/main/java/com/msz/trade/infrastructure/client/ProdItemClient.java:43,59-91</code>；<code>services/prod/src/main/java/com/msz/prod/controller/ItemReadController.java:42-43,119-124</code></td></tr>
+        <tr><td>M4d</td><td>PROD 返回商品信息</td><td><code>services/trade/src/main/java/com/msz/trade/infrastructure/client/ProdItemClient.java:59-91</code>；<code>services/prod/src/main/java/com/msz/prod/controller/ItemReadController.java:119-124</code></td></tr>
+        <tr><td>M4e</td><td>[带凭证] trade 核销秒杀凭证</td><td><code>services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:352-354,481-498</code>；<code>services/trade/src/main/java/com/msz/trade/infrastructure/client/SeckillVoucherClient.java:50,75-101</code>；<code>services/prod/src/main/java/com/msz/prod/controller/InternalSeckillController.java:39-40,62-69</code></td></tr>
+        <tr><td>M4f</td><td>[带凭证] PROD 核销成功并返回凭证信息</td><td><code>services/trade/src/main/java/com/msz/trade/infrastructure/client/SeckillVoucherClient.java:75-101</code></td></tr>
+        <tr><td>M4g</td><td>trade 解析卖家账户</td><td><code>services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:356</code>；<code>services/trade/src/main/java/com/msz/trade/infrastructure/client/SellerAccountClient.java:45,69-93</code>；<code>services/prod/src/main/java/com/msz/prod/controller/InternalSupplierAccountController.java:38-65</code></td></tr>
+        <tr><td>M4h</td><td>PROD 返回卖家账户号</td><td><code>services/trade/src/main/java/com/msz/trade/infrastructure/client/SellerAccountClient.java:69-93</code></td></tr>
+        <tr><td>M5</td><td>同事务写 order(PENDING_PAYMENT) + escrow(FROZEN) + event(CREATED)</td><td><code>services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:386-399</code>；<code>services/trade/src/main/java/com/msz/trade/repository/OrderDao.java:91-106</code></td></tr>
+        <tr><td>M6</td><td>MySQL 返回提交成功 3 行；uk_idem 命中整批回滚</td><td><code>services/trade/src/main/java/com/msz/trade/repository/OrderDao.java:91-106</code>；<code>OrderCommandService.java:406-409</code></td></tr>
+        <tr><td>M7</td><td>trade 返回 200 + {orderId, escrowStatus=FROZEN}</td><td><code>services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:414-419</code>；<code>services/trade/src/main/java/com/msz/trade/pojo/vo/OrderSubmitView.java:13</code></td></tr>
+        <tr><td>M8</td><td>gateway 回传 200 下单结果</td><td><code>services/trade/src/main/java/com/msz/trade/controller/OrderCommandController.java:84-91</code>；<code>services/trade/src/main/java/com/msz/trade/pojo/vo/OrderSubmitView.java:13</code></td></tr>
+        <tr><td>M9</td><td>[else] trade 返回 409 + 3008 同键冲突</td><td><code>services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:324-327,406-408</code>；<code>services/trade/src/main/java/com/msz/trade/controller/GlobalExceptionHandler.java:142-143</code>；<code>services/_common/src/main/java/com/msz/common/api/ErrorCode.java:34</code></td></tr>
+        <tr><td>M10</td><td>[else] gateway 回传 409 + 3008</td><td><code>services/trade/src/main/java/com/msz/trade/controller/GlobalExceptionHandler.java:142-143</code>；<code>services/_common/src/main/java/com/msz/common/api/ErrorCode.java:34</code></td></tr>
+        <tr><td>M11</td><td>小程序提交模拟支付请求</td><td><code>services/trade/src/main/java/com/msz/trade/controller/OrderCommandController.java:95-104</code></td></tr>
+        <tr><td>M12</td><td>gateway 验签、注入 X-User-*，转发 trade</td><td><code>services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:86-106</code>；<code>services/gateway/src/main/resources/application.yml:200-206</code></td></tr>
+        <tr><td>M12a</td><td>[已 PAID] trade 提前返回 200 + 首次 paidAt</td><td><code>services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:521-523,539-542</code>；<code>services/trade/src/main/java/com/msz/trade/pojo/vo/PayView.java:5-18</code></td></tr>
+        <tr><td>M12b</td><td>[已 PAID] gateway 回传 200 已支付结果</td><td><code>services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:521-523,539-542</code>；<code>services/trade/src/main/java/com/msz/trade/pojo/vo/PayView.java:18</code></td></tr>
+        <tr><td>M13</td><td>条件更新 PENDING_PAYMENT→PAID + INSERT order_event(PAID) 同事务</td><td><code>services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:525-526</code>；<code>services/trade/src/main/java/com/msz/trade/repository/OrderDao.java:120-131</code></td></tr>
+        <tr><td>M14</td><td>MySQL 返回 rows=1（0 行时回读已 PAID 幂等 / 否则 3007）</td><td><code>services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:527-532</code></td></tr>
+        <tr><td>M15</td><td>trade 返回 200 + {status=PAID, paidAt, simulated=true}</td><td><code>services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:534-541</code>；<code>services/trade/src/main/java/com/msz/trade/pojo/vo/PayView.java:18</code></td></tr>
+        <tr><td>M16</td><td>gateway 回传 200 支付结果</td><td><code>services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:536-541</code>；<code>services/trade/src/main/java/com/msz/trade/pojo/vo/PayView.java:18</code></td></tr>
+      </tbody>
+    </table>
+    <p class="foot">补充出处：DDL <code>services/trade/src/main/resources/db/migration/V1__trade_schema.sql:42-43,50,71,77,127-131</code>；错误码 <code>services/_common/src/main/java/com/msz/common/api/ErrorCode.java:16-17,22,30,33-34,48,65</code>；HTTP 映射 <code>services/trade/src/main/java/com/msz/trade/controller/GlobalExceptionHandler.java:126-157</code>；取消/验收回滚 <code>OrderDao.java:192-196,291-298</code>；超时关单 <code>OrderAutoFlowScheduler.java:39,70-71</code>、<code>OrderAutoFlowService.java:75,81,141,180-203</code>、<code>OrderAutoFlowPolicy.java:29,58-64</code>；PROD 三入口 <code>ItemReadController.java:42-43,119-124</code>、<code>InternalSeckillController.java:39-40,62-69</code>、<code>InternalSupplierAccountController.java:39-40,58-65</code>。</p>
+  </details>
+
+  <p class="foot">D5 设计图集 · 下单支付时序图；源码事实以仓库当前实现为准，行号随源码变更需同步更新本图与登记表。</p>
+</div>
+</body>
+</html>

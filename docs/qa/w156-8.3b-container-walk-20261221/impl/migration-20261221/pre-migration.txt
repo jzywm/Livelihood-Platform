@@ -1,0 +1,68 @@
+== captured 2026-12-21T08:40:57Z local 2026-12-21T16:40:57+0800 ==
+== freemem ==
+cpus=8 freememGB=2.669 totalGB=16.00
+== docker ps ==
+minsheng-handover-aicore-1|Up 45 minutes (healthy)|8083/tcp
+minsheng-handover-gateway-1|Up 5 hours (healthy)|0.0.0.0:18081->8081/tcp, [::]:18081->8081/tcp
+minsheng-handover-delivery-1|Up 6 hours (healthy)|8084/tcp
+minsheng-handover-trade-1|Up 6 hours (healthy)|8087/tcp
+minsheng-handover-assist-1|Up 6 hours (healthy)|8082/tcp
+minsheng-handover-profile-1|Up 6 hours (healthy)|8088/tcp
+minsheng-handover-prod-1|Up 6 hours (healthy)|8086/tcp
+minsheng-handover-cred-1|Up 6 hours (healthy)|8085/tcp
+minsheng-handover-acc-1|Up 6 hours (healthy)|8080/tcp
+minsheng-handover-h5-1|Up 5 hours (healthy)|0.0.0.0:15173->80/tcp, [::]:15173->80/tcp
+minsheng-handover-redis-1|Up 6 hours (healthy)|6379/tcp
+minsheng-handover-mysql-1|Up 6 hours (healthy)|3306/tcp, 33060/tcp
+minsheng-redis|Up 6 hours (healthy)|0.0.0.0:6379->6379/tcp, [::]:6379->6379/tcp
+minsheng-mysql|Up 6 hours (healthy)|0.0.0.0:3307->3306/tcp, [::]:3307->3306/tcp
+== container count ==
+14
+== DSH NEXT processes ==
+count=15
+pid=1176 wsMB=520
+pid=14936 wsMB=212
+pid=15688 wsMB=180
+pid=16188 wsMB=117
+pid=16784 wsMB=171
+pid=17180 wsMB=39
+pid=17788 wsMB=178
+pid=19848 wsMB=57
+pid=21592 wsMB=234
+pid=22904 wsMB=109
+pid=23796 wsMB=112
+pid=24104 wsMB=180
+pid=24660 wsMB=180
+pid=24908 wsMB=179
+pid=25092 wsMB=1916
+== listeners 8080-8088,5173,15173,18081,18083 ==
+  TCP    0.0.0.0:8080           0.0.0.0:0              LISTENING       13332
+  TCP    0.0.0.0:8081           0.0.0.0:0              LISTENING       11220
+  TCP    0.0.0.0:8084           0.0.0.0:0              LISTENING       11852
+  TCP    0.0.0.0:8085           0.0.0.0:0              LISTENING       6700
+  TCP    0.0.0.0:8086           0.0.0.0:0              LISTENING       14120
+  TCP    0.0.0.0:8087           0.0.0.0:0              LISTENING       11608
+  TCP    0.0.0.0:8088           0.0.0.0:0              LISTENING       8520
+  TCP    0.0.0.0:15173          0.0.0.0:0              LISTENING       5532
+  TCP    0.0.0.0:18081          0.0.0.0:0              LISTENING       5532
+  TCP    127.0.0.1:5173         0.0.0.0:0              LISTENING       1436
+  TCP    127.0.0.1:8082         0.0.0.0:0              LISTENING       24204
+  TCP    127.0.0.1:8083         0.0.0.0:0              LISTENING       21164
+== host service root/listener PIDs ==
+13332 java 2026-12-20T15:40:17
+11220 java 2026-12-20T11:42:01
+6700 java 2026-12-20T11:06:28
+14120 java 2026-12-20T09:56:53
+8520 java 2026-12-20T09:57:58
+2604 python 2026-12-21T10:20:18
+3736 python 2026-12-21T10:20:44
+11608 java 2026-12-20T09:59:41
+11852 java 2026-12-20T10:00:46
+21164 python 2026-12-21T10:20:19
+24204 python 2026-12-21T10:20:46
+1436 node 2026-12-20T11:56:45
+== aicore env mock base (container) ==
+http://127.0.0.1:15173
+== host H5 5173 / container H5 15173 probes ==
+http://127.0.0.1:5173/ 200 578426 ab0372b853b94286d60579469aba3113649d1f9b4f5b0ee637e91bc9bcf06247
+http://127.0.0.1:15173/ 200 578428 1d47544e0fe85a8428c68af6ca34ddbb15c6db39a44f36cbe45c510fa596c327

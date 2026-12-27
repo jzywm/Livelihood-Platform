@@ -21,7 +21,7 @@ from pydantic import ValidationError
 from starlette.types import ASGIApp
 
 from aicore import __version__
-from aicore.api import habit, health, ocr, tasks
+from aicore.api import habit, health, mock_oss, ocr, tasks
 from aicore.core.config import ConfigRejected, get_settings
 from aicore.core.errors import register_exception_handlers
 from aicore.core.lease import RedisLockStore
@@ -33,9 +33,11 @@ from aicore.repository.session import EngineFactory
 from aicore.repository.task_lease_store import SqlTaskLeaseStore
 from aicore.service.desensitize import (
     DeclaredRegionDetector,
+    ImageSource,
     InMemoryImageSource,
     InProcessImageSink,
 )
+from aicore.service.mock_object_store import MockObjectStore
 from aicore.service.ocr_service import OcrTaskHandler
 from aicore.service.task.registry import REGISTRY
 
@@ -166,24 +168,56 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # ------------------------------------------------------------------
         providers = select_providers(settings)
         cpu_executor = cpu_pool(settings.concurrency_limit)
-        # M1 的脱敏三件套（源 / 落点 / 按声明遮盖的检测器）都是**进程内替身**：
+        # M1 的脱敏三件套（源 / 落点 / 按声明遮盖的检测器）本来都是**进程内替身**：
         # 真实 OSS 取图与真实人脸 / 车牌检测在 M1 未接入（`service/desensitize.py` 的
-        # 模块 docstring 逐条登记了这三处缺口）。**如实登记的后果**：进程内源是空的，
-        # 故 `provider=mock` 的部署里真实提交的任务会在"取原图"那一步以 `4003` 失败
-        # （`reason=image-source-missing`），直到 OSS 取图接入。
-        # 这不影响端到端判据：处理器用例自己登记图像（测试侧持有同一个源实例）。
-        source = InMemoryImageSource()
-        # **这条 WARNING 是裁定 R27 的可观测性要求，MUST NOT 删**（工单/台账逐字：
-        # 「静默不可接受」）：空源不是偶发故障，而是**100% 的确定性失败**——运维若只看到
-        # 下面那条"已装配"的 INFO，会以为 OCR 链路可用，实际每一次真实提交都在取图处
-        # `4003`。同一条纪律在 `core/config.py` 对「env=test + mock 通道」这种部署形态
-        # 事实上就是打 WARNING（先例）。判据：`tests/integration/test_main_assembly.py`
-        # 用 `caplog` 断言它存在，并用内存变异（删掉这一条）证明判据会红。
-        _logger.warning(
-            "图像源是**进程内替身**（InMemoryImageSource，注册表为空）：真实对象存储未接入，"
-            "故此刻 OCR 链路必然在取图处失败（4003、reason=image-source-missing）——"
-            "真实提交一张图在本部署跑不通，直到 OSS 取图接入（台账 F4 / 裁定 R27）"
-        )
+        # 模块 docstring 逐条登记了这三处缺口）。
+        #
+        # W154（08 商户 OCR mock 闭环，默认关闭）：仅当 `AICORE_MOCK_OBJECT_STORE_BASE_URL`
+        # 显式设置（`core/config.py` 已 fail-closed 校验：非生产 + mock 通道 + http 回环）
+        # 时才装配本机 `MockObjectStore`；**同一个实例**既注入上传路由（`app.state`）
+        # 又作为 `OcrTaskHandler(source=...)`（`ImageSource.fetch`），故 mock 上传的字节
+        # 能被同一进程的任务取到。未启用时**逐字保持**原 `InMemoryImageSource` 空源路径
+        # 与 R27 WARNING（`tests/integration/test_main_assembly.py` 的判据不变）。
+        # 这是**本机 mock 闭环，不是真实 OSS**：F4 / G-1 仍开。
+        mock_store: MockObjectStore | None = None
+        source: ImageSource
+        if settings.mock_object_store_base_url is not None:
+            mock_store = MockObjectStore(base_url=settings.mock_object_store_base_url)
+            # 唯一实例：上传路由从这里取（`api/ocr.py` 读请求 app.state），任务处理器
+            # 读同一对象；**禁止**上传路由自己 new 一个或执行器另用 InMemoryImageSource。
+            app.state.mock_object_store = mock_store
+            source = mock_store
+            # 启动 INFO + WARNING（W154 要求；MUST NOT 声称
+            # 「真实 OSS 已验证」/「图像上传已闭环」）。
+            _logger.info(
+                "mock 对象存储替身已启用（仅本机、单进程、重启即丢）：uploads 签发与 OCR 取图"
+                "共用同一个 MockObjectStore 实例；这是本机 mock 闭环，不是真实 OSS"
+            )
+            _logger.warning(
+                "mock 闭环，不是真实 OSS：真实 OSS 接入前 F4 / G-1 仍开，"
+                "MUST NOT 声称「图像上传已闭环」或「真实 OSS 已验证」"
+            )
+            image_source_label = "MockObjectStore（本机 mock 替身、非真实 OSS、重启即丢）"
+        else:
+            # **如实登记的后果**：进程内源是空的，故 `provider=mock` 的部署里真实提交的
+            # 任务会在"取原图"那一步以 `4003` 失败（`reason=image-source-missing`），
+            # 直到 OSS 取图接入。这不影响端到端判据：处理器用例自己登记图像
+            # （测试侧持有同一个源实例）。
+            source = InMemoryImageSource()
+            image_source_label = (
+                "InMemoryImageSource（进程内替身、注册表为空：真实提交会在取图处 4003）"
+            )
+            # **这条 WARNING 是裁定 R27 的可观测性要求，MUST NOT 删**（工单/台账逐字：
+            # 「静默不可接受」）：空源不是偶发故障，而是**100% 的确定性失败**——运维若只看到
+            # 下面那条"已装配"的 INFO，会以为 OCR 链路可用，实际每一次真实提交都在取图处
+            # `4003`。同一条纪律在 `core/config.py` 对「env=test + mock 通道」这种部署形态
+            # 事实上就是打 WARNING（先例）。判据：`tests/integration/test_main_assembly.py`
+            # 用 `caplog` 断言它存在，并用内存变异（删掉这一条）证明判据会红。
+            _logger.warning(
+                "图像源是**进程内替身**（InMemoryImageSource，注册表为空）：真实对象存储未接入，"
+                "故此刻 OCR 链路必然在取图处失败（4003、reason=image-source-missing）——"
+                "真实提交一张图在本部署跑不通，直到 OSS 取图接入（台账 F4 / 裁定 R27）"
+            )
         sink = InProcessImageSink()
         ocr_handler = OcrTaskHandler(
             factory=engine_factory,
@@ -244,7 +278,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             settings.max_retries,
             settings.provider,
             "已装配" if providers.ocr is not None else "未提供（该部署下 OCR 任务将以 4003 失败）",
-            "InMemoryImageSource（进程内替身、注册表为空：真实提交会在取图处 4003）",
+            image_source_label,
         )
     yield
     # ------------------------------------------------------------------
@@ -346,6 +380,14 @@ def create_app() -> FastAPI:
     # 习惯与购买影响因素的无状态计算（`tasks.md` 1.4）：服务端间接口（PROFILE → AICORE），
     # 路径与 `openapi.yaml` 的 `x-external-interfaces` 逐字一致，同样自带 `prefix="/aicore"`。
     app.include_router(habit.router)
+    # W154：本机 mock 对象存储上传端点（`include_in_schema=False`，不进 OpenAPI / 产品契约）。
+    # 装配是纯函数：未启用（test / 默认）时路由仍存在，但处理函数因缺 `app.state.mock_object_store`
+    # 直接 404 fail-closed（见 `api/mock_oss.py`）；store 由 lifespan 在显式启用时创建。
+    app.include_router(mock_oss.router)
+    # W154：scoped CORS 只作用于 `/aicore/mock-oss/` 前缀（不是全局 `CORSMiddleware`）：
+    # 允许来源精确为 H5 本机两个 origin，方法 POST/OPTIONS，allow_credentials=false，
+    # 无 `*`、不放行 `X-User-Id`；其他路径不出现任何 `Access-Control-Allow-*`。
+    app.add_middleware(mock_oss.MockOssCorsMiddleware)
     # 全局异常处理器（Task 2.3）：业务异常 / 框架 HTTPException（路由 404、405 等）/
     # 框架 422 / 未预期异常，四条路径统一映射为平台信封（无体状态按框架契约回无体响应）。
     # 注册只改 app.exception_handlers，不读配置，create_app() 仍是纯装配函数。

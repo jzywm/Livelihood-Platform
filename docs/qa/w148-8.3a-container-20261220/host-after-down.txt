@@ -1,0 +1,50 @@
+=== 2026-12-20T18:53:23+08:00 host after down ===
+--- docker compose ps -a ---
+bash.exe: warning: could not find /tmp, please create!
+NAME      IMAGE     COMMAND   SERVICE   CREATED   STATUS    PORTS
+--- remaining project containers (docker ps -a grep) ---
+bash.exe: warning: could not find /tmp, please create!
+(none)
+--- host listeners 8081/5173/18081/15173 ---
+  TCP    0.0.0.0:8081           0.0.0.0:0              LISTENING       11220
+  TCP    127.0.0.1:5173         0.0.0.0:0              LISTENING       1436
+  TCP    127.0.0.1:5276         127.0.0.1:8081         ESTABLISHED     9636
+  TCP    127.0.0.1:5277         127.0.0.1:8081         ESTABLISHED     9636
+  TCP    127.0.0.1:5613         127.0.0.1:18081        TIME_WAIT       0
+  TCP    127.0.0.1:5615         127.0.0.1:15173        TIME_WAIT       0
+  TCP    127.0.0.1:5619         127.0.0.1:15173        TIME_WAIT       0
+  TCP    127.0.0.1:5684         127.0.0.1:5173         TIME_WAIT       0
+  TCP    127.0.0.1:8081         127.0.0.1:5276         ESTABLISHED     11220
+  TCP    127.0.0.1:8081         127.0.0.1:5277         ESTABLISHED     11220
+  TCP    127.0.0.1:8081         127.0.0.1:8346         ESTABLISHED     11220
+  TCP    127.0.0.1:8081         127.0.0.1:11737        ESTABLISHED     11220
+  TCP    127.0.0.1:8081         127.0.0.1:11738        ESTABLISHED     11220
+  TCP    127.0.0.1:8081         127.0.0.1:11739        ESTABLISHED     11220
+  TCP    127.0.0.1:8346         127.0.0.1:8081         ESTABLISHED     9636
+  TCP    127.0.0.1:11737        127.0.0.1:8081         ESTABLISHED     14332
+  TCP    127.0.0.1:11738        127.0.0.1:8081         ESTABLISHED     14332
+  TCP    127.0.0.1:11739        127.0.0.1:8081         ESTABLISHED     14332
+  TCP    [::]:8081              [::]:0                 LISTENING       11220
+--- host 18081/15173 expected closed ---
+port 18081 closed
+port 15173 closed
+--- host 5173 still serving ---
+http_code=200
+--- host 8081 pid ---
+  TCP    0.0.0.0:8081           0.0.0.0:0              LISTENING       11220
+  TCP    [::]:8081              [::]:0                 LISTENING       11220
+--- retained images ---
+bash.exe: warning: could not find /tmp, please create!
+msz/gateway:0.1.0-SNAPSHOT	531MB
+msz/delivery:0.1.0-SNAPSHOT	504MB
+msz/trade:0.1.0-SNAPSHOT	505MB
+msz/assist:0.1.0-SNAPSHOT	236MB
+msz/aicore:0.1.0-SNAPSHOT	368MB
+msz/profile:0.1.0-SNAPSHOT	492MB
+msz/prod:0.1.0-SNAPSHOT	495MB
+msz/cred:0.1.0-SNAPSHOT	492MB
+msz/acc:0.1.0-SNAPSHOT	532MB
+--- retained volumes ---
+bash.exe: warning: could not find /tmp, please create!
+minsheng-handover_mysql-data
+minsheng-handover_redis-data

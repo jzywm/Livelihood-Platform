@@ -1,0 +1,10 @@
+before.at 2026-12-20T11:19:07.723Z after.at 2026-12-20T11:50:42.189Z
+backend_same_pids_and_start true
+h5_file_same true sha_before ab0372b853b94286d60579469aba3113649d1f9b4f5b0ee637e91bc9bcf06247 sha_after ab0372b853b94286d60579469aba3113649d1f9b4f5b0ee637e91bc9bcf06247
+h5_pid_same true
+port5415_before [{"addr":"127.0.0.1","port":5415,"pid":10444}] after [{"addr":"127.0.0.1","port":5415,"pid":10444}]
+port9420_before [] after []
+port18888_before [] after []
+devtools_before {"count":0,"pids":[],"names":[]} after {"count":0,"pids":[],"names":[]}
+routes_same true count 8 allReady true
+repo_same true head 97898e3847866a02b0d3211f9ff63089e9fba41f porcelainLines 233

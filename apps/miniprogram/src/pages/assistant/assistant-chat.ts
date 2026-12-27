@@ -16,13 +16,37 @@ import type { ChatActionFrame } from './action-frame'
 /** 「正在输入」= 请求已发出、应答未返回之间的等待态(spec「首字之前可感知」) */
 export const TYPING_INDICATOR_TEXT = '正在输入'
 
-/** 契约 `ChatReply` 中本页用到的字段(其它字段如 citations / suggestions 不参与跳转闭环) */
+/**
+ * 契约 `Candidate`:对话内推荐的一条候选(字段对齐
+ * `services/assist/docs/openapi.yaml#/components/schemas/Candidate`,含 v1.3.0 新增的
+ * `reasonTraceIds`)。端侧只读展示,不重排、不改写理由。
+ */
+export interface ChatRecommendation {
+  readonly itemId: string
+  readonly name: string
+  readonly category?: string
+  readonly price: number
+  readonly creditScore: number
+  readonly traceComplete: boolean
+  readonly reviewRate?: number
+  readonly reasons: readonly string[]
+  readonly reasonTraceIds?: readonly string[]
+}
+
+/**
+ * 契约 `ChatReply` 中本页用到的字段(其它字段如 citations / suggestions 不参与跳转闭环)。
+ *
+ * `recommendations` 为契约 v1.3.0 新增的对话内推荐完整候选列表:仅规则推荐分支返回,
+ * 其余分支不出现该键;推荐分支无候选时为空数组。页面直接渲染该字段的候选与理由,
+ * 不再依赖动作帧 `params` 二次请求 AS-4(仅在应答缺该键时保留旧回退路径)。
+ */
 export interface ChatReplyPayload {
   readonly messageId: string
   readonly sessionId?: string
   readonly reply: string
   readonly intent?: string
   readonly actions?: readonly ChatActionFrame[]
+  readonly recommendations?: readonly ChatRecommendation[]
   readonly disclaimer?: string
 }
 
@@ -43,6 +67,11 @@ export interface AssistantMessage {
   /** 识别出的意图键:动作帧缺 `route` 时用它调 `/assist/navigate` */
   readonly intent?: string
   readonly actions: readonly ChatActionFrame[]
+  /**
+   * 服务端 `ChatReply.recommendations` 原样带上的对话内推荐候选;
+   * 仅当应答带该键时存在(空数组也保留,用于区分「推荐分支无候选」与「非推荐分支」)。
+   */
+  readonly recommendations?: readonly ChatRecommendation[]
   readonly disclaimer?: string
 }
 
@@ -59,8 +88,9 @@ export interface AssistantChat {
 /**
  * 对话控制器的挂载点(任务 3.2):应答追加成一条助手消息后回调一次。
  *
- * 页面据此按动作帧触发对话内推荐(`recommend.ts`);本回调**不参与**对话状态,
- * 抛错也不会改写已上屏的应答(推荐失败 MUST NOT 影响对话,spec「推荐失败不影响对话」)。
+ * 页面在应答未携带 `recommendations` 时回退到动作帧触发对话内推荐(`recommend.ts`);
+ * 本回调**不参与**对话状态,抛错也不会改写已上屏的应答
+ * (推荐失败 MUST NOT 影响对话,spec「推荐失败不影响对话」)。
  */
 export interface AssistantChatOptions {
   readonly onReply?: (message: AssistantMessage) => void
@@ -123,16 +153,21 @@ export const useAssistantChat = (
       if (typeof reply.sessionId === 'string' && reply.sessionId !== '') {
         sessionId.value = reply.sessionId
       }
+      // 只有数组才算服务端确实下发了 recommendations;缺键或非法值按「未携带」处理
+      const recommendations = Array.isArray(reply.recommendations)
+        ? (reply.recommendations as readonly ChatRecommendation[])
+        : undefined
       const assistantMessage: AssistantMessage = {
         id: nextMessageId('assistant'),
         role: 'assistant',
         text: reply.reply,
         intent: reply.intent,
         actions: reply.actions ?? [],
+        recommendations,
         disclaimer: reply.disclaimer,
       }
       messages.value = [...messages.value, assistantMessage]
-      // 应答已上屏后才通知页面(推荐取数在回调里独立进行,失败只影响推荐区)
+      // 应答已上屏后才通知页面(缺 recommendations 时的回退取数在回调里独立进行,失败只影响推荐区)
       options.onReply?.(assistantMessage)
     } catch (cause) {
       error.value = describeRequestError(cause)

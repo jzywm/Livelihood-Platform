@@ -1,0 +1,53 @@
+# aicore provider=mock 独立复核（W138，只读命令，不修改任何服务）
+# 复核读出本地时间: 2026-12-20T13:50:06+08:00
+
+$ awk 'NR>=1045 && NR<=1060 {printf "%d\\t%s\\n", NR, $0}' .tmp/handover-launch/logs/aicore.log
+1045	INFO:     127.0.0.1:6208 - "GET /health HTTP/1.1" 200 OK
+1046	
+1047	--- 2026-12-20T01:59:17.245Z start aicore ---
+1048	cmd: C:\soft\progrom\Livelihood-Platform\services\aicore\.venv\Scripts\python.exe
+1049	args: -m uvicorn aicore.main:app --host 127.0.0.1 --port 8083
+1050	INFO:     Started server process [1380]
+1051	INFO:     Waiting for application startup.
+1052	{"time": "2026-12-20T01:59:29.138406Z", "level": "WARNING", "app": "aicore", "service": "aicore", "module": "aicore.core.config", "traceId": "64b8208742752062", "traceIdSource": "generated", "spanId": "", "uid": "", "bizType": "", "opCode": "", "code": 0, "message": "[\u544a\u8b66\uff1aenv-mock] env=dev \u4f7f\u7528 mock \u901a\u9053\uff1a\u6a21\u578b\u80fd\u529b\u4e3a\u6a21\u62df\u5b9e\u73b0\uff0c\u4ec5\u4f9b\u5f00\u53d1\u4e0e\u81ea\u6d4b\uff1b\u751f\u4ea7\uff08env=prod\uff09\u4f1a\u76f4\u63a5\u62d2\u7edd\u8be5\u7ec4\u5408"}
+1053	{"time": "2026-12-20T01:59:29.444268Z", "level": "INFO", "app": "aicore", "service": "aicore", "module": "aicore.repository.session", "traceId": "64b8208742752062", "traceIdSource": "generated", "spanId": "", "uid": "", "bizType": "", "opCode": "", "code": 0, "message": "[\u81ea\u68c0] \u4f1a\u8bdd\u5f15\u64ce\u5df2\u88c5\u914d\uff1awrite=mysql+pymysql://root@127.0.0.1:3307/aicore?charset=utf8mb4 read=mysql+pymysql://root@127.0.0.1:3307/aicore?charset=utf8mb4\uff08\u53ea\u8bfb\u5730\u5740\uff1a\u5df2\u914d\u7f6e\u72ec\u7acb\u4ece\u5e93\u5730\u5740\uff09"}
+1054	{"time": "2026-12-20T01:59:29.520954Z", "level": "WARNING", "app": "aicore", "service": "aicore", "module": "aicore.main", "traceId": "64b8208742752062", "traceIdSource": "generated", "spanId": "", "uid": "", "bizType": "", "opCode": "", "code": 0, "message": "\u56fe\u50cf\u6e90\u662f**\u8fdb\u7a0b\u5185\u66ff\u8eab**\uff08InMemoryImageSource\uff0c\u6ce8\u518c\u8868\u4e3a\u7a7a\uff09\uff1a\u771f\u5b9e\u5bf9\u8c61\u5b58\u50a8\u672a\u63a5\u5165\uff0c\u6545\u6b64\u523b OCR \u94fe\u8def\u5fc5\u7136\u5728\u53d6\u56fe\u5904\u5931\u8d25\uff084003\u3001reason=image-source-missing\uff09\u2014\u2014\u771f\u5b9e\u63d0\u4ea4\u4e00\u5f20\u56fe\u5728\u672c\u90e8\u7f72\u8dd1\u4e0d\u901a\uff0c\u76f4\u5230 OSS \u53d6\u56fe\u63a5\u5165\uff08\u53f0\u8d26 F4 / \u88c1\u5b9a R27\uff09"}
+1055	{"time": "2026-12-20T01:59:29.521574Z", "level": "INFO", "app": "aicore", "service": "aicore", "module": "aicore.main", "traceId": "64b8208742752062", "traceIdSource": "generated", "spanId": "", "uid": "", "bizType": "", "opCode": "", "code": 0, "message": "\u4efb\u52a1\u6267\u884c\u5668\u5df2\u542f\u52a8\uff0c\u5df2\u6ce8\u518c\u5904\u7406\u5668 1 \u4e2a\uff08\u5e76\u53d1\u4e0a\u9650 4\u3001\u79df\u7ea6 30000ms\u3001\u4efb\u52a1\u7ea7\u91cd\u8bd5\u4e0a\u9650 3\u3001provider=mock\u3001ocr \u901a\u9053=\u5df2\u88c5\u914d\u3001\u56fe\u50cf\u6e90=InMemoryImageSource\uff08\u8fdb\u7a0b\u5185\u66ff\u8eab\u3001\u6ce8\u518c\u8868\u4e3a\u7a7a\uff1a\u771f\u5b9e\u63d0\u4ea4\u4f1a\u5728\u53d6\u56fe\u5904 4003\uff09\uff09"}
+1056	INFO:     Application startup complete.
+1057	INFO:     Uvicorn running on http://127.0.0.1:8083 (Press CTRL+C to quit)
+1058	INFO:     127.0.0.1:13784 - "GET /health HTTP/1.1" 200 OK
+1059	INFO:     127.0.0.1:14467 - "GET /health HTTP/1.1" 200 OK
+1060	INFO:     127.0.0.1:14706 - "GET /health HTTP/1.1" 200 OK
+
+$ powershell -NoProfile -Command "Get-Process -Id 4072 | Select-Object Id,ProcessName,StartTime | Format-List; Get-CimInstance Win32_Process -Filter 'ProcessId=4072' | Select-Object ProcessId,CreationDate,CommandLine | Format-List"
+
+
+Id          : 4072
+ProcessName : python
+StartTime   : 2026/12/20 9:59:17
+
+
+
+
+
+ProcessId    : 4072
+CreationDate : 2026/12/20 9:59:17
+CommandLine  : C:\soft\progrom\Livelihood-Platform\services\aicore\.venv\Scripts\python.exe -m uvicorn aicore.main:app 
+               --host 127.0.0.1 --port 8083
+
+
+
+
+$ netstat -ano | grep -E ":8083|:1380"
+  TCP    127.0.0.1:8083         0.0.0.0:0              LISTENING       1380
+  TCP    127.0.0.1:13809        127.0.0.1:13810        ESTABLISHED     14312
+  TCP    127.0.0.1:13810        127.0.0.1:13809        ESTABLISHED     14312
+
+$ curl -sS -m 5 http://127.0.0.1:8083/health
+{"status":"ok"}
+
+# 说明：
+1) 行 1052 告警 env=dev 使用 mock 通道；行 1055 任务执行器日志明确 provider=mock、ocr 通道=已装配、图像源=InMemoryImageSource（注册表为空，真实提交会在取图处 4003）。
+2) 行 1047 启动时间为 2026-12-20T01:59:17.245Z；进程 StartTime 本地 2026/12/20 09:59:17（UTC+8，即 01:59:17Z），与行 1047 一致；该时间比 01:59:29Z 早约 12 秒，后者是应用开始输出启动日志的时点。
+3) 监听 8083 的 uvicorn 子进程 PID 1380，父 python 进程 PID 4072；9 服务 PID 基线中 aicore 记为 4072（监听 1380）。
+4) 仅证明 dev/test 允许的 mock 口径，未验证真实云通道；本文件不是 OCR 页面走查请求记录。

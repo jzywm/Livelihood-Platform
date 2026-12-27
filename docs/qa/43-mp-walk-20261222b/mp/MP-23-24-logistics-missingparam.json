@@ -1,0 +1,39 @@
+{
+  "item": "MP-23/24",
+  "page": "实时物流",
+  "orderId": null,
+  "reason": "缺失参数",
+  "at": "2026-12-22T10:42:21.089Z",
+  "route": {
+    "at": 1797936139900,
+    "route": "pages/logistics/index",
+    "options": {},
+    "stack": [
+      "pages/logistics/index"
+    ]
+  },
+  "requests": [],
+  "consoleErrors": [],
+  "pageText": "!缺少订单参数 实时物流需要订单号(orderId)才能查询骑手位置与历史轨迹,请从订单详情重新进入。 返回上一页",
+  "dom": {
+    "[data-field]": [],
+    "[data-state]": [],
+    "[data-action]": [],
+    "[data-region]": [],
+    "[data-merchant-id]": [],
+    "[data-order-id]": [],
+    "[data-item-id]": [],
+    "[data-act-id]": [],
+    "[data-sku-id]": []
+  },
+  "requestSummary": [],
+  "screenshots": [
+    {
+      "file": "shots/W185-MP-logistics-noparam.png",
+      "bytes": 16578,
+      "at": "2026-12-22T10:42:22.782Z",
+      "inspectedByHuman": false,
+      "note": "未经人工目视核对"
+    }
+  ]
+}

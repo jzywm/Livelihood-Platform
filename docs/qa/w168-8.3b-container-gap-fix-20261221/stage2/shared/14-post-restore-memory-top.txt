@@ -1,0 +1,22 @@
+utc=2026-12-22T02:15:22.7556207Z
+top_processes_by_workingset
+
+   Id ProcessName        WorkingSetMiB PrivateMiB
+   -- -----------        ------------- ----------
+25092 DSH NEXT                  2480.5     2995.3
+ 5116 vmmem                     1478.6     6519.4
+ 1176 DSH NEXT                   797.3      789.1
+21592 DSH NEXT                   301.5      237.2
+25484 java                       298.1      338.1
+ 3724 MsMpEng                    291.2      337.6
+22288 java                       241.7      331.4
+ 5296 java                       236.8        278
+ 5532 com.docker.backend         233.8      343.6
+22880 java                       222.3        258
+12784 java                       216.9      255.2
+23064 java                       215.7        253
+16708 DSH NEXT                   214.9      165.7
+21396 java                       202.1      238.7
+15552 DSH NEXT                   175.4       91.4
+
+

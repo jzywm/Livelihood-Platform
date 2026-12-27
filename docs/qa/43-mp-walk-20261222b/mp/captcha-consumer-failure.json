@@ -1,0 +1,21 @@
+{
+  "task": "W185 MP login captcha recapture (current rendered login page)",
+  "role": "consumer",
+  "startedAt": "2026-12-22T12:27:20.011Z",
+  "screenshots": [],
+  "before": {
+    "route": {
+      "at": 1797942440133,
+      "route": "pages/login/index",
+      "options": {
+        "redirect": "%2Fpages%2Fhome%2Findex"
+      },
+      "stack": [
+        "pages/login/index"
+      ]
+    },
+    "text": ""
+  },
+  "error": "Error: no refresh button\n    at file:///C:/soft/progrom/Livelihood-Platform/.tmp/w185/capture-current.mjs:17:20\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)",
+  "requests": []
+}

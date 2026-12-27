@@ -48,6 +48,7 @@ class MerchantDaoTest {
         archiveMapper = mock(MerchantArchiveMapper.class);
         certificateMapper = mock(CertificateMapper.class);
         when(sessionFactory.openSession()).thenReturn(session);
+        when(sessionFactory.openSession(true)).thenReturn(session);
         when(session.getMapper(MerchantMapper.class)).thenReturn(merchantMapper);
         when(session.getMapper(MerchantArchiveMapper.class)).thenReturn(archiveMapper);
         when(session.getMapper(CertificateMapper.class)).thenReturn(certificateMapper);
@@ -166,8 +167,8 @@ class MerchantDaoTest {
         assertThat(dao.selectByAccountId(8L)).isSameAs(expected);
         assertThat(dao.selectByLicenseNoHash("hash")).isSameAs(expected);
 
-        verify(sessionFactory, times(3)).openSession();
-        verify(session, times(3)).commit();
+        verify(sessionFactory, times(3)).openSession(true);
+        verify(session, never()).commit();
     }
 
     private static Merchant merchant() {

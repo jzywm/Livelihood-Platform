@@ -1,0 +1,15 @@
+[warning] [vue-router]: importing from 'vue-router/dist/vue-router.esm-bundler.js' is deprecated. Use 'vue-router' directly.
+[log] App Launch
+[log] App Show
+[info] [miniprogram-request] /api/v1/acc/captcha 200 97c872ec-ec59-4049-a400-97ab9d31be81
+[info] [miniprogram-request] /api/v1/acc/captcha 200 2d08fd6b-3146-4413-bed2-a086f30e447e
+[info] [miniprogram-request] /api/v1/acc/captcha/verify 200 81ff0640-fc2d-497f-bc46-f007f0893335
+[info] [miniprogram-request] /api/v1/acc/auth/miniprogram/login 200 1daa296e-67be-4622-bc04-ee71fb4056a1
+[info] [miniprogram-request] /api/v1/acc/me 200 c8dcd8c2-31ed-4632-93c2-d044c7097887
+[info] [miniprogram-request] /api/v1/cred/redblack 200 b6ad5af1-367c-42db-b672-0718a80c6df5
+[info] [miniprogram-request] /api/v1/assist/recommend 200 b0d8e858ef064517
+[info] [miniprogram-request] /api/v1/cred/score/mine 200 d28221ea-1311-42d0-a368-eb446b25a7db
+[info] [miniprogram-request] /api/v1/acc/wallet/flows 200 40bdd4fe-d82b-4a67-ae8a-69a78c785f9c
+[info] [miniprogram-request] /api/v1/acc/wallet/summary 200 76cdce10-3c22-4eab-9bb3-c9585fc37647
+[warning] 文件选择器对话框只能在由用户激活时显示
+[info] [miniprogram-request] /api/v1/aicore/ocr/uploads 200 21dbb427-3729-4ca7-b0ea-e8cda7c50f62

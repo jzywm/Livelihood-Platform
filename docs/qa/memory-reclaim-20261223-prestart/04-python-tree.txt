@@ -1,0 +1,5 @@
+utc=2026-12-23T13:32:15.5342889Z
+14296	ppid=10200	C:\soft\progrom\Livelihood-Platform\services\assist\.venv\Scripts\python.exe	C:\soft\progrom\Livelihood-Platform\services\assist\.venv\Scripts\python.exe -m uvicorn assist.main:app --host 127.0.0.1 --port 8082
+4180	ppid=14296	C:\Users\Administrator\AppData\Local\Programs\Python\Python312\python.exe	"C:\Users\Administrator\AppData\Local\Programs\Python\Python312\python.exe" -m uvicorn assist.main:app --host 127.0.0.1 --port 8082
+8368	ppid=20420	C:\soft\progrom\Livelihood-Platform\services\aicore\.venv\Scripts\python.exe	C:\soft\progrom\Livelihood-Platform\services\aicore\.venv\Scripts\python.exe -m uvicorn aicore.main:app --host 127.0.0.1 --port 8083
+11864	ppid=8368	C:\Users\Administrator\AppData\Local\Programs\Python\Python312\python.exe	"C:\Users\Administrator\AppData\Local\Programs\Python\Python312\python.exe" -m uvicorn aicore.main:app --host 127.0.0.1 --port 8083

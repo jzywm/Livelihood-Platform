@@ -1,6 +1,7 @@
 package com.msz.acc.controller;
 
 import com.msz.acc.application.port.CaptchaAnswer;
+import com.msz.acc.application.port.CaptchaChallenge;
 import com.msz.acc.application.port.CaptchaPort;
 import com.msz.acc.application.port.CaptchaVerificationResult;
 import com.msz.acc.domain.model.CaptchaType;
@@ -8,6 +9,7 @@ import com.msz.acc.domain.support.AccBusinessException;
 import com.msz.acc.infrastructure.captcha.CaptchaService;
 import com.msz.acc.infrastructure.web.TraceIds;
 import com.msz.common.api.Envelope;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -37,8 +39,8 @@ public class CaptchaController {
     public Envelope<CaptchaChallengeView> challenge(@RequestParam(required = false) String type,
                                                     HttpServletRequest request) {
         CaptchaType resolved = resolveType(type);
-        String captchaId = captchaPort.createChallenge(resolved.name());
-        return Envelope.ok(CaptchaChallengeView.of(captchaId, resolved,
+        CaptchaChallenge challenge = captchaPort.createDetailedChallenge(resolved.name());
+        return Envelope.ok(CaptchaChallengeView.of(challenge, resolved,
                 clock.instant().plusSeconds(CaptchaService.TTL_SECONDS)), TraceIds.of(request));
     }
 
@@ -82,11 +84,18 @@ public class CaptchaController {
         }
     }
 
-    /** openapi CaptchaChallenge（不含 answer）。 */
-    public record CaptchaChallengeView(String captchaId, String type, String expireAt) {
+    /**
+     * openapi CaptchaChallenge（不含 answer）：按 type 下发真实图片，另一类型的图片字段缺省不序列化。
+     * IMAGE → {@code image}；SLIDER → {@code backgroundImage} + {@code sliderImage}。
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record CaptchaChallengeView(String captchaId, String type, String expireAt,
+                                       String image, String backgroundImage, String sliderImage) {
 
-        public static CaptchaChallengeView of(String captchaId, CaptchaType type, Instant expireAt) {
-            return new CaptchaChallengeView(captchaId, type.name(), expireAt.toString());
+        public static CaptchaChallengeView of(CaptchaChallenge challenge, CaptchaType type,
+                                              Instant expireAt) {
+            return new CaptchaChallengeView(challenge.captchaId(), type.name(), expireAt.toString(),
+                    challenge.image(), challenge.backgroundImage(), challenge.sliderImage());
         }
     }
 

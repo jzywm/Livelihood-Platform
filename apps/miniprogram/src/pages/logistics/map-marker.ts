@@ -13,6 +13,7 @@
  */
 
 import type { GeoPoint } from './logistics-data'
+import { tryRuntime } from '../../runtime/uni'
 
 /** 地图组件实例 id:与 `createMapContext` 的参数必须同一个值(§6.1 / §6.2) */
 export const TRACK_MAP_ID = 'trackMap'
@@ -182,7 +183,7 @@ export const resolveMapContext = (
   mapId: string = TRACK_MAP_ID,
   component?: unknown,
 ): MapContextLike | null => {
-  const runtime = (globalThis as { uni?: MapCapableRuntime }).uni
+  const runtime = tryRuntime<MapCapableRuntime>('pages/logistics/map-marker')
   const factory = runtime?.createMapContext
   if (typeof factory !== 'function') return null
   try {

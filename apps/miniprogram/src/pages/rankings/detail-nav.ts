@@ -13,6 +13,7 @@
  */
 
 import { PAGE_PATHS, buildPageUrl, isRegisteredRoute } from '../../router'
+import { tryRuntime } from '../../runtime/uni'
 
 /** 导航只取用得到的这一个 API,便于单测替换 */
 interface MiniProgramNavigationRuntime {
@@ -21,7 +22,7 @@ interface MiniProgramNavigationRuntime {
 
 /** 读小程序运行时的导航能力;读不到时返回 null(调用方静默跳过) */
 const readNavigationRuntime = (): MiniProgramNavigationRuntime | null =>
-  (globalThis as unknown as { uni?: MiniProgramNavigationRuntime }).uni ?? null
+  tryRuntime<MiniProgramNavigationRuntime>('pages/rankings/detail-nav')
 
 /** 榜单条目里可作为一店一档 `merchantId` 的字段:非商户主体返回 null(不可点) */
 export const merchantIdOf = (subject: {

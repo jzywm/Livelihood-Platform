@@ -1,0 +1,205 @@
+{
+  "runId": "20261218193228-5329",
+  "account": "w119-quota-20261218193228-5329",
+  "startedAt": "2026-12-18T19:32:28.916Z",
+  "finishedAt": "2026-12-18T19:38:53.328Z",
+  "gateway": "http://127.0.0.1:8081",
+  "assist": "http://127.0.0.1:8082",
+  "note": "真实运行中的 gateway 8081 + assist 8082；未使用 ASSIST 桩、未另起临时网关；JWT 为本地 HS256 自签，密钥未输出/未落盘。",
+  "results": {
+    "serial10": {
+      "total": 10,
+      "statuses": {
+        "200": 10
+      },
+      "codes": {
+        "0": 10
+      },
+      "http429": 0,
+      "code2004": 0,
+      "errors": 0,
+      "allOk": true
+    },
+    "concurrent4": {
+      "total": 4,
+      "statuses": {
+        "200": 4
+      },
+      "codes": {
+        "0": 4
+      },
+      "http429": 0,
+      "code2004": 0,
+      "errors": 0,
+      "allOk": true
+    },
+    "recommend300": {
+      "total": 300,
+      "statuses": {
+        "200": 300
+      },
+      "codes": {
+        "0": 300
+      },
+      "http429": 0,
+      "code2004": 0,
+      "errors": 0,
+      "allOk": true,
+      "intervalSeconds": 1.05,
+      "timeWindow": {
+        "firstAt": "2026-12-18T19:33:30.922Z",
+        "lastAt": "2026-12-18T19:38:44.923Z",
+        "firstEpochMs": 1797622410922,
+        "lastEpochMs": 1797622724923,
+        "spanSeconds": 314.001,
+        "avgPerMinute": 57.32,
+        "buckets": [
+          {
+            "minute": 1,
+            "startAt": "2026-12-18T19:33:30.922Z",
+            "endAt": "2026-12-18T19:34:30.922Z",
+            "count": 58,
+            "http429": 0
+          },
+          {
+            "minute": 2,
+            "startAt": "2026-12-18T19:34:30.922Z",
+            "endAt": "2026-12-18T19:35:30.922Z",
+            "count": 57,
+            "http429": 0
+          },
+          {
+            "minute": 3,
+            "startAt": "2026-12-18T19:35:30.922Z",
+            "endAt": "2026-12-18T19:36:30.922Z",
+            "count": 57,
+            "http429": 0
+          },
+          {
+            "minute": 4,
+            "startAt": "2026-12-18T19:36:30.922Z",
+            "endAt": "2026-12-18T19:37:30.922Z",
+            "count": 57,
+            "http429": 0
+          },
+          {
+            "minute": 5,
+            "startAt": "2026-12-18T19:37:30.922Z",
+            "endAt": "2026-12-18T19:38:30.922Z",
+            "count": 57,
+            "http429": 0
+          },
+          {
+            "minute": 6,
+            "startAt": "2026-12-18T19:38:30.922Z",
+            "endAt": "2026-12-18T19:39:30.922Z",
+            "count": 14,
+            "http429": 0
+          }
+        ]
+      }
+    },
+    "chat11": {
+      "total": 11,
+      "statuses": {
+        "200": 10,
+        "429": 1
+      },
+      "codes": {
+        "0": 10,
+        "2004": 1
+      },
+      "http429": 1,
+      "code2004": 1,
+      "errors": 0,
+      "allOk": false,
+      "first10Ok": true,
+      "eleventh": {
+        "status": 429,
+        "code": 2004,
+        "raw": "{\"code\":2004,\"message\":\"请求过于频繁\",\"data\":null,\"traceId\":\"w119-real-20261218193228-5329-chat-10\",\"timestamp\":\"2026-12-18T19:38:53.424308Z\"}"
+      },
+      "spanSeconds": 7.99,
+      "accessAtAssist": {
+        "chat200": 10,
+        "chat429": 0
+      },
+      "rejectionLayer": "gateway tier=ai"
+    }
+  },
+  "cooldownBefore300": {
+    "reason": "前 10+4 次 recommend 与 300 次共用同一账号/网关推荐档 60/60 固定窗口；等待前序窗口过期，使 300 次从干净窗口按 1.05s/次测量（未改网关配置）",
+    "firstRecommendAt": "2026-12-18T19:32:28.916Z",
+    "firstRecommendEpochMs": 1797622348916,
+    "planned300StartAt": "2026-12-18T19:33:30.916Z",
+    "actual300StartAt": "2026-12-18T19:33:30.922Z",
+    "idleSecondsBefore300": 55.7
+  },
+  "gatewayLogEvidence": {
+    "window": {
+      "startAt": "2026-12-18T19:32:27.916Z",
+      "endAt": "2026-12-18T19:38:55.328Z"
+    },
+    "rateLimitLinesForAccount": [
+      "2026-12-19T03:38:53.420+08:00  WARN 1800 --- [gateway] [ioEventLoop-5-1] com.msz.gateway.filter.RateLimitFilter   : 网关级限流拒绝 uri=/api/v1/assist/chat tier=ai sub=w119-quota-20261218193228-5329 ip=10.119.0.1"
+    ],
+    "chatRejectLinesForAccount": [
+      "2026-12-19T03:38:53.420+08:00  WARN 1800 --- [gateway] [ioEventLoop-5-1] com.msz.gateway.filter.RateLimitFilter   : 网关级限流拒绝 uri=/api/v1/assist/chat tier=ai sub=w119-quota-20261218193228-5329 ip=10.119.0.1"
+    ],
+    "recommendRejectLinesForAccount": [],
+    "rateLimitLineCountForAccount": 1,
+    "recommendRejectLineCountForAccount": 0
+  },
+  "assistLogEvidence": {
+    "serviceRateLimitLinesForAccount": [],
+    "serviceRateLimitLineCountForAccount": 0,
+    "windowAccessRecommendCount": 314,
+    "windowAccessChatCount": 10,
+    "windowAccessChat200": 10,
+    "windowAccessChat429": 0,
+    "note": "窗口内 assist 收到的 recommend 访问含前 10 串行 + 4 并发 + 300 连续 = 314；chat 仅收到 10 次 200，第 11 次被网关 tier=ai 拒绝，未到 assist。"
+  },
+  "directAssistChat11": {
+    "path": "http://127.0.0.1:8082/assist/chat（绕过网关）",
+    "account": "w119-direct-chat-20261218194938-e3b9",
+    "startedAt": "2026-12-18T19:49:38.236Z",
+    "statuses": {
+      "200": 10,
+      "429": 1
+    },
+    "codes": {
+      "0": 10,
+      "2004": 1
+    },
+    "first10Ok": true,
+    "eleventh": {
+      "status": 429,
+      "code": 2004,
+      "raw": "{\"code\":2004,\"message\":\"请求过于频繁，请稍后再试\",\"data\":null,\"traceId\":\"f59b98e5d59e4234\",\"timestamp\":\"2026-12-18T19:49:42Z\"}"
+    },
+    "serviceRateLimitLineCount": 1,
+    "access429LineCount": 1,
+    "serviceRateLimitLines": [
+      "{\"ts\": \"2026-12-18T19:49:42.345Z\", \"level\": \"WARNING\", \"event\": \"�����ܾ�\", \"traceId\": \"f59b98e5d59e4234\", \"layer\": \"service\", \"account_id\": \"w119-direct-chat-20261218194938-e3b9\"}"
+    ],
+    "pass": true,
+    "note": "独立账号直连 assist，用于确认服务层 /assist/chat 10/60 未变；第 11 次由服务层拒绝（layer=service）。"
+  },
+  "pass": {
+    "serial10AllOk": true,
+    "concurrent4AllOk": true,
+    "recommend300Count": true,
+    "recommend300Zero429": true,
+    "recommend300Zero2004": true,
+    "recommend300SpanAtLeast300s": true,
+    "chat11First10Ok": true,
+    "chat11Eleventh429Code2004": true,
+    "chat11RejectedByGatewayTierAi": true,
+    "chat11AssistReceivedOnly10": true,
+    "chat11NoServiceLayerRejectForMainAccount": true,
+    "noGatewayRecommendRejectForMainAccount": true,
+    "directAssistChat11ServiceReject": true,
+    "directAssistChat11ConfirmedByLog": true
+  },
+  "allPass": true
+}

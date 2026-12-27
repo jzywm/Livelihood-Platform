@@ -1,6 +1,7 @@
 package com.msz.acc.infrastructure.captcha;
 
 import com.msz.acc.application.port.CaptchaAnswer;
+import com.msz.acc.application.port.CaptchaChallenge;
 import com.msz.acc.application.port.CaptchaVerificationResult;
 import com.msz.acc.domain.support.AccBusinessException;
 import com.msz.common.idgen.IdGenerator;
@@ -8,10 +9,15 @@ import com.msz.common.redis.StringRedisOps;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -39,12 +45,14 @@ class CaptchaServiceTest {
     private final MutableClock clock = new MutableClock(NOW);
 
     private CaptchaService service() {
-        when(idGenerator.nextId()).thenReturn(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L);
+        when(idGenerator.nextId()).thenReturn(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L,
+                11L, 12L, 13L, 14L, 15L, 16L, 17L, 18L, 19L, 20L);
         return new CaptchaService(null, idGenerator, clock);
     }
 
     private CaptchaService testModeService() {
-        when(idGenerator.nextId()).thenReturn(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L);
+        when(idGenerator.nextId()).thenReturn(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L,
+                11L, 12L, 13L, 14L, 15L, 16L, 17L, 18L, 19L, 20L);
         return new CaptchaService(null, idGenerator, clock, true);
     }
 
@@ -104,6 +112,108 @@ class CaptchaServiceTest {
     }
 
     @Test
+    @DisplayName("IMAGE 真实出图：image 为 PNG data URI（不含滑块字段）；错码可重试、正码通过、重复使用失败")
+    void ut_detailedImageChallengeLifecycle() throws Exception {
+        CaptchaService service = service();
+
+        CaptchaChallenge challenge = service.createDetailedChallenge("IMAGE");
+
+        assertThat(challenge.captchaId()).isEqualTo("cap_1");
+        assertThat(challenge.type()).isEqualTo("IMAGE");
+        assertThat(challenge.image()).startsWith(CaptchaImageRenderer.DATA_URI_PREFIX);
+        assertThat(challenge.backgroundImage()).isNull();
+        assertThat(challenge.sliderImage()).isNull();
+        BufferedImage image = decodePng(challenge.image());
+        assertThat(image.getWidth()).isEqualTo(CaptchaImageRenderer.IMAGE_WIDTH);
+        assertThat(image.getHeight()).isEqualTo(CaptchaImageRenderer.IMAGE_HEIGHT);
+
+        String answer = service.expectedCode(challenge.captchaId());
+        String wrong = "AAAA".equals(answer) ? "BBBB" : "AAAA";
+        // 错答：success=false，且不删除挑战（可重试）
+        assertThat(service.verify(challenge.captchaId(), null, wrong).success()).isFalse();
+        assertThat(service.verify(challenge.captchaId(), null, answer.toLowerCase()).success()).isTrue();
+        // 一次性：成功后再次校验失败
+        assertThat(service.verify(challenge.captchaId(), null, answer).success()).isFalse();
+    }
+
+    @Test
+    @DisplayName("IMAGE 真实出图：过期（TTL 300s）后即使答案正确也失败")
+    void ut_detailedImageChallengeExpired() throws Exception {
+        CaptchaService service = service();
+        CaptchaChallenge challenge = service.createDetailedChallenge("IMAGE");
+        assertThat(challenge.image()).startsWith(CaptchaImageRenderer.DATA_URI_PREFIX);
+        String answer = service.expectedCode(challenge.captchaId());
+
+        clock.advance(301);
+
+        assertThat(service.verify(challenge.captchaId(), null, answer).success()).isFalse();
+    }
+
+    @Test
+    @DisplayName("SLIDER 真实出图：背景/拼图非空；错偏移可重试、正确偏移通过、重复使用失败；缺口位置=后端答案")
+    void ut_detailedSliderChallengeLifecycle() throws Exception {
+        CaptchaService service = service();
+
+        CaptchaChallenge challenge = service.createDetailedChallenge("SLIDER");
+
+        assertThat(challenge.type()).isEqualTo("SLIDER");
+        assertThat(challenge.image()).isNull();
+        assertThat(challenge.backgroundImage()).startsWith(CaptchaImageRenderer.DATA_URI_PREFIX);
+        assertThat(challenge.sliderImage()).startsWith(CaptchaImageRenderer.DATA_URI_PREFIX);
+        BufferedImage background = decodePng(challenge.backgroundImage());
+        BufferedImage piece = decodePng(challenge.sliderImage());
+        assertThat(background.getWidth()).isEqualTo(CaptchaImageRenderer.SLIDER_WIDTH);
+        assertThat(background.getHeight()).isEqualTo(CaptchaImageRenderer.SLIDER_HEIGHT);
+        assertThat(piece.getWidth()).isEqualTo(CaptchaImageRenderer.SLIDER_PIECE_SIZE);
+        assertThat(piece.getHeight()).isEqualTo(CaptchaImageRenderer.SLIDER_PIECE_SIZE);
+
+        int answer = service.expectedOffset(challenge.captchaId());
+        // 关键：图片里的缺口横坐标必须与后端校验使用的答案一致
+        assertGapAt(background, answer);
+        // 错偏移（超出 ±5 容差）：失败且可重试
+        assertThat(service.verify(challenge.captchaId(), answer + 50, null).success()).isFalse();
+        assertThat(service.verify(challenge.captchaId(), answer, null).success()).isTrue();
+        // 一次性
+        assertThat(service.verify(challenge.captchaId(), answer, null).success()).isFalse();
+    }
+
+    @Test
+    @DisplayName("SLIDER 真实出图：过期后正确答案也失败")
+    void ut_detailedSliderChallengeExpired() throws Exception {
+        CaptchaService service = service();
+        CaptchaChallenge challenge = service.createDetailedChallenge("SLIDER");
+        assertThat(challenge.backgroundImage()).startsWith(CaptchaImageRenderer.DATA_URI_PREFIX);
+        int answer = service.expectedOffset(challenge.captchaId());
+
+        clock.advance(301);
+
+        assertThat(service.verify(challenge.captchaId(), answer, null).success()).isFalse();
+    }
+
+    @Test
+    @DisplayName("换一张：重新请求得到新挑战号与新图片，新图可用且旧挑战不被作废")
+    void ut_refreshGivesNewChallengeAndImage() throws Exception {
+        CaptchaService service = service();
+        CaptchaChallenge first = service.createDetailedChallenge("IMAGE");
+        CaptchaChallenge second = service.createDetailedChallenge("IMAGE");
+        assertThat(second.captchaId()).isNotEqualTo(first.captchaId());
+        assertThat(second.image()).startsWith(CaptchaImageRenderer.DATA_URI_PREFIX);
+
+        String firstAnswer = service.expectedCode(first.captchaId());
+        CaptchaChallenge current = second;
+        for (int i = 0; i < 5 && firstAnswer.equals(service.expectedCode(current.captchaId())); i++) {
+            current = service.createDetailedChallenge("IMAGE");
+        }
+        // 换到不同答案的挑战后，图片必须随之变化（新图而非复用旧图）
+        assertThat(service.expectedCode(current.captchaId())).isNotEqualTo(firstAnswer);
+        assertThat(current.image()).isNotEqualTo(first.image());
+        assertThat(service.verify(current.captchaId(), null,
+                service.expectedCode(current.captchaId())).success()).isTrue();
+        // 旧挑战仍然有效（“换一张”不会把已下发挑战作废）
+        assertThat(service.verify(first.captchaId(), null, firstAnswer).success()).isTrue();
+    }
+
+    @Test
     @DisplayName("过期挑战（TTL 300s）→ success=false")
     void ut_expiredChallengeFails() {
         CaptchaService service = service();
@@ -119,6 +229,49 @@ class CaptchaServiceTest {
     @DisplayName("未知 captchaId → success=false")
     void ut_unknownCaptchaFails() {
         assertThat(service().verify("cap_nope", 137, null).success()).isFalse();
+    }
+
+    private static BufferedImage decodePng(String dataUri) throws IOException {
+        assertThat(dataUri).startsWith(CaptchaImageRenderer.DATA_URI_PREFIX);
+        byte[] png = Base64.getDecoder()
+                .decode(dataUri.substring(CaptchaImageRenderer.DATA_URI_PREFIX.length()));
+        BufferedImage image = ImageIO.read(new ByteArrayInputStream(png));
+        assertThat(image).isNotNull();
+        return image;
+    }
+
+    /** 断言背景图缺口横坐标严格位于 offset（在第 gapY+25 行找缺口填充色的最长连续段）。 */
+    private static void assertGapAt(BufferedImage background, int offset) {
+        int y = CaptchaImageRenderer.SLIDER_GAP_Y + CaptchaImageRenderer.SLIDER_PIECE_SIZE / 2;
+        int fill = CaptchaImageRenderer.SLIDER_GAP_FILL.getRGB() & 0xFFFFFF;
+        int bestStart = -1;
+        int bestEnd = -1;
+        int runStart = -1;
+        int runEnd = -1;
+        for (int x = 0; x < background.getWidth(); x++) {
+            boolean isFill = (background.getRGB(x, y) & 0xFFFFFF) == fill;
+            if (isFill && runStart < 0) {
+                runStart = x;
+            }
+            if (isFill) {
+                runEnd = x;
+            }
+            if ((!isFill || x == background.getWidth() - 1) && runStart >= 0) {
+                if (runEnd - runStart > bestEnd - bestStart) {
+                    bestStart = runStart;
+                    bestEnd = runEnd;
+                }
+                runStart = -1;
+                runEnd = -1;
+            }
+        }
+        assertThat(bestStart).as("缺口左边缘（答案=%d）", offset).isBetween(offset, offset + 2);
+        assertThat(bestEnd).as("缺口右边缘（答案=%d）", offset)
+                .isBetween(offset + CaptchaImageRenderer.SLIDER_PIECE_SIZE - 3,
+                        offset + CaptchaImageRenderer.SLIDER_PIECE_SIZE - 1);
+        // 缺口中心色即填充色（画面真实挖了缺口，不是仅画边框）
+        assertThat((background.getRGB(offset + CaptchaImageRenderer.SLIDER_PIECE_SIZE / 2, y)
+                & 0xFFFFFF)).isEqualTo(fill);
     }
 
     @Test

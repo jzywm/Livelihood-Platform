@@ -36,6 +36,9 @@ NAVIGATE_OK = "navigate_ok"
 NAVIGATE_TOTAL = "navigate_total"
 RECOMMEND_USEFUL = "recommend_useful"
 RECOMMEND_TOTAL = "recommend_total"
+#: 9.1 / 成本护栏：实际 LLM 调用次数与推荐请求数（比值 = llm_calls_per_request）
+LLM_CALLS_TOTAL = "llm_calls_total"
+RECOMMEND_REQUESTS_TOTAL = "recommend_requests_total"
 
 #: 比率保留小数位（openapi：0~1 浮点）
 _RATE_DIGITS = 4
@@ -55,6 +58,15 @@ def _rate(numerator: int, denominator: int) -> float:
     if not denominator:
         return 0.0
     return round(numerator / denominator, _RATE_DIGITS)
+
+
+def llm_calls_per_request(counter: CounterStore | None = None) -> float:
+    """LLM 调用次数 / 推荐请求数；分母为 0 时返回 0.0。"""
+    store = counter if counter is not None else counters()
+    requests = store.get(RECOMMEND_REQUESTS_TOTAL)
+    if not requests:
+        return 0.0
+    return round(store.get(LLM_CALLS_TOTAL) / requests, _RATE_DIGITS)
 
 
 class MetricsJob:

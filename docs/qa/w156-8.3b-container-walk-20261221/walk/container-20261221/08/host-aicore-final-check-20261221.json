@@ -1,0 +1,48 @@
+{
+ "at": "2026-12-21T10:23:30Z",
+ "log": ".tmp/handover-launch/logs/aicore.log",
+ "bytes": 14212230,
+ "mtimeUTC": "2026-12-21T02:21:14Z",
+ "totalLines": 1560,
+ "postMockOss": 3,
+ "postOcrExact": 2,
+ "postOcrUploads": 7,
+ "anyOcrPrefix": 9,
+ "ocrLines": [
+  1121,
+  1129
+ ],
+ "mockOssLines": [
+  1113,
+  1120,
+  1128
+ ],
+ "uploadLines": [
+  1081,
+  1082,
+  1083,
+  1085,
+  1117,
+  1125,
+  1126
+ ],
+ "baselineAt0419": {
+  "postMockOss": 3,
+  "postOcrExact": 2
+ },
+ "windowStartAt0903": {
+  "lines": 1560,
+  "postMockOss": 3,
+  "postOcrExact": 2,
+  "uploads": 7
+ },
+ "windowNewLines": 0,
+ "lastLines": [
+  "INFO:     127.0.0.1:4314 - \"GET /health HTTP/1.1\" 200 OK",
+  "INFO:     127.0.0.1:4397 - \"GET /health HTTP/1.1\" 200 OK"
+ ],
+ "ossExampleCount": 1,
+ "testAnswerCount": 0,
+ "windowNewPostMockOss": 0,
+ "windowNewPostOcrExact": 0
+}

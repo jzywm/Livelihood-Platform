@@ -1,0 +1,241 @@
+{
+  "at": "2026-12-20T17:41:51.618Z",
+  "dataTier": "confirm",
+  "dataRegion": "result",
+  "rootText": "需确认最低置信度 71.9%最低字段置信度在 0.6~0.9，请逐项核对后确认证照在有效期内统一社会信用代码11010894******366379.7%名称示例市示例商贸有限公司76.8%法定代表人张**71.9%有效期至2028-07-1279.7%经营范围日用百货零售；食品销售（依法须经批准的项目除外）76.8%缺少申报类目，类目比对已转人工确认无误AI 只标记，不自动采纳、不替你提交",
+  "tierLabel": "需确认",
+  "confidenceLabel": "最低置信度 71.9%",
+  "hints": [
+    "最低字段置信度在 0.6~0.9，请逐项核对后确认",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+  ],
+  "summaries": [
+    "证照在有效期内",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+  ],
+  "fields": [
+    {
+      "index": 1,
+      "dataField": "统一社会信用代码",
+      "dataFieldTier": "confirm",
+      "text": "统一社会信用代码11010894******366379.7%",
+      "name": "统一社会信用代码",
+      "value": "11010894******3663",
+      "confidence": "79.7%"
+    },
+    {
+      "index": 2,
+      "dataField": "名称",
+      "dataFieldTier": "confirm",
+      "text": "名称示例市示例商贸有限公司76.8%",
+      "name": "名称",
+      "value": "示例市示例商贸有限公司",
+      "confidence": "76.8%"
+    },
+    {
+      "index": 3,
+      "dataField": "法定代表人",
+      "dataFieldTier": "confirm",
+      "text": "法定代表人张**71.9%",
+      "name": "法定代表人",
+      "value": "张**",
+      "confidence": "71.9%"
+    },
+    {
+      "index": 4,
+      "dataField": "有效期至",
+      "dataFieldTier": "confirm",
+      "text": "有效期至2028-07-1279.7%",
+      "name": "有效期至",
+      "value": "2028-07-12",
+      "confidence": "79.7%"
+    },
+    {
+      "index": 5,
+      "dataField": "经营范围",
+      "dataFieldTier": "confirm",
+      "text": "经营范围日用百货零售；食品销售（依法须经批准的项目除外）76.8%",
+      "name": "经营范围",
+      "value": "日用百货零售；食品销售（依法须经批准的项目除外）",
+      "confidence": "76.8%"
+    },
+    {
+      "index": 6,
+      "dataField": null,
+      "dataFieldTier": null,
+      "text": "",
+      "name": "",
+      "value": "",
+      "confidence": ""
+    },
+    {
+      "index": 7,
+      "dataField": null,
+      "dataFieldTier": null,
+      "text": "",
+      "name": "",
+      "value": "",
+      "confidence": ""
+    },
+    {
+      "index": 8,
+      "dataField": null,
+      "dataFieldTier": null,
+      "text": "",
+      "name": "",
+      "value": "",
+      "confidence": ""
+    },
+    {
+      "index": 9,
+      "dataField": null,
+      "dataFieldTier": null,
+      "text": "",
+      "name": "",
+      "value": "",
+      "confidence": ""
+    },
+    {
+      "index": 10,
+      "dataField": null,
+      "dataFieldTier": null,
+      "text": "",
+      "name": "",
+      "value": "",
+      "confidence": ""
+    },
+    {
+      "index": 11,
+      "dataField": null,
+      "dataFieldTier": null,
+      "text": "",
+      "name": "",
+      "value": "",
+      "confidence": ""
+    },
+    {
+      "index": 12,
+      "dataField": null,
+      "dataFieldTier": null,
+      "text": "",
+      "name": "",
+      "value": "",
+      "confidence": ""
+    },
+    {
+      "index": 13,
+      "dataField": null,
+      "dataFieldTier": null,
+      "text": "",
+      "name": "",
+      "value": "",
+      "confidence": ""
+    },
+    {
+      "index": 14,
+      "dataField": null,
+      "dataFieldTier": null,
+      "text": "",
+      "name": "",
+      "value": "",
+      "confidence": ""
+    },
+    {
+      "index": 15,
+      "dataField": null,
+      "dataFieldTier": null,
+      "text": "",
+      "name": "",
+      "value": "",
+      "confidence": ""
+    },
+    {
+      "index": 16,
+      "dataField": null,
+      "dataFieldTier": null,
+      "text": "",
+      "name": "",
+      "value": "",
+      "confidence": ""
+    },
+    {
+      "index": 17,
+      "dataField": null,
+      "dataFieldTier": null,
+      "text": "",
+      "name": "",
+      "value": "",
+      "confidence": ""
+    },
+    {
+      "index": 18,
+      "dataField": null,
+      "dataFieldTier": null,
+      "text": "",
+      "name": "",
+      "value": "",
+      "confidence": ""
+    },
+    {
+      "index": 19,
+      "dataField": null,
+      "dataFieldTier": null,
+      "text": "",
+      "name": "",
+      "value": "",
+      "confidence": ""
+    },
+    {
+      "index": 20,
+      "dataField": null,
+      "dataFieldTier": null,
+      "text": "",
+      "name": "",
+      "value": "",
+      "confidence": ""
+    }
+  ],
+  "suggestions": [
+    "缺少申报类目，类目比对已转人工",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+  ],
+  "actions": [
+    "确认无误",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+  ],
+  "redline": "AI 只标记，不自动采纳、不替你提交",
+  "handled": "",
+  "pageText": "证照上传AI 只标记，是否采纳由你确认（R-05 / C8）证照类型营业执照许可证检测报告aicore-declared-20x20.png 提交 OCR 核验 识别完成：处理动作由你确认后生效需确认最低置信度 71.9%最低字段置信度在 0.6~0.9，请逐项核对后确认证照在有效期内统一社会信用代码11010894******366379.7%名称示例市示例商贸有限公司76.8%法定代表人张**71.9%有效期至2028-07-1279.7%经营范围日用百货零售；食品销售（依法须经批准的项目除外）76.8%缺少申报类目，类目比对已转人工确认无误AI 只标记，不自动采纳、不替你提交"
+}

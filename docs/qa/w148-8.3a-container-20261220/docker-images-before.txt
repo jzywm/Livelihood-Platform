@@ -1,0 +1,4 @@
+msz/acc:0.1.0-SNAPSHOT	532MB
+mariadb:10.11	461MB
+redis:7-alpine	58.5MB
+mysql:8.0.35	821MB

@@ -1,0 +1,10 @@
+ai_task_202612
+alembic_version
+kitchen_anomaly
+ocr_correction_202612
+ocr_result_202612
+review_verdict
+risk_predict_result
+vision_marker
+vision_qa_log
+vision_review

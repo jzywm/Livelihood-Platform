@@ -112,6 +112,7 @@ class Guide:
             keyword=keyword or None,
             budget_max=_parse_budget(filled.get("budget")),
             limit=MAX_COMPARISONS,
+            path="guide",
         )
         comparisons = [_to_comparison(candidate) for candidate in outcome.candidates]
         return {"clarifications": [], "comparisons": comparisons[:MAX_COMPARISONS]}

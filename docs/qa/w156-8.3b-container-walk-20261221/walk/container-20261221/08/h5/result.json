@@ -1,0 +1,387 @@
+{
+  "task": "W156 H5 08 商户 OCR mock 链路容器内页面级走查",
+  "base": "http://127.0.0.1:15173",
+  "api": "http://127.0.0.1:18081/api/v1",
+  "account": "13800002222",
+  "startedAt": "2026-12-21T09:31:42.582Z",
+  "browserEndpoint": "http://127.0.0.1:5415",
+  "targetId": "9846E8499F413F9BC8BD45852D9392A2",
+  "png": {
+    "path": "test-input/aicore-declared-20x20.png",
+    "bytes": 143,
+    "sha256": "6f97e14978b454d0f4ded5372d261fbd6a9e6eb03d0b24ba679f459d095bf720",
+    "declared": "aicore_redactions 声明测试图"
+  },
+  "env": {
+    "entry": "容器 H5 nginx 15173（响应改写 API base 到 18081）",
+    "mockObjectStore": "容器 AICORE_MOCK_OBJECT_STORE_BASE_URL=http://127.0.0.1:18083（窗口期临时注入，容器内转发到宿主 8083 发布行）",
+    "note": "不向宿主 8083 直接发请求；走查请求由页面发出 → 容器 18081/18083"
+  },
+  "session": {
+    "mode": "R6 一次性页面验证码登录 + 复用登录态",
+    "account": "13800002222",
+    "note": "H5 角色只在内存会话（@minsheng/shared getPrimaryRole），仅注入 localStorage 不会回填角色（见 attempt1-token-inject-role-missing：经营入口 fail-closed 隐藏）；故在页面完成一次 13800002222 验证码登录，随后全程复用该页面。未调用 test-answer，未关闭验证码。"
+  },
+  "captchaRead": {
+    "value": "PEHD",
+    "sourceImageSha256": "e3d826eaf7cf5889886806b15488b5bd53077b32b5f79d258d16d6f457db7d90",
+    "captchaId": "cap_128428858775965696",
+    "source": "页面实际渲染的图形验证码（capture.png，Bot 颜色分离 ASCII 位图转写）",
+    "methodNote": "非 OCR、非真人手工读图；未调用 test-answer、未读取服务端日志。",
+    "currentPageSha256": "e3d826eaf7cf5889886806b15488b5bd53077b32b5f79d258d16d6f457db7d90"
+  },
+  "login": {
+    "hashBefore": "#/pages/login/index?redirect=%252Fpages%252Fhome%252Findex",
+    "demoButtonPresent": false,
+    "captcha": {
+      "sha256": "e3d826eaf7cf5889886806b15488b5bd53077b32b5f79d258d16d6f457db7d90",
+      "captchaId": "cap_128428858775965696"
+    },
+    "filledValueLengths": [
+      11,
+      4
+    ],
+    "verify": {
+      "seq": 2,
+      "method": "POST",
+      "url": "http://127.0.0.1:18081/api/v1/acc/captcha/verify",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "success": true,
+          "verifyToken": "[REDACTED:length=21]"
+        },
+        "traceId": "280c91c2-76c7-4397-ae05-dc708ad51164",
+        "timestamp": "2026-12-21T09:31:42.988362855Z"
+      }
+    },
+    "login": {
+      "seq": 3,
+      "method": "POST",
+      "url": "http://127.0.0.1:18081/api/v1/acc/auth/miniprogram/login",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "accessToken": "[REDACTED:length=324]",
+          "tokenType": "Bearer",
+          "expiresIn": 900,
+          "accountId": "acc_1002",
+          "role": "MERCHANT",
+          "mfa": false,
+          "refreshToken": "[REDACTED:length=325]",
+          "refreshExpiresIn": 604800
+        },
+        "traceId": "bf9b8eed-520d-4f02-8c32-197a45a5ed96",
+        "timestamp": "2026-12-21T09:31:43.101936725Z"
+      }
+    },
+    "testAnswerCallsThisPhase": 0,
+    "note": "验证码为 Bot 颜色分离 ASCII 位图转写后输入，非真人手工读图、非 OCR；未调用 test-answer。",
+    "landedHash": "#/"
+  },
+  "home": {
+    "landedOnHome": true,
+    "hash": "#/",
+    "entries": [
+      "shops",
+      "rankings",
+      "mine",
+      "assistant",
+      null,
+      null
+    ],
+    "bodyExcerpt": "首页\n快捷入口\n找好店\n红黑榜\n我的\n助手\n商品与秒杀\n商品详情暂未开放\n秒杀会场\n为你推荐\n通用推荐\n恒温鲜鸡蛋 30 枚\n演示数据\n¥35.80 · 信用分 91 · 溯源完整 · 好评率 93%\n品类：食材\n供应商信用分 91，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（35.8 元，较最贵的同类低 59%）\n好评率 93%\n酿造生抽 1.8L\n演示数据\n¥26.90 · 信用分 84 · 溯源完整 · 好评率 91%\n品类：食材\n供应商信用分 84，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格为同类最低（26.9 元）\n好评率 91%\n原味挂面 5kg\n演示数据\n¥32.00 · 信用分 87 · 溯源完整 · 好评率 89%\n品类：食材\n供应商信用分 87，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（32 元，较最贵的同类低 64%）\n好评率 89%\n干香菇 500g\n演示数据\n¥42.50 · 信用分 90 · 溯源完整 · 好评率 95%\n品类：食材\n供应商信用分 90，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（42.5 元，较最贵的同类低 52%）\n好评率 95%\n干黄豆 2.5kg\n演示数据\n¥38.00 · 信用分 83 · 溯源完整 · 好评率 87%\n品类：食材\n供应商信用分 83，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（38 元，较最贵的同类低 57%）\n好评率 87%\n高筋面粉 10kg\n演示数据\n¥45.00 · 信用分 85 · 溯源完整 · 好评率 90%\n品类：食材\n供应商信用分 85，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（45 元，较最贵的同类低 49%）\n好评率 90%\n五常大米 5kg\n演示数据\n¥59.90 · 信用分 92 · 溯源完整 · 好评率 96%\n品类：食材\n供应商信用分 92，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（59.9 元，较最贵的同类低 32%）\n好评率 96%\n纯牛奶 250ml×24\n演示数据\n¥74.90 · 信用分 89 · 溯源完整 · 好评率 93%\n品类：食材\n供应商信用分 89，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（74.9 元，较最贵的同类低 15%）\n好评率 93%\n非转基因食用油 5L\n演示数据\n¥79.00 · 信用分 88 · 溯源完整 · 好评率 94%\n品类：食材\n供应商信用分 88，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（79 元，较最贵的同类低 10%）\n好评率 94%\n东北长粒香米 10kg\n演示数据\n¥88.00 · 信用分 86 ",
+    "screenshot": "C:\\soft\\progrom\\Livelihood-Platform\\docs\\qa\\w156-8.3b-container-walk-20261221\\walk\\container-20261221\\shots\\W160-08-H5-03-home.png"
+  },
+  "ocr": {
+    "entered": true,
+    "beforeUpload": {
+      "hash": "#/pages/merchant/ocr/index",
+      "url": "http://127.0.0.1:15173/?w160=08&t=1797845423453#/pages/merchant/ocr/index",
+      "ocrPage": true,
+      "pickText": "选择证照图片",
+      "submitDisabled": null,
+      "submitText": "提交 OCR 核验",
+      "hint": "先选择一张证照图片",
+      "errorText": [],
+      "resultPresent": false,
+      "bodyText": "证照上传\n证照上传\nAI 只标记，是否采纳由你确认（R-05 / C8）\n证照类型\n营业执照\n许可证\n检测报告\n选择证照图片\n提交 OCR 核验\n先选择一张证照图片\n选择证照图片并提交，识别结果按置信度分三档呈现；低置信结果需人工更正",
+      "screenshot": "C:\\soft\\progrom\\Livelihood-Platform\\docs\\qa\\w156-8.3b-container-walk-20261221\\walk\\container-20261221\\shots\\W160-08-H5-05-ocr-before-upload.png"
+    },
+    "fileChooserEvents": [
+      {
+        "at": "2026-12-21T09:31:48.374Z",
+        "backendNodeId": 220,
+        "mode": "selectSingle"
+      }
+    ],
+    "fileChooserHandled": {
+      "backendNodeId": 220,
+      "files": [
+        "test-input/aicore-declared-20x20.png"
+      ],
+      "at": "2026-12-21T09:31:48.389Z"
+    },
+    "afterUploadAttempt": {
+      "hash": "#/pages/merchant/ocr/index",
+      "url": "http://127.0.0.1:15173/?w160=08&t=1797845423453#/pages/merchant/ocr/index",
+      "ocrPage": true,
+      "pickText": "aicore-declared-20x20.png",
+      "submitDisabled": null,
+      "submitText": "提交 OCR 核验",
+      "hint": "确认证照类型后提交",
+      "errorText": [],
+      "resultPresent": false,
+      "bodyText": "证照上传\n证照上传\nAI 只标记，是否采纳由你确认（R-05 / C8）\n证照类型\n营业执照\n许可证\n检测报告\naicore-declared-20x20.png\n提交 OCR 核验\n确认证照类型后提交\n选择证照图片并提交，识别结果按置信度分三档呈现；低置信结果需人工更正",
+      "screenshot": "C:\\soft\\progrom\\Livelihood-Platform\\docs\\qa\\w156-8.3b-container-walk-20261221\\walk\\container-20261221\\shots\\W160-08-H5-06-ocr-after-upload-attempt.png"
+    },
+    "submitDisabledAfterUpload": null,
+    "afterSubmitAttempt": {
+      "attempted": false,
+      "reason": "上传未成功/页面保持禁用，未触发提交；页面表现见 afterUploadAttempt"
+    }
+  },
+  "mine": {
+    "hash": "#/pages/mine/index",
+    "entries": [
+      "orders",
+      "merchant-ocr"
+    ],
+    "merchantOcrPresent": true,
+    "screenshot": "C:\\soft\\progrom\\Livelihood-Platform\\docs\\qa\\w156-8.3b-container-walk-20261221\\walk\\container-20261221\\shots\\W160-08-H5-04-mine.png"
+  },
+  "network": {
+    "requestCount": 13,
+    "hostPorts": {
+      "127.0.0.1:18081": 12,
+      "127.0.0.1:15173": 1
+    },
+    "uploadsCalls": 2,
+    "uploads": [
+      {
+        "seq": 11,
+        "method": "POST",
+        "url": "http://127.0.0.1:18081/api/v1/aicore/ocr/uploads",
+        "status": 200,
+        "failed": null,
+        "acao": "http://127.0.0.1:15173",
+        "postData": "{\"fileName\":\"aicore-declared-20x20.png\"}",
+        "responseBody": "{\"code\":0,\"message\":\"成功\",\"traceId\":\"3758daa5-1f31-48c1-a03f-6390d6b523e3\",\"timestamp\":\"2026-12-21T09:31:48.436017Z\",\"data\":{\"imageKey\":\"cert/oss/2026/12/general/b281bc2c616c/ed196d8748314f4f.png\",\"uploadUrl\":\"http://127.0.0.1:15173/aicore/mock-oss/cert/oss/2026/12/general/b281bc2c616c/ed196d8748314f4f.png?Expires=1797846108&Signature=[REDACTED]\"}}",
+        "corsError": null
+      },
+      {
+        "seq": 12,
+        "method": "OPTIONS",
+        "url": "http://127.0.0.1:18081/api/v1/aicore/ocr/uploads",
+        "status": 200,
+        "failed": null,
+        "acao": "http://127.0.0.1:15173",
+        "postData": null,
+        "corsError": null
+      }
+    ],
+    "mockOssCalls": 1,
+    "mockOssDetails": [
+      {
+        "seq": 13,
+        "method": "POST",
+        "url": "http://127.0.0.1:15173/aicore/mock-oss/cert/oss/2026/12/general/b281bc2c616c/ed196d8748314f4f.png?Expires=1797846108&Signature=[REDACTED]",
+        "status": 200,
+        "failed": null,
+        "blockedReason": null,
+        "acao": null,
+        "corsError": null,
+        "corsErrorReason": null,
+        "origin": null,
+        "postDataBytes": null,
+        "responseBody": "{\"code\":0}",
+        "finishedAt": "2026-12-21T09:31:48.489Z",
+        "failedAt": null
+      }
+    ],
+    "preflights": [
+      {
+        "seq": 1,
+        "url": "http://127.0.0.1:18081/api/v1/acc/captcha/verify",
+        "status": 200,
+        "failed": null,
+        "origin": "http://127.0.0.1:15173",
+        "acao": "http://127.0.0.1:15173",
+        "allowMethods": null,
+        "allowHeaders": null,
+        "corsError": null,
+        "corsErrorReason": null
+      },
+      {
+        "seq": 4,
+        "url": "http://127.0.0.1:18081/api/v1/acc/auth/miniprogram/login",
+        "status": 200,
+        "failed": null,
+        "origin": "http://127.0.0.1:15173",
+        "acao": "http://127.0.0.1:15173",
+        "allowMethods": null,
+        "allowHeaders": null,
+        "corsError": null,
+        "corsErrorReason": null
+      },
+      {
+        "seq": 12,
+        "url": "http://127.0.0.1:18081/api/v1/aicore/ocr/uploads",
+        "status": 200,
+        "failed": null,
+        "origin": "http://127.0.0.1:15173",
+        "acao": "http://127.0.0.1:15173",
+        "allowMethods": null,
+        "allowHeaders": null,
+        "corsError": null,
+        "corsErrorReason": null
+      }
+    ],
+    "exactOcrPostCalls": 0,
+    "ocrPosts": [],
+    "tasksGetCalls": 0,
+    "ossExampleComCalls": 0,
+    "ossExampleComFailures": 0,
+    "testAnswerCalls": 0,
+    "host8083DirectCalls": 0,
+    "rows": [
+      {
+        "seq": 1,
+        "method": "OPTIONS",
+        "url": "http://127.0.0.1:18081/api/v1/acc/captcha/verify",
+        "status": 200,
+        "failed": null,
+        "acao": "http://127.0.0.1:15173",
+        "origin": "http://127.0.0.1:15173"
+      },
+      {
+        "seq": 2,
+        "method": "POST",
+        "url": "http://127.0.0.1:18081/api/v1/acc/captcha/verify",
+        "status": 200,
+        "failed": null,
+        "acao": "http://127.0.0.1:15173",
+        "origin": null
+      },
+      {
+        "seq": 3,
+        "method": "POST",
+        "url": "http://127.0.0.1:18081/api/v1/acc/auth/miniprogram/login",
+        "status": 200,
+        "failed": null,
+        "acao": "http://127.0.0.1:15173",
+        "origin": null
+      },
+      {
+        "seq": 4,
+        "method": "OPTIONS",
+        "url": "http://127.0.0.1:18081/api/v1/acc/auth/miniprogram/login",
+        "status": 200,
+        "failed": null,
+        "acao": "http://127.0.0.1:15173",
+        "origin": "http://127.0.0.1:15173"
+      },
+      {
+        "seq": 5,
+        "method": "GET",
+        "url": "http://127.0.0.1:18081/api/v1/acc/me",
+        "status": 200,
+        "failed": null,
+        "acao": "http://127.0.0.1:15173",
+        "origin": null
+      },
+      {
+        "seq": 6,
+        "method": "GET",
+        "url": "http://127.0.0.1:18081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+        "status": 200,
+        "failed": null,
+        "acao": "http://127.0.0.1:15173",
+        "origin": null
+      },
+      {
+        "seq": 7,
+        "method": "POST",
+        "url": "http://127.0.0.1:18081/api/v1/assist/recommend",
+        "status": 200,
+        "failed": null,
+        "acao": "http://127.0.0.1:15173",
+        "origin": null
+      },
+      {
+        "seq": 8,
+        "method": "GET",
+        "url": "http://127.0.0.1:18081/api/v1/cred/score/mine",
+        "status": 500,
+        "failed": null,
+        "acao": "http://127.0.0.1:15173",
+        "origin": null
+      },
+      {
+        "seq": 9,
+        "method": "GET",
+        "url": "http://127.0.0.1:18081/api/v1/acc/wallet/summary",
+        "status": 200,
+        "failed": null,
+        "acao": "http://127.0.0.1:15173",
+        "origin": null
+      },
+      {
+        "seq": 10,
+        "method": "GET",
+        "url": "http://127.0.0.1:18081/api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-12-01&to=2026-12-31",
+        "status": 200,
+        "failed": null,
+        "acao": "http://127.0.0.1:15173",
+        "origin": null
+      },
+      {
+        "seq": 11,
+        "method": "POST",
+        "url": "http://127.0.0.1:18081/api/v1/aicore/ocr/uploads",
+        "status": 200,
+        "failed": null,
+        "acao": "http://127.0.0.1:15173",
+        "origin": null
+      },
+      {
+        "seq": 12,
+        "method": "OPTIONS",
+        "url": "http://127.0.0.1:18081/api/v1/aicore/ocr/uploads",
+        "status": 200,
+        "failed": null,
+        "acao": "http://127.0.0.1:15173",
+        "origin": "http://127.0.0.1:15173"
+      },
+      {
+        "seq": 13,
+        "method": "POST",
+        "url": "http://127.0.0.1:15173/aicore/mock-oss/cert/oss/2026/12/general/b281bc2c616c/ed196d8748314f4f.png?Expires=1797846108&Signature=[REDACTED]",
+        "status": 200,
+        "failed": null,
+        "acao": null,
+        "origin": null
+      }
+    ]
+  },
+  "console": {
+    "errorOrWarn": [
+      {
+        "at": "2026-12-21T09:31:45.961Z",
+        "type": "log.error",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error) http://127.0.0.1:18081/api/v1/cred/score/mine"
+      }
+    ],
+    "exceptionCount": 0,
+    "exceptions": []
+  },
+  "outcome": {
+    "uploadSucceeded": true,
+    "note": "H5 08 走查结果以页面实际表现为准：mock-oss scoped CORS 白名单仅 5173；若 18083 响应无 ACAO=15173 则 XHR 读不到响应 → 页面报上传失败。服务器是否命中以容器 aicore 日志为准。"
+  },
+  "finishedAt": "2026-12-21T09:31:51.208Z"
+}

@@ -1,0 +1,72 @@
+{
+  "item": "MP-34",
+  "page": "下单确认·提交（第三次轮）",
+  "note": "当前验证码登录后的 consumer 会话，页面真实点击提交",
+  "at": "2026-12-22T12:45:03.217Z",
+  "route": {
+    "at": 1797943502346,
+    "route": "pages/order/confirm",
+    "options": {
+      "itemId": "9001",
+      "skuId": "sku_97002",
+      "source": "normal"
+    },
+    "stack": [
+      "pages/order/confirm"
+    ]
+  },
+  "requests": [
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/prod/items/9001",
+      "data": null,
+      "startedAt": 1797943461839,
+      "status": 504,
+      "ok": false,
+      "resBody": {
+        "code": 5002,
+        "message": "依赖超时 / 熔断",
+        "data": null,
+        "traceId": "mxyp45vw-5992bp5g",
+        "timestamp": "2026-12-22T12:44:23.124257300Z"
+      },
+      "fail": null,
+      "ms": 1485,
+      "phase": "MP-34b",
+      "which": "success"
+    }
+  ],
+  "consoleErrors": [],
+  "pageText": "确认订单!服务暂时不可用服务开小差了，请稍后重试重新加载依赖超时 / 熔断",
+  "dom": {
+    "[data-field]": [],
+    "[data-state]": [],
+    "[data-action]": [],
+    "[data-region]": [],
+    "[data-merchant-id]": [],
+    "[data-order-id]": [],
+    "[data-item-id]": [],
+    "[data-act-id]": [],
+    "[data-sku-id]": []
+  },
+  "requestSummary": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/prod/items/9001",
+      "status": 504,
+      "code": 5002,
+      "ms": 1485,
+      "fail": null
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "shots/W185-MP-order-create-retry.png",
+      "bytes": 11159,
+      "at": "2026-12-22T12:45:05.431Z",
+      "inspectedByHuman": false,
+      "note": "未经人工目视核对"
+    }
+  ]
+}

@@ -163,6 +163,34 @@ describe('request · 基础拼装', () => {
     expect(calledUrl()).toBe('/gateway/routes')
   })
 
+  it('URLSearchParams 不可用时 query 序列化结果仍与正常环境一致(含中文/空格/斜杠/数组/对象)', async () => {
+    const query = {
+      keyword: '米饭 1/2',
+      empty: '',
+      flag: false,
+      zero: 0,
+      skip: undefined,
+      missing: null,
+      tags: ['a', 'b'],
+      meta: { k: 'v' },
+    } as unknown as Record<string, string | number | boolean | null | undefined>
+    const expectedUrl =
+      '/gateway/routes?keyword=%E7%B1%B3%E9%A5%AD+1%2F2&empty=&flag=false&zero=0&tags=a%2Cb&meta=%5Bobject+Object%5D'
+
+    await request('/gateway/routes', { query })
+    expect(calledUrl()).toBe(expectedUrl)
+
+    const globalWithURLSearchParams = globalThis as unknown as { URLSearchParams?: unknown }
+    const originalURLSearchParams = globalWithURLSearchParams.URLSearchParams
+    try {
+      globalWithURLSearchParams.URLSearchParams = undefined
+      await request('/gateway/routes', { query })
+      expect(calledUrl()).toBe(expectedUrl)
+    } finally {
+      globalWithURLSearchParams.URLSearchParams = originalURLSearchParams
+    }
+  })
+
   it('超时缺省取 DEFAULT_TIMEOUT_MS,可按请求覆盖', async () => {
     await request('/gateway/health')
     expect(lastCall().timeout).toBe(DEFAULT_TIMEOUT_MS)

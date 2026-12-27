@@ -1,0 +1,19 @@
+at=2026-12-20T08:06:34.913Z
+answerRead=TAVC sourceImageSha256=901306f481118a0b78131c241d7f5378fcd951cb55890f70710b0585fb584ec9
+verify: seq=1 line=103 status=200 code=0 success=undefined
+login: seq=4 line=199 status=200 code=0 success=undefined
+finalPage=http://127.0.0.1:5173/#/
+hasHomeShopEntry=true
+testAnswerCallsThisPhase=0 total=0
+
+requests:
+  line 103: seq=1 POST http://127.0.0.1:8081/api/v1/acc/captcha/verify 200
+  line 143: seq=2 OPTIONS http://127.0.0.1:8081/api/v1/acc/captcha/verify 200
+  line 171: seq=3 OPTIONS http://127.0.0.1:8081/api/v1/acc/auth/miniprogram/login 200
+  line 199: seq=4 POST http://127.0.0.1:8081/api/v1/acc/auth/miniprogram/login 200
+  line 251: seq=5 GET http://127.0.0.1:8081/api/v1/acc/me 200
+  line 283: seq=6 GET http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT 200
+  line 315: seq=7 POST http://127.0.0.1:8081/api/v1/assist/recommend 200
+  line 351: seq=8 OPTIONS http://127.0.0.1:8081/api/v1/acc/me 200
+  line 379: seq=9 OPTIONS http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT 200
+  line 407: seq=10 OPTIONS http://127.0.0.1:8081/api/v1/assist/recommend 200

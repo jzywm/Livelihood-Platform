@@ -1,0 +1,71 @@
+{
+  "at": "2026-12-21T09:50:28.228Z",
+  "aicore": {
+    "name": "/minsheng-handover-aicore-1",
+    "ip": "172.19.0.5",
+    "started": "2026-12-21T07:55:47.58890056Z",
+    "image": "sha256:fbb66c083248cdb72bca5c381b311fd7a6bfa98b59d7a6869faea0d75a55a31c",
+    "ports": {
+      "8083/tcp": null
+    },
+    "env": [
+      "AICORE_APP_NAME=aicore",
+      "AICORE_DAILY_BUDGET_TOTAL=100000",
+      "AICORE_DAILY_QUOTA_PER_ACCOUNT=1000",
+      "AICORE_DEEPSEEK_API_KEY=",
+      "AICORE_ENV=dev",
+      "AICORE_INTERNAL_TOKEN=[REDACTED]",
+      "AICORE_LOG_LEVEL=INFO",
+      "AICORE_MOCK_OBJECT_STORE_BASE_URL=http://127.0.0.1:15173",
+      "AICORE_MYSQL_DATABASE=aicore",
+      "AICORE_MYSQL_HOST=mysql",
+      "AICORE_MYSQL_MAX_OVERFLOW=10",
+      "AICORE_MYSQL_PASSWORD=[REDACTED]",
+      "AICORE_MYSQL_POOL_SIZE=5",
+      "AICORE_MYSQL_PORT=3306",
+      "AICORE_MYSQL_READONLY_HOST=mysql",
+      "AICORE_MYSQL_READONLY_PORT=3306",
+      "AICORE_MYSQL_USER=root",
+      "AICORE_PROVIDER=mock",
+      "AICORE_REDIS_DB=0",
+      "AICORE_REDIS_HOST=redis",
+      "AICORE_REDIS_PORT=6379"
+    ]
+  },
+  "h5": {
+    "name": "/minsheng-handover-h5-1",
+    "ip": "172.19.0.13",
+    "started": "2026-12-21T03:21:37.134967377Z",
+    "image": "sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10",
+    "ports": {
+      "80/tcp": [
+        {
+          "HostIp": "0.0.0.0",
+          "HostPort": "15173"
+        },
+        {
+          "HostIp": "::",
+          "HostPort": "15173"
+        }
+      ]
+    }
+  },
+  "gateway": {
+    "name": "/minsheng-handover-gateway-1",
+    "ip": "172.19.0.12",
+    "started": "2026-12-21T03:13:56.43022577Z",
+    "image": "sha256:068fb283e89214b062e14aea977b43ab5f7453d6ee54528d6955592f54b4aa64",
+    "ports": {
+      "8081/tcp": [
+        {
+          "HostIp": "0.0.0.0",
+          "HostPort": "18081"
+        },
+        {
+          "HostIp": "::",
+          "HostPort": "18081"
+        }
+      ]
+    }
+  }
+}

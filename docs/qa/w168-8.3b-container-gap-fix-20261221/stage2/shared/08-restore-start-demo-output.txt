@@ -1,0 +1,4 @@
+utc_start=2026-12-22T01:59:21.857Z
+[start-demo] 缺少环境变量 MYSQL_PWD。请先在当前 shell 设置 MySQL root 口令（本脚本不写入口令）。
+start_demo_exit=1
+utc_end=2026-12-22T01:59:22.833Z

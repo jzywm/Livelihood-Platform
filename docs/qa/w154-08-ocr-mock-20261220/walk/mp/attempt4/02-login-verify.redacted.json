@@ -1,0 +1,29 @@
+{
+  "kind": "request",
+  "method": "POST",
+  "url": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+  "header": {
+    "Accept": "application/json",
+    "X-Request-Id": "mxw37hbl-q6ma1z41",
+    "Content-Type": "application/json",
+    "Idempotency-Key": "mxw37hbl-i78azehk"
+  },
+  "data": "{\"captchaId\":\"cap_128177718108884992\",\"code\":\"F3K8\"}",
+  "startedAt": 1797785732722,
+  "status": 200,
+  "ok": true,
+  "resBody": {
+    "code": 0,
+    "message": "成功",
+    "data": {
+      "success": false,
+      "verifyToken": null
+    },
+    "traceId": "mxw37hbl-q6ma1z41",
+    "timestamp": "2026-12-20T16:55:33.136772800Z"
+  },
+  "fail": null,
+  "ms": 503,
+  "phase": "login-submit",
+  "which": "success"
+}

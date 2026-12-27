@@ -4,10 +4,12 @@
  * 把三件副作用接给 `action-frame.ts`:
  * - `/assist/navigate` 走统一请求出口(`../../request`),页面不出现 `uni.request`;
  * - 二次确认用 `uni.showModal`,取消 / 失败都按「不跳」处理(fail closed);
- * - 跳转用 `uni.navigateTo`,目标已在 `executeActionFrame` 里校验过白名单。
+ * - 跳转按目标是否 tab 页分流:无 query 的 tab 页用 `uni.switchTab`,其余用 `uni.navigateTo`
+ *   (switchTab 不支持 query);目标已在 `executeActionFrame` 里校验过白名单。
  */
 
 import { request } from '../../request'
+import { isTabRoute, normalizePath } from '../../router'
 import type { ActionFrameDeps, NavigateResultLike } from './action-frame'
 
 /** 确认弹窗标题(文案主体来自动作帧 / `NavigateResult.confirmText`) */
@@ -34,6 +36,10 @@ export const createActionFrameDeps = (): ActionFrameDeps => ({
     }),
 
   navigateTo: (url) => {
+    if (!url.includes('?') && url === normalizePath(url) && isTabRoute(url)) {
+      uni.switchTab({ url })
+      return
+    }
     uni.navigateTo({ url })
   },
 })

@@ -1,0 +1,6 @@
+ services/cred/docs/README.md    |   4 +-
+ services/cred/docs/er.md        |   7 +-
+ services/cred/docs/openapi.yaml | 150 ++++++++++++++++++++++++++++++++++++++--
+ services/prod/docs/README.md    |   8 +--
+ services/prod/docs/openapi.yaml | 126 ++++++++++++++++++++++++++++++++-
+ 5 files changed, 281 insertions(+), 14 deletions(-)

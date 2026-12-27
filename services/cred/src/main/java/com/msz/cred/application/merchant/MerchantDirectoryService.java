@@ -4,8 +4,8 @@ import com.msz.common.api.ErrorCode;
 import com.msz.cred.domain.support.BusinessNo;
 import com.msz.cred.domain.support.CredBusinessException;
 import com.msz.cred.pojo.bo.MerchantPageResult;
+import com.msz.cred.pojo.bo.MerchantArchivePageRow;
 import com.msz.cred.pojo.bo.MerchantSummaryResult;
-import com.msz.cred.pojo.entity.MerchantArchive;
 import com.msz.cred.repository.MerchantArchiveDao;
 import java.math.BigDecimal;
 import java.util.List;
@@ -65,14 +65,23 @@ public class MerchantDirectoryService {
         // 下推即变成 LIMIT n OFFSET -x 的 SQL 语法错。
         long offset = offsetOf(page, pageSize);
         List<MerchantSummaryResult> rows = List.of();
+        long total = 0L;
         if (offset <= Integer.MAX_VALUE) {
-            rows = merchantArchiveDao
-                    .selectPage(categoryFilter, pattern, score, (int) offset, pageSize)
+            // 分页与同条件总数一次窗口函数查询完成；仅「非首页且空页」时窗口函数无行，回退 count。
+            List<MerchantArchivePageRow> pageRows = merchantArchiveDao
+                    .selectPageWithTotal(categoryFilter, pattern, score, (int) offset, pageSize);
+            if (!pageRows.isEmpty()) {
+                total = pageRows.get(0).getTotalCount();
+            } else if (offset > 0L) {
+                total = merchantArchiveDao.count(categoryFilter, pattern, score);
+            }
+            rows = pageRows
                     .stream()
                     .map(MerchantDirectoryService::toSummary)
                     .toList();
+        } else {
+            total = merchantArchiveDao.count(categoryFilter, pattern, score);
         }
-        long total = merchantArchiveDao.count(categoryFilter, pattern, score);
 
         return new MerchantPageResult(rows, total, page, pageSize);
     }
@@ -103,7 +112,7 @@ public class MerchantDirectoryService {
      * <p>{@code name} 直接取快照（入驻/维护时已按 R-03 脱敏写入），<b>不</b>二次脱敏——二次脱敏会把
      * 已脱敏的 {@code 张*} 之外的形态改坏（如 {@code 张*饭馆} 变成 {@code 张**馆}）。</p>
      */
-    private static MerchantSummaryResult toSummary(MerchantArchive archive) {
+    private static MerchantSummaryResult toSummary(MerchantArchivePageRow archive) {
         return new MerchantSummaryResult(
                 BusinessNo.MERCHANT.format(archive.getMerchantId()),
                 archive.getName(),

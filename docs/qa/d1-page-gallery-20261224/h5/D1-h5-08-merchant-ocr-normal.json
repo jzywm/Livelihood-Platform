@@ -1,0 +1,38 @@
+{
+  "page": "merchant-ocr",
+  "route": "/pages/merchant/ocr/index",
+  "actualUrl": "http://127.0.0.1:5173/#/pages/merchant/ocr/index",
+  "hashRoute": "#/pages/merchant/ocr/index",
+  "title": "证照上传",
+  "state": "normal",
+  "httpStatus": [],
+  "textDigest": "证照上传\n证照上传\nAI 只标记，是否采纳由你确认（R-05 / C8）\n证照类型\n营业执照\n许可证\n检测报告\n选择证照图片\n提交 OCR 核验\n先选择一张证照图片\n选择证照图片并提交，识别结果按置信度分三档呈现；低置信结果需人工更正",
+  "textLength": 117,
+  "capturedAt": "2026-12-24T11:14:49.030Z",
+  "screenshot": "D1-h5-08-merchant-ocr-normal.png",
+  "screenshotBytes": 33959,
+  "screenshotSha256": "050834e4c0be37b25b3dfddf034e3c85c8c625358d96addece70100fa17746d9",
+  "viewport": "375x812",
+  "evidence": {
+    "counts": {
+      "homeEntries": 0,
+      "shopCards": 0,
+      "rankingItems": 0,
+      "orderCards": 0,
+      "loginInputs": 0,
+      "ocrDocButtons": 3,
+      "confirmSubmit": 0,
+      "seckillCards": 0
+    },
+    "orderCards": [],
+    "beforeTextDigest": "证照上传\n证照上传\nAI 只标记，是否采纳由你确认（R-05 / C8）\n证照类型\n营业执照\n许可证\n检测报告\n选择证照图片\n提交 OCR 核验\n先选择一张证照图片\n选择证照图片并提交，识别结果按置信度分三档呈现；低置信结果需人工更正",
+    "sessionKeysPresent": [
+      "msz.miniprogram.session.access-expires-at",
+      "msz.miniprogram.session.refresh-expires-at",
+      "msz.miniprogram.session.refresh-token",
+      "msz.miniprogram.session.access-token"
+    ]
+  },
+  "notes": "仅取证上传表单初始态；未选择图片、未提交 OCR，页面加载无 /api/v1 请求。",
+  "captureMethod": "既有 headless Chrome（--remote-debugging-port=14615）经 CDP；Page.captureScreenshot；视口 375x812；页面先 Page.navigate 再 Page.reload。"
+}

@@ -1,0 +1,42 @@
+{
+  "at": "2026-12-21T09:43:50.319Z",
+  "targetId": "9846E8499F413F9BC8BD45852D9392A2",
+  "hash": "#/pages/merchant/ocr/index",
+  "url": "http://127.0.0.1:15173/?w160=08&t=1797845423453#/pages/merchant/ocr/index",
+  "body": "证照上传\n证照上传\nAI 只标记，是否采纳由你确认（R-05 / C8）\n证照类型\n营业执照\n许可证\n检测报告\naicore-declared-20x20.png\n提交 OCR 核验\n识别完成：处理动作由你确认后生效\n需确认\n最低置信度 73.2%\n最低字段置信度在 0.6~0.9，请逐项核对后确认\n证照在有效期内\n统一社会信用代码\n33010632******9571\n82.2%\n名称\n示例市示例食品有限公司\n78.7%\n法定代表人\n王**\n73.2%\n有效期至\n2028-05-16\n82.2%\n经营范围\n食品销售；食品销售（依法须经批准的项目除外）\n78.7%\n缺少申报类目，类目比对已转人工\n确认无误\nAI 只标记，不自动采纳、不替你提交",
+  "result": "需确认\n最低置信度 73.2%\n最低字段置信度在 0.6~0.9，请逐项核对后确认\n证照在有效期内\n统一社会信用代码\n33010632******9571\n82.2%\n名称\n示例市示例食品有限公司\n78.7%\n法定代表人\n王**\n73.2%\n有效期至\n2028-05-16\n82.2%\n经营范围\n食品销售；食品销售（依法须经批准的项目除外）\n78.7%\n缺少申报类目，类目比对已转人工\n确认无误\nAI 只标记，不自动采纳、不替你提交",
+  "perf": [
+    {
+      "name": "http://127.0.0.1:18081/api/v1/aicore/ocr/uploads",
+      "startTime": 82969.80000001192,
+      "duration": 60.599999994039536,
+      "initiatorType": "xmlhttprequest",
+      "transferSize": 0,
+      "responseStatus": 200
+    },
+    {
+      "name": "http://127.0.0.1:15173/aicore/mock-oss/cert/oss/2026/12/general/b281bc2c616c/ed196d8748314f4f.png?Expires=1797846108&Signature=[REDACTED:signature]",
+      "startTime": 83040.30000001192,
+      "duration": 24.19999998807907,
+      "initiatorType": "xmlhttprequest",
+      "transferSize": 310,
+      "responseStatus": 200
+    },
+    {
+      "name": "http://127.0.0.1:18081/api/v1/aicore/ocr",
+      "startTime": 436534,
+      "duration": 355.90000000596046,
+      "initiatorType": "xmlhttprequest",
+      "transferSize": 0,
+      "responseStatus": 202
+    },
+    {
+      "name": "http://127.0.0.1:18081/api/v1/aicore/tasks/task_202612a4ae44f3b3e54797bbc49",
+      "startTime": 438912.3000000119,
+      "duration": 84.19999998807907,
+      "initiatorType": "xmlhttprequest",
+      "transferSize": 0,
+      "responseStatus": 200
+    }
+  ]
+}

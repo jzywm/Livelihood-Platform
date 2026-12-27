@@ -1,0 +1,104 @@
+{
+  "at": "2026-12-22T12:49:19.822Z",
+  "item": "MP-40/41/43",
+  "page": "我的订单",
+  "note": "PAID 订单的取消/确认收货/去评价按钮 disabled 实测（仅读取，不点击）",
+  "buttons": [
+    {
+      "text": "取消订单",
+      "disabled": "true"
+    },
+    {
+      "text": "确认收货",
+      "disabled": "true"
+    },
+    {
+      "text": "去评价",
+      "disabled": "true"
+    },
+    {
+      "text": "取消订单",
+      "disabled": "true"
+    },
+    {
+      "text": "确认收货",
+      "disabled": "true"
+    },
+    {
+      "text": "去评价",
+      "disabled": "true"
+    }
+  ],
+  "detailButtons": [
+    {
+      "text": "查看详情",
+      "disabled": null
+    },
+    {
+      "text": "查看详情",
+      "disabled": null
+    }
+  ],
+  "requests": [
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/trade/orders?page=1&pageSize=20",
+      "data": null,
+      "startedAt": 1797943752535,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "list": [
+            {
+              "orderId": "O-128015142347608064",
+              "itemName": "演示·有机小米",
+              "counterpartName": null,
+              "totalAmount": 12.8,
+              "status": "PAID",
+              "createdAt": "2026-12-20T06:06:28.341"
+            },
+            {
+              "orderId": "O-128002603958145024",
+              "itemName": "演示·有机小米",
+              "counterpartName": null,
+              "totalAmount": 12.8,
+              "status": "PAID",
+              "createdAt": "2026-12-20T05:16:38.957"
+            }
+          ],
+          "total": 2,
+          "page": 1,
+          "pageSize": 20
+        },
+        "traceId": "mxypae6n-080y8yj4",
+        "timestamp": "2026-12-22T12:49:14.229529500Z"
+      },
+      "fail": null,
+      "ms": 2185,
+      "phase": "MP-40-41-43",
+      "which": "success"
+    }
+  ],
+  "requestSummary": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/trade/orders?page=1&pageSize=20",
+      "status": 200,
+      "code": 0,
+      "ms": 2185,
+      "fail": null
+    }
+  ],
+  "pageText": "我的订单 按状态筛选与分页 · 待付款可取消 · 已发货可确认收货 全部待付款已付款待收货待验收已完成退款处理中已退款争议中已关闭共 2 条演示·有机小米已付款订单号 O-128015142347608064对方名称未提供2026-12-20 14:06合计¥12.80已付款：等待卖家发货取消订单确认收货去评价查看详情演示·有机小米已付款订单号 O-128002603958145024对方名称未提供2026-12-20 13:16合计¥12.80已付款：等待卖家发货取消订单确认收货去评价查看详情没有更多了",
+  "screenshot": {
+    "file": "shots/W185-MP-order-list-paid-buttons.png",
+    "bytes": 27836,
+    "at": "2026-12-22T12:49:23.137Z",
+    "inspectedByHuman": false,
+    "note": "未经人工目视核对"
+  }
+}

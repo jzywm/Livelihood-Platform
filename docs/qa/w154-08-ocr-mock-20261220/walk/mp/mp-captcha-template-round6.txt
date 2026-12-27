@@ -1,0 +1,11 @@
+C:\soft\progrom\Livelihood-Platform\docs\qa\w154-08-ocr-mock-20261220\walk\mp\captcha-fine.py:6: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  c=Counter(im.getdata()); bg=c.most_common(1)[0][0]
+bg (250, 248, 250)
+char1 col=(25, 67, 106) size=(17, 26)
+  J=0.706 3=0.539 8=0.487 6=0.465 5=0.456 9=0.450 4=0.431 2=0.427 B=0.424 U=0.419 S=0.410 D=0.394
+char2 col=(26, 53, 63) size=(21, 26)
+  Z=0.793 2=0.617 E=0.556 7=0.531 3=0.530 8=0.494 B=0.492 T=0.480 X=0.477 J=0.458 S=0.453 6=0.441
+char3 col=(52, 75, 56) size=(24, 27)
+  Q=0.793 D=0.585 G=0.545 C=0.538 U=0.517 9=0.487 R=0.483 B=0.471 W=0.453 N=0.450 M=0.447 8=0.442
+char4 col=(53, 30, 102) size=(23, 26)
+  N=0.848 W=0.626 M=0.617 H=0.606 U=0.534 8=0.525 B=0.498 G=0.486 R=0.480 K=0.479 5=0.477 6=0.474

@@ -53,6 +53,7 @@ import { merchantDetailUrl as rankingsMerchantDetailUrl } from '../pages/ranking
 import { merchantDetailUrl as shopsMerchantDetailUrl } from '../pages/shops/detail-nav'
 import { buildLoginUrl, resolvePostLoginRoute } from './guard'
 import { LOGIN_ROUTE, PAGE_PATHS, PAGE_ROUTES, findRoute, normalizePath } from './routes'
+import { resetRuntimeForTest, setRuntimeForTest, tryRuntime } from '../runtime/uni'
 
 /** 探针用到的固定编号:只为了让入口函数构造出可断言的 URL,不代表业务数据 */
 const MERCHANT_ID = 'merchant-reachability'
@@ -201,14 +202,13 @@ const captureNavigations = (run: () => void): readonly string[] => {
       urls.push(url)
     },
   }
-  const holder = globalThis as unknown as { uni?: unknown }
-  const previous = holder.uni
-  holder.uni = runtime
+  const previous = tryRuntime<unknown>('router/reachability.spec')
+  setRuntimeForTest(runtime)
   try {
     run()
   } finally {
-    if (previous === undefined) delete holder.uni
-    else holder.uni = previous
+    if (previous === null) resetRuntimeForTest()
+    else setRuntimeForTest(previous)
   }
   return urls
 }

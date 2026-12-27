@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>活动图：模拟支付与履约（②③）</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #f8fafc; color: #0f172a; }
+  body { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; }
+  .frame { max-width: 1560px; margin: 0 auto; padding: 36px 40px 52px; }
+  .eyebrow { margin: 0 0 10px; font-size: 13px; line-height: 1.4; font-weight: 600; font-family: "JetBrains Mono", ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #64748b; }
+  h1 { margin: 0 0 12px; font-size: 30px; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; color: #0f172a; }
+  .question { margin: 0 0 14px; font-size: 16px; line-height: 1.6; font-weight: 600; color: #0f172a; }
+  .lede { margin: 0 0 18px; max-width: 1120px; font-size: 15px; line-height: 1.7; color: #475569; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 24px; }
+  .chip { padding: 5px 10px; border: 1px solid #cbd5e1; border-radius: 999px; background: #ffffff; font-size: 13px; line-height: 1.4; font-weight: 500; font-family: "JetBrains Mono", ui-monospace, monospace; color: #475569; }
+  .diagram-container { overflow-x: auto; border: 1px solid #cbd5e1; border-radius: 14px; background: #ffffff; padding: 14px; }
+  svg { display: block; width: 100%; min-width: 1480px; height: auto; }
+  .note-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 14px; margin: 18px 0 8px; }
+  .note-card { border: 1px solid #cbd5e1; border-radius: 10px; background: #ffffff; padding: 14px 16px; }
+  .note-card h3 { margin: 0 0 8px; font-size: 15px; line-height: 1.4; font-weight: 600; color: #0f172a; }
+  .note-card p { margin: 0 0 6px; font-size: 14px; line-height: 1.7; color: #475569; }
+  .note-card p.src { margin: 0; font-size: 13px; line-height: 1.6; font-weight: 500; font-family: "JetBrains Mono", ui-monospace, monospace; color: #64748b; }
+  h2 { margin: 34px 0 10px; font-size: 18px; line-height: 1.3; font-weight: 600; color: #0f172a; }
+  h2 .num { margin-right: 8px; font-size: 13px; line-height: 1; font-weight: 600; font-family: "JetBrains Mono", ui-monospace, monospace; color: #b45309; }
+  .table-wrap { overflow-x: auto; }
+  table.source-table { width: 100%; border-collapse: collapse; margin: 10px 0 18px; background: #ffffff; font-size: 13px; line-height: 1.65; }
+  th, td { padding: 8px 10px; border: 1px solid #cbd5e1; text-align: left; vertical-align: top; }
+  th { background: #eef2f7; font-weight: 600; color: #0f172a; }
+  td code, p code, li code { font-size: 13px; line-height: 1.5; font-weight: 500; font-family: "JetBrains Mono", ui-monospace, monospace; color: #334155; overflow-wrap: anywhere; }
+  .foot { margin: 26px 0 0; padding-top: 14px; border-top: 1px solid #cbd5e1; font-size: 13px; line-height: 1.7; color: #475569; }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">ACTIVITY DIAGRAM · ②③ 模拟支付与履约 · 续图 activity-order</p>
+  <h1>活动图：模拟支付与履约（②③）</h1>
+  <p class="question">模拟支付、发货与验收失败时落到哪？定时器又跑哪两件事？</p>
+  <p class="lede">接续 <code>activity-order.html</code> 的 ① 下单主流程：⑤ 模拟支付、⑥ 卖家发货、⑦ 买家验收与 ⑧ 验收两跳事务在同一列展开；失败出口合并到左侧失败出口卡片；右侧是定时器后台机制（待支付超时关单与待验收 48h 自动确认），它不是请求内的同步调用。订单 ① 下单见 <code>activity-order.html</code>。</p>
+  <div class="meta">
+    <span class="chip">viewBox 1480 × 1420</span>
+    <span class="chip">活动节点 20</span>
+    <span class="chip">data-source 51 = 图内 50 + 图下 1</span>
+    <span class="chip">静态 SVG，可离线打开</span>
+  </div>
+
+  <div class="diagram-container">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1480 1420" width="1480" height="1420" role="img" aria-labelledby="ao2-title ao2-desc" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
+    <title id="ao2-title">活动图（模拟支付与履约 ②③）</title>
+    <desc id="ao2-desc">民生甄选订单 ②③ 活动图：⑤ 模拟支付、⑥ 卖家发货、⑦ 买家验收、⑧ 验收两跳事务与合并失败出口；右侧为定时器后台机制（待支付超 15 分钟关单、同轮待验收超 48 小时自动确认）。</desc>
+    <defs>
+      <marker id="ao2-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="1480" height="1420" fill="#f8fafc"/>
+
+    <text x="40" y="38" font-size="26" font-weight="700" fill="#0f172a">活动图：模拟支付与履约（②③）</text>
+    <text x="40" y="64" font-size="14" fill="#475569">⑤ 模拟支付 → ⑥ 发货 → ⑦ 验收 → ⑧ 验收两跳事务；右侧为定时器后台机制（非请求触发）。</text>
+    <text x="40" y="106" font-size="17" font-weight="700" fill="#1e293b">② 模拟支付与履约（⑤⑥⑦⑧）</text>
+
+    <g id="ao2-legend">
+      <rect x="1040" y="24" width="16" height="16" rx="3" fill="#eff6ff" stroke="#2563eb" stroke-width="1.2"/>
+      <text x="1062" y="37" font-size="13" fill="#475569">动作节点</text>
+      <polygon points="1150,32 1158,24 1166,32 1158,40" fill="#fffbeb" stroke="#d97706" stroke-width="1.2"/>
+      <text x="1172" y="37" font-size="13" fill="#475569">判断</text>
+      <rect x="1194" y="24" width="16" height="16" rx="3" fill="#f1f5f9" stroke="#64748b" stroke-width="1.2"/>
+      <text x="1216" y="37" font-size="13" fill="#475569">失败出口</text>
+      <path d="M1040 58 H1060" fill="none" stroke="#475569" stroke-width="1.6"/>
+      <polygon points="1060,54 1068,58 1060,62" fill="#475569"/>
+      <text x="1074" y="63" font-size="13" fill="#475569">请求内流转</text>
+      <rect x="1156" y="50" width="16" height="16" rx="3" fill="#f1f5f9" stroke="#64748b" stroke-width="1.2" stroke-dasharray="4 4"/>
+      <text x="1178" y="63" font-size="13" fill="#475569">后台定时器（虚线框）</text>
+    </g>
+
+    <!-- ② 模拟支付与履约 -->
+    <g id="ao2-start" data-source="services/trade/src/main/java/com/msz/trade/controller/OrderCommandController.java:95-106">
+      <circle cx="310" cy="122" r="11" fill="#2563eb"/>
+      <text x="332" y="126" font-size="14" font-weight="600" fill="#0f172a">开始：买家发起模拟支付</text>
+    </g>
+
+    <g id="ao2-r1" data-source="services/trade/src/main/java/com/msz/trade/controller/OrderCommandController.java:95-106">
+      <rect x="60" y="166" width="500" height="64" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+      <text x="310" y="194" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">⑤ 模拟支付：POST /trade/orders/{orderNo}/pay</text>
+      <text x="310" y="216" text-anchor="middle" font-size="13" fill="#334155">requireBuyer；无幂等键要求</text>
+    </g>
+
+    <g id="ao2-d5paid" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:521-523">
+      <polygon points="310,246 420,278 310,310 200,278" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+      <text x="310" y="283" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">已 PAID？</text>
+    </g>
+
+    <g id="ao2-r2" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:524-526">
+      <rect x="60" y="326" width="500" height="64" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+      <text x="310" y="354" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">同事务：PENDING_PAYMENT → PAID</text>
+      <text x="310" y="376" text-anchor="middle" font-size="13" fill="#334155">写 PAID 事件；事件失败则状态回滚</text>
+    </g>
+
+    <g id="ao2-d6pay" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:527-532">
+      <polygon points="310,406 420,438 310,470 200,438" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+      <text x="310" y="443" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">更新命中？</text>
+    </g>
+
+    <g id="ao2-r3" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:534-541">
+      <rect x="60" y="486" width="500" height="64" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+      <text x="310" y="514" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">publishPaid + 返回 PayView</text>
+      <text x="310" y="536" text-anchor="middle" font-size="13" fill="#334155">simulated=true；已 PAID 幂等时取首次 paidAt</text>
+    </g>
+
+    <g id="ao2-r4" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:667-686">
+      <rect x="60" y="574" width="500" height="64" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+      <text x="310" y="602" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">⑥ 卖家发货：POST /trade/orders/{orderNo}/ship</text>
+      <text x="310" y="624" text-anchor="middle" font-size="13" fill="#334155">requireSeller；PAID→SHIPPED + shippedAt</text>
+    </g>
+
+    <g id="ao2-d7ship" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:674-679">
+      <polygon points="310,654 420,686 310,718 200,686" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+      <text x="310" y="691" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">更新命中？</text>
+    </g>
+
+    <g id="ao2-r5" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:739-759">
+      <rect x="60" y="734" width="500" height="88" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+      <text x="310" y="762" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">⑦ 买家验收：POST /trade/orders/{orderNo}/accept</text>
+      <text x="310" y="784" text-anchor="middle" font-size="13" fill="#334155">requireBuyer → X-User-Mfa 逐字 true</text>
+      <text x="310" y="806" text-anchor="middle" font-size="13" fill="#334155">Idempotency-Key 必填</text>
+    </g>
+
+    <g id="ao2-d8gate" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:743-759">
+      <polygon points="310,838 500,870 310,902 120,870" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+      <text x="310" y="875" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">身份 / MFA / 幂等键通过？</text>
+    </g>
+
+    <g id="ao2-r6" data-source="services/trade/src/main/java/com/msz/trade/repository/OrderDao.java:272-303">
+      <rect x="60" y="918" width="500" height="112" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+      <text x="310" y="946" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">⑧ 验收两跳事务（同一 SqlSession）</text>
+      <text x="310" y="968" text-anchor="middle" font-size="13" fill="#334155">SHIPPED → PENDING_ACCEPTANCE</text>
+      <text x="310" y="990" text-anchor="middle" font-size="13" fill="#334155">→ COMPLETED / REFUNDING</text>
+      <text x="310" y="1012" text-anchor="middle" font-size="13" fill="#334155">仅 ACCEPTED：托管 FROZEN→RELEASED</text>
+    </g>
+
+    <g id="ao2-d9txn" data-source="services/trade/src/main/java/com/msz/trade/repository/OrderDao.java:279-303">
+      <polygon points="310,1046 460,1078 310,1110 160,1078" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+      <text x="310" y="1083" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">验收事务成功？</text>
+    </g>
+
+    <g id="ao2-d10accepted" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:786-791">
+      <polygon points="310,1126 470,1158 310,1190 150,1158" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+      <text x="310" y="1163" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">accepted（验收通过）？</text>
+    </g>
+
+    <g id="ao2-r7" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:811-815">
+      <rect x="60" y="1206" width="500" height="84" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+      <text x="310" y="1234" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">订单 COMPLETED + 托管 RELEASED</text>
+      <text x="310" y="1256" text-anchor="middle" font-size="13" fill="#334155">ACCEPTED 事件；executeSplit 分账</text>
+      <text x="310" y="1278" text-anchor="middle" font-size="13" fill="#334155">publishAccepted 时间轴</text>
+    </g>
+
+    <g id="ao2-r8" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:816-819">
+      <rect x="60" y="1306" width="500" height="84" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+      <text x="310" y="1334" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">订单 REFUNDING（中态）</text>
+      <text x="310" y="1356" text-anchor="middle" font-size="13" fill="#334155">托管保持 FROZEN；不调分账</text>
+      <text x="310" y="1378" text-anchor="middle" font-size="13" fill="#334155">退款链路由后续变更承接</text>
+    </g>
+
+    <!-- 失败出口：支付 / 发货 / 验收 / 事务合并卡 -->
+    <g id="ao2-fail" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:527-532">
+      <rect x="640" y="400" width="370" height="760" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+      <text x="825" y="424" text-anchor="middle" font-size="14" font-weight="700" fill="#334155">失败出口（支付 / 发货 / 验收 / 事务）</text>
+      <text x="825" y="452" text-anchor="middle" font-size="14" font-weight="600" fill="#b45309">回读订单</text>
+      <text x="825" y="474" text-anchor="middle" font-size="13" fill="#334155">已 PAID → 幂等返回</text>
+      <text x="825" y="496" text-anchor="middle" font-size="13" fill="#334155">否则 3007</text>
+      <path d="M660 522 H990" fill="none" stroke="#cbd5e1" stroke-width="1"/>
+      <text x="825" y="674" text-anchor="middle" font-size="14" font-weight="600" fill="#b45309" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:674-679">3007</text>
+      <text x="825" y="696" text-anchor="middle" font-size="13" fill="#334155">非 PAID 或非卖家本人</text>
+      <path d="M660 720 H990" fill="none" stroke="#cbd5e1" stroke-width="1"/>
+      <text x="825" y="846" text-anchor="middle" font-size="14" font-weight="600" fill="#b45309" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:743-759">鉴权失败</text>
+      <text x="825" y="868" text-anchor="middle" font-size="13" fill="#334155">非买家 → 403+2002</text>
+      <text x="825" y="890" text-anchor="middle" font-size="13" fill="#334155">MFA 非 true → 403+2003</text>
+      <text x="825" y="912" text-anchor="middle" font-size="13" fill="#334155">缺幂等键 → 400+1001</text>
+      <path d="M660 936 H990" fill="none" stroke="#cbd5e1" stroke-width="1"/>
+      <text x="825" y="1054" text-anchor="middle" font-size="14" font-weight="600" fill="#b45309" data-source="services/trade/src/main/java/com/msz/trade/repository/OrderDao.java:279-303">失败与回滚</text>
+      <text x="825" y="1076" text-anchor="middle" font-size="13" fill="#334155">第一跳 0 行 → 返回 0（3007）</text>
+      <text x="825" y="1098" text-anchor="middle" font-size="13" fill="#334155">第二跳 0 行 → 第一跳回滚</text>
+      <text x="825" y="1120" text-anchor="middle" font-size="13" fill="#334155">托管 0 行 → IllegalStateException</text>
+      <text x="825" y="1142" text-anchor="middle" font-size="13" fill="#334155">整批回滚（订单保持原状态）</text>
+    </g>
+
+    <!-- ② 边 -->
+    <g id="ao2-e-start-r1" data-source="services/trade/src/main/java/com/msz/trade/controller/OrderCommandController.java:95-106">
+      <path d="M310 131 V166" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#ao2-arrow)"/>
+    </g>
+    <g id="ao2-e-r1-d5paid" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:515-523">
+      <path d="M310 230 V246" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#ao2-arrow)"/>
+    </g>
+    <g id="ao2-e-d5-r2" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:521-526">
+      <path d="M310 310 V326" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#ao2-arrow)"/>
+      <text x="322" y="324" font-size="13" fill="#475569">否</text>
+    </g>
+    <g id="ao2-e-d5-r3" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:521-541">
+      <path d="M200 278 H24 V518 H60" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#ao2-arrow)"/>
+      <text x="32" y="270" font-size="13" fill="#475569">是（幂等返回）</text>
+    </g>
+    <g id="ao2-e-r2-d6" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:524-532">
+      <path d="M310 390 V406" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#ao2-arrow)"/>
+    </g>
+    <g id="ao2-e-d6-failpay" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:527-532">
+      <path d="M420 438 H640" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#ao2-arrow)"/>
+      <text x="530" y="430" text-anchor="middle" font-size="13" fill="#475569">否</text>
+    </g>
+    <g id="ao2-e-d6-r3" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:527-541">
+      <path d="M310 470 V486" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#ao2-arrow)"/>
+      <text x="322" y="483" font-size="13" fill="#475569">是</text>
+    </g>
+    <g id="ao2-e-r3-r4" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:515-686">
+      <path d="M310 550 V574" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#ao2-arrow)"/>
+      <text x="322" y="562" font-size="13" fill="#475569">支付成功后</text>
+    </g>
+    <g id="ao2-e-r4-d7" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:667-686">
+      <path d="M310 638 V654" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#ao2-arrow)"/>
+    </g>
+    <g id="ao2-e-d7-failship" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:674-679">
+      <path d="M420 686 H640" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#ao2-arrow)"/>
+      <text x="530" y="678" text-anchor="middle" font-size="13" fill="#475569">否</text>
+    </g>
+    <g id="ao2-e-d7-r5" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:674-686">
+      <path d="M310 718 V734" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#ao2-arrow)"/>
+      <text x="322" y="730" font-size="13" fill="#475569">是</text>
+    </g>
+    <g id="ao2-e-r5-d8" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:739-759">
+      <path d="M310 822 V838" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#ao2-arrow)"/>
+    </g>
+    <g id="ao2-e-d8-failgate" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:743-759">
+      <path d="M500 870 H640" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#ao2-arrow)"/>
+      <text x="570" y="862" text-anchor="middle" font-size="13" fill="#475569">否</text>
+    </g>
+    <g id="ao2-e-d8-r6" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:743-759">
+      <path d="M310 902 V918" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#ao2-arrow)"/>
+      <text x="322" y="914" font-size="13" fill="#475569">是</text>
+    </g>
+    <g id="ao2-e-r6-d9" data-source="services/trade/src/main/java/com/msz/trade/repository/OrderDao.java:272-303">
+      <path d="M310 1030 V1046" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#ao2-arrow)"/>
+    </g>
+    <g id="ao2-e-d9-failtxn" data-source="services/trade/src/main/java/com/msz/trade/repository/OrderDao.java:279-303">
+      <path d="M460 1078 H640" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#ao2-arrow)"/>
+      <text x="550" y="1070" text-anchor="middle" font-size="13" fill="#475569">否</text>
+    </g>
+    <g id="ao2-e-d9-d10" data-source="services/trade/src/main/java/com/msz/trade/repository/OrderDao.java:279-303">
+      <path d="M310 1110 V1126" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#ao2-arrow)"/>
+      <text x="322" y="1122" font-size="13" fill="#475569">是</text>
+    </g>
+    <g id="ao2-e-d10-r7" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:786-815">
+      <path d="M310 1190 V1206" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#ao2-arrow)"/>
+      <text x="322" y="1202" font-size="13" fill="#475569">是</text>
+    </g>
+    <g id="ao2-e-d10-r8" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:786-819">
+      <path d="M470 1158 H580 V1348 H560" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#ao2-arrow)"/>
+      <text x="482" y="1150" font-size="13" fill="#475569">否</text>
+    </g>
+
+    <!-- ③ 后台机制 -->
+    <path d="M1035 120 V1360" fill="none" stroke="#cbd5e1" stroke-width="1"/>
+    <text x="1080" y="548" font-size="17" font-weight="700" fill="#1e293b">③ 后台机制（定时器，非请求触发）</text>
+
+    <g id="ao2-b1b2" data-source="services/trade/src/main/java/com/msz/trade/infrastructure/schedule/OrderAutoFlowScheduler.java:70-102">
+      <rect x="1080" y="580" width="380" height="160" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5" stroke-dasharray="6 4"/>
+      <text x="1270" y="608" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a" data-source="services/trade/src/main/java/com/msz/trade/infrastructure/schedule/OrderAutoFlowScheduler.java:89-102">定时器 @Scheduled → runOnce(now)</text>
+      <text x="1270" y="630" text-anchor="middle" font-size="13" fill="#334155">fixedDelay=60000ms；抢到租约才执行</text>
+      <text x="1270" y="652" text-anchor="middle" font-size="13" fill="#334155" data-source="services/trade/src/main/java/com/msz/trade/application/schedule/OrderAutoFlowService.java:133-153">遍历 order_YYYYMM 月表</text>
+      <text x="1270" y="674" text-anchor="middle" font-size="13" fill="#334155">单表最多 batchSize=100 行</text>
+      <text x="1270" y="696" text-anchor="middle" font-size="13" fill="#334155" data-source="services/trade/src/main/java/com/msz/trade/repository/OrderMapper.java:281-287; services/trade/src/main/java/com/msz/trade/application/schedule/OrderAutoFlowService.java:225-245">同轮：待验收超 48h 自动确认</text>
+      <text x="1270" y="718" text-anchor="middle" font-size="13" fill="#334155">→ COMPLETED + 托管 RELEASED + executeSplit</text>
+    </g>
+
+    <g id="ao2-dtimeout" data-source="services/trade/src/main/java/com/msz/trade/repository/OrderMapper.java:256-266">
+      <polygon points="1270,808 1420,850 1270,892 1120,850" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+      <text x="1270" y="846" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">待支付超 15m？</text>
+      <text x="1270" y="868" text-anchor="middle" font-size="13" fill="#334155">PENDING_PAYMENT</text>
+    </g>
+
+    <g id="ao2-b5" data-source="services/trade/src/main/java/com/msz/trade/application/schedule/OrderAutoFlowService.java:194-198">
+      <rect x="1140" y="930" width="260" height="92" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5" stroke-dasharray="6 4"/>
+      <text x="1270" y="962" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">未命中 / rows=0：本轮跳过</text>
+      <text x="1270" y="986" text-anchor="middle" font-size="13" fill="#334155">不关单；下一轮再扫</text>
+    </g>
+
+    <g id="ao2-b3b4" data-source="services/trade/src/main/java/com/msz/trade/application/schedule/OrderAutoFlowService.java:180-203">
+      <rect x="1080" y="1060" width="380" height="160" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5" stroke-dasharray="6 4"/>
+      <text x="1270" y="1088" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">closeExpired：订单 CLOSED</text>
+      <text x="1270" y="1110" text-anchor="middle" font-size="13" fill="#334155">托管 REFUNDED + CANCELLED 事件</text>
+      <text x="1270" y="1132" text-anchor="middle" font-size="13" fill="#334155">同一事务；托管 0 行整批回滚</text>
+      <text x="1270" y="1154" text-anchor="middle" font-size="13" fill="#334155" data-source="services/trade/src/main/java/com/msz/trade/application/schedule/OrderAutoFlowService.java:199-201">随后 backfillOnce(TIMEOUT_CLOSE)</text>
+      <text x="1270" y="1176" text-anchor="middle" font-size="13" fill="#334155" data-source="services/trade/src/main/java/com/msz/trade/application/schedule/OrderAutoFlowService.java:199-201">默认 Noop：只记日志「回补待定 P-30」</text>
+      <text x="1270" y="1198" text-anchor="middle" font-size="13" fill="#334155">executed=false（无 sku.stock 账本）</text>
+    </g>
+
+    <g id="ao2-e-b1b2-dtimeout" data-source="services/trade/src/main/java/com/msz/trade/application/schedule/OrderAutoFlowService.java:139-146">
+      <path d="M1270 740 V808" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#ao2-arrow)"/>
+    </g>
+    <g id="ao2-e-dtimeout-b5" data-source="services/trade/src/main/java/com/msz/trade/application/schedule/OrderAutoFlowService.java:194-198">
+      <path d="M1270 892 V930" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#ao2-arrow)"/>
+      <text x="1282" y="912" font-size="13" fill="#475569">否</text>
+    </g>
+    <g id="ao2-e-dtimeout-b3b4" data-source="services/trade/src/main/java/com/msz/trade/application/schedule/OrderAutoFlowService.java:180-203">
+      <path d="M1120 850 H1060 V1140 H1080" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#ao2-arrow)"/>
+      <text x="1114" y="842" text-anchor="end" font-size="13" fill="#475569">是</text>
+    </g>
+  </svg>
+  </div>
+
+  <div class="note-cards">
+    <div class="note-card" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:515-541">
+      <h3>模拟支付通道（本图口径）</h3>
+      <p>模拟支付没有第三方支付回调；不调 acc、不写 wallet_flow；没有「余额不足」分支；PayView.simulated = true。POST pay 只由买家本人调用；无幂等键要求，重复支付幂等成功。</p>
+      <p class="src">出处：services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:515-541</p>
+    </div>
+    <div class="note-card">
+      <h3>发货与验收口径</h3>
+      <p>发货：requireSeller，PAID→SHIPPED + shippedAt，SHIPPED 事件（同一事务）。验收：requireBuyer → X-User-Mfa 逐字 true → Idempotency-Key 必填；同键重放返回首次结果。两跳事务同一 SqlSession：SHIPPED → PENDING_ACCEPTANCE → COMPLETED / REFUNDING；仅 ACCEPTED 时托管 FROZEN→RELEASED 并写 ACCEPTED 事件；executeSplit 分账。</p>
+      <p class="src">来源：图内各节点 data-source（OrderCommandService.java:667-686,739-819；OrderDao.java:272-303）</p>
+    </div>
+    <div class="note-card">
+      <h3>后台任务口径</h3>
+      <p>定时器 @Scheduled：fixedDelay=60000ms、initialDelay=60000ms；抢到租约才执行，异常只记 ERROR。超时关单判定长谓词：PENDING_PAYMENT ∧ created_at ≤ now−15m；随后 backfillOnce(TIMEOUT_CLOSE)。同轮待验收自动确认长谓词：PENDING_ACCEPTANCE ∧ COALESCE(shipped_at, created_at) ≤ now−48h；→ COMPLETED + 托管 RELEASED + ACCEPTED 事件 + executeSplit。</p>
+      <p class="src">来源：图内各节点 data-source（OrderAutoFlowScheduler.java:70-102；OrderAutoFlowService.java:133-203,225-245；OrderMapper.java:256-287）</p>
+    </div>
+  </div>
+
+  <h2><span class="num">02</span>事实出处（静态表，无脚本渲染）</h2>
+  <div class="table-wrap">
+  <table class="source-table">
+    <thead>
+      <tr><th style="width:170px">环节</th><th>事实</th><th>主要出处</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>模拟支付</td>
+        <td>POST pay 只由买家本人调用；PENDING_PAYMENT→PAID 与 PAID 事件同一事务；0 行时回读，已 PAID 幂等返回、否则 3007；返回 PayView(simulated=true)。没有回调、不调 acc、不写 wallet_flow、没有余额不足分支。</td>
+        <td><code>services/trade/src/main/java/com/msz/trade/controller/OrderCommandController.java:95-106</code>；<code>services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:515-541</code>；<code>services/trade/src/main/java/com/msz/trade/repository/OrderDao.java:120-134</code></td>
+      </tr>
+      <tr>
+        <td>发货与验收</td>
+        <td>发货只允许卖家本人，PAID→SHIPPED + shipped_at + SHIPPED 事件；验收入口先 requireBuyer、再 MFA 逐字 true、再幂等键；两跳 SHIPPED→PENDING_ACCEPTANCE→目标态与托管、事件同一事务，任一跳 0 行不提交，托管 0 行抛 IllegalStateException 回滚；拒收目标 REFUNDING 且托管保持 FROZEN。</td>
+        <td><code>services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:667-686,739-819</code>；<code>services/trade/src/main/java/com/msz/trade/repository/OrderDao.java:247-303</code></td>
+      </tr>
+      <tr>
+        <td>后台超时关单</td>
+        <td>@Scheduled fixedDelay=60000ms 抢租约后跑 runOnce；遍历 order_YYYYMM 月表；PENDING_PAYMENT 且 created_at ≤ now−15m 的订单在 closeExpired 中更新为 CLOSED、托管 REFUNDED、CANCELLED 事件（常量 EVENT_AUTO_CLOSE，值为 CANCELLED）；托管 0 行回滚；随后 backfillOnce(TIMEOUT_CLOSE)，默认 Noop 只记录「回补待定 P-30」且 executed=false。</td>
+        <td><code>services/trade/src/main/java/com/msz/trade/infrastructure/schedule/OrderAutoFlowScheduler.java:70-102</code>；<code>services/trade/src/main/java/com/msz/trade/application/schedule/OrderAutoFlowService.java:133-203</code>；<code>services/trade/src/main/java/com/msz/trade/repository/OrderMapper.java:256-266</code>；<code>services/trade/src/main/java/com/msz/trade/infrastructure/client/NoopStockBackfillPort.java:12-35</code></td>
+      </tr>
+      <tr>
+        <td>后台 48h 自动确认</td>
+        <td>同一轮扫描 PENDING_ACCEPTANCE 且 COALESCE(shipped_at, created_at) ≤ now−48h 的订单，自动 COMPLETED、托管 RELEASED、写 ACCEPTED 事件（常量 EVENT_AUTO_CONFIRM，值为 ACCEPTED）并 executeSplit。</td>
+        <td><code>services/trade/src/main/java/com/msz/trade/repository/OrderMapper.java:268-287</code>；<code>services/trade/src/main/java/com/msz/trade/application/schedule/OrderAutoFlowService.java:225-245</code></td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p class="foot">说明：图中所有带 data-source 的节点、判断、连线与图下注记都指向仓库内真实文件行号；本页没有 script，也没有任何外部字体或 CDN 引用，可双击离线打开。右侧后台区域是定时器机制，不画成下单请求的同步调用；原图内支付口径注记已改为图下静态 note-card，原图 3 条无源虚线已删除；① 下单主流程见 <code>activity-order.html</code>。</p>
+</div>
+</body>
+</html>

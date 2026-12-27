@@ -1,0 +1,13 @@
+W152 脱敏后处理说明（事后补记）
+
+问题：02 运行后的脱敏处理按 JSON 键名替换 Authorization、verifyToken、accessToken、refreshToken，
+      但请求体的 data 是 JSON 字符串，其中 captchaToken 的值（ct_ 前缀一次性令牌）未按键名被替换。
+处理：在 02-login-and-walk.mjs 的 redactString 中增加 ct_ 前缀令牌正则；
+      对本目录 4 个既有 JSON 文件做同规则后处理：
+      - mp/02-all-requests.redacted.json
+      - mp/02-login-login.redacted.json
+      - mp/attempt2-home-selector/02-all-requests.redacted.json
+      - mp/attempt2-home-selector/02-login-login.redacted.json
+结果：ct_ 前缀令牌值替换为 [REDACTED:captchaToken]；请求方法、URL、状态码、毫秒、业务字段不变。
+复核：本轮最终脚本扫描 env/mp/shots 及本目录文本证据，token 模式命中 0（见 env/final-check.txt）。
+说明：该后处理只处理票据值，不改写接口响应；验证码一次性读数不在此脱敏范围之外另作安全证明。

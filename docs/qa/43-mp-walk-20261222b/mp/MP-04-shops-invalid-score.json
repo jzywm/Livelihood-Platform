@@ -1,0 +1,270 @@
+{
+  "item": "MP-04",
+  "page": "找好店·非法最低分",
+  "phase": "MP-04-invalid-score",
+  "errorText": "请输入 0-100 的数字",
+  "at": "2026-12-22T10:18:08.368Z",
+  "route": {
+    "at": 1797934687275,
+    "route": "pages/shops/index",
+    "options": {},
+    "stack": [
+      "pages/shops/index"
+    ]
+  },
+  "requests": [
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/cred/merchants?page=1&pageSize=20",
+      "data": null,
+      "startedAt": 1797934669859,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "list": [
+            {
+              "merchantId": "m_2007",
+              "name": "演示·诚信粮油",
+              "category": "零售",
+              "creditScore": 94,
+              "reviewRate": 0.98,
+              "complaintRate": 0.5
+            },
+            {
+              "merchantId": "m_2001",
+              "name": "演示·安康面馆",
+              "category": "餐饮",
+              "creditScore": 92.5,
+              "reviewRate": 0.98,
+              "complaintRate": 0.5
+            },
+            {
+              "merchantId": "m_2004",
+              "name": "演示·明厨小馆",
+              "category": "餐饮",
+              "creditScore": 90.5,
+              "reviewRate": 0.98,
+              "complaintRate": 0.5
+            },
+            {
+              "merchantId": "m_2002",
+              "name": "演示·邻里便利店",
+              "category": "零售",
+              "creditScore": 88,
+              "reviewRate": 0.95,
+              "complaintRate": 0.2
+            },
+            {
+              "merchantId": "m_2005",
+              "name": "演示·惠民生鲜",
+              "category": "零售",
+              "creditScore": 86,
+              "reviewRate": 0.95,
+              "complaintRate": 0.2
+            },
+            {
+              "merchantId": "m_2006",
+              "name": "演示·便民维修",
+              "category": "生活服务",
+              "creditScore": 82,
+              "reviewRate": 0.95,
+              "complaintRate": 0.2
+            },
+            {
+              "merchantId": "m_2008",
+              "name": "演示·康养推拿",
+              "category": "生活服务",
+              "creditScore": 79.5,
+              "reviewRate": 0.95,
+              "complaintRate": 0.2
+            },
+            {
+              "merchantId": "m_2003",
+              "name": "演示·清爽理发店",
+              "category": "生活服务",
+              "creditScore": 76,
+              "reviewRate": 0.95,
+              "complaintRate": 0.2
+            }
+          ],
+          "total": 8,
+          "page": 1,
+          "pageSize": 20
+        },
+        "traceId": "mxyjvpya-tybq3s3e",
+        "timestamp": "2026-12-22T10:17:50.371512600Z"
+      },
+      "fail": null,
+      "ms": 600,
+      "phase": "MP-04-interactions",
+      "which": "success"
+    },
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/cred/merchants?page=1&pageSize=20&keyword=%E4%B8%8D%E5%AD%98%E5%9C%A8%E7%9A%84%E5%BA%97%E9%93%BAxyz",
+      "data": null,
+      "startedAt": 1797934676352,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "list": [],
+          "total": 0,
+          "page": 1,
+          "pageSize": 20
+        },
+        "traceId": "mxyjvuyn-gza41ofk",
+        "timestamp": "2026-12-22T10:17:56.566954200Z"
+      },
+      "fail": null,
+      "ms": 227,
+      "phase": "MP-04-interactions",
+      "which": "success"
+    },
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/cred/merchants?page=1&pageSize=20",
+      "data": null,
+      "startedAt": 1797934678365,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "list": [
+            {
+              "merchantId": "m_2007",
+              "name": "演示·诚信粮油",
+              "category": "零售",
+              "creditScore": 94,
+              "reviewRate": 0.98,
+              "complaintRate": 0.5
+            },
+            {
+              "merchantId": "m_2001",
+              "name": "演示·安康面馆",
+              "category": "餐饮",
+              "creditScore": 92.5,
+              "reviewRate": 0.98,
+              "complaintRate": 0.5
+            },
+            {
+              "merchantId": "m_2004",
+              "name": "演示·明厨小馆",
+              "category": "餐饮",
+              "creditScore": 90.5,
+              "reviewRate": 0.98,
+              "complaintRate": 0.5
+            },
+            {
+              "merchantId": "m_2002",
+              "name": "演示·邻里便利店",
+              "category": "零售",
+              "creditScore": 88,
+              "reviewRate": 0.95,
+              "complaintRate": 0.2
+            },
+            {
+              "merchantId": "m_2005",
+              "name": "演示·惠民生鲜",
+              "category": "零售",
+              "creditScore": 86,
+              "reviewRate": 0.95,
+              "complaintRate": 0.2
+            },
+            {
+              "merchantId": "m_2006",
+              "name": "演示·便民维修",
+              "category": "生活服务",
+              "creditScore": 82,
+              "reviewRate": 0.95,
+              "complaintRate": 0.2
+            },
+            {
+              "merchantId": "m_2008",
+              "name": "演示·康养推拿",
+              "category": "生活服务",
+              "creditScore": 79.5,
+              "reviewRate": 0.95,
+              "complaintRate": 0.2
+            },
+            {
+              "merchantId": "m_2003",
+              "name": "演示·清爽理发店",
+              "category": "生活服务",
+              "creditScore": 76,
+              "reviewRate": 0.95,
+              "complaintRate": 0.2
+            }
+          ],
+          "total": 8,
+          "page": 1,
+          "pageSize": 20
+        },
+        "traceId": "mxyjvwik-a9p0vzrl",
+        "timestamp": "2026-12-22T10:17:58.571048700Z"
+      },
+      "fail": null,
+      "ms": 295,
+      "phase": "MP-04-interactions",
+      "which": "success"
+    }
+  ],
+  "consoleErrors": [],
+  "pageText": "找好店按信用分从高到低请输入 0-100 的数字筛选演示·诚信粮油信用分 94零售好评率 98%演示·安康面馆信用分 92.5餐饮好评率 98%演示·明厨小馆信用分 90.5餐饮好评率 98%演示·邻里便利店信用分 88零售好评率 95%演示·惠民生鲜信用分 86零售好评率 95%演示·便民维修信用分 82生活服务好评率 95%演示·康养推拿信用分 79.5生活服务好评率 95%演示·清爽理发店信用分 76生活服务好评率 95%",
+  "dom": {
+    "[data-field]": [],
+    "[data-state]": [],
+    "[data-action]": [],
+    "[data-region]": [],
+    "[data-merchant-id]": [],
+    "[data-order-id]": [],
+    "[data-item-id]": [],
+    "[data-act-id]": [],
+    "[data-sku-id]": []
+  },
+  "requestSummary": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/cred/merchants?page=1&pageSize=20",
+      "status": 200,
+      "code": 0,
+      "ms": 600,
+      "fail": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/cred/merchants?page=1&pageSize=20&keyword=%E4%B8%8D%E5%AD%98%E5%9C%A8%E7%9A%84%E5%BA%97%E9%93%BAxyz",
+      "status": 200,
+      "code": 0,
+      "ms": 227,
+      "fail": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/cred/merchants?page=1&pageSize=20",
+      "status": 200,
+      "code": 0,
+      "ms": 295,
+      "fail": null
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "shots/W185-MP-shops-invalid-score.png",
+      "bytes": 34835,
+      "at": "2026-12-22T10:18:10.477Z",
+      "inspectedByHuman": false,
+      "note": "未经人工目视核对"
+    }
+  ]
+}

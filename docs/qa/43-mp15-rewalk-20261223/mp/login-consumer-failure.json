@@ -1,0 +1,38 @@
+{
+  "task": "W188 MP-15 rewalk consumer real login",
+  "role": "consumer",
+  "maskedAccount": "138****1111",
+  "answerLength": 4,
+  "startedAt": "2026-12-23T10:54:27.315Z",
+  "mode": "real graphical captcha (IMAGE) transcribed by Bot bitmap renderer; captcha/auth not disabled",
+  "imageMatchesSavedPng": true,
+  "captchaSha16": "d01ce572cb46c56e",
+  "inputCount": 2,
+  "error": "Error: timeout login response \n    at Module.waitFor (file:///C:/soft/progrom/Livelihood-Platform/.tmp/w188/lib.mjs:53:228)\n    at async file:///C:/soft/progrom/Livelihood-Platform/.tmp/w188/submit.mjs:37:3",
+  "requests": [
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+      "status": 200,
+      "code": 0,
+      "ms": 403,
+      "fail": null
+    }
+  ],
+  "verify": {
+    "status": 200,
+    "ms": 403,
+    "body": {
+      "code": 0,
+      "message": "成功",
+      "data": {
+        "success": false,
+        "verifyToken": null
+      },
+      "traceId": "my00mpqk-f3evudo2",
+      "timestamp": "2026-12-23T10:54:29.630129900Z"
+    }
+  },
+  "login": null,
+  "pageTextAfter": "登录 无有效来路：登录成功后将进入首页 手机号 人机验证 换一张 验证码不正确或已过期，请重新获取 重新获取验证码"
+}

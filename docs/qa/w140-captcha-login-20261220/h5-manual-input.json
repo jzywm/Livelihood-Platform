@@ -1,0 +1,17 @@
+{
+  "at": "2026-12-20T08:06:34.913Z",
+  "operationStart": "2026-12-20T08:06:32.741Z",
+  "answer": "TAVC",
+  "sourceImageSha256": "901306f481118a0b78131c241d7f5378fcd951cb55890f70710b0585fb584ec9",
+  "currentCaptchaId": "cap_128044160455282688",
+  "methodNote": "执行模型不支持图像输入；将页面图按字符主色分离为 ASCII 位图后由本 Bot 目视转写，未使用 OCR、test-answer 或其他 Bot。",
+  "filled": [
+    "13800001111",
+    "TAVC",
+    "C:\\fakepath\\w138-license-sample.png"
+  ],
+  "screenshots": [
+    "C:\\soft\\progrom\\Livelihood-Platform\\成果\\03-测试截图\\W140-CAPTCHA-H5-05-login-filled.png",
+    "C:\\soft\\progrom\\Livelihood-Platform\\成果\\03-测试截图\\W140-CAPTCHA-H5-06-captcha-filled-zoom.png"
+  ]
+}

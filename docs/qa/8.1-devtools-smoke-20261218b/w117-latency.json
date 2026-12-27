@@ -1,0 +1,245 @@
+{
+  "startedAt": "2026-12-18T14:32:37.739Z",
+  "base": "http://127.0.0.1:8081/api/v1",
+  "nodeFetch": {
+    "captcha": [
+      {
+        "status": 200,
+        "ms": 415
+      },
+      {
+        "status": 200,
+        "ms": 198
+      },
+      {
+        "status": 200,
+        "ms": 209
+      },
+      {
+        "status": 200,
+        "ms": 285
+      },
+      {
+        "status": 200,
+        "ms": 104
+      },
+      {
+        "status": 200,
+        "ms": 108
+      },
+      {
+        "status": 200,
+        "ms": 188
+      },
+      {
+        "status": 200,
+        "ms": 106
+      }
+    ],
+    "cred": [
+      {
+        "status": 401,
+        "ms": 12
+      },
+      {
+        "status": 401,
+        "ms": 10
+      },
+      {
+        "status": 401,
+        "ms": 7
+      },
+      {
+        "status": 401,
+        "ms": 75
+      },
+      {
+        "status": 401,
+        "ms": 10
+      },
+      {
+        "status": 401,
+        "ms": 7
+      },
+      {
+        "status": 401,
+        "ms": 82
+      },
+      {
+        "status": 401,
+        "ms": 9
+      }
+    ]
+  },
+  "devtools": {
+    "hasToken": true,
+    "tokenLen": 324,
+    "captcha": [
+      {
+        "status": 200,
+        "ms": 394,
+        "code": 0,
+        "message": "成功"
+      },
+      {
+        "status": 200,
+        "ms": 109,
+        "code": 0,
+        "message": "成功"
+      },
+      {
+        "status": 200,
+        "ms": 186,
+        "code": 0,
+        "message": "成功"
+      },
+      {
+        "status": 200,
+        "ms": 293,
+        "code": 0,
+        "message": "成功"
+      },
+      {
+        "status": 200,
+        "ms": 213,
+        "code": 0,
+        "message": "成功"
+      },
+      {
+        "status": 200,
+        "ms": 197,
+        "code": 0,
+        "message": "成功"
+      },
+      {
+        "status": 200,
+        "ms": 197,
+        "code": 0,
+        "message": "成功"
+      },
+      {
+        "status": 200,
+        "ms": 188,
+        "code": 0,
+        "message": "成功"
+      }
+    ],
+    "cred": [
+      {
+        "status": 401,
+        "ms": 97,
+        "code": 2001,
+        "message": "未登录 / Token 失效"
+      },
+      {
+        "status": 401,
+        "ms": 102,
+        "code": 2001,
+        "message": "未登录 / Token 失效"
+      },
+      {
+        "status": 401,
+        "ms": 88,
+        "code": 2001,
+        "message": "未登录 / Token 失效"
+      },
+      {
+        "status": 401,
+        "ms": 109,
+        "code": 2001,
+        "message": "未登录 / Token 失效"
+      },
+      {
+        "status": 401,
+        "ms": 101,
+        "code": 2001,
+        "message": "未登录 / Token 失效"
+      },
+      {
+        "status": 401,
+        "ms": 102,
+        "code": 2001,
+        "message": "未登录 / Token 失效"
+      },
+      {
+        "status": 401,
+        "ms": 109,
+        "code": 2001,
+        "message": "未登录 / Token 失效"
+      },
+      {
+        "status": 401,
+        "ms": 97,
+        "code": 2001,
+        "message": "未登录 / Token 失效"
+      }
+    ]
+  },
+  "summary": {
+    "nodeCaptcha": {
+      "n": 8,
+      "p50": 198,
+      "min": 104,
+      "max": 415,
+      "statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ]
+    },
+    "devCaptcha": {
+      "n": 8,
+      "p50": 197,
+      "min": 109,
+      "max": 394,
+      "statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ]
+    },
+    "nodeCred": {
+      "n": 8,
+      "p50": 10,
+      "min": 7,
+      "max": 82,
+      "statuses": [
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401
+      ]
+    },
+    "devCred": {
+      "n": 8,
+      "p50": 102,
+      "min": 88,
+      "max": 109,
+      "statuses": [
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401
+      ]
+    }
+  },
+  "finishedAt": "2026-12-18T14:32:42.525Z"
+}

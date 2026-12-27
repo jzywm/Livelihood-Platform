@@ -1,0 +1,146 @@
+{
+  "name": "assistant-probe3",
+  "at": "2026-12-21T12:21:09.846Z",
+  "steps": [
+    {
+      "id": "assistant-probe-0",
+      "label": "助手 发送「怎么投诉一家店」",
+      "markerLine": 177,
+      "requests": [
+        {
+          "line": 178,
+          "method": "POST",
+          "path": "/api/v1/assist/chat",
+          "status": 200,
+          "code": 0,
+          "message": "ok",
+          "failed": null
+        },
+        {
+          "line": 179,
+          "method": "OPTIONS",
+          "path": "/api/v1/assist/chat",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:20:55.030Z",
+      "endedAt": "2026-12-21T12:20:58.737Z",
+      "result": {
+        "actions": [],
+        "actionLabels": [],
+        "lastMessages": [
+          "怎么投诉一家店",
+          "1) 进入「我要投诉」→ 2) 选商户 → 3) 选类别（含未成年人违规进入）→ 4) 附证据提交；提交后可在「我的投诉」看进度，平台 48 小时内处理，超时自动升级市监。以页面为准。 | 平台助手生成，请以页面信息为准"
+        ]
+      }
+    },
+    {
+      "id": "assistant-probe-1",
+      "label": "助手 发送「哪里看红黑榜」",
+      "markerLine": 180,
+      "requests": [
+        {
+          "line": 181,
+          "method": "POST",
+          "path": "/api/v1/assist/chat",
+          "status": 200,
+          "code": 0,
+          "message": "ok",
+          "failed": null
+        },
+        {
+          "line": 182,
+          "method": "OPTIONS",
+          "path": "/api/v1/assist/chat",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:20:58.737Z",
+      "endedAt": "2026-12-21T12:21:02.445Z",
+      "result": {
+        "actions": [],
+        "actionLabels": [],
+        "lastMessages": [
+          "哪里看红黑榜",
+          "平台助手生成，请以页面信息为准"
+        ]
+      }
+    },
+    {
+      "id": "assistant-probe-2",
+      "label": "助手 发送「我要找好店」",
+      "markerLine": 183,
+      "requests": [
+        {
+          "line": 184,
+          "method": "POST",
+          "path": "/api/v1/assist/chat",
+          "status": 200,
+          "code": 0,
+          "message": "ok",
+          "failed": null
+        },
+        {
+          "line": 185,
+          "method": "OPTIONS",
+          "path": "/api/v1/assist/chat",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:21:02.445Z",
+      "endedAt": "2026-12-21T12:21:06.142Z",
+      "result": {
+        "actions": [],
+        "actionLabels": [],
+        "lastMessages": [
+          "我要找好店",
+          "平台助手生成，请以页面信息为准"
+        ]
+      }
+    },
+    {
+      "id": "assistant-probe-3",
+      "label": "助手 发送「打开我的订单」",
+      "markerLine": 186,
+      "requests": [
+        {
+          "line": 187,
+          "method": "POST",
+          "path": "/api/v1/assist/chat",
+          "status": 200,
+          "code": 0,
+          "message": "ok",
+          "failed": null
+        },
+        {
+          "line": 188,
+          "method": "OPTIONS",
+          "path": "/api/v1/assist/chat",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:21:06.143Z",
+      "endedAt": "2026-12-21T12:21:09.845Z",
+      "result": {
+        "actions": [],
+        "actionLabels": [],
+        "lastMessages": [
+          "打开我的订单",
+          "已为您找到「订单管理」，点击直达 | 平台助手生成，请以页面信息为准"
+        ]
+      }
+    }
+  ]
+}

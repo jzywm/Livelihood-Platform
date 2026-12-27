@@ -37,6 +37,7 @@ class PersonDaoTest {
         personMapper = mock(PersonMapper.class);
         certificateMapper = mock(CertificateMapper.class);
         when(sessionFactory.openSession()).thenReturn(session);
+        when(sessionFactory.openSession(true)).thenReturn(session);
         when(session.getMapper(PersonMapper.class)).thenReturn(personMapper);
         when(session.getMapper(CertificateMapper.class)).thenReturn(certificateMapper);
     }
@@ -95,8 +96,8 @@ class PersonDaoTest {
         assertThat(dao.selectById(1L)).isSameAs(expected);
         assertThat(dao.selectByAccountId(2L)).isSameAs(expected);
 
-        verify(sessionFactory, times(2)).openSession();
-        verify(session, times(2)).commit();
+        verify(sessionFactory, times(2)).openSession(true);
+        verify(session, never()).commit();
     }
 
     private static Person person() {

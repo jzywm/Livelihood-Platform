@@ -1,0 +1,16 @@
+minsheng-handover-h5-1	Created	nginx:1.27-alpine
+minsheng-handover-gateway-1	Created	msz/gateway:0.1.0-SNAPSHOT
+minsheng-handover-delivery-1	Created	msz/delivery:0.1.0-SNAPSHOT
+minsheng-handover-trade-1	Created	msz/trade:0.1.0-SNAPSHOT
+minsheng-handover-assist-1	Created	msz/assist:0.1.0-SNAPSHOT
+minsheng-handover-profile-1	Exited (255) 4 hours ago	msz/profile:0.1.0-SNAPSHOT
+minsheng-handover-prod-1	Exited (255) 4 hours ago	msz/prod:0.1.0-SNAPSHOT
+minsheng-handover-cred-1	Exited (255) 4 hours ago	msz/cred:0.1.0-SNAPSHOT
+minsheng-handover-aicore-1	Exited (255) 4 hours ago	msz/aicore:0.1.0-SNAPSHOT
+minsheng-handover-acc-1	Exited (255) 4 hours ago	msz/acc:0.1.0-SNAPSHOT
+minsheng-handover-redis-1	Exited (255) 4 hours ago	redis:7-alpine
+minsheng-handover-mysql-1	Exited (255) 4 hours ago	mysql:8.0.35
+msz-mariadb	Exited (128) 3 days ago	mariadb:10.11
+msz-redis	Exited (0) 3 days ago	redis:7-alpine
+minsheng-redis	Exited (255) 4 hours ago	redis:7-alpine
+minsheng-mysql	Exited (255) 4 hours ago	mysql:8.0.35

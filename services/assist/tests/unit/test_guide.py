@@ -100,7 +100,14 @@ async def test_answered_returns_at_most_five_comparisons_with_full_fields() -> N
 async def test_budget_answer_becomes_budget_max() -> None:
     guide = Guide(Recommender(MockCatalog()))
     narrow = await guide.guide("u-1", answers={"budget": "50 元以内"})
-    assert [c["itemId"] for c in narrow["comparisons"]] == ["item_flour_003"]
+    # 演示池扩容后 50 元内达标食材有 6 条；guide 最多给 5 条对比（按价格从低到高）。
+    assert [c["itemId"] for c in narrow["comparisons"]] == [
+        "item_food_soy_010",
+        "item_food_noodle_009",
+        "item_food_egg_008",
+        "item_food_beans_014",
+        "item_food_mushroom_011",
+    ]
     assert all(c["price"] <= 50 for c in narrow["comparisons"])
 
 

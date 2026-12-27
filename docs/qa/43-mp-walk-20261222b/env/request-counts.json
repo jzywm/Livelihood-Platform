@@ -1,0 +1,1621 @@
+{
+  "generatedAt": "2026-12-22T13:46:59.767Z",
+  "method": "扫描 docs/qa/43-mp-walk-20261222b/mp/*.json 的 requests（无 requests 字段者用 log）；按证据文件累计，保留原始 status/null/fail；另按 startedAt+method+url+status 去重（无 startedAt 的登录轮按文件+序号计为独立事件）。",
+  "filesScanned": 65,
+  "recordsTotal": 117,
+  "uniqueEvents": 92,
+  "byStatusTotal": {
+    "200": 81,
+    "400": 1,
+    "401": 8,
+    "404": 4,
+    "504": 12,
+    "null": 11
+  },
+  "byStatusUnique": {
+    "200": 63,
+    "400": 1,
+    "401": 6,
+    "404": 4,
+    "504": 9,
+    "null": 9
+  },
+  "byMethod": {
+    "GET": 85,
+    "POST": 32
+  },
+  "filesWithRequests": 58,
+  "filesWithEmptyRequests": [
+    {
+      "file": "MP-23-24-logistics-missingparam.json",
+      "phase": null,
+      "at": "2026-12-22T10:42:21.089Z",
+      "error": null
+    },
+    {
+      "file": "MP-25-27-item-retry-idx2.json",
+      "phase": null,
+      "at": "2026-12-22T10:44:54.714Z",
+      "error": null
+    },
+    {
+      "file": "MP-25-27-item-retry-idx3.json",
+      "phase": null,
+      "at": "2026-12-22T10:45:01.177Z",
+      "error": null
+    },
+    {
+      "file": "MP-25-27-item-retry-idx4.json",
+      "phase": null,
+      "at": "2026-12-22T10:45:08.185Z",
+      "error": null
+    },
+    {
+      "file": "MP-28-29-seckill-retry-idx2.json",
+      "phase": null,
+      "at": "2026-12-22T10:47:39.278Z",
+      "error": null
+    },
+    {
+      "file": "MP-29-seckill-select.json",
+      "phase": null,
+      "at": "2026-12-22T10:46:54.680Z",
+      "error": null
+    },
+    {
+      "file": "captcha-consumer-failure.json",
+      "phase": null,
+      "at": "2026-12-22T12:27:20.011Z",
+      "error": "Error: no refresh button"
+    }
+  ],
+  "filesWithoutRequestsField": [],
+  "perFile": [
+    {
+      "file": "MP-01-03-home.json",
+      "phase": "MP-01-03-home",
+      "at": "2026-12-22T09:54:00.058Z",
+      "count": 3,
+      "statuses": {
+        "200": 3
+      }
+    },
+    {
+      "file": "MP-03-home-recommend.json",
+      "phase": "MP-03-recommend",
+      "at": "2026-12-22T09:54:02.247Z",
+      "count": 3,
+      "statuses": {
+        "200": 3
+      }
+    },
+    {
+      "file": "MP-04-shops-clear.json",
+      "phase": "MP-04-clear",
+      "at": "2026-12-22T09:55:20.323Z",
+      "count": 2,
+      "statuses": {
+        "200": 2
+      }
+    },
+    {
+      "file": "MP-04-shops-clear2.json",
+      "phase": "MP-04-clear2",
+      "at": "2026-12-22T10:18:02.377Z",
+      "count": 3,
+      "statuses": {
+        "200": 3
+      }
+    },
+    {
+      "file": "MP-04-shops-empty.json",
+      "phase": "MP-04-empty",
+      "at": "2026-12-22T09:55:18.899Z",
+      "count": 2,
+      "statuses": {
+        "200": 2
+      }
+    },
+    {
+      "file": "MP-04-shops-invalid-score.json",
+      "phase": "MP-04-invalid-score",
+      "at": "2026-12-22T10:18:08.368Z",
+      "count": 3,
+      "statuses": {
+        "200": 3
+      }
+    },
+    {
+      "file": "MP-04-shops-load.json",
+      "phase": "MP-04-load",
+      "at": "2026-12-22T09:55:01.419Z",
+      "count": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    {
+      "file": "MP-05-rankings-black-person.json",
+      "phase": "MP-05-black-person",
+      "at": "2026-12-22T10:03:49.565Z",
+      "count": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    {
+      "file": "MP-05-rankings-category.json",
+      "phase": "MP-05-category",
+      "at": "2026-12-22T10:04:11.149Z",
+      "count": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    {
+      "file": "MP-05-rankings-category2.json",
+      "phase": "MP-05-category2",
+      "at": "2026-12-22T10:05:05.569Z",
+      "count": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    {
+      "file": "MP-05-rankings-default.json",
+      "phase": "MP-05-red-merchant",
+      "at": "2026-12-22T10:03:38.549Z",
+      "count": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    {
+      "file": "MP-05-rankings-page2.json",
+      "phase": "MP-05-page2",
+      "at": "2026-12-22T10:04:22.252Z",
+      "count": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    {
+      "file": "MP-05-rankings-supplier.json",
+      "phase": "MP-05-red-supplier",
+      "at": "2026-12-22T10:04:00.342Z",
+      "count": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    {
+      "file": "MP-06-08-mine-retry.json",
+      "phase": "MP-06-08-mine-retry",
+      "at": "2026-12-22T10:06:36.654Z",
+      "count": 3,
+      "statuses": {
+        "200": 3
+      }
+    },
+    {
+      "file": "MP-06-08-mine.json",
+      "phase": "MP-06-08-mine",
+      "at": "2026-12-22T10:05:48.544Z",
+      "count": 3,
+      "statuses": {
+        "200": 2,
+        "504": 1
+      }
+    },
+    {
+      "file": "MP-12-13-shop-detail.json",
+      "phase": "MP-12-13-shop-detail",
+      "at": "2026-12-22T10:10:53.778Z",
+      "count": 4,
+      "statuses": {
+        "200": 3,
+        "401": 1
+      }
+    },
+    {
+      "file": "MP-12-shop-m_9999.json",
+      "phase": "MP-12-m_9999",
+      "at": "2026-12-22T10:11:50.880Z",
+      "count": 1,
+      "statuses": {
+        "404": 1
+      }
+    },
+    {
+      "file": "MP-12-shop-m_none.json",
+      "phase": "MP-12-m_none",
+      "at": "2026-12-22T10:12:03.072Z",
+      "count": 1,
+      "statuses": {
+        "400": 1
+      }
+    },
+    {
+      "file": "MP-14-assistant-chat.json",
+      "phase": "assistant-chat",
+      "at": "2026-12-22T10:22:57.498Z",
+      "count": 2,
+      "statuses": {
+        "200": 2
+      }
+    },
+    {
+      "file": "MP-15-assistant-wallet.json",
+      "phase": "assistant-wallet",
+      "at": "2026-12-22T10:23:47.076Z",
+      "count": 2,
+      "statuses": {
+        "200": 2
+      }
+    },
+    {
+      "file": "MP-16-assistant-quick.json",
+      "phase": "assistant-welcome",
+      "at": "2026-12-22T10:22:46.388Z",
+      "count": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    {
+      "file": "MP-18-22-failure.json",
+      "phase": null,
+      "at": "2026-12-22T10:38:14.026Z",
+      "count": 4,
+      "statuses": {
+        "200": 2,
+        "401": 1,
+        "null": 1
+      }
+    },
+    {
+      "file": "MP-18-22-upload-failure.json",
+      "phase": "ocr-upload-failed",
+      "at": "2026-12-22T10:39:16.789Z",
+      "count": 4,
+      "statuses": {
+        "200": 2,
+        "401": 1,
+        "null": 1
+      }
+    },
+    {
+      "file": "MP-18-ocr-upload.json",
+      "phase": null,
+      "at": "2026-12-22T10:37:31.173Z",
+      "count": 4,
+      "statuses": {
+        "200": 2,
+        "401": 1,
+        "null": 1
+      }
+    },
+    {
+      "file": "MP-23-24-logistics-Dmissing.json",
+      "phase": null,
+      "at": "2026-12-22T10:41:55.283Z",
+      "count": 2,
+      "statuses": {
+        "404": 1,
+        "504": 1
+      }
+    },
+    {
+      "file": "MP-23-24-logistics-Omissing.json",
+      "phase": null,
+      "at": "2026-12-22T10:42:07.999Z",
+      "count": 2,
+      "statuses": {
+        "404": 2
+      }
+    },
+    {
+      "file": "MP-23-24-logistics-missingparam.json",
+      "count": 0,
+      "statuses": {},
+      "phase": null
+    },
+    {
+      "file": "MP-25-27-item-detail-retry.json",
+      "phase": null,
+      "at": "2026-12-22T10:43:39.289Z",
+      "count": 4,
+      "statuses": {
+        "200": 2,
+        "504": 2
+      }
+    },
+    {
+      "file": "MP-25-27-item-detail.json",
+      "phase": null,
+      "at": "2026-12-22T10:43:32.911Z",
+      "count": 3,
+      "statuses": {
+        "200": 1,
+        "504": 2
+      }
+    },
+    {
+      "file": "MP-25-27-item-retry-idx1.json",
+      "phase": null,
+      "at": "2026-12-22T10:44:48.201Z",
+      "count": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    {
+      "file": "MP-25-27-item-retry-idx2.json",
+      "count": 0,
+      "statuses": {},
+      "phase": null
+    },
+    {
+      "file": "MP-25-27-item-retry-idx3.json",
+      "count": 0,
+      "statuses": {},
+      "phase": null
+    },
+    {
+      "file": "MP-25-27-item-retry-idx4.json",
+      "count": 0,
+      "statuses": {},
+      "phase": null
+    },
+    {
+      "file": "MP-28-29-seckill-retry-idx1.json",
+      "phase": null,
+      "at": "2026-12-22T10:47:32.395Z",
+      "count": 2,
+      "statuses": {
+        "200": 2
+      }
+    },
+    {
+      "file": "MP-28-29-seckill-retry-idx2.json",
+      "count": 0,
+      "statuses": {},
+      "phase": null
+    },
+    {
+      "file": "MP-28-29-seckill-retry-idx3.json",
+      "phase": null,
+      "at": "2026-12-22T10:47:46.408Z",
+      "count": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    {
+      "file": "MP-28-29-seckill.json",
+      "phase": null,
+      "at": "2026-12-22T10:46:48.186Z",
+      "count": 1,
+      "statuses": {
+        "504": 1
+      }
+    },
+    {
+      "file": "MP-29-seckill-select.json",
+      "count": 0,
+      "statuses": {},
+      "phase": null
+    },
+    {
+      "file": "MP-32-33-confirm-retry.json",
+      "phase": null,
+      "at": "2026-12-22T10:50:06.589Z",
+      "count": 2,
+      "statuses": {
+        "200": 2
+      }
+    },
+    {
+      "file": "MP-32-33-confirm-third.json",
+      "phase": null,
+      "at": "2026-12-22T12:44:30.250Z",
+      "count": 1,
+      "statuses": {
+        "504": 1
+      }
+    },
+    {
+      "file": "MP-32-33-confirm.json",
+      "phase": null,
+      "at": "2026-12-22T10:49:59.083Z",
+      "count": 1,
+      "statuses": {
+        "504": 1
+      }
+    },
+    {
+      "file": "MP-34-create-order-retry.json",
+      "phase": null,
+      "at": "2026-12-22T12:45:03.217Z",
+      "count": 1,
+      "statuses": {
+        "504": 1
+      }
+    },
+    {
+      "file": "MP-34-create-order.json",
+      "phase": null,
+      "at": "2026-12-22T10:50:17.901Z",
+      "count": 1,
+      "statuses": {
+        "504": 1
+      }
+    },
+    {
+      "file": "MP-37-orders-all.json",
+      "phase": null,
+      "at": "2026-12-22T12:41:58.725Z",
+      "count": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    {
+      "file": "MP-37-orders-empty.json",
+      "phase": null,
+      "at": "2026-12-22T12:41:54.531Z",
+      "count": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    {
+      "file": "MP-37-orders-filter.json",
+      "phase": null,
+      "at": "2026-12-22T12:41:50.622Z",
+      "count": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    {
+      "file": "MP-37-orders-introspect.json",
+      "phase": null,
+      "at": "2026-12-22T12:26:19.240Z",
+      "count": 3,
+      "statuses": {
+        "200": 1,
+        "401": 1,
+        "504": 1
+      }
+    },
+    {
+      "file": "MP-37-orders-introspect2.json",
+      "phase": null,
+      "at": "2026-12-22T12:41:13.631Z",
+      "count": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    {
+      "file": "MP-37-orders.json",
+      "phase": null,
+      "at": "2026-12-22T12:10:33.256Z",
+      "count": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    {
+      "file": "MP-38-39-order-detail-collapse.json",
+      "phase": null,
+      "at": "2026-12-22T12:43:11.447Z",
+      "count": 2,
+      "statuses": {
+        "200": 2
+      }
+    },
+    {
+      "file": "MP-38-39-order-detail.json",
+      "phase": null,
+      "at": "2026-12-22T12:43:08.418Z",
+      "count": 2,
+      "statuses": {
+        "200": 2
+      }
+    },
+    {
+      "file": "MP-40-41-43-disabled.json",
+      "phase": null,
+      "at": "2026-12-22T12:49:19.822Z",
+      "count": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    {
+      "file": "MP-42-review-noncompleted.json",
+      "phase": null,
+      "at": "2026-12-22T12:43:52.225Z",
+      "count": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    {
+      "file": "MP-44-refresh.json",
+      "phase": "MP-44-refresh",
+      "at": "2026-12-22T09:53:29.990Z",
+      "count": 7,
+      "statuses": {
+        "200": 4,
+        "401": 3
+      }
+    },
+    {
+      "file": "captcha-consumer-failure.json",
+      "count": 0,
+      "statuses": {},
+      "phase": null
+    },
+    {
+      "file": "captcha-consumer.json",
+      "phase": null,
+      "at": "2026-12-22T12:38:21.130Z",
+      "count": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    {
+      "file": "captcha-merchant.json",
+      "phase": null,
+      "at": "2026-12-22T09:35:40.190Z",
+      "count": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    {
+      "file": "login-capture-consumer-attempt1.json",
+      "phase": null,
+      "at": "2026-12-22T09:33:21.406Z",
+      "count": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    {
+      "file": "login-capture-consumer-failure.json",
+      "phase": null,
+      "at": "2026-12-22T11:24:43.830Z",
+      "count": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    {
+      "file": "login-capture-consumer.json",
+      "phase": null,
+      "at": "2026-12-22T09:49:12.724Z",
+      "count": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    {
+      "file": "login-capture-merchant.json",
+      "phase": null,
+      "at": "2026-12-22T09:35:40.190Z",
+      "count": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    {
+      "file": "login-consumer-attempt1.json",
+      "phase": null,
+      "at": "2026-12-22T09:34:57.394Z",
+      "count": 5,
+      "statuses": {
+        "200": 2,
+        "null": 3
+      }
+    },
+    {
+      "file": "login-consumer-failure.json",
+      "phase": null,
+      "at": "2026-12-22T11:59:43.216Z",
+      "count": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    {
+      "file": "login-consumer.json",
+      "phase": null,
+      "at": "2026-12-22T12:39:50.437Z",
+      "count": 5,
+      "statuses": {
+        "200": 2,
+        "null": 3
+      }
+    },
+    {
+      "file": "login-merchant.json",
+      "phase": null,
+      "at": "2026-12-22T09:37:19.410Z",
+      "count": 5,
+      "statuses": {
+        "200": 3,
+        "null": 2
+      }
+    }
+  ],
+  "failures": [
+    {
+      "file": "MP-06-08-mine.json",
+      "index": 0,
+      "method": "GET",
+      "url": "/api/v1/cred/score/mine",
+      "status": 504,
+      "code": 5002,
+      "ms": 2103,
+      "fail": null,
+      "phase": "MP-06-08-mine"
+    },
+    {
+      "file": "MP-12-13-shop-detail.json",
+      "index": 0,
+      "method": "GET",
+      "url": "/api/v1/cred/merchants/m_2007",
+      "status": 401,
+      "code": 2001,
+      "ms": 203,
+      "fail": null,
+      "phase": "MP-12-13-shop-detail"
+    },
+    {
+      "file": "MP-12-shop-m_9999.json",
+      "index": 0,
+      "method": "GET",
+      "url": "/api/v1/cred/merchants/m_9999",
+      "status": 404,
+      "code": 3006,
+      "ms": 315,
+      "fail": null,
+      "phase": "MP-12-m_9999"
+    },
+    {
+      "file": "MP-12-shop-m_none.json",
+      "index": 0,
+      "method": "GET",
+      "url": "/api/v1/cred/merchants/m_none",
+      "status": 400,
+      "code": 1002,
+      "ms": 765,
+      "fail": null,
+      "phase": "MP-12-m_none"
+    },
+    {
+      "file": "MP-18-22-failure.json",
+      "index": 0,
+      "method": "POST",
+      "url": "/api/v1/aicore/ocr/uploads",
+      "status": 401,
+      "code": 2001,
+      "ms": 383,
+      "fail": null,
+      "phase": "MP-18-22"
+    },
+    {
+      "file": "MP-18-22-upload-failure.json",
+      "index": 0,
+      "method": "POST",
+      "url": "/api/v1/aicore/ocr/uploads",
+      "status": 401,
+      "code": 2001,
+      "ms": 383,
+      "fail": null,
+      "phase": "MP-18-22"
+    },
+    {
+      "file": "MP-18-ocr-upload.json",
+      "index": 0,
+      "method": "POST",
+      "url": "/api/v1/aicore/ocr/uploads",
+      "status": 401,
+      "code": 2001,
+      "ms": 383,
+      "fail": null,
+      "phase": "MP-18-22"
+    },
+    {
+      "file": "MP-23-24-logistics-Dmissing.json",
+      "index": 0,
+      "method": "GET",
+      "url": "/api/v1/delivery/orders/D-2026122201/track",
+      "status": 504,
+      "code": 5002,
+      "ms": 1403,
+      "fail": null,
+      "phase": "MP-23-24"
+    },
+    {
+      "file": "MP-23-24-logistics-Dmissing.json",
+      "index": 1,
+      "method": "GET",
+      "url": "/api/v1/delivery/orders/D-2026122201/rider-location",
+      "status": 404,
+      "code": 3006,
+      "ms": 883,
+      "fail": null,
+      "phase": "MP-23-24"
+    },
+    {
+      "file": "MP-23-24-logistics-Omissing.json",
+      "index": 0,
+      "method": "GET",
+      "url": "/api/v1/delivery/orders/O-2026122201/track",
+      "status": 404,
+      "code": 3006,
+      "ms": 2482,
+      "fail": null,
+      "phase": "MP-23-24"
+    },
+    {
+      "file": "MP-23-24-logistics-Omissing.json",
+      "index": 1,
+      "method": "GET",
+      "url": "/api/v1/delivery/orders/O-2026122201/rider-location",
+      "status": 404,
+      "code": 3006,
+      "ms": 403,
+      "fail": null,
+      "phase": "MP-23-24"
+    },
+    {
+      "file": "MP-25-27-item-detail-retry.json",
+      "index": 0,
+      "method": "GET",
+      "url": "/api/v1/prod/items/9001",
+      "status": 504,
+      "code": 5002,
+      "ms": 1498,
+      "fail": null,
+      "phase": "MP-25-27"
+    },
+    {
+      "file": "MP-25-27-item-detail-retry.json",
+      "index": 2,
+      "method": "GET",
+      "url": "/api/v1/prod/items/9001/reviews?page=1&pageSize=20",
+      "status": 504,
+      "code": 5002,
+      "ms": 1505,
+      "fail": null,
+      "phase": "MP-25-27"
+    },
+    {
+      "file": "MP-25-27-item-detail.json",
+      "index": 0,
+      "method": "GET",
+      "url": "/api/v1/prod/items/9001",
+      "status": 504,
+      "code": 5002,
+      "ms": 1498,
+      "fail": null,
+      "phase": "MP-25-27"
+    },
+    {
+      "file": "MP-25-27-item-detail.json",
+      "index": 2,
+      "method": "GET",
+      "url": "/api/v1/prod/items/9001/reviews?page=1&pageSize=20",
+      "status": 504,
+      "code": 5002,
+      "ms": 1505,
+      "fail": null,
+      "phase": "MP-25-27"
+    },
+    {
+      "file": "MP-28-29-seckill.json",
+      "index": 0,
+      "method": "GET",
+      "url": "/api/v1/prod/seckill/activities?page=1&pageSize=20",
+      "status": 504,
+      "code": 5002,
+      "ms": 1679,
+      "fail": null,
+      "phase": "MP-28-31"
+    },
+    {
+      "file": "MP-32-33-confirm-third.json",
+      "index": 0,
+      "method": "GET",
+      "url": "/api/v1/prod/items/9001",
+      "status": 504,
+      "code": 5002,
+      "ms": 1485,
+      "fail": null,
+      "phase": "MP-34b"
+    },
+    {
+      "file": "MP-32-33-confirm.json",
+      "index": 0,
+      "method": "GET",
+      "url": "/api/v1/prod/items/9001",
+      "status": 504,
+      "code": 5002,
+      "ms": 1595,
+      "fail": null,
+      "phase": "MP-32-33"
+    },
+    {
+      "file": "MP-34-create-order-retry.json",
+      "index": 0,
+      "method": "GET",
+      "url": "/api/v1/prod/items/9001",
+      "status": 504,
+      "code": 5002,
+      "ms": 1485,
+      "fail": null,
+      "phase": "MP-34b"
+    },
+    {
+      "file": "MP-34-create-order.json",
+      "index": 0,
+      "method": "POST",
+      "url": "/api/v1/trade/orders",
+      "status": 504,
+      "code": 5002,
+      "ms": 3272,
+      "fail": null,
+      "phase": "MP-34"
+    },
+    {
+      "file": "MP-37-orders-introspect.json",
+      "index": 0,
+      "method": "GET",
+      "url": "/api/v1/trade/orders?page=1&pageSize=20",
+      "status": 401,
+      "code": 2001,
+      "ms": 209,
+      "fail": null,
+      "phase": "MP-37"
+    },
+    {
+      "file": "MP-37-orders-introspect.json",
+      "index": 1,
+      "method": "POST",
+      "url": "/api/v1/acc/auth/miniprogram/refresh",
+      "status": 504,
+      "code": 5002,
+      "ms": 1693,
+      "fail": null,
+      "phase": "MP-37"
+    },
+    {
+      "file": "MP-44-refresh.json",
+      "index": 0,
+      "method": "GET",
+      "url": "/api/v1/acc/me",
+      "status": 401,
+      "code": 2001,
+      "ms": 94,
+      "fail": null,
+      "phase": "MP-44-refresh"
+    },
+    {
+      "file": "MP-44-refresh.json",
+      "index": 1,
+      "method": "GET",
+      "url": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+      "status": 401,
+      "code": 2001,
+      "ms": 95,
+      "fail": null,
+      "phase": "MP-44-refresh"
+    },
+    {
+      "file": "MP-44-refresh.json",
+      "index": 2,
+      "method": "POST",
+      "url": "/api/v1/assist/recommend",
+      "status": 401,
+      "code": 2001,
+      "ms": 71,
+      "fail": null,
+      "phase": "MP-44-refresh"
+    }
+  ],
+  "networkFailures": [
+    {
+      "file": "MP-18-22-failure.json",
+      "index": 3,
+      "method": "POST",
+      "url": "https://oss.example.com/cert/oss/2026/12/general/b281bc2c616c/f033aa3d8eb943a4.png?Expires=1797936435&Signature=[REDACTED]",
+      "status": null,
+      "code": null,
+      "ms": 806,
+      "fail": "uploadFile:fail Error: getaddrinfo ENOTFOUND oss.example.com",
+      "phase": "MP-18-22",
+      "note": "uploadFile 网络/域名失败，无 HTTP 状态（status=null）；failure 文案来自微信运行时"
+    },
+    {
+      "file": "MP-18-22-upload-failure.json",
+      "index": 3,
+      "method": "POST",
+      "url": "https://oss.example.com/cert/oss/2026/12/general/b281bc2c616c/f033aa3d8eb943a4.png?Expires=1797936435&Signature=[REDACTED]",
+      "status": null,
+      "code": null,
+      "ms": 806,
+      "fail": "uploadFile:fail Error: getaddrinfo ENOTFOUND oss.example.com",
+      "phase": "MP-18-22",
+      "note": "uploadFile 网络/域名失败，无 HTTP 状态（status=null）；failure 文案来自微信运行时"
+    },
+    {
+      "file": "MP-18-ocr-upload.json",
+      "index": 3,
+      "method": "POST",
+      "url": "https://oss.example.com/cert/oss/2026/12/general/b281bc2c616c/f033aa3d8eb943a4.png?Expires=1797936435&Signature=[REDACTED]",
+      "status": null,
+      "code": null,
+      "ms": 806,
+      "fail": "uploadFile:fail Error: getaddrinfo ENOTFOUND oss.example.com",
+      "phase": "MP-18-22",
+      "note": "uploadFile 网络/域名失败，无 HTTP 状态（status=null）；failure 文案来自微信运行时"
+    }
+  ],
+  "abortedNavigation": [
+    {
+      "file": "login-consumer-attempt1.json",
+      "index": 2,
+      "method": "GET",
+      "url": "/api/v1/acc/me",
+      "status": null,
+      "code": null,
+      "ms": null,
+      "fail": null,
+      "phase": "login-submit",
+      "note": "小程序页面跳转导致请求被中止（导航），非 HTTP 失败；status=null"
+    },
+    {
+      "file": "login-consumer-attempt1.json",
+      "index": 3,
+      "method": "GET",
+      "url": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+      "status": null,
+      "code": null,
+      "ms": null,
+      "fail": null,
+      "phase": "login-submit",
+      "note": "小程序页面跳转导致请求被中止（导航），非 HTTP 失败；status=null"
+    },
+    {
+      "file": "login-consumer-attempt1.json",
+      "index": 4,
+      "method": "POST",
+      "url": "/api/v1/assist/recommend",
+      "status": null,
+      "code": null,
+      "ms": null,
+      "fail": null,
+      "phase": "login-submit",
+      "note": "小程序页面跳转导致请求被中止（导航），非 HTTP 失败；status=null"
+    },
+    {
+      "file": "login-consumer.json",
+      "index": 2,
+      "method": "GET",
+      "url": "/api/v1/acc/me",
+      "status": null,
+      "code": null,
+      "ms": null,
+      "fail": null,
+      "phase": "login-submit",
+      "note": "小程序页面跳转导致请求被中止（导航），非 HTTP 失败；status=null"
+    },
+    {
+      "file": "login-consumer.json",
+      "index": 3,
+      "method": "GET",
+      "url": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+      "status": null,
+      "code": null,
+      "ms": null,
+      "fail": null,
+      "phase": "login-submit",
+      "note": "小程序页面跳转导致请求被中止（导航），非 HTTP 失败；status=null"
+    },
+    {
+      "file": "login-consumer.json",
+      "index": 4,
+      "method": "POST",
+      "url": "/api/v1/assist/recommend",
+      "status": null,
+      "code": null,
+      "ms": null,
+      "fail": null,
+      "phase": "login-submit",
+      "note": "小程序页面跳转导致请求被中止（导航），非 HTTP 失败；status=null"
+    },
+    {
+      "file": "login-merchant.json",
+      "index": 3,
+      "method": "GET",
+      "url": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+      "status": null,
+      "code": null,
+      "ms": null,
+      "fail": null,
+      "phase": "login-submit",
+      "note": "小程序页面跳转导致请求被中止（导航），非 HTTP 失败；status=null"
+    },
+    {
+      "file": "login-merchant.json",
+      "index": 4,
+      "method": "POST",
+      "url": "/api/v1/assist/recommend",
+      "status": null,
+      "code": null,
+      "ms": null,
+      "fail": null,
+      "phase": "login-submit",
+      "note": "小程序页面跳转导致请求被中止（导航），非 HTTP 失败；status=null"
+    }
+  ],
+  "groups": {
+    "MP-01–03 首页": {
+      "files": [
+        "MP-01-03-home.json",
+        "MP-03-home-recommend.json"
+      ],
+      "records": 6,
+      "statuses": {
+        "200": 6
+      },
+      "httpFailedRecords": 0
+    },
+    "MP-04 找好店": {
+      "files": [
+        "MP-04-shops-clear.json",
+        "MP-04-shops-clear2.json",
+        "MP-04-shops-empty.json",
+        "MP-04-shops-invalid-score.json",
+        "MP-04-shops-load.json"
+      ],
+      "records": 11,
+      "statuses": {
+        "200": 11
+      },
+      "httpFailedRecords": 0
+    },
+    "MP-05 红黑榜": {
+      "files": [
+        "MP-05-rankings-black-person.json",
+        "MP-05-rankings-category.json",
+        "MP-05-rankings-category2.json",
+        "MP-05-rankings-default.json",
+        "MP-05-rankings-page2.json",
+        "MP-05-rankings-supplier.json"
+      ],
+      "records": 6,
+      "statuses": {
+        "200": 6
+      },
+      "httpFailedRecords": 0
+    },
+    "MP-06–08 我的": {
+      "files": [
+        "MP-06-08-mine-retry.json",
+        "MP-06-08-mine.json"
+      ],
+      "records": 6,
+      "statuses": {
+        "200": 5,
+        "504": 1
+      },
+      "httpFailedRecords": 1
+    },
+    "MP-12–13 一店一档": {
+      "files": [
+        "MP-12-13-shop-detail.json",
+        "MP-12-shop-m_9999.json",
+        "MP-12-shop-m_none.json"
+      ],
+      "records": 6,
+      "statuses": {
+        "200": 3,
+        "400": 1,
+        "401": 1,
+        "404": 1
+      },
+      "httpFailedRecords": 3
+    },
+    "MP-14–17 助手": {
+      "files": [
+        "MP-14-assistant-chat.json",
+        "MP-15-assistant-wallet.json",
+        "MP-16-assistant-quick.json"
+      ],
+      "records": 5,
+      "statuses": {
+        "200": 5
+      },
+      "httpFailedRecords": 0
+    },
+    "MP-18–22 证照上传": {
+      "files": [
+        "MP-18-22-failure.json",
+        "MP-18-22-upload-failure.json",
+        "MP-18-ocr-upload.json"
+      ],
+      "records": 12,
+      "statuses": {
+        "200": 6,
+        "401": 3,
+        "null": 3
+      },
+      "httpFailedRecords": 6
+    },
+    "MP-23–24 实时物流": {
+      "files": [
+        "MP-23-24-logistics-Dmissing.json",
+        "MP-23-24-logistics-Omissing.json"
+      ],
+      "records": 4,
+      "statuses": {
+        "404": 3,
+        "504": 1
+      },
+      "httpFailedRecords": 4
+    },
+    "MP-25–27 商品详情": {
+      "files": [
+        "MP-25-27-item-detail-retry.json",
+        "MP-25-27-item-detail.json",
+        "MP-25-27-item-retry-idx1.json"
+      ],
+      "records": 8,
+      "statuses": {
+        "200": 4,
+        "504": 4
+      },
+      "httpFailedRecords": 4
+    },
+    "MP-28–31 秒杀会场": {
+      "files": [
+        "MP-28-29-seckill-retry-idx1.json",
+        "MP-28-29-seckill-retry-idx3.json",
+        "MP-28-29-seckill.json"
+      ],
+      "records": 4,
+      "statuses": {
+        "200": 3,
+        "504": 1
+      },
+      "httpFailedRecords": 1
+    },
+    "MP-32–36 下单确认": {
+      "files": [
+        "MP-32-33-confirm-retry.json",
+        "MP-32-33-confirm-third.json",
+        "MP-32-33-confirm.json",
+        "MP-34-create-order-retry.json",
+        "MP-34-create-order.json"
+      ],
+      "records": 6,
+      "statuses": {
+        "200": 2,
+        "504": 4
+      },
+      "httpFailedRecords": 4
+    },
+    "MP-37–41 我的订单": {
+      "files": [
+        "MP-37-orders-all.json",
+        "MP-37-orders-empty.json",
+        "MP-37-orders-filter.json",
+        "MP-37-orders-introspect.json",
+        "MP-37-orders-introspect2.json",
+        "MP-37-orders.json",
+        "MP-38-39-order-detail-collapse.json",
+        "MP-38-39-order-detail.json",
+        "MP-40-41-43-disabled.json"
+      ],
+      "records": 13,
+      "statuses": {
+        "200": 11,
+        "401": 1,
+        "504": 1
+      },
+      "httpFailedRecords": 2
+    },
+    "MP-42–43 评价": {
+      "files": [
+        "MP-42-review-noncompleted.json"
+      ],
+      "records": 1,
+      "statuses": {
+        "200": 1
+      },
+      "httpFailedRecords": 0
+    },
+    "MP-44 全局刷新": {
+      "files": [
+        "MP-44-refresh.json"
+      ],
+      "records": 7,
+      "statuses": {
+        "200": 4,
+        "401": 3
+      },
+      "httpFailedRecords": 3
+    },
+    "MP-09–11 登录/验证码": {
+      "files": [
+        "captcha-consumer.json",
+        "captcha-merchant.json",
+        "login-capture-consumer-attempt1.json",
+        "login-capture-consumer-failure.json",
+        "login-capture-consumer.json",
+        "login-capture-merchant.json",
+        "login-consumer-attempt1.json",
+        "login-consumer-failure.json",
+        "login-consumer.json",
+        "login-merchant.json"
+      ],
+      "records": 22,
+      "statuses": {
+        "200": 14,
+        "null": 8
+      },
+      "httpFailedRecords": 0
+    }
+  },
+  "phases": {
+    "MP-01-03-home": {
+      "records": 6,
+      "statuses": {
+        "200": 6
+      }
+    },
+    "MP-04-shops": {
+      "records": 5,
+      "statuses": {
+        "200": 5
+      }
+    },
+    "MP-04-interactions": {
+      "records": 6,
+      "statuses": {
+        "200": 6
+      }
+    },
+    "MP-05-black-person": {
+      "records": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    "MP-05-category": {
+      "records": 2,
+      "statuses": {
+        "200": 2
+      }
+    },
+    "MP-05-red-merchant": {
+      "records": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    "MP-05-page2": {
+      "records": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    "MP-05-red-supplier": {
+      "records": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    "MP-06-08-mine-retry": {
+      "records": 3,
+      "statuses": {
+        "200": 3
+      }
+    },
+    "MP-06-08-mine": {
+      "records": 3,
+      "statuses": {
+        "200": 2,
+        "504": 1
+      }
+    },
+    "MP-12-13-shop-detail": {
+      "records": 4,
+      "statuses": {
+        "200": 3,
+        "401": 1
+      }
+    },
+    "MP-12-m_9999": {
+      "records": 1,
+      "statuses": {
+        "404": 1
+      }
+    },
+    "MP-12-m_none": {
+      "records": 1,
+      "statuses": {
+        "400": 1
+      }
+    },
+    "MP-14-17": {
+      "records": 3,
+      "statuses": {
+        "200": 3
+      }
+    },
+    "MP-15-wallet": {
+      "records": 2,
+      "statuses": {
+        "200": 2
+      }
+    },
+    "MP-18-22": {
+      "records": 12,
+      "statuses": {
+        "200": 6,
+        "401": 3,
+        "null": 3
+      }
+    },
+    "MP-23-24": {
+      "records": 4,
+      "statuses": {
+        "404": 3,
+        "504": 1
+      }
+    },
+    "MP-25-27": {
+      "records": 8,
+      "statuses": {
+        "200": 4,
+        "504": 4
+      }
+    },
+    "MP-28-29": {
+      "records": 3,
+      "statuses": {
+        "200": 3
+      }
+    },
+    "MP-28-31": {
+      "records": 1,
+      "statuses": {
+        "504": 1
+      }
+    },
+    "MP-32-33": {
+      "records": 3,
+      "statuses": {
+        "200": 2,
+        "504": 1
+      }
+    },
+    "MP-34b": {
+      "records": 2,
+      "statuses": {
+        "504": 2
+      }
+    },
+    "MP-34": {
+      "records": 1,
+      "statuses": {
+        "504": 1
+      }
+    },
+    "MP-37-全部": {
+      "records": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    "MP-37-待付款": {
+      "records": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    "MP-37-已付款": {
+      "records": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    "MP-37": {
+      "records": 4,
+      "statuses": {
+        "200": 2,
+        "401": 1,
+        "504": 1
+      }
+    },
+    "MP-37-41": {
+      "records": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    "MP-38-39": {
+      "records": 4,
+      "statuses": {
+        "200": 4
+      }
+    },
+    "MP-40-41-43": {
+      "records": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    "MP-42": {
+      "records": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    "MP-44-refresh": {
+      "records": 7,
+      "statuses": {
+        "200": 4,
+        "401": 3
+      }
+    },
+    "login-recapture": {
+      "records": 1,
+      "statuses": {
+        "200": 1
+      }
+    },
+    "login-capture": {
+      "records": 5,
+      "statuses": {
+        "200": 5
+      }
+    },
+    "login-submit": {
+      "records": 16,
+      "statuses": {
+        "200": 8,
+        "null": 8
+      }
+    }
+  },
+  "loginRetained": {
+    "captchaGetFiles": [
+      {
+        "file": "MP-37-orders-introspect.json",
+        "status": 200,
+        "captchaId": null,
+        "at": 1797942350735
+      },
+      {
+        "file": "captcha-consumer.json",
+        "status": 200,
+        "captchaId": null,
+        "at": 1797943101915
+      },
+      {
+        "file": "captcha-merchant.json",
+        "status": 200,
+        "captchaId": null,
+        "at": 1797932143186
+      },
+      {
+        "file": "login-capture-consumer-attempt1.json",
+        "status": 200,
+        "captchaId": null,
+        "at": 1797932005304
+      },
+      {
+        "file": "login-capture-consumer-failure.json",
+        "status": 200,
+        "captchaId": null,
+        "at": 1797938686303
+      },
+      {
+        "file": "login-capture-consumer.json",
+        "status": 200,
+        "captchaId": null,
+        "at": 1797932956419
+      },
+      {
+        "file": "login-capture-merchant.json",
+        "status": 200,
+        "captchaId": null,
+        "at": 1797932143186
+      }
+    ],
+    "verifyFiles": [
+      {
+        "file": "login-consumer-attempt1.json",
+        "status": 200
+      },
+      {
+        "file": "login-consumer-failure.json",
+        "status": 200
+      },
+      {
+        "file": "login-consumer.json",
+        "status": 200
+      },
+      {
+        "file": "login-merchant.json",
+        "status": 200
+      }
+    ],
+    "login200Files": [
+      {
+        "file": "login-consumer-attempt1.json",
+        "status": 200
+      },
+      {
+        "file": "login-consumer.json",
+        "status": 200
+      },
+      {
+        "file": "login-merchant.json",
+        "status": 200
+      }
+    ],
+    "networkFailFiles": [
+      {
+        "file": "login-consumer-attempt1.json",
+        "url": "http://127.0.0.1:8081/api/v1/acc/me",
+        "fail": null
+      },
+      {
+        "file": "login-consumer-attempt1.json",
+        "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+        "fail": null
+      },
+      {
+        "file": "login-consumer-attempt1.json",
+        "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+        "fail": null
+      },
+      {
+        "file": "login-consumer.json",
+        "url": "http://127.0.0.1:8081/api/v1/acc/me",
+        "fail": null
+      },
+      {
+        "file": "login-consumer.json",
+        "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+        "fail": null
+      },
+      {
+        "file": "login-consumer.json",
+        "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+        "fail": null
+      },
+      {
+        "file": "login-merchant.json",
+        "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+        "fail": null
+      },
+      {
+        "file": "login-merchant.json",
+        "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+        "fail": null
+      }
+    ]
+  }
+}

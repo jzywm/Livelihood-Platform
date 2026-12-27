@@ -1,0 +1,32 @@
+# 民生甄选 · 演示登录 profile（仅演示）——PRD 34 R1 演示登录通道 / §3.4 决策记录 / 产品经理 #W98 裁决
+#
+# 仅演示：本文件中的固定演示码与演示号码都是**演示值**，不是生产口令，不是真实用户号码，
+#   只用于交付演练现场；不得复制到生产配置、不得作为默认启动方式。
+# 仅演示：固定演示码/号码只写在本文件（成果/06-启动包/ 的 compose 演示 profile）；
+#   infra/docker-compose.handover.yml 只保留 DEMO_LOGIN_ENABLED=false 默认值 +
+#   环境变量 opt-in，不写死演示口令、不写演示号码。
+# 仅演示：启用后 ACC 的 POST /api/v1/acc/auth/demo-login 才可用（需经过网关，网关仍是唯一鉴权点）；
+#   每次成功登录写一条 demo_login 审计日志。生产 profile（prod*）下开启会启动失败（ACC fail-fast）。
+#
+# 用法（必须显式叠加本文件，第 2 个 -f 就是 opt-in；不叠加时演示登录保持关闭）：
+#   docker compose \
+#     -f infra/docker-compose.handover.yml \
+#     -f "成果/06-启动包/docker-compose.demo.yml" \
+#     --env-file <你的环境变量文件> up -d
+# 本文件不定义 name/image/volumes/ports/网络，只覆盖 acc 的环境变量；
+# 项目名、端口映射与数据卷沿用 infra/docker-compose.handover.yml（项目名 minsheng-handover）。
+# 撤下本 profile：去掉第 2 个 -f 重新 up（ACC 会以 DEMO_LOGIN_ENABLED=false 重建），
+#   或 docker compose -f infra/docker-compose.handover.yml down。
+#
+# 注意：不叠加本文件时不要依赖本文件里的任何值；本文件中的值不会回写到基础编排文件。
+
+services:
+  acc:
+    environment:
+      # 仅演示：显式覆盖基础编排里 DEMO_LOGIN_ENABLED=false 的默认值，开启固定演示码登录通道。
+      DEMO_LOGIN_ENABLED: "true"
+      # 仅演示：固定演示口令（演示值，非生产口令；不得复用到任何真实环境）。
+      DEMO_LOGIN_CODE: "DEMO-ONLY-2026"
+      # 仅演示：允许使用固定演示码登录的演示号码 = 种子脚本登记的 3 个测试号
+      # （见 scripts/seed-demo-data.mjs；都是 1380000xxxx 演示号段）。
+      DEMO_LOGIN_MOBILES: "13800001111,13800002222,13800003333"

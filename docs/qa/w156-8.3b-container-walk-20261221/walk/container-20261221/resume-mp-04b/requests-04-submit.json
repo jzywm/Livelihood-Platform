@@ -1,0 +1,47 @@
+{
+  "at": "2026-12-21T08:42:00.191Z",
+  "route": {
+    "route": "pages/order/confirm",
+    "stack": [
+      "pages/home/index",
+      "pages/assistant/index",
+      "pages/item/detail",
+      "pages/order/confirm"
+    ]
+  },
+  "phase": "order-submit",
+  "requests": [
+    {
+      "kind": "request",
+      "method": "POST",
+      "url": "http://127.0.0.1:18081/api/v1/trade/orders",
+      "header": {
+        "Accept": "application/json",
+        "X-Request-Id": "mxx0zy1p-rxh93wfq",
+        "Authorization": "[REDACTED]",
+        "Content-Type": "application/json",
+        "Idempotency-Key": "trade.order:e1e2627e-468a-4d99-a83f-c5e7a3fdcad6"
+      },
+      "data": "{\"itemId\":\"item_9001\",\"qty\":1,\"receiverName\":\"测试收货人\",\"receiverPhone\":\"13900001111\",\"receiverAddress\":\"北京市海淀区中关村大街1号测试大厦101室\"}",
+      "startedAt": 1797842488096,
+      "status": 500,
+      "ok": false,
+      "resBody": {
+        "code": 5000,
+        "message": "内部错误",
+        "data": null,
+        "traceId": "mxx0zy1p-rxh93wfq",
+        "timestamp": "2026-12-21T08:41:28.407972203Z"
+      },
+      "fail": null,
+      "ms": 332,
+      "phase": "order-submit",
+      "which": "success",
+      "tokenMeta": []
+    }
+  ],
+  "summary": [
+    "POST http://127.0.0.1:18081/api/v1/trade/orders status=500 ok=false fail=null ms=332"
+  ],
+  "domText": "确认订单商品演示·有机小米 规格：50kg/袋 单价：¥15.00 计价单位：袋收货信息收货人联系电话收货地址金额 商品单价：¥15.00 数量：1 订单金额：下单后以服务端订单金额为准模拟支付本期无真实支付通道，支付为模拟，不引导真实付款；支付参数由服务端按订单生成。模拟支付内部错误结果未知：重试不会重复下单，请稍后在订单页查看结果重新提交"
+}

@@ -1,0 +1,67 @@
+{
+  "item": "MP-37",
+  "page": "我的订单",
+  "filter": "待付款",
+  "note": "点击状态筛选，抓取列表请求与空态",
+  "at": "2026-12-22T12:41:54.531Z",
+  "route": {
+    "at": 1797943313725,
+    "route": "pages/order/list",
+    "options": {},
+    "stack": [
+      "pages/order/list"
+    ]
+  },
+  "requests": [
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/trade/orders?status=PENDING_PAYMENT&page=1&pageSize=20",
+      "data": null,
+      "startedAt": 1797943311150,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "list": [],
+          "total": 0,
+          "page": 1,
+          "pageSize": 20
+        },
+        "traceId": "mxyp0xm6-tuizpfd6",
+        "timestamp": "2026-12-22T12:41:51.618574Z"
+      },
+      "fail": null,
+      "ms": 483,
+      "phase": "MP-37-待付款",
+      "which": "success"
+    }
+  ],
+  "consoleErrors": [],
+  "pageText": "我的订单 按状态筛选与分页 · 待付款可取消 · 已发货可确认收货 全部待付款已付款待收货待验收已完成退款处理中已退款争议中已关闭空暂无内容换个筛选条件或稍后再试刷新订单",
+  "dom": {
+    "[data-field]": [],
+    "[data-state]": [],
+    "[data-action]": [],
+    "[data-region]": [],
+    "[data-merchant-id]": [],
+    "[data-order-id]": [],
+    "[data-item-id]": [],
+    "[data-act-id]": [],
+    "[data-sku-id]": []
+  },
+  "requestSummary": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/trade/orders?status=PENDING_PAYMENT&page=1&pageSize=20",
+      "status": 200,
+      "code": 0,
+      "ms": 483,
+      "fail": null
+    }
+  ],
+  "tapOk": true,
+  "pageTextNow": "我的订单 按状态筛选与分页 · 待付款可取消 · 已发货可确认收货 全部待付款已付款待收货待验收已完成退款处理中已退款争议中已关闭空暂无内容换个筛选条件或稍后再试刷新订单"
+}

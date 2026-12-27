@@ -1,0 +1,136 @@
+{
+  "task": "W185 MP real captcha login",
+  "role": "consumer",
+  "account": "138****1111",
+  "maskedAccount": "138****1111",
+  "startedAt": "2026-12-22T12:39:50.437Z",
+  "answerRedacted": "[REDACTED:captcha-answer]",
+  "readBy": "Bot bitmap transcription (ASCII + local font template cross-check, not OCR, not human visual inspection)",
+  "mode": "real graphical captcha login on MP login page; answer passed via command line; not test-answer; captcha/auth not disabled",
+  "loginRouteAtSubmit": {
+    "at": 1797943192133,
+    "route": "pages/login/index",
+    "stack": [
+      "pages/login/index"
+    ]
+  },
+  "inputCount": 2,
+  "imageMatchesSavedPng": true,
+  "submitDisabledBefore": "false",
+  "afterSubmit": {
+    "at": 1797943197012,
+    "route": "pages/home/index",
+    "stack": [
+      "pages/home/index"
+    ]
+  },
+  "finalRoute": {
+    "at": 1797943197029,
+    "route": "pages/home/index",
+    "stack": [
+      "pages/home/index"
+    ]
+  },
+  "requests": [
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+      "status": 200,
+      "ms": 804,
+      "phase": "login-submit",
+      "fail": null
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/acc/auth/miniprogram/login",
+      "status": 200,
+      "ms": 489,
+      "phase": "login-submit",
+      "fail": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/acc/me",
+      "status": null,
+      "ms": null,
+      "phase": "login-submit",
+      "fail": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+      "status": null,
+      "ms": null,
+      "phase": "login-submit",
+      "fail": null
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+      "status": null,
+      "ms": null,
+      "phase": "login-submit",
+      "fail": null
+    }
+  ],
+  "verify": {
+    "kind": "request",
+    "method": "POST",
+    "url": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+    "data": "{\"captchaId\":\"cap_128838541982568448\",\"code\":\"[REDACTED:captcha-answer]\"}",
+    "startedAt": 1797943193424,
+    "status": 200,
+    "ok": true,
+    "resBody": {
+      "code": 0,
+      "message": "成功",
+      "data": {
+        "success": true,
+        "verifyToken": "[REDACTED:length=21]"
+      },
+      "traceId": "mxyoyerz-6wg0xqkn",
+      "timestamp": "2026-12-22T12:39:54.125294700Z"
+    },
+    "fail": null,
+    "ms": 804,
+    "phase": "login-submit",
+    "which": "success"
+  },
+  "login": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8081/api/v1/acc/auth/miniprogram/login",
+    "status": 200,
+    "ms": 489,
+    "body": {
+      "code": 0,
+      "message": "成功",
+      "data": {
+        "accessToken": "[REDACTED:length=324]",
+        "tokenType": "Bearer",
+        "expiresIn": 900,
+        "accountId": "acc_1001",
+        "role": "CONSUMER",
+        "mfa": false,
+        "refreshToken": "[REDACTED:length=325]",
+        "refreshExpiresIn": 604800
+      },
+      "traceId": "mxyoyfef-gzmw84v8",
+      "timestamp": "2026-12-22T12:39:54.641636600Z"
+    }
+  },
+  "tokenPresent": true,
+  "tokenLength": 324,
+  "responseTokenMatchesStored": true,
+  "consoleErrors": [],
+  "success": true,
+  "screenshots": [
+    {
+      "file": "shots/W185-MP-post-login-consumer.png",
+      "bytes": 28753,
+      "at": "2026-12-22T12:40:01.618Z",
+      "inspectedByHuman": false,
+      "note": "未经人工目视核对"
+    }
+  ],
+  "finishedAt": "2026-12-22T12:40:01.618Z"
+}

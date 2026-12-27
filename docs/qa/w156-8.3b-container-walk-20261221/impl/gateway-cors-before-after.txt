@@ -1,0 +1,110 @@
+# W156 CORS before/after (window-only env; no code/config file change), at 2026-12-21T03:58:18Z
+container gateway env: GATEWAY_CORS_ALLOWED_ORIGINS=http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:15173
+
+-- Origin: http://127.0.0.1:5173
+host :8081 => no ACAO
+cont :18081 => no ACAO
+-- Origin: http://localhost:5173
+host :8081 => no ACAO
+cont :18081 => no ACAO
+-- Origin: http://127.0.0.1:15173
+host :8081 => no ACAO
+cont :18081 => no ACAO
+
+git status of gateway tracked files (pre-existing working-tree changes from earlier work; NOT made by W156 — none has mtime after W156 start, see the mtime check at the end):
+ M services/gateway/deploy/README.md
+ M services/gateway/deploy/docker-compose.yml
+ M services/gateway/docs/README.md
+ M services/gateway/docs/openapi.yaml
+ M services/gateway/docs/tech.md
+ M services/gateway/pom.xml
+ M services/gateway/src/main/java/com/msz/gateway/GatewayApplication.java
+ M services/gateway/src/main/java/com/msz/gateway/config/GatewayProperties.java
+ M services/gateway/src/main/java/com/msz/gateway/filter/RateLimitFilter.java
+ M services/gateway/src/main/java/com/msz/gateway/ops/GatewayFallbackController.java
+ M services/gateway/src/main/java/com/msz/gateway/ratelimit/Tier.java
+ M services/gateway/src/main/resources/application.yml
+ M services/gateway/src/test/java/com/msz/gateway/GatewayImplementedServiceRoutesIntegrationTest.java
+ M services/gateway/src/test/java/com/msz/gateway/config/GatewayPropertiesTest.java
+ M services/gateway/src/test/java/com/msz/gateway/config/GatewayPropertiesValidationTest.java
+ M services/gateway/src/test/java/com/msz/gateway/filter/RateLimitFilterTest.java
+ M services/gateway/src/test/java/com/msz/gateway/ops/GatewayFallbackControllerTest.java
+ M services/gateway/src/test/java/com/msz/gateway/ratelimit/TierTest.java
+?? services/gateway/scripts/
+?? services/gateway/src/main/java/com/msz/gateway/config/PerfDatabaseConfiguration.java
+?? services/gateway/src/main/java/com/msz/gateway/perf/
+?? services/gateway/src/main/resources/db/
+?? services/gateway/src/test/java/com/msz/gateway/GatewayFallbackHttpMethodIntegrationTest.java
+?? services/gateway/src/test/java/com/msz/gateway/GatewayTimeoutCircuitBreakerIntegrationTest.java
+?? services/gateway/src/test/java/com/msz/gateway/config/PerfDatabaseConfigurationTest.java
+?? services/gateway/src/test/java/com/msz/gateway/filter/JwtAuthFilterDemoLoginWhitelistTest.java
+?? services/gateway/src/test/java/com/msz/gateway/perf/
+?? services/gateway/src/test/resources/application.properties
+(end)
+
+== NOTE: GET /gateway/health responses above carried no ACAO on either port (not the CORS check path); authoritative preflight check: ==
+-- port 8081 OPTIONS /api/v1/acc/auth/demo-login, Origin http://127.0.0.1:15173
+HTTP/1.1 403 Forbidden
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+-- port 18081 OPTIONS /api/v1/acc/auth/demo-login, Origin http://127.0.0.1:15173
+HTTP/1.1 200 OK
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+Access-Control-Allow-Origin: http://127.0.0.1:15173
+Access-Control-Allow-Methods: GET,POST,PUT,PATCH,DELETE,OPTIONS
+Access-Control-Allow-Headers: content-type, authorization
+Access-Control-Expose-Headers: X-Request-Id
+Access-Control-Allow-Credentials: true
+Access-Control-Max-Age: 3600
+-- port 8081 OPTIONS, Origin http://127.0.0.1:5173
+HTTP/1.1 200 OK
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+Access-Control-Allow-Origin: http://127.0.0.1:5173
+Access-Control-Allow-Methods: GET,POST,PUT,PATCH,DELETE,OPTIONS
+Access-Control-Allow-Headers: content-type, authorization
+Access-Control-Expose-Headers: X-Request-Id
+Access-Control-Allow-Credentials: true
+Access-Control-Max-Age: 3600
+-- port 18081 OPTIONS, Origin http://127.0.0.1:5173
+HTTP/1.1 200 OK
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+Access-Control-Allow-Origin: http://127.0.0.1:5173
+Access-Control-Allow-Methods: GET,POST,PUT,PATCH,DELETE,OPTIONS
+Access-Control-Allow-Headers: content-type, authorization
+Access-Control-Expose-Headers: X-Request-Id
+Access-Control-Allow-Credentials: true
+Access-Control-Max-Age: 3600
+
+== W156 window untouched check (tracked files mtime > W156 start 2026-12-21 04:33 +08 = 2026-12-20T20:33Z) ==
+{
+ "trackedFiles": 3330,
+ "modifiedAfterW156Start": 1,
+ "files": [["docs/联调口径/pending.md", "2026-12-21T02:05:28.951Z"]]
+}
+tasks.md is untracked in git; its mtime is 2026-12-21T02:03:53.525Z.
+NOTE: those two files were updated by 产品经理 at ~10:03-10:05 +08 (P-68 受限项获批, 4.2 由 [ ] 改 [x]), NOT by this W156 work; W156 only adds docs/qa/w156-8.3b-container-walk-20261221/** (untracked) and uses .tmp. No business code/config was edited in W156.
+tasks.md 4.2 line: 11:- [x] 2.1 在 `acc` 增加演示登录开关（默认 `false`），关闭时入口表现为不存在；开启时签发令牌走既有会话族与吊销链路。验证：配置测试断言默认关闭；关闭态请求该入口返回拒绝且不泄露实现信息。证据：`mvn -q -pl services/acc test`（环境变量 `TMP/TEMP/TMPDIR` 指向仓库 `.tmp/tmp`、`SERVER_PORT=0`，规避本机 8080 占用与受限临时目录；不改代码）EXIT=0，78 个 TEST-*.xml 汇总 tests 558 / failures 0 / errors 0 / skipped 2；`DemoLoginGuardTest` 断言默认 false、生产 profile 开启启动 fail-fast、开启缺口令/号码 fail-fast；`DemoLoginControllerTest.disabledReturnsNotFound` 断言关闭态 HTTP 404 + 3006「对象不存在」+ 无 Set-Cookie + 不触达签发；`SessionFlowTest` 断言演示登录不消费验证码、建立会话族签发双 token、登出整族吊销。新增 Java 类行覆盖 76/77=98.70%、分支 49/52=94.23%（`services/acc/target/site/jacoco/jacoco.csv`；5 个新增类）。 15:  - **边界（不得外推）**：2.3 只证明「种子脚本幂等 + 三个测试号可登录 + 真实网关鉴权/秒杀链路可用」，**不等于八条主线通过**——订单/托管/事件/配送单/钱包流水仍为 0 行（只能由 4.2 真实 UI/接口流程产生，不得用种子伪造）；`prod.item.supplier_id=s_0001` 与一店一档（merchant 2001–2008）、信用分、卖家账户映射未打通（P-66 信用映射继续 fail-closed）；12 月月表由 #W108 另建（`trade.order_202612`、`trade.escrow_202612`、aicore 三张月表，`verify_schema.py` ALL PASS）；八主线逐条结论以 4.2 为准。 
+pending.md P-68 lines: 107:| P-68 | **商户 OCR 演示链路的 mock 上传 → `/aicore/ocr` → 识别结果闭环缺口**（2026-12-20 W138 4.2 八主线 08 组，硬性阻断） | 2026-12-20 走查：两端 `POST /aicore/ocr/uploads` 均回 **200**，随后直传 `https://oss.example.com/...` **DNS 失败**（H5 `net::ERR_NAME_NOT_RESOLVED`，MP `getaddrinfo ENOTFOUND` 且 `ocrCalls=[]`）→ 精确 `POST /aicore/ocr`（非 uploads）**两端 0 次**、无任何识别结果。根因是 mock 闭环未通：aicore 以 `provider=mock` 启动，但 **`InMemoryImageSource` 注册表为空**（`.tmp/handover-launch/logs/aicore.log:1052` 使用 mock 通道、`:1054` 注册表为空、`:1055` ocr 通道已装配），`services/aicore/.../ocr_upload.py` 的 `PLACEHOLDER_OSS_BASE` 指向不可达的 `oss.example.com`。与 **P-42**（「图像源仍是 M1 进程内替身、真实提交仍 4003」）同源，本条只登记 2026-12-20 演示链路的现场与 4.2 阻断结论，不重开 P-42 | 待确认（由架构师＋后端工程师给出方案：mock 上传票据指向本机可达地址、或在服务内直接落图，使 uploads → `/aicore/ocr` → 识别结果在 mock 通道内闭环；涉契约形态或设计的部分按设计冻结流程走。**4.2 是否把 OCR 列为受限项、验收范围是否调整，须用户明确同意，产品经理不得代决**） | ★ **闭环未通前 OCR 一律判「阻断 / 未通过」**：MUST NOT 写「OCR 通过」「真实云通道已验证」，MUST NOT 用外链占位图或夹具当识别结果，MUST NOT 为过点关闭鉴权 / 限流或改用真实云凭据；复验只走真实两端页面路径 | `services/aicore`（`ocr_upload.py` 的 `PLACEHOLDER_OSS_BASE`、`InMemoryImageSource` 装配、mock 通道）、`services/aicore/docs/openapi.yaml`（`POST /aicore/ocr/uploads` 出参 `uploadUrl` 形态）、`apps/miniprogram` 商户 OCR 页、`成果/06-启动包/`（演示链路）、`docs/联调口径/pending.md` **P-42**、`openspec/changes/add-handover-package-and-perf-dashboard/tasks.md` 的 4.2、`docs/qa/prd34-4.2-eight-mainlines-20261220/08-merchant-ocr/` | 架构师 + 后端工程师（方案）/ 用户（是否接受 OCR 列为受限并调整 4.2 验收范围） | 阻断已解除（M1 mock 口径：2026-12-21 PM 独立复核 W154 实施 + W155 两端页面级复走通过；真实 OSS 仍未接入、F4/G-1 仍开；是否列为 4.2 受限项待用户单独拍板） | 依据 `08-merchant-ocr/requests-H5.json`（uploads 第 251 行 200、OSS 失败第 274 / 290 行）、`mp-ocr.json:111`（`ocrCalls=[]`）、`final-verify.txt`（两端 exact `POST /aicore/ocr` occurrences=**0**）、aicore 日志上文行号；校验 ① 现状：`grep -c "InMemoryImageSource 注册表为空" .tmp/handover-launch/logs/aicore.log` ≥ 1；② 闭环判据：两端页面走查出现 `POST /aicore/ocr` 且回 `202/200 + code=0` 并有识别结果，`oss.example.com` 失败 0 次；③ `grep -c 'P-68' docs/联调口径/pending.md` ≥ 1；**2026-12-20 20:39 用户文字「认」（P-68）**：接受「mock 闭环」作为 4.2 08 组验收口径——08 可记为「mock 链路闭环可走通（mock 通道 + 本地替身对象存储 + 带声明测试图，M1 口径）」，同时必须保留「真实 OSS 未接入（F4 / G-1 仍开）、真实视觉检测未接入、mock 识别为哈希模拟值」；「认」同时构成按选项 A 实施的批准（D2），D3–D7 按 PM 呈报默认（仅带声明测试图可走通、普通照片仍 4003；实施与复走只重启 aicore；批准回写 `services/aicore/docs/tech.md`、`README.md` 与本文 P-68；只在验收窗口临时注入 `AICORE_MOCK_OBJECT_STORE_BASE_URL`、不改 `scripts/handover/start-demo.mjs`；只登记 M1 设计文档、不新建 change、不写 `openapi.yaml`）。方案正文 `.tmp/w142-08-ocr-plan-20261220/PLAN.md`（48,728B，2026-12-20 17:42；§6 D1–D7、§8 W145 复核），`.tmp` 不属交付物，实施时须复制进新证据目录。**仍未满足**：08 未实施、两端页面级复走未做；是否把 OCR 列为 4.2 受限项待用户单独文字结论，PM 不得代决；本条状态仍为「阻断未解除」，`tasks.md` 4.2 保持 `[ ]`；**2026-12-21 PM 复核（P-68）**：W154 实施 + W155 两端页面级复走已完成并经我独立复算——`docs/qa/w154-08-ocr-mock-20261220/walk/SHA256SUMS.txt` 227 项 **227/227** 一致、清单自身 sha256 `082c9d43…`；H5 网络 23 条（200×21 / 202×1 / 204×1、失败 0），`POST /api/v1/aicore/ocr` **1 次 202**、`oss.example.com` **0 次 0 失败**、`test-answer` **0**、console 错误 0、tasks SUCCEEDED/5 字段/最低置信度 83.1%；MP 请求 5 条（uploads 200 → mock-oss 200 → OCR **202** → tasks 200×2）、`oss.example.com` 0/0、最低置信度 71.9%；两端**实测**接受本地 `http://` 上传地址（H5 200/OPTIONS 204/CORS 5173、MP `requestIsLocalHttp=true`）；9 服务 PID 与 H5 sha 前后一致、HEAD 未变。结论口径固定为「mock 链路闭环可走通（mock 通道 + 本地替身对象存储 + 带声明测试图，M1 口径）」，须同时挂「真实 OSS 未接入（F4/G-1 仍开）、真实视觉检测未接入、识别为 mock 哈希模拟值、仅本机非真机」，**不得写「OCR 通过」**；残余 8 条（MP `wx.chooseImage` 为运行时注入非原生选择器、MP 1 条 console.error 未定位、4003 未声明图边界未走查、MP 整包 hash 未落盘、token TTL 已由 gateway.log:1116 解释、automator 工具限制、task_runner 既有竞态、部署镜像未重建）已如实登记。`tasks.md` 4.2 仍 `[ ]`——受限项口径待用户文字结论，PM 不代决；**2026-12-21 10:05 PM 记录（P-68 受限项获批，转受限项追踪）**：用户在私聊卡片选定「认：标为受限项，4.2、4.3 可以勾」，08 正式列为 4.2 受限项，`openspec/changes/add-handover-package-and-perf-dashboard/tasks.md` 的 4.2 由 `[ ]` 改 `[x]`（81,967B / `8585df93a7d0f215` → 87,374B / `b73cc34181b1d69d`，153 → 161 行）。受限原因 7 条已逐条写在 tasks.md 4.2 记录内（真实 OSS 未接入、真实视觉检测未接入且识别为 mock 哈希模拟值、`4003` 边界未走查、01 为 Bot 读图、非真机、aicore 窗口期临时注入 mock 地址、MP 注入式选图与 1 条 console.error 未定位）。**本行不关闭**：真实 OSS 与真实视觉检测接入后须复走 08 并解除受限标注；8.3b（容器内八主线）另以 W156 证据独立判定，不因 4.2 勾选而视为通过，容器内 aicore 缺 `python-multipart` 须先重建镜像 | 
+
+== actual (non-preflight) API request check, GET /api/v1/acc/captcha?type=IMAGE with Origin http://127.0.0.1:15173 at 2026-12-21T04:40:54Z ==
+-- port 8081
+HTTP/1.1 403 Forbidden
+-- port 18081
+HTTP/1.1 504 Gateway Timeout
+Access-Control-Allow-Origin: http://127.0.0.1:15173
+Access-Control-Expose-Headers: X-Request-Id
+Access-Control-Allow-Credentials: true
+=> 8081 rejects Origin 15173 with 403 and no ACAO; 18081 returns 504 Gateway Timeout but still carries ACAO 15173 (CORS allowed; this was a cold backend timeout, not a CORS rejection). A later GET after the backend was warm returned 200 + ACAO 15173; see the recheck below. Window-only CORS env; auth/rate limit/captcha validation not disabled.
+
+== recheck actual GET /api/v1/acc/captcha?type=IMAGE Origin http://127.0.0.1:15173 at 2026-12-21T04:47:13Z ==
+-- port 8081
+HTTP/1.1 403 Forbidden
+-- port 18081
+HTTP/1.1 200 OK
+Access-Control-Allow-Origin: http://127.0.0.1:15173
+Access-Control-Expose-Headers: X-Request-Id
+Access-Control-Allow-Credentials: true
+=> 8081 403 no ACAO; 18081 200 with ACAO 15173 (backend warm). The earlier 504 still carried ACAO 15173, so CORS is open for 15173 and the backend timeout is separate.

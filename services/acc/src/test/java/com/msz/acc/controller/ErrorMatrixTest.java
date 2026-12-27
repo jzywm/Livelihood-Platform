@@ -35,6 +35,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
@@ -97,7 +98,7 @@ class ErrorMatrixTest {
     void setUp() {
         when(idGenerator.nextId()).thenAnswer(invocation -> seq.incrementAndGet());
         when(accountMapper.selectByMobileHash(anyString())).thenReturn(null);
-        when(walletFlowMapper.countByAccountAndRange(anyString(), anyLong(), any(), any(), any())).thenReturn(0L);
+        when(walletFlowMapper.countByAccountAndRangeTables(anyList(), anyLong(), any(), any(), any())).thenReturn(0L);
         when(flowStatementReader.read(any(), any())).thenReturn(List.of());
     }
 
@@ -119,7 +120,9 @@ class ErrorMatrixTest {
     @Test
     @DisplayName("2002：越权（A 的 token 查 B 的 flows / 操作 B 的 binding）→ 403 + code 2002")
     void error2002CrossAccountAccess() throws Exception {
-        when(walletFlowMapper.selectByAccountAndRange(anyString(), anyLong(), any(), any(), anyInt(), anyInt(), any()))
+        when(walletFlowMapper.countByAccountAndRangeTables(anyList(), anyLong(), any(), any(), any()))
+                .thenReturn(1L);
+        when(walletFlowMapper.selectByAccountAndRangeTables(anyList(), anyLong(), any(), any(), anyInt(), anyInt(), any()))
                 .thenThrow(new AccBusinessException(2002, "越权访问他人流水"));
         mockMvc.perform(get("/acc/wallet/flows")
                         .with(CONSUMER)
@@ -267,7 +270,7 @@ class ErrorMatrixTest {
     @Test
     @DisplayName("5000：未捕获异常 → 500 + code 5000 + message 统一「内部错误」+ traceId")
     void error5000Unexpected() throws Exception {
-        when(walletFlowMapper.selectByAccountAndRange(anyString(), anyLong(), any(), any(), anyInt(), anyInt(), any()))
+        when(walletFlowMapper.aggregateByAccountAndRangeTables(anyList(), anyLong(), any(), any()))
                 .thenThrow(new IllegalStateException("boom"));
 
         mockMvc.perform(get("/acc/wallet/summary").with(CONSUMER))

@@ -1,0 +1,462 @@
+{
+  "task": "W155 H5 08 商户 OCR mock 闭环页面级复走",
+  "startedAt": "2026-12-20T15:57:47.537Z",
+  "account": "13800002222",
+  "testInput": {
+    "file": "test-input/aicore-declared-20x20.png",
+    "size": 143,
+    "sha256": "6f97e14978b454d0f4ded5372d261fbd6a9e6eb03d0b24ba679f459d095bf720"
+  },
+  "captchaRead": {
+    "value": "H2AL",
+    "sourceImageSha256": "a8207a2a5b10f53a5e4c92a6aa7161342af524a8a1b785bfc4dfe8052d775b93",
+    "captchaId": "cap_128163168470962176",
+    "source": "页面实际渲染的图形验证码（Bot 将 PNG 主色分离为 ASCII 位图后转写）",
+    "methodNote": "非 OCR；执行模型不支持图像输入；未调用 test-answer、未读取服务端日志。"
+  },
+  "login": {
+    "captcha": {
+      "requestSeq": 1,
+      "status": 200,
+      "captchaId": "cap_128163168470962176",
+      "testAnswerCalls": 0
+    },
+    "filledValues": [
+      "13800002222",
+      "H2AL"
+    ],
+    "verify": {
+      "seq": 1,
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "success": true,
+          "verifyToken": "[REDACTED:length=21]"
+        },
+        "traceId": "3d4b618d-d069-48d0-9e68-24823be72d7e",
+        "timestamp": "2026-12-20T15:57:49.832751900Z"
+      }
+    },
+    "login": {
+      "seq": 2,
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/acc/auth/miniprogram/login",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "accessToken": "[REDACTED:length=324]",
+          "tokenType": "Bearer",
+          "expiresIn": 900,
+          "accountId": "acc_1002",
+          "role": "MERCHANT",
+          "mfa": false,
+          "refreshToken": "[REDACTED:length=325]",
+          "refreshExpiresIn": 604800
+        },
+        "traceId": "cc0c9ffd-2311-470a-a25e-99d8ad22a33b",
+        "timestamp": "2026-12-20T15:57:50.440855500Z"
+      }
+    },
+    "testAnswerCallsThisPhase": 0,
+    "note": "验证码为 Bot 颜色分离 ASCII 位图转写后输入，非真人手工读图、非 OCR。",
+    "landedHash": "#/"
+  },
+  "home": {
+    "landedOnHome": true,
+    "hash": "#/",
+    "url": "http://127.0.0.1:5173/?_w155=1797782078846#/",
+    "entries": [
+      "shops",
+      "rankings",
+      "mine",
+      "assistant",
+      null,
+      null
+    ],
+    "bodyText": "首页\n快捷入口\n找好店\n红黑榜\n我的\n助手\n商品与秒杀\n商品详情暂未开放\n秒杀会场\n为你推荐\n通用推荐\n恒温鲜鸡蛋 30 枚\n演示数据\n¥35.80 · 信用分 91 · 溯源完整 · 好评率 93%\n品类：食材\n供应商信用分 91，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（35.8 元，较最贵的同类低 59%）\n好评率 93%\n酿造生抽 1.8L\n演示数据\n¥26.90 · 信用分 84 · 溯源完整 · 好评率 91%\n品类：食材\n供应商信用分 84，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格为同类最低（26.9 元）\n好评率 91%\n原味挂面 5kg\n演示数据\n¥32.00 · 信用分 87 · 溯源完整 · 好评率 89%\n品类：食材\n供应商信用分 87，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（32 元，较最贵的同类低 64%）\n好评率 89%\n干香菇 500g\n演示数据\n¥42.50 · 信用分 90 · 溯源完整 · 好评率 95%\n品类：食材\n供应商信用分 90，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（42.5 元，较最贵的同类低 52%）\n好评率 95%\n干黄豆 2.5kg\n演示数据\n¥38.00 · 信用分 83 · 溯源完整 · 好评率 87%\n品类：食材\n供应商信用分 83，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（38 元，较最贵的同类低 57%）\n好评率 87%\n高筋面粉 10kg\n演示数据\n¥45.00 · 信用分 85 · 溯源完整 · 好评率 90%\n品类：食材\n供应商信用分 85，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（45 元，较最贵的同类低 49%）\n好评率 90%\n五常大米 5kg\n演示数据\n¥59.90 · 信用分 92 · 溯源完整 · 好评率 96%\n品类：食材\n供应商信用分 92，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（59.9 元，较最贵的同类低 32%）\n好评率 96%\n纯牛奶 250ml×24\n演示数据\n¥74.90 · 信用分 89 · 溯源完整 · 好评率 93%\n品类：食材\n供应商信用分 89，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（74.9 元，较最贵的同类低 15%）\n好评率 93%\n非转基因食用油 5L\n演示数据\n¥79.00 · 信用分 88 · 溯源完整 · 好评率 94%\n品类：食材\n供应商信用分 88，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（79 元，较最贵的同类低 10%）\n好评率 94%\n东北长粒香米 10kg\n演示数据\n¥88.00 · 信用分 86 · 溯源完整 · 好评率 92%\n品类：食材\n供应商信用分 86，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格为同类最高（88 元）\n好评率 92%\n红黑榜摘要\n演*****鲜\n红榜\n商户 · 信用分 86信用分≥85 入红榜\n演*****馆\n红榜\n商户 · 信用分 90.5信用分≥85 入红榜\n演******店\n红榜\n商户 · 信用分 88信用分≥85 入红榜\n演*****油\n红榜\n商户 · 信用分 94信用分≥85 入红榜\n演*****馆\n红榜\n商户 · 信用分 92.5信用分≥85 入红榜\n账户信息\n手机号\n138****2222\n角色\n商户\n实名状态\n已实名\n首页\n找好店\n红黑榜\n我的",
+    "screenshot": "C:\\soft\\progrom\\Livelihood-Platform\\docs\\qa\\w154-08-ocr-mock-20261220\\walk\\shots\\W155-08-H5-05-home.png"
+  },
+  "ocr": {
+    "entered": true,
+    "entry": {
+      "mineEntryClicked": true,
+      "mineHash": "#/pages/mine/index",
+      "entries": [
+        "orders",
+        "merchant-ocr"
+      ],
+      "merchantOcrPresent": true,
+      "mineScreenshot": "C:\\soft\\progrom\\Livelihood-Platform\\docs\\qa\\w154-08-ocr-mock-20261220\\walk\\shots\\W155-08-H5-06-mine.png"
+    },
+    "beforeUpload": {
+      "hash": "#/pages/merchant/ocr/index",
+      "url": "http://127.0.0.1:5173/?_w155=1797782078846#/pages/merchant/ocr/index",
+      "pickText": "选择证照图片",
+      "submitDisabled": null,
+      "hint": "先选择一张证照图片",
+      "bodyText": "证照上传\n证照上传\nAI 只标记，是否采纳由你确认（R-05 / C8）\n证照类型\n营业执照\n许可证\n检测报告\n选择证照图片\n提交 OCR 核验\n先选择一张证照图片\n选择证照图片并提交，识别结果按置信度分三档呈现；低置信结果需人工更正",
+      "screenshot": "C:\\soft\\progrom\\Livelihood-Platform\\docs\\qa\\w154-08-ocr-mock-20261220\\walk\\shots\\W155-08-H5-07-ocr-before-upload.png"
+    },
+    "fileChooser": {
+      "backendNodeId": 3593,
+      "files": [
+        "C:\\soft\\progrom\\Livelihood-Platform\\docs\\qa\\w154-08-ocr-mock-20261220\\walk\\test-input\\aicore-declared-20x20.png"
+      ],
+      "at": "2026-12-20T15:57:58.019Z"
+    },
+    "fileChooserEvents": [
+      {
+        "at": "2026-12-20T15:57:57.840Z",
+        "backendNodeId": 3593,
+        "mode": "selectSingle"
+      }
+    ],
+    "uploads": {
+      "seq": 16,
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/aicore/ocr/uploads",
+      "status": 200,
+      "request": "{\"fileName\":\"aicore-declared-20x20.png\"}",
+      "response": "{\"code\":0,\"message\":\"成功\",\"traceId\":\"afee1be1-a09a-4d22-93f3-73cfc4f6bd49\",\"timestamp\":\"2026-12-20T15:57:58.222352Z\",\"data\":{\"imageKey\":\"cert/oss/2026/12/general/b281bc2c616c/ab83ee4951c047e4.png\",\"uploadUrl\":\"http://127.0.0.1:8083/aicore/mock-oss/cert/oss/2026/12/general/b281bc2c616c/ab83ee4951c047e4.png?Expires=1797782878&Signature=[REDACTED]\"}}"
+    },
+    "mockOss": {
+      "seq": 18,
+      "method": "POST",
+      "url": "http://127.0.0.1:8083/aicore/mock-oss/cert/oss/2026/12/general/b281bc2c616c/ab83ee4951c047e4.png?Expires=1797782878&Signature=[REDACTED]",
+      "status": 200,
+      "requestBytes": null,
+      "response": "{\"code\":0}",
+      "failed": null
+    },
+    "mockOssCors": [
+      {
+        "seq": 18,
+        "method": "POST",
+        "url": "http://127.0.0.1:8083/aicore/mock-oss/cert/oss/2026/12/general/b281bc2c616c/ab83ee4951c047e4.png?Expires=1797782878&Signature=[REDACTED]",
+        "status": 200,
+        "failed": null,
+        "acao": "http://127.0.0.1:5173"
+      },
+      {
+        "seq": 19,
+        "method": "OPTIONS",
+        "url": "http://127.0.0.1:8083/aicore/mock-oss/cert/oss/2026/12/general/b281bc2c616c/ab83ee4951c047e4.png?Expires=1797782878&Signature=[REDACTED]",
+        "status": 204,
+        "failed": null,
+        "acao": "http://127.0.0.1:5173"
+      }
+    ],
+    "afterUpload": {
+      "pickText": "aicore-declared-20x20.png",
+      "submitDisabled": null,
+      "hint": "确认证照类型后提交",
+      "bodyText": "证照上传\n证照上传\nAI 只标记，是否采纳由你确认（R-05 / C8）\n证照类型\n营业执照\n许可证\n检测报告\naicore-declared-20x20.png\n提交 OCR 核验\n确认证照类型后提交\n选择证照图片并提交，识别结果按置信度分三档呈现；低置信结果需人工更正",
+      "screenshot": "C:\\soft\\progrom\\Livelihood-Platform\\docs\\qa\\w154-08-ocr-mock-20261220\\walk\\shots\\W155-08-H5-08-ocr-after-upload.png"
+    },
+    "submit": {
+      "seq": 21,
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/aicore/ocr",
+      "status": 202,
+      "request": "{\"imageKey\":\"cert/oss/2026/12/general/b281bc2c616c/ab83ee4951c047e4.png\",\"docType\":\"BUSINESS_LICENSE\",\"scene\":\"MERCHANT_ONBOARDING\"}",
+      "response": "{\"code\":0,\"message\":\"成功\",\"traceId\":\"e1f631e4-0861-42c9-9cc1-72e6cae004f6\",\"timestamp\":\"2026-12-20T15:58:01.228696Z\",\"data\":{\"taskId\":\"task_202612e6dcb0455af640f1baa00\",\"status\":\"PROCESSING\"}}"
+    },
+    "taskId": "task_202612e6dcb0455af640f1baa00",
+    "tasks": {
+      "seq": 22,
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/aicore/tasks/task_202612e6dcb0455af640f1baa00",
+      "status": 200,
+      "responseSummary": {
+        "code": 0,
+        "status": "SUCCEEDED",
+        "taskId": "task_202612e6dcb0455af640f1baa00",
+        "progress": 100,
+        "fields": [
+          {
+            "fieldName": "统一社会信用代码",
+            "value": "11010886******1789",
+            "confidence": 0.8663
+          },
+          {
+            "fieldName": "名称",
+            "value": "示例市示例商贸有限公司",
+            "confidence": 0.928
+          },
+          {
+            "fieldName": "法定代表人",
+            "value": "张**",
+            "confidence": 0.8309
+          },
+          {
+            "fieldName": "有效期至",
+            "value": "2028-07-14",
+            "confidence": 0.8663
+          },
+          {
+            "fieldName": "经营范围",
+            "value": "日用百货零售；日用百货零售（依法须经批准的项目除外）",
+            "confidence": 0.928
+          }
+        ]
+      },
+      "responseBodyRedacted": "{\"code\":0,\"message\":\"成功\",\"traceId\":\"dce68de9-5057-4042-ae84-d4cd4eac6c5a\",\"timestamp\":\"2026-12-20T15:58:03.728464Z\",\"data\":{\"taskId\":\"task_202612e6dcb0455af640f1baa00\",\"type\":\"OCR\",\"status\":\"SUCCEEDED\",\"progress\":100,\"result\":{\"fields\":[{\"fieldName\":\"统一社会信用代码\",\"value\":\"11010886******1789\",\"confidence\":0.8663},{\"fieldName\":\"名称\",\"value\":\"示例市示例商贸有限公司\",\"confidence\":0.928},{\"fieldName\":\"法定代表人\",\"value\":\"张**\",\"confidence\":0.8309},{\"fieldName\":\"有效期至\",\"value\":\"2028-07-14\",\"confidence\":0.8663},{\"fieldName\":\"经营范围\",\"value\":\"日用百货零售；日用百货零售（依法须经批准的项目除外）\",\"confidence\":0.928}],\"matchResult\":{\"validity\":\"VALID\",\"categoryMatch\":false,\"summary\":\"证照在有效期内\",\"suggestions\":[\"缺少申报类目，类目比对已转人工\"]},\"needsManualReview\":true},\"errorCode\":null,\"createdAt\":\"2026-12-20T15:58:00.738000Z\",\"finishedAt\":\"2026-12-20T15:58:03.133000Z\"}}"
+    },
+    "pollingRequests": [
+      {
+        "seq": 22,
+        "method": "GET",
+        "url": "http://127.0.0.1:8081/api/v1/aicore/tasks/task_202612e6dcb0455af640f1baa00",
+        "status": 200
+      },
+      {
+        "seq": 23,
+        "method": "OPTIONS",
+        "url": "http://127.0.0.1:8081/api/v1/aicore/tasks/task_202612e6dcb0455af640f1baa00",
+        "status": 200
+      }
+    ],
+    "result": {
+      "screenshot": "C:\\soft\\progrom\\Livelihood-Platform\\docs\\qa\\w154-08-ocr-mock-20261220\\walk\\shots\\W155-08-H5-09-ocr-result.png",
+      "hash": "#/pages/merchant/ocr/index",
+      "resultPresent": true,
+      "dataTier": "confirm",
+      "dataState": null,
+      "tierLabel": "需确认",
+      "confidence": "最低置信度 83.1%",
+      "fields": [
+        {
+          "field": "统一社会信用代码",
+          "tier": "confirm",
+          "name": "统一社会信用代码",
+          "value": "11010886******1789",
+          "confidence": "86.6%"
+        },
+        {
+          "field": "名称",
+          "tier": "direct",
+          "name": "名称",
+          "value": "示例市示例商贸有限公司",
+          "confidence": "92.8%"
+        },
+        {
+          "field": "法定代表人",
+          "tier": "confirm",
+          "name": "法定代表人",
+          "value": "张**",
+          "confidence": "83.1%"
+        },
+        {
+          "field": "有效期至",
+          "tier": "confirm",
+          "name": "有效期至",
+          "value": "2028-07-14",
+          "confidence": "86.6%"
+        },
+        {
+          "field": "经营范围",
+          "tier": "direct",
+          "name": "经营范围",
+          "value": "日用百货零售；日用百货零售（依法须经批准的项目除外）",
+          "confidence": "92.8%"
+        }
+      ],
+      "suggestions": [
+        "缺少申报类目，类目比对已转人工"
+      ],
+      "actions": [
+        "确认无误"
+      ],
+      "bodyText": "证照上传\n证照上传\nAI 只标记，是否采纳由你确认（R-05 / C8）\n证照类型\n营业执照\n许可证\n检测报告\naicore-declared-20x20.png\n提交 OCR 核验\n识别完成：处理动作由你确认后生效\n需确认\n最低置信度 83.1%\n最低字段置信度在 0.6~0.9，请逐项核对后确认\n证照在有效期内\n统一社会信用代码\n11010886******1789\n86.6%\n名称\n示例市示例商贸有限公司\n92.8%\n法定代表人\n张**\n83.1%\n有效期至\n2028-07-14\n86.6%\n经营范围\n日用百货零售；日用百货零售（依法须经批准的项目除外）\n92.8%\n缺少申报类目，类目比对已转人工\n确认无误\nAI 只标记，不自动采纳、不替你提交",
+      "domPresent": true
+    }
+  },
+  "failure": null,
+  "network": {
+    "requestCount": 23,
+    "rows": [
+      {
+        "seq": 1,
+        "method": "POST",
+        "url": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+        "status": 200,
+        "failed": null
+      },
+      {
+        "seq": 2,
+        "method": "POST",
+        "url": "http://127.0.0.1:8081/api/v1/acc/auth/miniprogram/login",
+        "status": 200,
+        "failed": null
+      },
+      {
+        "seq": 3,
+        "method": "OPTIONS",
+        "url": "http://127.0.0.1:8081/api/v1/acc/auth/miniprogram/login",
+        "status": 200,
+        "failed": null
+      },
+      {
+        "seq": 4,
+        "method": "GET",
+        "url": "http://127.0.0.1:8081/api/v1/acc/me",
+        "status": 200,
+        "failed": null
+      },
+      {
+        "seq": 5,
+        "method": "GET",
+        "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+        "status": 200,
+        "failed": null
+      },
+      {
+        "seq": 6,
+        "method": "POST",
+        "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+        "status": 200,
+        "failed": null
+      },
+      {
+        "seq": 7,
+        "method": "OPTIONS",
+        "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+        "status": 200,
+        "failed": null
+      },
+      {
+        "seq": 8,
+        "method": "OPTIONS",
+        "url": "http://127.0.0.1:8081/api/v1/acc/me",
+        "status": 200,
+        "failed": null
+      },
+      {
+        "seq": 9,
+        "method": "OPTIONS",
+        "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+        "status": 200,
+        "failed": null
+      },
+      {
+        "seq": 10,
+        "method": "OPTIONS",
+        "url": "http://127.0.0.1:8081/api/v1/cred/score/mine",
+        "status": 200,
+        "failed": null
+      },
+      {
+        "seq": 11,
+        "method": "OPTIONS",
+        "url": "http://127.0.0.1:8081/api/v1/acc/wallet/summary",
+        "status": 200,
+        "failed": null
+      },
+      {
+        "seq": 12,
+        "method": "OPTIONS",
+        "url": "http://127.0.0.1:8081/api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-12-01&to=2026-12-31",
+        "status": 200,
+        "failed": null
+      },
+      {
+        "seq": 13,
+        "method": "GET",
+        "url": "http://127.0.0.1:8081/api/v1/cred/score/mine",
+        "status": 200,
+        "failed": null
+      },
+      {
+        "seq": 14,
+        "method": "GET",
+        "url": "http://127.0.0.1:8081/api/v1/acc/wallet/summary",
+        "status": 200,
+        "failed": null
+      },
+      {
+        "seq": 15,
+        "method": "GET",
+        "url": "http://127.0.0.1:8081/api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-12-01&to=2026-12-31",
+        "status": 200,
+        "failed": null
+      },
+      {
+        "seq": 16,
+        "method": "POST",
+        "url": "http://127.0.0.1:8081/api/v1/aicore/ocr/uploads",
+        "status": 200,
+        "failed": null
+      },
+      {
+        "seq": 17,
+        "method": "OPTIONS",
+        "url": "http://127.0.0.1:8081/api/v1/aicore/ocr/uploads",
+        "status": 200,
+        "failed": null
+      },
+      {
+        "seq": 18,
+        "method": "POST",
+        "url": "http://127.0.0.1:8083/aicore/mock-oss/cert/oss/2026/12/general/b281bc2c616c/ab83ee4951c047e4.png?Expires=1797782878&Signature=[REDACTED]",
+        "status": 200,
+        "failed": null
+      },
+      {
+        "seq": 19,
+        "method": "OPTIONS",
+        "url": "http://127.0.0.1:8083/aicore/mock-oss/cert/oss/2026/12/general/b281bc2c616c/ab83ee4951c047e4.png?Expires=1797782878&Signature=[REDACTED]",
+        "status": 204,
+        "failed": null
+      },
+      {
+        "seq": 20,
+        "method": "OPTIONS",
+        "url": "http://127.0.0.1:8081/api/v1/aicore/ocr",
+        "status": 200,
+        "failed": null
+      },
+      {
+        "seq": 21,
+        "method": "POST",
+        "url": "http://127.0.0.1:8081/api/v1/aicore/ocr",
+        "status": 202,
+        "failed": null
+      },
+      {
+        "seq": 22,
+        "method": "GET",
+        "url": "http://127.0.0.1:8081/api/v1/aicore/tasks/task_202612e6dcb0455af640f1baa00",
+        "status": 200,
+        "failed": null
+      },
+      {
+        "seq": 23,
+        "method": "OPTIONS",
+        "url": "http://127.0.0.1:8081/api/v1/aicore/tasks/task_202612e6dcb0455af640f1baa00",
+        "status": 200,
+        "failed": null
+      }
+    ],
+    "uploadsCalls": 2,
+    "mockOssCalls": 2,
+    "exactOcrPostCalls": 1,
+    "tasksGetCalls": 1,
+    "ossExampleComCalls": 0,
+    "ossExampleComFailures": 0,
+    "testAnswerCalls": 0,
+    "testAnswerCallsAll": 0
+  },
+  "console": {
+    "errorOrWarn": [],
+    "exceptionCount": 0,
+    "exceptions": []
+  },
+  "finishedAt": "2026-12-20T15:58:05.922Z",
+  "finalScreenshot": "C:\\soft\\progrom\\Livelihood-Platform\\docs\\qa\\w154-08-ocr-mock-20261220\\walk\\shots\\W155-08-H5-10-ocr-final.png"
+}

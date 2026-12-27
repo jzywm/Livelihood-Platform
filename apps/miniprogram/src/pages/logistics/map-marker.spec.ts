@@ -27,6 +27,7 @@ import {
 } from './map-marker'
 import type { TranslateMarkerOptions } from './map-marker'
 import type { GeoPoint } from './logistics-data'
+import { resetRuntimeForTest, setRuntimeForTest } from '../../runtime/uni'
 
 const points: readonly GeoPoint[] = [
   { lng: 114.503, lat: 38.036 },
@@ -35,7 +36,7 @@ const points: readonly GeoPoint[] = [
 ]
 
 afterEach(() => {
-  delete (globalThis as { uni?: unknown }).uni
+  resetRuntimeForTest()
 })
 
 describe('业务坐标 → 地图入参', () => {
@@ -184,12 +185,12 @@ describe('地图上下文解析与平移调用', () => {
   it('有 uni.createMapContext 时按实例 id 解析,并调用 translateMarker', () => {
     const calls: TranslateMarkerOptions[] = []
     const mapIds: string[] = []
-    ;(globalThis as { uni?: unknown }).uni = {
+    setRuntimeForTest({
       createMapContext: (mapId: string) => {
         mapIds.push(mapId)
         return { translateMarker: (options: TranslateMarkerOptions) => calls.push(options) }
       },
-    }
+    })
 
     const context = resolveMapContext()
     expect(mapIds).toEqual(['trackMap'])
@@ -205,13 +206,13 @@ describe('地图上下文解析与平移调用', () => {
   })
 
   it('地图 API 抛错时按 false 处理,页面不因此崩', () => {
-    ;(globalThis as { uni?: unknown }).uni = {
+    setRuntimeForTest({
       createMapContext: () => ({
         translateMarker: () => {
           throw new Error('map not ready')
         },
       }),
-    }
+    })
 
     expect(translateRiderMarker(resolveMapContext(), { lng: 114.5, lat: 38.04 })).toBe(false)
   })

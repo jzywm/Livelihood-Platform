@@ -1,0 +1,290 @@
+ M apps/miniprogram/src/demo/switch.ts
+ M apps/miniprogram/src/main.js
+ M apps/miniprogram/src/manifest.json
+ M apps/miniprogram/src/pages/assistant/action-frame.spec.ts
+ M apps/miniprogram/src/pages/assistant/action-frame.ts
+ M apps/miniprogram/src/pages/assistant/assistant-chat.ts
+ M apps/miniprogram/src/pages/assistant/assistant-page.spec.ts
+ M apps/miniprogram/src/pages/assistant/index.vue
+ M apps/miniprogram/src/pages/assistant/navigation-deps.ts
+ M apps/miniprogram/src/pages/assistant/recommend.ts
+ M apps/miniprogram/src/pages/home/HomeBoard.vue
+ M apps/miniprogram/src/pages/home/detail-nav.ts
+ M apps/miniprogram/src/pages/home/home-board.spec.ts
+ M apps/miniprogram/src/pages/home/home-data.spec.ts
+ M apps/miniprogram/src/pages/home/home-data.ts
+ M apps/miniprogram/src/pages/home/index.vue
+ M apps/miniprogram/src/pages/home/quick-entries.ts
+ M apps/miniprogram/src/pages/item/use-item-detail.ts
+ M apps/miniprogram/src/pages/login/demo-session.spec.ts
+ M apps/miniprogram/src/pages/logistics/LogisticsMap.spec.ts
+ M apps/miniprogram/src/pages/logistics/index.vue
+ M apps/miniprogram/src/pages/logistics/map-marker.spec.ts
+ M apps/miniprogram/src/pages/logistics/map-marker.ts
+ M apps/miniprogram/src/pages/order/receiver.ts
+ M apps/miniprogram/src/pages/rankings/detail-nav.ts
+ M apps/miniprogram/src/pages/review/index.vue
+ M apps/miniprogram/src/pages/seckill/countdown.ts
+ M apps/miniprogram/src/pages/shop/detail.spec.ts
+ M apps/miniprogram/src/pages/shop/detail.ts
+ M apps/miniprogram/src/pages/shops/detail-nav.ts
+ M apps/miniprogram/src/request/test-utils/fake-uni.ts
+ M apps/miniprogram/src/request/transport.ts
+ M apps/miniprogram/src/router/guard.spec.ts
+ M apps/miniprogram/src/router/guard.ts
+ M apps/miniprogram/src/router/reachability.spec.ts
+ M apps/miniprogram/src/session/index.ts
+ M apps/miniprogram/src/session/session.spec.ts
+ M apps/miniprogram/vite.config.js
+ M apps/miniprogram/vitest.config.ts
+ M apps/pc/src/features/assistant/ActionCards.test.tsx
+ M apps/pc/src/features/assistant/ActionCards.tsx
+ M apps/pc/src/features/assistant/AssistantDock.test.tsx
+ M apps/pc/src/features/assistant/useAssistChat.ts
+ M apps/pc/src/mocks/fixtures/assist.ts
+ M apps/pc/src/mocks/handlers/assist.ts
+ M docs/diagrams/README.md
+ M "docs/qa/MP-\347\274\272\351\231\267\345\217\260\350\264\246.md"
+ M "docs/\350\201\224\350\260\203\345\217\243\345\276\204/README.md"
+ M "docs/\350\201\224\350\260\203\345\217\243\345\276\204/changelog.md"
+ M "docs/\350\201\224\350\260\203\345\217\243\345\276\204/pending.md"
+ M openspec/specs/miniprogram-runtime/spec.md
+ M packages/api-client/src/generated/cred.d.ts
+ M packages/api-client/src/request.test.ts
+ M packages/api-client/src/request.ts
+ M perf/README.md
+ M services/acc/deploy/Dockerfile
+ M services/acc/pom.xml
+ M services/acc/src/main/java/com/msz/acc/application/SessionFlow.java
+ M services/acc/src/main/java/com/msz/acc/application/WalletFlowQueryService.java
+ M services/acc/src/main/java/com/msz/acc/application/port/CaptchaPort.java
+ M services/acc/src/main/java/com/msz/acc/config/AccConfiguration.java
+ M services/acc/src/main/java/com/msz/acc/config/AccProperties.java
+ M services/acc/src/main/java/com/msz/acc/controller/AccountController.java
+ M services/acc/src/main/java/com/msz/acc/controller/CaptchaController.java
+ M services/acc/src/main/java/com/msz/acc/infrastructure/captcha/CaptchaService.java
+ M services/acc/src/main/java/com/msz/acc/repository/TableNameGuardInterceptor.java
+ M services/acc/src/main/java/com/msz/acc/repository/WalletFlowMapper.java
+ M services/acc/src/main/resources/application.yml
+ M services/acc/src/test/java/com/msz/acc/application/SessionFlowTest.java
+ M services/acc/src/test/java/com/msz/acc/application/WalletFlowQueryServiceTest.java
+ M services/acc/src/test/java/com/msz/acc/controller/ContractTest.java
+ M services/acc/src/test/java/com/msz/acc/controller/ErrorMatrixTest.java
+ M services/acc/src/test/java/com/msz/acc/infrastructure/auth/AuthPathMatcherTest.java
+ M services/acc/src/test/java/com/msz/acc/infrastructure/captcha/CaptchaServiceTest.java
+ M services/acc/src/test/java/com/msz/acc/repository/WalletFlowMapperTest.java
+ M services/acc/src/test/java/com/msz/acc/testsupport/RealnameJourney.java
+ M services/aicore/.env.example
+ M services/aicore/docs/README.md
+ M services/aicore/docs/openapi.apifox.json
+ M services/aicore/docs/tech.md
+ M services/aicore/pyproject.toml
+ M services/aicore/src/aicore/api/ocr.py
+ M services/aicore/src/aicore/core/config.py
+ M services/aicore/src/aicore/main.py
+ M services/aicore/src/aicore/service/ocr_upload.py
+ M services/aicore/tests/integration/test_main_assembly.py
+ M services/aicore/tests/unit/test_config.py
+ M services/assist/.env.example
+ M services/assist/docs/README.md
+ M services/assist/docs/openapi.apifox.json
+ M services/assist/docs/openapi.yaml
+ M services/assist/src/assist/api/deps.py
+ M services/assist/src/assist/api/prometheus.py
+ M services/assist/src/assist/api/recommend.py
+ M services/assist/src/assist/core/config.py
+ M services/assist/src/assist/core/metrics.py
+ M services/assist/src/assist/core/ratelimit.py
+ M services/assist/src/assist/core/session.py
+ M services/assist/src/assist/provider/http_profile.py
+ M services/assist/src/assist/provider/mock_catalog.py
+ M services/assist/src/assist/service/chat.py
+ M services/assist/src/assist/service/guide.py
+ M services/assist/src/assist/service/metrics_job.py
+ M services/assist/src/assist/service/ranking.py
+ M services/assist/src/assist/service/recommend.py
+ M services/assist/tests/api/conftest.py
+ M services/assist/tests/api/test_assist_recommend.py
+ M services/assist/tests/api/test_gateway_identity.py
+ M services/assist/tests/contract/test_openapi_contract.py
+ M services/assist/tests/unit/test_catalog.py
+ M services/assist/tests/unit/test_config.py
+ M services/assist/tests/unit/test_guide.py
+ M services/assist/tests/unit/test_metrics.py
+ M services/assist/tests/unit/test_outbound_ports.py
+ M services/assist/tests/unit/test_ranking.py
+ M services/assist/tests/unit/test_ratelimit.py
+ M services/assist/tests/unit/test_recommend.py
+ M services/assist/tests/unit/test_session.py
+ M services/cred/docs/README.md
+ M services/cred/docs/er.md
+ M services/cred/docs/openapi.apifox.json
+ M services/cred/docs/openapi.yaml
+ M services/cred/src/main/java/com/msz/cred/application/merchant/MerchantDirectoryService.java
+ M services/cred/src/main/java/com/msz/cred/application/score/RedBlackQueryService.java
+ M services/cred/src/main/java/com/msz/cred/application/score/ScoreMineService.java
+ M services/cred/src/main/java/com/msz/cred/config/CredScheduleConfiguration.java
+ M services/cred/src/main/java/com/msz/cred/repository/CreditScoreDao.java
+ M services/cred/src/main/java/com/msz/cred/repository/CreditScoreMapper.java
+ M services/cred/src/main/java/com/msz/cred/repository/MerchantArchiveDao.java
+ M services/cred/src/main/java/com/msz/cred/repository/MerchantArchiveMapper.java
+ M services/cred/src/main/java/com/msz/cred/repository/MerchantDao.java
+ M services/cred/src/main/java/com/msz/cred/repository/PersonDao.java
+ M services/cred/src/main/java/com/msz/cred/repository/RedBlackDao.java
+ M services/cred/src/main/java/com/msz/cred/repository/RedBlackMapper.java
+ M services/cred/src/test/java/com/msz/cred/application/merchant/MerchantDirectoryServiceTest.java
+ M services/cred/src/test/java/com/msz/cred/application/score/RedBlackQueryServiceTest.java
+ M services/cred/src/test/java/com/msz/cred/application/score/ScoreMineServiceTest.java
+ M services/cred/src/test/java/com/msz/cred/application/score/ScoreTestSupport.java
+ M services/cred/src/test/java/com/msz/cred/config/CredScheduleConfigurationTest.java
+ M services/cred/src/test/java/com/msz/cred/controller/MerchantControllerTest.java
+ M services/cred/src/test/java/com/msz/cred/controller/ScoreControllerTest.java
+ M services/cred/src/test/java/com/msz/cred/repository/CredMapperSqlTest.java
+ M services/cred/src/test/java/com/msz/cred/repository/CreditScoreDaoTest.java
+ M services/cred/src/test/java/com/msz/cred/repository/MerchantArchiveDaoTest.java
+ M services/cred/src/test/java/com/msz/cred/repository/MerchantDaoTest.java
+ M services/cred/src/test/java/com/msz/cred/repository/PersonDaoTest.java
+ M services/cred/src/test/java/com/msz/cred/repository/RedBlackDaoTest.java
+ M services/cred/src/test/java/com/msz/cred/security/MaskingAndAuthorizationRegressionTest.java
+ M services/gateway/deploy/README.md
+ M services/gateway/deploy/docker-compose.yml
+ M services/gateway/docs/README.md
+ M services/gateway/docs/openapi.yaml
+ M services/gateway/docs/tech.md
+ M services/gateway/pom.xml
+ M services/gateway/src/main/java/com/msz/gateway/GatewayApplication.java
+ M services/gateway/src/main/java/com/msz/gateway/config/GatewayProperties.java
+ M services/gateway/src/main/java/com/msz/gateway/filter/RateLimitFilter.java
+ M services/gateway/src/main/java/com/msz/gateway/ops/GatewayFallbackController.java
+ M services/gateway/src/main/java/com/msz/gateway/ratelimit/Tier.java
+ M services/gateway/src/main/resources/application.yml
+ M services/gateway/src/test/java/com/msz/gateway/GatewayImplementedServiceRoutesIntegrationTest.java
+ M services/gateway/src/test/java/com/msz/gateway/config/GatewayPropertiesTest.java
+ M services/gateway/src/test/java/com/msz/gateway/config/GatewayPropertiesValidationTest.java
+ M services/gateway/src/test/java/com/msz/gateway/filter/RateLimitFilterTest.java
+ M services/gateway/src/test/java/com/msz/gateway/ops/GatewayFallbackControllerTest.java
+ M services/gateway/src/test/java/com/msz/gateway/ratelimit/TierTest.java
+ M services/prod/docs/README.md
+ M services/prod/docs/openapi.apifox.json
+ M services/prod/docs/openapi.yaml
+ M services/profile/docs/openapi.apifox.json
+?? .dockerignore
+?? AGENTS.md
+?? apps/miniprogram/build/
+?? apps/miniprogram/src/pages/assistant/recommend.spec.ts
+?? apps/miniprogram/src/runtime/
+?? apps/pc/src/features/assistant/RecommendCard.tsx
+?? docs/diagrams/architecture/components.html
+?? docs/diagrams/architecture/components.svg
+?? docs/diagrams/architecture/deployment.html
+?? docs/diagrams/architecture/deployment.svg
+?? docs/diagrams/uml/
+?? "docs/qa/2026-12-17-M1-\346\216\250\350\215\220\350\257\273\350\267\257\345\276\204\351\205\215\351\242\235\345\216\213\346\265\213.md"
+?? "docs/qa/2026-12-17-PRD34-\345\216\213\346\265\213\346\225\260\346\215\256\345\205\245\345\272\223\351\252\214\350\257\201.md"
+?? docs/qa/43-mp-walk-20261222/
+?? docs/qa/43-mp-walk-20261222b/
+?? docs/qa/43-mp15-rewalk-20261223/
+?? docs/qa/8.1-devtools-smoke-20261218/
+?? docs/qa/8.1-devtools-smoke-20261218b/
+?? docs/qa/8.1-devtools-smoke-20261219/
+?? docs/qa/8.1-devtools-smoke-20261220-final/
+?? docs/qa/assist-recommend-real-chain-20261218/
+?? docs/qa/memory-reclaim-20261223-prestart/
+?? docs/qa/merchant-item-chain-20261221/
+?? docs/qa/p0b-start-stack-20261224/
+?? docs/qa/prd34-3.2-offline-20261218/
+?? docs/qa/prd34-3.2-offline-20261218b/
+?? docs/qa/prd34-4.2-eight-mainlines-20261220/
+?? docs/qa/w136-client-close-20261220/
+?? docs/qa/w140-captcha-login-20261220/
+?? docs/qa/w142-07-assistant-walk-20261220/
+?? docs/qa/w148-8.3a-container-20261220/
+?? docs/qa/w152-07-mp-assistant-walk-20261220/
+?? docs/qa/w154-08-ocr-mock-20261220/
+?? docs/qa/w156-8.3b-container-walk-20261221/
+?? docs/qa/w157-4.3-inventory-walk-20261221/
+?? docs/qa/w167-apifox-resync-20261221/
+?? docs/qa/w168-8.3b-container-gap-fix-20261221/
+?? docs/qa/w175-4.3-failure-triage-20261221/
+?? docs/qa/w180-4.3-record-amendment-tickets-20261222/
+?? docs/qa/w189-sunday-handover-20261223/
+?? docs/qa/w190-restricted25-evidence-plan-20261223/
+?? "docs/requirements/33-\344\270\252\346\200\247\345\214\226\346\216\250\350\215\220\344\270\216AI\350\276\205\345\212\251\346\216\250\350\215\220\351\234\200\346\261\202.md"
+?? "docs/requirements/34-\344\272\244\344\273\230\346\211\223\345\214\205\344\270\216\345\216\213\346\265\213\345\217\257\350\247\206\345\214\226\351\234\200\346\261\202.md"
+?? "docs/requirements/35-\345\225\206\346\210\267\345\225\206\345\223\201\351\223\276\350\267\257\344\270\216\344\270\244\344\270\252\345\256\241\346\240\270\347\253\257\351\234\200\346\261\202.md"
+?? "docs/standards/16-\345\244\232Bot\345\271\266\345\217\221\344\270\216\350\265\204\346\272\220\344\275\277\347\224\250\347\272\252\345\276\213.md"
+?? infra/docker-compose.handover.yml
+?? infra/handover-h5-nginx.conf
+?? infra/handover-mysql-init.sql
+?? openspec/changes/add-frontend-test-gates/
+?? openspec/changes/add-handover-package-and-perf-dashboard/
+?? openspec/changes/add-merchant-item-chain/
+?? openspec/changes/add-personalized-recommendation/
+?? openspec/changes/archive/2026-12-20-fix-miniprogram-uni-runtime/
+?? openspec/changes/detect-frontend-page-bugs/
+?? perf/scripts/build-dashboard.mjs
+?? perf/scripts/load-perf-run.mjs
+?? perf/scripts/prd34-r7.jmx
+?? perf/scripts/run-r7-rounds.mjs
+?? perf/scripts/stub-server.mjs
+?? perf/scripts/summarize-r7.mjs
+?? scripts/build-diagram-atlas.mjs
+?? scripts/build-handover-package.mjs
+?? scripts/cleanup-dsh-browser-workers.mjs
+?? scripts/extract-miniprogram-inventory.mjs
+?? scripts/fill-inventory-results.mjs
+?? scripts/handover/
+?? scripts/seed-demo-data.mjs
+?? scripts/seed-merchant-item-chain-precond.mjs
+?? services/acc/deploy/drill/AccDrillExternal.java
+?? services/acc/src/main/java/com/msz/acc/application/AccWarmup.java
+?? services/acc/src/main/java/com/msz/acc/application/DemoLoginFlow.java
+?? services/acc/src/main/java/com/msz/acc/application/DemoLoginOperations.java
+?? services/acc/src/main/java/com/msz/acc/application/port/CaptchaChallenge.java
+?? services/acc/src/main/java/com/msz/acc/controller/DemoLoginController.java
+?? services/acc/src/main/java/com/msz/acc/infrastructure/auth/DemoLoginGuard.java
+?? services/acc/src/main/java/com/msz/acc/infrastructure/captcha/CaptchaImageRenderer.java
+?? services/acc/src/main/java/com/msz/acc/pojo/bo/WalletFlowTypeAggregate.java
+?? services/acc/src/test/java/com/msz/acc/application/AccWarmupTest.java
+?? services/acc/src/test/java/com/msz/acc/application/DemoLoginFlowTest.java
+?? services/acc/src/test/java/com/msz/acc/config/DemoLoginGuardTest.java
+?? services/acc/src/test/java/com/msz/acc/controller/DemoLoginControllerTest.java
+?? services/acc/src/test/java/com/msz/acc/infrastructure/captcha/CaptchaImageRendererTest.java
+?? services/acc/src/test/java/com/msz/acc/repository/TableNameGuardInterceptorTest.java
+?? services/aicore/deploy/Dockerfile
+?? services/aicore/src/aicore/api/mock_oss.py
+?? services/aicore/src/aicore/service/mock_object_store.py
+?? services/aicore/tests/api/test_mock_oss.py
+?? services/aicore/tests/api/test_ocr_mock_chain.py
+?? services/aicore/tests/integration/test_main_mock_store.py
+?? services/aicore/tests/unit/test_config_mock_store.py
+?? services/aicore/tests/unit/test_mock_object_store.py
+?? services/assist/README.md
+?? services/assist/deploy/
+?? services/assist/pytest-of-Administrator/
+?? services/assist/src/assist/service/llm_guard.py
+?? services/assist/src/assist/service/profile_cache.py
+?? services/assist/src/assist/service/slots.py
+?? services/assist/tests/api/test_degrade.py
+?? services/assist/tests/api/test_recommend_chat_batch2.py
+?? services/assist/tests/api/test_recommend_rate_limit.py
+?? services/assist/tests/unit/test_reason_and_guard.py
+?? services/assist/tests/unit/test_slots_and_cache.py
+?? services/cred/deploy/
+?? services/cred/src/main/java/com/msz/cred/pojo/bo/MerchantArchivePageRow.java
+?? services/cred/src/main/java/com/msz/cred/pojo/bo/RedBlackPageRow.java
+?? services/delivery/deploy/
+?? services/gateway/scripts/
+?? services/gateway/src/main/java/com/msz/gateway/config/PerfDatabaseConfiguration.java
+?? services/gateway/src/main/java/com/msz/gateway/perf/
+?? services/gateway/src/main/resources/db/
+?? services/gateway/src/test/java/com/msz/gateway/GatewayFallbackHttpMethodIntegrationTest.java
+?? services/gateway/src/test/java/com/msz/gateway/GatewayTimeoutCircuitBreakerIntegrationTest.java
+?? services/gateway/src/test/java/com/msz/gateway/config/PerfDatabaseConfigurationTest.java
+?? services/gateway/src/test/java/com/msz/gateway/filter/JwtAuthFilterDemoLoginWhitelistTest.java
+?? services/gateway/src/test/java/com/msz/gateway/perf/
+?? services/gateway/src/test/resources/application.properties
+?? services/prod/deploy/
+?? services/profile/deploy/
+?? services/trade/deploy/
+?? "\346\210\220\346\236\234/"

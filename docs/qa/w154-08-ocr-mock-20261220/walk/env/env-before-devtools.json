@@ -1,0 +1,296 @@
+{
+  "task": "W155 08 商户 OCR mock 闭环两端页面级复走",
+  "phase": "before-devtools",
+  "at": "2026-12-20T16:03:36.916Z",
+  "atLocal": "2026-12-21 00:04:21+08:00",
+  "backend": [
+    {
+      "svc": "acc",
+      "pid": 13332,
+      "port": 8080,
+      "present": true,
+      "processName": "java",
+      "startTime": "2026-12-20T15:40:17.743",
+      "listenerPids": [
+        13332
+      ],
+      "listening": true,
+      "expectedListenerPresent": null
+    },
+    {
+      "svc": "gateway",
+      "pid": 11220,
+      "port": 8081,
+      "present": true,
+      "processName": "java",
+      "startTime": "2026-12-20T11:42:01.513",
+      "listenerPids": [
+        11220
+      ],
+      "listening": true,
+      "expectedListenerPresent": null
+    },
+    {
+      "svc": "cred",
+      "pid": 6700,
+      "port": 8085,
+      "present": true,
+      "processName": "java",
+      "startTime": "2026-12-20T11:06:28.775",
+      "listenerPids": [
+        6700
+      ],
+      "listening": true,
+      "expectedListenerPresent": null
+    },
+    {
+      "svc": "prod",
+      "pid": 14120,
+      "port": 8086,
+      "present": true,
+      "processName": "java",
+      "startTime": "2026-12-20T09:56:53.852",
+      "listenerPids": [
+        14120
+      ],
+      "listening": true,
+      "expectedListenerPresent": null
+    },
+    {
+      "svc": "profile",
+      "pid": 8520,
+      "port": 8088,
+      "present": true,
+      "processName": "java",
+      "startTime": "2026-12-20T09:57:58.037",
+      "listenerPids": [
+        8520
+      ],
+      "listening": true,
+      "expectedListenerPresent": null
+    },
+    {
+      "svc": "aicore",
+      "pid": 14068,
+      "port": 8083,
+      "expectedListener": 12588,
+      "present": true,
+      "processName": "python",
+      "startTime": "2026-12-20T22:55:27.744",
+      "listenerPids": [
+        12588
+      ],
+      "listening": true,
+      "expectedListenerPresent": true
+    },
+    {
+      "svc": "assist",
+      "pid": 8760,
+      "port": 8082,
+      "expectedListener": 14312,
+      "present": true,
+      "processName": "python",
+      "startTime": "2026-12-20T09:59:30.822",
+      "listenerPids": [
+        14312
+      ],
+      "listening": true,
+      "expectedListenerPresent": true
+    },
+    {
+      "svc": "trade",
+      "pid": 11608,
+      "port": 8087,
+      "present": true,
+      "processName": "java",
+      "startTime": "2026-12-20T09:59:41.142",
+      "listenerPids": [
+        11608
+      ],
+      "listening": true,
+      "expectedListenerPresent": null
+    },
+    {
+      "svc": "delivery",
+      "pid": 11852,
+      "port": 8084,
+      "present": true,
+      "processName": "java",
+      "startTime": "2026-12-20T10:00:46.648",
+      "listenerPids": [
+        11852
+      ],
+      "listening": true,
+      "expectedListenerPresent": null
+    }
+  ],
+  "h5Pid1436": {
+    "pid": 1436,
+    "name": "node",
+    "start": "2026-12-20T11:56:45.049"
+  },
+  "listeners": [
+    {
+      "addr": "0.0.0.0",
+      "port": 8080,
+      "pid": 13332
+    },
+    {
+      "addr": "0.0.0.0",
+      "port": 8081,
+      "pid": 11220
+    },
+    {
+      "addr": "0.0.0.0",
+      "port": 8084,
+      "pid": 11852
+    },
+    {
+      "addr": "0.0.0.0",
+      "port": 8085,
+      "pid": 6700
+    },
+    {
+      "addr": "0.0.0.0",
+      "port": 8086,
+      "pid": 14120
+    },
+    {
+      "addr": "0.0.0.0",
+      "port": 8087,
+      "pid": 11608
+    },
+    {
+      "addr": "0.0.0.0",
+      "port": 8088,
+      "pid": 8520
+    },
+    {
+      "addr": "127.0.0.1",
+      "port": 5173,
+      "pid": 1436
+    },
+    {
+      "addr": "127.0.0.1",
+      "port": 5415,
+      "pid": 10444
+    },
+    {
+      "addr": "127.0.0.1",
+      "port": 8082,
+      "pid": 14312
+    },
+    {
+      "addr": "127.0.0.1",
+      "port": 8083,
+      "pid": 12588
+    }
+  ],
+  "h5": {
+    "file": "成果/06-启动包/h5/index.html",
+    "size": 578426,
+    "sha256": "ab0372b853b94286d60579469aba3113649d1f9b4f5b0ee637e91bc9bcf06247",
+    "mtime": "2026-12-20T09:29:48.022Z",
+    "http": {
+      "url": "http://127.0.0.1:5173/",
+      "status": 200,
+      "size": 578426,
+      "sha256": "ab0372b853b94286d60579469aba3113649d1f9b4f5b0ee637e91bc9bcf06247"
+    }
+  },
+  "aicore": {
+    "health": {
+      "status": 200,
+      "body": "{\"status\":\"ok\"}"
+    },
+    "openapi": {
+      "status": 200,
+      "pathCount": 6,
+      "paths": [
+        "/health",
+        "/aicore/ocr",
+        "/aicore/ocr/uploads",
+        "/aicore/ocr/tasks/{taskId}/adopt",
+        "/aicore/tasks/{taskId}",
+        "/aicore/habit/summarize"
+      ],
+      "mockOssPresent": false,
+      "ocrPaths": [
+        "/aicore/ocr",
+        "/aicore/ocr/uploads",
+        "/aicore/ocr/tasks/{taskId}/adopt",
+        "/aicore/tasks/{taskId}"
+      ]
+    },
+    "log": {
+      "file": ".tmp/handover-launch/logs/aicore.log",
+      "lines": 1124,
+      "mtime": "2026-12-20T16:03:56.640Z",
+      "startupEvidence": [
+        {
+          "line": 10,
+          "text": "{\"time\": \"2026-12-18T01:40:00.551823Z\", \"level\": \"INFO\", \"app\": \"aicore\", \"service\": \"aicore\", \"module\": \"aicore.main\", \"traceId\": \"a1e752d211088a93\", \"traceIdSource\": \"generated\", \"spanId\": \"\", \"uid\": \"\", \"bizType\": \"\", \"opCode\": \"\", \"code\": 0, \"message\": \"\\u4efb\\u52a1\\u6267\\u884c\\u5668\\u5df2\\u542f\\u52a8\\uff0c\\u5df2\\u6ce8\\u518c\\u5904\\u7406\\u5668 1 \\u4e2a\\uff08\\u5e76\\u53d1\\u4e0a\\u9650 4\\u3001\\u79df\\u7ea6 30000ms\\u3001\\u4efb\\u52a1\\u7ea7\\u91cd\\u8bd5\\u4e0a\\u9650 3\\u3001provider=mock\\u3001ocr \\u901a\\u9053=\\u5df2\\u88c5\\u914d\\u3001\\u56fe\\u50cf\\u6e90=InMemoryImageSource\\uff08\\u8fdb\\u7a0b\\u5185\\u66ff\\u8eab\\u3001\\u6ce8\\u518c\\u8868\\u4e3a\\u7a7a\\uff1a\\u771f\\u5b9e\\u63d0\\u4ea4\\u4f1a\\u5728\\u53d6\\u56fe\\u5904 4003\\uff09\\uff09\"}"
+        },
+        {
+          "line": 51,
+          "text": "{\"time\": \"2026-12-18T01:52:12.339079Z\", \"level\": \"INFO\", \"app\": \"aicore\", \"service\": \"aicore\", \"module\": \"aicore.main\", \"traceId\": \"132741f6a22b8ee0\", \"traceIdSource\": \"generated\", \"spanId\": \"\", \"uid\": \"\", \"bizType\": \"\", \"opCode\": \"\", \"code\": 0, \"message\": \"\\u4efb\\u52a1\\u6267\\u884c\\u5668\\u5df2\\u542f\\u52a8\\uff0c\\u5df2\\u6ce8\\u518c\\u5904\\u7406\\u5668 1 \\u4e2a\\uff08\\u5e76\\u53d1\\u4e0a\\u9650 4\\u3001\\u79df\\u7ea6 30000ms\\u3001\\u4efb\\u52a1\\u7ea7\\u91cd\\u8bd5\\u4e0a\\u9650 3\\u3001provider=mock\\u3001ocr \\u901a\\u9053=\\u5df2\\u88c5\\u914d\\u3001\\u56fe\\u50cf\\u6e90=InMemoryImageSource\\uff08\\u8fdb\\u7a0b\\u5185\\u66ff\\u8eab\\u3001\\u6ce8\\u518c\\u8868\\u4e3a\\u7a7a\\uff1a\\u771f\\u5b9e\\u63d0\\u4ea4\\u4f1a\\u5728\\u53d6\\u56fe\\u5904 4003\\uff09\\uff09\"}"
+        },
+        {
+          "line": 137,
+          "text": "{\"time\": \"2026-12-18T02:30:08.606833Z\", \"level\": \"INFO\", \"app\": \"aicore\", \"service\": \"aicore\", \"module\": \"aicore.main\", \"traceId\": \"cf6dc752ba099ab9\", \"traceIdSource\": \"generated\", \"spanId\": \"\", \"uid\": \"\", \"bizType\": \"\", \"opCode\": \"\", \"code\": 0, \"message\": \"\\u4efb\\u52a1\\u6267\\u884c\\u5668\\u5df2\\u542f\\u52a8\\uff0c\\u5df2\\u6ce8\\u518c\\u5904\\u7406\\u5668 1 \\u4e2a\\uff08\\u5e76\\u53d1\\u4e0a\\u9650 4\\u3001\\u79df\\u7ea6 30000ms\\u3001\\u4efb\\u52a1\\u7ea7\\u91cd\\u8bd5\\u4e0a\\u9650 3\\u3001provider=mock\\u3001ocr \\u901a\\u9053=\\u5df2\\u88c5\\u914d\\u3001\\u56fe\\u50cf\\u6e90=InMemoryImageSource\\uff08\\u8fdb\\u7a0b\\u5185\\u66ff\\u8eab\\u3001\\u6ce8\\u518c\\u8868\\u4e3a\\u7a7a\\uff1a\\u771f\\u5b9e\\u63d0\\u4ea4\\u4f1a\\u5728\\u53d6\\u56fe\\u5904 4003\\uff09\\uff09\"}"
+        },
+        {
+          "line": 183,
+          "text": "{\"time\": \"2026-12-18T02:48:27.637314Z\", \"level\": \"INFO\", \"app\": \"aicore\", \"service\": \"aicore\", \"module\": \"aicore.main\", \"traceId\": \"bdefc7fce8d862e0\", \"traceIdSource\": \"generated\", \"spanId\": \"\", \"uid\": \"\", \"bizType\": \"\", \"opCode\": \"\", \"code\": 0, \"message\": \"\\u4efb\\u52a1\\u6267\\u884c\\u5668\\u5df2\\u542f\\u52a8\\uff0c\\u5df2\\u6ce8\\u518c\\u5904\\u7406\\u5668 1 \\u4e2a\\uff08\\u5e76\\u53d1\\u4e0a\\u9650 4\\u3001\\u79df\\u7ea6 30000ms\\u3001\\u4efb\\u52a1\\u7ea7\\u91cd\\u8bd5\\u4e0a\\u9650 3\\u3001provider=mock\\u3001ocr \\u901a\\u9053=\\u5df2\\u88c5\\u914d\\u3001\\u56fe\\u50cf\\u6e90=InMemoryImageSource\\uff08\\u8fdb\\u7a0b\\u5185\\u66ff\\u8eab\\u3001\\u6ce8\\u518c\\u8868\\u4e3a\\u7a7a\\uff1a\\u771f\\u5b9e\\u63d0\\u4ea4\\u4f1a\\u5728\\u53d6\\u56fe\\u5904 4003\\uff09\\uff09\"}"
+        },
+        {
+          "line": 1035,
+          "text": "{\"time\": \"2026-12-19T01:35:15.407234Z\", \"level\": \"INFO\", \"app\": \"aicore\", \"service\": \"aicore\", \"module\": \"aicore.main\", \"traceId\": \"94da8f358c356fbd\", \"traceIdSource\": \"generated\", \"spanId\": \"\", \"uid\": \"\", \"bizType\": \"\", \"opCode\": \"\", \"code\": 0, \"message\": \"\\u4efb\\u52a1\\u6267\\u884c\\u5668\\u5df2\\u542f\\u52a8\\uff0c\\u5df2\\u6ce8\\u518c\\u5904\\u7406\\u5668 1 \\u4e2a\\uff08\\u5e76\\u53d1\\u4e0a\\u9650 4\\u3001\\u79df\\u7ea6 30000ms\\u3001\\u4efb\\u52a1\\u7ea7\\u91cd\\u8bd5\\u4e0a\\u9650 3\\u3001provider=mock\\u3001ocr \\u901a\\u9053=\\u5df2\\u88c5\\u914d\\u3001\\u56fe\\u50cf\\u6e90=InMemoryImageSource\\uff08\\u8fdb\\u7a0b\\u5185\\u66ff\\u8eab\\u3001\\u6ce8\\u518c\\u8868\\u4e3a\\u7a7a\\uff1a\\u771f\\u5b9e\\u63d0\\u4ea4\\u4f1a\\u5728\\u53d6\\u56fe\\u5904 4003\\uff09\\uff09\"}"
+        },
+        {
+          "line": 1055,
+          "text": "{\"time\": \"2026-12-20T01:59:29.521574Z\", \"level\": \"INFO\", \"app\": \"aicore\", \"service\": \"aicore\", \"module\": \"aicore.main\", \"traceId\": \"64b8208742752062\", \"traceIdSource\": \"generated\", \"spanId\": \"\", \"uid\": \"\", \"bizType\": \"\", \"opCode\": \"\", \"code\": 0, \"message\": \"\\u4efb\\u52a1\\u6267\\u884c\\u5668\\u5df2\\u542f\\u52a8\\uff0c\\u5df2\\u6ce8\\u518c\\u5904\\u7406\\u5668 1 \\u4e2a\\uff08\\u5e76\\u53d1\\u4e0a\\u9650 4\\u3001\\u79df\\u7ea6 30000ms\\u3001\\u4efb\\u52a1\\u7ea7\\u91cd\\u8bd5\\u4e0a\\u9650 3\\u3001provider=mock\\u3001ocr \\u901a\\u9053=\\u5df2\\u88c5\\u914d\\u3001\\u56fe\\u50cf\\u6e90=InMemoryImageSource\\uff08\\u8fdb\\u7a0b\\u5185\\u66ff\\u8eab\\u3001\\u6ce8\\u518c\\u8868\\u4e3a\\u7a7a\\uff1a\\u771f\\u5b9e\\u63d0\\u4ea4\\u4f1a\\u5728\\u53d6\\u56fe\\u5904 4003\\uff09\\uff09\"}"
+        },
+        {
+          "line": 1101,
+          "text": "{\"time\": \"2026-12-20T14:55:43.028820Z\", \"level\": \"INFO\", \"app\": \"aicore\", \"service\": \"aicore\", \"module\": \"aicore.main\", \"traceId\": \"59b10c904b140901\", \"traceIdSource\": \"generated\", \"spanId\": \"\", \"uid\": \"\", \"bizType\": \"\", \"opCode\": \"\", \"code\": 0, \"message\": \"\\u4efb\\u52a1\\u6267\\u884c\\u5668\\u5df2\\u542f\\u52a8\\uff0c\\u5df2\\u6ce8\\u518c\\u5904\\u7406\\u5668 1 \\u4e2a\\uff08\\u5e76\\u53d1\\u4e0a\\u9650 4\\u3001\\u79df\\u7ea6 30000ms\\u3001\\u4efb\\u52a1\\u7ea7\\u91cd\\u8bd5\\u4e0a\\u9650 3\\u3001provider=mock\\u3001ocr \\u901a\\u9053=\\u5df2\\u88c5\\u914d\\u3001\\u56fe\\u50cf\\u6e90=MockObjectStore\\uff08\\u672c\\u673a mock \\u66ff\\u8eab\\u3001\\u975e\\u771f\\u5b9e OSS\\u3001\\u91cd\\u542f\\u5373\\u4e22\\uff09\\uff09\"}"
+        }
+      ]
+    }
+  },
+  "routes": {
+    "status": 200,
+    "count": 8,
+    "allReady": true,
+    "timeouts": {
+      "acc": 1000,
+      "assist": 5000,
+      "aicore": 5000,
+      "cred": 1000,
+      "delivery": 1000,
+      "prod": 1000,
+      "trade": 3000,
+      "profile": 1000
+    }
+  },
+  "repo": {
+    "head": "97898e3847866a02b0d3211f9ff63089e9fba41f",
+    "porcelainLines": 252
+  },
+  "tasksLine42": "line 41: - [ ] 4.2 八条主线逐条走查（登录、首页、一店一档、下单、订单与红黑榜、我的、AI 助手对话+推荐卡、商户 OCR 上传+识别结果），每条留截图与接口日志。AI 助手线须在 Network 面板看到 `/assist/chat`、`/assist/recommend` 实际请求；商户 OCR 线须看到 `/aicore/ocr`、`/aicore/ocr/uploads` 实际请求，且 `aicore` 以 `provider=mock` 起（`dev`/`test` 允许，`prod` 拒绝）。验证：八组证据齐全，H5 与微信开发者工具两端结论一致或差异已登记（AC-06、AC-15）。",
+  "devtoolsProcesses": {
+    "count": 0,
+    "pids": [],
+    "names": []
+  },
+  "port9420": [],
+  "port18888": [],
+  "port5415": [
+    {
+      "addr": "127.0.0.1",
+      "port": 5415,
+      "pid": 10444
+    }
+  ],
+  "note": "只读快照；未启动/停止/修改任何后端。"
+}

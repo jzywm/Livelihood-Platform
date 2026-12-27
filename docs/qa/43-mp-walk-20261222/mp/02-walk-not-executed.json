@@ -1,0 +1,23 @@
+{
+  "task": "W183",
+  "reason": "HARD STOP: hard-stop line freemem < 0.85 GiB was crossed at 2026-12-22T03:53:30.225Z (0.8340 GiB), before automator connected. The wechat devtools CLI was closed/quit. Per W183, no retry.",
+  "automatorConnected": false,
+  "consumerLogin": false,
+  "merchantLogin": false,
+  "captchaTriggers": 0,
+  "captchaAnswersSubmitted": 0,
+  "demoLoginEnabled": false,
+  "testAnswerCalls": 0,
+  "walkRequests": 0,
+  "itemsPlanned": 44,
+  "itemsExecuted": 0,
+  "screenshots": 0,
+  "note": "No MP walk request was issued. The only network evidence is 6 demo-login probes: 4 through gateway 8081 (HTTP 404 / code 3006) and 2 directly to ACC 8080 (HTTP 404 / code 3006 and HTTP 500 / code 5000); see mp/01-demo-login-host-probe.json. The approved fallback (one real image-captcha login per role, Bot bitmap transcription) was NOT executed because the hard stop fired first; total captcha count for this run is 0.",
+  "demoLoginProbes": {
+    "total": 6,
+    "gateway404": 4,
+    "accDirect404": 1,
+    "accDirect500": 1,
+    "sessionsCreated": 0
+  }
+}

@@ -1,0 +1,467 @@
+name: minsheng-handover
+services:
+  acc:
+    environment:
+      ACC_CALLBACK_SECRET: <REDACTED:HANDOVER_CALLBACK_SECRET>
+      ACC_CAPTCHA_TEST_MODE: "true"
+      ACC_DB_PASSWORD: <REDACTED:MYSQL_ROOT_PASSWORD>
+      ACC_DB_URL: jdbc:mariadb://mysql:3306/acc?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true
+      ACC_DB_USER: root
+      ACC_INTERNAL_TOKEN: <REDACTED:HANDOVER_INTERNAL_TOKEN>
+      ACC_JWT_SECRET: <REDACTED:HANDOVER_JWT_SECRET>
+      ACC_REDIS_HOST: redis
+      ACC_REDIS_PASSWORD: ""
+      ACC_REDIS_PORT: "6379"
+      ACC_SESSION_STORE: redis
+      DEMO_LOGIN_CODE: ""
+      DEMO_LOGIN_ENABLED: "false"
+      DEMO_LOGIN_MOBILES: ""
+      SERVER_PORT: "8080"
+    image: msz/acc:0.1.0-SNAPSHOT
+    networks:
+      default: null
+    build:
+      context: C:\soft\progrom\Livelihood-Platform
+      dockerfile: services/acc/deploy/Dockerfile
+    depends_on:
+      mysql:
+        condition: service_healthy
+        required: true
+      redis:
+        condition: service_healthy
+        required: true
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget -q -O- 'http://127.0.0.1:8080/acc/captcha?type=IMAGE' >/dev/null
+      timeout: 5s
+      interval: 10s
+      retries: 12
+      start_period: 1m0s
+  aicore:
+    environment:
+      AICORE_APP_NAME: aicore
+      AICORE_DAILY_BUDGET_TOTAL: "100000"
+      AICORE_DAILY_QUOTA_PER_ACCOUNT: "1000"
+      AICORE_DEEPSEEK_API_KEY: ""
+      AICORE_ENV: dev
+      AICORE_INTERNAL_TOKEN: <REDACTED:HANDOVER_INTERNAL_TOKEN>
+      AICORE_LOG_LEVEL: INFO
+      AICORE_MYSQL_DATABASE: aicore
+      AICORE_MYSQL_HOST: mysql
+      AICORE_MYSQL_MAX_OVERFLOW: "10"
+      AICORE_MYSQL_PASSWORD: <REDACTED:MYSQL_ROOT_PASSWORD>
+      AICORE_MYSQL_POOL_SIZE: "5"
+      AICORE_MYSQL_PORT: "3306"
+      AICORE_MYSQL_READONLY_HOST: mysql
+      AICORE_MYSQL_READONLY_PORT: "3306"
+      AICORE_MYSQL_USER: root
+      AICORE_PROVIDER: mock
+      AICORE_REDIS_DB: "0"
+      AICORE_REDIS_HOST: redis
+      AICORE_REDIS_PORT: "6379"
+    image: msz/aicore:0.1.0-SNAPSHOT
+    networks:
+      default: null
+    build:
+      context: C:\soft\progrom\Livelihood-Platform
+      dockerfile: services/aicore/deploy/Dockerfile
+    depends_on:
+      mysql:
+        condition: service_healthy
+        required: true
+      redis:
+        condition: service_healthy
+        required: true
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8083/health',
+          timeout=3)"
+      timeout: 5s
+      interval: 10s
+      retries: 12
+      start_period: 1m0s
+  assist:
+    environment:
+      ASSIST_ENV: local
+      ASSIST_HOST: 0.0.0.0
+      ASSIST_INTERNAL_TOKEN: <REDACTED:HANDOVER_INTERNAL_TOKEN>
+      ASSIST_LLM_API_KEY: ""
+      ASSIST_LOG_LEVEL: INFO
+      ASSIST_NACOS_ENABLED: "false"
+      ASSIST_PORT: "8082"
+      ASSIST_PROFILE_BASE_URL: http://profile:8088
+      ASSIST_PROFILE_PATH: /profile/internal/profile
+      ASSIST_REDIS_URL: redis://redis:6379/3
+    image: msz/assist:0.1.0-SNAPSHOT
+    networks:
+      default: null
+    build:
+      context: C:\soft\progrom\Livelihood-Platform
+      dockerfile: services/assist/deploy/Dockerfile
+    depends_on:
+      aicore:
+        condition: service_healthy
+        required: true
+      profile:
+        condition: service_healthy
+        required: true
+      redis:
+        condition: service_healthy
+        required: true
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8082/assist/health',
+          timeout=3)"
+      timeout: 5s
+      interval: 10s
+      retries: 12
+      start_period: 30s
+  cred:
+    environment:
+      CRED_ACC_BASE_URL: http://acc:8080
+      CRED_AICORE_BASE_URL: http://aicore:8083
+      CRED_CRYPTO_KEY: <REDACTED:CRED_CRYPTO_KEY>
+      CRED_DB_PASSWORD: <REDACTED:MYSQL_ROOT_PASSWORD>
+      CRED_DB_URL: jdbc:mysql://mysql:3306/cred?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true
+      CRED_DB_USER: root
+      CRED_HMAC_KEY: <REDACTED:CRED_HMAC_KEY>
+      CRED_INTERNAL_TOKEN: <REDACTED:HANDOVER_INTERNAL_TOKEN>
+      CRED_REDIS_URI: redis://redis:6379/0
+      SERVER_PORT: "8085"
+      SPRING_PROFILES_ACTIVE: dev
+    image: msz/cred:0.1.0-SNAPSHOT
+    networks:
+      default: null
+    build:
+      context: C:\soft\progrom\Livelihood-Platform
+      dockerfile: services/cred/deploy/Dockerfile
+    depends_on:
+      acc:
+        condition: service_healthy
+        required: true
+      mysql:
+        condition: service_healthy
+        required: true
+      redis:
+        condition: service_healthy
+        required: true
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget -q -S -O /dev/null 'http://127.0.0.1:8085/cred/merchants?page=1&size=1'
+          2>&1 | grep -qE 'HTTP/1[.][01] (200|401)'
+      timeout: 5s
+      interval: 10s
+      retries: 12
+      start_period: 1m0s
+  delivery:
+    environment:
+      DELIVERY_DB_PASSWORD: <REDACTED:MYSQL_ROOT_PASSWORD>
+      DELIVERY_DB_URL: jdbc:mysql://mysql:3306/delivery?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true
+      DELIVERY_DB_USER: root
+      DELIVERY_INTERNAL_TOKEN: <REDACTED:HANDOVER_INTERNAL_TOKEN>
+      DELIVERY_REDIS_URI: redis://redis:6379/0
+      SERVER_PORT: "8084"
+    image: msz/delivery:0.1.0-SNAPSHOT
+    networks:
+      default: null
+    build:
+      context: C:\soft\progrom\Livelihood-Platform
+      dockerfile: services/delivery/deploy/Dockerfile
+    depends_on:
+      mysql:
+        condition: service_healthy
+        required: true
+      redis:
+        condition: service_healthy
+        required: true
+      trade:
+        condition: service_healthy
+        required: true
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget -q -O- http://127.0.0.1:8084/health >/dev/null
+      timeout: 5s
+      interval: 10s
+      retries: 12
+      start_period: 1m0s
+  gateway:
+    environment:
+      GATEWAY_ACC_URI: http://acc:8080
+      GATEWAY_AICORE_URI: http://aicore:8083
+      GATEWAY_ASSIST_URI: http://assist:8082
+      GATEWAY_CRED_URI: http://cred:8085
+      GATEWAY_DELIVERY_URI: http://delivery:8084
+      GATEWAY_JWT_SECRET: <REDACTED:HANDOVER_JWT_SECRET>
+      GATEWAY_PERF_DB_PASSWORD: <REDACTED:MYSQL_ROOT_PASSWORD>
+      GATEWAY_PERF_DB_URL: jdbc:mysql://mysql:3306/perf?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true
+      GATEWAY_PERF_DB_USERNAME: root
+      GATEWAY_PERF_ENABLED: "true"
+      GATEWAY_PROD_URI: http://prod:8086
+      GATEWAY_PROFILE_URI: http://profile:8088
+      GATEWAY_REDIS_HOST: redis
+      GATEWAY_REDIS_PASSWORD: ""
+      GATEWAY_REDIS_PORT: "6379"
+      GATEWAY_STORE: redis
+      GATEWAY_TRADE_URI: http://trade:8087
+      SERVER_PORT: "8081"
+    image: msz/gateway:0.1.0-SNAPSHOT
+    networks:
+      default: null
+    build:
+      context: C:\soft\progrom\Livelihood-Platform
+      dockerfile: services/gateway/deploy/Dockerfile
+    depends_on:
+      acc:
+        condition: service_healthy
+        required: true
+      aicore:
+        condition: service_healthy
+        required: true
+      assist:
+        condition: service_healthy
+        required: true
+      cred:
+        condition: service_healthy
+        required: true
+      delivery:
+        condition: service_healthy
+        required: true
+      mysql:
+        condition: service_healthy
+        required: true
+      prod:
+        condition: service_healthy
+        required: true
+      profile:
+        condition: service_healthy
+        required: true
+      redis:
+        condition: service_healthy
+        required: true
+      trade:
+        condition: service_healthy
+        required: true
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget -q -O- http://127.0.0.1:8081/gateway/health >/dev/null
+      timeout: 5s
+      interval: 10s
+      retries: 12
+      start_period: 1m0s
+    ports:
+      - mode: ingress
+        target: 8081
+        published: "18081"
+        protocol: tcp
+  h5:
+    image: nginx:1.27-alpine
+    networks:
+      default: null
+    volumes:
+      - type: bind
+        source: C:\soft\progrom\Livelihood-Platform\成果\06-启动包\h5
+        target: /usr/share/nginx/html
+        read_only: true
+        bind: {}
+      - type: bind
+        source: C:\soft\progrom\Livelihood-Platform\infra\handover-h5-nginx.conf
+        target: /etc/nginx/conf.d/default.conf
+        read_only: true
+        bind: {}
+    depends_on:
+      gateway:
+        condition: service_healthy
+        required: true
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget -q -O /dev/null http://127.0.0.1/healthz
+      timeout: 3s
+      interval: 10s
+      retries: 5
+      start_period: 5s
+    ports:
+      - mode: ingress
+        target: 80
+        published: "15173"
+        protocol: tcp
+  mysql:
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+00:00
+    environment:
+      MYSQL_ROOT_HOST: '%'
+      MYSQL_ROOT_PASSWORD: <REDACTED:MYSQL_ROOT_PASSWORD>
+    image: mysql:8.0.35
+    networks:
+      default: null
+    volumes:
+      - type: volume
+        source: mysql-data
+        target: /var/lib/mysql
+        volume: {}
+      - type: bind
+        source: C:\soft\progrom\Livelihood-Platform\infra\handover-mysql-init.sql
+        target: /docker-entrypoint-initdb.d/01-databases.sql
+        read_only: true
+        bind: {}
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent
+      timeout: 5s
+      interval: 10s
+      retries: 12
+      start_period: 30s
+  prod:
+    environment:
+      PROD_AICORE_BASE_URL: http://aicore:8083
+      PROD_AICORE_INTERNAL_TOKEN: <REDACTED:HANDOVER_INTERNAL_TOKEN>
+      PROD_CRED_BASE_URL: http://cred:8085
+      PROD_CRED_INTERNAL_TOKEN: <REDACTED:HANDOVER_INTERNAL_TOKEN>
+      PROD_DB_PASSWORD: <REDACTED:MYSQL_ROOT_PASSWORD>
+      PROD_DB_URL: jdbc:mysql://mysql:3306/prod?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true
+      PROD_DB_USER: root
+      PROD_DEP_STUB: "false"
+      PROD_INTERNAL_TOKEN: <REDACTED:HANDOVER_INTERNAL_TOKEN>
+      PROD_REDIS_URI: redis://redis:6379/0
+      PROD_TRADE_BASE_URL: http://trade:8087
+      SERVER_PORT: "8086"
+    image: msz/prod:0.1.0-SNAPSHOT
+    networks:
+      default: null
+    build:
+      context: C:\soft\progrom\Livelihood-Platform
+      dockerfile: services/prod/deploy/Dockerfile
+    depends_on:
+      cred:
+        condition: service_healthy
+        required: true
+      mysql:
+        condition: service_healthy
+        required: true
+      redis:
+        condition: service_healthy
+        required: true
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget -q -O- http://127.0.0.1:8086/health >/dev/null
+      timeout: 5s
+      interval: 10s
+      retries: 12
+      start_period: 1m0s
+  profile:
+    environment:
+      PROFILE_AICORE_BASE_URL: http://aicore:8083
+      PROFILE_CRED_BASE_URL: http://cred:8085
+      PROFILE_CRYPTO_KEY: <REDACTED:PROFILE_CRYPTO_KEY>
+      PROFILE_DB_PASSWORD: <REDACTED:MYSQL_ROOT_PASSWORD>
+      PROFILE_DB_URL: jdbc:mysql://mysql:3306/profile?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true
+      PROFILE_DB_USER: root
+      PROFILE_INSTANCE_ID: profile-local
+      PROFILE_INTERNAL_TOKEN: <REDACTED:HANDOVER_INTERNAL_TOKEN>
+      PROFILE_REDIS_URI: redis://redis:6379/0
+      SERVER_PORT: "8088"
+    image: msz/profile:0.1.0-SNAPSHOT
+    networks:
+      default: null
+    build:
+      context: C:\soft\progrom\Livelihood-Platform
+      dockerfile: services/profile/deploy/Dockerfile
+    depends_on:
+      cred:
+        condition: service_healthy
+        required: true
+      mysql:
+        condition: service_healthy
+        required: true
+      redis:
+        condition: service_healthy
+        required: true
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget -q -O- http://127.0.0.1:8088/health >/dev/null
+      timeout: 5s
+      interval: 10s
+      retries: 12
+      start_period: 1m0s
+  redis:
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+    image: redis:7-alpine
+    networks:
+      default: null
+    volumes:
+      - type: volume
+        source: redis-data
+        target: /data
+        volume: {}
+    healthcheck:
+      test:
+        - CMD
+        - redis-cli
+        - ping
+      timeout: 3s
+      interval: 10s
+      retries: 10
+  trade:
+    environment:
+      SERVER_PORT: "8087"
+      TRADE_CRED_BASE_URL: http://cred:8085
+      TRADE_DB_PASSWORD: <REDACTED:MYSQL_ROOT_PASSWORD>
+      TRADE_DB_URL: jdbc:mysql://mysql:3306/trade?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true
+      TRADE_DB_USER: root
+      TRADE_DELIVERY_BASE_URL: http://delivery:8084
+      TRADE_INTERNAL_TOKEN: <REDACTED:HANDOVER_INTERNAL_TOKEN>
+      TRADE_PROD_BASE_URL: http://prod:8086
+      TRADE_PROFILE_BASE_URL: http://profile:8088
+      TRADE_REDIS_URI: redis://redis:6379/0
+    image: msz/trade:0.1.0-SNAPSHOT
+    networks:
+      default: null
+    build:
+      context: C:\soft\progrom\Livelihood-Platform
+      dockerfile: services/trade/deploy/Dockerfile
+    depends_on:
+      cred:
+        condition: service_healthy
+        required: true
+      mysql:
+        condition: service_healthy
+        required: true
+      prod:
+        condition: service_healthy
+        required: true
+      profile:
+        condition: service_healthy
+        required: true
+      redis:
+        condition: service_healthy
+        required: true
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget -q -O- http://127.0.0.1:8087/health >/dev/null
+      timeout: 5s
+      interval: 10s
+      retries: 12
+      start_period: 1m0s
+networks:
+  default:
+    name: minsheng-handover_default
+volumes:
+  mysql-data:
+    name: minsheng-handover_mysql-data
+  redis-data:
+    name: minsheng-handover_redis-data

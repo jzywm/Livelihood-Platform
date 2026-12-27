@@ -18,6 +18,7 @@ from assist.core.config import (
     Settings,
     build_config_store,
     load_settings,
+    resolve_recommend_rate_limit,
 )
 
 # 五族键（README §4.3）——下面多处复用，改动即为契约变更。
@@ -118,6 +119,56 @@ def test_switches_default_contract():
     assert switches["minor_categories"] == ["娱乐", "网吧", "医美", "酒类"]
     assert switches["rate_limit_max"] == 10
     assert switches["rate_limit_window_seconds"] == 60
+    assert switches["recommend_rate_limit_max"] == 60
+    assert switches["recommend_rate_limit_window_seconds"] == 60
+
+
+def test_recommend_rate_limit_defaults_to_sixty_per_minute_and_matches_gateway():
+    """推荐读路径单列配额：缺省 60/60，不严于网关 recommend 档，也不与 AI 档共桶。"""
+    switches = DEFAULTS["assist.switches"]
+    assert switches["recommend_rate_limit_max"] == 60
+    assert switches["recommend_rate_limit_window_seconds"] == 60
+    assert switches["recommend_rate_limit_max"] != switches["rate_limit_max"]
+
+
+def test_resolve_recommend_rate_limit_reads_configured_values():
+    assert resolve_recommend_rate_limit(
+        {"recommend_rate_limit_max": 120, "recommend_rate_limit_window_seconds": 30}
+    ) == (120, 30, ())
+    assert resolve_recommend_rate_limit({"recommend_rate_limit_max": "90"}) == (
+        90,
+        60,
+        ("recommend_rate_limit_window_seconds:missing",),
+    )
+
+
+@pytest.mark.parametrize("max_value", [None, 0, -1, "abc", "", True, 1.5])
+def test_resolve_recommend_rate_limit_invalid_max_falls_back_to_sixty(max_value):
+    """非法/缺失值逐项回落 60/60，并返回 issues 供装配层记 WARN。"""
+    switches = {"recommend_rate_limit_max": max_value, "recommend_rate_limit_window_seconds": 60}
+    max_requests, window_seconds, issues = resolve_recommend_rate_limit(switches)
+    assert (max_requests, window_seconds) == (60, 60)
+    assert issues, "非法配置必须留下可告警的 issues"
+    assert not any(key.startswith("recommend_rate_limit_window_seconds") for key in issues)
+
+
+def test_resolve_recommend_rate_limit_missing_switches_falls_back_to_sixty():
+    assert resolve_recommend_rate_limit(None) == (
+        60,
+        60,
+        (
+            "recommend_rate_limit_max:missing",
+            "recommend_rate_limit_window_seconds:missing",
+        ),
+    )
+    assert resolve_recommend_rate_limit({}) == (
+        60,
+        60,
+        (
+            "recommend_rate_limit_max:missing",
+            "recommend_rate_limit_window_seconds:missing",
+        ),
+    )
 
 
 # --------------------------------------------------------------------------
@@ -140,6 +191,8 @@ def test_load_settings_defaults_when_env_empty():
     assert isinstance(settings.llm_timeout_seconds, float)
     assert settings.rate_limit_max == 10
     assert settings.rate_limit_window_seconds == 60
+    assert settings.recommend_rate_limit_max == 60
+    assert settings.recommend_rate_limit_window_seconds == 60
     assert settings.internal_token == ""
 
 
@@ -159,6 +212,8 @@ def test_load_settings_reads_and_coerces_env():
             "ASSIST_LLM_TIMEOUT_SECONDS": "7.5",
             "ASSIST_RATE_LIMIT_MAX": "20",
             "ASSIST_RATE_LIMIT_WINDOW_SECONDS": "30",
+            "ASSIST_RECOMMEND_RATE_LIMIT_MAX": "75",
+            "ASSIST_RECOMMEND_RATE_LIMIT_WINDOW_SECONDS": "45",
             "ASSIST_INTERNAL_TOKEN": "token-x",
         }
     )
@@ -169,7 +224,21 @@ def test_load_settings_reads_and_coerces_env():
     assert settings.llm_timeout_seconds == 7.5
     assert settings.rate_limit_max == 20
     assert settings.rate_limit_window_seconds == 30
+    assert settings.recommend_rate_limit_max == 75
+    assert settings.recommend_rate_limit_window_seconds == 45
     assert settings.internal_token == "token-x"
+
+
+@pytest.mark.parametrize(("raw", "expected"), [("abc", 60), ("", 60), ("0", 60), ("-3", 60)])
+def test_load_settings_recommend_rate_limit_invalid_falls_back(raw, expected):
+    settings = load_settings({"ASSIST_RECOMMEND_RATE_LIMIT_MAX": raw})
+    assert settings.recommend_rate_limit_max == expected
+
+
+@pytest.mark.parametrize(("raw", "expected"), [("abc", 60), ("0", 60), ("-3", 60)])
+def test_load_settings_recommend_rate_limit_window_invalid_falls_back(raw, expected):
+    settings = load_settings({"ASSIST_RECOMMEND_RATE_LIMIT_WINDOW_SECONDS": raw})
+    assert settings.recommend_rate_limit_window_seconds == expected
 
 
 @pytest.mark.parametrize(
@@ -256,6 +325,8 @@ def test_settings_has_no_unexpected_fields():
         "llm_timeout_seconds",
         "rate_limit_max",
         "rate_limit_window_seconds",
+        "recommend_rate_limit_max",
+        "recommend_rate_limit_window_seconds",
         "internal_token",
     }
 
@@ -444,6 +515,20 @@ def test_build_config_store_seeds_switches_from_settings():
     assert store.get("assist.switches")["rate_limit_max"] == 5
     assert build_config_store().get("assist.switches")["rate_limit_max"] == 10
     assert store.changes() == []
+
+
+def test_build_config_store_seeds_recommend_limits_from_settings():
+    store = build_config_store(
+        load_settings(
+            {
+                "ASSIST_RECOMMEND_RATE_LIMIT_MAX": "90",
+                "ASSIST_RECOMMEND_RATE_LIMIT_WINDOW_SECONDS": "30",
+            }
+        )
+    )
+    switches = store.get("assist.switches")
+    assert switches["recommend_rate_limit_max"] == 90
+    assert switches["recommend_rate_limit_window_seconds"] == 30
 
 
 def test_build_config_store_reload_overrides_settings_baseline():

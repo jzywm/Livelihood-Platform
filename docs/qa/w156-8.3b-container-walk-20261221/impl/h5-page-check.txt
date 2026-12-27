@@ -1,0 +1,17 @@
+# W156 H5 file vs HTTP check at 2026-12-21T04:16:02Z
+host file: 578426 bytes sha256=ab0372b853b94286d60579469aba3113649d1f9b4f5b0ee637e91bc9bcf06247
+container file: ab0372b853b94286d60579469aba3113649d1f9b4f5b0ee637e91bc9bcf06247  /usr/share/nginx/html/index.html
+curl exit=0
+HTTP status: HTTP/1.1 200 OK
+response body: 578428 bytes sha256=1d47544e0fe85a8428c68af6ca34ddbb15c6db39a44f36cbe45c510fa596c327
+response body occurrence of '8081': 2
+response body occurrence of '18081': 2
+host file occurrence of '8081': 2
+host file occurrence of '18081': 0
+
+# exact URL counts (note: raw substring '8081' is contained in '18081'; use full URL)
+host file 'http://127.0.0.1:8081/api/v1': 2
+host file 'http://127.0.0.1:18081/api/v1': 0
+response body 'http://127.0.0.1:8081/api/v1': 0
+response body 'http://127.0.0.1:18081/api/v1': 2
+=> nginx rewrote the delivered JS API base from :8081 to window port :18081 in the response only; the file in 成果 and inside the container is unchanged (578426B ab0372b853b94286d60579469aba3113649d1f9b4f5b0ee637e91bc9bcf06247).

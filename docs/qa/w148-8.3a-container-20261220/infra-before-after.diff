@@ -1,0 +1,22 @@
+--- a/infra/docker-compose.handover.yml
++++ b/infra/docker-compose.handover.yml
+@@ -346,7 +346,8 @@
+       delivery:
+         condition: service_healthy
+     ports:
+-      - "8081:8081"
++      # 默认保持 8081；容器实测可用 HANDOVER_GATEWAY_PORT 改宿主端口（不占宿主 8081）
++      - "${HANDOVER_GATEWAY_PORT:-8081}:8081"
+     healthcheck:
+       test: ["CMD-SHELL", "wget -q -O- http://127.0.0.1:8081/gateway/health >/dev/null"]
+       interval: 10s
+@@ -360,7 +361,8 @@
+       - ../成果/06-启动包/h5:/usr/share/nginx/html:ro
+       - ./handover-h5-nginx.conf:/etc/nginx/conf.d/default.conf:ro
+     ports:
+-      - "5173:80"
++      # 默认保持 5173；容器实测可用 HANDOVER_H5_PORT 改宿主端口（不占宿主 5173）
++      - "${HANDOVER_H5_PORT:-5173}:80"
+     depends_on:
+       gateway:
+         condition: service_healthy

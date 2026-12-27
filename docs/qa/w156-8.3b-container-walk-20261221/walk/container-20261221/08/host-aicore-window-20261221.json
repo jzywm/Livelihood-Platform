@@ -1,0 +1,80 @@
+{
+  "at": "2026-12-21T09:49:31.701Z",
+  "path": ".tmp/handover-launch/logs/aicore.log",
+  "bytes": 14212230,
+  "lines": 1560,
+  "counts": {
+    "exactOcr": 2,
+    "exactOcrRegex2": 2,
+    "uploads": 7,
+    "mockOss": 3,
+    "anyOcrPrefix": 9
+  },
+  "ocrLines": [
+    {
+      "line": 1121,
+      "text": "INFO:     127.0.0.1:12655 - \"POST /aicore/ocr HTTP/1.1\" 202 Accepted"
+    },
+    {
+      "line": 1129,
+      "text": "INFO:     127.0.0.1:3267 - \"POST /aicore/ocr HTTP/1.1\" 202 Accepted"
+    }
+  ],
+  "ocrRegex2Lines": [
+    {
+      "line": 1121,
+      "text": "INFO:     127.0.0.1:12655 - \"POST /aicore/ocr HTTP/1.1\" 202 Accepted"
+    },
+    {
+      "line": 1129,
+      "text": "INFO:     127.0.0.1:3267 - \"POST /aicore/ocr HTTP/1.1\" 202 Accepted"
+    }
+  ],
+  "uploadLines": [
+    {
+      "line": 1081,
+      "text": "INFO:     127.0.0.1:9702 - \"POST /aicore/ocr/uploads HTTP/1.1\" 200 OK"
+    },
+    {
+      "line": 1082,
+      "text": "INFO:     127.0.0.1:9793 - \"POST /aicore/ocr/uploads HTTP/1.1\" 200 OK"
+    },
+    {
+      "line": 1083,
+      "text": "INFO:     127.0.0.1:9896 - \"POST /aicore/ocr/uploads HTTP/1.1\" 200 OK"
+    },
+    {
+      "line": 1085,
+      "text": "INFO:     127.0.0.1:14309 - \"POST /aicore/ocr/uploads HTTP/1.1\" 200 OK"
+    },
+    {
+      "line": 1117,
+      "text": "INFO:     127.0.0.1:12655 - \"POST /aicore/ocr/uploads HTTP/1.1\" 200 OK"
+    },
+    {
+      "line": 1125,
+      "text": "INFO:     127.0.0.1:2590 - \"POST /aicore/ocr/uploads HTTP/1.1\" 200 OK"
+    },
+    {
+      "line": 1126,
+      "text": "INFO:     127.0.0.1:3252 - \"POST /aicore/ocr/uploads HTTP/1.1\" 200 OK"
+    }
+  ],
+  "mockOssLines": [
+    {
+      "line": 1113,
+      "text": "INFO:     127.0.0.1:6450 - \"POST /aicore/mock-oss/cert/oss/2026/12/id_card/0123456789ab/0123456789abcdef.png HTTP/1.1\" 403 Forbidden"
+    },
+    {
+      "line": 1120,
+      "text": "INFO:     127.0.0.1:12656 - \"POST /aicore/mock-oss/cert/oss/2026/12/general/b281bc2c616c/ab83ee4951c047e4.png?Expires=1797782878&Signature=[REDACTED:signature] HTTP/1.1\" 200 OK"
+    },
+    {
+      "line": 1128,
+      "text": "INFO:     127.0.0.1:3254 - \"POST /aicore/mock-oss/cert/oss/2026/12/general/b281bc2c616c/f80b9aa6839342b5.png?Expires=1797788641&Signature=[REDACTED:signature] HTTP/1.1\" 200 OK"
+    }
+  ],
+  "lastLine": "INFO:     127.0.0.1:4397 - \"GET /health HTTP/1.1\" 200 OK",
+  "ossExampleCount": 1,
+  "testAnswerCount": 0
+}

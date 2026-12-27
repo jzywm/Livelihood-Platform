@@ -973,10 +973,10 @@ export interface components {
              */
             unit?: string;
             /**
-             * @description 价格（元；同品同价，不杀熟）
+             * @description 价格（元；输出为字符串小数，如 "15.5"，避免浮点误差；同品同价，不杀熟）
              * @example 15.5
              */
-            price: number;
+            price: string;
         };
         PriceListUpdateRequest: {
             /** @description 价目条目 */

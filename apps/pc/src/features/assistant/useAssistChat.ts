@@ -48,12 +48,14 @@ function toAssistAction(action: {
   title: string
   route?: string
   needConfirm?: boolean
+  params?: AssistAction['params']
 }): AssistAction {
   return {
     type: action.type,
     title: action.title,
     ...(action.route === undefined ? {} : { route: action.route }),
     ...(action.needConfirm === undefined ? {} : { needConfirm: action.needConfirm }),
+    ...(action.params === undefined ? {} : { params: action.params }),
   }
 }
 
@@ -62,7 +64,13 @@ function toReplyPayload(reply: {
   reply: string
   messageId: string
   citations?: { source: string; title?: string }[]
-  actions?: { type: AssistAction['type']; title: string; route?: string; needConfirm?: boolean }[]
+  actions?: {
+    type: AssistAction['type']
+    title: string
+    route?: string
+    needConfirm?: boolean
+    params?: AssistAction['params']
+  }[]
 }): ChatReplyPayload {
   return {
     text: reply.reply,

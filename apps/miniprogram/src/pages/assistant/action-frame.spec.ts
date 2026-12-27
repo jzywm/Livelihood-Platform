@@ -105,6 +105,62 @@ describe('动作帧跳转三分支', () => {
 })
 
 describe('动作帧跳转边界', () => {
+  it('语义路径别名：/wallet 需确认，确认前不跳，确认后解析为 /pages/mine/index 且只跳一次', async () => {
+    const { deps, confirm, navigateTo } = createHarness()
+    const frame: ChatActionFrame = {
+      type: 'NAVIGATE',
+      title: '我的钱包',
+      route: '/wallet',
+      needConfirm: true,
+    }
+
+    confirm.mockResolvedValue(false)
+    const cancelled = await executeActionFrame(frame, {}, deps)
+
+    expect(cancelled.kind).toBe('cancelled')
+    expect(confirm).toHaveBeenCalledTimes(1)
+    expect(navigateTo).not.toHaveBeenCalled()
+
+    confirm.mockResolvedValue(true)
+    const navigated = await executeActionFrame(frame, {}, deps)
+
+    expect(navigated.kind).toBe('navigated')
+    expect(navigated.route).toBe('/pages/mine/index')
+    expect(navigateTo).toHaveBeenCalledTimes(1)
+    expect(navigateTo).toHaveBeenCalledWith('/pages/mine/index')
+    expect(navigateTo.mock.calls.flat()).not.toContain('/wallet')
+  })
+
+  it('语义路径别名只处理不带 query 的精确路径：/wallet?x=1 按未找到处理', async () => {
+    const { deps, confirm, navigateTo } = createHarness()
+
+    const outcome = await executeActionFrame(
+      { type: 'NAVIGATE', title: '我的钱包', route: '/wallet?x=1' },
+      {},
+      deps,
+    )
+
+    expect(outcome.kind).toBe('not-found')
+    expect(outcome.message).toBe(NAVIGATE_NOT_FOUND_MESSAGE)
+    expect(navigateTo).not.toHaveBeenCalled()
+    expect(confirm).not.toHaveBeenCalled()
+  })
+
+  it('未注册路径（/me/wallet）按未找到处理，别名表不会放行任意路由', async () => {
+    const { deps, confirm, navigateTo } = createHarness()
+
+    const outcome = await executeActionFrame(
+      { type: 'NAVIGATE', title: '我的钱包', route: '/me/wallet' },
+      {},
+      deps,
+    )
+
+    expect(outcome.kind).toBe('not-found')
+    expect(outcome.message).toBe(NAVIGATE_NOT_FOUND_MESSAGE)
+    expect(navigateTo).not.toHaveBeenCalled()
+    expect(confirm).not.toHaveBeenCalled()
+  })
+
   it('导航接口 3006 / 404 统一成「没找到可跳转的页面」', async () => {
     const { deps, resolveRoute, navigateTo } = createHarness()
     resolveRoute.mockRejectedValue(

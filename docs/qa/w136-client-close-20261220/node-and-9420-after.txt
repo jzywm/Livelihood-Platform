@@ -1,0 +1,12 @@
+=== node 进程清单（确认无 automator 残留） 12:34:04 ===
+
+
+Id        : 1436
+StartTime : 2026/12/20 11:56:45
+cmd       : C:\Users\Administrator\AppData\Local\nodejs\node.exe 成果/06-启动包/serve-h5.mjs
+
+
+
+
+=== 9420 连接方（应为空） ===
+9420 无任何连接

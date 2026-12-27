@@ -1,0 +1,35 @@
+{
+  "task": "W141 微信开发者工具 01 登录：W138 原始入口（我的→登录，returnTo=/pages/mine/index）补充轮读数记录",
+  "attempt": "attempt2（成功；第一次尝试见 w138entry-attempt1-failed/）",
+  "recordedAt": "2026-12-20T08:28:00Z",
+  "readWindow": "2026-12-20T08:27:00Z ~ 2026-12-20T08:28:21Z",
+  "model": "deepseek-v4.1-flash-1214",
+  "modelVisionInput": false,
+  "readBy": "执行 Bot（模型无图像输入，使用 Pillow 颜色分离 ASCII 位图辅助转写）",
+  "isHumanVisualInspection": false,
+  "isOcr": false,
+  "readSource": {
+    "file": "mp-w138entry-captcha-second.original.png",
+    "source": "登录页 .login__captcha-image 的当前 src 解码（页面实际渲染的同一张 PNG，120x44），并留有整页截图 W140-CAPTCHA-MP-W138ENTRY-01/03/05/07-login*.png",
+    "sha256": "cfbd321b666b6e23a852ebf887a5ea0a5fea60e3f6988c3869653f6636574d63",
+    "bytes": 3130,
+    "captchaId": "cap_128050739535679488",
+    "firstCaptchaId": "cap_128050699660431360",
+    "firstImageSha256": "e136cde0e3126319c6df109fca5967906090507d3b49a4cdf3f5c4ccdaae34d6"
+  },
+  "method": "按主色把四个字符分成四组，逐组打印 ASCII 位图；由执行 Bot 目视转写。未调用 OCR、未调用 /acc/captcha/test-answer、未读取服务端日志/测试代码/其他 Bot。",
+  "asciiEvidence": "mp-w138entry-captcha-ascii.txt",
+  "glyphs": [
+    { "order": 1, "color": [66, 33, 83], "bbox": [12, 8, 31, 31], "pixels": 184, "read": "Q" },
+    { "order": 2, "color": [27, 87, 43], "bbox": [41, 11, 54, 31], "pixels": 90, "read": "J" },
+    { "order": 3, "color": [59, 88, 50], "bbox": [65, 8, 83, 28], "pixels": 129, "read": "C" },
+    { "order": 4, "color": [66, 30, 101], "bbox": [93, 11, 108, 31], "pixels": 144, "read": "S" }
+  ],
+  "answerRead": "QJCS",
+  "answerFromTestAnswer": false,
+  "answerFromServerLogOrCodeOrOtherBot": false,
+  "answerEntered": "QJCS",
+  "verifyAccepted": true,
+  "result": "verify HTTP 200 code=0 data.success=true、verifyToken 长度21；login HTTP 200 code=0；落地 pages/mine/index（与 returnTo 一致）。",
+  "note": "本记录表明验证码由执行 Bot 读出后手工输入；不是真人目视，不应在对外材料中写成真人目视。W138 原始入口的登录页实际显示「登录成功后将返回来路：/pages/mine/index」，登录后落在我的页，不是首页。"
+}

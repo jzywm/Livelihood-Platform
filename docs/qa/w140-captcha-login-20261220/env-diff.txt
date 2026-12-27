@@ -1,0 +1,36 @@
+W141 环境前后对比（只读）
+before=2026-12-20 15:59:46+08:00 after=2026-12-20 16:30:36+08:00
+allSame=true
+
+9 个服务（PID / 启动时间 / 监听端口）：
+  acc: same=true before pid=13332 start=2026-12-20T15:40:17.743 port=8080 listening=true | after pid=13332 start=2026-12-20T15:40:17.743 port=8080 listening=true
+  gateway: same=true before pid=11220 start=2026-12-20T11:42:01.513 port=8081 listening=true | after pid=11220 start=2026-12-20T11:42:01.513 port=8081 listening=true
+  cred: same=true before pid=6700 start=2026-12-20T11:06:28.775 port=8085 listening=true | after pid=6700 start=2026-12-20T11:06:28.775 port=8085 listening=true
+  prod: same=true before pid=14120 start=2026-12-20T09:56:53.852 port=8086 listening=true | after pid=14120 start=2026-12-20T09:56:53.852 port=8086 listening=true
+  profile: same=true before pid=8520 start=2026-12-20T09:57:58.037 port=8088 listening=true | after pid=8520 start=2026-12-20T09:57:58.037 port=8088 listening=true
+  aicore: same=true before pid=4072 start=2026-12-20T09:59:17.248 port=8083 listening=true | after pid=4072 start=2026-12-20T09:59:17.248 port=8083 listening=true
+  assist: same=true before pid=8760 start=2026-12-20T09:59:30.822 port=8082 listening=true | after pid=8760 start=2026-12-20T09:59:30.822 port=8082 listening=true
+  trade: same=true before pid=11608 start=2026-12-20T09:59:41.142 port=8087 listening=true | after pid=11608 start=2026-12-20T09:59:41.142 port=8087 listening=true
+  delivery: same=true before pid=11852 start=2026-12-20T10:00:46.648 port=8084 listening=true | after pid=11852 start=2026-12-20T10:00:46.648 port=8084 listening=true
+
+其他环境字段：
+  h5Pid1436: same=true
+  listeners: same=true
+  h5: same=true
+  routes: same=true
+  repo: same=true
+  devtoolsProcesses: same=true
+  port9420: same=true
+  port18888: same=true
+
+H5: same=true fileSize=577772 sha256=0ee9b5fc88431e0c7092c471d5e9059d068af0660d92e02ed5767fda3c973998 httpStatus=200 mtime=2026-12-18T13:19:59.524Z
+H5 PID 1436: same=true before={"pid":1436,"name":"node","start":"2026-12-20T11:56:45.049"} after={"pid":1436,"name":"node","start":"2026-12-20T11:56:45.049"}
+gateway routes: count=8 allReady=true timeouts={"acc":1000,"assist":5000,"aicore":5000,"cred":1000,"delivery":1000,"prod":1000,"trade":3000,"profile":1000}
+listeners: 0.0.0.0:8080#13332, 0.0.0.0:8081#11220, 0.0.0.0:8084#11852, 0.0.0.0:8085#6700, 0.0.0.0:8086#14120, 0.0.0.0:8087#11608, 0.0.0.0:8088#8520, 127.0.0.1:5173#1436, 127.0.0.1:5415#10444, 127.0.0.1:8082#14312, 127.0.0.1:8083#1380
+repo: same=true head=97898e3847866a02b0d3211f9ff63089e9fba41f porcelainLines=224
+devtools: same=true beforeCount=0 afterCount=0 pidsAfter=[]
+port9420: same=true before=[] after=[]
+port18888: same=true before=[] after=[]
+
+说明：只比较环境身份/监听/文件/路由/仓库/开发者工具状态；排除 phase、at、atLocal、note 等时间与说明字段。
+结论：所有对比字段一致；未重启/停止/更换任何后端、网关或 H5。

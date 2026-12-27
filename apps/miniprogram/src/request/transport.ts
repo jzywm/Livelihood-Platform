@@ -21,6 +21,7 @@ import type {
   TransportAdapterResponse,
 } from '@minsheng/api-client'
 import { logRequest } from './logger'
+import { tryRuntime } from '../runtime/uni'
 
 /** uni.request 的最小结构:只声明用得到的字段,避免把 @dcloudio/types 的命名空间带进单测 */
 export interface MiniProgramResponse {
@@ -48,8 +49,8 @@ export interface MiniProgramUni {
 
 /** 读取小程序运行时注入的 `uni`;读不到时按传输失败处理,不让异常形状外泄 */
 export const readMiniProgramUni = (): MiniProgramUni | null => {
-  const value = (globalThis as { uni?: MiniProgramUni }).uni
-  return value !== undefined && typeof value.request === 'function' ? value : null
+  const value = tryRuntime<MiniProgramUni>('request/transport')
+  return value !== null && typeof value.request === 'function' ? value : null
 }
 
 /** 浏览器会话换发端点(contract: `/acc/auth/refresh`),小程序端不得真实下发 */

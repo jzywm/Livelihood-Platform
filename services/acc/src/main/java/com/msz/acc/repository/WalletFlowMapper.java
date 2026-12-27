@@ -1,5 +1,6 @@
 package com.msz.acc.repository;
 
+import com.msz.acc.pojo.bo.WalletFlowTypeAggregate;
 import com.msz.acc.pojo.entity.WalletFlow;
 import com.msz.common.sharding.ShardingKey;
 import org.apache.ibatis.annotations.Insert;
@@ -51,6 +52,69 @@ public interface WalletFlowMapper {
                                 @Param("from") Instant from,
                                 @Param("to") Instant to,
                                 @Param("type") String type);
+
+    /**
+     * 跨月表总数：一次 UNION ALL 合并各月表后计数，替代逐表 count。
+     *
+     * <p>表名只来自 {@link com.msz.acc.domain.service.ShardingRouter} 生成的月表名，
+     * 并由 {@link TableNameGuardInterceptor} 逐项校验。</p>
+     */
+    @Select("<script>"
+            + "SELECT COUNT(*) FROM ("
+            + "<foreach collection='tables' item='table' separator=' UNION ALL '>"
+            + "SELECT 1 FROM ${table} WHERE account_id = #{accountId} "
+            + "AND created_at &gt;= #{from} AND created_at &lt;= #{to}"
+            + "<if test='type != null'> AND type = #{type}</if>"
+            + "</foreach>"
+            + ") t"
+            + "</script>")
+    long countByAccountAndRangeTables(@Param("tables") List<String> tables,
+                                      @Param("accountId") long accountId,
+                                      @Param("from") Instant from,
+                                      @Param("to") Instant to,
+                                      @Param("type") String type);
+
+    /**
+     * 跨月表分页：SQL 内合并并按 occurred_at 倒序、flow_id 倒序后 LIMIT/OFFSET，
+     * 替代逐表读取前 p*ps 行再在 Java 合并。
+     */
+    @Select("<script>"
+            + "SELECT flow_id, account_id, type, direction, amount, status, channel_order_no, biz_type, hash, "
+            + "occurred_at, created_at FROM ("
+            + "<foreach collection='tables' item='table' separator=' UNION ALL '>"
+            + "SELECT flow_id, account_id, type, direction, amount, status, channel_order_no, biz_type, hash, "
+            + "occurred_at, created_at FROM ${table} WHERE account_id = #{accountId} "
+            + "AND created_at &gt;= #{from} AND created_at &lt;= #{to}"
+            + "<if test='type != null'> AND type = #{type}</if>"
+            + "</foreach>"
+            + ") t ORDER BY occurred_at DESC, flow_id DESC LIMIT #{limit} OFFSET #{offset}"
+            + "</script>")
+    List<WalletFlow> selectByAccountAndRangeTables(@Param("tables") List<String> tables,
+                                                   @Param("accountId") long accountId,
+                                                   @Param("from") Instant from,
+                                                   @Param("to") Instant to,
+                                                   @Param("offset") int offset,
+                                                   @Param("limit") int limit,
+                                                   @Param("type") String type);
+
+    /**
+     * 跨月表钱包汇总：一次 UNION ALL 聚合，按 type+direction 返回笔数与金额合计。
+     *
+     * <p>顺序按最近发生时间倒序、type 升序稳定输出；服务层据此保持
+     * {@code byType} 的顺序确定性。</p>
+     */
+    @Select("<script>"
+            + "SELECT type, direction, COUNT(*) AS flowCount, SUM(amount) AS amountSum FROM ("
+            + "<foreach collection='tables' item='table' separator=' UNION ALL '>"
+            + "SELECT type, direction, amount, created_at FROM ${table} WHERE account_id = #{accountId} "
+            + "AND created_at &gt;= #{from} AND created_at &lt;= #{to}"
+            + "</foreach>"
+            + ") t GROUP BY type, direction ORDER BY MAX(created_at) DESC, type ASC"
+            + "</script>")
+    List<WalletFlowTypeAggregate> aggregateByAccountAndRangeTables(@Param("tables") List<String> tables,
+                                                                  @Param("accountId") long accountId,
+                                                                  @Param("from") Instant from,
+                                                                  @Param("to") Instant to);
 
     @Select("<script>"
             + "SELECT flow_id, account_id, type, direction, amount, status, channel_order_no, biz_type, hash, "

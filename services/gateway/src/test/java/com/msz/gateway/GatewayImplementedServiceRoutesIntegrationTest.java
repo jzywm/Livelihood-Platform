@@ -85,7 +85,15 @@ class GatewayImplementedServiceRoutesIntegrationTest {
     static void stubDownstream() {
         downstream.stubFor(get(urlEqualTo("/cred/merchants")).willReturn(ok("cred-ok")));
         downstream.stubFor(get(urlEqualTo("/cred/slow"))
-                .willReturn(aResponse().withFixedDelay(2500).withBody("slow")));
+                .willReturn(aResponse().withFixedDelay(3500).withBody("slow")));
+        // W119：cred 路由超时 3s 下，1.5s 的慢请求必须成功，证明 Resilience4j 默认 1s 的
+        // TimeLimiter 已关闭、实际超时只由路由 metadata.timeout 决定（否则 1.5s 会被截断成 504）。
+        // 2026-12-20:cred 回 1000ms 后该用例改为证明 1.5s 慢请求被 1s 路由超时截断;
+        // 「>1s 路由不被默认 TimeLimiter 提前截断」由 trade(3s) 的 1.5s 慢请求继续覆盖。
+        downstream.stubFor(get(urlEqualTo("/cred/slow-1500"))
+                .willReturn(aResponse().withFixedDelay(1500).withBody("slow-within-timeout")));
+        downstream.stubFor(get(urlEqualTo("/trade/slow-1500"))
+                .willReturn(aResponse().withFixedDelay(1500).withBody("slow-within-timeout")));
         downstream.stubFor(post(urlEqualTo("/assist/chat")).willReturn(ok("assist-ok")));
         downstream.stubFor(get(urlEqualTo("/aicore/tasks/t-1")).willReturn(ok("aicore-ok")));
         downstream.stubFor(get(urlEqualTo("/profile/me")).willReturn(ok("profile-ok")));
@@ -284,6 +292,25 @@ class GatewayImplementedServiceRoutesIntegrationTest {
     @Test
     void credRouteTimeoutReturns504With5002() {
         client.get().uri("/api/v1/cred/slow")
+                .header("Authorization", "Bearer " + jwt())
+                .exchange()
+                .expectStatus().isEqualTo(504)
+                .expectBody()
+                .jsonPath("$.code").isEqualTo(5002);
+    }
+
+    @Test
+    void tradeSlowWithinThreeSecondTimeoutReturns200WhenTimeLimiterDisabled() {
+        client.get().uri("/api/v1/trade/slow-1500")
+                .header("Authorization", "Bearer " + jwt())
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(String.class).isEqualTo("slow-within-timeout");
+    }
+
+    @Test
+    void credSlow1500Returns504With5002AfterRevertTo1000ms() {
+        client.get().uri("/api/v1/cred/slow-1500")
                 .header("Authorization", "Bearer " + jwt())
                 .exchange()
                 .expectStatus().isEqualTo(504)

@@ -1,0 +1,116 @@
+{
+  "line": "06-mine",
+  "lineTitle": "06 我的",
+  "client": "wechat-devtools + miniprogram-automator",
+  "automatorEndpoint": "ws://127.0.0.1:9420",
+  "apiBaseExpected": "http://127.0.0.1:18081/api/v1",
+  "pages": [
+    {
+      "page": "mine",
+      "at": "2026-12-21T08:33:03.251Z",
+      "route": {
+        "route": "pages/mine/index",
+        "stack": [
+          "pages/mine/index"
+        ]
+      },
+      "requests": [
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:18081/api/v1/cred/score/mine",
+          "header": {
+            "Accept": "application/json",
+            "X-Request-Id": "mxx0oz28-s9j8o25j",
+            "Authorization": "[REDACTED]"
+          },
+          "data": null,
+          "startedAt": 1797841976193,
+          "status": 500,
+          "ok": false,
+          "resBody": {
+            "code": 5001,
+            "message": "数据库错误",
+            "data": null,
+            "traceId": "mxx0oz28-s9j8o25j",
+            "timestamp": "2026-12-21T08:32:56.499361131Z"
+          },
+          "fail": null,
+          "ms": 597,
+          "phase": "mine",
+          "which": "success",
+          "tokenMeta": []
+        },
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:18081/api/v1/acc/wallet/summary",
+          "header": {
+            "Accept": "application/json",
+            "X-Request-Id": "mxx0oz28-f8v5mb50",
+            "Authorization": "[REDACTED]"
+          },
+          "data": null,
+          "startedAt": 1797841976198,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "totalIn": "0",
+              "totalOut": "0",
+              "byType": []
+            },
+            "traceId": "mxx0oz28-f8v5mb50",
+            "timestamp": "2026-12-21T08:32:56.871770938Z"
+          },
+          "fail": null,
+          "ms": 714,
+          "phase": "mine",
+          "which": "success",
+          "tokenMeta": []
+        },
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:18081/api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-12-01&to=2026-12-31",
+          "header": {
+            "Accept": "application/json",
+            "X-Request-Id": "mxx0oz28-v1ijzxar",
+            "Authorization": "[REDACTED]"
+          },
+          "data": null,
+          "startedAt": 1797841976202,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "list": [],
+              "total": 0,
+              "page": 1,
+              "pageSize": 20
+            },
+            "traceId": "mxx0oz28-v1ijzxar",
+            "timestamp": "2026-12-21T08:32:56.731423035Z"
+          },
+          "fail": null,
+          "ms": 648,
+          "phase": "mine",
+          "which": "success",
+          "tokenMeta": []
+        }
+      ],
+      "textFile": "dom-MP-mine.txt",
+      "textExcerpt": "我的订单按状态筛选 · 取消订单 · 确认收货 · 查看物流›我的信用分仅本人可见!服务暂时不可用服务开小差了，请稍后重试重新加载数据库错误记账汇总累计入账0累计出账0分类合计暂无分类合计钱包流水按月查询 · 翻页加载2026年12月2026年11月2026年10月2026年9月2026年8月2026年7月空暂无记录2026-12 没有流水刷新看看",
+      "screenshot": "W156-MP-16-mine.png",
+      "notes": "我的：信用分、记账汇总、钱包流水（消费者账号）；消费者不渲染商户 OCR 入口",
+      "extra": {
+        "hasMerchantOcrEntry": false,
+        "account": "13800001111"
+      }
+    }
+  ]
+}

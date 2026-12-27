@@ -1,0 +1,49 @@
+{
+  "page": "shop-detail",
+  "route": "/pages/shop/detail?merchantId=m_2001",
+  "actualUrl": "http://127.0.0.1:5173/#/pages/shop/detail?merchantId=m_2001",
+  "hashRoute": "#/pages/shop/detail?merchantId=m_2001",
+  "title": "一店一档",
+  "state": "normal",
+  "httpStatus": [
+    {
+      "method": "GET",
+      "url": "/api/v1/cred/merchants/m_2001",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/cred/merchants/m_2001/price",
+      "status": 200
+    }
+  ],
+  "textDigest": "一店一档\n店\n演示·安康面馆\n餐饮 · 信用分 92.5\n店铺编号 m_2001\n契约未返回实名状态与脱敏标记，脱敏状态未经判定；以下字段按服务端返回值原样展示\n证照\n营业执照：DEMO-LIC-2026-****\n有效期至：2028-12-31\n50.00%\n投诉率\n98.00%\n好评率\n92.5\n信用分\n处罚记录\n演示数据：无行政处罚记录\n抽检结果\n演示数据：2026 年季度检查合格\n演示数据：暂无异常\n未成年人禁入承诺：已签署\n未成年人禁购标记：未开启\n价目表\n演示招牌牛肉面\n大碗\n¥28.00\n演示番茄鸡蛋面\n小碗\n¥18.00\n演示凉拌黄瓜\n常规\n¥12.00\n版本 v1 · 更新于 2026-12-17",
+  "textLength": 311,
+  "capturedAt": "2026-12-24T11:14:38.581Z",
+  "screenshot": "D1-h5-06-shop-detail-normal.png",
+  "screenshotBytes": 57775,
+  "screenshotSha256": "cef08abf39ed8ce528e625a5adb8a50784f734511b17aed53ddb3c7a102aebfb",
+  "viewport": "375x812",
+  "evidence": {
+    "counts": {
+      "homeEntries": 0,
+      "shopCards": 0,
+      "rankingItems": 0,
+      "orderCards": 0,
+      "loginInputs": 0,
+      "ocrDocButtons": 0,
+      "confirmSubmit": 0,
+      "seckillCards": 0
+    },
+    "orderCards": [],
+    "beforeTextDigest": "一店一档\n店\n演示·安康面馆\n餐饮 · 信用分 92.5\n店铺编号 m_2001\n契约未返回实名状态与脱敏标记，脱敏状态未经判定；以下字段按服务端返回值原样展示\n证照\n营业执照：DEMO-LIC-2026-****\n有效期至：2028-12",
+    "sessionKeysPresent": [
+      "msz.miniprogram.session.access-expires-at",
+      "msz.miniprogram.session.refresh-expires-at",
+      "msz.miniprogram.session.refresh-token",
+      "msz.miniprogram.session.access-token"
+    ]
+  },
+  "notes": "GET /cred/merchants/m_2001 与 /price 均 200。",
+  "captureMethod": "既有 headless Chrome（--remote-debugging-port=14615）经 CDP；Page.captureScreenshot；视口 375x812；页面先 Page.navigate 再 Page.reload。"
+}

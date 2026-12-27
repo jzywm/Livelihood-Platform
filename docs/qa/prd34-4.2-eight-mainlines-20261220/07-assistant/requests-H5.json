@@ -1,0 +1,161 @@
+[
+  {
+    "group": "07-assistant",
+    "requestId": "2900.66",
+    "url": "http://127.0.0.1:8081/api/v1/acc/me",
+    "method": "GET",
+    "headers": {
+      "X-Request-Id": "12cea023-d8d6-4b6c-9d24-584a41a58550",
+      "Authorization": "[REDACTED]",
+      "sec-ch-ua-platform": "\"Windows\"",
+      "Referer": "http://127.0.0.1:5173/",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-mobile": "?0",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "Accept": "application/json"
+    },
+    "postData": null,
+    "startedAt": "2026-12-20T05:16:54.548Z",
+    "status": 200,
+    "mimeType": "application/json",
+    "finished": true,
+    "responseBody": "{\"code\":0,\"message\":\"成功\",\"data\":{\"accountId\":\"acc_1001\",\"role\":\"CONSUMER\",\"realNameStatus\":\"REALNAMED\",\"walletStatus\":\"ACTIVE\",\"mobile\":\"138****1111\",\"realName\":\"演******端\",\"createdAt\":\"2026-12-16T23:34:38.209Z\"},\"traceId\":\"12cea023-d8d6-4b6c-9d24-584a41a58550\",\"timestamp\":\"2026-12-20T05:16:54.591775900Z\"}",
+    "responseBodyBase64": false
+  },
+  {
+    "group": "07-assistant",
+    "requestId": "2900.67",
+    "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+    "method": "GET",
+    "headers": {
+      "X-Request-Id": "de8c8edc-942a-4daa-899e-45a2ac1f7e94",
+      "Authorization": "[REDACTED]",
+      "sec-ch-ua-platform": "\"Windows\"",
+      "Referer": "http://127.0.0.1:5173/",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-mobile": "?0",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "Accept": "application/json"
+    },
+    "postData": null,
+    "startedAt": "2026-12-20T05:16:54.550Z",
+    "status": 200,
+    "mimeType": "application/json",
+    "finished": true,
+    "responseBody": "{\"code\":0,\"message\":\"成功\",\"data\":{\"list\":[{\"subjectId\":\"m_2005\",\"name\":\"演*****鲜\",\"subjectType\":\"MERCHANT\",\"score\":86.00,\"listType\":\"RED\",\"reason\":\"信用分≥85 入红榜\",\"updatedAt\":\"2026-12-19T18:00:02.225Z\"},{\"subjectId\":\"m_2004\",\"name\":\"演*****馆\",\"subjectType\":\"MERCHANT\",\"score\":90.50,\"listType\":\"RED\",\"reason\":\"信用分≥85 入红榜\",\"updatedAt\":\"2026-12-19T18:00:02.225Z\"},{\"subjectId\":\"m_2002\",\"name\":\"演******店\",\"subjectType\":\"MERCHANT\",\"score\":88.00,\"listType\":\"RED\",\"reason\":\"信用分≥85 入红榜\",\"updatedAt\":\"2026-12-19T18:00:02.225Z\"},{\"subjectId\":\"m_2007\",\"name\":\"演*****油\",\"subjectType\":\"MERCHANT\",\"score\":94.00,\"listType\":\"RED\",\"reason\":\"信用分≥85 入红榜\",\"updatedAt\":\"2026-12-19T18:00:02.225Z\"},{\"subjectId\":\"m_2001\",\"name\":\"演*****馆\",\"subjectType\":\"MERCHANT\",\"score\":92.50,\"listType\":\"RED\",\"reason\":\"信用分≥85 入红榜\",\"updatedAt\":\"2026-12-19T18:00:02.225Z\"}],\"total\":5,\"page\":1,\"pageSize\":5},\"traceId\":\"de8c8edc-942a-4daa-899e-45a2ac1f7e94\",\"timestamp\":\"2026-12-20T05:16:54.581812Z\"}",
+    "responseBodyBase64": false
+  },
+  {
+    "group": "07-assistant",
+    "requestId": "2900.68",
+    "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+    "method": "POST",
+    "headers": {
+      "X-Request-Id": "c639a570-db81-49ab-8c5f-219640d79613",
+      "Authorization": "[REDACTED]",
+      "sec-ch-ua-platform": "\"Windows\"",
+      "Referer": "http://127.0.0.1:5173/",
+      "Idempotency-Key": "a8142897-b5a6-4dd4-befa-26583403c237",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-mobile": "?0",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "Accept": "application/json",
+      "Content-Type": "application/json"
+    },
+    "postData": "{\"trustedOnly\":false}",
+    "startedAt": "2026-12-20T05:16:54.553Z",
+    "status": 200,
+    "mimeType": "application/json",
+    "finished": true,
+    "responseBody": "{\"code\":0,\"message\":\"ok\",\"data\":{\"candidates\":[{\"itemId\":\"item_food_egg_008\",\"name\":\"恒温鲜鸡蛋 30 枚\",\"category\":\"食材\",\"price\":35.8,\"creditScore\":91.0,\"traceComplete\":true,\"reviewRate\":0.93,\"reasons\":[\"品类：食材\",\"供应商信用分 91，满足放心候选阈值（≥80）\",\"溯源完整，可扫码验真\",\"价格处于同类中位（35.8 元，较最贵的同类低 59%）\",\"好评率 93%\"],\"reasonTraceIds\":[\"rt-b634913e579a1755\",\"rt-e4107a28b8271b58\",\"rt-7352d4151af8a14f\",\"rt-edfb5aefbeb81073\",\"rt-d4a0031ca3720601\"]},{\"itemId\":\"item_food_soy_010\",\"name\":\"酿造生抽 1.8L\",\"category\":\"食材\",\"price\":26.9,\"creditScore\":84.0,\"traceComplete\":true,\"reviewRate\":0.91,\"reasons\":[\"品类：食材\",\"供应商信用分 84，满足放心候选阈值（≥80）\",\"溯源完整，可扫码验真\",\"价格为同类最低（26.9 元）\",\"好评率 91%\"],\"reasonTraceIds\":[\"rt-8f348905d63b32f3\",\"rt-6f2f0650714d5a68\",\"rt-7d7f5380a12e313b\",\"rt-9da183e342a99380\",\"rt-414488215fea98a9\"]},{\"itemId\":\"item_food_noodle_009\",\"name\":\"原味挂面 5kg\",\"category\":\"食材\",\"price\":32.0,\"creditScore\":87.0,\"traceComplete\":true,\"reviewRate\":0.89,\"reasons\":[\"品类：食材\",\"供应商信用分 87，满足放心候选阈值（≥80）\",\"溯源完整，可扫码验真\",\"价格处于同类中位（32 元，较最贵的同类低 64%）\",\"好评率 89%\"],\"reasonTraceIds\":[\"rt-eed259e220b61a6a\",\"rt-ebe108d75430c919\",\"rt-56677a81a7dd35e4\",\"rt-51949f6a0688a848\",\"rt-2c80ba61361d0c7c\"]},{\"itemId\":\"item_food_mushroom_011\",\"name\":\"干香菇 500g\",\"category\":\"食材\",\"price\":42.5,\"creditScore\":90.0,\"traceComplete\":true,\"reviewRate\":0.95,\"reasons\":[\"品类：食材\",\"供应商信用分 90，满足放心候选阈值（≥80）\",\"溯源完整，可扫码验真\",\"价格处于同类中位（42.5 元，较最贵的同类低 52%）\",\"好评率 95%\"],\"reasonTraceIds\":[\"rt-7552ddd930262332\",\"rt-aaf4c13978a3c912\",\"rt-c954d89bf826c860\",\"rt-37428033bd0cb7e5\",\"rt-3fed9f8bec739721\"]},{\"itemId\":\"item_food_beans_014\",\"name\":\"干黄豆 2.5kg\",\"category\":\"食材\",\"price\":38.0,\"creditScore\":83.0,\"traceComplete\":true,\"reviewRate\":0.87,\"reasons\":[\"品类：食材\",\"供应商信用分 83，满足放心候选阈值（≥80）\",\"溯源完整，可扫码验真\",\"价格处于同类中位（38 元，较最贵的同类低 57%）\",\"好评率 87%\"],\"reasonTraceIds\":[\"rt-dade54025edd6820\",\"rt-d5b36879a8387f4d\",\"rt-89afc74feddf873c\",\"rt-b0f1146fb64029d3\",\"rt-cf03c1b7e168d43e\"]},{\"itemId\":\"item_flour_003\",\"name\":\"高筋面粉 10kg\",\"category\":\"食材\",\"price\":45.0,\"creditScore\":85.0,\"traceComplete\":true,\"reviewRate\":0.9,\"reasons\":[\"品类：食材\",\"供应商信用分 85，满足放心候选阈值（≥80）\",\"溯源完整，可扫码验真\",\"价格处于同类中位（45 元，较最贵的同类低 49%）\",\"好评率 90%\"],\"reasonTraceIds\":[\"rt-12f0a8a5df87f93a\",\"rt-47af32bfd83438f2\",\"rt-ce4c6ba029b3668a\",\"rt-8ae53b797b803da7\",\"rt-90dbe63c2fde03fd\"]},{\"itemId\":\"item_food_rice_001\",\"name\":\"五常大米 5kg\",\"category\":\"食材\",\"price\":59.9,\"creditScore\":92.0,\"traceComplete\":true,\"reviewRate\":0.96,\"reasons\":[\"品类：食材\",\"供应商信用分 92，满足放心候选阈值（≥80）\",\"溯源完整，可扫码验真\",\"价格处于同类中位（59.9 元，较最贵的同类低 32%）\",\"好评率 96%\"],\"reasonTraceIds\":[\"rt-232fc9d80ff9fec0\",\"rt-1fa29f8fe219b295\",\"rt-3c93a2392ebc1ff6\",\"rt-70aa76f907efee5e\",\"rt-2850ca790854fe74\"]},{\"itemId\":\"item_food_milk_012\",\"name\":\"纯牛奶 250ml×24\",\"category\":\"食材\",\"price\":74.9,\"creditScore\":89.0,\"traceComplete\":true,\"reviewRate\":0.93,\"reasons\":[\"品类：食材\",\"供应商信用分 89，满足放心候选阈值（≥80）\",\"溯源完整，可扫码验真\",\"价格处于同类中位（74.9 元，较最贵的同类低 15%）\",\"好评率 93%\"],\"reasonTraceIds\":[\"rt-16482b9a6ce22a77\",\"rt-f25a13896712cad6\",\"rt-cfec130e737fa2fe\",\"rt-c23740f167798593\",\"rt-e651b38d36b74ea6\"]},{\"itemId\":\"item_food_oil_002\",\"name\":\"非转基因食用油 5L\",\"category\":\"食材\",\"price\":79.0,\"creditScore\":88.0,\"traceComplete\":true,\"reviewRate\":0.94,\"reasons\":[\"品类：食材\",\"供应商信用分 88，满足放心候选阈值（≥80）\",\"溯源完整，可扫码验真\",\"价格处于同类中位（79 元，较最贵的同类低 10%）\",\"好评率 94%\"],\"reasonTraceIds\":[\"rt-62f5c866dbf17bce\",\"rt-c3901223152bcb1c\",\"rt-33fe58b849935261\",\"rt-c54001e0b78a9ff4\",\"rt-2896a3283042d7f2\"]},{\"itemId\":\"item_food_longrice_013\",\"name\":\"东北长粒香米 10kg\",\"category\":\"食材\",\"price\":88.0,\"creditScore\":86.0,\"traceComplete\":true,\"reviewRate\":0.92,\"reasons\":[\"品类：食材\",\"供应商信用分 86，满足放心候选阈值（≥80）\",\"溯源完整，可扫码验真\",\"价格为同类最高（88 元）\",\"好评率 92%\"],\"reasonTraceIds\":[\"rt-9baee0ba168f30de\",\"rt-5678d88c1317fce9\",\"rt-95ca9206a9668053\",\"rt-cbcbc51f4d42288d\",\"rt-829ae4e5220a54f5\"]}],\"insufficient\":false,\"notice\":null,\"mode\":\"GENERAL\",\"degraded\":\"personalization_off\",\"demo\":true,\"personalized\":false},\"traceId\":\"2dce9c7c84a245a4\",\"timestamp\":\"2026-12-20T05:16:54Z\"}",
+    "responseBodyBase64": false
+  },
+  {
+    "group": "07-assistant",
+    "requestId": "2900.69",
+    "url": "http://127.0.0.1:8081/api/v1/assist/quick-actions",
+    "method": "GET",
+    "headers": {
+      "X-Request-Id": "67f92dfb-ab0c-443d-9fa1-74efbb5059cd",
+      "Authorization": "[REDACTED]",
+      "sec-ch-ua-platform": "\"Windows\"",
+      "Referer": "http://127.0.0.1:5173/",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-mobile": "?0",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "Accept": "application/json"
+    },
+    "postData": null,
+    "startedAt": "2026-12-20T05:16:56.806Z",
+    "status": 200,
+    "mimeType": "application/json",
+    "finished": true,
+    "responseBody": "{\"code\":0,\"message\":\"ok\",\"data\":{\"actions\":[{\"key\":\"nearby_store\",\"label\":\"帮我找附近的店\",\"intent\":\"recommend\",\"icon\":\"store\"},{\"key\":\"complaint_quick\",\"label\":\"我要投诉\",\"intent\":\"complaint\",\"icon\":\"report\"},{\"key\":\"credit_quick\",\"label\":\"看看我的信用分\",\"intent\":\"credit_check\",\"icon\":\"credit\"},{\"key\":\"trace_scan\",\"label\":\"扫码验真\",\"intent\":\"trace_check\",\"icon\":\"scan\"}]},\"traceId\":\"c1d109f1cf384a53\",\"timestamp\":\"2026-12-20T05:16:56Z\"}",
+    "responseBodyBase64": false
+  },
+  {
+    "group": "07-assistant",
+    "requestId": "C2C397D978CEECBA71F52BAB4608A40D",
+    "url": "http://127.0.0.1:8081/api/v1/assist/quick-actions",
+    "method": "OPTIONS",
+    "headers": {
+      "Accept": "*/*",
+      "Access-Control-Request-Headers": "authorization,x-request-id",
+      "Access-Control-Request-Method": "GET",
+      "Origin": "http://127.0.0.1:5173",
+      "Sec-Fetch-Mode": "cors",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    },
+    "postData": null,
+    "startedAt": "2026-12-20T05:16:56.813Z",
+    "status": 200,
+    "mimeType": "",
+    "finished": true,
+    "responseBodyError": "Error: {\"code\":-32000,\"message\":\"No resource with given identifier found\"}"
+  },
+  {
+    "group": "07-assistant",
+    "requestId": "2900.70",
+    "url": "http://127.0.0.1:8081/api/v1/assist/chat",
+    "method": "POST",
+    "headers": {
+      "X-Request-Id": "eaa1312b-fbb9-429d-9f00-a04a6930956b",
+      "Authorization": "[REDACTED]",
+      "sec-ch-ua-platform": "\"Windows\"",
+      "Referer": "http://127.0.0.1:5173/",
+      "Idempotency-Key": "80a1ed0d-58ad-4494-a3f0-2211eacf50be",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-mobile": "?0",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "Accept": "application/json",
+      "Content-Type": "application/json"
+    },
+    "postData": "{\"message\":\"推荐大米，预算50元以内\",\"stream\":false}",
+    "startedAt": "2026-12-20T05:16:59.757Z",
+    "status": 200,
+    "mimeType": "application/json",
+    "finished": true,
+    "responseBody": "{\"code\":0,\"message\":\"ok\",\"data\":{\"messageId\":\"msg_676be5639cf040a9812c00fea6e1bed2\",\"sessionId\":\"sess_737a601e77f44a0ca80c53e22bfc7b11\",\"reply\":\"品类：食材；供应商信用分 84，满足放心候选阈值（≥80）；溯源完整，可扫码验真；价格为同类最低（26.9 元）；好评率 91%\",\"intent\":\"recommend\",\"intentType\":\"RECOMMEND\",\"citations\":[],\"suggestions\":null,\"actions\":[{\"type\":\"RECOMMEND\",\"title\":\"为您找到符合条件的推荐，可在页面查看详情\"}],\"disclaimer\":\"平台助手生成，请以页面信息为准\",\"recommendations\":[{\"itemId\":\"item_food_soy_010\",\"name\":\"酿造生抽 1.8L\",\"category\":\"食材\",\"price\":26.9,\"creditScore\":84.0,\"traceComplete\":true,\"reviewRate\":0.91,\"reasons\":[\"品类：食材\",\"供应商信用分 84，满足放心候选阈值（≥80）\",\"溯源完整，可扫码验真\",\"价格为同类最低（26.9 元）\",\"好评率 91%\"],\"reasonTraceIds\":[\"rt-8f348905d63b32f3\",\"rt-6f2f0650714d5a68\",\"rt-7d7f5380a12e313b\",\"rt-9da183e342a99380\",\"rt-414488215fea98a9\"]},{\"itemId\":\"item_food_noodle_009\",\"name\":\"原味挂面 5kg\",\"category\":\"食材\",\"price\":32.0,\"creditScore\":87.0,\"traceComplete\":true,\"reviewRate\":0.89,\"reasons\":[\"品类：食材\",\"供应商信用分 87，满足放心候选阈值（≥80）\",\"溯源完整，可扫码验真\",\"价格处于同类中位（32 元，较最贵的同类低 29%）\",\"好评率 89%\"],\"reasonTraceIds\":[\"rt-eed259e220b61a6a\",\"rt-ebe108d75430c919\",\"rt-56677a81a7dd35e4\",\"rt-51949f6a0688a848\",\"rt-2c80ba61361d0c7c\"]},{\"itemId\":\"item_food_egg_008\",\"name\":\"恒温鲜鸡蛋 30 枚\",\"category\":\"食材\",\"price\":35.8,\"creditScore\":91.0,\"traceComplete\":true,\"reviewRate\":0.93,\"reasons\":[\"品类：食材\",\"供应商信用分 91，满足放心候选阈值（≥80）\",\"溯源完整，可扫码验真\",\"价格处于同类中位（35.8 元，较最贵的同类低 20%）\",\"好评率 93%\"],\"reasonTraceIds\":[\"rt-b634913e579a1755\",\"rt-e4107a28b8271b58\",\"rt-7352d4151af8a14f\",\"rt-edfb5aefbeb81073\",\"rt-d4a0031ca3720601\"]},{\"itemId\":\"item_food_beans_014\",\"name\":\"干黄豆 2.5kg\",\"category\":\"食材\",\"price\":38.0,\"creditScore\":83.0,\"traceComplete\":true,\"reviewRate\":0.87,\"reasons\":[\"品类：食材\",\"供应商信用分 83，满足放心候选阈值（≥80）\",\"溯源完整，可扫码验真\",\"价格处于同类中位（38 元，较最贵的同类低 16%）\",\"好评率 87%\"],\"reasonTraceIds\":[\"rt-dade54025edd6820\",\"rt-d5b36879a8387f4d\",\"rt-89afc74feddf873c\",\"rt-b0f1146fb64029d3\",\"rt-cf03c1b7e168d43e\"]},{\"itemId\":\"item_food_mushroom_011\",\"name\":\"干香菇 500g\",\"category\":\"食材\",\"price\":42.5,\"creditScore\":90.0,\"traceComplete\":true,\"reviewRate\":0.95,\"reasons\":[\"品类：食材\",\"供应商信用分 90，满足放心候选阈值（≥80）\",\"溯源完整，可扫码验真\",\"价格处于同类中位（42.5 元，较最贵的同类低 6%）\",\"好评率 95%\"],\"reasonTraceIds\":[\"rt-7552ddd930262332\",\"rt-aaf4c13978a3c912\",\"rt-c954d89bf826c860\",\"rt-37428033bd0cb7e5\",\"rt-3fed9f8bec739721\"]}]},\"traceId\":\"d8fd80da35ec435f\",\"timestamp\":\"2026-12-20T05:16:59Z\"}",
+    "responseBodyBase64": false
+  },
+  {
+    "group": "07-assistant",
+    "requestId": "922016EF3AF1D6387A251218E988C2AE",
+    "url": "http://127.0.0.1:8081/api/v1/assist/chat",
+    "method": "OPTIONS",
+    "headers": {
+      "Accept": "*/*",
+      "Access-Control-Request-Headers": "authorization,content-type,idempotency-key,x-request-id",
+      "Access-Control-Request-Method": "POST",
+      "Origin": "http://127.0.0.1:5173",
+      "Sec-Fetch-Mode": "cors",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    },
+    "postData": null,
+    "startedAt": "2026-12-20T05:16:59.759Z",
+    "status": 200,
+    "mimeType": "",
+    "finished": true,
+    "responseBodyError": "Error: {\"code\":-32000,\"message\":\"No resource with given identifier found\"}"
+  }
+]

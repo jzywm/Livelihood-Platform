@@ -1,0 +1,10 @@
+# W166 作业前资源实测（值取自 2026-12-21 19:34 +08:00 会话记录，W166 改动开始前）
+# 采集命令：node -e "const os=require('node:os'); console.log('freemem=' + os.freemem())"
+#           docker ps -a --format '{{.Names}}	{{.Status}}'
+checked_at=2026-12-21T19:34:00+08:00 (session record; transcribed into this file at 19:50)
+freemem=4111745024 (3.83 GiB)
+minsheng-mysql	Up 9 hours (healthy)
+minsheng-redis	Up 9 hours (healthy)
+msz-mariadb	Exited (128) 4 days ago
+msz-redis	Exited (0) 4 days ago
+containers_total=4 running=2

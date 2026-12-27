@@ -1,0 +1,53 @@
+{
+  "task": "W141 H5 整页截图验证码区域同坐标裁剪复核",
+  "generatedAt": "2026-12-20T08:43:07.861Z",
+  "method": "以 h5-captcha-phase.json 中验证码 rect (x≈42.66,y≈505.97,w≈277.33,h≈102) 向外取整为 (40,500,325,615)，从 1280×800 的整页截图中同坐标裁剪并保存。仅作为换图的补充证据。",
+  "crops": [
+    {
+      "stage": "before",
+      "source": "成果/03-测试截图/W140-CAPTCHA-H5-01-login-idle.png",
+      "sourceSize": [
+        1280,
+        800
+      ],
+      "cropBox": [
+        40,
+        500,
+        325,
+        615
+      ],
+      "cropSize": [
+        285,
+        115
+      ],
+      "bytes": 19910,
+      "sha256": "372fe7d9b80d6cdee34d434391b529473dfde43c08575af818b40609ef61e924",
+      "file": "h5-fullpage-captcha-crop-before.png"
+    },
+    {
+      "stage": "after",
+      "source": "成果/03-测试截图/W140-CAPTCHA-H5-03-login-refreshed.png",
+      "sourceSize": [
+        1280,
+        800
+      ],
+      "cropBox": [
+        40,
+        500,
+        325,
+        615
+      ],
+      "cropSize": [
+        285,
+        115
+      ],
+      "bytes": 19630,
+      "sha256": "2662322dc34e0fdff3486b778eb0d94638722262f486db4bab4cc3ecf6046ef7",
+      "file": "h5-fullpage-captcha-crop-after.png"
+    }
+  ],
+  "same": false,
+  "changedPixels": 28135,
+  "totalPixels": 32775,
+  "note": "两张整页截图验证码区域裁剪的 SHA-256 不同；独立像素比较也不同。H5 02/04/06 单独裁剪图另有相同 SHA 的异常，原因未确认，不能作为换图判定依据。"
+}

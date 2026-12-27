@@ -1,0 +1,16 @@
+{
+  "at": "2026-12-20T08:28:23.170Z",
+  "account": "13800001111",
+  "codeRead": "QJCS",
+  "codeLength": 4,
+  "filledValuesMask": [
+    "13800001111",
+    "QJCS"
+  ],
+  "readMethod": "执行 Bot 从页面实际渲染 PNG 的主色分离 ASCII 位图目视转写",
+  "readEvidence": "mp-w138entry-captcha-ascii.txt",
+  "source": "页面实际渲染的 PNG（120×44），非 test-answer，非服务端日志，非其他 Bot",
+  "testAnswerUsed": false,
+  "scriptAutoFilled": false,
+  "note": "答案由执行 Bot 读出后通过命令行参数传入，脚本仅执行输入动作；未调用 test-answer。"
+}

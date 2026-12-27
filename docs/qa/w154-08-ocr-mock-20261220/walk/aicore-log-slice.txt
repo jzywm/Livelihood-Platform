@@ -1,0 +1,59 @@
+# W155 aicore 日志切片（当前实例启动 → 本单两端走查 → 收尾快照）
+# source: .tmp/handover-launch/logs/aicore.log
+# full log at slice time: size=9066509B sha256=7b8a7e9255b3a316620c9485e8ab6392238cc30527af2b979a583182859777b0 totalLines=1136 (capturedAt=2026-12-20T18:01:19.560Z)
+# slice: lines 1092-1135 (1-based); 1092 当前实例启动（W154 临时注入 AICORE_MOCK_OBJECT_STORE_BASE_URL=http://127.0.0.1:8083）
+# 关键行：1095 Started server process [12588]；1097 env-mock 告警；1099 mock 对象存储替身已启用；1100 F4/G-1 仍开告警；1101 provider=mock、ocr 通道=已装配、图像源=MockObjectStore；1102-1103 startup complete / uvicorn
+# 行归属说明：
+#  1104-1108,1114-1115 走查前健康检查/openapi（快照）；
+#  1109-1113 总经理自行探测（OPTIONS 204/400、无签名 POST 403），不是本单走查证据；
+#  1116-1122 H5 走查：1117 uploads 200、1118 OPTIONS、1119 mock 上传成功(ab83ee4951c047e4)、1120 mock-oss POST 200、1121 OCR 202、1122 tasks 200（与 H5 walk.json 的 imageKey/taskId 对应）；
+#  1123-1124 快照健康检查/openapi；
+#  1125-1126 MP 两次 uploads 200（attempt6/attempt7）；uvicorn 访问日志无时间戳，靠页面抓包 03/04 对应；attempt6 直传未送达，故无 mock-oss 行；
+#  1127-1131 MP attempt7（04）：1127 mock 上传成功(f80b9aa6839342b5, 17:34:02.615Z)、1128 mock-oss POST 200、1129 OCR 202、1130-1131 tasks GET 200；
+#  1132-1135 收尾快照健康检查/openapi（17:52Z/17:55Z）。
+# REDACT: 查询串 Signature 值已替换为 [REDACTED]；本切片无 Authorization/Bearer/JWT。
+1092| --- 2026-12-20T14:55:27.740Z start aicore (W154 temp env: AICORE_MOCK_OBJECT_STORE_BASE_URL=http://127.0.0.1:8083) ---
+1093| cmd: C:\soft\progrom\Livelihood-Platform\services\aicore\.venv\Scripts\python.exe
+1094| args: -m uvicorn aicore.main:app --host 127.0.0.1 --port 8083
+1095| INFO:     Started server process [12588]
+1096| INFO:     Waiting for application startup.
+1097| {"time": "2026-12-20T14:55:42.636857Z", "level": "WARNING", "app": "aicore", "service": "aicore", "module": "aicore.core.config", "traceId": "59b10c904b140901", "traceIdSource": "generated", "spanId": "", "uid": "", "bizType": "", "opCode": "", "code": 0, "message": "[\u544a\u8b66\uff1aenv-mock] env=dev \u4f7f\u7528 mock \u901a\u9053\uff1a\u6a21\u578b\u80fd\u529b\u4e3a\u6a21\u62df\u5b9e\u73b0\uff0c\u4ec5\u4f9b\u5f00\u53d1\u4e0e\u81ea\u6d4b\uff1b\u751f\u4ea7\uff08env=prod\uff09\u4f1a\u76f4\u63a5\u62d2\u7edd\u8be5\u7ec4\u5408"}
+1098| {"time": "2026-12-20T14:55:43.022845Z", "level": "INFO", "app": "aicore", "service": "aicore", "module": "aicore.repository.session", "traceId": "59b10c904b140901", "traceIdSource": "generated", "spanId": "", "uid": "", "bizType": "", "opCode": "", "code": 0, "message": "[\u81ea\u68c0] \u4f1a\u8bdd\u5f15\u64ce\u5df2\u88c5\u914d\uff1awrite=mysql+pymysql://root@127.0.0.1:3307/aicore?charset=utf8mb4 read=mysql+pymysql://root@127.0.0.1:3307/aicore?charset=utf8mb4\uff08\u53ea\u8bfb\u5730\u5740\uff1a\u5df2\u914d\u7f6e\u72ec\u7acb\u4ece\u5e93\u5730\u5740\uff09"}
+1099| {"time": "2026-12-20T14:55:43.027828Z", "level": "INFO", "app": "aicore", "service": "aicore", "module": "aicore.main", "traceId": "59b10c904b140901", "traceIdSource": "generated", "spanId": "", "uid": "", "bizType": "", "opCode": "", "code": 0, "message": "mock \u5bf9\u8c61\u5b58\u50a8\u66ff\u8eab\u5df2\u542f\u7528\uff08\u4ec5\u672c\u673a\u3001\u5355\u8fdb\u7a0b\u3001\u91cd\u542f\u5373\u4e22\uff09\uff1auploads \u7b7e\u53d1\u4e0e OCR \u53d6\u56fe\u5171\u7528\u540c\u4e00\u4e2a MockObjectStore \u5b9e\u4f8b\uff1b\u8fd9\u662f\u672c\u673a mock \u95ed\u73af\uff0c\u4e0d\u662f\u771f\u5b9e OSS"}
+1100| {"time": "2026-12-20T14:55:43.028820Z", "level": "WARNING", "app": "aicore", "service": "aicore", "module": "aicore.main", "traceId": "59b10c904b140901", "traceIdSource": "generated", "spanId": "", "uid": "", "bizType": "", "opCode": "", "code": 0, "message": "mock \u95ed\u73af\uff0c\u4e0d\u662f\u771f\u5b9e OSS\uff1a\u771f\u5b9e OSS \u63a5\u5165\u524d F4 / G-1 \u4ecd\u5f00\uff0cMUST NOT \u58f0\u79f0\u300c\u56fe\u50cf\u4e0a\u4f20\u5df2\u95ed\u73af\u300d\u6216\u300c\u771f\u5b9e OSS \u5df2\u9a8c\u8bc1\u300d"}
+1101| {"time": "2026-12-20T14:55:43.028820Z", "level": "INFO", "app": "aicore", "service": "aicore", "module": "aicore.main", "traceId": "59b10c904b140901", "traceIdSource": "generated", "spanId": "", "uid": "", "bizType": "", "opCode": "", "code": 0, "message": "\u4efb\u52a1\u6267\u884c\u5668\u5df2\u542f\u52a8\uff0c\u5df2\u6ce8\u518c\u5904\u7406\u5668 1 \u4e2a\uff08\u5e76\u53d1\u4e0a\u9650 4\u3001\u79df\u7ea6 30000ms\u3001\u4efb\u52a1\u7ea7\u91cd\u8bd5\u4e0a\u9650 3\u3001provider=mock\u3001ocr \u901a\u9053=\u5df2\u88c5\u914d\u3001\u56fe\u50cf\u6e90=MockObjectStore\uff08\u672c\u673a mock \u66ff\u8eab\u3001\u975e\u771f\u5b9e OSS\u3001\u91cd\u542f\u5373\u4e22\uff09\uff09"}
+1102| INFO:     Application startup complete.
+1103| INFO:     Uvicorn running on http://127.0.0.1:8083 (Press CTRL+C to quit)
+1104| INFO:     127.0.0.1:3640 - "GET /health HTTP/1.1" 200 OK
+1105| INFO:     127.0.0.1:4755 - "GET /health HTTP/1.1" 200 OK
+1106| INFO:     127.0.0.1:5367 - "GET /health HTTP/1.1" 200 OK
+1107| INFO:     127.0.0.1:6180 - "GET /health HTTP/1.1" 200 OK
+1108| INFO:     127.0.0.1:6424 - "GET /openapi.json HTTP/1.1" 200 OK
+1109| INFO:     127.0.0.1:6447 - "OPTIONS /aicore/mock-oss/cert/oss/2026/12/id_card/0123456789ab/0123456789abcdef.png?Expires=1&Signature=[REDACTED] HTTP/1.1" 204 No Content
+1110| INFO:     127.0.0.1:6448 - "OPTIONS /aicore/mock-oss/cert/oss/2026/12/id_card/0123456789ab/0123456789abcdef.png?Expires=1&Signature=[REDACTED] HTTP/1.1" 400 Bad Request
+1111| INFO:     127.0.0.1:6449 - "GET /health HTTP/1.1" 200 OK
+1112| {"time": "2026-12-20T15:14:35.637149Z", "level": "INFO", "app": "aicore", "service": "aicore", "module": "aicore.core.errors", "traceId": "ec42eda19f1fd765", "traceIdSource": "generated", "spanId": "", "uid": "", "bizType": "", "opCode": "", "code": 0, "message": "\u4e1a\u52a1\u5f02\u5e38 code=2002 http=403 method=POST path=/aicore/mock-oss/cert/oss/2026/12/id_card/0123456789ab/0123456789abcdef.png traceId=ec42eda19f1fd765"}
+1113| INFO:     127.0.0.1:6450 - "POST /aicore/mock-oss/cert/oss/2026/12/id_card/0123456789ab/0123456789abcdef.png HTTP/1.1" 403 Forbidden
+1114| INFO:     127.0.0.1:8717 - "GET /health HTTP/1.1" 200 OK
+1115| INFO:     127.0.0.1:8718 - "GET /openapi.json HTTP/1.1" 200 OK
+1116| {"time": "2026-12-20T15:57:58.220343Z", "level": "WARNING", "app": "aicore", "service": "aicore", "module": "aicore.service.ocr_upload", "traceId": "afee1be1-a09a-4d22-93f3-73cfc4f6bd49", "traceIdSource": "propagated", "spanId": "", "uid": "", "bizType": "", "opCode": "", "code": 0, "message": "\u8bc1\u7167\u76f4\u4f20\u542f\u7528\u7684\u662f**\u672c\u673a mock \u5bf9\u8c61\u5b58\u50a8\u66ff\u8eab**\uff08\u4ec5\u56de\u73af\u53ef\u8fbe\u3001\u5355\u8fdb\u7a0b\u3001\u91cd\u542f\u5373\u4e22\uff09\uff1a\u8fd9\u662f mock \u95ed\u73af\u3001**\u4e0d\u662f\u771f\u5b9e OSS**\uff0cuploadUrl \u53ea\u662f\u672c\u673a\u5360\u4f4d\u4e0a\u4f20\u5730\u5740\uff1b\u771f\u5b9e OSS \u63a5\u5165\u524d F4 / G-1 \u4ecd\u5f00\uff08MUST NOT \u58f0\u79f0\u300c\u56fe\u50cf\u4e0a\u4f20\u5df2\u95ed\u73af\u300d\u6216\u300c\u771f\u5b9e OSS \u5df2\u9a8c\u8bc1\u300d\uff09"}
+1117| INFO:     127.0.0.1:12655 - "POST /aicore/ocr/uploads HTTP/1.1" 200 OK
+1118| INFO:     127.0.0.1:12656 - "OPTIONS /aicore/mock-oss/cert/oss/2026/12/general/b281bc2c616c/ab83ee4951c047e4.png?Expires=1797782878&Signature=[REDACTED] HTTP/1.1" 204 No Content
+1119| {"time": "2026-12-20T15:57:58.510765Z", "level": "INFO", "app": "aicore", "service": "aicore", "module": "aicore.api.mock_oss", "traceId": "d73f842803d58bb3", "traceIdSource": "generated", "spanId": "", "uid": "", "bizType": "", "opCode": "", "code": 0, "message": "mock \u4e0a\u4f20\u6210\u529f\uff08result=200\uff0cimageKey=cert/oss/2026/12/general/b281bc2c616c/ab83ee4951c047e4.png\uff09"}
+1120| INFO:     127.0.0.1:12656 - "POST /aicore/mock-oss/cert/oss/2026/12/general/b281bc2c616c/ab83ee4951c047e4.png?Expires=1797782878&Signature=[REDACTED] HTTP/1.1" 200 OK
+1121| INFO:     127.0.0.1:12655 - "POST /aicore/ocr HTTP/1.1" 202 Accepted
+1122| INFO:     127.0.0.1:12655 - "GET /aicore/tasks/task_202612e6dcb0455af640f1baa00 HTTP/1.1" 200 OK
+1123| INFO:     127.0.0.1:13799 - "GET /health HTTP/1.1" 200 OK
+1124| INFO:     127.0.0.1:13800 - "GET /openapi.json HTTP/1.1" 200 OK
+1125| INFO:     127.0.0.1:2590 - "POST /aicore/ocr/uploads HTTP/1.1" 200 OK
+1126| INFO:     127.0.0.1:3252 - "POST /aicore/ocr/uploads HTTP/1.1" 200 OK
+1127| {"time": "2026-12-20T17:34:02.615953Z", "level": "INFO", "app": "aicore", "service": "aicore", "module": "aicore.api.mock_oss", "traceId": "b59ae7abf8a466b5", "traceIdSource": "generated", "spanId": "", "uid": "", "bizType": "", "opCode": "", "code": 0, "message": "mock \u4e0a\u4f20\u6210\u529f\uff08result=200\uff0cimageKey=cert/oss/2026/12/general/b281bc2c616c/f80b9aa6839342b5.png\uff09"}
+1128| INFO:     127.0.0.1:3254 - "POST /aicore/mock-oss/cert/oss/2026/12/general/b281bc2c616c/f80b9aa6839342b5.png?Expires=1797788641&Signature=[REDACTED] HTTP/1.1" 200 OK
+1129| INFO:     127.0.0.1:3267 - "POST /aicore/ocr HTTP/1.1" 202 Accepted
+1130| INFO:     127.0.0.1:3267 - "GET /aicore/tasks/task_202612a5c94f1ff7f848c49ced4 HTTP/1.1" 200 OK
+1131| INFO:     127.0.0.1:3267 - "GET /aicore/tasks/task_202612a5c94f1ff7f848c49ced4 HTTP/1.1" 200 OK
+1132| INFO:     127.0.0.1:6468 - "GET /health HTTP/1.1" 200 OK
+1133| INFO:     127.0.0.1:6469 - "GET /openapi.json HTTP/1.1" 200 OK
+1134| INFO:     127.0.0.1:7065 - "GET /health HTTP/1.1" 200 OK
+1135| INFO:     127.0.0.1:7066 - "GET /openapi.json HTTP/1.1" 200 OK
+1136| 

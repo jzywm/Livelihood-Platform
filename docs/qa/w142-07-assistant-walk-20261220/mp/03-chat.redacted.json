@@ -1,0 +1,159 @@
+{
+  "kind": "request",
+  "method": "POST",
+  "url": "http://127.0.0.1:8081/api/v1/assist/chat",
+  "header": {
+    "Accept": "application/json",
+    "X-Request-Id": "mxvpyyci-1ljkoz12",
+    "Authorization": "[REDACTED]",
+    "Content-Type": "application/json",
+    "Idempotency-Key": "mxvpyyci-ib02vz59"
+  },
+  "data": "{\"message\":\"推荐大米，预算50元以内\",\"stream\":false}",
+  "startedAt": 1797763499875,
+  "status": 200,
+  "ok": true,
+  "resBody": {
+    "code": 0,
+    "message": "ok",
+    "data": {
+      "messageId": "msg_a8cfe3cd9452478fa6d32e158ab79b0b",
+      "sessionId": "sess_d1d491e8d3a747b0acd394c5e3d62a7b",
+      "reply": "品类：食材；供应商信用分 84，满足放心候选阈值（≥80）；溯源完整，可扫码验真；价格为同类最低（26.9 元）；好评率 91%",
+      "intent": "recommend",
+      "intentType": "RECOMMEND",
+      "citations": [],
+      "suggestions": null,
+      "actions": [
+        {
+          "type": "RECOMMEND",
+          "title": "为您找到符合条件的推荐，可在页面查看详情"
+        }
+      ],
+      "disclaimer": "平台助手生成，请以页面信息为准",
+      "recommendations": [
+        {
+          "itemId": "item_food_soy_010",
+          "name": "酿造生抽 1.8L",
+          "category": "食材",
+          "price": 26.9,
+          "creditScore": 84,
+          "traceComplete": true,
+          "reviewRate": 0.91,
+          "reasons": [
+            "品类：食材",
+            "供应商信用分 84，满足放心候选阈值（≥80）",
+            "溯源完整，可扫码验真",
+            "价格为同类最低（26.9 元）",
+            "好评率 91%"
+          ],
+          "reasonTraceIds": [
+            "rt-8f348905d63b32f3",
+            "rt-6f2f0650714d5a68",
+            "rt-7d7f5380a12e313b",
+            "rt-9da183e342a99380",
+            "rt-414488215fea98a9"
+          ]
+        },
+        {
+          "itemId": "item_food_noodle_009",
+          "name": "原味挂面 5kg",
+          "category": "食材",
+          "price": 32,
+          "creditScore": 87,
+          "traceComplete": true,
+          "reviewRate": 0.89,
+          "reasons": [
+            "品类：食材",
+            "供应商信用分 87，满足放心候选阈值（≥80）",
+            "溯源完整，可扫码验真",
+            "价格处于同类中位（32 元，较最贵的同类低 29%）",
+            "好评率 89%"
+          ],
+          "reasonTraceIds": [
+            "rt-eed259e220b61a6a",
+            "rt-ebe108d75430c919",
+            "rt-56677a81a7dd35e4",
+            "rt-51949f6a0688a848",
+            "rt-2c80ba61361d0c7c"
+          ]
+        },
+        {
+          "itemId": "item_food_egg_008",
+          "name": "恒温鲜鸡蛋 30 枚",
+          "category": "食材",
+          "price": 35.8,
+          "creditScore": 91,
+          "traceComplete": true,
+          "reviewRate": 0.93,
+          "reasons": [
+            "品类：食材",
+            "供应商信用分 91，满足放心候选阈值（≥80）",
+            "溯源完整，可扫码验真",
+            "价格处于同类中位（35.8 元，较最贵的同类低 20%）",
+            "好评率 93%"
+          ],
+          "reasonTraceIds": [
+            "rt-b634913e579a1755",
+            "rt-e4107a28b8271b58",
+            "rt-7352d4151af8a14f",
+            "rt-edfb5aefbeb81073",
+            "rt-d4a0031ca3720601"
+          ]
+        },
+        {
+          "itemId": "item_food_beans_014",
+          "name": "干黄豆 2.5kg",
+          "category": "食材",
+          "price": 38,
+          "creditScore": 83,
+          "traceComplete": true,
+          "reviewRate": 0.87,
+          "reasons": [
+            "品类：食材",
+            "供应商信用分 83，满足放心候选阈值（≥80）",
+            "溯源完整，可扫码验真",
+            "价格处于同类中位（38 元，较最贵的同类低 16%）",
+            "好评率 87%"
+          ],
+          "reasonTraceIds": [
+            "rt-dade54025edd6820",
+            "rt-d5b36879a8387f4d",
+            "rt-89afc74feddf873c",
+            "rt-b0f1146fb64029d3",
+            "rt-cf03c1b7e168d43e"
+          ]
+        },
+        {
+          "itemId": "item_food_mushroom_011",
+          "name": "干香菇 500g",
+          "category": "食材",
+          "price": 42.5,
+          "creditScore": 90,
+          "traceComplete": true,
+          "reviewRate": 0.95,
+          "reasons": [
+            "品类：食材",
+            "供应商信用分 90，满足放心候选阈值（≥80）",
+            "溯源完整，可扫码验真",
+            "价格处于同类中位（42.5 元，较最贵的同类低 6%）",
+            "好评率 95%"
+          ],
+          "reasonTraceIds": [
+            "rt-7552ddd930262332",
+            "rt-aaf4c13978a3c912",
+            "rt-c954d89bf826c860",
+            "rt-37428033bd0cb7e5",
+            "rt-3fed9f8bec739721"
+          ]
+        }
+      ]
+    },
+    "traceId": "6a240a3736004b67",
+    "timestamp": "2026-12-20T10:45:00Z"
+  },
+  "fail": null,
+  "ms": 316,
+  "phase": "assistant-chat",
+  "which": "success"
+}

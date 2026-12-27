@@ -1,0 +1,265 @@
+{
+  "line": "03-shop-profile",
+  "lineTitle": "03 一店一档",
+  "client": "wechat-devtools + miniprogram-automator",
+  "automatorEndpoint": "ws://127.0.0.1:9420",
+  "pages": [
+    {
+      "page": "shops-list",
+      "at": "2026-12-20T06:05:07.774Z",
+      "route": {
+        "route": "pages/shops/index",
+        "stack": [
+          "pages/shops/index"
+        ]
+      },
+      "requests": [
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:8081/api/v1/cred/merchants?page=1&pageSize=20",
+          "data": null,
+          "startedAt": 1797746695351,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "list": [
+                {
+                  "merchantId": "m_2007",
+                  "name": "演示·诚信粮油",
+                  "category": "零售",
+                  "creditScore": 94,
+                  "reviewRate": 0.98,
+                  "complaintRate": 0.5
+                },
+                {
+                  "merchantId": "m_2001",
+                  "name": "演示·安康面馆",
+                  "category": "餐饮",
+                  "creditScore": 92.5,
+                  "reviewRate": 0.98,
+                  "complaintRate": 0.5
+                },
+                {
+                  "merchantId": "m_2004",
+                  "name": "演示·明厨小馆",
+                  "category": "餐饮",
+                  "creditScore": 90.5,
+                  "reviewRate": 0.98,
+                  "complaintRate": 0.5
+                },
+                {
+                  "merchantId": "m_2002",
+                  "name": "演示·邻里便利店",
+                  "category": "零售",
+                  "creditScore": 88,
+                  "reviewRate": 0.95,
+                  "complaintRate": 0.2
+                },
+                {
+                  "merchantId": "m_2005",
+                  "name": "演示·惠民生鲜",
+                  "category": "零售",
+                  "creditScore": 86,
+                  "reviewRate": 0.95,
+                  "complaintRate": 0.2
+                },
+                {
+                  "merchantId": "m_2006",
+                  "name": "演示·便民维修",
+                  "category": "生活服务",
+                  "creditScore": 82,
+                  "reviewRate": 0.95,
+                  "complaintRate": 0.2
+                },
+                {
+                  "merchantId": "m_2008",
+                  "name": "演示·康养推拿",
+                  "category": "生活服务",
+                  "creditScore": 79.5,
+                  "reviewRate": 0.95,
+                  "complaintRate": 0.2
+                },
+                {
+                  "merchantId": "m_2003",
+                  "name": "演示·清爽理发店",
+                  "category": "生活服务",
+                  "creditScore": 76,
+                  "reviewRate": 0.95,
+                  "complaintRate": 0.2
+                }
+              ],
+              "total": 8,
+              "page": 1,
+              "pageSize": 20
+            },
+            "traceId": "mxvfyrw7-q99pxs7x",
+            "timestamp": "2026-12-20T06:04:55.437415800Z"
+          },
+          "fail": null,
+          "ms": 125,
+          "which": "success"
+        }
+      ],
+      "textFile": "dom-MP-shops-list.txt",
+      "textExcerpt": "找好店按信用分从高到低筛选演示·诚信粮油信用分 94零售好评率 98%演示·安康面馆信用分 92.5餐饮好评率 98%演示·明厨小馆信用分 90.5餐饮好评率 98%演示·邻里便利店信用分 88零售好评率 95%演示·惠民生鲜信用分 86零售好评率 95%演示·便民维修信用分 82生活服务好评率 95%演示·康养推拿信用分 79.5生活服务好评率 95%演示·清爽理发店信用分 76生活服务好评率 95%",
+      "screenshot": "PRD34-4.2-03-shops-list-MP.png",
+      "notes": "一店一档列表（找好店），按信用分降序",
+      "extra": null
+    },
+    {
+      "page": "shop-profile",
+      "at": "2026-12-20T06:05:33.194Z",
+      "route": {
+        "route": "pages/shop/detail",
+        "stack": [
+          "pages/shops/index",
+          "pages/shop/detail"
+        ]
+      },
+      "requests": [
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:8081/api/v1/cred/merchants/m_2001",
+          "data": null,
+          "startedAt": 1797746708479,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "archive": {
+                "merchantId": "m_2001",
+                "name": "演示·安康面馆",
+                "category": "餐饮",
+                "license": {
+                  "licenseNo": "DEMO-LIC-2026-****",
+                  "validTo": "2028-12-31"
+                },
+                "punishments": [
+                  "演示数据：无行政处罚记录"
+                ],
+                "inspections": [
+                  "演示数据：2026 年季度检查合格"
+                ],
+                "complaintRate": 0.5,
+                "reviewRate": 0.98,
+                "creditScore": 92.5,
+                "anomalyTags": [
+                  "演示数据：暂无异常"
+                ]
+              },
+              "priceList": {
+                "items": [
+                  {
+                    "name": "演示招牌牛肉面",
+                    "spec": "大碗",
+                    "unit": "份",
+                    "price": "28.00"
+                  },
+                  {
+                    "name": "演示番茄鸡蛋面",
+                    "spec": "小碗",
+                    "unit": "份",
+                    "price": "18.00"
+                  },
+                  {
+                    "name": "演示凉拌黄瓜",
+                    "spec": "常规",
+                    "unit": "份",
+                    "price": "12.00"
+                  }
+                ],
+                "version": 1,
+                "updatedAt": "2026-12-17T00:00:00"
+              },
+              "commitment": {
+                "status": "COMMITTED",
+                "updatedAt": "2026-12-17T07:47:46.143"
+              },
+              "ageGate": {
+                "restricted": false,
+                "updatedAt": null
+              }
+            },
+            "traceId": "mxvfz20t-zhxa9baz",
+            "timestamp": "2026-12-20T06:05:08.567973300Z"
+          },
+          "fail": null,
+          "ms": 107,
+          "which": "success"
+        },
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:8081/api/v1/cred/merchants/m_2001/price",
+          "data": null,
+          "startedAt": 1797746708594,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "items": [
+                {
+                  "name": "演示招牌牛肉面",
+                  "spec": "大碗",
+                  "unit": "份",
+                  "price": "28.00"
+                },
+                {
+                  "name": "演示番茄鸡蛋面",
+                  "spec": "小碗",
+                  "unit": "份",
+                  "price": "18.00"
+                },
+                {
+                  "name": "演示凉拌黄瓜",
+                  "spec": "常规",
+                  "unit": "份",
+                  "price": "12.00"
+                }
+              ],
+              "version": 1,
+              "updatedAt": "2026-12-17T00:00:00",
+              "history": [
+                {
+                  "version": 1,
+                  "updatedAt": "2026-12-17T00:00:00"
+                }
+              ]
+            },
+            "traceId": "mxvfz242-1fq7vgpy",
+            "timestamp": "2026-12-20T06:05:08.654861600Z"
+          },
+          "fail": null,
+          "ms": 69,
+          "which": "success"
+        }
+      ],
+      "textFile": "dom-MP-shop-profile.txt",
+      "textExcerpt": "店演示·安康面馆餐饮 · 信用分 92.5店铺编号 m_2001契约未返回实名状态与脱敏标记，脱敏状态未经判定；以下字段按服务端返回值原样展示证照营业执照：DEMO-LIC-2026-****有效期至：2028-12-3150.00%投诉率98.00%好评率92.5信用分处罚记录演示数据：无行政处罚记录抽检结果演示数据：2026 年季度检查合格演示数据：暂无异常未成年人禁入承诺：已签署未成年人禁购标记：未开启价目表演示招牌牛肉面大碗¥28.00演示番茄鸡蛋面小碗¥18.00演示凉拌黄瓜常规¥12.00版本 v1 · 更新于 2026-12-17",
+      "screenshot": "PRD34-4.2-03-shop-profile-MP.png",
+      "notes": "m_2001 演示·安康面馆一店一档",
+      "extra": {
+        "shopCardIds": [
+          "m_2007",
+          "m_2001",
+          "m_2004",
+          "m_2002",
+          "m_2005",
+          "m_2006",
+          "m_2008",
+          "m_2003"
+        ],
+        "merchantId": "m_2001"
+      }
+    }
+  ]
+}

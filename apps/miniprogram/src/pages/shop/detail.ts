@@ -233,9 +233,26 @@ export const formatScore = (value: number | undefined): string => {
   return Number.isInteger(value) ? String(value) : value.toFixed(1)
 }
 
-/** 金额:契约是 number(元),统一两位小数展示 */
-export const formatMoney = (value: number | undefined): string =>
-  typeof value === 'number' && Number.isFinite(value) ? `¥${value.toFixed(2)}` : '—'
+/** 契约字符串小数的十进制字面量校验:不接受空串、十六进制、科学计数法等非十进制写法 */
+const DECIMAL_STRING_PATTERN = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/
+
+/**
+ * 金额:契约 `PriceListItem.price` 是字符串小数(元),统一两位小数展示。
+ *
+ * - string:先校验十进制字面量,再按数值 `toFixed(2)` 输出,避免直接拼接原串把 `"15.5"`
+ *   显示成 `¥15.5`,也避免二进制浮点尾数泄漏到展示文案;
+ * - number:保持既有行为;
+ * - 空串 / 非数字 / NaN / Infinity / null / undefined → `—`。
+ */
+export const formatMoney = (value: string | number | null | undefined): string => {
+  if (typeof value === 'string') {
+    const text = value.trim()
+    if (!DECIMAL_STRING_PATTERN.test(text)) return '—'
+    const amount = Number(text)
+    return Number.isFinite(amount) ? `¥${amount.toFixed(2)}` : '—'
+  }
+  return typeof value === 'number' && Number.isFinite(value) ? `¥${value.toFixed(2)}` : '—'
+}
 
 /**
  * 脱敏态判定(契约唯一事实源):

@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>系统用例图：民生甄选小程序（D5 图集 · UML）</title>
+<style>
+:root{--paper:#faf9f6;--ink:#2d3142;--muted:#5c6478;--accent:#bf4520;--link:#2e5aa8;--line:#d8d3c8}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#faf9f6;color:#2d3142;font-family:Geist,"Noto Sans SC","Microsoft YaHei",sans-serif}
+.frame{max-width:1600px;margin:0 auto;padding:40px 44px 56px}
+.eyebrow{font-size:13px;font-weight:600;line-height:1.4;font-family:"JetBrains Mono",ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:#5c6478;margin:0 0 10px}
+h1{font-size:30px;line-height:1.2;letter-spacing:-.02em;margin:0 0 12px;font-weight:650}
+.question{font-size:16px;line-height:1.6;font-weight:600;color:#2d3142;margin:0 0 14px}
+.lede{font-size:14px;line-height:1.7;color:#5c6478;max-width:1120px;margin:0 0 18px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px}
+.chip{font-size:13px;font-weight:500;line-height:1.4;font-family:"JetBrains Mono",ui-monospace,monospace;color:#5c6478;border:1px solid #d8d3c8;border-radius:999px;padding:5px 10px;background:#fff}
+.diagram-container{max-width:980px;margin:0 auto;background:#fff;border:1px solid #d8d3c8;border-radius:14px;padding:18px;overflow-x:auto}
+svg{display:block;width:100%;min-width:0;max-width:920px;height:auto;margin:0 auto}
+.usecase-map{max-width:980px;margin:22px auto 0;background:#fff;border:1px solid #d8d3c8;border-radius:10px;padding:14px 18px}
+.usecase-map h2{font-size:16px;margin:0 0 6px}
+.usecase-map .map-hint{font-size:13px;line-height:1.65;color:#5c6478;margin:0 0 10px}
+.usecase-map table{width:100%;border-collapse:collapse;font-size:13px;line-height:1.65}
+.usecase-map th,.usecase-map td{text-align:left;vertical-align:top;border-bottom:1px solid #d8d3c8;padding:6px 8px}
+.usecase-map th{font-weight:600;background:#f5f2eb}
+.usecase-map td:first-child{white-space:nowrap;font-weight:600}
+.usecase-map code{font-size:13px}
+.note-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px;margin:16px 0 8px}
+.note-card{background:#fff;border:1px solid #d8d3c8;border-radius:10px;padding:14px 16px}
+.note-card h3{font-size:15px;margin:0 0 8px}
+.note-card p{font-size:14px;line-height:1.7;color:#5c6478;margin:0 0 6px}
+.note-card p.src{font-size:13px;line-height:1.6;color:#8a8f9c;margin:0}
+h2{font-size:18px;margin:36px 0 12px;letter-spacing:-.01em}
+h2 .num{font-size:13px;font-weight:600;font-family:"JetBrains Mono",ui-monospace,monospace;color:#bf4520;margin-right:8px}
+.note{font-size:14px;line-height:1.8;color:#5c6478;margin:0 0 14px;max-width:1240px}
+code{font-size:13px;font-family:"JetBrains Mono",ui-monospace,monospace;color:#3b4254}
+.source-index{margin-top:24px;border:1px solid #d8d3c8;border-radius:10px;background:#fff;padding:12px 16px}
+.source-index summary{font-size:14px;font-weight:600;cursor:pointer;color:#2d3142}
+.source-index table{width:100%;border-collapse:collapse;font-size:13px;line-height:1.65;margin:12px 0 4px}
+.source-index th,.source-index td{text-align:left;vertical-align:top;border-bottom:1px solid #d8d3c8;padding:8px 10px}
+.source-index th{font-weight:600;background:#f5f2eb}
+.source-index td:last-child{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px}
+.table-wrap{overflow-x:auto}
+.foot{font-size:13px;line-height:1.7;color:#5c6478;border-top:1px solid #d8d3c8;margin-top:30px;padding-top:14px}
+</style>
+</head>
+<body>
+<div class="frame">
+<p class="eyebrow">USE CASE · D5 图集 · UML</p>
+<h1>系统用例图：民生甄选小程序</h1>
+<p class="question">谁用哪些用例、各用例调哪些微服务（见下表）？</p>
+<p class="lede">按 <code>apps/miniprogram/src/pages.json</code> 的 15 条路由、六方角色枚举与各页真实调用行绘制的 UML 用例图。15 条路由中 <code>pages/dev/states/index</code> 为开发态示例不画，其余 14 条为业务用例；「我的订单」对应 <code>pages/order/list</code>，仓库内没有订单详情页；「证照上传」的入口落点见 <code>merchant-entry.ts</code>，经营侧角色口径由 <code>MERCHANT_ENTRY_ROLES</code> 约束。9 个微服务不在图内画节点，改列图下「用例 → 微服务」映射表。</p>
+<div class="meta">
+<span class="chip">15 条路由 · 14 个业务用例</span>
+<span class="chip">6 参与者 · 14 用例 · 9 微服务（见下表）</span>
+<span class="chip">每个元素带 data-source</span>
+<span class="chip">diagram-design 2.6.0</span>
+<span class="chip">2026-12-26</span>
+</div>
+
+<div class="diagram-container">
+      <svg viewBox="0 0 760 1120" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="uc-title uc-desc">
+        <title id="uc-title">民生甄选系统用例图（UML）</title>
+        <desc id="uc-desc">六方角色（消费者 / 商户 / 供应商 / 从业者 / 监管方 / 运营方）与系统边界内 14 个业务用例的关联；图内共 20 个节点。9 个微服务与 19 条页面 data.ts / logic.ts 调用行改列图下「用例 → 微服务」映射表；gateway 为统一入口，profile 画像服务本批页面未直接调用。橙色为登录与 AI 助手两个主线焦点用例。</desc>
+        <rect width="760" height="1120" fill="#faf9f6"/>
+        <text x="40" y="46" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif" font-size="24" font-weight="700" fill="#2d3142">系统用例图 · 民生甄选小程序（UML）</text>
+        <text x="40" y="74" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif" font-size="15" fill="#5c6478" data-role="oneline">谁用哪些用例、各用例调哪些微服务（见下表）？</text>
+        <rect x="240" y="100" width="440" height="900" fill="#fbfaf6" stroke="#2d3142" stroke-width="1.4" stroke-dasharray="7 4" data-source="apps/miniprogram/src/pages.json:2" data-label="系统边界：民生甄选小程序"/>
+        <text x="258" y="132" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif" font-size="14" fill="#5c6478">系统边界：民生甄选小程序（15 条路由，14 个业务用例）</text>
+        <g data-source="services/acc/src/main/java/com/msz/acc/domain/model/Role.java:7" data-label="参与者：消费者">
+          <circle cx="64" cy="292" r="7" fill="#fffdf8" stroke="#4b5563" stroke-width="1.4"/>
+          <path d="M 64 299 V 316 M 54 306 H 74 M 64 316 L 56 331 M 64 316 L 72 331" fill="none" stroke="#4b5563" stroke-width="1.4" stroke-linecap="round"/>
+          <text x="64" y="356" text-anchor="middle" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif" font-size="14" fill="#2d3142">消费者</text>
+          <text x="64" y="372" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="13" fill="#5c6478">CONSUMER</text>
+        </g>
+        <g data-source="services/acc/src/main/java/com/msz/acc/domain/model/Role.java:8" data-label="参与者：商户">
+          <circle cx="64" cy="452" r="7" fill="#fffdf8" stroke="#4b5563" stroke-width="1.4"/>
+          <path d="M 64 459 V 476 M 54 466 H 74 M 64 476 L 56 491 M 64 476 L 72 491" fill="none" stroke="#4b5563" stroke-width="1.4" stroke-linecap="round"/>
+          <text x="64" y="516" text-anchor="middle" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif" font-size="14" fill="#2d3142">商户</text>
+          <text x="64" y="532" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="13" fill="#5c6478">MERCHANT</text>
+        </g>
+        <g data-source="services/acc/src/main/java/com/msz/acc/domain/model/Role.java:9" data-label="参与者：供应商">
+          <circle cx="64" cy="602" r="7" fill="#fffdf8" stroke="#4b5563" stroke-width="1.4"/>
+          <path d="M 64 609 V 626 M 54 616 H 74 M 64 626 L 56 641 M 64 626 L 72 641" fill="none" stroke="#4b5563" stroke-width="1.4" stroke-linecap="round"/>
+          <text x="64" y="666" text-anchor="middle" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif" font-size="14" fill="#2d3142">供应商</text>
+          <text x="64" y="682" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="13" fill="#5c6478">SUPPLIER</text>
+        </g>
+        <g data-source="services/acc/src/main/java/com/msz/acc/domain/model/Role.java:10" data-label="参与者：从业者">
+          <circle cx="64" cy="692" r="7" fill="#fffdf8" stroke="#4b5563" stroke-width="1.4"/>
+          <path d="M 64 699 V 716 M 54 706 H 74 M 64 716 L 56 731 M 64 716 L 72 731" fill="none" stroke="#4b5563" stroke-width="1.4" stroke-linecap="round"/>
+          <text x="64" y="756" text-anchor="middle" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif" font-size="14" fill="#2d3142">从业者</text>
+          <text x="64" y="772" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="13" fill="#5c6478">WORKER</text>
+        </g>
+        <g data-source="services/acc/src/main/java/com/msz/acc/domain/model/Role.java:11" data-label="参与者：监管方">
+          <circle cx="64" cy="782" r="7" fill="#fffdf8" stroke="#4b5563" stroke-width="1.4"/>
+          <path d="M 64 789 V 806 M 54 796 H 74 M 64 806 L 56 821 M 64 806 L 72 821" fill="none" stroke="#4b5563" stroke-width="1.4" stroke-linecap="round"/>
+          <text x="64" y="846" text-anchor="middle" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif" font-size="14" fill="#2d3142">监管方</text>
+          <text x="64" y="862" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="13" fill="#5c6478">REGULATOR</text>
+        </g>
+        <g data-source="services/acc/src/main/java/com/msz/acc/domain/model/Role.java:12" data-label="参与者：运营方">
+          <circle cx="64" cy="872" r="7" fill="#fffdf8" stroke="#4b5563" stroke-width="1.4"/>
+          <path d="M 64 879 V 896 M 54 886 H 74 M 64 896 L 56 911 M 64 896 L 72 911" fill="none" stroke="#4b5563" stroke-width="1.4" stroke-linecap="round"/>
+          <text x="64" y="936" text-anchor="middle" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif" font-size="14" fill="#2d3142">运营方</text>
+          <text x="64" y="952" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="13" fill="#5c6478">OPERATOR</text>
+        </g>
+        <g fill="none" stroke="#8b93a1" stroke-width="1.2">
+          <line x1="80" y1="310" x2="310" y2="176" data-source="apps/miniprogram/src/pages.json:28" data-label="关联：消费者 → 登录"/>
+          <line x1="80" y1="310" x2="310" y2="236" data-source="apps/miniprogram/src/pages.json:4" data-label="关联：消费者 → 首页"/>
+          <line x1="80" y1="310" x2="310" y2="296" data-source="apps/miniprogram/src/pages.json:10" data-label="关联：消费者 → 找好店"/>
+          <line x1="80" y1="310" x2="310" y2="356" data-source="apps/miniprogram/src/pages.json:34" data-label="关联：消费者 → 一店一档"/>
+          <line x1="80" y1="310" x2="310" y2="416" data-source="apps/miniprogram/src/pages.json:58" data-label="关联：消费者 → 商品详情"/>
+          <line x1="80" y1="310" x2="310" y2="476" data-source="apps/miniprogram/src/pages.json:64" data-label="关联：消费者 → 秒杀会场"/>
+          <line x1="80" y1="310" x2="310" y2="536" data-source="apps/miniprogram/src/pages.json:70" data-label="关联：消费者 → 下单确认"/>
+          <line x1="80" y1="310" x2="310" y2="596" data-source="apps/miniprogram/src/pages.json:76" data-label="关联：消费者 → 我的订单"/>
+          <line x1="80" y1="310" x2="310" y2="656" data-source="apps/miniprogram/src/pages.json:16" data-label="关联：消费者 → 红黑榜"/>
+          <line x1="80" y1="310" x2="310" y2="716" data-source="apps/miniprogram/src/pages.json:22" data-label="关联：消费者 → 我的"/>
+          <line x1="80" y1="310" x2="310" y2="776" data-source="apps/miniprogram/src/pages.json:40" data-label="关联：消费者 → AI 助手"/>
+          <line x1="80" y1="310" x2="310" y2="896" data-source="apps/miniprogram/src/pages.json:52" data-label="关联：消费者 → 实时物流"/>
+          <line x1="80" y1="310" x2="310" y2="956" data-source="apps/miniprogram/src/pages.json:82" data-label="关联：消费者 → 评价"/>
+          <line x1="80" y1="470" x2="310" y2="176" data-source="apps/miniprogram/src/pages.json:28" data-label="关联：商户 → 登录"/>
+          <line x1="80" y1="470" x2="310" y2="716" data-source="apps/miniprogram/src/pages.json:22" data-label="关联：商户 → 我的"/>
+          <line x1="80" y1="470" x2="310" y2="836" data-source="apps/miniprogram/src/pages/mine/merchant-entry.ts:14-17" data-label="关联：商户 → 证照上传"/>
+          <line x1="80" y1="620" x2="310" y2="176" data-source="apps/miniprogram/src/pages.json:28" data-label="关联：供应商 → 登录"/>
+          <line x1="80" y1="710" x2="310" y2="176" data-source="apps/miniprogram/src/pages.json:28" data-label="关联：从业者 → 登录"/>
+          <line x1="80" y1="800" x2="310" y2="176" data-source="apps/miniprogram/src/pages.json:28" data-label="关联：监管方 → 登录"/>
+          <line x1="80" y1="890" x2="310" y2="176" data-source="apps/miniprogram/src/pages.json:28" data-label="关联：运营方 → 登录"/>
+        </g>
+        <g data-source="apps/miniprogram/src/pages.json:28" data-label="用例：登录">
+          <ellipse cx="460" cy="176" rx="150" ry="22" fill="#fff3ec" stroke="#bf4520" stroke-width="2"/>
+          <text x="460" y="181" text-anchor="middle" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif" font-size="14" fill="#2d3142">登录</text>
+        </g>
+        <g data-source="apps/miniprogram/src/pages.json:4" data-label="用例：首页">
+          <ellipse cx="460" cy="236" rx="150" ry="22" fill="#fffdf8" stroke="#2d3142" stroke-width="1.5"/>
+          <text x="460" y="241" text-anchor="middle" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif" font-size="14" fill="#2d3142">首页</text>
+        </g>
+        <g data-source="apps/miniprogram/src/pages.json:10" data-label="用例：找好店">
+          <ellipse cx="460" cy="296" rx="150" ry="22" fill="#fffdf8" stroke="#2d3142" stroke-width="1.5"/>
+          <text x="460" y="301" text-anchor="middle" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif" font-size="14" fill="#2d3142">找好店</text>
+        </g>
+        <g data-source="apps/miniprogram/src/pages.json:34" data-label="用例：一店一档">
+          <ellipse cx="460" cy="356" rx="150" ry="22" fill="#fffdf8" stroke="#2d3142" stroke-width="1.5"/>
+          <text x="460" y="361" text-anchor="middle" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif" font-size="14" fill="#2d3142">一店一档（商户详情 / 价目表）</text>
+        </g>
+        <g data-source="apps/miniprogram/src/pages.json:58" data-label="用例：商品详情">
+          <ellipse cx="460" cy="416" rx="150" ry="22" fill="#fffdf8" stroke="#2d3142" stroke-width="1.5"/>
+          <text x="460" y="421" text-anchor="middle" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif" font-size="14" fill="#2d3142">商品详情</text>
+        </g>
+        <g data-source="apps/miniprogram/src/pages.json:64" data-label="用例：秒杀会场">
+          <ellipse cx="460" cy="476" rx="150" ry="22" fill="#fffdf8" stroke="#2d3142" stroke-width="1.5"/>
+          <text x="460" y="481" text-anchor="middle" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif" font-size="14" fill="#2d3142">秒杀会场</text>
+        </g>
+        <g data-source="apps/miniprogram/src/pages.json:70" data-label="用例：下单确认">
+          <ellipse cx="460" cy="536" rx="150" ry="22" fill="#fffdf8" stroke="#2d3142" stroke-width="1.5"/>
+          <text x="460" y="541" text-anchor="middle" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif" font-size="14" fill="#2d3142">下单确认</text>
+        </g>
+        <g data-source="apps/miniprogram/src/pages.json:76" data-label="用例：我的订单">
+          <ellipse cx="460" cy="596" rx="150" ry="22" fill="#fffdf8" stroke="#2d3142" stroke-width="1.5"/>
+          <text x="460" y="601" text-anchor="middle" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif" font-size="14" fill="#2d3142">我的订单</text>
+        </g>
+        <g data-source="apps/miniprogram/src/pages.json:16" data-label="用例：红黑榜">
+          <ellipse cx="460" cy="656" rx="150" ry="22" fill="#fffdf8" stroke="#2d3142" stroke-width="1.5"/>
+          <text x="460" y="661" text-anchor="middle" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif" font-size="14" fill="#2d3142">红黑榜</text>
+        </g>
+        <g data-source="apps/miniprogram/src/pages.json:22" data-label="用例：我的">
+          <ellipse cx="460" cy="716" rx="150" ry="22" fill="#fffdf8" stroke="#2d3142" stroke-width="1.5"/>
+          <text x="460" y="721" text-anchor="middle" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif" font-size="14" fill="#2d3142">我的</text>
+        </g>
+        <g data-source="apps/miniprogram/src/pages.json:40" data-label="用例：AI 助手">
+          <ellipse cx="460" cy="776" rx="150" ry="22" fill="#fff3ec" stroke="#bf4520" stroke-width="2"/>
+          <text x="460" y="781" text-anchor="middle" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif" font-size="14" fill="#2d3142">AI 助手</text>
+        </g>
+        <g data-source="apps/miniprogram/src/pages.json:46" data-label="用例：证照上传（商户 OCR）">
+          <ellipse cx="460" cy="836" rx="150" ry="22" fill="#fffdf8" stroke="#2d3142" stroke-width="1.5"/>
+          <text x="460" y="841" text-anchor="middle" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif" font-size="14" fill="#2d3142">证照上传（商户 OCR）</text>
+        </g>
+        <g data-source="apps/miniprogram/src/pages.json:52" data-label="用例：实时物流">
+          <ellipse cx="460" cy="896" rx="150" ry="22" fill="#fffdf8" stroke="#2d3142" stroke-width="1.5"/>
+          <text x="460" y="901" text-anchor="middle" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif" font-size="14" fill="#2d3142">实时物流</text>
+        </g>
+        <g data-source="apps/miniprogram/src/pages.json:82" data-label="用例：评价">
+          <ellipse cx="460" cy="956" rx="150" ry="22" fill="#fffdf8" stroke="#2d3142" stroke-width="1.5"/>
+          <text x="460" y="961" text-anchor="middle" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif" font-size="14" fill="#2d3142">评价</text>
+        </g>
+        <line x1="40" y1="1008" x2="720" y2="1008" stroke="#c9c4ba" stroke-width="1"/>
+        <rect x="40" y="1026" width="32" height="20" fill="none" stroke="#2d3142" stroke-width="1.2" stroke-dasharray="5 3"/>
+        <text x="82" y="1042" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif" font-size="13" fill="#2d3142">系统边界</text>
+        <ellipse cx="196" cy="1036" rx="20" ry="10" fill="#fffdf8" stroke="#2d3142" stroke-width="1.4"/>
+        <text x="226" y="1042" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif" font-size="13" fill="#2d3142">业务用例</text>
+        <ellipse cx="346" cy="1036" rx="20" ry="10" fill="#fff3ec" stroke="#bf4520" stroke-width="2"/>
+        <text x="376" y="1042" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif" font-size="13" fill="#2d3142">主线焦点用例</text>
+        <line x1="516" y1="1036" x2="560" y2="1036" stroke="#8b93a1" stroke-width="1.2"/>
+        <text x="570" y="1042" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif" font-size="13" fill="#2d3142">参与者关联（无箭头）</text>
+        <text x="40" y="1078" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif" font-size="13" fill="#5c6478">全部节点与连线带 data-source；微服务与调用见下方映射表。</text>
+        <text x="40" y="1096" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif" font-size="13" fill="#5c6478">数据出处索引见页面底部。</text>
+      </svg>
+</div>
+
+<section class="usecase-map" aria-labelledby="uc-map-title">
+  <h2 id="uc-map-title">用例 → 微服务映射表</h2>
+  <p class="map-hint">9 个微服务从图内移到下表，图内保留 6 参与者 + 14 用例 = 20 个节点。行首 <code>data-source</code> 指向服务入口 / 路由配置，调用条目的 <code>data-source</code> 指向页面调用行；<code>gateway</code> 为统一入口、<code>profile</code> 本批未调用。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>微服务</th><th>路由前缀 / 入口</th><th>被哪些用例调用（调用出处见底部索引）</th></tr></thead>
+    <tbody>
+      <tr data-source="services/gateway/src/main/java/com/msz/gateway/GatewayApplication.java:17"><td>gateway · 统一入口</td><td><code>/api/v1/**</code> · 8 条转发路由</td><td>无入边 · 统一入口</td></tr>
+      <tr data-source="services/gateway/src/main/resources/application.yml:95"><td>acc</td><td><code>/api/v1/acc/**</code> · 网关转发</td><td><span data-source="apps/miniprogram/src/pages/login/logic.ts:169">登录</span>、<span data-source="apps/miniprogram/src/pages/home/home-data.ts:207">首页</span>、<span data-source="apps/miniprogram/src/pages/mine/mine-data.ts:36">我的</span></td></tr>
+      <tr data-source="services/gateway/src/main/resources/application.yml:149"><td>cred</td><td><code>/api/v1/cred/**</code> · 网关转发</td><td><span data-source="apps/miniprogram/src/pages/home/home-data.ts:217">首页</span>、<span data-source="apps/miniprogram/src/pages/shops/merchants.ts:35">找好店</span>、<span data-source="apps/miniprogram/src/pages/shop/detail.ts:175">一店一档</span>、<span data-source="apps/miniprogram/src/pages/rankings/data.ts:28">红黑榜</span>、<span data-source="apps/miniprogram/src/pages/mine/mine-data.ts:35">我的</span></td></tr>
+      <tr data-source="services/gateway/src/main/resources/application.yml:186"><td>prod</td><td><code>/api/v1/prod/**</code> · 网关转发</td><td><span data-source="apps/miniprogram/src/pages/item/data.ts:45">商品详情</span>、<span data-source="apps/miniprogram/src/pages/seckill/data.ts:78">秒杀会场</span>、<span data-source="apps/miniprogram/src/pages/order/confirm-data.ts:57">下单确认</span></td></tr>
+      <tr data-source="services/gateway/src/main/resources/application.yml:203"><td>trade</td><td><code>/api/v1/trade/**</code> · 网关转发</td><td><span data-source="apps/miniprogram/src/pages/seckill/data.ts:86">秒杀会场</span>、<span data-source="apps/miniprogram/src/pages/order/confirm-data.ts:71">下单确认</span>、<span data-source="apps/miniprogram/src/pages/order/list-data.ts:65">我的订单</span>、<span data-source="apps/miniprogram/src/pages/review/data.ts:38">评价</span></td></tr>
+      <tr data-source="services/gateway/src/main/resources/application.yml:117"><td>assist</td><td><code>/api/v1/assist/**</code> · 网关转发</td><td><span data-source="apps/miniprogram/src/pages/home/home-data.ts:264">首页（推荐）</span>、<span data-source="apps/miniprogram/src/pages/assistant/assistant-chat.ts:104">AI 助手</span></td></tr>
+      <tr data-source="services/gateway/src/main/resources/application.yml:171"><td>delivery</td><td><code>/api/v1/delivery/**</code> · 网关转发</td><td><span data-source="apps/miniprogram/src/pages/logistics/logistics-data.ts:49">实时物流</span></td></tr>
+      <tr data-source="services/gateway/src/main/resources/application.yml:132"><td>aicore</td><td><code>/api/v1/aicore/**</code> · 网关转发</td><td><span data-source="apps/miniprogram/src/pages/merchant/ocr/ocr-data.ts:54">证照上传（商户 OCR）</span></td></tr>
+      <tr data-source="services/gateway/src/main/resources/application.yml:221"><td>profile · 画像服务</td><td><code>/api/v1/profile/**</code> · 网关转发</td><td>无入边 · 本批未调用</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<div class="note-cards">
+  <div class="note-card">
+    <h3>画法与取舍</h3>
+    <p>本图按「角色 ← 用例」两列布局，图内 6 参与者 + 14 用例 = 20 个节点；9 个微服务与 19 条调用不画节点 / 连线，改列图下「用例 → 微服务」映射表。所有节点与连线都带 <code>data-source</code>，页面底部索引逐条列出；映射表的服务行与调用条目也各带 <code>data-source</code>。未画 <code>&lt;&lt;include&gt;&gt;</code> / <code>&lt;&lt;extend&gt;&gt;</code>：当前 15 条路由与页面调用链中未发现可独立成用例的包含 / 扩展事实，不臆造。</p>
+    <p>开发页 <code>pages/dev/states/index</code>（<code>apps/miniprogram/src/pages.json:88</code>）按「开发态示例」不画；索引逐条对应图内元素。</p>
+  </div>
+  <div class="note-card">
+    <h3>经营侧入口：角色口径与落点分开</h3>
+    <p data-source="apps/miniprogram/src/pages/mine/use-mine.ts:143"><code>use-mine.ts:143</code> 的 <code>MERCHANT_ENTRY_ROLES</code> 是<strong>经营侧角色口径</strong>（<code>readonly MineRole[] = ['MERCHANT']</code>），不是落点；页面的真实落点是 <code>merchant-entry.ts:14-17</code> 的 <code>MERCHANT_OCR_ENTRY_PATH = PAGE_PATHS.merchantOcr</code>（已注册路由 <code>/pages/merchant/ocr/index</code>，<code>P-08</code>）。</p>
+    <p class="src">角色口径：apps/miniprogram/src/pages/mine/use-mine.ts:143 · 落点：apps/miniprogram/src/pages/mine/merchant-entry.ts:14-17</p>
+  </div>
+  <div class="note-card">
+    <h3>用例与路由：15 减 1 等于 14</h3>
+    <p><code>pages.json</code> 共 15 条路由；去掉开发态示例 <code>pages/dev/states/index</code>（<code>:88</code>）剩 14 条，全部画成用例。「我的订单」对应 <code>pages/order/list</code>（<code>:76</code>，我的订单列表），仓库内没有 <code>order/detail</code> 页，标签不写「详情」。</p>
+    <p class="src">依据：apps/miniprogram/src/pages.json:2,4,10,16,22,28,34,40,46,52,58,64,70,76,82,88</p>
+  </div>
+  <div class="note-card">
+    <h3>角色与连线口径</h3>
+    <p>「参与者 → 用例」按页面是否可达、以及该角色是否属于经营侧入口连线；六方角色对「登录」的关联来自共享登录页与 <code>Role</code> 枚举。<code>SUPPLIER / WORKER / REGULATOR / OPERATOR</code> 在本批小程序页面中没有专属用例入口，只画到「登录」，其余连线不臆造。</p>
+    <p class="src">角色六值：services/acc/src/main/java/com/msz/acc/domain/model/Role.java:6-12 · 中文标签：apps/miniprogram/src/pages/home/home-labels.ts:20-25</p>
+  </div>
+  <div class="note-card">
+    <h3>网关与画像服务</h3>
+    <p><code>gateway</code> 是统一入口，统一转发 8 条 <code>/api/v1/**</code> 路由（<code>application.yml:95-224</code>），因此不列「用例 → 网关」调用条目；<code>profile</code> 画像服务（<code>application.yml:221</code>）本批小程序页面未直接调用，只在映射表列服务行、无调用条目（不臆造）。</p>
+    <p>页面调用条目按各页 <code>data.ts</code> / <code>logic.ts</code> 的真实调用行列到对应微服务的行内；映射表第三列「被哪些用例调用」是调用条目的页面名汇总。</p>
+  </div>
+</div>
+
+<details class="source-index" id="uc-source-index">
+  <summary>数据出处索引（汇总页面内 data-source：图、图下映射表与注记卡；离线静态呈现）</summary>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>节点 / 连线</th><th>data-source</th></tr></thead>
+    <tbody id="uc-source-rows">
+        <tr><td>系统边界：民生甄选小程序</td><td>apps/miniprogram/src/pages.json:2</td></tr>
+        <tr><td>参与者：消费者</td><td>services/acc/src/main/java/com/msz/acc/domain/model/Role.java:7</td></tr>
+        <tr><td>参与者：商户</td><td>services/acc/src/main/java/com/msz/acc/domain/model/Role.java:8</td></tr>
+        <tr><td>参与者：供应商</td><td>services/acc/src/main/java/com/msz/acc/domain/model/Role.java:9</td></tr>
+        <tr><td>参与者：从业者</td><td>services/acc/src/main/java/com/msz/acc/domain/model/Role.java:10</td></tr>
+        <tr><td>参与者：监管方</td><td>services/acc/src/main/java/com/msz/acc/domain/model/Role.java:11</td></tr>
+        <tr><td>参与者：运营方</td><td>services/acc/src/main/java/com/msz/acc/domain/model/Role.java:12</td></tr>
+        <tr><td>关联：消费者 → 登录</td><td>apps/miniprogram/src/pages.json:28</td></tr>
+        <tr><td>关联：消费者 → 首页</td><td>apps/miniprogram/src/pages.json:4</td></tr>
+        <tr><td>关联：消费者 → 找好店</td><td>apps/miniprogram/src/pages.json:10</td></tr>
+        <tr><td>关联：消费者 → 一店一档</td><td>apps/miniprogram/src/pages.json:34</td></tr>
+        <tr><td>关联：消费者 → 商品详情</td><td>apps/miniprogram/src/pages.json:58</td></tr>
+        <tr><td>关联：消费者 → 秒杀会场</td><td>apps/miniprogram/src/pages.json:64</td></tr>
+        <tr><td>关联：消费者 → 下单确认</td><td>apps/miniprogram/src/pages.json:70</td></tr>
+        <tr><td>关联：消费者 → 我的订单</td><td>apps/miniprogram/src/pages.json:76</td></tr>
+        <tr><td>关联：消费者 → 红黑榜</td><td>apps/miniprogram/src/pages.json:16</td></tr>
+        <tr><td>关联：消费者 → 我的</td><td>apps/miniprogram/src/pages.json:22</td></tr>
+        <tr><td>关联：消费者 → AI 助手</td><td>apps/miniprogram/src/pages.json:40</td></tr>
+        <tr><td>关联：消费者 → 实时物流</td><td>apps/miniprogram/src/pages.json:52</td></tr>
+        <tr><td>关联：消费者 → 评价</td><td>apps/miniprogram/src/pages.json:82</td></tr>
+        <tr><td>关联：商户 → 登录</td><td>apps/miniprogram/src/pages.json:28</td></tr>
+        <tr><td>关联：商户 → 我的</td><td>apps/miniprogram/src/pages.json:22</td></tr>
+        <tr><td>关联：商户 → 证照上传</td><td>apps/miniprogram/src/pages/mine/merchant-entry.ts:14-17</td></tr>
+        <tr><td>关联：供应商 → 登录</td><td>apps/miniprogram/src/pages.json:28</td></tr>
+        <tr><td>关联：从业者 → 登录</td><td>apps/miniprogram/src/pages.json:28</td></tr>
+        <tr><td>关联：监管方 → 登录</td><td>apps/miniprogram/src/pages.json:28</td></tr>
+        <tr><td>关联：运营方 → 登录</td><td>apps/miniprogram/src/pages.json:28</td></tr>
+        <tr><td>用例：登录</td><td>apps/miniprogram/src/pages.json:28</td></tr>
+        <tr><td>用例：首页</td><td>apps/miniprogram/src/pages.json:4</td></tr>
+        <tr><td>用例：找好店</td><td>apps/miniprogram/src/pages.json:10</td></tr>
+        <tr><td>用例：一店一档</td><td>apps/miniprogram/src/pages.json:34</td></tr>
+        <tr><td>用例：商品详情</td><td>apps/miniprogram/src/pages.json:58</td></tr>
+        <tr><td>用例：秒杀会场</td><td>apps/miniprogram/src/pages.json:64</td></tr>
+        <tr><td>用例：下单确认</td><td>apps/miniprogram/src/pages.json:70</td></tr>
+        <tr><td>用例：我的订单</td><td>apps/miniprogram/src/pages.json:76</td></tr>
+        <tr><td>用例：红黑榜</td><td>apps/miniprogram/src/pages.json:16</td></tr>
+        <tr><td>用例：我的</td><td>apps/miniprogram/src/pages.json:22</td></tr>
+        <tr><td>用例：AI 助手</td><td>apps/miniprogram/src/pages.json:40</td></tr>
+        <tr><td>用例：证照上传（商户 OCR）</td><td>apps/miniprogram/src/pages.json:46</td></tr>
+        <tr><td>用例：实时物流</td><td>apps/miniprogram/src/pages.json:52</td></tr>
+        <tr><td>用例：评价</td><td>apps/miniprogram/src/pages.json:82</td></tr>
+        <tr><td>调用：登录 → acc</td><td>apps/miniprogram/src/pages/login/logic.ts:169</td></tr>
+        <tr><td>调用：首页 → acc</td><td>apps/miniprogram/src/pages/home/home-data.ts:207</td></tr>
+        <tr><td>调用：首页 → cred</td><td>apps/miniprogram/src/pages/home/home-data.ts:217</td></tr>
+        <tr><td>调用：首页 → assist</td><td>apps/miniprogram/src/pages/home/home-data.ts:264</td></tr>
+        <tr><td>调用：找好店 → cred</td><td>apps/miniprogram/src/pages/shops/merchants.ts:35</td></tr>
+        <tr><td>调用：一店一档 → cred</td><td>apps/miniprogram/src/pages/shop/detail.ts:175</td></tr>
+        <tr><td>调用：商品详情 → prod</td><td>apps/miniprogram/src/pages/item/data.ts:45</td></tr>
+        <tr><td>调用：秒杀会场 → prod</td><td>apps/miniprogram/src/pages/seckill/data.ts:78</td></tr>
+        <tr><td>调用：秒杀会场 → trade</td><td>apps/miniprogram/src/pages/seckill/data.ts:86</td></tr>
+        <tr><td>调用：下单确认 → prod</td><td>apps/miniprogram/src/pages/order/confirm-data.ts:57</td></tr>
+        <tr><td>调用：下单确认 → trade</td><td>apps/miniprogram/src/pages/order/confirm-data.ts:71</td></tr>
+        <tr><td>调用：我的订单 → trade</td><td>apps/miniprogram/src/pages/order/list-data.ts:65</td></tr>
+        <tr><td>调用：红黑榜 → cred</td><td>apps/miniprogram/src/pages/rankings/data.ts:28</td></tr>
+        <tr><td>调用：我的 → acc</td><td>apps/miniprogram/src/pages/mine/mine-data.ts:36</td></tr>
+        <tr><td>调用：我的 → cred</td><td>apps/miniprogram/src/pages/mine/mine-data.ts:35</td></tr>
+        <tr><td>调用：AI 助手 → assist</td><td>apps/miniprogram/src/pages/assistant/assistant-chat.ts:104</td></tr>
+        <tr><td>调用：证照上传 → aicore</td><td>apps/miniprogram/src/pages/merchant/ocr/ocr-data.ts:54</td></tr>
+        <tr><td>调用：实时物流 → delivery</td><td>apps/miniprogram/src/pages/logistics/logistics-data.ts:49</td></tr>
+        <tr><td>调用：评价 → trade</td><td>apps/miniprogram/src/pages/review/data.ts:38</td></tr>
+        <tr><td>微服务：gateway（统一入口）</td><td>services/gateway/src/main/java/com/msz/gateway/GatewayApplication.java:17</td></tr>
+        <tr><td>微服务：acc</td><td>services/gateway/src/main/resources/application.yml:95</td></tr>
+        <tr><td>微服务：cred</td><td>services/gateway/src/main/resources/application.yml:149</td></tr>
+        <tr><td>微服务：prod</td><td>services/gateway/src/main/resources/application.yml:186</td></tr>
+        <tr><td>微服务：trade</td><td>services/gateway/src/main/resources/application.yml:203</td></tr>
+        <tr><td>微服务：assist</td><td>services/gateway/src/main/resources/application.yml:117</td></tr>
+        <tr><td>微服务：delivery</td><td>services/gateway/src/main/resources/application.yml:171</td></tr>
+        <tr><td>微服务：aicore</td><td>services/gateway/src/main/resources/application.yml:132</td></tr>
+        <tr><td>微服务：profile（画像服务）</td><td>services/gateway/src/main/resources/application.yml:221</td></tr>
+        <tr><td>口径：经营侧角色 MERCHANT_ENTRY_ROLES</td><td>apps/miniprogram/src/pages/mine/use-mine.ts:143</td></tr>
+    </tbody>
+  </table>
+  </div>
+</details>
+
+<div class="note">
+  <strong>口径与边界：</strong>事实底座为 <code>apps/miniprogram/src/pages.json</code>（15 条路由）、需求 34 的 AC-06 主线、<code>services/*/</code> 服务入口、<code>services/gateway/src/main/resources/application.yml</code> 的 8 条路由，以及各页面 <code>data.ts</code> / <code>logic.ts</code> 的真实调用行。
+</div>
+
+<div class="foot">
+  本文件为离线单文件 HTML，内联 CSS、无脚本、无外部资源；SVG 由 <code>diagram-design</code> 规范的 HTML-first 流程维护，随后用 <code>export_svg.py</code> 导出同名 SVG。脚本自检结果以交付回执中的真实命令输出为准；此处不声明评审结论。
+</div>
+
+</div>
+</body>
+</html>

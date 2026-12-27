@@ -9,6 +9,7 @@
  */
 
 import { PAGE_PATHS, buildPageUrl, isRegisteredRoute } from '../../router'
+import { tryRuntime } from '../../runtime/uni'
 
 /** 导航只取用得到的这一个 API,便于单测替换 */
 interface MiniProgramNavigationRuntime {
@@ -17,7 +18,7 @@ interface MiniProgramNavigationRuntime {
 
 /** 读小程序运行时的导航能力;读不到时返回 null(调用方静默跳过) */
 const readNavigationRuntime = (): MiniProgramNavigationRuntime | null =>
-  (globalThis as unknown as { uni?: MiniProgramNavigationRuntime }).uni ?? null
+  tryRuntime<MiniProgramNavigationRuntime>('pages/shops/detail-nav')
 
 /** P-04 的一店一档 URL:参数名与契约一致(`merchantId`),编码交给 `buildPageUrl` */
 export const merchantDetailUrl = (merchantId: string): string =>

@@ -1,0 +1,229 @@
+{
+  "line": "01-login",
+  "lineTitle": "01 登录",
+  "client": "wechat-devtools + miniprogram-automator",
+  "automatorEndpoint": "ws://127.0.0.1:9420",
+  "pages": [
+    {
+      "page": "login-consumer-idle",
+      "at": "2026-12-20T06:04:25.803Z",
+      "route": {
+        "route": "pages/login/index",
+        "stack": [
+          "pages/login/index"
+        ]
+      },
+      "requests": [],
+      "textFile": "dom-MP-login-consumer-idle.txt",
+      "textExcerpt": "登录登录成功后将返回来路：/pages/mine/index手机号人机验证验证码图片未随挑战下发，请点「换一张」重试换一张登录",
+      "screenshot": "PRD34-4.2-01-login-MP.png",
+      "notes": "登录页空闲态（未发起人机验证请求）",
+      "extra": null
+    },
+    {
+      "page": "login-consumer-submit",
+      "at": "2026-12-20T06:04:39.073Z",
+      "route": {
+        "route": "pages/mine/index",
+        "stack": [
+          "pages/mine/index"
+        ]
+      },
+      "requests": [
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+          "data": null,
+          "startedAt": 1797746665925,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "captchaId": "cap_128014629006741504",
+              "type": "IMAGE",
+              "expireAt": "2026-12-20T06:09:25.960434900Z"
+            },
+            "traceId": "mxvfy56s-4vp47ckt",
+            "timestamp": "2026-12-20T06:04:25.960434900Z"
+          },
+          "fail": null,
+          "ms": 46,
+          "which": "success"
+        },
+        {
+          "kind": "request",
+          "method": "POST",
+          "url": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+          "data": "{\"captchaId\":\"cap_128014629006741504\",\"code\":\"YE8R\"}",
+          "startedAt": 1797746666597,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "success": true,
+              "verifyToken": "ct_128014631837896704"
+            },
+            "traceId": "mxvfy5pg-w5h0det1",
+            "timestamp": "2026-12-20T06:04:26.633644400Z"
+          },
+          "fail": null,
+          "ms": 45,
+          "which": "success"
+        },
+        {
+          "kind": "request",
+          "method": "POST",
+          "url": "http://127.0.0.1:8081/api/v1/acc/auth/miniprogram/login",
+          "data": "{\"mobile\":\"13800001111\",\"captchaToken\":\"ct_128014631837896704\"}",
+          "startedAt": 1797746666643,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "accessToken": "<redacted>",
+              "tokenType": "Bearer",
+              "expiresIn": 900,
+              "accountId": "acc_1001",
+              "role": "CONSUMER",
+              "mfa": false,
+              "refreshToken": "<redacted>",
+              "refreshExpiresIn": 604800
+            },
+            "traceId": "mxvfy5qr-9ikc9e8h",
+            "timestamp": "2026-12-20T06:04:26.710678800Z"
+          },
+          "fail": null,
+          "ms": 76,
+          "which": "success"
+        },
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:8081/api/v1/cred/score/mine",
+          "data": null,
+          "startedAt": 1797746667207,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "subjectId": "p_3001",
+              "subjectType": "PERSON",
+              "score": 85,
+              "dims": [
+                {
+                  "name": "基础合规",
+                  "weight": 0.6,
+                  "score": 88
+                },
+                {
+                  "name": "经营行为",
+                  "weight": 0.4,
+                  "score": 80.5
+                }
+              ],
+              "updatedAt": "2026-12-16T16:00:00Z",
+              "deductions": [
+                {
+                  "reason": "演示数据：一次超时未履约",
+                  "points": 3,
+                  "at": "2026-11-20T10:00:00Z",
+                  "appealable": true
+                }
+              ]
+            },
+            "traceId": "mxvfy66f-y94rpo6x",
+            "timestamp": "2026-12-20T06:04:27.290696300Z"
+          },
+          "fail": null,
+          "ms": 150,
+          "which": "success"
+        },
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:8081/api/v1/acc/wallet/summary",
+          "data": null,
+          "startedAt": 1797746667209,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "totalIn": "0",
+              "totalOut": "0",
+              "byType": []
+            },
+            "traceId": "mxvfy66f-igzg1i8n",
+            "timestamp": "2026-12-20T06:04:27.292644400Z"
+          },
+          "fail": null,
+          "ms": 138,
+          "which": "success"
+        },
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:8081/api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-12-01&to=2026-12-31",
+          "data": null,
+          "startedAt": 1797746667211,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "list": [],
+              "total": 0,
+              "page": 1,
+              "pageSize": 20
+            },
+            "traceId": "mxvfy66f-skuf8lna",
+            "timestamp": "2026-12-20T06:04:27.292644400Z"
+          },
+          "fail": null,
+          "ms": 142,
+          "which": "success"
+        }
+      ],
+      "textFile": "dom-MP-login-consumer-success.txt",
+      "textExcerpt": "我的订单按状态筛选 · 取消订单 · 确认收货 · 查看物流›我的信用分仅本人可见85人员 · 更新于 2026-12-17 00:00得分构成基础合规60%88经营行为40%80.5扣分明细演示数据：一次超时未履约32026-11-20 18:00 · 可申诉记账汇总累计入账0累计出账0分类合计暂无分类合计钱包流水按月查询 · 翻页加载2026年12月2026年11月2026年10月2026年9月2026年8月2026年7月空暂无记录2026-12 没有流水刷新看看",
+      "screenshot": "PRD34-4.2-01-login-success-MP.png",
+      "notes": "消费者账号 13800001111；token TTL 900s（只记录存储到期值与键名，不记录 token 明文）",
+      "extra": {
+        "account": "13800001111",
+        "captchaId": "cap_128014629006741504",
+        "testAnswerHttp": 200,
+        "filledValues": [
+          "13800001111",
+          "YE8R"
+        ],
+        "token": {
+          "issuedAt": "2026-12-20T06:04:29.024Z",
+          "account": "13800001111",
+          "ttlSecondsInMemory": 900,
+          "storageTtlSecondsRemaining": 898,
+          "storageKeys": [
+            "msz.miniprogram.session.access-token",
+            "msz.miniprogram.session.refresh-token",
+            "msz.miniprogram.session.access-expires-at",
+            "msz.miniprogram.session.refresh-expires-at"
+          ],
+          "hasAccessToken": true,
+          "hasRefreshToken": true,
+          "storageAccessExpiresAt": 1797747566720,
+          "storageRefreshExpiresAt": 1798351466720
+        }
+      }
+    }
+  ]
+}

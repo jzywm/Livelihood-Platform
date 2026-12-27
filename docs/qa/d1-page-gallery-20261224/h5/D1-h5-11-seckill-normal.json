@@ -1,0 +1,54 @@
+{
+  "page": "seckill",
+  "route": "/pages/seckill/index",
+  "actualUrl": "http://127.0.0.1:5173/#/pages/seckill/index",
+  "hashRoute": "#/pages/seckill/index",
+  "title": "秒杀会场",
+  "state": "normal",
+  "httpStatus": [
+    {
+      "method": "OPTIONS",
+      "url": "/api/v1/prod/seckill/activities/act9001",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/prod/seckill/activities?page=1&pageSize=20",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/prod/seckill/activities/act9001",
+      "status": 200
+    }
+  ],
+  "textDigest": "秒杀会场\n秒杀会场\n倒计时以服务端时间为准，售罄即止\n进行中与预告\n演示·有机小米\n抢购中\n¥9.90\n¥12.80\n零售 · 剩 20 件\n已抢 0% · 每人限购 2 件\n活动详情\n演示·有机小米\n抢购中\n零售\n¥9.90\n¥12.80\n已抢 0%\n共 20 件 · 剩 20 件\n每人限购 2 件\n本账号已抢 0 件\n还可抢 2 件\n距结束 640092:44:54\n收货信息（下单必填）\n收货人\n请填写收货人姓名\n联系电话\n请填写 11 位手机号\n收货地址\n请填写详细收货地址\n距结束 640092:44:54\n剩 20 件\n立即抢购",
+  "textLength": 271,
+  "capturedAt": "2026-12-24T11:14:59.279Z",
+  "screenshot": "D1-h5-11-seckill-normal.png",
+  "screenshotBytes": 52837,
+  "screenshotSha256": "3542981fc9f2fe10ac0ce5c56563223b35e0415df6639a94906d47b9a07ca0cf",
+  "viewport": "375x812",
+  "evidence": {
+    "counts": {
+      "homeEntries": 0,
+      "shopCards": 0,
+      "rankingItems": 0,
+      "orderCards": 0,
+      "loginInputs": 0,
+      "ocrDocButtons": 0,
+      "confirmSubmit": 0,
+      "seckillCards": 1
+    },
+    "orderCards": [],
+    "beforeTextDigest": "秒杀会场\n秒杀会场\n倒计时以服务端时间为准，售罄即止\n进行中与预告\n演示·有机小米\n抢购中\n¥9.90\n¥12.80\n零售 · 剩 20 件\n已抢 0% · 每人限购 2 件\n活动详情\n演示·有机小米\n抢购中\n零售\n¥9.90\n¥12.80",
+    "sessionKeysPresent": [
+      "msz.miniprogram.session.access-expires-at",
+      "msz.miniprogram.session.refresh-expires-at",
+      "msz.miniprogram.session.refresh-token",
+      "msz.miniprogram.session.access-token"
+    ]
+  },
+  "notes": "GET /prod/seckill/activities、GET /prod/seckill/activities/act9001 均 200（另有一次 OPTIONS 预检 200）；未下单。",
+  "captureMethod": "既有 headless Chrome（--remote-debugging-port=14615）经 CDP；Page.captureScreenshot；视口 375x812；页面先 Page.navigate 再 Page.reload。"
+}

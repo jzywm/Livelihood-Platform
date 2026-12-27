@@ -1,0 +1,273 @@
+{
+  "name": "confirm",
+  "at": "2026-12-21T12:52:23.588Z",
+  "steps": [
+    {
+      "id": "confirm-load",
+      "label": "下单确认加载+入口按钮状态",
+      "markerLine": 278,
+      "requests": [
+        {
+          "line": 279,
+          "method": "GET",
+          "path": "/api/v1/acc/me",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 280,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 281,
+          "method": "POST",
+          "path": "/api/v1/assist/recommend",
+          "status": 200,
+          "code": 0,
+          "message": "ok",
+          "failed": null
+        },
+        {
+          "line": 282,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/me",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 283,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 284,
+          "method": "OPTIONS",
+          "path": "/api/v1/assist/recommend",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 285,
+          "method": "GET",
+          "path": "/api/v1/prod/items/item_9001",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 286,
+          "method": "OPTIONS",
+          "path": "/api/v1/prod/items/item_9001",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 287,
+          "method": "POST",
+          "path": "/api/v1/acc/auth/miniprogram/refresh",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 288,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/auth/miniprogram/refresh",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 289,
+          "method": "GET",
+          "path": "/api/v1/prod/items/item_9001",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 290,
+          "method": "OPTIONS",
+          "path": "/api/v1/prod/items/item_9001",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 291,
+          "method": "GET",
+          "path": "/api/v1/prod/items/item_9001/skus",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 292,
+          "method": "OPTIONS",
+          "path": "/api/v1/prod/items/item_9001/skus",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 293,
+          "method": "GET",
+          "path": "/api/v1/prod/items/item_9001",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 294,
+          "method": "OPTIONS",
+          "path": "/api/v1/prod/items/item_9001",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 295,
+          "method": "GET",
+          "path": "/api/v1/prod/items/item_9001/skus",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 296,
+          "method": "OPTIONS",
+          "path": "/api/v1/prod/items/item_9001/skus",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:52:12.809Z",
+      "endedAt": "2026-12-21T12:52:19.765Z",
+      "result": {
+        "before": {
+          "url": "http://127.0.0.1:5173/#/pages/order/confirm?itemId=item_9001&skuId=sku_97002",
+          "text": "下单确认 | 确认订单 | 商品 | 演示·有机小米 | 规格：50kg/袋 | 单价：¥15.00 | 计价单位：袋 | 收货信息 | 收货人 | 请填写收货人姓名 | 联系电话 | 请填写 11 位手机号 | 收货地址 | 请填写详细收货地址 | 金额 | 商品单价：¥15.00 | 数量：1 | 订单金额：下单后以服务端订单金额为准 | 模拟支付 | 本期无真实支付通道，支付为模拟，不引导真实付款；支付参数由服务端按订单生成。 | 模拟支付 | 提交订单",
+          "states": [
+            "ready"
+          ]
+        },
+        "filled": {
+          "url": "http://127.0.0.1:5173/#/pages/order/confirm?itemId=item_9001&skuId=sku_97002",
+          "text": "下单确认 | 确认订单 | 商品 | 演示·有机小米 | 规格：50kg/袋 | 单价：¥15.00 | 计价单位：袋 | 收货信息 | 收货人 | 联系电话 | 收货地址 | 金额 | 商品单价：¥15.00 | 数量：1 | 订单金额：下单后以服务端订单金额为准 | 模拟支付 | 本期无真实支付通道，支付为模拟，不引导真实付款；支付参数由服务端按订单生成。 | 模拟支付 | 提交订单",
+          "states": [
+            "ready"
+          ]
+        },
+        "actions": [
+          {
+            "a": "pay",
+            "d": false,
+            "text": "模拟支付"
+          },
+          {
+            "a": "submit",
+            "d": false,
+            "text": "提交订单"
+          }
+        ]
+      }
+    },
+    {
+      "id": "confirm-submit-401",
+      "label": "失效令牌点击提交→401+2001 回登录（不创建订单）",
+      "markerLine": 297,
+      "requests": [
+        {
+          "line": 298,
+          "method": "POST",
+          "path": "/api/v1/trade/orders",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 299,
+          "method": "OPTIONS",
+          "path": "/api/v1/trade/orders",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 300,
+          "method": "POST",
+          "path": "/api/v1/acc/auth/miniprogram/refresh",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 301,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/auth/miniprogram/refresh",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 302,
+          "method": "GET",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 303,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:52:19.766Z",
+      "endedAt": "2026-12-21T12:52:23.588Z",
+      "result": {
+        "clicked": true,
+        "url": "http://127.0.0.1:5173/#/pages/login/index?redirect=%252Fpages%252Forder%252Fconfirm%253FitemId%253Ditem_9001%2526skuId%253Dsku_97002",
+        "text": "登录 | 登录 | 登录成功后将返回来路：/pages/order/confirm?itemId=item_9001&skuId=sku_97002 | 手机号 | 请输入 11 位手机号 | 人机验证 | 换一张 | 请输入图形验证码 | 登录"
+      }
+    }
+  ]
+}

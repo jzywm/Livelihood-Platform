@@ -1,0 +1,92 @@
+{
+  "item": "MP-42",
+  "page": "评价页",
+  "note": "用已付款（PAID）订单进入评价页，验证仅已收货可进入：非 COMPLETED 拒绝且不渲染提交表单",
+  "at": "2026-12-22T12:43:52.225Z",
+  "route": {
+    "at": 1797943431128,
+    "route": "pages/review/index",
+    "options": {
+      "orderId": "O-128015142347608064"
+    },
+    "stack": [
+      "pages/review/index"
+    ]
+  },
+  "requests": [
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/trade/orders/O-128015142347608064",
+      "data": null,
+      "startedAt": 1797943423843,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "order": {
+            "orderId": "O-128015142347608064",
+            "itemId": "item_9001",
+            "itemName": "演示·有机小米",
+            "buyerName": null,
+            "sellerName": null,
+            "receiverName": "测试收货人",
+            "receiverPhone": "139****1111",
+            "receiverAddress": "北京市海淀区中关村大街1号测试大厦101室",
+            "qty": 1,
+            "totalAmount": 12.8,
+            "feeRate": 0.01,
+            "status": "PAID",
+            "createdAt": "2026-12-20T06:06:28.341",
+            "shippedAt": null,
+            "acceptedAt": null,
+            "deliveryOrderId": null
+          },
+          "escrow": {
+            "escrowId": "esc_128015142347608065",
+            "status": "FROZEN",
+            "amount": 12.8,
+            "channelOrderNo": null
+          },
+          "split": {
+            "goodsAmount": 12.67,
+            "feeAmount": 0.13,
+            "status": "PENDING"
+          }
+        },
+        "traceId": "mxyp3cke-t3lezt41",
+        "timestamp": "2026-12-22T12:43:45.017454900Z"
+      },
+      "fail": null,
+      "ms": 1292,
+      "phase": "MP-42",
+      "which": "success"
+    }
+  ],
+  "consoleErrors": [],
+  "pageText": "发表评价权暂无访问权限订单当前状态为「已支付」，仅已收货订单可评价 返回 ",
+  "dom": {
+    "[data-field]": [],
+    "[data-state]": [],
+    "[data-action]": [],
+    "[data-region]": [],
+    "[data-merchant-id]": [],
+    "[data-order-id]": [],
+    "[data-item-id]": [],
+    "[data-act-id]": [],
+    "[data-sku-id]": []
+  },
+  "requestSummary": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/trade/orders/O-128015142347608064",
+      "status": 200,
+      "code": 0,
+      "ms": 1292,
+      "fail": null
+    }
+  ],
+  "pageTextNow": "发表评价权暂无访问权限订单当前状态为「已支付」，仅已收货订单可评价 返回 "
+}

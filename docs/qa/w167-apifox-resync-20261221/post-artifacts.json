@@ -1,0 +1,70 @@
+{
+  "capturedAt": "2026-12-21T13:29:34.244Z",
+  "previewYamlChanged": [],
+  "rows": [
+    {
+      "service": "acc",
+      "yamlBytes": 53322,
+      "yamlSha256": "6c59ff8b64721b43c7b4105cc6f0e0cdab847dc7c9d9aebcfbb4827d10e98b2a",
+      "yamlMatchesPreview": true,
+      "artifactBytes": 295060,
+      "artifactSha256": "9be3f3480e397be98a6126e7ad127d043f9c12a0f8bcb8f730242392953c997d"
+    },
+    {
+      "service": "aicore",
+      "yamlBytes": 95702,
+      "yamlSha256": "cc817120788257d583142e436eac297cc1a34f72292973901e49c8986ab51b44",
+      "yamlMatchesPreview": true,
+      "artifactBytes": 539904,
+      "artifactSha256": "200705037a9f826d76064662e2c94fe8fa6fc5071f3bb213fca988b6c10962d7"
+    },
+    {
+      "service": "assist",
+      "yamlBytes": 39714,
+      "yamlSha256": "21a427cf386c73b0c230445759b355f4c4198eba0b887b025bbfa9b1f3a16d00",
+      "yamlMatchesPreview": true,
+      "artifactBytes": 191873,
+      "artifactSha256": "e14e7aedb9bdc26db05df8548f8813735c025e927344a7c68d92f6b7454b3daf"
+    },
+    {
+      "service": "cred",
+      "yamlBytes": 54349,
+      "yamlSha256": "b0b229928f5cde7c579356fd841c52de89a8da0164804bfbebbb17172c74bc50",
+      "yamlMatchesPreview": true,
+      "artifactBytes": 334682,
+      "artifactSha256": "666f592a43a1d9d608a0f971702110210b906732c6ab981583e03bac9e4ebcf7"
+    },
+    {
+      "service": "delivery",
+      "yamlBytes": 143022,
+      "yamlSha256": "b3f22389fa4114ed2b415d34dd7545a4a37c77a36aa0c80e91cb7cd130406bdf",
+      "yamlMatchesPreview": true,
+      "artifactBytes": 1271860,
+      "artifactSha256": "a35a5bc449fcc1e72a3e045d63328c4be9ee4b6c08ba766b6d644519ba98b30f"
+    },
+    {
+      "service": "prod",
+      "yamlBytes": 94393,
+      "yamlSha256": "d4b0ed0e956b36f7f37f2bf5dfbb032370659914eefd743f0b20c405da5f21f3",
+      "yamlMatchesPreview": true,
+      "artifactBytes": 482103,
+      "artifactSha256": "6c4a489346aacff576f69e2b8a40078454a571fde2a0ce6603e6cb88381c694c"
+    },
+    {
+      "service": "profile",
+      "yamlBytes": 60845,
+      "yamlSha256": "27668851f75ca0815c9535bf7a623302c16a2d0b240b18ec8cabb37ed12f8992",
+      "yamlMatchesPreview": true,
+      "artifactBytes": 225162,
+      "artifactSha256": "7d1066d65772d6bcca9ec3e0deb1b62b5565880f5503fad3e28c970fd98adb88"
+    },
+    {
+      "service": "trade",
+      "yamlBytes": 79945,
+      "yamlSha256": "709a98ad4cc3ab1310e693994c4d9995e7f8b1e348f0bca4621879d6e77be88c",
+      "yamlMatchesPreview": true,
+      "artifactBytes": 474378,
+      "artifactSha256": "abfead74bab4a3c38264d6b2308aa0d1c89179af5254328dcc58c3338e758848"
+    }
+  ]
+}

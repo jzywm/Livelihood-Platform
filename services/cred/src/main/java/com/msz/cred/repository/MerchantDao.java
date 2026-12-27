@@ -63,29 +63,25 @@ public class MerchantDao {
 
     /** 按主键点查商户（一店一档聚合 / 档案维护前置校验）。 */
     public Merchant selectById(long merchantId) {
-        try (SqlSession session = sessionFactory.openSession()) {
+        try (SqlSession session = sessionFactory.openSession(true)) {
             Merchant merchant = session.getMapper(MerchantMapper.class).selectById(merchantId);
-            session.commit();
             return merchant;
         }
     }
 
     /** 按 ACC 账户点查商户（一账户一商户；本人越权判定用）。 */
     public Merchant selectByAccountId(long accountId) {
-        try (SqlSession session = sessionFactory.openSession()) {
+        try (SqlSession session = sessionFactory.openSession(true)) {
             Merchant merchant = session.getMapper(MerchantMapper.class).selectByAccountId(accountId);
-            session.commit();
             return merchant;
         }
     }
 
     /** 按营业执照 HMAC 指纹点查（入驻幂等键；只查指纹，不比明文）。 */
     public Merchant selectByLicenseNoHash(String licenseNoHash) {
-        try (SqlSession session = sessionFactory.openSession()) {
-            Merchant merchant = session.getMapper(MerchantMapper.class)
+        try (SqlSession session = sessionFactory.openSession(true)) {
+            return session.getMapper(MerchantMapper.class)
                     .selectByLicenseNoHash(licenseNoHash);
-            session.commit();
-            return merchant;
         }
     }
 

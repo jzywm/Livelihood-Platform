@@ -1,0 +1,18 @@
+at 2026-12-21T13:03:51+08:00
+---cmd---
+chrome.exe --remote-debugging-port=5415 --user-data-dir=<repo>/.tmp/w156/chrome-cdp-20261221 --no-first-run --no-default-browser-check --window-size=1500,1000 about:blank
+---ports---
+  TCP    127.0.0.1:5415         0.0.0.0:0              LISTENING       17040
+  TCP    127.0.0.1:11556        127.0.0.1:5415         TIME_WAIT       0
+---version---
+{
+   "Browser": "Chrome/158.0.8127.109",
+   "File-Path-Style": "windows",
+   "Protocol-Version": "1.3",
+   "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+   "V8-Version": "15.8.62.84",
+   "WebKit-Version": "537.36 (@6794c5eca2c577a2a8105e641fd90a474e3259ff)",
+   "webSocketDebuggerUrl": "ws://127.0.0.1:5415/devtools/browser/adef428b-fd63-4ea2-b166-f05b5f97ccbf"
+}
+
+note: W155/W158 时期 5415 上的外部 Chrome 已于 06:12 中断后消失（本窗口 env-before 时 5415=[]、无 chrome/msedge 进程）；本单自起专用测试 Chrome（独立 user-data-dir，不动宿主 5173 标签页/宿主服务），全程仅用于访问 15173/18081 页面。

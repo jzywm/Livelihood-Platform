@@ -1,0 +1,74 @@
+# W156 host runtime snapshot at 2026-12-21T04:10:55Z (local 2026-12-21 12:10:55 +0800)
+== host listeners 8080-8088, 5173 ==
+  TCP    0.0.0.0:8080           0.0.0.0:0              LISTENING       13332
+  TCP    0.0.0.0:8081           0.0.0.0:0              LISTENING       11220
+  TCP    0.0.0.0:8084           0.0.0.0:0              LISTENING       11852
+  TCP    0.0.0.0:8085           0.0.0.0:0              LISTENING       6700
+  TCP    0.0.0.0:8086           0.0.0.0:0              LISTENING       14120
+  TCP    0.0.0.0:8087           0.0.0.0:0              LISTENING       11608
+  TCP    0.0.0.0:8088           0.0.0.0:0              LISTENING       8520
+  TCP    127.0.0.1:5173         0.0.0.0:0              LISTENING       1436
+  TCP    127.0.0.1:8082         0.0.0.0:0              LISTENING       24204
+  TCP    127.0.0.1:8083         0.0.0.0:0              LISTENING       21164
+  TCP    [::]:8080              [::]:0                 LISTENING       13332
+  TCP    [::]:8081              [::]:0                 LISTENING       11220
+  TCP    [::]:8084              [::]:0                 LISTENING       11852
+  TCP    [::]:8085              [::]:0                 LISTENING       6700
+  TCP    [::]:8086              [::]:0                 LISTENING       14120
+  TCP    [::]:8087              [::]:0                 LISTENING       11608
+  TCP    [::]:8088              [::]:0                 LISTENING       8520
+
+== owning processes and start times ==
+
+   Id ProcessName StartTime           Path                                                                        
+   -- ----------- ---------           ----                                                                        
+ 1436 node        2026/12/20 11:56:45 C:\Users\Administrator\AppData\Local\nodejs\node.exe                        
+ 2604 python      2026/12/21 10:20:18 C:\soft\progrom\Livelihood-Platform\services\aicore\.venv\Scripts\python.exe
+ 3736 python      2026/12/21 10:20:44 C:\soft\progrom\Livelihood-Platform\services\assist\.venv\Scripts\python.exe
+ 6700 java        2026/12/20 11:06:28 C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot\bin\java.exe    
+ 8520 java        2026/12/20 9:57:58  C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot\bin\java.exe    
+11220 java        2026/12/20 11:42:01 C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot\bin\java.exe    
+11608 java        2026/12/20 9:59:41  C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot\bin\java.exe    
+11852 java        2026/12/20 10:00:46 C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot\bin\java.exe    
+13332 java        2026/12/20 15:40:17 C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot\bin\java.exe    
+14120 java        2026/12/20 9:56:53  C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot\bin\java.exe    
+21164 python      2026/12/21 10:20:19 C:\Users\Administrator\AppData\Local\Programs\Python\Python312\python.exe   
+24204 python      2026/12/21 10:20:46 C:\Users\Administrator\AppData\Local\Programs\Python\Python312\python.exe   
+
+
+
+== host aicore/assist parent wrappers ==
+
+
+ProcessId       : 2604
+ParentProcessId : 11004
+Cmd             : C:\soft\progrom\Livelihood-Platform\services\aicore\.venv\Scr
+                  ipts\python.exe -m uvicorn aicore.main:app --host 127.0.0.1 -
+                  -port 8083
+
+ProcessId       : 21164
+ParentProcessId : 2604
+Cmd             : "C:\Users\Administrator\AppData\Local\Programs\Python\Python3
+                  12\python.exe" -m uvicorn aicore.main:app --host 127.0.0.1 --
+                  port 8083
+
+ProcessId       : 3736
+ParentProcessId : 11004
+Cmd             : C:\soft\progrom\Livelihood-Platform\services\assist\.venv\Scr
+                  ipts\python.exe -m uvicorn assist.main:app --host 127.0.0.1 -
+                  -port 8082
+
+ProcessId       : 24204
+ParentProcessId : 3736
+Cmd             : "C:\Users\Administrator\AppData\Local\Programs\Python\Python3
+                  12\python.exe" -m uvicorn assist.main:app --host 127.0.0.1 --
+                  port 8082
+
+
+
+# NOTE: the Get-Process listing above stopped early (PowerShell hung / tool timeout) after PID 11220.
+# Additional start times already observed in this session: aicore listener 21164 10:20:19, assist listener 24204 10:20:46.
+# 7 Java services (acc 13332/8080, gateway 11220/8081, delivery 11852/8084, cred 6700/8085, prod 14120/8086, trade 11608/8087,
+# profile 8520/8088) and H5 5173/PID 1436 are unchanged vs W155. aicore/assist parent+listener PIDs changed only because of
+# the 06:12 +08 external interruption and the 10:20-10:21 +08 host restart (see incident-20261221/ and host-restart-output.txt).
+# W155's aicore parent 14068/listener 12588 baseline no longer holds; disclosed in the W156 report.

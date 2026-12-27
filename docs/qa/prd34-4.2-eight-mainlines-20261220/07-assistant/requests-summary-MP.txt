@@ -1,0 +1,16 @@
+PRD34 4.2 07 AI 助手 /assist/chat、/assist/recommend 实际请求摘要（微信开发者工具 + automator）
+口径：开发者工具 automator 连接真实页面，页面网络捕获；Authorization 已脱敏。
+
+页面 [assistant-welcome] route={"route":"pages/assistant/index","stack":["pages/home/index","pages/assistant/index"]}
+  GET 200 http://127.0.0.1:8081/api/v1/acc/me
+  GET 200 http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT
+  POST 200 http://127.0.0.1:8081/api/v1/assist/recommend
+  GET 200 http://127.0.0.1:8081/api/v1/assist/quick-actions
+
+页面 [assistant-reply] route={"route":"pages/assistant/index","stack":["pages/home/index","pages/assistant/index"]}
+  POST 200 http://127.0.0.1:8081/api/v1/assist/chat
+
+行号（requests-MP.json）：
+- POST /assist/recommend（assistant-welcome）：第 118 行（200）
+- POST /assist/chat（assistant-reply）：第 442 行（200）
+- assistant-reply 页仅 POST /assist/chat 一条；recommendCardCount=0，actionLabelCount=1（见 07-assistant/requests-MP.json 的 assistant-reply 页 extra）。

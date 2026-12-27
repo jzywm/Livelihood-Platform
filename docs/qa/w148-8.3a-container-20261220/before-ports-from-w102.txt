@@ -1,0 +1,14 @@
+来源：.tmp/w102-demo/config-default.yml（2026-12-18 15:54，W102 留存的改动前通过 config 校验的输出；仅摘录端口段）
+命令：grep -n -A4 '^    ports:' .tmp/w102-demo/config-default.yml
+---
+257:    ports:
+258-      - mode: ingress
+259-        target: 8081
+260-        published: "8081"
+261-        protocol: tcp
+--
+289:    ports:
+290-      - mode: ingress
+291-        target: 80
+292-        published: "5173"
+293-        protocol: tcp

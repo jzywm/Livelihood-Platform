@@ -1,0 +1,48 @@
+# W185 MP-15 运行态 Nacos 白名单核验（2026-12-22）
+UTC: 2026-12-22T12:54:24Z
+
+## 1) 默认白名单（services/assist/src/assist/core/config.py，wallet 条目）
+139:        "wallet": _route(
+140-            "/wallet",
+141-            ["consumer", "merchant", "supplier", "worker"],
+142-            "我的钱包",
+143-            "即将前往「我的钱包」，确认跳转？",
+144-        ),
+145-        "realname": _route(
+
+## 2) Nacos 开关默认值（config.py）
+437:    nacos_enabled: bool = False
+438:    nacos_server: str = "127.0.0.1:8848"
+439:    nacos_namespace: str = "assist"
+440:    nacos_group: str = "ASSIST_GROUP"
+441:    nacos_interval_seconds: float = 15.0
+514:        nacos_enabled=_as_bool(source.get("ASSIST_NACOS_ENABLED"), base.nacos_enabled),
+515:        nacos_server=_as_text(source.get("ASSIST_NACOS_SERVER"), base.nacos_server),
+516:        nacos_namespace=_as_text(source.get("ASSIST_NACOS_NAMESPACE"), base.nacos_namespace),
+517:        nacos_group=_as_text(source.get("ASSIST_NACOS_GROUP"), base.nacos_group),
+518:        nacos_interval_seconds=_as_positive_float(
+519:            source.get("ASSIST_NACOS_INTERVAL_SECONDS"), base.nacos_interval_seconds
+
+## 3) 宿主栈启动脚本环境（scripts/handover/start-demo.mjs）
+277:    setIfEmpty(env, 'ASSIST_NACOS_ENABLED', 'false')
+
+## 4) Nacos 端口监听（8848/9848/9849）
+NO_NACOS_LISTEN
+
+## 5) CLI 启动参数（无 Nacos 参数）
+430:        args: ['-m', 'uvicorn', 'assist.main:app', '--host', '127.0.0.1', '--port', '8082'],
+
+## 6) 运行中的 assist 进程（PID 5260，端口 8082）
+
+
+ProcessId   : 5260
+Name        : python.exe
+CommandLine : "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\python.exe" -m uvicorn assist.main:app --
+              host 127.0.0.1 --port 8082
+
+
+
+
+## 7) 结论
+ASSIST_NACOS_ENABLED 默认 false，start-demo.mjs 亦置为 false；8848/9848/9849 无监听；运行进程命令行无 Nacos 参数。运行态不加载 Nacos 白名单，实际生效的是 config.py 默认 ROUTE_WHITELIST。
+wallet 条目的默认目标路由为 /wallet（字符串），未做 /pages/ 前缀归一；MP 路由守卫 isNavigableRoute 仅接受 /pages/ 路径，故 MP 复现「不跳转」为真缺陷（MP-15 未通过）。

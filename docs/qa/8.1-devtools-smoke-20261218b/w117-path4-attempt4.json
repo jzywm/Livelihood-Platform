@@ -1,0 +1,21 @@
+{
+  "label": "attempt4",
+  "startedAt": "2026-12-18T14:37:30.138Z",
+  "steps": [],
+  "attempts": [],
+  "startRoute": {
+    "route": "pages/login/index",
+    "options": {
+      "redirect": "%2Fpages%2Fhome%2Findex"
+    },
+    "stack": [
+      "pages/login/index"
+    ]
+  },
+  "tokenLenAtStart": 0,
+  "error": {
+    "message": "登录页输入框未就绪",
+    "stack": "Error: 登录页输入框未就绪\n    at file:///C:/soft/progrom/Livelihood-Platform/docs/qa/8.1-devtools-smoke-20261218b/w117-path4-run.mjs:112:26"
+  },
+  "finishedAt": "2026-12-18T14:37:52.140Z"
+}

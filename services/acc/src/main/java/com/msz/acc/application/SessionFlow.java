@@ -17,6 +17,8 @@ import org.slf4j.Logger;
 
 import java.util.List;
 import java.util.regex.Pattern;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * 会话凭据生命周期流程（design D1/D2/D5，spec `acc-session` 全部 7 条 Requirement 的落地处）：
@@ -32,7 +34,10 @@ import java.util.regex.Pattern;
  * <p><b>事务边界</b>：不做任何数据库显式事务——账户查询走事务感知 Mapper 代理，天然落在请求级
  * 事务内（`fix-acc-transaction-boundary` 已收敛）；会话状态在 Redis，不参与数据库事务。</p>
  */
-public final class SessionFlow implements SessionOperations {
+public final class SessionFlow implements SessionOperations, DemoLoginOperations {
+
+    /** 分段耗时诊断日志（DEBUG，仅排障时开启；不记录手机号/票据/token）。 */
+    private static final Logger DIAG = LoggerFactory.getLogger("com.msz.acc.diag");
 
     /** 审计日志事件名：refresh 重放（泄露信号）→ 整族吊销。 */
     public static final String AUDIT_REFRESH_REPLAY = "SESSION_REFRESH_REPLAY";
@@ -75,14 +80,38 @@ public final class SessionFlow implements SessionOperations {
         if (mobile == null || !MOBILE_PATTERN.matcher(mobile).matches()) {
             throw new AuthException("手机号格式非法");
         }
+        long t0 = System.nanoTime();
         try {
             captchaPort.consumeToken(captchaToken);
         } catch (AccBusinessException e) {
             // 票据无效/已消费：对外统一 2001（不暴露「票据状态」这一可枚举信号）
             throw new AuthException("人机验证票据无效", e);
         }
+        DIAG.debug("login.captchaConsumeMs={}", ms(t0, System.nanoTime()));
 
-        AccountEntity account = accountMapper.selectByMobileHash(hmacFingerprint.hmacSha256Hex(mobile));
+        return issueForMobile(mobile);
+    }
+
+    /**
+     * 演示登录（PRD 34 R1）：调用方已完成演示开关/固定口令/号码白名单校验；此处**不消费验证码**，
+     * 但账户校验与会话族签发与 {@link #login(String, String)} 共用同一段逻辑，因此令牌同样落入
+     * 既有会话族、受同一换发轮换与吊销约束。
+     */
+    @Override
+    public LoginOutcome demoLogin(String mobile) {
+        if (mobile == null || !MOBILE_PATTERN.matcher(mobile).matches()) {
+            throw new AuthException("手机号格式非法");
+        }
+        return issueForMobile(mobile);
+    }
+
+    /** 正常登录与演示登录共用的账户校验 + 会话族建立 + 双 token 签发（不涉及验证码）。 */
+    private LoginOutcome issueForMobile(String mobile) {
+        long t0 = System.nanoTime();
+        String mobileHash = hmacFingerprint.hmacSha256Hex(mobile);
+        long t1 = System.nanoTime();
+        AccountEntity account = accountMapper.selectByMobileHash(mobileHash);
+        long t2 = System.nanoTime();
         if (account == null) {
             throw new AuthException("账户不存在");
         }
@@ -95,9 +124,19 @@ public final class SessionFlow implements SessionOperations {
 
         // 存储不可用会在建族时抛 SessionStoreUnavailableException → 503，且此刻尚未签发任何 token
         String refreshToken = refreshTokenStore.issueNewFamily(account.getAccountId(), account.getRole(), false);
+        long t3 = System.nanoTime();
         String familyId = refreshTokenStore.familyIdOf(refreshToken);
-        return new LoginOutcome(account.getAccountId(), account.getRole(), false, familyId,
-                issueAccess(account.getAccountId(), account.getRole(), false, familyId), refreshToken);
+        long t4 = System.nanoTime();
+        String accessToken = issueAccess(account.getAccountId(), account.getRole(), false, familyId);
+        long t5 = System.nanoTime();
+        DIAG.debug("login.timing hmacMs={} dbMs={} issueFamilyMs={} familyParseMs={} accessIssueMs={} totalMs={}",
+                ms(t0, t1), ms(t1, t2), ms(t2, t3), ms(t3, t4), ms(t4, t5), ms(t0, t5));
+        return new LoginOutcome(account.getAccountId(), account.getRole(), false, familyId, accessToken, refreshToken);
+    }
+
+    /** 把纳秒差转为毫秒（保留 3 位小数）。 */
+    private static double ms(long fromNanos, long toNanos) {
+        return Math.round((toNanos - fromNanos) / 1000.0) / 1000.0;
     }
 
     /**

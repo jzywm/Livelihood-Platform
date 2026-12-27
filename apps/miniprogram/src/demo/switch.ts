@@ -31,37 +31,41 @@ export const isProductionBuild = (env: DemoEnvSnapshot): boolean =>
 export const resolveDemoEnabled = (env: DemoEnvSnapshot): boolean =>
   !isProductionBuild(env) && env[DEMO_SWITCH_ENV] === 'true'
 
-/** Node / 单测环境的 `process`(小程序运行时没有它,取不到就当作没有) */
-interface NodeProcess {
-  readonly env?: Record<string, string | undefined>
-}
-
 /**
- * Node 侧的环境变量。
+ * 仅测试模式可用的 Node `process.env` 读取。
  *
- * 构建期变量由 Vite 注入 `import.meta.env`(与 `src/request/index.ts` 读法一致);
- * 逻辑层单测跑在 Node 下,变量落在 `process.env`(`vi.stubEnv` 也写在这里)。
- * 两处都读,**构建期优先**,因此生产构建的判定不受 Node 侧残留变量影响。
+ * Vitest 2.1.9 的 `vi.stubEnv` 只写 `process.env`,不会更新 `import.meta.env`;
+ * 为保住既有 `transport.spec.ts` 用例且不改测试配置,这里只在 `MODE === 'test'` 时回退。
+ * 生产构建中 `import.meta.env.MODE` 被替换为 `'production'`,该分支会被剔除。
  */
-const readNodeEnv = (): DemoEnvSnapshot | null => {
-  const env = (globalThis as { process?: NodeProcess }).process?.env
-  if (env === undefined) return null
+declare const process: { readonly env?: Record<string, string | undefined> }
+
+const readTestEnv = (): DemoEnvSnapshot | null => {
+  if (import.meta.env.MODE !== 'test') return null
+  if (typeof process === 'undefined') return null
+  const nodeEnv = process.env
+  if (nodeEnv === undefined) return null
   return {
-    VITE_MP_DEMO_ENABLED: env.VITE_MP_DEMO_ENABLED,
-    MODE: env.MODE,
-    PROD: env.NODE_ENV === 'production' ? true : undefined,
+    VITE_MP_DEMO_ENABLED: nodeEnv.VITE_MP_DEMO_ENABLED,
+    MODE: nodeEnv.MODE,
+    PROD: nodeEnv.NODE_ENV === 'production' ? true : undefined,
   }
 }
 
-/** 读当前环境快照(构建期 Vite 变量优先,其次 Node 侧变量) */
+/**
+ * 读当前环境快照。
+ *
+ * 构建期以 Vite 变量为准;测试模式优先取 `process.env`,让 `vi.stubEnv`
+ * 能覆盖 `.env.local` 里已经加载的空值。该差异只在 `MODE === 'test'` 分支生效。
+ */
 export const readDemoEnv = (): DemoEnvSnapshot => {
   const viteEnv = (import.meta as unknown as { env?: DemoEnvSnapshot }).env ?? {}
-  const nodeEnv = readNodeEnv()
-  if (nodeEnv === null) return viteEnv
+  const testEnv = readTestEnv()
+  if (testEnv === null) return viteEnv
   return {
-    VITE_MP_DEMO_ENABLED: viteEnv.VITE_MP_DEMO_ENABLED ?? nodeEnv.VITE_MP_DEMO_ENABLED,
-    MODE: viteEnv.MODE ?? nodeEnv.MODE,
-    PROD: viteEnv.PROD ?? nodeEnv.PROD,
+    VITE_MP_DEMO_ENABLED: testEnv.VITE_MP_DEMO_ENABLED ?? viteEnv.VITE_MP_DEMO_ENABLED,
+    MODE: testEnv.MODE ?? viteEnv.MODE,
+    PROD: testEnv.PROD ?? viteEnv.PROD,
   }
 }
 

@@ -1,0 +1,6 @@
+downloaded_bytes=578426
+downloaded_sha256=ab0372b853b94286d60579469aba3113649d1f9b4f5b0ee637e91bc9bcf06247
+artifact=成果\06-启动包\h5\index.html
+artifact_bytes=578426
+artifact_sha256=ab0372b853b94286d60579469aba3113649d1f9b4f5b0ee637e91bc9bcf06247
+cmp_identical=True

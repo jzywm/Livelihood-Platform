@@ -1,0 +1,11 @@
+=== gateway 12:15-12:20 非 INFO/ERROR/WARN ===
+=== gateway 504/限流/JWT 12:1x-12:2x ===
+1053:2026-12-20T12:14:09.407+08:00  WARN 11220 --- [gateway] [ctor-http-nio-7] com.msz.gateway.filter.JwtAuthFilter     : 鉴权失败 uri=/api/v1/acc/me reason=验签失败或已过期
+1054:2026-12-20T12:14:09.407+08:00  WARN 11220 --- [gateway] [ctor-http-nio-5] com.msz.gateway.filter.JwtAuthFilter     : 鉴权失败 uri=/api/v1/assist/recommend reason=验签失败或已过期
+1055:2026-12-20T12:14:09.407+08:00  WARN 11220 --- [gateway] [ctor-http-nio-6] com.msz.gateway.filter.JwtAuthFilter     : 鉴权失败 uri=/api/v1/cred/redblack reason=验签失败或已过期
+=== gateway tail ===
+2026-12-20T11:42:19.123+08:00  INFO 11220 --- [gateway] [           main] o.s.b.web.embedded.netty.NettyWebServer  : Netty started on port 8081 (http)
+2026-12-20T11:42:19.599+08:00  INFO 11220 --- [gateway] [           main] com.msz.gateway.GatewayApplication       : Started GatewayApplication in 16.181 seconds (process running for 17.749)
+2026-12-20T12:14:09.407+08:00  WARN 11220 --- [gateway] [ctor-http-nio-7] com.msz.gateway.filter.JwtAuthFilter     : 鉴权失败 uri=/api/v1/acc/me reason=验签失败或已过期
+2026-12-20T12:14:09.407+08:00  WARN 11220 --- [gateway] [ctor-http-nio-5] com.msz.gateway.filter.JwtAuthFilter     : 鉴权失败 uri=/api/v1/assist/recommend reason=验签失败或已过期
+2026-12-20T12:14:09.407+08:00  WARN 11220 --- [gateway] [ctor-http-nio-6] com.msz.gateway.filter.JwtAuthFilter     : 鉴权失败 uri=/api/v1/cred/redblack reason=验签失败或已过期

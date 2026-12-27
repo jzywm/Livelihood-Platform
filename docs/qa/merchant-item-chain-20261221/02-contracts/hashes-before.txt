@@ -1,0 +1,5 @@
+7725c9e5898053452a059b6be7e5bb481c080971884d551ca37ea6c48b4494da  47449  services/cred/docs/openapi.yaml
+411ce5848911c3c441b349353fee2c87f6b1d8a6253e03bb57291cc4849780cd  88724  services/prod/docs/openapi.yaml
+6621fbaf4e7afb4072c10dc9402ea169c30e9891ca51d904d7ac7bf266fcca00  45420  services/cred/docs/er.md
+da4e406db0f89bb278a87df6938484929b8895deddf83b1a59e91aee07662ef6  7027  services/cred/docs/README.md
+ad830264a9f398ac1b65d3d5af6b77d70af26b2fb232007de5317539e91a0f1c  7827  services/prod/docs/README.md

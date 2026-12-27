@@ -1,0 +1,59 @@
+{
+  "line": "06-mine",
+  "lineTitle": "06 我的",
+  "client": "wechat-devtools + miniprogram-automator",
+  "automatorEndpoint": "ws://127.0.0.1:9420",
+  "apiBaseExpected": "http://127.0.0.1:18081/api/v1",
+  "pages": [
+    {
+      "page": "mine",
+      "at": "2026-12-21T08:09:14.857Z",
+      "route": {
+        "route": "pages/login/index",
+        "stack": [
+          "pages/login/index"
+        ]
+      },
+      "requests": [
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:18081/api/v1/acc/captcha?type=IMAGE",
+          "header": {
+            "Accept": "application/json",
+            "X-Request-Id": "mxwztbmw-g70ilwgv"
+          },
+          "data": null,
+          "startedAt": 1797840499500,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "captchaId": "cap_128408195793162240",
+              "type": "IMAGE",
+              "expireAt": "2026-12-21T08:13:19.601497396Z",
+              "image": "[IMAGE:format=png;bytes=3516;sha256=e9cf54a10ac078e4b76e8991041a9ad5c33654052b49d028b72f4b8ac9a0830b]"
+            },
+            "traceId": "mxwztbmw-g70ilwgv",
+            "timestamp": "2026-12-21T08:08:19.601668096Z"
+          },
+          "fail": null,
+          "ms": 471,
+          "phase": "mine",
+          "which": "success",
+          "tokenMeta": []
+        }
+      ],
+      "textFile": "dom-MP-mine.txt",
+      "textExcerpt": "登录登录成功后将返回来路：/pages/mine/index手机号人机验证换一张登录",
+      "screenshot": "W156-MP-16-mine.png",
+      "notes": "我的：信用分、记账汇总、钱包流水（消费者账号）；消费者不渲染商户 OCR 入口",
+      "extra": {
+        "hasMerchantOcrEntry": false,
+        "account": "13800001111"
+      }
+    }
+  ]
+}

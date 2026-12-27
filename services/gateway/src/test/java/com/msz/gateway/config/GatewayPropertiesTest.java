@@ -1,6 +1,9 @@
 package com.msz.gateway.config;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
 
@@ -11,6 +14,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+@ExtendWith(OutputCaptureExtension.class)
 class GatewayPropertiesTest {
 
     @Test
@@ -56,6 +60,8 @@ class GatewayPropertiesTest {
                 "gateway.rate-limit.write.capacity", "100",
                 "gateway.rate-limit.ai.capacity", "10",
                 "gateway.rate-limit.ai.window-seconds", "60",
+                "gateway.rate-limit.recommend.capacity", "60",
+                "gateway.rate-limit.recommend.window-seconds", "60",
                 "gateway.rate-limit.funds.capacity", "100",
                 "gateway.rate-limit.ip.capacity", "200"
         ));
@@ -66,8 +72,28 @@ class GatewayPropertiesTest {
         assertThat(bound.rateLimit().write().capacity()).isEqualTo(100);
         assertThat(bound.rateLimit().ai().capacity()).isEqualTo(10);
         assertThat(bound.rateLimit().ai().windowSeconds()).isEqualTo(60);
+        assertThat(bound.rateLimit().recommend().capacity()).isEqualTo(60);
+        assertThat(bound.rateLimit().recommend().windowSeconds()).isEqualTo(60);
         assertThat(bound.rateLimit().funds().capacity()).isEqualTo(100);
         assertThat(bound.rateLimit().ip().capacity()).isEqualTo(200);
+    }
+
+    @Test
+    void missingRecommendLimitFallsBackToDefaultAndLogsWarn(CapturedOutput output) {
+        // 不带 gateway.rate-limit.recommend.*，只保留其它档位触发 RateLimit 绑定
+        MapConfigurationPropertySource source = new MapConfigurationPropertySource(Map.of(
+                "gateway.store", "MEMORY",
+                "gateway.rate-limit.ai.capacity", "10",
+                "gateway.rate-limit.ai.window-seconds", "60"
+        ));
+
+        GatewayProperties bound = new Binder(source).bind("gateway", GatewayProperties.class).get();
+
+        assertThat(bound.rateLimit().recommend().capacity()).isEqualTo(60);
+        assertThat(bound.rateLimit().recommend().windowSeconds()).isEqualTo(60);
+        assertThat(bound.rateLimit().limitFor(com.msz.gateway.ratelimit.Tier.RECOMMEND).capacity())
+                .isEqualTo(60);
+        assertThat(output.getOut()).contains("gateway.rate-limit.recommend 未配置");
     }
 
     @Test

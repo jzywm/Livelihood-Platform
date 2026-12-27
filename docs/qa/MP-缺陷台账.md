@@ -36,7 +36,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 状态 | **已修复并转绿**（`fix-miniprogram-page-defects` 任务 2.2）：入口保持可见但 `disabled`、文案合为「商品详情暂未开放」，点击不跳转；spec「页面互达」按产品裁决补「商品未就绪时入口不可点」例外。证据 `home/home-board.spec.ts:204-218`「两个接口都失败时入口仍可见但不可点:标注「暂未开放」、点击不跳转」，全套件 68 文件 / 828 用例通过。**注**：这是「入口置灰」口径落地，不是商品列表已交付。 |
+| 状态 | **已修复并转绿**（`fix-miniprogram-page-defects` 任务 2.2）：入口保持可见但 `disabled`、文案合为「商品详情暂未开放」，点击不跳转；spec「页面互达」按产品裁决补「商品未就绪时入口不可点」例外。证据 `home/home-board.spec.ts:204-218`「两个接口都失败时入口仍可见但不可点:标注「暂未开放」、点击不跳转」，全套件 68 文件 / 828 用例通过。**注**：这是「入口置灰」口径落地，不是商品列表已交付。**2026-12-17 运行时缺失同源补记（fix-miniprogram-uni-runtime）**：微信小程序里「点击入口没反应」类跳转失效的同源根因是宿主 `uni` 不挂 `globalThis`，`quick-entries` 等 12 处读取拿到空值；本变更已统一经 `src/runtime/uni.ts` 的 `getRuntime/tryRuntime` 取用，`globalThis.uni` 在源码与产物均归零。该补记只说明**运行时层**根因，不改变本条「入口不带 itemId/置灰」的页面级结论。证据：`grep -rn globalThis apps/miniprogram/src --include=*.ts --include=*.vue \| wc -l` → `0`；`grep -rEo "globalThis(\.uni\|\[.uni.\]\|\.uni)" apps/miniprogram/dist/build/mp-weixin \| wc -l` → `0`；`VITE_API_BASE_URL='' pnpm --filter @minsheng/miniprogram test` → 69 文件 / 848 passed、0 failed（环境覆盖说明见 `AI_DEV_LOG/2026-12-17.md`）。 |
 | 严重度 | 高（spec「页面互达」硬违反；唯一入口不可用） |
 | 页面 | P-02 首页 → P-10 商品详情 |
 | 现象 | 首页「商品与秒杀」区点「商品详情」，落到 `/pages/item/detail`（**无 query**），整页「缺少商品参数」，提示「请从商品列表或首页重新进入」——但首页入口本身就不带参，商品列表又未交付（P-18 已裁），用户无路可走。 |

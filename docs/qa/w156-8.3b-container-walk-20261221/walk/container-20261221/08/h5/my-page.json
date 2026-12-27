@@ -1,0 +1,49 @@
+{
+  "at": "2026-12-21T09:34:26.996Z",
+  "page": {
+    "hash": "#/pages/mine/index",
+    "url": "http://127.0.0.1:15173/?pre=w156-08-1797844573567#/pages/mine/index",
+    "body": "我的\n我的订单\n按状态筛选 · 取消订单 · 确认收货 · 查看物流\n›\n证照上传\n经营端：营业执照等证照自动识别与核对\n›\n我的信用分\n仅本人可见\n!\n服务暂时不可用\n服务开小差了，请稍后重试\n重新加载\n数据库错误\n记账汇总\n累计入账\n0\n累计出账\n0\n分类合计\n暂无分类合计\n钱包流水\n按月查询 · 翻页加载\n2026年12月\n2026年11月\n2026年10月\n2026年9月\n2026年8月\n2026年7月\n空\n暂无记录\n2026-12 没有流水\n刷新看看\n首页\n找好店\n红黑榜\n我的",
+    "entries": [
+      {
+        "entry": "orders",
+        "visible": true,
+        "text": "我的订单\n按状态筛选 · 取消订单 · 确认收货 · 查看物流\n›",
+        "html": "<uni-view data-v-e7a57997=\"\" class=\"mine__entry\" data-entry=\"orders\"><uni-view data-v-e7a57997=\"\" class=\"mine__entry-main\"><uni-text data-v-e7a57997=\"\" class=\"mine__entry-title\"><span>我的订单</span></uni-text><uni-text data-v-e7a57997=\"\" class=\"mine__entry-desc\"><span>按状态筛选 · 取消订单 · 确认收货 · 查看物流</span></uni-text></uni-view><uni-text data-v-e7a57997=\"\" class=\"mine__entry-arrow\"><span>›</span></uni-text"
+      },
+      {
+        "entry": "merchant-ocr",
+        "visible": true,
+        "text": "证照上传\n经营端：营业执照等证照自动识别与核对\n›",
+        "html": "<uni-view data-v-e7a57997=\"\" class=\"mine__entry\" data-entry=\"merchant-ocr\"><uni-view data-v-e7a57997=\"\" class=\"mine__entry-main\"><uni-text data-v-e7a57997=\"\" class=\"mine__entry-title\"><span>证照上传</span></uni-text><uni-text data-v-e7a57997=\"\" class=\"mine__entry-desc\"><span>经营端：营业执照等证照自动识别与核对</span></uni-text></uni-view><uni-text data-v-e7a57997=\"\" class=\"mine__entry-arrow\"><span>›</span></uni-text><"
+      }
+    ],
+    "ocrLink": [
+      {
+        "tag": "SPAN",
+        "cls": "",
+        "attrs": ""
+      },
+      {
+        "tag": "UNI-TEXT",
+        "cls": "mine__entry-title",
+        "attrs": "data-v-e7a57997= class=mine__entry-title"
+      },
+      {
+        "tag": "UNI-VIEW",
+        "cls": "mine__entry-main",
+        "attrs": "data-v-e7a57997= class=mine__entry-main"
+      },
+      {
+        "tag": "UNI-VIEW",
+        "cls": "mine__entry",
+        "attrs": "data-v-e7a57997= class=mine__entry data-entry=merchant-ocr"
+      },
+      {
+        "tag": "UNI-VIEW",
+        "cls": "mine__entries",
+        "attrs": "data-v-e7a57997= class=mine__entries"
+      }
+    ]
+  }
+}

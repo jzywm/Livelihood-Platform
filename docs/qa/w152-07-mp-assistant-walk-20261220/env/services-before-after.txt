@@ -1,0 +1,15 @@
+W152 9 backend services before/after
+before 2026-12-20T11:19:07.723Z after 2026-12-20T11:50:42.189Z
+acc | 13332 | 8080 | 2026-12-20T15:40:17.743 | listening=true | after_pid=13332 | after_start=2026-12-20T15:40:17.743 | after_listening=true | same=true
+gateway | 11220 | 8081 | 2026-12-20T11:42:01.513 | listening=true | after_pid=11220 | after_start=2026-12-20T11:42:01.513 | after_listening=true | same=true
+cred | 6700 | 8085 | 2026-12-20T11:06:28.775 | listening=true | after_pid=6700 | after_start=2026-12-20T11:06:28.775 | after_listening=true | same=true
+prod | 14120 | 8086 | 2026-12-20T09:56:53.852 | listening=true | after_pid=14120 | after_start=2026-12-20T09:56:53.852 | after_listening=true | same=true
+profile | 8520 | 8088 | 2026-12-20T09:57:58.037 | listening=true | after_pid=8520 | after_start=2026-12-20T09:57:58.037 | after_listening=true | same=true
+aicore | 4072 | 8083 | 2026-12-20T09:59:17.248 | listening=true | after_pid=4072 | after_start=2026-12-20T09:59:17.248 | after_listening=true | same=true
+assist | 8760 | 8082 | 2026-12-20T09:59:30.822 | listening=true | after_pid=8760 | after_start=2026-12-20T09:59:30.822 | after_listening=true | same=true
+trade | 11608 | 8087 | 2026-12-20T09:59:41.142 | listening=true | after_pid=11608 | after_start=2026-12-20T09:59:41.142 | after_listening=true | same=true
+delivery | 11852 | 8084 | 2026-12-20T10:00:46.648 | listening=true | after_pid=11852 | after_start=2026-12-20T10:00:46.648 | after_listening=true | same=true
+h5_pid_before { pid: 1436, name: 'node', start: '2026-12-20T11:56:45.049' } h5_pid_after { pid: 1436, name: 'node', start: '2026-12-20T11:56:45.049' }
+h5_file_before ab0372b853b94286d60579469aba3113649d1f9b4f5b0ee637e91bc9bcf06247 578426 h5_file_after ab0372b853b94286d60579469aba3113649d1f9b4f5b0ee637e91bc9bcf06247 578426
+h5_http_before {"url":"http://127.0.0.1:5173/","status":200,"size":578426,"sha256":"ab0372b853b94286d60579469aba3113649d1f9b4f5b0ee637e91bc9bcf06247"} h5_http_after {"url":"http://127.0.0.1:5173/","status":200,"size":578426,"sha256":"ab0372b853b94286d60579469aba3113649d1f9b4f5b0ee637e91bc9bcf06247"}
+routes_before {"count":8,"allReady":true} routes_after {"count":8,"allReady":true}

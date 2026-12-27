@@ -1,0 +1,6 @@
+utc=2026-12-23T13:35:51Z
+msz-mariadb|mariadb:10.11|Exited (128) 6 days ago|
+msz-redis|redis:7-alpine|Exited (0) 6 days ago|
+minsheng-redis|redis:7-alpine|Up 29 hours (healthy)|0.0.0.0:6379->6379/tcp, [::]:6379->6379/tcp
+minsheng-mysql|mysql:8.0.35|Up 29 hours (healthy)|0.0.0.0:3307->3306/tcp, [::]:3307->3306/tcp
+EXIT=0

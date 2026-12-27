@@ -1,0 +1,435 @@
+diff --git a/services/cred/docs/README.md b/services/cred/docs/README.md
+index 80d0edc..dd1db47 100644
+--- a/services/cred/docs/README.md
++++ b/services/cred/docs/README.md
+@@ -84,8 +84,8 @@
+ 
+ - 《产品需求文档》PRD §2 背景与目标、§3.4 红线、§5.2（A 组）、§7 非功能需求
+ - 《产品设计文档》PDD §2.4 模块与服务映射、§5.3 信用档案服务、§6.4.3 接口清单、§8 非功能设计
+-- 接口文档（**唯一可手改源**）：`services/cred/docs/openapi.yaml`（OpenAPI 3.0.3，前端接口 14 个；公共组件引用 `services/_common/openapi.yaml`，勿复制内联；评分事件上报/供应商信用分回写等服务端间接口见文末 x-external-interfaces 附录）
+-- **契约版本**：v1.1.0（2026-11-30 升版：`MerchantArchive` / `MerchantDetail` 补可选 `realNameStatus` 与 `desensitized`，纯增量）；**接口数**：14 个（按 operation 计，不含 x-external-interfaces 附录）
++- 接口文档（**唯一可手改源**）：`services/cred/docs/openapi.yaml`（OpenAPI 3.0.3，前端接口 15 个；公共组件引用 `services/_common/openapi.yaml`，勿复制内联；评分事件上报/供应商信用分回写等服务端间接口见文末 x-external-interfaces 附录）
++- **契约版本**：v1.2.0（2026-12-21 升版：新增 `POST /cred/merchants/{merchantId}/review`；`GET /cred/merchants/audit` 增加可选 `auditStatus` 查询参数并补 `auditStatus` / `licenseNo` / `legalPerson` / `submittedAt` 四个非必填响应字段，纯增量；此前 2026-11-30 升版：`MerchantArchive` / `MerchantDetail` 补可选 `realNameStatus` 与 `desensitized`）；**接口数**：15 个（按 operation 计，不含 x-external-interfaces 附录）
+ - 数据库设计说明书（ER + 分库分表 + 数据字典 + 表设计）：`services/cred/docs/er.md`（档案域 8 表，credit_score 唯一权威；主数据不分片）
+ - Apifox 导入产物（**自动生成，禁止手改**）：`services/cred/docs/openapi.apifox.json`
+ - 数据设计：PDD §4.5 ② 档案域（CRED）
+diff --git a/services/cred/docs/er.md b/services/cred/docs/er.md
+index 32f57be..1e06de7 100644
+--- a/services/cred/docs/er.md
++++ b/services/cred/docs/er.md
+@@ -289,6 +289,9 @@ erDiagram
+ | created_at | datetime(3) | NO | — | CURRENT_TIMESTAMP(3) | 建档时间 |
+ | updated_at | datetime(3) | NO | — | CURRENT_TIMESTAMP(3) | 更新时间（留痕） |
+ 
++> **核验状态与证照有效性分属两域（2026-12-21 契约同步）**：`merchant.audit_status` 是商户入驻/证照**核验状态**（`PENDING` 待核验 → `APPROVED` / `REJECTED`，3 值，对应 openapi `AuditStatus`），**不是**证照有效性。`certificate.cert_status`（`VALID` / `EXPIRING` / `EXPIRED` / `UNDER_REVIEW`，对应 openapi `CertStatus`）表示证照有效性；`certificate.audit_status` 另有 `EXPIRED`（仅健康证到期自动态，不属于 `merchant.audit_status`）。两列分属不同域，`certStatus` 与 `auditStatus` 禁止互相映射或推导，`merchant.audit_status` 不扩 `EXPIRED`。
++> `idx_audit (audit_status, created_at)` 支撑 `GET /cred/merchants/audit?auditStatus=<状态>` 按核验状态过滤并按 `created_at` 分页（`auditStatus` 存在时走 `merchant` 表；缺省时仍走 `merchant_archive` 原查询路径）。本批仅同步文档与契约，服务端实现属后续批次。
++
+ ### 6.2 merchant_archive（一店一档档案聚合，不分片，1:1）
+ 
+ | 字段 | 类型 | 空 | 键 | 默认 | 说明 |
+@@ -405,11 +408,11 @@ erDiagram
+ 
+ - **用途**：商户入驻核验建档（A-01）与档案维护（A-03）主数据；承载一店一档身份底座与 A-09 未成年禁购标记。
+ - **主键（策略）**：`merchant_id` bigint 雪花 ID（`infra-idgen`），API 输出 `m_` 前缀字符串。
+-- **索引**：PRIMARY KEY(`merchant_id`)；UNIQUE KEY `uk_account`(`account_id`)——一账户一商户；UNIQUE KEY `uk_license_no`(`license_no_hash`)——**幂等键**（HMAC 指纹，防重复入驻，接口不暴露）；KEY `idx_category`(`category`)——找好店按品类筛选；KEY `idx_audit`(`audit_status`, `created_at`)——监管核验队列。
++- **索引**：PRIMARY KEY(`merchant_id`)；UNIQUE KEY `uk_account`(`account_id`)——一账户一商户；UNIQUE KEY `uk_license_no`(`license_no_hash`)——**幂等键**（HMAC 指纹，防重复入驻，接口不暴露）；KEY `idx_category`(`category`)——找好店按品类筛选；KEY `idx_audit`(`audit_status`, `created_at`)——支撑 `GET /cred/merchants/audit?auditStatus=...` 按核验状态过滤并按 `created_at` 分页（监管核验队列）。
+ - **约束**：核验状态机 PENDING→APPROVED/REJECTED；`license_no` 唯一（经 hash）；注销=软关闭（不物理删除）；商户档案仅本人可改（2002 越权）。
+ - **安全**：`name`/`legal_person`（L1）、`license_no`/`contact`（L2）AES-256-GCM 密文 + 脱敏输出；`license_no_hash` HMAC 辅助列接口不暴露。
+ - **生命周期**：不归档、不删除；随商户全生命周期存续。
+-- **接口映射**：POST /cred/merchant（入驻建档）、GET /cred/merchants（找好店列表）、GET /cred/merchants/audit（监管核验列表）、GET /cred/merchants/{merchantId}（一店一档聚合）、PUT /cred/merchants/{merchantId}（档案维护）、PUT /cred/merchants/{merchantId}/age-gate（A-09 禁购标记，M2）。
++- **接口映射**：POST /cred/merchant（入驻建档）、GET /cred/merchants（找好店列表）、GET /cred/merchants/audit（监管核验列表）、POST /cred/merchants/{merchantId}/review（证照核验动作，仅 PENDING → APPROVED/REJECTED）、GET /cred/merchants/{merchantId}（一店一档聚合）、PUT /cred/merchants/{merchantId}（档案维护）、PUT /cred/merchants/{merchantId}/age-gate（A-09 禁购标记，M2）。
+ 
+ ### 7.2 merchant_archive（一店一档档案聚合，1:1）
+ 
+diff --git a/services/cred/docs/openapi.yaml b/services/cred/docs/openapi.yaml
+index 7c64da6..a569e6e 100644
+--- a/services/cred/docs/openapi.yaml
++++ b/services/cred/docs/openapi.yaml
+@@ -1,7 +1,7 @@
+ openapi: 3.0.3
+ info:
+   title: 信用档案服务 CRED · 接口文档
+-  version: 1.1.0
++  version: 1.2.0
+   description: |
+     信用档案服务（CRED）前端接口文档。模块 A1 一店一档（A-01/A-02/A-03）、A-04 价格公示（基础版）、
+     A-05 未成年人禁入承诺标注、A2 一人一档（A-06）、A3 信用分与红黑榜（A-07）、A-09 未成年人交易拦截（禁购标记）。
+@@ -132,6 +132,10 @@ paths:
+       summary: 监管全量档案核验列表（线框 R-02）【M1 · A-02】
+       description: |
+         监管端辖区全量商户档案核验（R-02）：按行业/证照状态筛选，分页；需监管角色（2002 拦截）。
++        可选 `auditStatus` 按核验状态筛选：传入时按 `merchant.audit_status` 过滤并返回
++        `auditStatus` / `licenseNo`（脱敏）/ `legalPerson`（脱敏）/ `submittedAt` 四字段
++        （`auditStatus=PENDING` 场景 MUST 全部返回）；缺省时保持既有 `merchant_archive` 查询路径与投影不变。
++        `auditStatus`（PENDING/APPROVED/REJECTED）与 `certStatus`（证照有效性）分属两个域，禁止互相映射或推导。
+         人员档案核验经 GET /cred/persons/{personId} 点查（A-06）。
+       parameters:
+         - $ref: '../../_common/openapi.yaml#/components/parameters/Page'
+@@ -149,6 +153,17 @@ paths:
+           description: 证照状态筛选
+           schema:
+             $ref: '#/components/schemas/CertStatus'
++        - name: auditStatus
++          in: query
++          required: false
++          description: |
++            核验状态筛选（可选；PENDING 待核验 / APPROVED 已通过 / REJECTED 已驳回）。
++            传入时走 `merchant` 表按 `audit_status` 过滤（命中 `idx_audit (audit_status, created_at)`），
++            响应条目返回 `auditStatus` / `licenseNo` / `legalPerson` / `submittedAt`；
++            缺省时保持既有 `merchant_archive` 路径，不改变原分页与筛选语义。
++            该参数与 `certStatus` 分属两个域，禁止互相映射。
++          schema:
++            $ref: '#/components/schemas/AuditStatus'
+         - name: keyword
+           in: query
+           required: false
+@@ -172,6 +187,71 @@ paths:
+           $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+         '403':
+           $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
++  /cred/merchants/{merchantId}/review:
++    post:
++      tags: [merchant]
++      summary: 证照核验动作（通过 / 驳回，线框 R-03）【M2 · 契约先行】
++      description: |
++        监管端对入驻商户证照执行核验：通过 → `APPROVED`，驳回 → `REJECTED`（必填理由）。
++        仅 `PENDING` 可核验（条件更新，非 PENDING → 422 + 3007）；商户不存在 → 404 + 3006；
++        越权（非监管/审核角色）→ 403 + 2002；驳回理由缺失或超长（>255）→ 1002。
++        本批仅落文档与契约，服务端实现属后续批次。
++      parameters:
++        - name: merchantId
++          in: path
++          required: true
++          description: 商户编号
++          schema:
++            type: string
++            example: m_20260825001
++      requestBody:
++        required: true
++        content:
++          application/json:
++            schema:
++              $ref: '#/components/schemas/MerchantReviewRequest'
++      responses:
++        '200':
++          description: 成功，返回核验结果
++          content:
++            application/json:
++              schema:
++                allOf:
++                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
++                  - type: object
++                    properties:
++                      data:
++                        $ref: '#/components/schemas/MerchantReviewResult'
++        '400':
++          description: 参数错误（code=1002：`action=REJECT` 时 `reason` 缺失或超过 255 字；`action` 取值非法）
++          content:
++            application/json:
++              schema:
++                $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
++              example:
++                code: 1002
++                message: 参数格式错误
++                data: null
++                traceId: 3f2a1b9c8d7e6f50
++                timestamp: '2026-01-15T10:30:00Z'
++        '401':
++          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
++        '403':
++          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
++        '404':
++          $ref: '../../_common/openapi.yaml#/components/responses/NotFound'
++        '422':
++          description: 业务规则拦截（code=3007 状态不允许：商户核验状态不是 PENDING）
++          content:
++            application/json:
++              schema:
++                $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
++              example:
++                code: 3007
++                message: 状态不允许该操作：仅待核验商户可执行核验
++                data: null
++                traceId: 3f2a1b9c8d7e6f50
++                timestamp: '2026-01-15T10:30:00Z'
+   /cred/merchants/{merchantId}:
+     get:
+       tags: [merchant]
+@@ -600,6 +680,14 @@ components:
+       description: 证照状态（临期/年检扫描每日更新）
+       enum: [VALID, EXPIRING, EXPIRED, UNDER_REVIEW]
+       example: VALID
++    AuditStatus:
++      type: string
++      description: |
++        入驻/证照核验状态（`merchant.audit_status`，3 值）：PENDING 待核验、APPROVED 已通过、REJECTED 已驳回。
++        与证照有效性 `CertStatus`（VALID/EXPIRING/EXPIRED/UNDER_REVIEW）分属两个域，禁止互相映射或推导。
++        另注：`certificate.audit_status` 还有 EXPIRED 值（健康证到期自动态），不属于本枚举。
++      enum: [PENDING, APPROVED, REJECTED]
++      example: PENDING
+     MerchantRealNameStatus:
+       type: string
+       description: 商户实名状态：UNREALNAMED 未实名 / REALNAMING 审核中 / REALNAMED 已实名（与 ACC 的 RealNameStatus 同名取值）
+@@ -648,6 +736,39 @@ components:
+           description: 核验状态（OCR 预审 + 人工核验兜底）
+           enum: [PENDING, APPROVED, REJECTED]
+           example: PENDING
++    MerchantReviewRequest:
++      type: object
++      description: 证照核验动作请求（仅 PENDING 可核验：通过 → APPROVED；驳回 → REJECTED）。
++      required: [action]
++      properties:
++        action:
++          type: string
++          description: 审核动作（APPROVE 通过 / REJECT 驳回）
++          enum: [APPROVE, REJECT]
++          example: APPROVE
++        reason:
++          type: string
++          description: |
++            驳回理由（`action=REJECT` 时必填，≤255 字；缺失或超长 → 1002）。
++            `action=APPROVE` 时忽略。
++          maxLength: 255
++          example: 营业执照照片模糊，请重新上传清晰的证照原件照片
++    MerchantReviewResult:
++      type: object
++      description: 证照核验动作结果（PENDING → APPROVED/REJECTED）
++      required: [merchantId, auditStatus, reviewedAt]
++      properties:
++        merchantId:
++          type: string
++          description: 商户编号
++          example: m_20260825001
++        auditStatus:
++          $ref: '#/components/schemas/AuditStatus'
++        reviewedAt:
++          type: string
++          format: date-time
++          description: 审核时间（本动作回填）
++          example: '2026-12-21T10:30:00Z'
+     MerchantListItem:
+       type: object
+       required: [merchantId, name, category, creditScore, reviewRate]
+@@ -693,6 +814,11 @@ components:
+                 $ref: '#/components/schemas/MerchantListItem'
+     MerchantAuditItem:
+       type: object
++      description: |
++        监管全量档案核验条目。`auditStatus` / `licenseNo` / `legalPerson` / `submittedAt`
++        四个字段为**非必填**（向后兼容既有消费方），但 `auditStatus=PENDING` 场景 MUST 全部返回；
++        `auditStatus` 缺省（未传该筛选）时保持 `merchant_archive` 原路径，四字段可能缺省。
++        `licenseNo` / `legalPerson` 必须为脱敏值，禁止输出明文。
+       required: [merchantId, name, industry, certStatus, creditScore, updatedAt]
+       properties:
+         merchantId:
+@@ -707,6 +833,21 @@ components:
+           example: 餐饮
+         certStatus:
+           $ref: '#/components/schemas/CertStatus'
++        auditStatus:
++          $ref: '#/components/schemas/AuditStatus'
++        licenseNo:
++          type: string
++          description: 营业执照统一社会信用代码（脱敏展示，禁止明文；`auditStatus=PENDING` 场景必返；非必填）
++          example: 91130100**********
++        legalPerson:
++          type: string
++          description: 法定代表人姓名（脱敏展示，禁止明文；`auditStatus=PENDING` 场景必返；非必填）
++          example: 张*
++        submittedAt:
++          type: string
++          format: date-time
++          description: 提交/建档时间（`auditStatus=PENDING` 场景必返；非必填）
++          example: '2026-12-21T09:30:00Z'
+         creditScore:
+           type: number
+           format: float
+@@ -867,10 +1008,9 @@ components:
+           description: 计价单位
+           example: 瓶
+         price:
+-          type: number
+-          minimum: 0
+-          description: 价格（元；同品同价，不杀熟）
+-          example: 15.5
++          type: string
++          description: 价格（元；输出为字符串小数，如 "15.5"，避免浮点误差；同品同价，不杀熟）
++          example: '15.5'
+     PriceListUpdateRequest:
+       type: object
+       required: [items, version]
+diff --git a/services/prod/docs/README.md b/services/prod/docs/README.md
+index 23bf228..685fe4c 100644
+--- a/services/prod/docs/README.md
++++ b/services/prod/docs/README.md
+@@ -66,8 +66,8 @@
+ - 《产品需求文档》PRD §2 背景与目标、§3.4 红线、§5.10（T 组）、§7 非功能需求
+ - 《产品设计文档》PDD §2.4 模块与服务映射、§5.8 商品服务、§6.4.7 接口清单、§8 非功能设计
+ - 《微服务边界与职责基准》SSOT v1.6 §2.8（商品服务边界卡）；《高并发架构演进设计》v1.0 §2（分库分表/分布式 ID 平台策略）
+-- 接口文档（**唯一可手改源**）：`services/prod/docs/openapi.yaml`（OpenAPI 3.0.3，v1.4.0，前端接口 18 个；公共组件引用 `services/_common/openapi.yaml`，勿复制内联；数据源与强制下架事件见文末 x-external-interfaces 附录）；**服务端间进向接口（`x-external-interfaces` 的 `endpoints`）现为 3 条**：① `POST /prod/internal/seckill/vouchers/{voucher}/consume`（秒杀凭证核销，**C-18**）、② `GET /prod/internal/suppliers/{supplierId}/account`（卖家账户权威映射读，**C-19**）、③ `GET /prod/internal/suppliers/{supplierId}/pickup`（供应商取货点读取，**C-21**，2026-12-05 新增，只读）；三条均不进公开 `paths`、不计入 18 个公开 operation，经网关 `/api/v1/prod/internal/**` 恒 `404 + 3006`
+-- **契约版本**：v1.4.0（2026-11-30 升版：秒杀扣减补可选 `Idempotency-Key` 请求头——本文件 `components.parameters.SeckillIdempotencyKey`，`required: false`，键作用域 `actId + accountId`、重放同键 MUST NOT 二次扣减；与上架受理去重的 `Idempotency-Key` 分开定义，纯增量）；**接口数**：18 个（按 operation 计，不含 x-external-interfaces 附录）；**2026-12-05 `wire-trade-delivery` 只动服务端间面与表列**——`x-external-interfaces` 新增第 3 条取货点内部读（C-21）、`supplier_binding` 追加取货点三列（V4 迁移），**公开 operation 数与 `info.version` 均不变（仍 18 个 / 1.4.0）**
+-- **PROD-11 的 M1 例外说明**：18 个前端接口中除 PROD-11 外均为 M2 占位，唯 `GET /prod/items/recommended`（PROD-11）按 2026-11-16 用户裁决纳入首页 G-03 的 M1 范围——**契约先行、前端按本契约 mock，服务端实现仍随 M2 交付**（交付后前端只切数据源、页面结构不变）；该例外不改变本服务「M2 交付」的里程碑口径。
+-- 数据库设计说明书（ER + 分库分表 + 数据字典 + 表设计）：`services/prod/docs/er.md`（商品域 **7 表**——`item` / `sku` / `favorite` / `inquiry` / `seckill_activity` / `seckill_sku` / `supplier_binding`，M2 设计先行；秒杀两表按 **D22 活动库存独立分配**落独立账本 `seckill_sku.stock`、均不分片，一人一单走 Redis `SETNX` **不建用户购买记录表**；`supplier_binding` 为**账户 → 供应商多对一绑定**（`account_id` PK + 普通索引 `idx_supplier_id`，`ACTIVE`/`DISABLED`）、不分片，供应商归属按 `X-User-Id → supplier_binding.supplier_id` 解析，替代已裁剪的 TRACE 归属（**C-09 已废弃**，`prod.force_delist` 消费 **C-12 已废弃**、本变更不实现）；**`supplier_binding` 追加取货点三列** `pickup_detail varchar(200)` / `pickup_lng decimal(10,6)` / `pickup_lat decimal(10,6)`（**V4 迁移追加、三列全部可空、先加列不回填**，「未登记即空、不得占位」，三列齐备才算已登记、部分登记按未登记处理；口径 **C-21 / D1**，配合服务端间只读 `GET /prod/internal/suppliers/{supplierId}/pickup`）；`favorite` 按月分表；商品库存**已裁决落 `sku` 表**（列与索引见 er.md §6/§7；er.md §5.7 待标定项已裁决落表）；对齐 openapi.yaml v1.4.0、er.md v1.4 与《高并发架构演进设计》v1.0 §2）
++- 接口文档（**唯一可手改源**）：`services/prod/docs/openapi.yaml`（OpenAPI 3.0.3，v1.5.0，前端接口 20 个；公共组件引用 `services/_common/openapi.yaml`，勿复制内联；数据源与强制下架事件见文末 x-external-interfaces 附录）；**服务端间进向接口（`x-external-interfaces` 的 `endpoints`）现为 3 条**：① `POST /prod/internal/seckill/vouchers/{voucher}/consume`（秒杀凭证核销，**C-18**）、② `GET /prod/internal/suppliers/{supplierId}/account`（卖家账户权威映射读，**C-19**）、③ `GET /prod/internal/suppliers/{supplierId}/pickup`（供应商取货点读取，**C-21**，2026-12-05 新增，只读）；三条均不进公开 `paths`、不计入 20 个公开 operation，经网关 `/api/v1/prod/internal/**` 恒 `404 + 3006`
++- **契约版本**：v1.5.0（2026-12-21 升版：新增只读 `GET /prod/suppliers/mine`、`GET /prod/items/review` 两个公开 operation，公开 operation 18 → 20，纯增量；此前 2026-11-30 升版：秒杀扣减补可选 `Idempotency-Key` 请求头——本文件 `components.parameters.SeckillIdempotencyKey`，`required: false`，键作用域 `actId + accountId`、重放同键 MUST NOT 二次扣减；与上架受理去重的 `Idempotency-Key` 分开定义，纯增量）；**接口数**：20 个（按 operation 计，不含 x-external-interfaces 附录）；**2026-12-05 `wire-trade-delivery` 只动服务端间面与表列**——`x-external-interfaces` 新增第 3 条取货点内部读（C-21）、`supplier_binding` 追加取货点三列（V4 迁移），**公开 operation 数与 `info.version` 均不变（当时仍 18 个 / 1.4.0）**
++- **PROD-11 的 M1 例外说明**：20 个前端接口中除 PROD-11 外均为 M2 占位，唯 `GET /prod/items/recommended`（PROD-11）按 2026-11-16 用户裁决纳入首页 G-03 的 M1 范围——**契约先行、前端按本契约 mock，服务端实现仍随 M2 交付**（交付后前端只切数据源、页面结构不变）；该例外不改变本服务「M2 交付」的里程碑口径。
++- 数据库设计说明书（ER + 分库分表 + 数据字典 + 表设计）：`services/prod/docs/er.md`（商品域 **7 表**——`item` / `sku` / `favorite` / `inquiry` / `seckill_activity` / `seckill_sku` / `supplier_binding`，M2 设计先行；秒杀两表按 **D22 活动库存独立分配**落独立账本 `seckill_sku.stock`、均不分片，一人一单走 Redis `SETNX` **不建用户购买记录表**；`supplier_binding` 为**账户 → 供应商多对一绑定**（`account_id` PK + 普通索引 `idx_supplier_id`，`ACTIVE`/`DISABLED`）、不分片，供应商归属按 `X-User-Id → supplier_binding.supplier_id` 解析，替代已裁剪的 TRACE 归属（**C-09 已废弃**，`prod.force_delist` 消费 **C-12 已废弃**、本变更不实现）；**`supplier_binding` 追加取货点三列** `pickup_detail varchar(200)` / `pickup_lng decimal(10,6)` / `pickup_lat decimal(10,6)`（**V4 迁移追加、三列全部可空、先加列不回填**，「未登记即空、不得占位」，三列齐备才算已登记、部分登记按未登记处理；口径 **C-21 / D1**，配合服务端间只读 `GET /prod/internal/suppliers/{supplierId}/pickup`）；`favorite` 按月分表；商品库存**已裁决落 `sku` 表**（列与索引见 er.md §6/§7；er.md §5.7 待标定项已裁决落表）；对齐 openapi.yaml v1.5.0、er.md v1.4 与《高并发架构演进设计》v1.0 §2）
+ - Apifox 导入产物（**自动生成，禁止手改**）：`services/prod/docs/openapi.apifox.json`
+diff --git a/services/prod/docs/openapi.yaml b/services/prod/docs/openapi.yaml
+index 6077b29..f1f433c 100644
+--- a/services/prod/docs/openapi.yaml
++++ b/services/prod/docs/openapi.yaml
+@@ -1,7 +1,7 @@
+ openapi: 3.0.3
+ info:
+   title: 商品服务 PROD · 接口文档
+-  version: 1.4.0
++  version: 1.5.0
+   description: |
+     商品服务（PROD）前端接口文档。模块 T1 选品广场（T-02 商品上架审核与批次关联、T-03 跨行业选品广场、
+     T-04 商品透明详情页与供应商主页、T-21 采购决策辅助）。
+@@ -223,6 +223,46 @@ paths:
+           $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+         '403':
+           $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
++  /prod/items/review:
++    get:
++      tags: [item]
++      summary: 待审核商品列表（监管商品核验，线框 R-23 数据源）【M2 · 契约先行】
++      description: |
++        审核角色查询待审核商品：只返回 `status=REVIEWING` 的商品，按 `createdAt` 升序（先提先审），
++        按 `page` / `pageSize` 分页；条目含 `itemId` / `name` / `category` / `price` / `unit` / `createdAt`。
++        非审核角色 → 403 + 2002；未登录 → 401 + 2001；MUST NOT 借该接口读到非 `REVIEWING` 商品。
++        路径歧义（D11）：本字面量路由在 `openapi.yaml` 中声明于 `/prod/items/{itemId}` 之前；
++        服务端实现亦须将其声明在 `/{itemId}` 之前并加注释，避免 `review` 被当作商品号解析成 404/3006。
++        本批仅落文档与契约，服务端实现属后续批次。
++      parameters:
++        - $ref: '../../_common/openapi.yaml#/components/parameters/Page'
++        - $ref: '../../_common/openapi.yaml#/components/parameters/PageSize'
++      responses:
++        '200':
++          description: 成功，返回待审核商品列表（分页）
++          content:
++            application/json:
++              schema:
++                allOf:
++                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
++                  - type: object
++                    properties:
++                      data:
++                        $ref: '#/components/schemas/ItemReviewTaskPage'
++        '401':
++          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
++        '403':
++          description: '`2002`：非审核角色越权访问待审核商品列表'
++          content:
++            application/json:
++              schema:
++                $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
++              example:
++                code: 2002
++                message: 无权限访问待审核商品
++                data: null
++                traceId: 3f2a1b9c8d7e6f50
++                timestamp: '2026-01-15T10:30:00Z'
+   /prod/items/{itemId}:
+     get:
+       tags: [item]
+@@ -438,6 +478,41 @@ paths:
+                 data: null
+                 traceId: 3f2a1b9c8d7e6f50
+                 timestamp: '2026-01-15T10:30:00Z'
++  /prod/suppliers/mine:
++    get:
++      tags: [supplier]
++      summary: 查询本人供应商绑定（只读，上架表单带出）【M2 · 契约先行】
++      description: |
++        以 `X-User-Id` 经 `supplier_binding` 解析本人供应商归属（复用 `SupplierBindingResolver.resolve(accountId)`）：
++        存在 ACTIVE 绑定 → 200 返回 `{supplierId}`；无绑定行或仅 DISABLED → 403 + 2002；未登录 → 401 + 2001。
++        接口只读，MUST NOT 因查询而新建或改写绑定行，MUST NOT 做「入驻即绑定」或「首次上架自动绑定」。
++        本批仅落文档与契约，服务端实现属后续批次。
++      responses:
++        '200':
++          description: 成功，返回本人 ACTIVE 绑定对应的供应商编号
++          content:
++            application/json:
++              schema:
++                allOf:
++                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
++                  - type: object
++                    properties:
++                      data:
++                        $ref: '#/components/schemas/SupplierMineResult'
++        '401':
++          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
++        '403':
++          description: '`2002`：当前账户无有效（ACTIVE）供应商绑定（无绑定行或仅 DISABLED）'
++          content:
++            application/json:
++              schema:
++                $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
++              example:
++                code: 2002
++                message: 当前账户无有效供应商绑定
++                data: null
++                traceId: 3f2a1b9c8d7e6f50
++                timestamp: '2026-01-15T10:30:00Z'
+   /prod/suppliers/{supplierId}:
+     get:
+       tags: [supplier]
+@@ -907,6 +982,55 @@ components:
+               type: array
+               items:
+                 $ref: '#/components/schemas/ItemListItem'
++    ItemReviewTaskItem:
++      type: object
++      description: 待审核商品条目（仅 `status=REVIEWING`；供监管端商品审核页 R-23 使用）
++      required: [itemId, name, category, price, unit, createdAt]
++      properties:
++        itemId:
++          type: string
++          description: 商品编号
++          example: item_20260901001
++        name:
++          type: string
++          description: 商品名称
++          example: 小麦种子（50kg/袋）
++        category:
++          type: string
++          description: 品类
++          example: 农资
++        price:
++          type: string
++          description: 价格（元，字符串小数；起售价口径同 ItemListItem）
++          example: '128.00'
++        unit:
++          type: string
++          description: 计价单位
++          example: 袋
++        createdAt:
++          type: string
++          format: date-time
++          description: 提交时间（待审核列表按此升序，先提先审）
++          example: '2026-09-01T10:00:00Z'
++    ItemReviewTaskPage:
++      allOf:
++        - $ref: '../../_common/openapi.yaml#/components/schemas/PageResult'
++        - type: object
++          properties:
++            list:
++              type: array
++              description: 待审核商品条目（只含 `status=REVIEWING`）
++              items:
++                $ref: '#/components/schemas/ItemReviewTaskItem'
++    SupplierMineResult:
++      type: object
++      description: 本人供应商绑定查询结果（只读；仅含 ACTIVE 绑定解析出的 supplierId）
++      required: [supplierId]
++      properties:
++        supplierId:
++          type: string
++          description: 当前账户 ACTIVE 绑定对应的供应商编号（`supplier_binding.supplier_id`）
++          example: s_20260825001
+     MarketItem:
+       type: object
+       required: [itemId, name, category, price, creditScore, traceComplete]

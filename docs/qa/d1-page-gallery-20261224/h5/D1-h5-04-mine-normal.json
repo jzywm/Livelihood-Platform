@@ -1,0 +1,54 @@
+{
+  "page": "mine",
+  "route": "/pages/mine/index",
+  "actualUrl": "http://127.0.0.1:5173/#/pages/mine/index",
+  "hashRoute": "#/pages/mine/index",
+  "title": "我的",
+  "state": "normal",
+  "httpStatus": [
+    {
+      "method": "GET",
+      "url": "/api/v1/cred/score/mine",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/acc/wallet/summary",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-12-01&to=2026-12-31",
+      "status": 200
+    }
+  ],
+  "textDigest": "我的\n我的订单\n按状态筛选 · 取消订单 · 确认收货 · 查看物流\n›\n我的信用分\n仅本人可见\n85\n人员 · 更新于 2026-12-17 00:00\n得分构成\n基础合规\n60%\n88\n经营行为\n40%\n80.5\n扣分明细\n演示数据：一次超时未履约\n3\n2026-11-20 18:00 · 可申诉\n记账汇总\n累计入账\n533.90\n累计出账\n521.60\n分类合计\n代发\n5 笔\n61.50\n其他\n4 笔\n480.00\n退款\n4 笔\n14.00\n分账\n4 笔\n320.00\n服务费\n4 笔\n180.00\n钱包流水\n按月查询 · 翻页加载\n2026年12月\n2026年11月\n2026年10月\n2026年9月\n2026年8月\n2026年7月\n代发\n12.30\n2026-12-21 10:20\n入账\n成功\n其他\n120.00\n2026-12-20 10:19\n出账\n成功\n退款\n3.50\n2026-12-19 10:18\n入账\n成功\n分账\n80.00\n2026-12-18 10:17\n出账\n成功\n服务费\n45.00\n2026-12-17 10:16\n入账\n成功\n代发\n12.30\n2026-12-16 10:15\n出账\n成功\n其他\n120.00\n2026-12-15 10:14\n入账\n成功\n退款\n3.50\n2026-12-14 10:13\n出账\n成功\n分账\n80.00\n2026-12-13 10:12\n入账\n成功\n服务费\n45.00\n2026-12-12 10:11\n出账\n成功\n代发\n12.30\n2026-12-11 10:10\n入账\n成功\n其他\n120.00\n2026-12-10 10:09\n出账\n成功\n退款\n3.50\n2026-12-09 10:08\n入账\n成功\n分账\n80.00\n2026-12-08 10:07\n出账\n成功\n服务费\n45.00\n2026-12-07 10:06\n",
+  "textLength": 985,
+  "capturedAt": "2026-12-24T11:14:28.354Z",
+  "screenshot": "D1-h5-04-mine-normal.png",
+  "screenshotBytes": 51017,
+  "screenshotSha256": "eaefd71cce7df11dbfc05d691ea457cf99a97c76ee8a1688b5e5523e4dac1434",
+  "viewport": "375x812",
+  "evidence": {
+    "counts": {
+      "homeEntries": 0,
+      "shopCards": 0,
+      "rankingItems": 0,
+      "orderCards": 0,
+      "loginInputs": 0,
+      "ocrDocButtons": 0,
+      "confirmSubmit": 0,
+      "seckillCards": 0
+    },
+    "orderCards": [],
+    "beforeTextDigest": "我的\n我的订单\n按状态筛选 · 取消订单 · 确认收货 · 查看物流\n›\n我的信用分\n仅本人可见\n85\n人员 · 更新于 2026-12-17 00:00\n得分构成\n基础合规\n60%\n88\n经营行为\n40%\n80.5\n扣分明细\n演示数据：一",
+    "sessionKeysPresent": [
+      "msz.miniprogram.session.access-expires-at",
+      "msz.miniprogram.session.refresh-expires-at",
+      "msz.miniprogram.session.refresh-token",
+      "msz.miniprogram.session.access-token"
+    ]
+  },
+  "notes": "GET /cred/score/mine、/acc/wallet/summary、/acc/wallet/flows 均 200。",
+  "captureMethod": "既有 headless Chrome（--remote-debugging-port=14615）经 CDP；Page.captureScreenshot；视口 375x812；页面先 Page.navigate 再 Page.reload。"
+}

@@ -1,0 +1,257 @@
+{
+  "task": "W156 8.3b 容器内八主线走查·第一部分（01–07 + 容器内演示登录）",
+  "phase": "after",
+  "at": "2026-12-21T10:04:04.491Z",
+  "atLocal": "2026-12-21 18:04:25+08:00",
+  "backend": [
+    {
+      "svc": "host-acc",
+      "pid": 13332,
+      "port": 8080,
+      "present": true,
+      "processName": "java",
+      "startTime": "2026-12-20T15:40:17.743",
+      "listenerPids": [
+        13332
+      ],
+      "listening": true,
+      "expectedListenerPresent": null
+    },
+    {
+      "svc": "host-gateway",
+      "pid": 11220,
+      "port": 8081,
+      "present": true,
+      "processName": "java",
+      "startTime": "2026-12-20T11:42:01.513",
+      "listenerPids": [
+        11220
+      ],
+      "listening": true,
+      "expectedListenerPresent": null
+    },
+    {
+      "svc": "host-cred",
+      "pid": 6700,
+      "port": 8085,
+      "present": true,
+      "processName": "java",
+      "startTime": "2026-12-20T11:06:28.775",
+      "listenerPids": [
+        6700
+      ],
+      "listening": true,
+      "expectedListenerPresent": null
+    },
+    {
+      "svc": "host-prod",
+      "pid": 14120,
+      "port": 8086,
+      "present": true,
+      "processName": "java",
+      "startTime": "2026-12-20T09:56:53.852",
+      "listenerPids": [
+        14120
+      ],
+      "listening": true,
+      "expectedListenerPresent": null
+    },
+    {
+      "svc": "host-profile",
+      "pid": 8520,
+      "port": 8088,
+      "present": true,
+      "processName": "java",
+      "startTime": "2026-12-20T09:57:58.037",
+      "listenerPids": [
+        8520
+      ],
+      "listening": true,
+      "expectedListenerPresent": null
+    },
+    {
+      "svc": "host-aicore",
+      "pid": 2604,
+      "port": 8083,
+      "expectedListener": 21164,
+      "present": true,
+      "processName": "python",
+      "startTime": "2026-12-21T10:20:18.661",
+      "listenerPids": [
+        21164
+      ],
+      "listening": true,
+      "expectedListenerPresent": true
+    },
+    {
+      "svc": "host-assist",
+      "pid": 3736,
+      "port": 8082,
+      "expectedListener": 24204,
+      "present": true,
+      "processName": "python",
+      "startTime": "2026-12-21T10:20:44.830",
+      "listenerPids": [
+        24204
+      ],
+      "listening": true,
+      "expectedListenerPresent": true
+    },
+    {
+      "svc": "host-trade",
+      "pid": 11608,
+      "port": 8087,
+      "present": true,
+      "processName": "java",
+      "startTime": "2026-12-20T09:59:41.142",
+      "listenerPids": [
+        11608
+      ],
+      "listening": true,
+      "expectedListenerPresent": null
+    },
+    {
+      "svc": "host-delivery",
+      "pid": 11852,
+      "port": 8084,
+      "present": true,
+      "processName": "java",
+      "startTime": "2026-12-20T10:00:46.648",
+      "listenerPids": [
+        11852
+      ],
+      "listening": true,
+      "expectedListenerPresent": null
+    }
+  ],
+  "h5Pid1436": {
+    "pid": 1436,
+    "name": "node",
+    "start": "2026-12-20T11:56:45.049"
+  },
+  "listeners": [
+    {
+      "addr": "0.0.0.0",
+      "port": 8080,
+      "pid": 13332
+    },
+    {
+      "addr": "0.0.0.0",
+      "port": 8081,
+      "pid": 11220
+    },
+    {
+      "addr": "0.0.0.0",
+      "port": 8084,
+      "pid": 11852
+    },
+    {
+      "addr": "0.0.0.0",
+      "port": 8085,
+      "pid": 6700
+    },
+    {
+      "addr": "0.0.0.0",
+      "port": 8086,
+      "pid": 14120
+    },
+    {
+      "addr": "0.0.0.0",
+      "port": 8087,
+      "pid": 11608
+    },
+    {
+      "addr": "0.0.0.0",
+      "port": 8088,
+      "pid": 8520
+    },
+    {
+      "addr": "127.0.0.1",
+      "port": 5173,
+      "pid": 1436
+    },
+    {
+      "addr": "127.0.0.1",
+      "port": 8082,
+      "pid": 24204
+    },
+    {
+      "addr": "127.0.0.1",
+      "port": 8083,
+      "pid": 21164
+    }
+  ],
+  "compose": {
+    "count": 0,
+    "healthy": 0,
+    "names": [],
+    "error": null,
+    "textFile": "compose-ps-after.txt"
+  },
+  "dockerPs": "msz-mariadb|Exited (128) 4 days ago\nmsz-redis|Exited (0) 4 days ago\nminsheng-redis|Up 8 hours (healthy)\nminsheng-mysql|Up 8 hours (healthy)",
+  "stackReady": {
+    "exists": true,
+    "mtime": "2026-12-21T04:05:28.733Z",
+    "content": "# W156 8.3b container stack READY at 2026-12-21T03:52:01Z (local 2026-12-21 11:52:01 +0800)\nproject=minsheng-handover\ncompose files: infra/docker-compose.handover.yml + 成果/06-启动包/docker-compose.demo.yml + docs/qa/w156-8.3b-container-walk-20261221/impl/docker-compose.w156-override.yml; env-file outside repo (deleted at close)\n\n== docker ps (12 containers) ==\nminsheng-handover-gateway-1\tUp 38 minutes (healthy)\t0.0.0.0:18081->8081/tcp, [::]:18081->8081/tcp\nminsheng-handover-delivery-1\tUp 43 minutes (healthy)\t8084/tcp\nminsheng-handover-trade-1\tUp 49 minutes (healthy)\t8087/tcp\nminsheng-handover-assist-1\tUp 49 minutes (healthy)\t8082/tcp\nminsheng-handover-profile-1\tUp 57 minutes (healthy)\t8088/tcp\nminsheng-handover-prod-1\tUp 57 minutes (healthy)\t8086/tcp\nminsheng-handover-aicore-1\tUp About an hour (healthy)\t127.0.0.1:18083->8083/tcp\nminsheng-handover-cred-1\tUp About an hour (healthy)\t8085/tcp\nminsheng-handover-acc-1\tUp About an hour (healthy)\t8080/tcp\nminsheng-handover-h5-1\tUp 30 minutes (healthy)\t0.0.0.0:15173->80/tcp, [::]:15173->80/tcp\nminsheng-handover-redis-1\tUp About an hour (healthy)\t6379/tcp\nminsheng-handover-mysql-1\tUp About an hour (healthy)\t3306/tcp, 33060/tcp\n\n== 9 services health ==\nacc\trunning health=healthy image=sha256:2217897633be9cfe1c765568be252a6db9185365d4ca68419a9ea3d56fbd7708\ncred\trunning health=healthy image=sha256:777f2dec7f8f996ce8c153b31c8c896a8d807cb7fb225773c0ad2d71ee7bbc55\nprod\trunning health=healthy image=sha256:88d9df5e97b01e248ec33debb2755ed1071abc0f415534540ed455ec731c36ba\nprofile\trunning health=healthy image=sha256:ddd6f0df4504a46d7f4f076222f92d97f432e93d8d3dd3546a51336aee40c325\naicore\trunning health=healthy image=sha256:fbb66c083248cdb72bca5c381b311fd7a6bfa98b59d7a6869faea0d75a55a31c\nassist\trunning health=healthy image=sha256:ffe7526c4babbcd8fcd218453f85fd609e8fa6d11f40b76f7b2b17fd4aa047f3\ntrade\trunning health=healthy image=sha256:22ae79d137658ac98f6106e9e7e4f706a87a6508649b51a137a1bccf64ae3096\ndelivery\trunning health=healthy image=sha256:0debd8a6431bb888a94706dbc0d0e2c45d186eaf4164f8beb396e3e95f6197ea\ngateway\trunning health=healthy image=sha256:068fb283e89214b062e14aea977b43ab5f7453d6ee54528d6955592f54b4aa64\n\n== 9 service images (repo:tag id) ==\nmsz/acc:0.1.0-SNAPSHOT sha256:2217897633be9cfe1c765568be252a6db9185365d4ca68419a9ea3d56fbd7708\nmsz/cred:0.1.0-SNAPSHOT sha256:777f2dec7f8f996ce8c153b31c8c896a8d807cb7fb225773c0ad2d71ee7bbc55\nmsz/prod:0.1.0-SNAPSHOT sha256:88d9df5e97b01e248ec33debb2755ed1071abc0f415534540ed455ec731c36ba\nmsz/profile:0.1.0-SNAPSHOT sha256:ddd6f0df4504a46d7f4f076222f92d97f432e93d8d3dd3546a51336aee40c325\nmsz/aicore:0.1.0-SNAPSHOT sha256:fbb66c083248cdb72bca5c381b311fd7a6bfa98b59d7a6869faea0d75a55a31c\nmsz/assist:0.1.0-SNAPSHOT sha256:ffe7526c4babbcd8fcd218453f85fd609e8fa6d11f40b76f7b2b17fd4aa047f3\n-- remaining images --\nmsz/trade:0.1.0-SNAPSHOT sha256:22ae79d137658ac98f6106e9e7e4f706a87a6508649b51a137a1bccf64ae3096\nmsz/delivery:0.1.0-SNAPSHOT sha256:0debd8a6431bb888a94706dbc0d0e2c45d186eaf4164f8beb396e3e95f6197ea\nmsz/gateway:0.1.0-SNAPSHOT sha256:068fb283e89214b062e14aea977b43ab5f7453d6ee54528d6955592f54b4aa64\n\n== published ports 18081/15173/18083 ==\nminsheng-handover-gateway-1\t0.0.0.0:18081->8081/tcp, [::]:18081->8081/tcp\nminsheng-handover-aicore-1\t127.0.0.1:18083->8083/tcp\nminsheng-handover-h5-1\t0.0.0.0:15173->80/tcp, [::]:15173->80/tcp\n\n== host listeners ==\n  TCP    0.0.0.0:15173          0.0.0.0:0              LISTENING       5532\n  TCP    0.0.0.0:18081          0.0.0.0:0              LISTENING       5532\n  TCP    127.0.0.1:18083        0.0.0.0:0              LISTENING       5532\n  TCP    [::]:15173             [::]:0                 LISTENING       5532\n  TCP    [::]:18081             [::]:0                 LISTENING       5532\n  TCP    [::1]:15173            [::]:0                 LISTENING       21952\n  TCP    [::1]:18081            [::]:0                 LISTENING       21952\n\n== aicore mock env (non-secret) ==\nAICORE_ENV=dev\nAICORE_MOCK_OBJECT_STORE_BASE_URL=http://127.0.0.1:18083\npython-multipart: 0.0.37\n\n== container forwarder ==\nPID                 COMMAND\n29246               sh -c python -u /tmp/w156-fwd.py >/tmp/w156-fwd.log 2>&1\n29350               python -u /tmp/w156-fwd.py\nw156 forwarder 127.0.0.1:18083 -> 127.0.0.1:8083\nin-container probe via 18083: HTTP 200 (python urllib, run with MSYS_NO_PATHCONV=1)\n\n== HTTP probes from host ==\n18081/gateway/health=200 0.120585s\n15173/=200 0.813380s\n18083/health=200 0.305532s\n"
+  },
+  "probed": {
+    "h5_15173": {
+      "url": "http://127.0.0.1:15173/",
+      "error": "fetch failed"
+    },
+    "gw_18081_captcha": {
+      "url": "http://127.0.0.1:18081/api/v1/acc/captcha",
+      "error": "fetch failed"
+    },
+    "host_5173": {
+      "url": "http://127.0.0.1:5173/",
+      "status": 200,
+      "bytes": 578426,
+      "sha256": "ab0372b853b94286d60579469aba3113649d1f9b4f5b0ee637e91bc9bcf06247",
+      "contentType": "text/html; charset=utf-8"
+    }
+  },
+  "mpDist": {
+    "files": 194,
+    "bytes": 436853,
+    "keyShas": {
+      "app.json": "9a3b3355ee2423776652de3eb2eb17c6c2db91ab059bcad6f795de0adacf8d39",
+      "app.js": "0a04826c2f98f84a60ed9102bf36748fd48c29852011965324e31556e74e58e3",
+      "project.config.json": "7e727733b28d4fe959b9ddb429ccd9f6d5b4515ed9cef6d106e868da2ff73af4",
+      "common/vendor.js": "8e6eefe2e4026eae8fe6b45c6544fe97a84b2d00d8b81a728fe74558c4b7c820"
+    },
+    "baselineCompare": {
+      "baselineFiles": 194,
+      "baselineBytes": 436853,
+      "identical": true
+    }
+  },
+  "mpNewBuild": {
+    "dir": ".tmp/w156/mp-18081",
+    "files": 194,
+    "bytes": 436861,
+    "occurrences18081": 2,
+    "occurrences8081": 0,
+    "keyShas": {
+      "app.json": "9a3b3355ee2423776652de3eb2eb17c6c2db91ab059bcad6f795de0adacf8d39",
+      "app.js": "0a04826c2f98f84a60ed9102bf36748fd48c29852011965324e31556e74e58e3",
+      "project.config.json": "4c50eeffd9dbf2035a1fcf41d0c5b5d4b0d228e5e56c1bf5d3047632616607f5",
+      "common/vendor.js": "cbde3d797e6d5b38b81a158fe27ca8aa881c6f680dfe2d6c2f25c559000159e1"
+    }
+  },
+  "repo": {
+    "head": "97898e3847866a02b0d3211f9ff63089e9fba41f",
+    "porcelainLines": 258,
+    "logHead": "97898e3847866a02b0d3211f9ff63089e9fba41f 2026-12-15 15:55:25 +0800 chore(openspec): 归档 setup-windows-dev-environment"
+  },
+  "tasksLine42": "line 41: - [x] 4.2 八条主线逐条走查（登录、首页、一店一档、下单、订单与红黑榜、我的、AI 助手对话+推荐卡、商户 OCR 上传+识别结果），每条留截图与接口日志。AI 助手线须在 Network 面板看到 `/assist/chat`、`/assist/recommend` 实际请求；商户 OCR 线须看到 `/aicore/ocr`、`/aicore/ocr/uploads` 实际请求，且 `aicore` 以 `provider=mock` 起（`dev`/`test` 允许，`prod` 拒绝）。验证：八组证据齐全，H5 与微信开发者工具两端结论一致或差异已登记（AC-06、AC-15）。",
+  "devtoolsProcesses": {
+    "count": 0,
+    "pids": [],
+    "names": []
+  },
+  "port9420": [],
+  "port18888": [],
+  "port5415": [],
+  "note": "只读快照；未启动/停止/修改任何后端、容器或源码。"
+}

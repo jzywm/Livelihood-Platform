@@ -1,0 +1,134 @@
+{
+  "line": "04-order",
+  "lineTitle": "04 下单",
+  "client": "wechat-devtools + miniprogram-automator",
+  "automatorEndpoint": "ws://127.0.0.1:9420",
+  "apiBaseExpected": "http://127.0.0.1:18081/api/v1",
+  "pages": [
+    {
+      "page": "item-detail",
+      "at": "2026-12-21T08:06:26.324Z",
+      "route": {
+        "route": "pages/login/index",
+        "stack": [
+          "pages/login/index"
+        ]
+      },
+      "requests": [
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:18081/api/v1/prod/items/item_9001",
+          "header": {
+            "Accept": "application/json",
+            "X-Request-Id": "mxwzpr4j-89nusdw4"
+          },
+          "data": null,
+          "startedAt": 1797840332953,
+          "status": 401,
+          "ok": false,
+          "resBody": {
+            "code": 2001,
+            "message": "未登录 / Token 失效",
+            "data": null,
+            "traceId": "mxwzpr4j-89nusdw4",
+            "timestamp": "2026-12-21T08:05:33.001015242Z"
+          },
+          "fail": null,
+          "ms": 156,
+          "phase": "item-detail",
+          "which": "success",
+          "tokenMeta": []
+        },
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:18081/api/v1/prod/items/item_9001/skus",
+          "header": {
+            "Accept": "application/json",
+            "X-Request-Id": "mxwzpr4k-262cvbg1"
+          },
+          "data": null,
+          "startedAt": 1797840332960,
+          "status": 401,
+          "ok": false,
+          "resBody": {
+            "code": 2001,
+            "message": "未登录 / Token 失效",
+            "data": null,
+            "traceId": "mxwzpr4k-262cvbg1",
+            "timestamp": "2026-12-21T08:05:33.000405742Z"
+          },
+          "fail": null,
+          "ms": 82,
+          "phase": "item-detail",
+          "which": "success",
+          "tokenMeta": []
+        },
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:18081/api/v1/prod/items/item_9001/reviews?page=1&pageSize=20",
+          "header": {
+            "Accept": "application/json",
+            "X-Request-Id": "mxwzpr4k-8btm2jib"
+          },
+          "data": null,
+          "startedAt": 1797840332965,
+          "status": 401,
+          "ok": false,
+          "resBody": {
+            "code": 2001,
+            "message": "未登录 / Token 失效",
+            "data": null,
+            "traceId": "mxwzpr4k-8btm2jib",
+            "timestamp": "2026-12-21T08:05:33.012497641Z"
+          },
+          "fail": null,
+          "ms": 165,
+          "phase": "item-detail",
+          "which": "success",
+          "tokenMeta": []
+        },
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:18081/api/v1/acc/captcha?type=IMAGE",
+          "header": {
+            "Accept": "application/json",
+            "X-Request-Id": "mxwzpsxl-k2cakc7n"
+          },
+          "data": null,
+          "startedAt": 1797840335295,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "captchaId": "cap_128407506929061888",
+              "type": "IMAGE",
+              "expireAt": "2026-12-21T08:10:35.375301572Z",
+              "image": "[IMAGE:format=png;bytes=3686;sha256=a8cf53d87819ba88964cc1618e224e2a4a4a45df095a59e732a26e1312d990b3]"
+            },
+            "traceId": "mxwzpsxl-k2cakc7n",
+            "timestamp": "2026-12-21T08:05:35.375430172Z"
+          },
+          "fail": null,
+          "ms": 100,
+          "phase": "item-detail",
+          "which": "success",
+          "tokenMeta": []
+        }
+      ],
+      "textFile": "dom-MP-item-detail.txt",
+      "textExcerpt": "登录登录成功后将返回来路：/pages/item/detail?itemId=item_9001手机号人机验证换一张登录",
+      "screenshot": "W156-MP-07-item-detail.png",
+      "notes": "item_9001 详情；选择有库存 SKU 后进入确认单",
+      "extra": {
+        "skuTexts": [],
+        "chosenSku": null
+      }
+    }
+  ]
+}

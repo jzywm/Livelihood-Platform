@@ -96,7 +96,12 @@ class HttpProfile:
                 code=getattr(exc, "code", None),
             )
             return []
-        return self._to_weights(unwrap_envelope(payload))
+        data = unwrap_envelope(payload)
+        # PROFILE 内部读把「已删除 / 关闭个性化」统一投影为 personalized=false；
+        # 这是现有契约里唯一的删除/关闭标记（无 deletedAt 时间戳），读到时不得再用权重。
+        if isinstance(data, dict) and data.get("personalized") is False:
+            return []
+        return self._to_weights(data)
 
     @staticmethod
     def _to_minor_profile(data: dict) -> MinorProfile:

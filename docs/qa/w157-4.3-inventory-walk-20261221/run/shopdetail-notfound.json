@@ -1,0 +1,37 @@
+{
+  "name": "shopdetail-notfound",
+  "at": "2026-12-21T12:18:10.239Z",
+  "steps": [
+    {
+      "id": "shopdetail-notfound-validid",
+      "label": "一店一档 合法格式但不存在的商户 m_9999→404+3006 店不存在态",
+      "markerLine": 156,
+      "requests": [
+        {
+          "line": 157,
+          "method": "GET",
+          "path": "/api/v1/cred/merchants/m_9999",
+          "status": 404,
+          "code": 3006,
+          "message": "对象不存在",
+          "failed": null
+        },
+        {
+          "line": 158,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/merchants/m_9999",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:18:06.449Z",
+      "endedAt": "2026-12-21T12:18:10.239Z",
+      "result": {
+        "state": "not-found",
+        "text": "一店一档 | ! | 店不存在 | 该店铺可能已下架，请返回找好店重新选择。 | 返回找好店"
+      }
+    }
+  ]
+}

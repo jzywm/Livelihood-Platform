@@ -1,0 +1,17 @@
+{
+  "at": "2026-12-20T10:46:50.730Z",
+  "route": "pages/assistant/index",
+  "counts": {
+    "quickActions": 4,
+    "recommendRegions": 0,
+    "recommendCards": 0,
+    "actionLabels": 1
+  },
+  "actionLabelTexts": [
+    "为您找到符合条件的推荐，可在页面查看详情"
+  ],
+  "pageText": "助手只帮你找页面、给推荐；去不去、信不信由你决定。帮我找附近的店我要投诉看看我的信用分扫码验真推荐大米，预算50元以内品类：食材；供应商信用分 84，满足放心候选阈值（≥80）；溯源完整，可扫码验真；价格为同类最低（26.9 元）；好评率 91%为您找到符合条件的推荐，可在页面查看详情平台助手生成，请以页面信息为准发送",
+  "screenshot": "shots/W146-07-MP-07-assistant-reply.png",
+  "screenshotBytes": 53440,
+  "note": "聊天已 POST /assist/chat 200 且 recommendations=5，但当前小程序构建产物未渲染推荐区卡片（0 个）；页面仅显示 reply 文本和 action-label。截图未经人工目视核对。"
+}

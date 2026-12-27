@@ -80,6 +80,8 @@ EXPECTED_FIELDS = frozenset(
         # Task 3 修复轮 1（裁定 R26）的 OCR 任务级超时：独立定档（默认 90.0s，可覆盖），
         # 取代"从 `ai_call_timeout_s` 借用"的旧口径——后者小于通道最坏预算，会掩盖 4003。
         "ocr_task_timeout_s",
+        # W154：本机 mock 对象存储替身开关（默认 None=关闭；仅本机 mock 闭环用，非真实 OSS）。
+        "mock_object_store_base_url",
     }
 )
 

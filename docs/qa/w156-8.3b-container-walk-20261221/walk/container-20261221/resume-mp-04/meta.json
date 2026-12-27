@@ -1,0 +1,21 @@
+{
+  "at": "2026-12-21T08:38:32.043Z",
+  "route": {
+    "route": "pages/assistant/index",
+    "stack": [
+      "pages/home/index",
+      "pages/assistant/index"
+    ]
+  },
+  "probePhase": "assistant-chat",
+  "requestCount": 1,
+  "requestSummary": [
+    "POST http://127.0.0.1:18081/api/v1/assist/chat status=200 ok=true fail=null ms=623"
+  ],
+  "screenshot": {
+    "file": "W156-MP-10-order-submit-result.png",
+    "bytes": 85805,
+    "sha256": "1c0b3c9ddd0a6a38c97561bac85161fc0906d74a7cf6efa54991983de4f3fe26"
+  },
+  "consoleErrorCount": 0
+}

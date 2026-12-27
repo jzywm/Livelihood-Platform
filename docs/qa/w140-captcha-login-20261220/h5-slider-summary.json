@@ -1,0 +1,50 @@
+{
+  "task": "W141 SLIDER 接口下发与图片解码（H5 登录页无滑块 UI）",
+  "at": "2026-12-20T08:07:36.925Z",
+  "requestAt": "2026-12-20T08:07:36.763Z",
+  "request": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8081/api/v1/acc/captcha",
+    "withType": false
+  },
+  "httpStatus": 200,
+  "code": 0,
+  "message": "成功",
+  "dataKeys": [
+    "captchaId",
+    "type",
+    "expireAt",
+    "backgroundImage",
+    "sliderImage"
+  ],
+  "captchaId": "cap_128045628721729536",
+  "type": "SLIDER",
+  "expireAt": "2026-12-20T08:12:36.898404800Z",
+  "backgroundImage": {
+    "format": "png",
+    "bytes": 17078,
+    "sha256": "83a66950d3dab82c6b8fa841472f8eabba3e0ade8798524d2087bdb7422333c3",
+    "size": {
+      "width": 320,
+      "height": 160
+    },
+    "file": "h5-slider-background.png"
+  },
+  "sliderImage": {
+    "format": "png",
+    "bytes": 2230,
+    "sha256": "ee40c0ab091a0395594157c9e2209a2fbf3c2465cfb2af0e7cdeac1b7d8f439b",
+    "size": {
+      "width": 50,
+      "height": 50
+    },
+    "file": "h5-slider-piece.png"
+  },
+  "nonEmpty": {
+    "backgroundImage": true,
+    "sliderImage": true
+  },
+  "imageDecodeOk": true,
+  "h5LoginPageUi": "H5 登录页当前只呈现 type=IMAGE 图形验证码（h5-captcha-phase.json page.hasSliderUi=false），无滑块 UI；本文件只提供接口与解码证据，不表示滑块 UI 通过。",
+  "testAnswerCalls": 0
+}

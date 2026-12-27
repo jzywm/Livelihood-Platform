@@ -474,8 +474,8 @@ def test_image_source_warning_criterion_discriminates(
         caplog.at_level(logging.INFO),
         _mutant_main(
             (
-                '        _logger.warning(\n            "图像源是**进程内替身**',
-                '        _logger.info(\n            "图像源是**进程内替身**',
+                '            _logger.warning(\n                "图像源是**进程内替身**',
+                '            _logger.info(\n                "图像源是**进程内替身**',
             )
         ) as mutant,
         _lifespan_app(monkeypatch, env="dev", mutant=mutant) as (_app, client),

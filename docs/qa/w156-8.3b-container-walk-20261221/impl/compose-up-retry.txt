@@ -1,0 +1,27 @@
+=== up retry start 2026-12-21T05:32:31+08:00 (after project mysql root password reset) ===
+bash.exe: warning: could not find /tmp, please create!
+ Container minsheng-handover-mysql-1 Running 
+ Container minsheng-handover-redis-1 Running 
+ Container minsheng-handover-mysql-1 Waiting 
+ Container minsheng-handover-redis-1 Waiting 
+ Container minsheng-handover-mysql-1 Healthy 
+ Container minsheng-handover-redis-1 Healthy 
+ Container minsheng-handover-acc-1 Starting 
+ Container minsheng-handover-aicore-1 Starting 
+ Container minsheng-handover-acc-1 Started 
+ Container minsheng-handover-acc-1 Waiting 
+ Container minsheng-handover-aicore-1 Started 
+ Container minsheng-handover-aicore-1 Waiting 
+ Container minsheng-handover-acc-1 Error dependency acc failed to start
+ Container minsheng-handover-h5-1 not started: condition "service_healthy" of service "acc" not met 
+ Container minsheng-handover-trade-1 not started: condition "service_healthy" of service "acc" not met 
+ Container minsheng-handover-aicore-1 Skipped: condition "service_healthy" of service "aicore" not reached: interrupted by the unmet condition "service_healthy" of service "acc" 
+ Container minsheng-handover-assist-1 not started: condition "service_healthy" of service "acc" not met 
+ Container minsheng-handover-profile-1 not started: condition "service_healthy" of service "acc" not met 
+ Container minsheng-handover-prod-1 not started: condition "service_healthy" of service "acc" not met 
+ Container minsheng-handover-cred-1 not started: condition "service_healthy" of service "acc" not met 
+ Container minsheng-handover-gateway-1 not started: condition "service_healthy" of service "acc" not met 
+ Container minsheng-handover-delivery-1 not started: condition "service_healthy" of service "acc" not met 
+dependency failed to start: container minsheng-handover-acc-1 exited (1)
+up_retry_exit_code=1 seconds=184
+=== end 2026-12-21T05:35:37+08:00 ===

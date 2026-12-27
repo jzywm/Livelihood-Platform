@@ -1,0 +1,12 @@
+at=2026-12-20T08:01:48.224Z
+pageUrl=http://127.0.0.1:5173/#/pages/login/index
+testAnswerCalls=0
+captchaBefore: seq=1 line=96 status=200 code=0 success=undefined captchaId=cap_128044158194552832 imageSha=30cbdaa49c4ac30f32b4302c7bce56c9598fe7fd5040608dc3336f24ee1e389a imageBytes=3486
+captchaAfter: seq=3 line=157 status=200 code=0 success=undefined captchaId=cap_128044160455282688 imageSha=901306f481118a0b78131c241d7f5378fcd951cb55890f70710b0585fb584ec9 imageBytes=3339
+changed: captchaId=true imageSha256=true
+screenshots: C:\soft\progrom\Livelihood-Platform\成果\03-测试截图\W140-CAPTCHA-H5-02-captcha-before-zoom.png; C:\soft\progrom\Livelihood-Platform\成果\03-测试截图\W140-CAPTCHA-H5-04-captcha-after-zoom.png
+
+requests:
+  line 96: seq=1 GET http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE 200
+  line 128: seq=2 OPTIONS http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE 200
+  line 157: seq=3 GET http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE 200

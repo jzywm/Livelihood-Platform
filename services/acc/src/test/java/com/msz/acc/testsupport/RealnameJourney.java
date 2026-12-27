@@ -4,6 +4,7 @@ import com.msz.acc.application.RealnameCallbackFlow;
 import com.msz.acc.application.RegisterFlow;
 import com.msz.acc.application.SessionFlow;
 import com.msz.acc.application.port.CaptchaAnswer;
+import com.msz.acc.application.port.CaptchaChallenge;
 import com.msz.acc.application.port.CaptchaPort;
 import com.msz.acc.application.port.CaptchaVerificationResult;
 import com.msz.acc.application.port.ChannelQueryResult;
@@ -129,6 +130,11 @@ public final class RealnameJourney implements AutoCloseable {
         @Override
         public String createChallenge(String type) {
             return "cap_journey";
+        }
+
+        @Override
+        public CaptchaChallenge createDetailedChallenge(String type) {
+            return new CaptchaChallenge("cap_journey", type, null, null, null);
         }
 
         @Override

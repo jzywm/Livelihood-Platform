@@ -1,0 +1,27 @@
+=== 2026-12-20T19:02:37+08:00 仓库外一次性 env 文件（仅路径与 ACL；不读取值） ===
+--- 目录与文件列表（仅名称/大小） ---
+total 2
+-rw-r--r-- 1 Administrator 197121  51 Dec 20 18:20 ports.env
+-rw-r--r-- 1 Administrator 197121 517 Dec 20 18:20 secrets.env
+--- icacls 目录 ---
+C:\Users\Administrator\.w148-handover-8.3a 0cabfjec-U4B5Lp\Administrator:(OI)(CI)(F)
+
+�ѳɹ����� 1 ���ļ�; ���� 0 ���ļ�ʱʧ��
+--- icacls secrets.env ---
+C:\Users\Administrator\.w148-handover-8.3a\secrets.env 0cabfjec-U4B5Lp\Administrator:(F)
+
+�ѳɹ����� 1 ���ļ�; ���� 0 ���ļ�ʱʧ��
+--- icacls ports.env ---
+C:\Users\Administrator\.w148-handover-8.3a\ports.env 0cabfjec-U4B5Lp\Administrator:(F)
+
+�ѳɹ����� 1 ���ļ�; ���� 0 ���ļ�ʱʧ��
+--- 说明 ---
+上述文件位于仓库外；未将它们加入 git，未在证据中记录变量值。
+删除确认将在 secret-scan.txt 完成后追加。
+
+=== 2026-12-20T19:03:29+08:00 删除确认 ===
+删除命令：rm -rf C:/Users/Administrator/.w148-handover-8.3a
+rm_exit=0
+path_exists_after=false
+结论：仓库外一次性 env 目录已于扫描完成后删除；secrets.env 与 ports.env 不再存在。
+说明：删除发生在 secret-scan.txt（secret_hits=NONE）之后；此后无法再按真实值复核，最终扫描覆盖删除前全部证据文件。

@@ -1,0 +1,15 @@
+{
+  "at": "2026-12-21T08:54:56.546Z",
+  "pattern": "demo-login|demoLogin|demo_login",
+  "scope": [
+    "apps/miniprogram/src",
+    "apps/pc/src",
+    "packages"
+  ],
+  "hits": [
+    "apps/miniprogram/src/pages/login/demo-session.spec.ts",
+    "apps/miniprogram/src/pages/login/demo-session.ts",
+    "apps/miniprogram/src/pages/login/index.vue"
+  ],
+  "conclusion": "存在引用，需人工核对是否为页面入口"
+}

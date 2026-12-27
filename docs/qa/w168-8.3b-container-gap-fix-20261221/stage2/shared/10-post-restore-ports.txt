@@ -1,0 +1,37 @@
+utc=2026-12-22T02:12:46.574Z
+expected_restored_mapping_from_09 (parent PIDs): acc 8080/22880, cred 8085/21396, prod 8086/23064, profile 8088/22288, aicore 8083/13380, assist 8082/16164, trade 8087/12784, delivery 8084/5296, gateway 8081/25484, h5 5173/3456
+note: 服务标签与端口以 start-demo 实际输出为准；PM 清单标签与 start-demo 不一致，但各端口/旧 PID 对全部匹配。
+
+Port  Address            PID    Process
+----  ----------------  -----  -------
+5173  127.0.0.1:5173    3456   node.exe
+8080  0.0.0.0:8080      22880  java.exe
+8081  0.0.0.0:8081      25484  java.exe
+8082  127.0.0.1:8082    14184  python.exe
+8083  127.0.0.1:8083    22516  python.exe
+8084  0.0.0.0:8084      5296   java.exe
+8085  0.0.0.0:8085      21396  java.exe
+8086  0.0.0.0:8086      23064  java.exe
+8087  0.0.0.0:8087      12784  java.exe
+8088  0.0.0.0:8088      22288  java.exe
+
+Health endpoints:
+Service  Port  Path                               HTTP  Expected  Pass
+-------  ----  ---------------------------------  ----  --------  ----
+acc      8080  /acc/captcha                       200   200       true
+cred     8085  /cred/merchants?page=1&size=1      401   200,401   true
+prod     8086  /health                            200   200       true
+profile  8088  /health                            200   200       true
+aicore   8083  /health                            200   200       true
+assist   8082  /assist/health                     200   200       true
+trade    8087  /health                            200   200       true
+delivery  8084  /health                            200   200       true
+gateway  8081  /gateway/health                    200   200       true
+h5       5173  /                                  200   200       true
+
+ALL_10_LISTEN=true
+ALL_HEALTH_EXPECTED=true
+note: cred 的 401 为 start-demo 健康检查接受的未带会话预期状态（start-demo.mjs:363 statuses [200,401]）。
+note: 8082/8083 的监听进程是 assist/aicore 的 python 子进程；start-demo 09 表中 16164/13380 为父进程。
+LISTENERS_JSON=[{"port":5173,"address":"127.0.0.1:5173","pid":3456,"proc":"node.exe"},{"port":8080,"address":"0.0.0.0:8080","pid":22880,"proc":"java.exe"},{"port":8081,"address":"0.0.0.0:8081","pid":25484,"proc":"java.exe"},{"port":8082,"address":"127.0.0.1:8082","pid":14184,"proc":"python.exe"},{"port":8083,"address":"127.0.0.1:8083","pid":22516,"proc":"python.exe"},{"port":8084,"address":"0.0.0.0:8084","pid":5296,"proc":"java.exe"},{"port":8085,"address":"0.0.0.0:8085","pid":21396,"proc":"java.exe"},{"port":8086,"address":"0.0.0.0:8086","pid":23064,"proc":"java.exe"},{"port":8087,"address":"0.0.0.0:8087","pid":12784,"proc":"java.exe"},{"port":8088,"address":"0.0.0.0:8088","pid":22288,"proc":"java.exe"}]
+HEALTH_JSON=[{"name":"acc","port":8080,"path":"/acc/captcha","status":"200","expected":"200","pass":true},{"name":"cred","port":8085,"path":"/cred/merchants?page=1&size=1","status":"401","expected":"200,401","pass":true},{"name":"prod","port":8086,"path":"/health","status":"200","expected":"200","pass":true},{"name":"profile","port":8088,"path":"/health","status":"200","expected":"200","pass":true},{"name":"aicore","port":8083,"path":"/health","status":"200","expected":"200","pass":true},{"name":"assist","port":8082,"path":"/assist/health","status":"200","expected":"200","pass":true},{"name":"trade","port":8087,"path":"/health","status":"200","expected":"200","pass":true},{"name":"delivery","port":8084,"path":"/health","status":"200","expected":"200","pass":true},{"name":"gateway","port":8081,"path":"/gateway/health","status":"200","expected":"200","pass":true},{"name":"h5","port":5173,"path":"/","status":"200","expected":"200","pass":true}]

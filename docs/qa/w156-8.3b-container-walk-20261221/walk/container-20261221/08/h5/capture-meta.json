@@ -1,0 +1,23 @@
+{
+  "at": "2026-12-21T09:30:26.858Z",
+  "base": "http://127.0.0.1:15173",
+  "targetId": "9846E8499F413F9BC8BD45852D9392A2",
+  "wsUrl": "ws://127.0.0.1:5415/devtools/page/9846E8499F413F9BC8BD45852D9392A2",
+  "captcha": {
+    "source": "页面实际渲染的图形验证码（GET /acc/captcha data.image）",
+    "captchaId": "cap_128428858775965696",
+    "type": "IMAGE",
+    "imageBytes": 3701,
+    "imageSha256": "e3d826eaf7cf5889886806b15488b5bd53077b32b5f79d258d16d6f457db7d90",
+    "png": "08/h5/captcha.png"
+  },
+  "page": {
+    "hash": "#/pages/login/index?redirect=%252Fpages%252Fhome%252Findex",
+    "loginSubmit": true,
+    "captchaImgPresent": true,
+    "demoButtonPresent": false,
+    "demoHintPresent": false,
+    "inputCount": 2
+  },
+  "note": "R6：08 为取得 MERCHANT 内存角色，执行一次性页面验证码登录（13800002222）；本脚本不调用 test-answer、不关闭验证码。"
+}

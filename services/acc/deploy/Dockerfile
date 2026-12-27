@@ -3,18 +3,21 @@
 # 运行:java -cp "/app/classes:/app/lib/*" com.msz.acc.AccApplication(端口 8080)
 #
 # 说明(与网关镜像的差异,均为 ACC 现状事实):
-#   ① ACC 的 pom **未接 spring-boot-maven-plugin**,产物不是可执行 fat jar →
-#      以「classes + 运行期依赖目录」方式启动(等价 classpath,行为一致);
+#   ① ACC 的 pom 已接入 spring-boot-maven-plugin（会产出可执行 fat jar），但既有 Dockerfile
+#      沿用「classes + 运行期依赖目录」启动方式(等价 classpath,行为一致);本次 8.1 仅移除
+#      失效的 COPY 并更正说明,不切换启动范式;
 #   ② 会话凭据落 **Redis**(与网关同一实例):生产必须设 acc.session.store=redis + acc.redis.host
 #      (配对错两个方向都 fail-fast:redis 缺 host,**以及 memory 却配了 host**——后者会让会话
 #      只落进程内,登出/踢人静默失效;见 AccConfiguration#sessionStore / 裁定 R-A8 + C1/R-A11);
-#   ③ **M1 已知限制**:AccConfiguration 的 DataSource 仍是占位实现,容器内**未接真实数据库**——
-#      凡触库的路径(注册/流水/绑定//acc/me)都会明确失败;真实 DataSource 注入落地前,
-#      本镜像只用于拓扑与配置口径验证(真机联调走 services/acc/deploy/drill 真机桩)。
+#   ③ **数据源两种形态（R-D6）**:
+#      · ACC_DB_URL 为空（默认）：AccConfiguration 装配占位 DataSource，
+#        凡触库的路径（注册/流水/绑定/`/acc/me`）都会明确失败；仅用于拓扑与配置口径验证；
+#      · ACC_DB_URL 非空且为 jdbc:mariadb://...：装配真实连接池，启动期由 Flyway 建表，
+#        数据库不可达时启动失败。容器编排须显式传入 ACC_DB_URL / ACC_DB_USER / ACC_DB_PASSWORD。
 
 FROM maven:3.9-eclipse-temurin-17 AS build
 WORKDIR /build
-# 根聚合 POM 是四个模块的 parent（relativePath=../../pom.xml）：
+# 根聚合 POM 是各模块的 parent（relativePath=../../pom.xml）：
 # ① 必须拷入，否则模块构建报 Non-resolvable parent POM；
 # ② 还必须 `mvn -N install` 把它装进本地仓库，否则解析 com.msz:common
 #    的 POM 时会找不到它的 parent（msz-platform:pom）。
@@ -22,13 +25,12 @@ COPY pom.xml pom.xml
 COPY services/_common/pom.xml services/_common/pom.xml
 COPY services/acc/pom.xml services/acc/pom.xml
 COPY services/gateway/pom.xml services/gateway/pom.xml
-COPY services/civic/pom.xml services/civic/pom.xml
-RUN mvn -q -N install
+RUN --mount=type=cache,target=/root/.m2 mvn -q -N install
 # 先装公共组件(ACC 依赖 com.msz:common),再构建 ACC(测试不参与镜像构建)
 COPY services/_common/src services/_common/src
-RUN mvn -q -f services/_common/pom.xml install -Dmaven.test.skip=true
+RUN --mount=type=cache,target=/root/.m2 mvn -q -f services/_common/pom.xml install -Dmaven.test.skip=true
 COPY services/acc/src services/acc/src
-RUN mvn -q -f services/acc/pom.xml package dependency:copy-dependencies \
+RUN --mount=type=cache,target=/root/.m2 mvn -q -f services/acc/pom.xml package dependency:copy-dependencies \
       -Dmaven.test.skip=true -DincludeScope=runtime -DoutputDirectory=/build/app/lib
 
 FROM eclipse-temurin:17-jre

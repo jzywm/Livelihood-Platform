@@ -22,6 +22,8 @@ import {
 } from '../request'
 import type { RequestLogEntry } from '../request'
 import { installFakeUni, uninstallFakeUni } from '../request/test-utils/fake-uni'
+import { resetNavigationStateForTest } from '../runtime/navigation'
+import { tryRuntime } from '../runtime/uni'
 import {
   LOGIN_ROUTE,
   MINIPROGRAM_REFRESH_PATH,
@@ -73,8 +75,8 @@ interface SessionRuntimeFake {
 const installSessionRuntime = (): SessionRuntimeFake => {
   const storage = new Map<string, unknown>()
   const relaunches: { url: string }[] = []
-  const runtime = (globalThis as unknown as { uni?: Record<string, unknown> }).uni
-  if (runtime === undefined) throw new Error('用例需先 installFakeUni')
+  const runtime = tryRuntime<Record<string, unknown>>('session.spec')
+  if (runtime === null) throw new Error('用例需先 installFakeUni')
   runtime.setStorageSync = (key: string, data: unknown) => {
     storage.set(key, data)
   }
@@ -93,6 +95,8 @@ beforeEach(() => {
   setRequestLogger(() => {})
   configureSessionHooks({ getAccessToken: null, refreshToken: null, onUnauthorized: null })
   installMiniProgramTransport()
+  // 登录跳转去重是模块级时间窗:每条用例从「未跳转过」起步,避免跨用例串味
+  resetNavigationStateForTest()
   // shared 的角色槽是模块级内存态:每条用例从「无角色」起步,避免跨用例串味
   clearSharedSession()
 })
@@ -228,7 +232,8 @@ describe('令牌最小形态校验', () => {
 
   it('getStorageSync 抛异常时按无会话处理，不抛错', () => {
     storageWith('at-legit-0123456789')
-    const uni = (globalThis as unknown as { uni: { getStorageSync: () => unknown } }).uni
+    const uni = tryRuntime<{ getStorageSync: () => unknown }>('session.spec')
+    if (uni === null) throw new Error('用例需先 installFakeUni')
     uni.getStorageSync = () => {
       throw new Error('本地存储读取失败')
     }
@@ -385,6 +390,57 @@ describe('Scenario 换发失败引导登录', () => {
 
     expect(await refreshToken()).toBeNull()
     expect(refreshRequest).not.toHaveBeenCalled()
+  })
+})
+
+describe('Scenario 登录跳转健壮性(W106)', () => {
+  it('并发 401 触发多次 handleUnauthorized 只发起一次登录跳转', () => {
+    installFakeUni(() => successEnvelope(null))
+    const runtime = installSessionRuntime()
+    saveSession(sessionView({ accessToken: 'at-old', refreshToken: 'rt-old' }))
+
+    handleUnauthorized()
+    handleUnauthorized()
+    handleUnauthorized()
+
+    expect(runtime.relaunches).toEqual([{ url: LOGIN_ROUTE }])
+    expect(readSession()).toBeNull()
+  })
+
+  it('reLaunch 返回拒绝的 Promise 时不产生未处理拒绝,并记录失败语义', async () => {
+    installFakeUni(() => successEnvelope(null))
+    installSessionRuntime()
+    const uni = tryRuntime<Record<string, unknown>>('session.spec')
+    if (uni === null) throw new Error('用例需先 installFakeUni')
+    const failure = { errMsg: 'reLaunch:fail' }
+    uni.reLaunch = () => Promise.reject(failure)
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    handleUnauthorized()
+    await Promise.resolve()
+    await Promise.resolve()
+
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(String(warn.mock.calls[0]?.[0])).toContain('[miniprogram-navigation]')
+    expect(String(warn.mock.calls[0]?.[0])).toContain(LOGIN_ROUTE)
+    expect(warn.mock.calls[0]?.[1]).toBe(failure)
+  })
+
+  it('reLaunch 同步抛错时不外抛,仍记录失败语义', () => {
+    installFakeUni(() => successEnvelope(null))
+    installSessionRuntime()
+    const uni = tryRuntime<Record<string, unknown>>('session.spec')
+    if (uni === null) throw new Error('用例需先 installFakeUni')
+    const failure = new Error('导航运行时异常')
+    uni.reLaunch = () => {
+      throw failure
+    }
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    expect(() => handleUnauthorized()).not.toThrow()
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(warn.mock.calls[0]?.[1]).toBe(failure)
+    expect(readSession()).toBeNull()
   })
 })
 

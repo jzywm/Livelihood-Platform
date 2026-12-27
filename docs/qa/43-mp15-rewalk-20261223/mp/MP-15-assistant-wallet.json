@@ -1,0 +1,291 @@
+{
+  "task": "W188 MP-15 单条复走（A2 修复后）",
+  "item": "MP-15",
+  "startedAt": "2026-12-23T11:17:43.733Z",
+  "session": "[REDACTED:length=52]",
+  "note": "二次确认弹窗（uni.showModal -> wx.showModal）在 automator 内以 mockWxMethod 自动回 confirm:true，未点真弹窗，属测试替身，在此如实披露。",
+  "routeAtStart": {
+    "at": 1798024666537,
+    "route": "pages/mine/index",
+    "stack": [
+      "pages/mine/index"
+    ]
+  },
+  "sessionReusedFromStorage": {
+    "present": true,
+    "length": 324
+  },
+  "showModalMock": "confirm:true",
+  "quickActions": {
+    "status": 200,
+    "ms": 718,
+    "body": {
+      "code": 0,
+      "message": "ok",
+      "data": {
+        "actions": [
+          {
+            "key": "nearby_store",
+            "label": "帮我找附近的店",
+            "intent": "recommend",
+            "icon": "store"
+          },
+          {
+            "key": "complaint_quick",
+            "label": "我要投诉",
+            "intent": "complaint",
+            "icon": "report"
+          },
+          {
+            "key": "credit_quick",
+            "label": "看看我的信用分",
+            "intent": "credit_check",
+            "icon": "credit"
+          },
+          {
+            "key": "trace_scan",
+            "label": "扫码验真",
+            "intent": "trace_check",
+            "icon": "scan"
+          }
+        ]
+      },
+      "traceId": "a7f792daecab45a7",
+      "timestamp": "2026-12-23T11:17:50Z"
+    }
+  },
+  "quickLabels": [
+    {
+      "key": "nearby_store",
+      "label": "帮我找附近的店"
+    },
+    {
+      "key": "complaint_quick",
+      "label": "我要投诉"
+    },
+    {
+      "key": "credit_quick",
+      "label": "看看我的信用分"
+    },
+    {
+      "key": "trace_scan",
+      "label": "扫码验真"
+    }
+  ],
+  "quickLabelsHasWallet": false,
+  "screenshotWelcome": {
+    "file": "shots/W188-MP15-01-assistant-welcome.png",
+    "bytes": 27648,
+    "sha256": "05e488865c846cd3bbdedf337bc574f014a07b4ab9dbd62985fcefe52e23c201",
+    "at": "2026-12-23T11:17:57.530Z",
+    "inspectedByHuman": false,
+    "note": "未经人工目视核对"
+  },
+  "chatResponse": {
+    "status": 200,
+    "ms": 2787,
+    "body": {
+      "code": 0,
+      "message": "ok",
+      "data": {
+        "messageId": "msg_2eadcfe3bdcb47ecbedca551bef7bf14",
+        "sessionId": "sess_273adcd441d842feb0917ac5b295af30",
+        "reply": "已为您找到「我的钱包」，点击直达",
+        "intent": "wallet",
+        "intentType": "NAVIGATE",
+        "citations": [],
+        "suggestions": null,
+        "actions": [
+          {
+            "type": "NAVIGATE",
+            "title": "已为您找到「我的钱包」，点击直达",
+            "route": "/wallet",
+            "needConfirm": true
+          }
+        ],
+        "disclaimer": "平台助手生成，请以页面信息为准"
+      },
+      "traceId": "683f1dfaa1674efa",
+      "timestamp": "2026-12-23T11:18:01Z"
+    }
+  },
+  "assistantActionButtons": [
+    "已为您找到「我的钱包」，点击直达"
+  ],
+  "screenshotAction": {
+    "file": "shots/W188-MP15-02-assistant-action.png",
+    "bytes": 34504,
+    "sha256": "d261346c2c3e41a3c720f1afea16a86b0179c0909ed829bc30917110714d9e3d",
+    "at": "2026-12-23T11:18:06.125Z",
+    "inspectedByHuman": false,
+    "note": "未经人工目视核对"
+  },
+  "landedRoute": {
+    "at": 1798024688831,
+    "route": "pages/mine/index",
+    "stack": [
+      "pages/mine/index"
+    ]
+  },
+  "requests": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/assist/quick-actions",
+      "status": 200,
+      "code": 0,
+      "ms": 718,
+      "fail": null
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/assist/chat",
+      "status": 200,
+      "code": 0,
+      "ms": 2787,
+      "fail": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/cred/score/mine",
+      "status": 503,
+      "code": 5002,
+      "ms": 685,
+      "fail": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/acc/wallet/summary",
+      "status": 200,
+      "code": 0,
+      "ms": 1306,
+      "fail": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-12-01&to=2026-12-31",
+      "status": 200,
+      "code": 0,
+      "ms": 1293,
+      "fail": null
+    }
+  ],
+  "walletRequests": {
+    "summary": {
+      "status": 200,
+      "ms": 1306,
+      "code": 0,
+      "data": {
+        "totalIn": "0",
+        "totalOut": "0",
+        "byType": []
+      }
+    },
+    "flows": {
+      "status": 200,
+      "ms": 1293,
+      "code": 0,
+      "total": 0,
+      "records": null
+    }
+  },
+  "minePageText": "我的订单 按状态筛选 · 取消订单 · 确认收货 · 查看物流 › 我的信用分 仅本人可见 ! 服务暂时不可用 服务开小差了，请稍后重试 重新加载 依赖超时 / 熔断 记账汇总 累计入账 0 累计出账 0 分类合计 暂无分类合计 钱包流水 按月查询 · 翻页加载 2026年12月 2026年11月 2026年10月 2026年9月 2026年8月 2026年7月 空 暂无记录 2026-12 没有流水 刷新看看",
+  "domChecks": {
+    "summaryRegionByAttr": false,
+    "summaryBlockByClass": false,
+    "summaryItems": 0,
+    "flowsBlockByClass": false,
+    "selectorQuery": {
+      "n": 0
+    },
+    "note": "元素查询跨不过自定义组件边界，改用页文本判定；文本证据见 minePageText。"
+  },
+  "pageLevelDegradedRegions": {
+    "observed": [
+      "服务暂时不可用",
+      "服务开小差了，请稍后重试",
+      "重新加载",
+      "依赖超时 / 熔断"
+    ],
+    "cause": "本轮按用户指示停用了 aicore/delivery/cred/prod/trade/profile 6 个服务；「我的」页信用分区块显示依赖超时/熔断降级提示，与 MP-15（钱包动作跳转）判定无关，但必须披露，不写成整页全绿。"
+  },
+  "screenshotMine": {
+    "file": "shots/W188-MP15-03-mine-wallet.png",
+    "bytes": 33506,
+    "sha256": "a947548f0f9081630135d70a154bf61808eddc8bb01c1307dcf2a898a02ca61a",
+    "at": "2026-12-23T11:18:16.033Z",
+    "inspectedByHuman": false,
+    "note": "未经人工目视核对"
+  },
+  "consoleErrors": [],
+  "assertions": [
+    {
+      "name": "登录会话复用（storage 已有 access-token）",
+      "pass": true,
+      "detail": "{\"present\":true,\"length\":324} route=pages/mine/index"
+    },
+    {
+      "name": "/assist/chat 200",
+      "pass": true,
+      "detail": "status=200 code=0"
+    },
+    {
+      "name": "响应动作帧 type=NAVIGATE",
+      "pass": true,
+      "detail": "{\"type\":\"NAVIGATE\",\"title\":\"已为您找到「我的钱包」，点击直达\",\"route\":\"/wallet\",\"needConfirm\":true}"
+    },
+    {
+      "name": "动作帧 route=/wallet（未修后端，仍是语义路径）",
+      "pass": true,
+      "detail": "/wallet"
+    },
+    {
+      "name": "对话内渲染出「钱包」动作按钮",
+      "pass": true,
+      "detail": "[\"已为您找到「我的钱包」，点击直达\"]"
+    },
+    {
+      "name": "点击动作后落到 pages/mine/index（P-06 我的）",
+      "pass": true,
+      "detail": "{\"at\":1798024688831,\"route\":\"pages/mine/index\",\"stack\":[\"pages/mine/index\"]}"
+    },
+    {
+      "name": "GET /acc/wallet/summary 200",
+      "pass": true,
+      "detail": "status=200 code=0"
+    },
+    {
+      "name": "GET /acc/wallet/flows 200",
+      "pass": true,
+      "detail": "status=200 code=0"
+    },
+    {
+      "name": "页面出现「记账汇总」标题",
+      "pass": true,
+      "detail": "yes"
+    },
+    {
+      "name": "页面出现「累计入账/累计出账」",
+      "pass": true,
+      "detail": "yes/yes"
+    },
+    {
+      "name": "页面出现「钱包流水」标题",
+      "pass": true,
+      "detail": "yes"
+    },
+    {
+      "name": "汇总区块与流水空态文本齐全（分类合计 + 无流水）",
+      "pass": true,
+      "detail": "summaryEmpty=yes flowsEmpty=yes"
+    },
+    {
+      "name": "无 console error",
+      "pass": true,
+      "detail": "count=0"
+    }
+  ],
+  "passed": 13,
+  "total": 13,
+  "result": "PASS",
+  "finishedAt": "2026-12-23T11:18:16.118Z"
+}

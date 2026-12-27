@@ -55,7 +55,7 @@
 |---|---|---|
 | 统一异步任务（提交 / 领取 / 执行 / 回执） | M1 | 已交付：`ai_task` 为唯一事实源，Redis 租约 + MySQL 双写回 |
 | 证照 OCR 自动核验（K-01） | M1 | 已交付：提交、直传凭证签发、任务轮询、结论采纳四条链路 |
-| 证照图像直传凭证 | M1 | 已交付但**签发为占位**：对象键由服务端生成，`uploadUrl` 指向占位域名，真实 OSS 未接入 |
+| 证照图像直传凭证 | M1 | 已交付；**默认**签发为占位域名（真实 OSS 未接入、F4 / G-1 仍开）；已增加本地 mock 对象存储替身（本机 mock 闭环，默认关闭，`AICORE_MOCK_OBJECT_STORE_BASE_URL` 启用，见 §9.6） |
 | 视觉合规审核工作台（K-03） | M2 | **未交付**：任务类型 `VISION_REVIEW` 只有注册表预留位，无处理器、无路由 |
 | 图像问答（K-04） | M2 | **未交付**：无路由、无处理器 |
 | 后厨直播异常识别（K-05） | M2/M3 | **未交付**：`KITCHEN_ANOMALY` 为预留位 |
@@ -78,7 +78,7 @@
 | 上游（服务端间） | PROFILE | 内部 HTTP + `X-Internal-Token` | 习惯计算，不经网关 |
 | 上游（服务端间） | 直播流服务 / TRACE 类调用方 | 内部 HTTP | 帧识别提交（契约已定，未交付） |
 | 下游 | 云视觉 API / 云 OCR / DeepSeek | 出向 HTTPS，经通道护栏 | 密钥经 KMS / 环境变量注入，不入库不入日志 |
-| 下游 | OSS | 对象键引用 | **未接入**：M1 是进程内替身 |
+| 下游 | OSS | 对象键引用 | **未接入**：M1 是进程内替身；已增加本地 mock 对象存储替身（本机 mock 闭环，默认关闭），真实 OSS 未接入、G-1 仍开 |
 | 下游 | CRED / DASH | 事件回写（MQ） | **未接入**：`port/cred.py` / `port/dash.py` / `port/events.py` 仍是占位 |
 | 存储 | MySQL 8 独立库 `aicore`、独立 Redis | —— | 见第 8 章 |
 
@@ -131,7 +131,7 @@
 | MySQL 8（独立库 `aicore`） | 任务事实源、结果、纠错、审核、结论 | 提交与轮询直接失败（无法降级）：`5000`；不做内存兜底 |
 | Redis | 租约锁、退避键、尝试计数 | 执行器无法领取任务（`env != "test"` 时启动就装配）；进程仍存活，`/health` 仍 200 |
 | 云视觉 / 云 OCR / DeepSeek | 通道调用 | 通道异常冒泡为 `4003`（等到了失败）或 `5002`（没等到响应），任务转人工复核队列，AI 标记缺席不阻塞流转 |
-| OSS | 取原图 / 存脱敏图 | **M1 未接入**：真实提交在取图处 `4003`（`reason=image-source-missing`），启动即有 WARNING |
+| OSS | 取原图 / 存脱敏图 | **M1 未接入**：默认是进程内空源，真实提交在取图处 `4003`（`reason=image-source-missing`），启动即有 WARNING；已增加本地 mock 对象存储替身（本机 mock 闭环，默认关闭、仅 dev/test + `provider=mock` + http 回环、单进程、重启即丢；真实 OSS 未接入、G-1 仍开） |
 | MQ | 任务队列 / 结论回写 | **未接入**：任务是 Redis 租约 + MySQL 轮询，不依赖 MQ |
 
 ### 3.3 组合根做了什么（`src/aicore/main.py`）
@@ -380,7 +380,7 @@ PROFILE --(X-Internal-Token)--> api/habit.py
 | 方法 | 路径 | 用途 | 状态 |
 |---|---|---|---|
 | POST | `/aicore/ocr` | 提交证照 OCR 核验任务（异步，返回 `taskId`） | 已交付（`api/ocr.py`） |
-| POST | `/aicore/ocr/uploads` | 申请证照图像直传凭证（返回对象键与上传地址） | 已交付（`service/ocr_upload.py`；上传地址为占位域名，真实 OSS 未接入） |
+| POST | `/aicore/ocr/uploads` | 申请证照图像直传凭证（返回对象键与上传地址） | 已交付（`service/ocr_upload.py`；默认上传地址为占位域名，真实 OSS 未接入；启用 `AICORE_MOCK_OBJECT_STORE_BASE_URL` 时指向本机 mock 端点，仅本机 mock 闭环） |
 | POST | `/aicore/ocr/tasks/{taskId}/adopt` | 采纳 / 确认 OCR 核验结果（持久化到 `ai_task.adopted`） | 已交付（`service/task/adopt.py`） |
 | GET | `/aicore/tasks/{taskId}` | 查询异步任务进度与结果 | 已交付（`api/tasks.py`） |
 | POST（服务端间） | `/aicore/habit/summarize` | 习惯与购买影响因素无状态计算（PROFILE → AICORE） | 已交付（`api/habit.py`；契约登记在 `x-external-interfaces`，不在 `paths:`） |
@@ -511,6 +511,7 @@ PROFILE --(X-Internal-Token)--> api/habit.py
 - 三条 fail-closed：检测不出敏感区域 ⇒ 失败（「没检测到」不等于「干净」）；源缺失 / 解码失败 / 重绘失败 ⇒ 失败；超时 ⇒ 失败（超时由调用方用等待上界判定，本函数自己不做线程级强杀）。
 - 不可逆：遮盖用不透明纯黑矩形，输出画布是新建的、保存时清空元数据，故原图声明与 EXIF 结构性地进不了输出；不留原图字节、不把 `imageKey` 写进日志正文、不落库。
 - **M1 是替身**：源 / 落点 / 检测器都是进程内实现，「按声明遮盖」；真实人脸 / 车牌检测与真实对象存储在 M1 **未接入**，因此「真实图像一定能被检出敏感区域」这件事在 M1 未被证明。
+- **本地 mock 对象存储替身（W154，本机 mock 闭环，默认关闭）**：`AICORE_MOCK_OBJECT_STORE_BASE_URL` 未配置时（None）完全保持原状——`uploadUrl` 仍为占位域名、取图源仍为 `InMemoryImageSource`。显式启用时（仅 `env != prod`、`provider=mock`、`http` 回环基址且不带 path/query/fragment，否则启动 fail-closed）在 `main.py` 创建唯一 `MockObjectStore` 实例，同时注入 `OcrTaskHandler(source=store)` 与 mock 上传路由；`POST /aicore/ocr/uploads` 的 `uploadUrl` 改为指向本机 mock 上传路由（`POST`，路径 `/aicore/mock-oss/{imageKey:path}`；进程内内存存储、HMAC-SHA256 签名、TTL 600s、10 MiB 上限、不落盘不写库，重启即丢；单进程约束，不起多 worker）。该端点**不进 `openapi.yaml`**、不要求 JWT/`X-User-Id`（签名即授权），只在本机路径上带 scoped CORS（仅 `http://127.0.0.1:5173` / `http://localhost:5173`，POST/OPTIONS，`allow_credentials=false`，不放行 `X-User-Id`）。**边界**：这是本机 mock 闭环，**不是真实 OSS**，真实 OSS 未接入、F4 / G-1 仍开；真实视觉检测未接入，脱敏检测器仅认带 `aicore_redactions` 声明的专用 PNG（普通照片仍 `4003 redaction-declaration-missing`）；`MockOcrProvider` 仍按 `imageKey+docType` 哈希造字段、不读图像字节，**识别结果为 mock 哈希模拟值，非真实识别**；仅本机口径，非真机/真云通道。
 
 ### 9.7 通道护栏：超时 / 重试 / 熔断
 
@@ -578,7 +579,7 @@ PROFILE --(X-Internal-Token)--> api/habit.py
 |---|---|
 | 云视觉 / OCR / DeepSeek 不可用 | 任务转人工复核队列原样流转；AI 标记缺席不阻塞业务 |
 | 通道超时 | `5002`，按可重试策略退避；超过上限置 `FAILED` |
-| 图像取不到（M1 必然） | `4003` + `reason=image-source-missing`，不静默造结论 |
+| 图像取不到（默认 M1 空源时必然；启用本机 mock 替身后，未上传、签名失效或重启丢失同样如此） | `4003` + `reason=image-source-missing`，不静默造结论 |
 | Redis 不可用 | 执行器领不到任务（进程存活、`/health` 仍 200）——这是已知形态，排障需看日志而非探针 |
 | 数据库不可用 | 提交与轮询直接失败，不做内存兜底 |
 
@@ -603,7 +604,7 @@ PROFILE --(X-Internal-Token)--> api/habit.py
 | 只读地址只认「不配置」 | 空串 / 纯空白按「配了但配错」拒绝；回落只认 `None` | 字段级校验器 |
 | 置信度阈值顺序 | 中档阈值不得高于高档，反序拒绝启动 | 跨字段校验 |
 
-配置项分组（具体字段与默认值见 `.env.example`，此处只给分组与必填性）：应用与日志（可选）· MySQL 连接与池（必填）· 只读地址（可空）· Redis（必填 host）· 通道与密钥（必填 provider）· 通道护栏四项（有默认值、可覆盖）· 脱敏与任务级超时 · 内部凭据（必填、不允许为空）· 配额与预算（必填，但**运行时无执行点**，见 §9.9）· 并发 / 租约 / 重试 · 置信度阈值 · 证照临期天数。
+配置项分组（具体字段与默认值见 `.env.example`，此处只给分组与必填性）：应用与日志（可选）· MySQL 连接与池（必填）· 只读地址（可空）· Redis（必填 host）· 通道与密钥（必填 provider）· 通道护栏四项（有默认值、可覆盖）· 脱敏与任务级超时 · 内部凭据（必填、不允许为空）· 配额与预算（必填，但**运行时无执行点**，见 §9.9）· 并发 / 租约 / 重试 · 置信度阈值 · 证照临期天数 · 本地 mock 对象存储替身开关 `AICORE_MOCK_OBJECT_STORE_BASE_URL`（可选、默认关闭；仅本机 mock 闭环，非真实 OSS；启用条件 fail-closed，见 §9.6）。
 
 ### 11.3 端口与入口
 
@@ -641,7 +642,7 @@ PROFILE --(X-Internal-Token)--> api/habit.py
 
 | 现象 | 先查 |
 |---|---|
-| 提交返回 `4003` 且 `reason=image-source-missing` | 正常现象（M1 图像源是进程内替身）：不是通道故障，等 OSS 接入 |
+| 提交返回 `4003` 且 `reason=image-source-missing` | 默认是 M1 图像源进程内空源；启用本机 mock 对象存储替身时还可能是未上传/签名失效/重启丢失。不是通道故障；真实 OSS 仍未接入，等 OSS 接入 |
 | 提交返回 `4003`，`reason=redaction-declaration-missing` | 图像里没有声明敏感区域 ⇒ 按 fail-closed 拒绝外发；查检测器形态 |
 | 同一任务反复失败 | 看 `ai_task.error_code` 与 `model_meta`：区分「通道失败」与「任务超时」 |
 | 任务停在 `PROCESSING` 不动 | 查执行器是否存活（启动日志 + 死亡 ERROR）、Redis 是否可达、`attempt` 是否已超上限 |
@@ -680,7 +681,8 @@ PROFILE --(X-Internal-Token)--> api/habit.py
 
 - 只读从库：本机只有一个 MySQL 实例，读写分离是「地址可配」，主从延迟与从库一致性**未验证**。
 - 真实图像脱敏：M1 用「按声明遮盖」的替身，真实人脸 / 车牌检测**未接入**，故「真实图像一定能被检出」未被证明。
-- 真实 OSS 直传：`uploadUrl` 是占位域名，只能验「签发字段与契约一致」，不能验「字节真的到了 OSS」。
+- 真实 OSS 直传：`uploadUrl` 默认是占位域名，只能验「签发字段与契约一致」，不能验「字节真的到了 OSS」。启用本地 mock 对象存储替身后可验「本机 mock 上传 → 取图 → mock 识别 → 任务 SUCCEEDED」的 mock 闭环（mock-only 端点不进 openapi），但**仍不是真实 OSS**，F4 / G-1 仍开。
+- mock 识别与真实视觉检测：`MockOcrProvider` 只按 `imageKey+docType` 哈希造字段、不读图像字节，识别结果是 mock 哈希模拟值，**非真实识别**；真实人脸 / 车牌检测未接入，脱敏仅认带 `aicore_redactions` 声明的专用 PNG。
 - 指标与告警：无组件、无判据。
 
 ## 14. 技术债与演进
@@ -699,7 +701,7 @@ PROFILE --(X-Internal-Token)--> api/habit.py
 
 | # | 缺口 | 后果 | 去向 |
 |---|---|---|---|
-| G-1 | 真实对象存储未接入（取图 / 直传 / 脱敏落点都是替身） | 真实提交在取图处 `4003` | 接 OSS 后替换三个替身实现，路由与契约字段不动 |
+| G-1 | 真实对象存储未接入（取图 / 直传 / 脱敏落点都是替身） | 默认路径真实提交在取图处 `4003`；已增加本地 mock 对象存储替身只补「本机 mock 闭环」的字节通路，**不关闭 G-1** | 接 OSS 后替换三个替身实现，路由与契约字段不动 |
 | G-2 | 真实人脸 / 车牌检测未接入 | R-03 的检测能力未被证明 | 接检测器 |
 | G-3 | 指标与就绪探针缺失（无 `/metrics`、无 `/health/ready`） | 容量与故障只能靠日志人工聚合 | 引入指标组件并扩就绪检查 |
 | G-4 | 服务内限流 / 配额 / 预算无执行点 | 成本失控时无护栏、无告警 | `core/ratelimit.py` / `core/budget.py` 落地 |

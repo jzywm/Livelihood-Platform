@@ -1,0 +1,168 @@
+[
+  {
+    "seq": "cap-1",
+    "requestId": "4636.5",
+    "url": "http://127.0.0.1:18081/api/v1/acc/captcha?type=IMAGE",
+    "method": "GET",
+    "headers": {
+      "X-Request-Id": "7c0e3d35-a610-47cc-9fae-c1ec27e96622",
+      "sec-ch-ua-platform": "\"Windows\"",
+      "Referer": "http://127.0.0.1:15173/",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "Accept": "application/json",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-mobile": "?0"
+    },
+    "postData": null,
+    "startedAt": "2026-12-21T06:25:57.541Z",
+    "capturedIn": "h5/01-capture.mjs",
+    "group": "01-login"
+  },
+  {
+    "seq": "cap-2",
+    "requestId": "A368DDF8B0F02366E77CA9EB1C99B166",
+    "url": "http://127.0.0.1:18081/api/v1/acc/captcha?type=IMAGE",
+    "method": "OPTIONS",
+    "headers": {
+      "Accept": "*/*",
+      "Access-Control-Request-Headers": "x-request-id",
+      "Access-Control-Request-Method": "GET",
+      "Origin": "http://127.0.0.1:15173",
+      "Sec-Fetch-Mode": "cors",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    },
+    "postData": null,
+    "startedAt": "2026-12-21T06:25:57.938Z",
+    "status": 200,
+    "mimeType": "",
+    "responseHeaders": {
+      "Access-Control-Allow-Credentials": "true",
+      "Access-Control-Allow-Headers": "x-request-id",
+      "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+      "Access-Control-Allow-Origin": "http://127.0.0.1:15173",
+      "Access-Control-Expose-Headers": "X-Request-Id",
+      "Access-Control-Max-Age": "3600",
+      "Vary": "Origin\nAccess-Control-Request-Method\nAccess-Control-Request-Headers",
+      "content-length": "0"
+    },
+    "responseBodyError": "{\"code\":-32000,\"message\":\"No resource with given identifier found\"}",
+    "capturedIn": "h5/01-capture.mjs",
+    "group": "01-login"
+  },
+  {
+    "seq": "cap-3",
+    "requestId": "4636.6",
+    "url": "http://127.0.0.1:18081/api/v1/acc/captcha?type=IMAGE",
+    "method": "GET",
+    "headers": {
+      "X-Request-Id": "12249bce-f769-4199-b405-fd5123cd831e",
+      "sec-ch-ua-platform": "\"Windows\"",
+      "Referer": "http://127.0.0.1:15173/",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "Accept": "application/json",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-mobile": "?0"
+    },
+    "postData": null,
+    "startedAt": "2026-12-21T06:25:58.036Z",
+    "capturedIn": "h5/01-capture.mjs",
+    "group": "01-login"
+  },
+  {
+    "seq": "cap-4",
+    "requestId": "31308E00BE56BF102B864E6F14AE8E42",
+    "url": "http://127.0.0.1:18081/api/v1/acc/captcha?type=IMAGE",
+    "method": "OPTIONS",
+    "headers": {
+      "Accept": "*/*",
+      "Access-Control-Request-Headers": "x-request-id",
+      "Access-Control-Request-Method": "GET",
+      "Origin": "http://127.0.0.1:15173",
+      "Sec-Fetch-Mode": "cors",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    },
+    "postData": null,
+    "startedAt": "2026-12-21T06:25:58.133Z",
+    "status": 200,
+    "mimeType": "",
+    "responseHeaders": {
+      "Access-Control-Allow-Credentials": "true",
+      "Access-Control-Allow-Headers": "x-request-id",
+      "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+      "Access-Control-Allow-Origin": "http://127.0.0.1:15173",
+      "Access-Control-Expose-Headers": "X-Request-Id",
+      "Access-Control-Max-Age": "3600",
+      "Vary": "Origin\nAccess-Control-Request-Method\nAccess-Control-Request-Headers",
+      "content-length": "0"
+    },
+    "responseBodyError": "{\"code\":-32000,\"message\":\"No resource with given identifier found\"}",
+    "capturedIn": "h5/01-capture.mjs",
+    "group": "01-login"
+  },
+  {
+    "seq": "cap-5",
+    "requestId": "4636.9",
+    "url": "http://127.0.0.1:18081/api/v1/acc/captcha?type=IMAGE",
+    "method": "GET",
+    "headers": {
+      "X-Request-Id": "b912b101-30b9-4da2-ac82-84c6171ab6f3",
+      "sec-ch-ua-platform": "\"Windows\"",
+      "Referer": "http://127.0.0.1:15173/",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "Accept": "application/json",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-mobile": "?0"
+    },
+    "postData": null,
+    "startedAt": "2026-12-21T06:26:01.028Z",
+    "status": 200,
+    "mimeType": "application/json",
+    "responseHeaders": {
+      "transfer-encoding": "chunked",
+      "X-Request-Id": "b912b101-30b9-4da2-ac82-84c6171ab6f3",
+      "Access-Control-Expose-Headers": "X-Request-Id",
+      "Access-Control-Allow-Credentials": "true",
+      "Access-Control-Allow-Origin": "http://127.0.0.1:15173",
+      "Date": "Mon, 21 Dec 2026 06:26:01 GMT",
+      "Content-Type": "application/json",
+      "Vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers"
+    },
+    "responseBody": "{\"code\":0,\"message\":\"成功\",\"data\":{\"captchaId\":\"cap_128382450903552000\",\"type\":\"IMAGE\",\"expireAt\":\"2026-12-21T06:31:01.635509465Z\",\"image\":\"data:image/png;base64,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\"},\"traceId\":\"b912b101-30b9-4da2-ac82-84c6171ab6f3\",\"timestamp\":\"2026-12-21T06:26:01.635663865Z\"}",
+    "capturedIn": "h5/01-capture.mjs",
+    "group": "01-login"
+  },
+  {
+    "seq": 1,
+    "group": "01-login",
+    "requestId": "4636.13",
+    "url": "http://127.0.0.1:18081/api/v1/acc/captcha/verify",
+    "method": "POST",
+    "headers": {
+      "X-Request-Id": "1a95933f-86c8-4869-8544-61e8eae78883",
+      "sec-ch-ua-platform": "\"Windows\"",
+      "Referer": "http://127.0.0.1:15173/",
+      "Idempotency-Key": "3fb14b35-8f3d-466d-b029-dd43f0bd66fc",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-mobile": "?0",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "Accept": "application/json",
+      "Content-Type": "application/json"
+    },
+    "postData": "{\"captchaId\":\"cap_128382450903552000\",\"code\":\"QSRG\"}",
+    "startedAt": "2026-12-21T06:30:40.841Z",
+    "status": 200,
+    "mimeType": "application/json",
+    "responseHeaders": {
+      "transfer-encoding": "chunked",
+      "X-Request-Id": "1a95933f-86c8-4869-8544-61e8eae78883",
+      "Access-Control-Expose-Headers": "X-Request-Id",
+      "Access-Control-Allow-Credentials": "true",
+      "Access-Control-Allow-Origin": "http://127.0.0.1:15173",
+      "Date": "Mon, 21 Dec 2026 06:30:41 GMT",
+      "Content-Type": "application/json",
+      "Vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers"
+    },
+    "responseBody": "{\"code\":0,\"message\":\"成功\",\"data\":{\"success\":false,\"verifyToken\":null},\"traceId\":\"1a95933f-86c8-4869-8544-61e8eae78883\",\"timestamp\":\"2026-12-21T06:30:41.227922234Z\"}",
+    "capturedIn": "h5/02-walk.mjs"
+  }
+]

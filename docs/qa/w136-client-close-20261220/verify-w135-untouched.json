@@ -1,0 +1,11 @@
+{
+ "checkedAt": "2026-12-20T04:33:25.596Z",
+ "dir": "docs/qa/8.1-devtools-smoke-20261220-final",
+ "listedEntries": 26,
+ "verifiedOk": 26,
+ "mismatched": [],
+ "missing": [],
+ "filesOnDiskExcludingSums": 26,
+ "notListedInSums": [],
+ "verdict": "UNCHANGED_ALL_MATCH"
+}

@@ -89,7 +89,9 @@
 > - **异步任务化**：M1 是 **Redis 租约 + `SqlTaskLeaseStore`**（`core/task_runner.py`），
 >   `src/aicore` 对 **MQ 客户端库零命中** ⇒「MQ + 进度回调」尚未落地（进度列已回写，MQ 归后续组）。
 > - **图像脱敏前置**：M1 是**进程内替身**（`main.py` 启动时对"图像源是进程内替身、真实 OSS 未接入"记 **WARNING**），
->   真实检测器/对象存储**未接入** ⇒ 生产提交会在取图阶段 `4003`。
+>   真实检测器/对象存储**未接入**（默认关闭 mock 替身时，生产提交会在取图阶段 `4003`）；已增加的本地 mock 对象存储替身只是**本机 mock 闭环**，不改变该结论。
+> - **本地 mock 对象存储替身（W154）**：已增加本地 mock 对象存储替身，`AICORE_MOCK_OBJECT_STORE_BASE_URL` 启用（默认关闭）；仅 `env != prod` + `provider=mock` + http 回环基址，单进程、重启即丢；mock-only 上传端点 `POST /aicore/mock-oss/{imageKey}` 不写入 `openapi.yaml`，不要求 JWT/`X-User-Id`（签名即授权），仅本机 scoped CORS（两枚 5173 origin）。**真实 OSS 未接入、F4 / G-1 仍开**。
+> - **识别与脱敏边界**：真实视觉检测**未接入**，脱敏仅认带 `aicore_redactions` 声明的专用 PNG（普通照片仍 `4003 redaction-declaration-missing`）；`MockOcrProvider` 仍按 `imageKey+docType` 哈希造字段、不读图像字节，**识别结果为 mock 哈希模拟值，非真实识别**；以上均为本机 mock 口径，非真机/真云通道。
 > - **业务指标**：M1 只有 `/health`（**无 `/health/ready`、无 `/metrics`**），`tasks.md` 的 `11.3` 未勾选。
 > - **成本三层护栏**：**登记待落地**（原文已注明），M1 无配额/预算实现。
 

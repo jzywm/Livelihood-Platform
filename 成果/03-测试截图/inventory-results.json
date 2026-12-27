@@ -1,0 +1,1118 @@
+{
+  "generatedAt": "2026-12-21T14:09:33.983Z",
+  "walkDate": "2026-12-21",
+  "scope": "成果/03-测试截图/inventory.md 44 条（15 个路由 43 个页面调用点 + 1 条全局/会话层）",
+  "environment": "H5 http://127.0.0.1:5173 (PID 1436, 578426B, sha256 ab0372b853b94286d60579469aba3113649d1f9b4f5b0ee637e91bc9bcf06247)；MP 端未走查（FreeMB<4096）",
+  "conclusionsNote": "每条结论仅覆盖 H5 端；微信开发者工具 automator（基础库 3.18.2）未开工，所有条目的 MP 端均未验证。2026-12-22 经产品经理 W180 裁决并按 W178 分诊修正记录：23、30、31、40、41、43 由「未通过」改记「受限」，15 维持「未通过」；计数为通过 18、受限 25、未通过 1。4.3 仍不通过：15 未修，且 MP 端 44 条一条未走。修订前结论与原因见 amendments。",
+  "summary": {
+    "total": 44,
+    "byConclusion": {
+      "通过": 18,
+      "受限": 25,
+      "未通过": 1
+    }
+  },
+  "items": [
+    {
+      "序号": 1,
+      "页面": "首页",
+      "接口": "GET /acc/me",
+      "结论": "通过",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/home-ready.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/home-account-error.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/home-account-retried.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L5",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L12",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L17",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L447"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/home.json",
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/guard.json"
+        ]
+      },
+      "受限原因": ""
+    },
+    {
+      "序号": 2,
+      "页面": "首页",
+      "接口": "GET /cred/redblack",
+      "结论": "通过",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/home-ready.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/home-redblack-error.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/home-redblack-retried.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L6",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L23",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L25",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L448"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/home.json",
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/guard.json"
+        ]
+      },
+      "受限原因": ""
+    },
+    {
+      "序号": 3,
+      "页面": "首页",
+      "接口": "POST /assist/recommend",
+      "结论": "通过",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/home-ready.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/home-recommend-error.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/home-recommend-retried.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L7",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L29",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L31",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L449"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/home.json",
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/guard.json"
+        ]
+      },
+      "受限原因": ""
+    },
+    {
+      "序号": 4,
+      "页面": "找好店",
+      "接口": "GET /cred/merchants",
+      "结论": "受限",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/shops-ready.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/shops-filter-keyword.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/shops-filter-category.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/shops-filter-minscore.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/shops-minscore-invalid.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/shops-empty.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/shops-cleared.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/shops-error.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/shops-retried.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/shops-open-detail.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L36",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L39",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L42",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L45",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L48",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L50",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L52",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L56",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L57",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L458"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/shops.json",
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/guard.json"
+        ]
+      },
+      "受限原因": "加载更多入口未渲染：total=8 ≤ pageSize=20，hasMore=false，onLoadMore/retryLoadMore 不可触发；已验正常、关键词/品类/最低分筛选、非法分就地提示不发请求、空态→清除、错误→重试、401+2001 回登录、卡片跳转。"
+    },
+    {
+      "序号": 5,
+      "页面": "红黑榜",
+      "接口": "GET /cred/redblack",
+      "结论": "通过",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/rankings-ready.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/rankings-black.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/rankings-person.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/rankings-category.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/rankings-empty.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/rankings-empty-action.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/rankings-page2.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/rankings-error.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/rankings-retried.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L66",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L68",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L71",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L79",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L82",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L84",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L89",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L96",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L98",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L100",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L102",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L103",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L466"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/rankings.json",
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/guard.json"
+        ]
+      },
+      "受限原因": "红/黑榜、商户/人员/供应商、品类筛选、空态动作、清空品类、下一页/上一页、错误→重试、401+2001 回登录均验证；供应商无独立截图，请求见日志 79。"
+    },
+    {
+      "序号": 6,
+      "页面": "我的",
+      "接口": "GET /cred/score/mine",
+      "结论": "受限",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/mine-ready.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/mine-error.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/mine-retried.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L109",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L122",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L125",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L475"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/mine.json",
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/guard.json"
+        ]
+      },
+      "受限原因": "预期 404+3006（账户无信用档案）未触发：当前种子账号有信用分，无可用无档案账号且未改数据；已验 200、错误→重试、401+2001 回登录。"
+    },
+    {
+      "序号": 7,
+      "页面": "我的",
+      "接口": "GET /acc/wallet/summary",
+      "结论": "通过",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/mine-ready.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/mine-error.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/mine-retried.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L110",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L123",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L127",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L476"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/mine.json",
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/guard.json"
+        ]
+      },
+      "受限原因": ""
+    },
+    {
+      "序号": 8,
+      "页面": "我的",
+      "接口": "GET /acc/wallet/flows",
+      "结论": "受限",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/mine-ready.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/mine-month-empty.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/mine-month-refreshed.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/mine-error.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/mine-retried.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L111",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L116",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L118",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L124",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L129",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L477"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/mine.json",
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/guard.json"
+        ]
+      },
+      "受限原因": "当前月 0 条，加载更多入口不渲染，onLoadMore 未触发；已验 200、切月 2026-11、空态刷新、错误→重试、401+2001。"
+    },
+    {
+      "序号": 9,
+      "页面": "登录页",
+      "接口": "GET /acc/captcha",
+      "结论": "通过",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/login-merchant-landed.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L402",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L454"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/login-merchant.json",
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/guard.json"
+        ]
+      },
+      "受限原因": "预期分支为「—」；图形验证码获取/换图见 W140，登录前验证码请求见 402；本轮 H5 一次通过，未重复解验证码。"
+    },
+    {
+      "序号": 10,
+      "页面": "登录页",
+      "接口": "POST /acc/captcha/verify",
+      "结论": "通过",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/login-merchant-landed.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L402",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L403"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/login-merchant.json"
+        ]
+      },
+      "受限原因": "验证码校验 200/0；读码为 Bot 位图转写（非真人目视），W140 已留证。"
+    },
+    {
+      "序号": 11,
+      "页面": "登录页",
+      "接口": "POST /acc/auth/miniprogram/login",
+      "结论": "受限",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/login-merchant-landed.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L403",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L406"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/login-merchant.json"
+        ]
+      },
+      "受限原因": "仅验证成功路径 200/0（W140 与本轮 H5）；票据无效/已消费的 401+2001 未触发（不重复解验证码）；微信开发者工具端未走查。"
+    },
+    {
+      "序号": 12,
+      "页面": "一店一档",
+      "接口": "GET /cred/merchants/{id}",
+      "结论": "通过",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/shopdetail-ready.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/shopdetail-main-error.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/shopdetail-main-retried.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/shopdetail-notfound.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/shopdetail-missing.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L136",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L141",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L142",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L153",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L157",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L488"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/shopdetail.json",
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/shopdetail-notfound.json",
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/guard.json"
+        ]
+      },
+      "受限原因": "正常 200、错误→重试、404+3006（m_9999）/400+1002（m_none）、缺参态、401+2001 均验证。"
+    },
+    {
+      "序号": 13,
+      "页面": "一店一档",
+      "接口": "GET /cred/merchants/{id}/price",
+      "结论": "受限",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/shopdetail-ready.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/shopdetail-price-error.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/shopdetail-price-retried.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L138",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L148",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L149"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/shopdetail.json"
+        ]
+      },
+      "受限原因": "已验 200、失败→重试；401 未观察（失效令牌时主信息 401 即回登录，未到价目表）；价目表 404 未触发。"
+    },
+    {
+      "序号": 14,
+      "页面": "AI 助手",
+      "接口": "POST /assist/chat",
+      "结论": "受限",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/assistant-ready.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/assistant-recommend.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/assistant-complaint.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/assistant-order.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/assistant-wallet-action.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L170",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L173",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L175",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L178",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L181",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L184",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L187",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L192",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L197",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L398"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/assistant-probe.json",
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/assistant-probe2.json",
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/assistant-probe3.json",
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/assistant-probe4.json",
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/assistant-wallet.json"
+        ]
+      },
+      "受限原因": "成功路径已验证：推荐 5 卡+25 理由、投诉/订单等应答与动作卡；chat 自身 401 未观察（失效令牌时仅 quick-actions 发出 401 并回登录）；401 通用机制见 392→394。"
+    },
+    {
+      "序号": 15,
+      "页面": "AI 助手",
+      "接口": "POST /assist/navigate",
+      "结论": "未通过",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/assistant-wallet-action.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/assistant-wallet-clicked.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L391",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L396",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L398"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/assistant-wallet.json"
+        ]
+      },
+      "受限原因": "PM W180 裁决（2026-12-22）：维持「未通过」（产品缺陷，非样本问题），已立缺陷票 W180-T1。点击「打开我的钱包」提示「没找到可跳转的页面，换个说法」，570 行日志无 /assist/navigate；后端 build_actions() 给出 PC 路径（如 /wallet），前端 isNavigableRoute() 要求 /pages/ 前缀，helper 因 route 非空跳过 /assist/navigate。最小补证：抓取一次实际 action.route 响应体（/assist/chat 或 SSE action 帧）并核对运行态 Nacos 白名单；修复方向由研发决定，不得仅为让 15 变通过而放宽 isNavigableRoute 白名单。接口 401/200 仍未验。"
+    },
+    {
+      "序号": 16,
+      "页面": "AI 助手",
+      "接口": "GET /assist/quick-actions",
+      "结论": "通过",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/assistant-ready.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/assistant-wallet-action.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L160",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L163",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L167",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L392",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L394",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L396",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L497"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/assistant-probe.json",
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/assistant-wallet.json",
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/guard.json"
+        ]
+      },
+      "受限原因": "401+2001 → refresh 200 → 重试 200（392/394/396；另 160/163/167），页面守卫回登录见 497。"
+    },
+    {
+      "序号": 17,
+      "页面": "AI 助手",
+      "接口": "POST /assist/recommend",
+      "结论": "受限",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/assistant-recommend.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/assistant-order.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L170",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L197"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/assistant-probe.json",
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/assistant-probe4.json"
+        ]
+      },
+      "受限原因": "助手页无 /assist/recommend 模板/生命周期入口，本轮未发出该请求；对话内推荐卡由 /assist/chat 提供（5 卡+25 理由），故该接口 200/401 均未验证；首页 /assist/recommend 见序号 3。"
+    },
+    {
+      "序号": 18,
+      "页面": "商户 OCR",
+      "接口": "POST /aicore/ocr/uploads",
+      "结论": "受限",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/ocr-ready.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/ocr-uploaded.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L417",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L431",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L432",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L433"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/ocr.json"
+        ]
+      },
+      "受限原因": "上传签发 200/0 并直传 mock OSS 200；401 未观察（失效令牌时页面守卫先回登录，未见 uploads 请求）。真实 OSS 未接入（F4/G-1 仍开），仅带 aicore_redactions 声明的 143B 测试 PNG，非真机。"
+    },
+    {
+      "序号": 19,
+      "页面": "商户 OCR",
+      "接口": "POST /aicore/ocr/tasks/{taskId}/adopt",
+      "结论": "受限",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/ocr-result.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/ocr-confirmed.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L426",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L442"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/ocr.json"
+        ]
+      },
+      "受限原因": "采纳 200/0（adopted:true）；401 未观察。识别为 mock 哈希模拟值、真实视觉检测未接入、仅带声明的测试 PNG、非真机；两轮任务均采纳，任务状态已变更且无撤销 API。"
+    },
+    {
+      "序号": 20,
+      "页面": "商户 OCR",
+      "接口": "POST /aicore/ocr",
+      "结论": "受限",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/ocr-uploaded.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/ocr-result.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L421",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L437"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/ocr.json"
+        ]
+      },
+      "受限原因": "提交 202/0，任务最终 SUCCEEDED（5 字段）；401 未观察。mock 通道 + 本地替身对象存储 + 带声明测试图，真实 OSS/真实视觉检测未接入、非真机。"
+    },
+    {
+      "序号": 21,
+      "页面": "商户 OCR",
+      "接口": "GET /aicore/tasks/{taskId}",
+      "结论": "受限",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/ocr-uploaded.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/ocr-result.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L423",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L439"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/ocr.json"
+        ]
+      },
+      "受限原因": "轮询到终态 200/0、SUCCEEDED；401 未观察；识别为 mock 哈希模拟值。"
+    },
+    {
+      "序号": 22,
+      "页面": "商户 OCR",
+      "接口": "POST /aicore/ocr/tasks/{taskId}/corrections",
+      "结论": "受限",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/ocr-result.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/ocr-confirmed.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L428",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L444"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/ocr.json"
+        ]
+      },
+      "受限原因": "mock 识别结果 dataTier=confirm，页面未渲染 correct 档纠错入口，未发出 corrections 请求；该接口 200/401 均未验证。"
+    },
+    {
+      "序号": 23,
+      "页面": "实时物流",
+      "接口": "GET /delivery/orders/{orderId}/rider-location",
+      "结论": "受限",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/logistics-ready.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/logistics-retry.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/logistics-missing.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/logistics-missing-isolated.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L349",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L351",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L353",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L355",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L357",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L359",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L368",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L370"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/logistics.json",
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/logistics-isolate.json"
+        ]
+      },
+      "受限原因": "PM W180 裁决（2026-12-22）：改记「受限（缺 D- 配送单样本）」。W157 用交易单号 O- 直开物流页，DELIVERY 要配送单号 D-，404+3006 是接口正确行为。原「每 2 秒轮询」结论已推翻，原记录保留不改写（见 W157 原文与 INDEX）：日志仅 3 组请求，源码在 404+3006 后进入 error 并清定时器；需以 D- 有效样本重新验证缺参页请求来源（原 L368/L370）。422+3007 未验，未造数据。"
+    },
+    {
+      "序号": 24,
+      "页面": "实时物流",
+      "接口": "GET /delivery/orders/{orderId}/track",
+      "结论": "受限",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/logistics-ready.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/logistics-retry.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/logistics-missing.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/logistics-missing-isolated.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L349",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L353",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L357",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L368"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/logistics.json"
+        ]
+      },
+      "受限原因": "仅有 404+3006（对象不存在），未获 200 轨迹，也未观察 401；无配送中订单，未改数据。同上，缺参页隔离复核因登录态过期未成功。"
+    },
+    {
+      "序号": 25,
+      "页面": "商品详情",
+      "接口": "GET /prod/items/{itemId}",
+      "结论": "通过",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/item-ready.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/item-main-error.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/item-main-retried.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L217",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L223",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L226",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L516"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/item.json",
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/guard.json"
+        ]
+      },
+      "受限原因": ""
+    },
+    {
+      "序号": 26,
+      "页面": "商品详情",
+      "接口": "GET /prod/items/{itemId}/skus",
+      "结论": "通过",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/item-ready.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/item-sku-reviews-error.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/item-sku-reviews-retried.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L218",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L224",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L230",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L233",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L517"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/item.json",
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/guard.json"
+        ]
+      },
+      "受限原因": ""
+    },
+    {
+      "序号": 27,
+      "页面": "商品详情",
+      "接口": "GET /prod/items/{itemId}/reviews",
+      "结论": "通过",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/item-ready.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/item-sku-reviews-error.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/item-sku-reviews-retried.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L219",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L225",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L232",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L234",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L518"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/item.json",
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/guard.json"
+        ]
+      },
+      "受限原因": ""
+    },
+    {
+      "序号": 28,
+      "页面": "秒杀会场",
+      "接口": "GET /prod/seckill/activities",
+      "结论": "通过",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/seckill-ready.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/seckill-list-error.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/seckill-detail-error.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/seckill-detail-retried.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/seckill-selected.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L244",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L248",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L261",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L263",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L271",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L529"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/seckill.json",
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/guard.json"
+        ]
+      },
+      "受限原因": "列表加载/重试、401+2001 已验证；活动选中联动见 29。"
+    },
+    {
+      "序号": 29,
+      "页面": "秒杀会场",
+      "接口": "GET /prod/seckill/activities/{actId}",
+      "结论": "通过",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/seckill-ready.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/seckill-selected.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/seckill-detail-error.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/seckill-detail-retried.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L246",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L250",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L252",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L262",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L273",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L274",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L535"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/seckill.json",
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/guard.json"
+        ]
+      },
+      "受限原因": "详情加载/重试、401+2001、活动切换已验证；未执行购买（见 30/31）。"
+    },
+    {
+      "序号": 30,
+      "页面": "秒杀会场",
+      "接口": "POST /prod/seckill/activities/{actId}/order",
+      "结论": "受限",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/seckill-ready.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/seckill-selected.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L237",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L244",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L246"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/seckill.json"
+        ]
+      },
+      "受限原因": "PM W180 裁决（2026-12-22）：改记「受限（路径阻塞）」。未点击「立即抢购」，无扣减请求；当前收货信息为空，源码 use-seckill.ts:548-593 先扣减库存、再校验收货信息，测试方为避免不可逆数据变更未点。空收货信息点「立即抢购」先扣库存/额度再校验且无释放入口，属数据一致性缺陷，已另立 P1 缺陷票 W180-T2；修复方向由研发确定，需专用可回滚环境复验。3007 与 401 未验，未造数据。"
+    },
+    {
+      "序号": 31,
+      "页面": "秒杀会场",
+      "接口": "POST /trade/orders",
+      "结论": "受限",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/seckill-ready.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/seckill-selected.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L237",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L244",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L246",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L298"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/seckill.json",
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/confirm.json"
+        ]
+      },
+      "受限原因": "PM W180 裁决（2026-12-22）：改记「受限（路径阻塞）」。与 30 同步未触发购买，无真实 seckillVoucher，POST /trade/orders 未发出；3007/401/200 未验。日志 L298 的 401 属序号 34 的下单确认页，不能作为本条证据。"
+    },
+    {
+      "序号": 32,
+      "页面": "下单确认",
+      "接口": "GET /prod/items/{itemId}",
+      "结论": "通过",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/confirm-ready.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/confirm-filled.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/confirm-401-login.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L279",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L285",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L290",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L540"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/confirm.json",
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/guard.json"
+        ]
+      },
+      "受限原因": "加载 200、401+2001 → refresh 200 → 重试 200（285→287→290）、失效令牌点提交前 401 回登录；不创建订单。"
+    },
+    {
+      "序号": 33,
+      "页面": "下单确认",
+      "接口": "GET /prod/items/{itemId}/skus",
+      "结论": "受限",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/confirm-ready.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/confirm-filled.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L292",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L303"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/confirm.json"
+        ]
+      },
+      "受限原因": "成功 200 已验证；401 未观察（item 401 经 refresh 后继续成功，未让 skus 单独遇 401）；未造单。"
+    },
+    {
+      "序号": 34,
+      "页面": "下单确认",
+      "接口": "POST /trade/orders",
+      "结论": "通过",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/confirm-ready.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/confirm-filled.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/confirm-401-login.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L297",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L298",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L300",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L302"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/confirm.json"
+        ]
+      },
+      "受限原因": "失效令牌点击提交：POST /trade/orders 401+2001 → refresh 401+2001 → 拉取图形验证码并回登录页，未创建订单。"
+    },
+    {
+      "序号": 35,
+      "页面": "下单确认",
+      "接口": "GET /trade/orders/{orderId}",
+      "结论": "受限",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/confirm-ready.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L278",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L285",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L298"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/confirm.json"
+        ]
+      },
+      "受限原因": "未创建订单，未进入订单金额重读/支付页，该请求未触发；200/401 均未验证。"
+    },
+    {
+      "序号": 36,
+      "页面": "下单确认",
+      "接口": "POST /trade/orders/{orderId}/pay",
+      "结论": "受限",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/confirm-ready.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L278",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L285",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L298"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/confirm.json"
+        ]
+      },
+      "受限原因": "未创建订单，未进入支付，pay 未触发；200/401 均未验证。"
+    },
+    {
+      "序号": 37,
+      "页面": "我的订单",
+      "接口": "GET /trade/orders",
+      "结论": "受限",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/orderlist-ready.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/orderlist-paid.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/orderlist-detail.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/orderlist-loadmore.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L330",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L332",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L334",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L315",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L550"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/orderlist.json",
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/guard.json"
+        ]
+      },
+      "受限原因": "200、status=PAID 筛选、401+2001 已验证；加载更多入口未渲染（仅 2 条，页面「没有更多了」），onLoadMore 未触发。"
+    },
+    {
+      "序号": 38,
+      "页面": "我的订单",
+      "接口": "GET /trade/orders/{orderId}",
+      "结论": "受限",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/orderlist-detail.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L337"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/orderlist.json"
+        ]
+      },
+      "受限原因": "展开详情 GET 200/0；401 未单独观察（守卫在列表 401 即回登录）；详情失败重试未触发。"
+    },
+    {
+      "序号": 39,
+      "页面": "我的订单",
+      "接口": "GET /trade/orders/{orderId}/events",
+      "结论": "受限",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/orderlist-detail.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L338"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/orderlist.json"
+        ]
+      },
+      "受限原因": "展开详情 GET events 200/0；401 未单独观察；空态动作/重试未触发。"
+    },
+    {
+      "序号": 40,
+      "页面": "我的订单",
+      "接口": "POST /trade/orders/{orderId}/cancel",
+      "结论": "受限",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/orderlist-ready.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/orderlist-paid.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L323",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L330",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L334"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/orderlist.json"
+        ]
+      },
+      "受限原因": "PM W180 裁决（2026-12-22）：按 P-59 改记「受限（样本阻塞）」。两单均 PAID，取消按钮按状态禁用，未点击；成功路径需 PENDING_PAYMENT 样本。原「PAID 取消会不可逆改状态」推断已推翻，原记录保留不改写：PAID 直调 cancel 应为 422+3007，前端也不会发请求；401/200 未验，未造数据。"
+    },
+    {
+      "序号": 41,
+      "页面": "我的订单",
+      "接口": "POST /trade/orders/{orderId}/accept",
+      "结论": "受限",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/orderlist-ready.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/orderlist-paid.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L323",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L330",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L334"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/orderlist.json"
+        ]
+      },
+      "受限原因": "PM W180 裁决（2026-12-22）：按 P-59 改记「受限（样本阻塞）」。两单均 PAID，验收按钮按状态禁用，未点击；需 SHIPPED/PENDING_ACCEPTANCE 且已完成 MFA 的样本。另立 ACC MFA 能力缺口票 W180-T3：ACC 无 MFA 完成/校验端点，普通用户恒 403+2003；不属本里程碑阻断项，单独跟踪。3007/401/200 未验，未造数据。"
+    },
+    {
+      "序号": 42,
+      "页面": "评价",
+      "接口": "GET /trade/orders/{orderId}",
+      "结论": "通过",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/review-ready.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/review-missing.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/review-back.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L379",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L381",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L558"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/review.json",
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/guard.json"
+        ]
+      },
+      "受限原因": "页面加载请求 200/0（重复两次），401+2001 回登录（558）；PAID 订单下页面正确显示「暂无访问权限，仅已收货订单可评价」；缺参态、返回按钮已验。"
+    },
+    {
+      "序号": 43,
+      "页面": "评价",
+      "接口": "POST /trade/orders/{orderId}/review",
+      "结论": "受限",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/review-ready.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L372",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L379"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/review.json"
+        ]
+      },
+      "受限原因": "PM W180 裁决（2026-12-22）：按 P-59 改记「受限（缺 COMPLETED 样本）」。无 COMPLETED 订单，评价页不渲染表单，POST /trade/orders/{orderId}/review 未发出；401/200 未验，未造数据。「返回无反应」为页面栈为空的已知边界，不列缺陷。"
+    },
+    {
+      "序号": 44,
+      "页面": "全局/会话层",
+      "接口": "POST /acc/auth/miniprogram/refresh",
+      "结论": "通过",
+      "证据路径": {
+        "截图": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/assistant-wallet-action.png",
+          "docs/qa/w157-4.3-inventory-walk-20261221/screenshots/assistant-wallet-clicked.png"
+        ],
+        "请求日志": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L392",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L394",
+          "docs/qa/w157-4.3-inventory-walk-20261221/requests/h5-requests.log#L396"
+        ],
+        "运行记录": [
+          "docs/qa/w157-4.3-inventory-walk-20261221/run/assistant-wallet.json"
+        ]
+      },
+      "受限原因": "访问令牌 401+2001 → 刷新令牌 200/0 → 原请求重试 200；pages/home、mine、shopdetail、item、seckill、orderlist、review 等守卫 401 与刷新失败回登录见 guard.json（447–565）。"
+    }
+  ],
+  "amendedAt": "2026-12-22T02:55:40.130Z",
+  "amendments": {
+    "at": "2026-12-22T02:55:40.130Z",
+    "authority": "PM W180（2026-12-22）",
+    "decisionRecord": "docs/qa/w175-4.3-failure-triage-20261221/REPORT.md §11",
+    "note": "按产品经理 W180 裁决修订结论与原因；W157 原始证据目录、INDEX 与轮询结论未改写。修订前结论与原因完整保留于 changes。",
+    "countsBefore": {
+      "通过": 18,
+      "受限": 19,
+      "未通过": 7
+    },
+    "countsAfter": {
+      "通过": 18,
+      "受限": 25,
+      "未通过": 1
+    },
+    "changes": [
+      {
+        "序号": 15,
+        "修订前结论": "未通过",
+        "修订后结论": "未通过",
+        "修订前原因": "点击「打开我的钱包」动作卡后提示「没找到可跳转的页面，换个说法」，全日志无 /assist/navigate 请求。根因：后端 build_actions() 给出 PC 路径（如 /wallet），前端 isNavigableRoute() 要求 /pages/ 前缀，校验失败直接 not-found，不调用接口；接口 401/200 均未验证。"
+      },
+      {
+        "序号": 23,
+        "修订前结论": "未通过",
+        "修订后结论": "受限",
+        "修订前原因": "预期 422+3007（终止轮询）未验证；实测 404+3006 后每 2s 继续轮询（349–360），缺参页仍见旧订单请求（368/370）；隔离复核时登录态过期被守卫送回登录页（566 起仅 captcha），缺参页是否残留旧轮询未定论。无可用的配送中/非配送中订单，未造数据。"
+      },
+      {
+        "序号": 30,
+        "修订前结论": "未通过",
+        "修订后结论": "受限",
+        "修订前原因": "未点击「立即抢购」。源码 use-seckill.ts:548-593 在 purchase() 内先 deductWithReplay 扣减库存，再校验收货人/电话/地址；当前收货信息为空，点击会先扣库存并生成 pendingIntents，且无撤销。为避免不可逆数据变更未执行，3007（售罄/未开始/超限购）与 401 均未验证，未造数据。"
+      },
+      {
+        "序号": 31,
+        "修订前结论": "未通过",
+        "修订后结论": "受限",
+        "修订前原因": "同上，未执行抢购，未发出该秒杀下单请求；401/200/3007 均未验证。日志 298 的 401 来自下单确认页（序号 34），不能作为本行证据。"
+      },
+      {
+        "序号": 40,
+        "修订前结论": "未通过",
+        "修订后结论": "受限",
+        "修订前原因": "为避免订单状态不可逆变更，未点击取消；401/200 均未验证，未造数据、未改 DB。"
+      },
+      {
+        "序号": 41,
+        "修订前结论": "未通过",
+        "修订后结论": "受限",
+        "修订前原因": "未点击验收（两个订单均为 PAID，避免状态变更）；3007 非待验收与 401/200 均未验证。"
+      },
+      {
+        "序号": 43,
+        "修订前结论": "未通过",
+        "修订后结论": "受限",
+        "修订前原因": "无 COMPLETED（已收货）订单，评价页不渲染表单与「提交评价」按钮，POST review 未发出；401/200 均未验证，未造数据。"
+      }
+    ]
+  }
+}

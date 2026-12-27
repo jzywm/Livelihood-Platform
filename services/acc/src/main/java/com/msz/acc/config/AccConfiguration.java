@@ -1,5 +1,6 @@
 package com.msz.acc.config;
 
+import com.msz.acc.application.AccWarmup;
 import com.msz.acc.application.BindFlow;
 import com.msz.acc.application.CloseFlow;
 import com.msz.acc.application.FundsAuditService;
@@ -35,6 +36,7 @@ import com.msz.acc.infrastructure.auth.session.InMemorySessionStore;
 import com.msz.acc.infrastructure.auth.session.RedisSessionStore;
 import com.msz.acc.infrastructure.auth.session.RefreshTokenStore;
 import com.msz.acc.infrastructure.captcha.CaptchaService;
+import com.msz.acc.infrastructure.auth.DemoLoginGuard;
 import com.msz.acc.infrastructure.captcha.CaptchaTestModeGuard;
 import com.msz.acc.infrastructure.crypto.AesGcmCipher;
 import com.msz.acc.infrastructure.crypto.FixedKeyProvider;
@@ -123,7 +125,8 @@ public class AccConfiguration {
     public static final Set<String> NO_AUTH_PATHS = Set.of(
             "/acc/captcha", "/acc/register", "/acc/realname/status",
             "/acc/realname/callback", "/acc/internal",
-            "/acc/auth/login", "/acc/auth/refresh", "/acc/auth/miniprogram");
+            "/acc/auth/login", "/acc/auth/refresh", "/acc/auth/miniprogram",
+            "/acc/auth/demo-login");
 
     private static final String KEY_ID = "k1";
     private static final String FINGERPRINT_SECRET = "acc-fingerprint-test-secret";
@@ -199,6 +202,22 @@ public class AccConfiguration {
     @Bean
     public SqlSessionFactory sqlSessionFactory(DaoSupport daoSupport, DataSource dataSource) {
         return daoSupport.factory(dataSource);
+    }
+
+    /**
+     * ACC 启动期只读预热（W131）：仅在真实数据源形态装配，并在 Flyway 迁移完成之后、
+     * Web 服务开始接受请求之前执行（Bean 初始化阶段，不用 ApplicationRunner，避免出现
+     * “已 Started 但预热尚未完成”的窗口）。
+     *
+     * <p>预热查询均为只读且使用占位账号/哈希，不写库、不读业务数据；失败只记 WARN。</p>
+     */
+    @Bean
+    @ConditionalOnExpression("'${acc.db-url:}'.length() > 0")
+    public AccWarmup accWarmup(AccountMapper accountMapper, WalletFlowMapper walletFlowMapper,
+                               ShardingRouter shardingRouter, Flyway accFlyway, Clock clock) {
+        AccWarmup warmup = new AccWarmup(accountMapper, walletFlowMapper, shardingRouter, clock);
+        warmup.run();
+        return warmup;
     }
 
     /** 请求级会话持有器：ThreadLocal 绑定 + 首次触库惰性开启 + 无请求上下文降级（design D2/D4/D7）。 */
@@ -454,6 +473,34 @@ public class AccConfiguration {
         CaptchaTestModeGuard guard = new CaptchaTestModeGuard(properties.getCaptcha().isTestMode(), log);
         guard.enforce(List.of(environment.getActiveProfiles()));
         return guard;
+    }
+
+    /**
+     * 演示登录开关启动守卫（PRD 34 R1）：默认关；生产标识下开启即 fail-fast；开启但缺固定口令/号码白名单
+     * 同样 fail-fast；非生产开启输出一条 WARN。关闭态入口由 {@code DemoLoginFlow} 返回 404。
+     */
+    @Bean
+    public DemoLoginGuard demoLoginGuard(AccProperties properties, Environment environment) {
+        DemoLoginGuard guard = new DemoLoginGuard(properties.getDemoLogin(), log);
+        guard.enforce(List.of(environment.getActiveProfiles()));
+        return guard;
+    }
+
+    /** 演示登录编排（固定口令 + 号码白名单 + 审计；会话签发复用 SessionFlow）。 */
+    @Bean
+    public com.msz.acc.application.DemoLoginFlow demoLoginFlow(SessionFlow sessionFlow, AccProperties properties,
+                                                               Clock clock, Logger sessionAuditLogger) {
+        return new com.msz.acc.application.DemoLoginFlow(sessionFlow, properties, clock, sessionAuditLogger);
+    }
+
+    /** 演示登录控制器（演示专用端点，复用会话 Cookie 与 SessionView 装配口径）。 */
+    @Bean
+    public com.msz.acc.controller.DemoLoginController demoLoginController(
+            com.msz.acc.application.DemoLoginFlow demoLoginFlow, SessionCookie sessionCookie,
+            AccProperties properties) {
+        return new com.msz.acc.controller.DemoLoginController(demoLoginFlow, sessionCookie,
+                new SessionViewAssembler(effectiveAccessTokenTtlSeconds(properties),
+                        properties.getSession().getRefreshTokenTtlSeconds()));
     }
 
     @Bean

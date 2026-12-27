@@ -1,0 +1,305 @@
+{
+  "name": "logistics",
+  "at": "2026-12-21T13:16:37.090Z",
+  "steps": [
+    {
+      "id": "logistics-load",
+      "label": "实时物流加载（PAID 订单）+重试",
+      "markerLine": 342,
+      "requests": [
+        {
+          "line": 343,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/me",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 344,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 345,
+          "method": "GET",
+          "path": "/api/v1/acc/me",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 346,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 347,
+          "method": "POST",
+          "path": "/api/v1/assist/recommend",
+          "status": 200,
+          "code": 0,
+          "message": "ok",
+          "failed": null
+        },
+        {
+          "line": 348,
+          "method": "OPTIONS",
+          "path": "/api/v1/assist/recommend",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 349,
+          "method": "GET",
+          "path": "/api/v1/delivery/orders/O-128015142347608064/track",
+          "status": 404,
+          "code": 3006,
+          "message": "对象不存在",
+          "failed": null
+        },
+        {
+          "line": 350,
+          "method": "OPTIONS",
+          "path": "/api/v1/delivery/orders/O-128015142347608064/track",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 351,
+          "method": "GET",
+          "path": "/api/v1/delivery/orders/O-128015142347608064/rider-location",
+          "status": 404,
+          "code": 3006,
+          "message": "对象不存在",
+          "failed": null
+        },
+        {
+          "line": 352,
+          "method": "OPTIONS",
+          "path": "/api/v1/delivery/orders/O-128015142347608064/rider-location",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 353,
+          "method": "GET",
+          "path": "/api/v1/delivery/orders/O-128015142347608064/track",
+          "status": 404,
+          "code": 3006,
+          "message": "对象不存在",
+          "failed": null
+        },
+        {
+          "line": 354,
+          "method": "OPTIONS",
+          "path": "/api/v1/delivery/orders/O-128015142347608064/track",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 355,
+          "method": "GET",
+          "path": "/api/v1/delivery/orders/O-128015142347608064/rider-location",
+          "status": 404,
+          "code": 3006,
+          "message": "对象不存在",
+          "failed": null
+        },
+        {
+          "line": 356,
+          "method": "OPTIONS",
+          "path": "/api/v1/delivery/orders/O-128015142347608064/rider-location",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 357,
+          "method": "GET",
+          "path": "/api/v1/delivery/orders/O-128015142347608064/track",
+          "status": 404,
+          "code": 3006,
+          "message": "对象不存在",
+          "failed": null
+        },
+        {
+          "line": 358,
+          "method": "OPTIONS",
+          "path": "/api/v1/delivery/orders/O-128015142347608064/track",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 359,
+          "method": "GET",
+          "path": "/api/v1/delivery/orders/O-128015142347608064/rider-location",
+          "status": 404,
+          "code": 3006,
+          "message": "对象不存在",
+          "failed": null
+        },
+        {
+          "line": 360,
+          "method": "OPTIONS",
+          "path": "/api/v1/delivery/orders/O-128015142347608064/rider-location",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T13:16:26.241Z",
+      "endedAt": "2026-12-21T13:16:33.442Z",
+      "result": {
+        "before": {
+          "url": "http://127.0.0.1:5173/#/pages/logistics/index?orderId=O-128015142347608064",
+          "text": "实时物流 | 实时物流 | ! | 服务暂时不可用 | 服务开小差了，请稍后重试 | 重新加载 | 对象不存在",
+          "retry": true,
+          "missing": false,
+          "delivered": false,
+          "actions": []
+        },
+        "clicked": true,
+        "after": {
+          "url": "http://127.0.0.1:5173/#/pages/logistics/index?orderId=O-128015142347608064",
+          "text": "实时物流 | 实时物流 | ! | 服务暂时不可用 | 服务开小差了，请稍后重试 | 重新加载 | 对象不存在",
+          "retry": true,
+          "missing": false,
+          "delivered": false,
+          "actions": []
+        }
+      }
+    },
+    {
+      "id": "logistics-missing",
+      "label": "实时物流缺参（不发请求）",
+      "markerLine": 361,
+      "requests": [
+        {
+          "line": 362,
+          "method": "GET",
+          "path": "/api/v1/acc/me",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 363,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 364,
+          "method": "POST",
+          "path": "/api/v1/assist/recommend",
+          "status": 200,
+          "code": 0,
+          "message": "ok",
+          "failed": null
+        },
+        {
+          "line": 365,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/me",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 366,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 367,
+          "method": "OPTIONS",
+          "path": "/api/v1/assist/recommend",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 368,
+          "method": "GET",
+          "path": "/api/v1/delivery/orders/O-128015142347608064/track",
+          "status": 404,
+          "code": 3006,
+          "message": "对象不存在",
+          "failed": null
+        },
+        {
+          "line": 369,
+          "method": "OPTIONS",
+          "path": "/api/v1/delivery/orders/O-128015142347608064/track",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 370,
+          "method": "GET",
+          "path": "/api/v1/delivery/orders/O-128015142347608064/rider-location",
+          "status": 404,
+          "code": 3006,
+          "message": "对象不存在",
+          "failed": null
+        },
+        {
+          "line": 371,
+          "method": "OPTIONS",
+          "path": "/api/v1/delivery/orders/O-128015142347608064/rider-location",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T13:16:33.444Z",
+      "endedAt": "2026-12-21T13:16:37.090Z",
+      "result": {
+        "snapshot": {
+          "url": "http://127.0.0.1:5173/#/pages/logistics/index",
+          "text": "实时物流 | ! | 缺少订单参数 | 实时物流需要订单号(orderId)才能查询骑手位置与历史轨迹,请从订单详情重新进入。 | 返回上一页",
+          "retry": false,
+          "missing": true,
+          "delivered": false,
+          "actions": []
+        }
+      }
+    }
+  ]
+}

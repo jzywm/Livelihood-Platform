@@ -1,0 +1,16 @@
+W148 8.3a 一次性 env 文件（仓库外；值不落证据、不回执）
+路径（本机临时）：C:\Users\Administrator\.w148-handover-8.3a\secrets.env
+路径（本机临时）：C:\Users\Administrator\.w148-handover-8.3a\ports.env
+ACL：仅 Administrator 完全控制（icacls /inheritance:r /grant:r）。
+secrets.env 变量名（7 个必填）：
+- MYSQL_ROOT_PASSWORD
+- HANDOVER_JWT_SECRET
+- HANDOVER_INTERNAL_TOKEN
+- HANDOVER_CALLBACK_SECRET
+- CRED_HMAC_KEY
+- CRED_CRYPTO_KEY
+- PROFILE_CRYPTO_KEY
+ports.env 变量名（仅 8.3a 端口覆盖，默认配置不加载）：
+- HANDOVER_GATEWAY_PORT=18081
+- HANDOVER_H5_PORT=15173
+说明：CRED_HMAC_KEY / CRED_CRYPTO_KEY / PROFILE_CRYPTO_KEY 为本地随机 32 字节 Base64；其余为本地随机值。未写入仓库，未提交；计划在 8.3a 收尾后删除。

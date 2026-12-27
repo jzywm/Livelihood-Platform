@@ -2,6 +2,7 @@ package com.msz.cred.application.score;
 
 import com.msz.common.idgen.IdGenerator;
 import com.msz.cred.domain.service.ScoreDimPolicy;
+import com.msz.cred.pojo.bo.RedBlackPageRow;
 import com.msz.cred.pojo.entity.CreditScore;
 import com.msz.cred.pojo.entity.Merchant;
 import com.msz.cred.pojo.entity.Person;
@@ -247,6 +248,32 @@ public final class ScoreTestSupport {
                                          int offset, int limit) {
             List<RedBlack> filtered = filter(subjectType, listType, category);
             return filtered.stream().skip(Math.max(offset, 0)).limit(Math.max(limit, 0)).toList();
+        }
+
+        @Override
+        public List<RedBlackPageRow> selectPageWithTotal(String subjectType, String listType, String category,
+                                                         int offset, int limit) {
+            List<RedBlack> filtered = filter(subjectType, listType, category);
+            int total = filtered.size();
+            return filtered.stream().skip(Math.max(offset, 0)).limit(Math.max(limit, 0))
+                    .map(row -> toPageRow(row, total))
+                    .toList();
+        }
+
+        private static RedBlackPageRow toPageRow(RedBlack row, long total) {
+            RedBlackPageRow pageRow = new RedBlackPageRow();
+            pageRow.setRedblackId(row.getRedblackId());
+            pageRow.setSubjectType(row.getSubjectType());
+            pageRow.setSubjectId(row.getSubjectId());
+            pageRow.setName(row.getName());
+            pageRow.setListType(row.getListType());
+            pageRow.setScore(row.getScore());
+            pageRow.setReason(row.getReason());
+            pageRow.setCategory(row.getCategory());
+            pageRow.setEffectiveAt(row.getEffectiveAt());
+            pageRow.setUpdatedAt(row.getUpdatedAt());
+            pageRow.setTotalCount(total);
+            return pageRow;
         }
 
         @Override

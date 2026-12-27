@@ -1,7 +1,7 @@
 """契约测试：实现与 `services/assist/docs/openapi.yaml` 逐条对照（tasks.md 8.1，覆盖 R1/R2/R3/R4/R5）。
 
 口径来源（均真读文档，不臆造路径与字段）：
-- `docs/openapi.yaml` v1.0.1：`paths` 的 8 个前端接口 + `x-external-interfaces.endpoints` 的
+- `docs/openapi.yaml` v1.2.0：`paths` 的 8 个前端接口 + `x-external-interfaces.endpoints` 的
   `GET /assist/internal/metrics`（内部只读，供 DASH 读脱敏聚合治理指标）= tasks.md 8.1 的「8 + 1」。
 - `openspec/specs/smart-assistant/spec.md` R1/R2（未成年人标识口径、限流 429+2004 与治理指标口径）
   与本变更 delta 的 R3/R4/R5（配置化路由/快捷卡、推荐候选取数端口与演示数据标注、FAQ 内容治理）。
@@ -299,3 +299,36 @@ def test_rate_limited_request_returns_429_with_code_2004():
     body = limited.json()
     assert body["code"] == 2004
     assert {"code", "message", "traceId", "timestamp"} <= set(body)
+
+
+def test_recommend_schema_declares_new_fields_and_matches_response():
+    """tasks 2.1：新增 mode/degraded/demo/personalized 在 openapi 声明，且响应类型与枚举一致。"""
+    document = _load(ASSIST_OPENAPI)
+    schema = document["components"]["schemas"]["RecommendResult"]
+    assert set(schema["required"]) == {
+        "candidates",
+        "insufficient",
+        "mode",
+        "degraded",
+        "demo",
+        "personalized",
+    }, "旧字段 candidates/insufficient 保留，新字段全部为必返"
+    properties = schema["properties"]
+    assert properties["candidates"]["type"] == "array"
+    assert properties["insufficient"]["type"] == "boolean"
+    assert properties["mode"]["enum"] == ["PERSONALIZED", "GENERAL"]
+    assert properties["degraded"]["type"] == "string" and properties["degraded"]["nullable"] is True
+    assert properties["demo"]["type"] == "boolean"
+    assert properties["personalized"]["type"] == "boolean"
+
+    ctx = build_ctx()
+    response = _exercise("/assist/recommend", "post", _client(ctx), ctx)
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert set(schema["required"]) <= set(data)
+    assert isinstance(data["candidates"], list) and isinstance(data["insufficient"], bool)
+    assert data["mode"] in properties["mode"]["enum"]
+    assert data["degraded"] is None or isinstance(data["degraded"], str)
+    assert isinstance(data["demo"], bool) and isinstance(data["personalized"], bool)
+    assert data["personalized"] is (data["mode"] == "PERSONALIZED")
+    assert properties["notice"]["type"] == "string"

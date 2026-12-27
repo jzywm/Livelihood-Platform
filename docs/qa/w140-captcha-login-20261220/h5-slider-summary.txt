@@ -1,0 +1,8 @@
+at=2026-12-20T08:07:36.925Z
+GET http://127.0.0.1:8081/api/v1/acc/captcha (without type) -> HTTP 200, code=0, message=成功
+captchaId=cap_128045628721729536 type=SLIDER expireAt=2026-12-20T08:12:36.898404800Z
+backgroundImage nonempty=true bytes=17078 sha256=83a66950d3dab82c6b8fa841472f8eabba3e0ade8798524d2087bdb7422333c3 size=320x160
+sliderImage nonempty=true bytes=2230 sha256=ee40c0ab091a0395594157c9e2209a2fbf3c2465cfb2af0e7cdeac1b7d8f439b size=50x50
+imageDecodeOk=true
+H5 login page slider UI: false (fixed type=IMAGE)
+testAnswerCalls=0

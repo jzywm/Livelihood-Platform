@@ -1,0 +1,10 @@
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+const phase = process.argv[2] === 'after' ? 'after' : 'before';
+const ps = (s) => execFileSync('powershell', ['-NoProfile', '-Command', `[Console]::OutputEncoding=[Text.Encoding]::UTF8; ${s}`], { encoding: 'utf8' }).trim();
+const procs = ps(`$rows=Get-CimInstance Win32_Process | Where-Object { ($_.ExecutablePath -and $_.ExecutablePath -match '微信web开发者工具|微信开发者工具') } | Select-Object ProcessId,Name,ExecutablePath; $rows | ConvertTo-Json -Compress`);
+const nodeProcs = ps(`$rows=Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -match 'cli\\.js|automator|miniprogram' } | Select-Object ProcessId,Name,CommandLine; $rows | ConvertTo-Json -Compress`);
+const listeners = execFileSync('netstat', ['-ano', '-p', 'tcp'], { encoding: 'utf8' }).split(/\r?\n/).filter(l => /:(9420|18888)\s/.test(l));
+const out = { at: new Date().toISOString(), phase, devtoolsProcesses: JSON.parse(procs || '[]'), nodeDevtoolsProcs: JSON.parse(nodeProcs || '[]'), listeners };
+fs.writeFileSync(new URL(`./w138-devtools-${phase}.json`, import.meta.url), JSON.stringify(out, null, 2) + '\n');
+console.log(JSON.stringify(out, null, 2));

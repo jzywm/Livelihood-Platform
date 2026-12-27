@@ -1,0 +1,24 @@
+at=2026-12-21T08:54:54.643Z->2026-12-21T08:54:56.548Z
+api=http://127.0.0.1:18081/api/v1
+demoCodeSource=成果/06-启动包/docker-compose.demo.yml#L29 (value length=14, sha256_16=54c807ef4e247797)
+entry=无页面入口，经网关 API（前端源码检索未发现 demo-login 调用入口，见 frontend-entry-scan.json）
+account mobile=13800001111 status=200 code=0 ms=224 role=CONSUMER accountId=acc_1001 tokenType=Bearer expiresIn=900 mfa=false accessToken=[REDACTED:length=324] refreshInBody=false setCookie=["refresh_token"]
+account mobile=13800002222 status=200 code=0 ms=52 role=MERCHANT accountId=acc_1002 tokenType=Bearer expiresIn=900 mfa=false accessToken=[REDACTED:length=324] refreshInBody=false setCookie=["refresh_token"]
+account mobile=13800003333 status=200 code=0 ms=115 role=REGULATOR accountId=acc_1003 tokenType=Bearer expiresIn=900 mfa=false accessToken=[REDACTED:length=325] refreshInBody=false setCookie=["refresh_token"]
+  attempt mobile=13800001111 #1 at=2026-12-21T08:54:54.869Z status=200 ms=224 code=0 message=成功 role=CONSUMER accountId=acc_1001 accessToken=[REDACTED:length=324] refreshInBody=false
+  attempt mobile=13800002222 #1 at=2026-12-21T08:54:55.349Z status=200 ms=52 code=0 message=成功 role=MERCHANT accountId=acc_1002 accessToken=[REDACTED:length=324] refreshInBody=false
+  attempt mobile=13800003333 #1 at=2026-12-21T08:54:55.894Z status=200 ms=115 code=0 message=成功 role=REGULATOR accountId=acc_1003 accessToken=[REDACTED:length=325] refreshInBody=false
+session 13800001111 acc/me=200/0 ok=true role=CONSUMER; cred/redblack=200/0 ok=true list=2 total=2
+session 13800002222 acc/me=200/0 ok=true role=MERCHANT; cred/redblack=200/0 ok=true list=2 total=2
+session 13800003333 acc/me=200/0 ok=true role=REGULATOR; cred/redblack=200/0 ok=true list=2 total=2
+frontendEntryHits=["apps/miniprogram/src/pages/login/demo-session.spec.ts","apps/miniprogram/src/pages/login/demo-session.ts","apps/miniprogram/src/pages/login/index.vue"] -> 存在引用，需人工核对是否为页面入口
+requests:
+  #1 POST http://127.0.0.1:18081/api/v1/acc/auth/demo-login 200 224ms setCookie=["refresh_token"] bodyKeys=["mobile","code"]
+  #2 GET http://127.0.0.1:18081/api/v1/acc/me 200 49ms setCookie=[] bodyKeys=null
+  #3 GET http://127.0.0.1:18081/api/v1/cred/redblack?type=MERCHANT&listType=RED&pageSize=5 200 67ms setCookie=[] bodyKeys=null
+  #4 POST http://127.0.0.1:18081/api/v1/acc/auth/demo-login 200 52ms setCookie=["refresh_token"] bodyKeys=["mobile","code"]
+  #5 GET http://127.0.0.1:18081/api/v1/acc/me 200 39ms setCookie=[] bodyKeys=null
+  #6 GET http://127.0.0.1:18081/api/v1/cred/redblack?type=MERCHANT&listType=RED&pageSize=5 200 81ms setCookie=[] bodyKeys=null
+  #7 POST http://127.0.0.1:18081/api/v1/acc/auth/demo-login 200 115ms setCookie=["refresh_token"] bodyKeys=["mobile","code"]
+  #8 GET http://127.0.0.1:18081/api/v1/acc/me 200 70ms setCookie=[] bodyKeys=null
+  #9 GET http://127.0.0.1:18081/api/v1/cred/redblack?type=MERCHANT&listType=RED&pageSize=5 200 73ms setCookie=[] bodyKeys=null

@@ -1,0 +1,415 @@
+{
+  "name": "rankings",
+  "at": "2026-12-21T12:15:11.619Z",
+  "steps": [
+    {
+      "id": "rankings-load",
+      "label": "红黑榜 正常加载（红榜商户 pageSize=2）",
+      "markerLine": 64,
+      "requests": [
+        {
+          "line": 65,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=2&type=MERCHANT&listType=RED",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 66,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=2&type=MERCHANT&listType=RED",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 67,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=2&type=MERCHANT&listType=RED",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:14:23.697Z",
+      "endedAt": "2026-12-21T12:14:33.623Z",
+      "result": {
+        "count": "共 5 条",
+        "pager": "1 / 3",
+        "text": "红黑榜 | 红黑榜 | 按主体类型与红黑分类公示，榜单每日定时刷新 | 榜单 | 红榜 | 黑榜 | 主体类型 | 商户 | 人员 | 供应商 | 品类 | 输入品类（可选） | 共 5 条 | 演*****鲜 | 红榜 | 商户 | 86 分 | 信用分≥85 入红榜 | 更新于 2026-12-21 | 演****"
+      }
+    },
+    {
+      "id": "rankings-black",
+      "label": "红黑榜 切黑榜",
+      "markerLine": 68,
+      "requests": [
+        {
+          "line": 69,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=2&type=MERCHANT&listType=BLACK",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 70,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=2&type=MERCHANT&listType=BLACK",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:14:33.623Z",
+      "endedAt": "2026-12-21T12:14:36.104Z",
+      "result": {
+        "count": "",
+        "text": "红黑榜 | 红黑榜 | 按主体类型与红黑分类公示，榜单每日定时刷新 | 榜单 | 红榜 | 黑榜 | 主体类型 | 商户 | 人员 | 供应商 | 品类 | 输入品类（可选） | 空 | 暂无内容 | 换个筛选条件或稍后再试 | 看看红榜 "
+      }
+    },
+    {
+      "id": "rankings-red-person",
+      "label": "红黑榜 切红榜+人员",
+      "markerLine": 71,
+      "requests": [
+        {
+          "line": 72,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=2&type=MERCHANT&listType=RED",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 73,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=2&type=MERCHANT&listType=RED",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 74,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=2&type=PERSON&listType=RED",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 75,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=2&type=PERSON&listType=RED",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:14:36.104Z",
+      "endedAt": "2026-12-21T12:14:39.491Z",
+      "result": {
+        "count": "共 1 条",
+        "text": "红黑榜 | 红黑榜 | 按主体类型与红黑分类公示，榜单每日定时刷新 | 榜单 | 红榜 | 黑榜 | 主体类型 | 商户 | 人员 | 供应商 | 品类 | 输入品类（可选） | 共 1 条 | 演**户 | 红榜 | 人员 | 85 分 | 信用分≥85 入红榜 | 更新于 2"
+      }
+    },
+    {
+      "id": "rankings-supplier",
+      "label": "红黑榜 切供应商",
+      "markerLine": 76,
+      "requests": [
+        {
+          "line": 77,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=2&type=SUPPLIER&listType=RED",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 78,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=2&type=SUPPLIER&listType=RED",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:14:39.491Z",
+      "endedAt": "2026-12-21T12:14:41.872Z",
+      "result": {
+        "count": "",
+        "text": "红黑榜 | 红黑榜 | 按主体类型与红黑分类公示，榜单每日定时刷新 | 榜单 | 红榜 | 黑榜 | 主体类型 | 商户 | 人员 | 供应商 | 品类 | 输入品类（可选） | 空 | 暂无内容 | 换个筛选条件或稍后再试 | 看看黑榜 "
+      }
+    },
+    {
+      "id": "rankings-category",
+      "label": "红黑榜 商户+品类餐饮",
+      "markerLine": 79,
+      "requests": [
+        {
+          "line": 80,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=2&type=MERCHANT&listType=RED",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 81,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=2&type=MERCHANT&listType=RED",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 82,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=2&type=MERCHANT&listType=RED&category=%E9%A4%90%E9%A5%AE",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 83,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=2&type=MERCHANT&listType=RED&category=%E9%A4%90%E9%A5%AE",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:14:41.873Z",
+      "endedAt": "2026-12-21T12:14:45.491Z",
+      "result": {
+        "count": "共 2 条",
+        "text": "红黑榜 | 红黑榜 | 按主体类型与红黑分类公示，榜单每日定时刷新 | 榜单 | 红榜 | 黑榜 | 主体类型 | 商户 | 人员 | 供应商 | 品类 | 共 2 条 | 演*****馆 | 红榜 | 商户 | 90.5 分 | 信用分≥85 入红榜 | 更新于 2026-12"
+      }
+    },
+    {
+      "id": "rankings-empty-action",
+      "label": "红黑榜 空态（不存在品类）→空态动作",
+      "markerLine": 84,
+      "requests": [
+        {
+          "line": 85,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=2&type=MERCHANT&listType=RED&category=%E4%B8%8D%E5%AD%98%E5%9C%A8%E5%93%81%E7%B1%BBzzz",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 86,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=2&type=MERCHANT&listType=RED&category=%E4%B8%8D%E5%AD%98%E5%9C%A8%E5%93%81%E7%B1%BBzzz",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 87,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=2&type=MERCHANT&listType=BLACK&category=%E4%B8%8D%E5%AD%98%E5%9C%A8%E5%93%81%E7%B1%BBzzz",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 88,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=2&type=MERCHANT&listType=BLACK&category=%E4%B8%8D%E5%AD%98%E5%9C%A8%E5%93%81%E7%B1%BBzzz",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:14:45.492Z",
+      "endedAt": "2026-12-21T12:14:49.486Z",
+      "result": {
+        "empty": true,
+        "actionText": "看看黑榜",
+        "countAfter": "",
+        "text": "红黑榜 | 红黑榜 | 按主体类型与红黑分类公示，榜单每日定时刷新 | 榜单 | 红榜 | 黑榜 | 主体类型 | 商户 | 人员 | 供应商 | 品类 | 空 | 暂无内容 | 换个筛选条件或稍后再试 | 看看红榜 | 首页 | 找好店 "
+      }
+    },
+    {
+      "id": "rankings-clear-category",
+      "label": "红黑榜 清空品类→回到红榜",
+      "markerLine": 89,
+      "requests": [
+        {
+          "line": 90,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=2&type=MERCHANT&listType=BLACK",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 91,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=2&type=MERCHANT&listType=BLACK",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 92,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=2&type=MERCHANT&listType=RED",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 93,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=2&type=MERCHANT&listType=RED",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:14:49.487Z",
+      "endedAt": "2026-12-21T12:14:53.308Z",
+      "result": {
+        "count": "共 5 条",
+        "category": ""
+      }
+    },
+    {
+      "id": "rankings-pager",
+      "label": "红黑榜 下一页/上一页",
+      "markerLine": 94,
+      "requests": [
+        {
+          "line": 95,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=2&type=MERCHANT&listType=RED",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 96,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=2&type=MERCHANT&listType=RED",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 97,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=2&pageSize=2&type=MERCHANT&listType=RED",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 98,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=2&pageSize=2&type=MERCHANT&listType=RED",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 99,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=2&type=MERCHANT&listType=RED",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 100,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=2&type=MERCHANT&listType=RED",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:14:53.308Z",
+      "endedAt": "2026-12-21T12:14:59.933Z",
+      "result": {
+        "page1": "1 / 3",
+        "page2": "2 / 3",
+        "pageBack": "1 / 3"
+      }
+    },
+    {
+      "id": "rankings-main-error-retry",
+      "label": "红黑榜 主列表错误→重新加载",
+      "markerLine": 101,
+      "requests": [
+        {
+          "line": 102,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=2&type=MERCHANT&listType=RED",
+          "status": null,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 103,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=2&type=MERCHANT&listType=RED",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 104,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=2&type=MERCHANT&listType=RED",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:14:59.934Z",
+      "endedAt": "2026-12-21T12:15:11.618Z",
+      "result": {
+        "retry": true,
+        "count": "共 5 条"
+      }
+    }
+  ]
+}

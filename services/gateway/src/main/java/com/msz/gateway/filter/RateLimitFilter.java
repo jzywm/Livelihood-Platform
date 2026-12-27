@@ -22,10 +22,11 @@ import java.util.List;
  * 网关级限流(F3,order 10):IP / 账号 / 接口三级固定窗口桶。
  *
  * <p>分级与容量(初值,TBD-3 定档):IP 200/s;读 1000/s/账号、写 100/s/账号、
- * AI 10/min/账号(路径前缀 /api/v1/assist /api/v1/aicore)、资金 100/s(/api/v1/settle
- * /api/v1/acc/funds);资金链路保护优先级最高(独立桶,不被其他流量挤占)。
- * 无身份头(白名单公开路径)仅做 IP 级;AI 链路只做 IP + 账号级(不做接口级全局桶,
- * 避免 10/min 全局阈值误伤多账号平台流量——AI 强限口径是"按账号")。
+ * AI 10/min/账号(路径前缀 /api/v1/assist /api/v1/aicore)、推荐读路径 60/min/账号
+ * (仅 /api/v1/assist/recommend)、资金 100/s(/api/v1/settle /api/v1/acc/funds);
+ * 资金链路保护优先级最高(独立桶,不被其他流量挤占)。
+ * 无身份头(白名单公开路径)仅做 IP 级;AI 与推荐读路径只做 IP + 账号级(不做接口级全局桶,
+ * 避免 10/min、60/min 全局阈值误伤多账号平台流量——两者强限口径都是"按账号")。
  * 超限 429+2004;Redis 故障 fail-closed 503+5003(由 GatewayRedisOps 映射)。</p>
  */
 public final class RateLimitFilter implements GlobalFilter, Ordered {
@@ -79,12 +80,16 @@ public final class RateLimitFilter implements GlobalFilter, Ordered {
             if (sub != null) {
                 checks.add(limiter.tryAcquire(ACCOUNT_KEY_PREFIX + tier.key() + ":" + sub,
                         limit.capacity(), limit.windowSeconds()));
-                if (tier != Tier.AI) {
+                if (tier != Tier.AI && tier != Tier.RECOMMEND) {
                     checks.add(limiter.tryAcquire(API_KEY_PREFIX + tier.key() + ":" + method + ":" + svcPath(path),
                             limit.capacity(), limit.windowSeconds()));
                 }
             }
-            return Flux.concat(checks)
+            // W119: IP / 账号 / 接口三只桶互相独立,并行发起 Redis 往返。
+            // 串行 concat 时一次已鉴权请求要依次等 3 次 EVAL,首屏 4-5 并发会放大成交付
+            // 链路外的网关排队(实测经网关较直连多 200-300ms);merge 不改变"全部通过才放行"
+            // 的语义,任一桶 false/error 仍短路(与 concat + all 一致)。
+            return Flux.merge(checks)
                     .all(Boolean::booleanValue)
                     .flatMap(allAllowed -> {
                         if (allAllowed) {

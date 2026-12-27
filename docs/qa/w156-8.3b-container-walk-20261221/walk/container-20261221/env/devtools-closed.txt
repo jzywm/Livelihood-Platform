@@ -1,0 +1,14 @@
+=== 2026-12-21T10:15:11Z devtools close (Bot restarted at 10:05:22Z after 总经理 cleanup 10:03:37Z) ===
+--- netstat before ---
+--- tasklist devtools/chrome ---
+--- netstat after ---
+(no listeners on 9420/18888/5415)
+--- devtools/chrome procs after ---
+--- explicit process check ---
+NO wechat/devtools process
+--- chrome ---
+NO chrome process
+--- docker ps ---
+minsheng-redis|Up 8 hours (healthy)|0.0.0.0:6379->6379/tcp, [::]:6379->6379/tcp
+minsheng-mysql|Up 8 hours (healthy)|0.0.0.0:3307->3306/tcp, [::]:3307->3306/tcp
+checkedAt=2026-12-21T10:15:48Z

@@ -1,0 +1,84 @@
+{
+  "checkedAt": "2026-12-20T11:19:35.399Z",
+  "root": "apps/miniprogram/dist/build/mp-weixin",
+  "files": {
+    "pages/assistant/index.js": {
+      "size": 3917,
+      "sha256": "c383983eca2aba04d15456a3a8f1334d9bb16d9a5045e5885e16071bce115948",
+      "mtime": "2026-12-20T11:16:16.562Z",
+      "grep": {
+        "recommendations": 3,
+        "chatReply": 1,
+        "dataSource": 0,
+        "assistantRecommendCard": 0,
+        "assistantRecommend": 0
+      }
+    },
+    "pages/assistant/index.wxml": {
+      "size": 3655,
+      "sha256": "4e05dae6f7261dfc064faee6761f112deab7c568797541db5719e60b811098cb",
+      "mtime": "2026-12-20T11:16:16.575Z",
+      "grep": {
+        "recommendations": 0,
+        "chatReply": 0,
+        "dataSource": 1,
+        "assistantRecommendCard": 1,
+        "assistantRecommend": 13
+      }
+    },
+    "app.js": {
+      "size": 583,
+      "sha256": "0a04826c2f98f84a60ed9102bf36748fd48c29852011965324e31556e74e58e3",
+      "mtime": "2026-12-20T11:16:16.334Z",
+      "grep": {
+        "recommendations": 0,
+        "chatReply": 0,
+        "dataSource": 0,
+        "assistantRecommendCard": 0,
+        "assistantRecommend": 0
+      }
+    }
+  },
+  "oldFromW146": {
+    "source": "docs/qa/w142-07-assistant-walk-20261220/INDEX.md; mp/03-build-evidence.txt",
+    "files": {
+      "pages/assistant/index.js": {
+        "size": 3342,
+        "sha256": "0fc9ded0115d2d10137e57b493810b6048c88083f40eabe717dabd1f4e075be1",
+        "mtime": "2026-12-18T20:33:35.933Z",
+        "grep": {
+          "recommendations": 0,
+          "chatReply": 0,
+          "dataSource": 0
+        }
+      },
+      "pages/assistant/index.wxml": {
+        "size": 3630,
+        "sha256": "46a8c6b01d8527f14238399b476abbc3220af27f93652c78ed20c708d611fe7f",
+        "mtime": "2026-12-18T20:33:36.023Z"
+      },
+      "app.js": {
+        "size": 583,
+        "sha256": "0a04826c2f98f84a60ed9102bf36748fd48c29852011965324e31556e74e58e3",
+        "mtime": "2026-12-18T20:33:34.416Z"
+      }
+    }
+  },
+  "expectedFromW152": {
+    "pages/assistant/index.js": {
+      "size": 3917,
+      "sha256": "c383983eca2aba04d15456a3a8f1334d9bb16d9a5045e5885e16071bce115948",
+      "recommendations": 3,
+      "chatReply": 1
+    },
+    "pages/assistant/index.wxml": {
+      "contains": "assistant__recommend"
+    }
+  },
+  "matchExpected": {
+    "jsSize": true,
+    "jsSha": true,
+    "jsRecommendations": 3,
+    "jsChatReply": 1
+  }
+}

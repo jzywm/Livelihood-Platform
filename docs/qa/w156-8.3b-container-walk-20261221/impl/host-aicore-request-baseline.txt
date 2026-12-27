@@ -1,0 +1,6 @@
+host aicore log baseline at 2026-12-21T04:19:01Z
+lines=1560 bytes=14212230
+POST /aicore/mock-oss count=3
+POST /aicore/ocr count=2
+POST /aicore/ocr/uploads count=7
+last line: INFO:     127.0.0.1:4397 - "GET /health HTTP/1.1" 200 OK

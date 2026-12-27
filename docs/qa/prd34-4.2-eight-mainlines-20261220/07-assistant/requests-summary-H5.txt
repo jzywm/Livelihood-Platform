@@ -1,0 +1,17 @@
+PRD34 4.2 07 AI 助手 /assist/chat、/assist/recommend 实际请求摘要（H5）
+口径：Chrome DevTools Protocol 抓取页面网络；Authorization 已为 [REDACTED]；无桩、无静态顶替。
+
+来源文件：07-assistant/requests-H5.json（数组，7 条）
+GET 200 http://127.0.0.1:8081/api/v1/acc/me
+GET 200 http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT
+POST 200 http://127.0.0.1:8081/api/v1/assist/recommend
+GET 200 http://127.0.0.1:8081/api/v1/assist/quick-actions
+OPTIONS 200 http://127.0.0.1:8081/api/v1/assist/quick-actions
+POST 200 http://127.0.0.1:8081/api/v1/assist/chat
+OPTIONS 200 http://127.0.0.1:8081/api/v1/assist/chat
+
+行号（requests-H5.json）：
+- POST /assist/recommend：第 51 行（状态 200；进入助手前的首页加载触发）
+- POST /assist/chat：第 119 行（状态 200；发送“推荐大米，预算50元以内”）
+- OPTIONS /assist/chat：第 144 行（预检 200，不计业务调用）
+- 注：/assist/recommend 由首页加载触发（07 组中的该请求是进入助手前首页加载产生的，随后才是助手页的 GET /assist/quick-actions）；发送 chat 后新增的调用只有 POST /assist/chat，聊天返回的推荐动作未带上下文，未触发新的 /assist/recommend（H5 与 MP 一致，MP 页 notes 已记录）。

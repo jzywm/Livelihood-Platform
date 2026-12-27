@@ -52,6 +52,7 @@ class GatewayPropertiesValidationTest {
                 new GatewayProperties.Limit(2, 1),
                 new GatewayProperties.Limit(3, 1),
                 new GatewayProperties.Limit(4, 60),
+                new GatewayProperties.Limit(6, 60),
                 new GatewayProperties.Limit(5, 1));
 
         assertThatCode(() -> {
@@ -63,6 +64,8 @@ class GatewayPropertiesValidationTest {
                     limits.limitFor(com.msz.gateway.ratelimit.Tier.WRITE).capacity()).isEqualTo(3);
             org.assertj.core.api.Assertions.assertThat(
                     limits.limitFor(com.msz.gateway.ratelimit.Tier.READ).capacity()).isEqualTo(2);
+            org.assertj.core.api.Assertions.assertThat(
+                    limits.limitFor(com.msz.gateway.ratelimit.Tier.RECOMMEND).capacity()).isEqualTo(6);
         }).doesNotThrowAnyException();
     }
 
@@ -75,6 +78,8 @@ class GatewayPropertiesValidationTest {
         org.assertj.core.api.Assertions.assertThat(limits.write().capacity()).isEqualTo(100);
         org.assertj.core.api.Assertions.assertThat(limits.ai().capacity()).isEqualTo(10);
         org.assertj.core.api.Assertions.assertThat(limits.ai().windowSeconds()).isEqualTo(60);
+        org.assertj.core.api.Assertions.assertThat(limits.recommend().capacity()).isEqualTo(60);
+        org.assertj.core.api.Assertions.assertThat(limits.recommend().windowSeconds()).isEqualTo(60);
         org.assertj.core.api.Assertions.assertThat(limits.funds().capacity()).isEqualTo(100);
 
         Map<String, Object> unused = Map.of();

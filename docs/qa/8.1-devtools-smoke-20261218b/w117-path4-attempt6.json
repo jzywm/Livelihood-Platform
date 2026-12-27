@@ -1,0 +1,19 @@
+{
+  "label": "attempt6",
+  "startedAt": "2026-12-18T14:51:00.747Z",
+  "steps": [],
+  "attempts": [],
+  "startRoute": {
+    "route": "pages/shops/index",
+    "options": {},
+    "stack": [
+      "pages/shops/index"
+    ]
+  },
+  "tokenLenAtStart": 324,
+  "error": {
+    "message": "page is not on top of page stack",
+    "stack": "Error: page is not on top of page stack\n    at Connection.onMessage (C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\mp-audit\\node_modules\\miniprogram-automator\\out\\Connection.js:1:1077)\n    at Transport.emit (node:events:508:28)\n    at WebSocket.<anonymous> (C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\mp-audit\\node_modules\\miniprogram-automator\\out\\Transport.js:1:354)\n    at WebSocket.onMessage (C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\mp-audit\\node_modules\\ws\\lib\\event-target.js:120:16)\n    at WebSocket.emit (node:events:508:28)\n    at Receiver.receiverOnMessage (C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\mp-audit\\node_modules\\ws\\lib\\websocket.js:817:20)\n    at Receiver.emit (node:events:508:28)\n    at Receiver.dataMessage (C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\mp-audit\\node_modules\\ws\\lib\\receiv"
+  },
+  "finishedAt": "2026-12-18T14:51:13.034Z"
+}

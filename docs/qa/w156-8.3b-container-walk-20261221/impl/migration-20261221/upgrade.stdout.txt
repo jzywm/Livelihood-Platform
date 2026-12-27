@@ -1,0 +1,10 @@
+COMMAND: docker exec minsheng-handover-aicore-1 sh -c 'cd /app && python -m alembic -c alembic.ini -x shard_month=202612 upgrade head'
+RUN_AT_UTC: 2026-12-21T08:49:47Z
+---- stdout ----
+[alembic] 目标库 = mysql+pymysql://root:***@mysql:3306/aicore?charset=utf8mb4 | 配置来源 = 应用配置(AICORE_MYSQL_*)
+[alembic] 分片物理表已就绪（委托 ensure_month_tables）：202612
+EXIT_CODE: 0
+---- stderr ----
+WARNI [aicore.core.config] [告警：env-mock] env=dev 使用 mock 通道：模型能力为模拟实现，仅供开发与自测；生产（env=prod）会直接拒绝该组合
+INFO  [alembic.runtime.migration] Context impl MySQLImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.

@@ -1,0 +1,93 @@
+{
+  "item": "MP-28/29",
+  "page": "秒杀会场",
+  "attempt": "retry-idx3",
+  "at": "2026-12-22T10:47:46.408Z",
+  "route": {
+    "at": 1797936465388,
+    "route": "pages/seckill/index",
+    "options": {},
+    "stack": [
+      "pages/seckill/index"
+    ]
+  },
+  "requests": [
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/prod/seckill/activities/act9001",
+      "data": null,
+      "startedAt": 1797936464703,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "activity": {
+            "actId": "act9001",
+            "item": {
+              "itemId": "item_9001",
+              "name": "演示·有机小米",
+              "category": "零售",
+              "price": "12.80",
+              "unit": "袋",
+              "supplierName": "供应商***0001",
+              "creditScore": 0,
+              "traceComplete": false,
+              "imageKeys": []
+            },
+            "seckillPrice": "9.90",
+            "totalStock": 20,
+            "remainingStock": 20,
+            "soldRatio": 0,
+            "purchaseLimit": 2,
+            "status": "ONGOING",
+            "startAt": "2026-01-01T00:00:00Z",
+            "endAt": "2099-12-31T23:59:59Z"
+          },
+          "serverTime": "2026-12-22T10:47:45.082529100Z",
+          "myPurchasedQuantity": 0
+        },
+        "traceId": "mxyky6v3-738641dn",
+        "timestamp": "2026-12-22T10:47:45.111412600Z"
+      },
+      "fail": null,
+      "ms": 687,
+      "phase": "MP-28-29",
+      "which": "success"
+    }
+  ],
+  "consoleErrors": [],
+  "pageText": "秒杀会场倒计时以服务端时间为准，售罄即止进行中与预告演示·有机小米抢购中¥9.90¥12.80零售 · 剩 20 件已抢 0% · 每人限购 2 件活动详情演示·有机小米抢购中零售¥9.90¥12.80已抢 0%共 20 件 · 剩 20 件每人限购 2 件本账号已抢 0 件还可抢 2 件距结束 640141:12:13收货信息（下单必填）收货人联系电话收货地址距结束 640141:12:13剩 20 件立即抢购",
+  "dom": {
+    "[data-field]": [],
+    "[data-state]": [],
+    "[data-action]": [],
+    "[data-region]": [],
+    "[data-merchant-id]": [],
+    "[data-order-id]": [],
+    "[data-item-id]": [],
+    "[data-act-id]": [],
+    "[data-sku-id]": []
+  },
+  "requestSummary": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/prod/seckill/activities/act9001",
+      "status": 200,
+      "code": 0,
+      "ms": 687,
+      "fail": null
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "shots/W185-MP-seckill-retry-idx3.png",
+      "bytes": 35495,
+      "at": "2026-12-22T10:47:48.506Z",
+      "inspectedByHuman": false,
+      "note": "未经人工目视核对"
+    }
+  ]
+}

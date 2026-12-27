@@ -1,0 +1,16 @@
+*************************** 1. row ***************************
+ocr_correction_202612
+CREATE TABLE `ocr_correction_202612` (
+  `correction_id` varchar(32) NOT NULL COMMENT '纠错号 cor_ 前缀 + UUID',
+  `task_id` varchar(32) NOT NULL COMMENT '关联 OCR 任务（物理外键 -> ocr_result 同月同分片，路由键）',
+  `field_name` varchar(64) NOT NULL COMMENT '被纠正字段名（如 licenseNo / validUntil / scope）',
+  `ai_value` varchar(255) DEFAULT NULL COMMENT 'AI 原值（脱敏，如 911301********1234）',
+  `human_value` varchar(255) NOT NULL COMMENT '人工修正值（脱敏，作为该字段的 ground truth）',
+  `confidence` decimal(3,2) DEFAULT NULL COMMENT 'AI 当时的置信度（用于分析「低置信是否真的错」与阈值调优）',
+  `corrected_by` varchar(64) NOT NULL COMMENT '核验人（脱敏展示，如 王*员）',
+  `corrected_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '纠正时间（分表路由以 task_id 所在月为准）',
+  PRIMARY KEY (`correction_id`),
+  KEY `idx_task` (`task_id`),
+  KEY `idx_field_corrected` (`field_name`,`corrected_at`),
+  CONSTRAINT `fk_ocr_correction_task_202612` FOREIGN KEY (`task_id`) REFERENCES `ocr_result_202612` (`task_id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='人工核验纠错回流（准确率提升闭环语料层），随任务同月分表 ocr_correction_YYYYMM'

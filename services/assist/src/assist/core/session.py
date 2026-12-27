@@ -206,6 +206,18 @@ def _load_last_action(raw: Any) -> dict | None:
     return dict(parsed) if isinstance(parsed, dict) else None
 
 
+#: 只改 last_action / last_active_at 并续期，未读取历史字段，单次往返且保留「不存在返回 False」语义
+_LUA_SET_LAST_ACTION = """
+local key = KEYS[1]
+if redis.call('EXISTS', key) == 0 then
+  return 0
+end
+redis.call('HSET', key, 'last_action', ARGV[1], 'last_active_at', ARGV[2])
+redis.call('EXPIRE', key, ARGV[3])
+return 1
+"""
+
+
 class RedisSessionStore:
     """独立 Redis 实例上的会话存储：Hash 字段 + `expire` 实现滑动续期。"""
 
@@ -316,15 +328,21 @@ class RedisSessionStore:
         await self._write(session)
 
     async def set_last_action(self, session_id: str, action: dict) -> bool:
-        """记下最近一次动作对象并续期；会话不存在/已过期时返回 False。"""
+        """记下最近一次动作对象并续期；会话不存在/已过期时返回 False。
 
-        session = await self._read(session_id)
-        if session is None:
-            return False
-        session.last_action = dict(action)
-        session.last_active_at = self._clock()
-        await self._write(session)
-        return True
+        只改写 `last_action`/`last_active_at` 两个字段（不读回整条会话，避免历史字段被并发
+        写入覆盖），并用 Lua 把存在性判断、写入与续期压成一次 Redis 往返。
+        """
+
+        updated = await self._redis().eval(
+            _LUA_SET_LAST_ACTION,
+            1,
+            self._key(session_id),
+            json.dumps(action, ensure_ascii=False),
+            repr(self._clock()),
+            self.ttl_seconds,
+        )
+        return bool(int(updated))
 
     async def clear(self, session_id: str, account_id: str) -> bool:
         session = await self._read(session_id)

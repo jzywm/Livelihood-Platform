@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1600" height="600" viewBox="0 0 1600 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="so-title so-desc" id="state-order-root">
+<title id="so-title">民生甄选订单状态机图（UML）</title>
+<desc id="so-desc">trade.order_YYYYMM.status 的 9 个枚举状态：PENDING_PAYMENT、PAID、SHIPPED、PENDING_ACCEPTANCE、COMPLETED、REFUNDING、REFUNDED、DISPUTING、CLOSED。实线为已实现的迁移与验收两跳；REFUNDED 与 DISPUTING 为灰色虚线框，仅枚举、无写入路径；REFUNDING 为验收拒绝后的停驻中态，无退出实现；COMPLETED 有互评自环且状态不变；定时器 A 超时关单与定时器 B 超期自动确认在图下静态卡说明。</desc>
+<defs>
+      <style>#state-order-root { --paper:#faf9f6;--ink:#2d3142;--muted:#5c6478;--accent:#bf4520;--link:#2e5aa8;--line:#d8d3c8 }
+      #state-order-root { color: var(--ink); font-family: Geist,"Noto Sans SC","Microsoft YaHei",sans-serif; }
+      #state-order-root .question { font-size:16px;line-height:1.6;font-weight:600;color:var(--ink);margin:0 0 14px }
+      #state-order-root .lede { font-size:14px;line-height:1.7;color:var(--muted);max-width:1120px;margin:0 0 18px }
+      #state-order-root .meta { display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px }
+      #state-order-root .chip { font:500 13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 10px;background:#fff }
+      #state-order-root .diagram-container { background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;overflow-x:auto }
+      #state-order-root .note-cards { display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px;margin:16px 0 8px }
+      #state-order-root .note-card { background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px }
+      #state-order-root .note-card h3 { font-size:15px;margin:0 0 8px }
+      #state-order-root .note-card p { font-size:14px;line-height:1.7;color:var(--muted);margin:0 0 6px }
+      #state-order-root .note-card p.src { font:500 13px/1.6 "JetBrains Mono",ui-monospace,monospace;color:#8a8f9c;margin:0 }
+      #state-order-root p.note { font-size:13px;line-height:1.8;color:var(--muted);margin:0 0 14px;max-width:1240px }
+      #state-order-root .table-wrap { overflow-x:auto }
+      #state-order-root table { width:100%;border-collapse:collapse;font-size:13px;line-height:1.65;margin:10px 0 18px }
+      #state-order-root th, #state-order-root td { text-align:left;vertical-align:top;border-bottom:1px solid var(--line);padding:8px 10px }
+      #state-order-root th { font-weight:600;color:var(--ink);background:#f5f2eb }
+      #state-order-root td code, #state-order-root p code, #state-order-root li code { font:500 13px/1.5 "JetBrains Mono",ui-monospace,monospace;color:#3b4254 }
+      #state-order-root ul { font-size:13px;line-height:1.8;color:var(--muted);padding-left:20px;margin:0 0 16px }
+      #state-order-root .foot { font-size:13px;line-height:1.7;color:var(--muted);border-top:1px solid var(--line);margin-top:30px;padding-top:14px }
+      #state-order-root .strong { color:var(--ink);font-weight:600 }
+      #state-order-root .warn { color:var(--accent);font-weight:600 }</style>
+<pattern id="state-order-dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.9" fill="#2d3142" fill-opacity="0.10"/></pattern>
+<marker id="state-order-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+<marker id="state-order-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+</defs>
+
+<rect width="1600" height="600" fill="#faf9f6"/>
+<rect width="1600" height="600" fill="url(#state-order-dots)" opacity="0.45"/>
+
+<!-- 图例 -->
+<g data-source="services/trade/src/main/resources/db/migration/V1__trade_schema.sql:42-43; services/trade/src/main/java/com/msz/trade/controller/OrderCommandController.java:84-91,101-105,134-140,156-164,179-188">
+<text x="56" y="30" fill="#2d3142" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace" letter-spacing="0.10em" fill-opacity="0.50">ORDER STATE MACHINE · trade.order_YYYYMM.status</text>
+<text x="1544" y="30" fill="#2d3142" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace" text-anchor="end" letter-spacing="0.06em" fill-opacity="0.50">9 STATES · 7 REACHABLE · 2 ENUM-ONLY</text>
+<text x="56" y="84" fill="#5c6478" font-size="13" font-family="Geist, 'Noto Sans SC', sans-serif">图例：实线 = 已实现迁移 · 灰虚线框 = 仅枚举、无写入路径 · 虚线边 = 定时器自动 · 自环 = 状态不变</text>
+</g>
+<text x="56" y="58" fill="#2d3142" font-size="18" font-weight="650" font-family="Geist, 'Noto Sans SC', sans-serif">订单从待支付到完成走哪几步？哪两个状态只枚举、无写入？</text>
+
+<!-- 迁移边（先画线，后画状态与标签） -->
+<g data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:374,386-399; services/trade/src/main/resources/db/migration/V1__trade_schema.sql:42-43">
+<circle cx="45" cy="228" r="7" fill="#2d3142"/>
+<path d="M 52 228 H 95" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#state-order-arrow)"/>
+</g>
+<path d="M 275 228 H 395" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#state-order-arrow)" data-source="services/trade/src/main/java/com/msz/trade/controller/OrderCommandController.java:101-105; services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:515-537"/>
+<path d="M 575 228 H 695" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#state-order-arrow)" data-source="services/trade/src/main/java/com/msz/trade/controller/OrderCommandController.java:134-140; services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:667-687"/>
+<path d="M 865 228 H 985" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#state-order-arrow)" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:787; services/trade/src/main/java/com/msz/trade/repository/OrderDao.java:279-286"/>
+<path d="M 1225 228 H 1345" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#state-order-arrow)" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:811-815; services/trade/src/main/java/com/msz/trade/repository/OrderDao.java:287-302"/>
+<path d="M 1105 276 C 1105 336, 1450 336, 1450 276" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#state-order-arrow)" data-source="services/trade/src/main/java/com/msz/trade/application/schedule/OrderAutoFlowService.java:225-245; services/trade/src/main/java/com/msz/trade/repository/OrderMapper.java:282-285"/>
+<path d="M 1075 276 V 420" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#state-order-arrow)" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:791,816-820; services/trade/src/main/java/com/msz/trade/repository/OrderDao.java:287-302"/>
+<path d="M 150 276 V 420" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#state-order-arrow)" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:623-650; services/trade/src/main/java/com/msz/trade/repository/OrderDao.java:181-201"/>
+<path d="M 225 276 V 420" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#state-order-arrow)" data-source="services/trade/src/main/java/com/msz/trade/application/schedule/OrderAutoFlowService.java:180-204; services/trade/src/main/java/com/msz/trade/repository/OrderMapper.java:262-266"/>
+<path d="M 1400 180 C 1400 132, 1500 132, 1500 180" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#state-order-arrow)" data-source="services/trade/src/main/java/com/msz/trade/controller/OrderCommandController.java:179-188; services/trade/src/main/java/com/msz/trade/application/review/ReviewCommandService.java:156-158,160-187; services/trade/src/main/java/com/msz/trade/repository/TradeReviewDao.java:28-36"/>
+
+<!-- 迁移标签（标签遮罩位于节点之间的空白处） -->
+<g data-source="services/trade/src/main/resources/db/migration/V1__trade_schema.sql:42-43; services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:374,386-399">
+<rect x="30" y="184" width="60" height="24" rx="2" fill="#faf9f6"/>
+<text x="60" y="201" fill="#2e5aa8" font-size="13" font-family="Geist, 'Noto Sans SC', sans-serif" text-anchor="middle">创建</text>
+</g>
+<g data-source="services/trade/src/main/java/com/msz/trade/controller/OrderCommandController.java:101-105; services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:515-537">
+<rect x="280" y="184" width="110" height="24" rx="2" fill="#faf9f6"/>
+<text x="335" y="201" fill="#2e5aa8" font-size="13" font-family="Geist, 'Noto Sans SC', sans-serif" text-anchor="middle">支付 POST /pay</text>
+</g>
+<g data-source="services/trade/src/main/java/com/msz/trade/controller/OrderCommandController.java:134-140; services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:667-687">
+<rect x="580" y="184" width="110" height="24" rx="2" fill="#faf9f6"/>
+<text x="635" y="201" fill="#2e5aa8" font-size="13" font-family="Geist, 'Noto Sans SC', sans-serif" text-anchor="middle">发货 POST /ship</text>
+</g>
+<g data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:787; services/trade/src/main/java/com/msz/trade/repository/OrderDao.java:279-286">
+<rect x="870" y="184" width="100" height="24" rx="2" fill="#faf9f6"/>
+<text x="920" y="201" fill="#2e5aa8" font-size="13" font-family="Geist, 'Noto Sans SC', sans-serif" text-anchor="middle">验收第 1 跳</text>
+</g>
+<g data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:811-815; services/trade/src/main/java/com/msz/trade/repository/OrderDao.java:287-302">
+<rect x="1230" y="184" width="100" height="24" rx="2" fill="#faf9f6"/>
+<text x="1280" y="201" fill="#2e5aa8" font-size="13" font-family="Geist, 'Noto Sans SC', sans-serif" text-anchor="middle">验收通过</text>
+</g>
+<g data-source="services/trade/src/main/java/com/msz/trade/application/schedule/OrderAutoFlowService.java:225-245; services/trade/src/main/java/com/msz/trade/repository/OrderMapper.java:282-285">
+<rect x="1221" y="282" width="112" height="24" rx="2" fill="#faf9f6"/>
+<text x="1277" y="299" fill="#5c6478" font-size="13" font-family="Geist, 'Noto Sans SC', sans-serif" text-anchor="middle">定时器 B · 48h</text>
+</g>
+<g data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:791,816-820; services/trade/src/main/java/com/msz/trade/repository/OrderDao.java:287-302">
+<rect x="1082" y="316" width="84" height="24" rx="2" fill="#faf9f6"/>
+<text x="1124" y="333" fill="#2e5aa8" font-size="13" font-family="Geist, 'Noto Sans SC', sans-serif" text-anchor="middle">验收拒绝</text>
+</g>
+<g data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:623-650; services/trade/src/main/java/com/msz/trade/repository/OrderDao.java:181-201">
+<rect x="70" y="316" width="68" height="24" rx="2" fill="#faf9f6"/>
+<text x="104" y="333" fill="#2e5aa8" font-size="13" font-family="Geist, 'Noto Sans SC', sans-serif" text-anchor="middle">手动取消</text>
+</g>
+<g data-source="services/trade/src/main/java/com/msz/trade/application/schedule/OrderAutoFlowService.java:180-204; services/trade/src/main/java/com/msz/trade/repository/OrderMapper.java:262-266">
+<rect x="232" y="316" width="120" height="24" rx="2" fill="#faf9f6"/>
+<text x="292" y="333" fill="#5c6478" font-size="13" font-family="Geist, 'Noto Sans SC', sans-serif" text-anchor="middle">定时器 A · 15m</text>
+</g>
+<g data-source="services/trade/src/main/java/com/msz/trade/controller/OrderCommandController.java:179-188; services/trade/src/main/java/com/msz/trade/application/review/ReviewCommandService.java:156-158,160-187; services/trade/src/main/java/com/msz/trade/repository/TradeReviewDao.java:28-36">
+<rect x="1398" y="104" width="110" height="24" rx="2" fill="#faf9f6"/>
+<text x="1453" y="121" fill="#5c6478" font-size="13" font-family="Geist, 'Noto Sans SC', sans-serif" text-anchor="middle">互评 · 状态不变</text>
+</g>
+
+<!-- 主行状态 -->
+<g data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:374,386-399; services/trade/src/main/resources/db/migration/V1__trade_schema.sql:42-43,50">
+<rect x="95" y="180" width="180" height="96" rx="8" fill="#faf9f6"/>
+<rect x="95" y="180" width="180" height="96" rx="8" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="107" y="202" fill="#2d3142" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace" letter-spacing="0.08em" fill-opacity="0.45">STATE</text>
+<text x="185" y="234" fill="#2d3142" font-size="15" font-weight="600" font-family="'JetBrains Mono', ui-monospace, monospace" text-anchor="middle">PENDING_PAYMENT</text>
+<text x="185" y="260" fill="#5c6478" font-size="13" font-family="Geist, 'Noto Sans SC', sans-serif" text-anchor="middle">初始 · 创建订单</text>
+</g>
+<g data-source="services/trade/src/main/java/com/msz/trade/controller/OrderCommandController.java:101-105; services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:515-537,521-523">
+<rect x="395" y="180" width="180" height="96" rx="8" fill="#faf9f6"/>
+<rect x="395" y="180" width="180" height="96" rx="8" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="407" y="202" fill="#2d3142" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace" letter-spacing="0.08em" fill-opacity="0.45">STATE</text>
+<text x="485" y="234" fill="#2d3142" font-size="15" font-weight="600" font-family="'JetBrains Mono', ui-monospace, monospace" text-anchor="middle">PAID</text>
+<text x="485" y="260" fill="#5c6478" font-size="13" font-family="Geist, 'Noto Sans SC', sans-serif" text-anchor="middle">支付成功 · 已 PAID 幂等</text>
+</g>
+<g data-source="services/trade/src/main/java/com/msz/trade/controller/OrderCommandController.java:134-140; services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:667-687">
+<rect x="695" y="180" width="170" height="96" rx="8" fill="#faf9f6"/>
+<rect x="695" y="180" width="170" height="96" rx="8" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="707" y="202" fill="#2d3142" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace" letter-spacing="0.08em" fill-opacity="0.45">STATE</text>
+<text x="780" y="234" fill="#2d3142" font-size="15" font-weight="600" font-family="'JetBrains Mono', ui-monospace, monospace" text-anchor="middle">SHIPPED</text>
+<text x="780" y="260" fill="#5c6478" font-size="13" font-family="Geist, 'Noto Sans SC', sans-serif" text-anchor="middle">已发货 · 受理验收</text>
+</g>
+<g data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:739-750,785-790; services/trade/src/main/java/com/msz/trade/repository/OrderDao.java:247-254,279-286">
+<rect x="985" y="180" width="240" height="96" rx="8" fill="#faf9f6"/>
+<rect x="985" y="180" width="240" height="96" rx="8" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="997" y="202" fill="#2d3142" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace" letter-spacing="0.08em" fill-opacity="0.45">STATE</text>
+<text x="1105" y="234" fill="#2d3142" font-size="15" font-weight="600" font-family="'JetBrains Mono', ui-monospace, monospace" text-anchor="middle">PENDING_ACCEPTANCE</text>
+<text x="1105" y="260" fill="#5c6478" font-size="13" font-family="Geist, 'Noto Sans SC', sans-serif" text-anchor="middle">验收第 1 跳 · 中间态不单独提交</text>
+</g>
+<g data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:811-815; services/trade/src/main/java/com/msz/trade/repository/OrderDao.java:287-302; services/trade/src/main/java/com/msz/trade/application/schedule/OrderAutoFlowService.java:225-245">
+<rect x="1345" y="180" width="210" height="96" rx="8" fill="#faf9f6"/>
+<rect x="1345" y="180" width="210" height="96" rx="8" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="1357" y="202" fill="#2d3142" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace" letter-spacing="0.08em" fill-opacity="0.45">STATE</text>
+<text x="1450" y="234" fill="#2d3142" font-size="15" font-weight="600" font-family="'JetBrains Mono', ui-monospace, monospace" text-anchor="middle">COMPLETED</text>
+<text x="1450" y="260" fill="#5c6478" font-size="13" font-family="Geist, 'Noto Sans SC', sans-serif" text-anchor="middle">验收通过 / 定时器 B</text>
+</g>
+
+<!-- 下排状态 -->
+<g data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:623-650; services/trade/src/main/java/com/msz/trade/repository/OrderDao.java:181-201; services/trade/src/main/java/com/msz/trade/application/schedule/OrderAutoFlowService.java:180-204">
+<rect x="95" y="420" width="180" height="112" rx="8" fill="#faf9f6"/>
+<rect x="95" y="420" width="180" height="112" rx="8" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="107" y="442" fill="#2d3142" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace" letter-spacing="0.08em" fill-opacity="0.45">STATE</text>
+<text x="185" y="474" fill="#2d3142" font-size="15" font-weight="600" font-family="'JetBrains Mono', ui-monospace, monospace" text-anchor="middle">CLOSED</text>
+<text x="185" y="500" fill="#5c6478" font-size="13" font-family="Geist, 'Noto Sans SC', sans-serif" text-anchor="middle">手动取消 / 定时器 A</text>
+<text x="185" y="524" fill="#5c6478" font-size="13" font-family="Geist, 'Noto Sans SC', sans-serif" text-anchor="middle">终态 · 无退出</text>
+</g>
+<g data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:700,709,788-791,816-820; services/trade/src/main/java/com/msz/trade/repository/OrderDao.java:247-259,287-302">
+<rect x="950" y="420" width="240" height="112" rx="8" fill="#faf9f6"/>
+<rect x="950" y="420" width="240" height="112" rx="8" fill="#bf4520" stroke="#bf4520" stroke-width="1" fill-opacity="0.08"/>
+<text x="962" y="442" fill="#bf4520" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace" letter-spacing="0.08em" fill-opacity="0.70">STATE</text>
+<text x="1070" y="474" fill="#bf4520" font-size="15" font-weight="600" font-family="'JetBrains Mono', ui-monospace, monospace" text-anchor="middle">REFUNDING</text>
+<text x="1070" y="500" fill="#7a3c29" font-size="13" font-family="Geist, 'Noto Sans SC', sans-serif" text-anchor="middle">停驻中态 · 无退出实现</text>
+<text x="1070" y="524" fill="#7a3c29" font-size="13" font-family="Geist, 'Noto Sans SC', sans-serif" text-anchor="middle">托管保持 FROZEN</text>
+</g>
+<g data-source="services/trade/src/main/resources/db/migration/V1__trade_schema.sql:42; services/trade/src/main/java/com/msz/trade/application/query/OrderQueryService.java:70; services/trade/src/main/resources/db/migration/V2__trade_order_receiver.sql:74">
+<rect x="1220" y="420" width="170" height="112" rx="8" fill="#faf9f6"/>
+<rect x="1220" y="420" width="170" height="112" rx="8" fill="#f4f2ec" stroke="#8a8f9c" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="1232" y="442" fill="#8a8f9c" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace" letter-spacing="0.08em">ENUM</text>
+<text x="1305" y="474" fill="#6b7280" font-size="15" font-weight="600" font-family="'JetBrains Mono', ui-monospace, monospace" text-anchor="middle">REFUNDED</text>
+<text x="1305" y="500" fill="#6b7280" font-size="13" font-family="Geist, 'Noto Sans SC', sans-serif" text-anchor="middle">仅枚举 · 无写入路径</text>
+<text x="1305" y="524" fill="#6b7280" font-size="13" font-family="Geist, 'Noto Sans SC', sans-serif" text-anchor="middle">订单侧本阶段未实现</text>
+</g>
+<g data-source="services/trade/src/main/resources/db/migration/V1__trade_schema.sql:42; services/trade/src/main/java/com/msz/trade/application/query/OrderQueryService.java:70; services/trade/src/main/resources/db/migration/V2__trade_order_receiver.sql:74">
+<rect x="1410" y="420" width="170" height="112" rx="8" fill="#faf9f6"/>
+<rect x="1410" y="420" width="170" height="112" rx="8" fill="#f4f2ec" stroke="#8a8f9c" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="1422" y="442" fill="#8a8f9c" font-size="13" font-family="'JetBrains Mono', ui-monospace, monospace" letter-spacing="0.08em">ENUM</text>
+<text x="1495" y="474" fill="#6b7280" font-size="15" font-weight="600" font-family="'JetBrains Mono', ui-monospace, monospace" text-anchor="middle">DISPUTING</text>
+<text x="1495" y="500" fill="#6b7280" font-size="13" font-family="Geist, 'Noto Sans SC', sans-serif" text-anchor="middle">仅枚举 · 无写入路径</text>
+<text x="1495" y="524" fill="#6b7280" font-size="13" font-family="Geist, 'Noto Sans SC', sans-serif" text-anchor="middle">纠纷链路未实现</text>
+</g>
+</svg>

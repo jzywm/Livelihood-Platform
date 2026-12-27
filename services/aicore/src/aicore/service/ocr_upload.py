@@ -17,6 +17,20 @@
 只认这个地址。占位域名 + 过期参数让形状完整可验收；真实接入时只替换
 `upload_url_for` 的实现，路由与契约字段都不用动。
 
+## W154：启用本机 mock 对象存储替身时（默认关闭）
+
+当 `AICORE_MOCK_OBJECT_STORE_BASE_URL` 显式设置（见 `core/config.py` 的 fail-closed 校验，
+仅非生产、仅 mock 通道、仅 http 回环基址）时，路由器把 `main.py` 创建的唯一
+`MockObjectStore` 实例传入 `issue_upload_ticket(mock_store=...)`：
+
+- `uploadUrl` 改为 `http://<回环基址>/aicore/mock-oss/{imageKey}?Expires=...&Signature=...`，
+  TTL 仍 600s；`Signature` 改为 `HMAC-SHA256`（进程内随机密钥，见 `service/mock_object_store.py`）；
+- `imageKey` 形状、三条校验与 `OcrUploadTicket` 字段**一律不变**；
+- 原占位分支（`mock_store is None`）逐字保持原实现与 `_warn_stand_in_once` 告警。
+
+**这是本机 mock 闭环，不是真实 OSS**：真实 OSS 接入前 F4 / G-1 仍开，
+启用模式下也 MUST NOT 声称「图像上传已闭环」「真实 OSS 已验证」。
+
 ## 三条校验（都在本模块，路由只做收编）
 
 1. **`fileName` 必填**（契约 `required: [fileName]`）：缺失 → `1001`；
@@ -47,6 +61,7 @@ from datetime import UTC, datetime
 from functools import lru_cache
 
 from aicore.core.errors import PARAM_MISSING_CODE, PARAM_VALUE_CODE, ParamError
+from aicore.service.mock_object_store import MockObjectStore
 
 #: 业务日志器（stdlib；被 root 上的 JSON 处理器收编）。
 _logger = logging.getLogger(__name__)
@@ -103,11 +118,22 @@ def issue_upload_ticket(
     file_name: str,
     doc_type: str | None,
     now: datetime,
+    mock_store: MockObjectStore | None = None,
 ) -> UploadTicket:
-    """签发一次直传凭证（纯函数：不读时钟、不访问存储、无副作用）。"""
+    """签发一次直传凭证（纯函数：不读时钟、不访问存储、无副作用）。
+
+    `mock_store is None`（默认）：原占位实现（`https://oss.example.com`）与占位告警不动。
+    传入 `MockObjectStore`（W154 启用分支）：`uploadUrl` 指向本机 mock 端点、签名改 HMAC。
+    """
     at = now if now.tzinfo is not None else now.replace(tzinfo=UTC)
     at = at.astimezone(UTC)
     image_key = _image_key(account_id=account_id, file_name=file_name, doc_type=doc_type, at=at)
+    if mock_store is not None:
+        _warn_mock_store_once()
+        return UploadTicket(
+            image_key=image_key,
+            upload_url=mock_store.issue_url(image_key=image_key, at=at),
+        )
     _warn_stand_in_once()
     return UploadTicket(image_key=image_key, upload_url=_upload_url(image_key, at=at))
 
@@ -150,4 +176,19 @@ def _warn_stand_in_once() -> None:
         "%s，只能用于契约联调、不能真实上传；在真实 OSS 接入前 MUST NOT 声称"
         "「图像上传已闭环」（台账 F4 / P-42 缺口①）",
         PLACEHOLDER_OSS_BASE,
+    )
+
+
+@lru_cache(maxsize=1)
+def _warn_mock_store_once() -> None:
+    """启用 mock 对象存储替身时**只警告一次**：mock 闭环不是真实 OSS。
+
+    与 `_warn_stand_in_once` 同一取向（裁定 R27「静默不可接受」）：签发地址变成
+    可真实上传的本机地址，不等于真实 OSS 已接入。按进程只打一次，避免每次签发刷屏。
+    """
+    _logger.warning(
+        "证照直传启用的是**本机 mock 对象存储替身**（仅回环可达、单进程、重启即丢）："
+        "这是 mock 闭环、**不是真实 OSS**，uploadUrl 只是本机占位上传地址；"
+        "真实 OSS 接入前 F4 / G-1 仍开（MUST NOT 声称「图像上传已闭环」"
+        "或「真实 OSS 已验证」）"
     )

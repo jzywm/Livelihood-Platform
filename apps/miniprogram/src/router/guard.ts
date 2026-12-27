@@ -12,6 +12,8 @@
  * `installRouteGuard`(挂 `uni.addInterceptor`,再叠加各页 onLoad/onShow 的兜底守卫)。
  */
 
+import { tryRuntime } from '../runtime/uni'
+import { relaunchPage } from '../runtime/navigation'
 import { readSession } from '../session'
 import {
   HOME_ROUTE,
@@ -147,11 +149,18 @@ export const readRecordedReturnTo = (loginUrl: string): string | null => {
   return value === undefined || value === '' ? null : value
 }
 
-/** 从 `onLoad` 收到的 query 对象读取被守卫记录的来路(登录页用) */
+/**
+ * 从 `onLoad` 收到的 query 对象读取被守卫记录的来路(登录页用)。
+ *
+ * 部分基础库/端收到的是外层仍编码的 `redirect`(如 `%2Fpages%2Fmine%2Findex`),
+ * 这里容错解码一次;已是 `/pages/...` 的解码值原样保留,避免把其 query 中的
+ * `%E9...`/`%26` 再解一层。非法百分号编码不抛异常、保留原值,交由白名单判无效。
+ */
 export const readReturnToFromQuery = (query: QueryInput = {}): string | null => {
   const value = query[LOGIN_REDIRECT_PARAM]
   if (typeof value !== 'string' || value.trim() === '') return null
-  return value
+  if (value.trimStart().startsWith('/pages/')) return value
+  return tryDecode(value) ?? value
 }
 
 /**
@@ -184,23 +193,16 @@ interface NavigationArgs {
 }
 
 interface GuardRuntime {
-  readonly reLaunch?: (options: { url: string }) => void
   readonly getCurrentPages?: () => readonly GuardRuntimePage[]
   readonly addInterceptor?: (api: string, options: { invoke: (args: NavigationArgs) => boolean }) => void
 }
 
-const readRuntime = (): GuardRuntime | null =>
-  (globalThis as unknown as { uni?: GuardRuntime }).uni ?? null
+const readRuntime = (): GuardRuntime | null => tryRuntime<GuardRuntime>('router/guard')
 
-/** 跳转页面(运行期只有一个实现:清空页面栈后落到目标) */
+/** 跳转页面(运行期只有一个实现:清空页面栈后落到目标;W106 统一走导航出口) */
 export const reLaunchTo = (url: string): void => {
-  const relaunch = readRuntime()?.reLaunch
-  if (relaunch === undefined) return
-  try {
-    relaunch({ url })
-  } catch {
-    // 跳转失败不改写结论:守卫会在下次进入受保护页时再次引导
-  }
+  // 同步抛错 / Promise 拒绝由导航出口记录;失败不改写守卫结论,下次进入受保护页会再次引导
+  relaunchPage(url)
 }
 
 /** 当前页面的目标(路径 + query);页面栈不可用时退化为首页 */

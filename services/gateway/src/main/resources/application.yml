@@ -17,10 +17,74 @@ spring:
       - org.springframework.boot.actuate.autoconfigure.redis.RedisReactiveHealthContributorAutoConfiguration
       - org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration
       - org.springframework.cloud.gateway.config.GatewayRedisAutoConfiguration
+      # perf 库数据源由 PerfDatabaseConfiguration 按 gateway.perf.enabled 条件自建；
+      # 排除 Boot 默认数据源自动装配，避免无 perf 配置时尝试连接默认库
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+  # 压测数据独立库 perf（design D4，任务 5.1/5.2）：仅存 perf_run / perf_metric，由 dataSource 只读查询。
+  # 口令一律环境变量注入，仓库不落真实值；连接串 createDatabaseIfNotExist 使空环境也能自动建库。
+  datasource:
+    url: ${GATEWAY_PERF_DB_URL:jdbc:mysql://127.0.0.1:3307/perf?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=utf8}
+    username: ${GATEWAY_PERF_DB_USERNAME:}
+    password: ${GATEWAY_PERF_DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      pool-name: gateway-perf-pool
+      maximum-pool-size: 5
+      minimum-idle: 0
+      connection-timeout: 3000
+      # design D4 必须缓解：连接池懒带起，DB 不可用不阻断网关启动
+      initialization-fail-timeout: -1
+  # Flyway 迁移：连接失败有限重试（3 次、间隔 2s），迁移异常由 PerfDatabaseConfiguration 的容错策略吞掉并告警
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    connect-retries: 3
+    connect-retries-interval: 2s
+    baseline-on-migrate: true
+    baseline-version: 0
   cloud:
+    circuitbreaker:
+      resilience4j:
+        # 2026-12-19 W119：Resilience4j 的 TimeLimiter 默认启用且固定 1s，会先于路由
+        # metadata.timeout 截断请求（cred 提至 3s 仍出现 1412ms 的 504，即 TimeLimiter 生效）。
+        # 关闭它，让 TimeoutFilter 成为唯一超时来源，按各路由 metadata.timeout 精确控制：
+        # acc/cred/prod/profile/delivery 1s、trade 3s、assist/aicore 5s；
+        # 熔断仍由 CircuitBreaker 统计失败并打开，超时异常仍计入失败率。
+        disable-time-limiter: true
     gateway:
       server:
         webflux:
+          # CORS 白名单（PRD 34 任务 3.3，选型「CORS 白名单」而非本地反向代理）：
+          #   H5 静态站（默认 http://127.0.0.1:5173）直连网关时由网关按来源白名单放行跨域，
+          #   不关闭浏览器安全策略、不改业务源码；网关仍是唯一鉴权点。
+          #   - 禁止 "*"：仅白名单来源会收到 Access-Control-Allow-Origin（回显该来源，非通配）。
+          #   - 预检 OPTIONS 按 CORS 协议在路由映射层由 CORS 处理器应答，不进入 JwtAuthFilter，
+          #     故不新增白名单路径、不绕过鉴权；真实调用仍照常携带 Authorization 过网关鉴权。
+          #   - 来源可用 GATEWAY_CORS_ALLOWED_ORIGINS 覆盖（逗号分隔）；默认只列本机演示来源。
+          #   - allowedHeaders 只列 api-client 实际发送的请求头（含 SSE 的 Accept）与链路追踪头。
+          globalcors:
+            # 让网关自身的简单 URL 处理器（如 /gateway/** 运维端点、错误回退）也套用同一白名单
+            add-to-simple-url-handler-mapping: true
+            cors-configurations:
+              '[/**]':
+                allowedOrigins: ${GATEWAY_CORS_ALLOWED_ORIGINS:http://127.0.0.1:5173,http://localhost:5173}
+                allowedMethods:
+                  - GET
+                  - POST
+                  - PUT
+                  - PATCH
+                  - DELETE
+                  - OPTIONS
+                allowedHeaders:
+                  - Authorization
+                  - Content-Type
+                  - Accept
+                  - X-Request-Id
+                  - Idempotency-Key
+                exposedHeaders:
+                  - X-Request-Id
+                allowCredentials: true
+                maxAge: 3600
           routes:
             # 路由清单(8 条):acc / cred / assist / aicore / delivery / prod / trade / profile;
             # 已被裁剪的服务前缀无路由,命中即 404+3006(spec:未接入的服务前缀被拒绝)。
@@ -91,6 +155,10 @@ spring:
                     name: credCircuitBreaker
                     fallbackUri: forward:/gateway-fallback
               metadata:
+                # W119 曾临时放宽到 3000ms;W131 cred 读路径治理后(冷启动/串行 n=100/4 并发 8 并发
+                # 最差 P99 141.6ms,详见 .tmp/coldstart-20261220-svc/summary-cred-cold2-*.json),
+                # 2026-12-20 回落到 platform-gateway "内部服务 1000ms" 与 NFR「API P99≤1s」;
+                # 经 8081 复测证据见 .tmp/coldstart-20261220-arch/ 的 cred-gw-before-3000/after-1000。
                 timeout: 1000
                 weight: 100
                 ready: true          # 就绪标记(任务 2.6):已实现服务
@@ -185,6 +253,9 @@ spring:
 
 gateway:
   store: ${GATEWAY_STORE:redis}   # redis=生产;memory=开发兜底(M1 无 Redis 部署,同 acc 惯例)
+  # 压测数据库开关（design D4）：默认开启；测试/无库场景可置 false 关闭数据源与 perf 只读接口
+  perf:
+    enabled: ${GATEWAY_PERF_ENABLED:true}
   # 内部 Token 鉴权的服务端间接口不暴露于网关:命中前缀直接 404+3006(InternalPathGuardFilter)
   internal-paths:
     - /api/v1/acc/internal/
@@ -219,6 +290,11 @@ gateway:
     #   - 小程序登录/换发同为无短 token 的必经入口,按前缀一次覆盖两条子路径;
     #   - 仍按**路径段边界**匹配:前缀后直接缀字母的形似路径不会被放行,与 login 同理,
     #     故不写成两条精确项(将来加第三个小程序端点无需再动白名单)。
+    # 2026-12-18 演示登录经网关增量(W87 ① / PRD34 2.x / 产品经理 #W98 裁决):
+    #   - 仅新增 /api/v1/acc/auth/demo-login 一条,按路径段边界匹配(不放行 demo-loginX
+    #     等近似路径,也不用 /api/v1/acc/auth 宽前缀);
+    #   - 默认关闭与 prod* fail-fast 仍由 ACC 侧 demo-login 配置兜底,网关白名单不改变
+    #     任何业务语义,受保护接口仍走 JWT 鉴权。
     whitelist:
       - /api/v1/acc/captcha
       - /api/v1/acc/register
@@ -226,6 +302,7 @@ gateway:
       - /api/v1/acc/auth/login
       - /api/v1/acc/auth/refresh
       - /api/v1/acc/auth/miniprogram
+      - /api/v1/acc/auth/demo-login
     # HS256 签名密钥:env 注入;生产 KMS;REDIS 模式下为空则启动 fail-fast
     jwt-secret: ${GATEWAY_JWT_SECRET:}
     # 令牌策略(2026-09-15 审查 I9 + 用户裁决「双 token」):网关只认**短 token**,
@@ -243,12 +320,14 @@ gateway:
       - 172.16.0.0/12
       - 192.168.0.0/16
   rate-limit:
-    # 三级初值(TBD-3 定档,★压测标定):IP 200/s、读 1000/s/账号、写 100/s/账号、
-    # AI 10/min/账号(路径前缀 /api/v1/assist /api/v1/aicore)、资金 100/s(/api/v1/settle /api/v1/acc/funds)
+    # 初值(TBD-3 定档,★压测标定):IP 200/s、读 1000/s/账号、写 100/s/账号、
+    # AI 10/min/账号(路径前缀 /api/v1/assist /api/v1/aicore)、
+    # 推荐读路径 60/min/账号(仅 /api/v1/assist/recommend,与 AI 档解耦)、资金 100/s(/api/v1/settle /api/v1/acc/funds)
     ip: { capacity: 200, window-seconds: 1 }
     read: { capacity: 1000, window-seconds: 1 }
     write: { capacity: 100, window-seconds: 1 }
     ai: { capacity: 10, window-seconds: 60 }
+    recommend: { capacity: 60, window-seconds: 60 }
     funds: { capacity: 100, window-seconds: 1 }
     # 客户端 IP 信任边界(审查 I13):仅当入口只有可信代理(Nginx)时保持 true;
     # 网关可能被内网直连的场景置 false(改用 TCP 对端地址,防止伪造 X-Forwarded-For 绕过 IP 限流)

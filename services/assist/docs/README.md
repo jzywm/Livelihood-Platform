@@ -103,7 +103,7 @@
 - **会话连续性**：`sessionId` 存 `sessionStorage`（键 `assist.sessionId`，30 分钟过期，只存 id 不存对话原文）；登出 / 清空时删除本地 id 并调 `DELETE /assist/session`。
 - **反馈**：每条助手消息可提交「有用 / 没用」（`POST /assist/feedback`），不做评论输入。
 - **白名单缺省**：`assist.route.whitelist` 的代码缺省已对齐前端 6 条 in-scope 页面 —— M-01 `/workspace`、M-22 `/manage/products`、M-25 `/manage/orders`、R-01 `/supervise`、R-02 `/supervise/archives`、R-11 `/supervise/funds`；消费者投诉页仍走 FAQ + 人工入口（G-01），不承诺跳转（design D10）。
-- **推荐入口与演示数据**：构建期开关 `VITE_ASSIST_RECOMMEND_ENABLED` **默认 false**；只有显式 `true` 的**演示构建**才显示推荐入口，且入口与结果旁持续标注「**演示数据**」。候选仍是 `MockCatalog` 的 7 条演示数据，**J3 推荐未接真实商品数据**，默认构建不显示入口也不主动调 `POST /assist/recommend`（design D5）；MUST NOT 把演示候选冒充真实商品。
+- **推荐入口与演示数据**：构建期开关 `VITE_ASSIST_RECOMMEND_ENABLED` **默认 false**；只有显式 `true` 的**演示构建**才显示推荐入口，且入口与结果旁持续标注「**演示数据**」。候选仍是 `MockCatalog` 的 14 条演示数据（其中 10 条达标），**J3 推荐未接真实商品数据**，默认构建不显示入口也不主动调 `POST /assist/recommend`（design D5）；MUST NOT 把演示候选冒充真实商品。
 - **联调口径对齐**：以上状态与 `docs/frontend/联调切换清单.md` §0.2 / §3 / §4.3 的 `已接入`（`mock handler`）一致；`ASSIST_PROFILE_PATH` 缺省路径与部署建议见 `docs/联调口径/env.md` E-36 与 `services/assist/.env.example`。
 
 ## 5. 参考文档
@@ -111,8 +111,8 @@
 - 《产品需求文档》PRD §2 背景与目标、§3.4 红线、§5.12（J 组）、§7 非功能需求
 - 《产品设计文档》PDD §2.4 模块与服务映射、§3 技术选型、§5.7 助手服务、§6.4.12 接口清单、§7.4 大模型对话合规、§8 非功能设计
 - 接口文档（**唯一可手改源**）：`services/assist/docs/openapi.yaml`（OpenAPI 3.0.3，前端接口 8 个；chat 双模式 SSE/JSON；公共组件引用 `services/_common/openapi.yaml`，勿复制内联；出方向依赖见文末 x-external-interfaces 附录）
-- **契约版本**：v1.1.0；**接口数**：8 个（按 operation 计，不含 x-external-interfaces 附录）
-- 数据库设计说明书（ER + 存储落位 + 数据字典 + 结构设计）：`services/assist/docs/er.md`（口径：不落业务库（边界基准 v1.6 §2.7）；会话 30min TTL、脱敏日志 ≤30 天、不沉淀原文；对齐 openapi.yaml v1.1.0 与《高并发架构演进设计》v1.0 §2/§3）
+- **契约版本**：v1.3.0；**接口数**：8 个（按 operation 计，不含 x-external-interfaces 附录）
+- 数据库设计说明书（ER + 存储落位 + 数据字典 + 结构设计）：`services/assist/docs/er.md`（口径：不落业务库（边界基准 v1.6 §2.7）；会话 30min TTL、脱敏日志 ≤30 天、不沉淀原文；对齐 openapi.yaml v1.3.0 与《高并发架构演进设计》v1.0 §2/§3）
 - Apifox 导入产物（**自动生成，禁止手改**）：`services/assist/docs/openapi.apifox.json`
 - 流程时序：`docs/design/diagrams/09-智能助手对话流程-J.md`；需求专项：`docs/需求调研/核心成果/27-智能助手Agent需求.md`
 - FAQ 分角色知识库（内容资产与发布流程）：`services/assist/docs/faq-knowledge-base.md`（Owner / 会签 / 角色口径 / 条目模板 / 来源映射 / 校验规则 / 发布与评审；运行时配置键 `assist.faq.rules`）

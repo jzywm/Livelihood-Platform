@@ -1,0 +1,569 @@
+{
+  "task": "W156 H5 01–07 容器内页面级走查",
+  "base": "http://127.0.0.1:15173",
+  "startedAt": "2026-12-21T06:35:27.329Z",
+  "account": "13800001111",
+  "message": "推荐大米，预算50元以内",
+  "browserEndpoint": "http://127.0.0.1:5415",
+  "targetId": "9E3DA1425367CCECF7DB6BE5DE2F4759",
+  "captchaRead": {
+    "sourceImageSha256": "4a65fe012d4576b51b1fbdc1f71a2af64c77fe96079faadc635a6a8fe3d8b84c",
+    "captchaId": "cap_128384616473038848",
+    "source": "页面实际渲染的图形验证码（Bot 将 PNG 主色分离为 ASCII 位图后转写，答案仅经 argv 传入、不落盘）",
+    "methodNote": "非 OCR；未调用 test-answer、未读取服务端日志。"
+  },
+  "groups": {
+    "01-login": {
+      "loginOk": true,
+      "clickMethod": "mouse",
+      "filledLengths": [
+        11,
+        4
+      ],
+      "note": "验证码 GET 见 01-login/requests-H5-captcha.json（h5/01-capture.mjs 采集）；本组仅记登录阶段 verify/login 等请求。",
+      "requests": [
+        {
+          "seq": 1,
+          "method": "POST",
+          "url": "http://127.0.0.1:18081/api/v1/acc/captcha/verify",
+          "status": 200
+        },
+        {
+          "seq": 2,
+          "method": "POST",
+          "url": "http://127.0.0.1:18081/api/v1/acc/auth/miniprogram/login",
+          "status": 200
+        },
+        {
+          "seq": 3,
+          "method": "GET",
+          "url": "http://127.0.0.1:18081/api/v1/acc/me",
+          "status": 200
+        },
+        {
+          "seq": 4,
+          "method": "GET",
+          "url": "http://127.0.0.1:18081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT"
+        },
+        {
+          "seq": 5,
+          "method": "POST",
+          "url": "http://127.0.0.1:18081/api/v1/assist/recommend"
+        }
+      ],
+      "hash": "#/"
+    },
+    "02-home": {
+      "screenshot": "C:\\soft\\progrom\\Livelihood-Platform\\docs\\qa\\w156-8.3b-container-walk-20261221\\walk\\container-20261221\\shots\\W156-H5-04-home.png",
+      "hash": "#/",
+      "entries": [
+        "shops",
+        "rankings",
+        "mine",
+        "assistant",
+        "itemDetail",
+        "seckill"
+      ],
+      "recommendNodes": 10,
+      "requests": [
+        {
+          "seq": 6,
+          "method": "GET",
+          "url": "http://127.0.0.1:18081/api/v1/acc/me",
+          "status": 200
+        },
+        {
+          "seq": 7,
+          "method": "GET",
+          "url": "http://127.0.0.1:18081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200
+        },
+        {
+          "seq": 8,
+          "method": "POST",
+          "url": "http://127.0.0.1:18081/api/v1/assist/recommend",
+          "status": 200
+        }
+      ],
+      "recommend": [
+        {
+          "seq": 8,
+          "method": "POST",
+          "status": 200,
+          "postData": "{\"trustedOnly\":false}"
+        }
+      ]
+    },
+    "05-rankings": {
+      "screenshot": "C:\\soft\\progrom\\Livelihood-Platform\\docs\\qa\\w156-8.3b-container-walk-20261221\\walk\\container-20261221\\shots\\W156-H5-07-rankings.png",
+      "summary": "共 2 条",
+      "items": [
+        {
+          "id": "m_2007",
+          "clickable": "true",
+          "text": "演示·诚信粮油 | 红榜 | 商户 | 94 分 | 演示数据：连续检查合格 | 更新于 2026-12-17"
+        },
+        {
+          "id": "m_2001",
+          "clickable": "true",
+          "text": "演示·安康面馆 | 红榜 | 商户 | 92.5 分 | 演示数据：连续检查合格 | 更新于 2026-12-17"
+        }
+      ],
+      "requests": [
+        {
+          "seq": 10,
+          "method": "GET",
+          "url": "http://127.0.0.1:18081/api/v1/cred/redblack?page=1&pageSize=20&type=MERCHANT&listType=RED",
+          "status": 200
+        }
+      ]
+    },
+    "06-mine": {
+      "screenshot": "C:\\soft\\progrom\\Livelihood-Platform\\docs\\qa\\w156-8.3b-container-walk-20261221\\walk\\container-20261221\\shots\\W156-H5-15-mine.png",
+      "flowCount": 0,
+      "flowIdsSample": [],
+      "hasMerchantEntry": false,
+      "textExcerpt": "我的\n我的订单\n按状态筛选 · 取消订单 · 确认收货 · 查看物流\n›\n我的信用分\n仅本人可见\n!\n服务暂时不可用\n服务开小差了，请稍后重试\n重新加载\n依赖超时 / 熔断\n记账汇总\n!\n服务暂时不可用\n服务开小差了，请稍后重试\n重新加载\n依赖超时 / 熔断\n钱包流水\n按月查询 · 翻页加载\n2026年12月\n2026年11月\n2026年10月\n2026年9月\n2026年8月\n2026年7月\n!\n服务暂时不可用\n服务开小差了，请稍后重试\n重新加载\n依赖超时 / 熔断\n首页\n找好店\n红黑榜\n我的",
+      "requests": [
+        {
+          "seq": 15,
+          "method": "GET",
+          "url": "http://127.0.0.1:18081/api/v1/cred/score/mine",
+          "status": 504
+        },
+        {
+          "seq": 16,
+          "method": "GET",
+          "url": "http://127.0.0.1:18081/api/v1/acc/wallet/summary",
+          "status": 504
+        },
+        {
+          "seq": 17,
+          "method": "GET",
+          "url": "http://127.0.0.1:18081/api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-12-01&to=2026-12-31",
+          "status": 504
+        }
+      ]
+    },
+    "07-assistant": {
+      "welcomeShot": "C:\\soft\\progrom\\Livelihood-Platform\\docs\\qa\\w156-8.3b-container-walk-20261221\\walk\\container-20261221\\shots\\W156-H5-16-assistant-welcome.png",
+      "replyShot": "C:\\soft\\progrom\\Livelihood-Platform\\docs\\qa\\w156-8.3b-container-walk-20261221\\walk\\container-20261221\\shots\\W156-H5-18-assistant-reply.png",
+      "quickCount": 4,
+      "quickActions": [
+        "帮我找附近的店",
+        "我要投诉",
+        "看看我的信用分",
+        "扫码验真"
+      ],
+      "inputValue": null,
+      "message": "推荐大米，预算50元以内",
+      "chat": [
+        {
+          "seq": 22,
+          "method": "POST",
+          "url": "http://127.0.0.1:18081/api/v1/assist/chat",
+          "status": 200
+        }
+      ],
+      "recommendTotalDuringChat": 0,
+      "intent": "recommend",
+      "intentType": "RECOMMEND",
+      "recommendationsCount": 5,
+      "reasonCounts": [
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "totalReasons": 25,
+      "recommendations": [
+        {
+          "itemId": "item_food_soy_010",
+          "name": "酿造生抽 1.8L",
+          "category": "食材",
+          "price": 26.9,
+          "creditScore": 84,
+          "traceComplete": true,
+          "reviewRate": 0.91,
+          "reasons": [
+            "品类：食材",
+            "供应商信用分 84，满足放心候选阈值（≥80）",
+            "溯源完整，可扫码验真",
+            "价格为同类最低（26.9 元）",
+            "好评率 91%"
+          ],
+          "reasonCount": 5
+        },
+        {
+          "itemId": "item_food_noodle_009",
+          "name": "原味挂面 5kg",
+          "category": "食材",
+          "price": 32,
+          "creditScore": 87,
+          "traceComplete": true,
+          "reviewRate": 0.89,
+          "reasons": [
+            "品类：食材",
+            "供应商信用分 87，满足放心候选阈值（≥80）",
+            "溯源完整，可扫码验真",
+            "价格处于同类中位（32 元，较最贵的同类低 29%）",
+            "好评率 89%"
+          ],
+          "reasonCount": 5
+        },
+        {
+          "itemId": "item_food_egg_008",
+          "name": "恒温鲜鸡蛋 30 枚",
+          "category": "食材",
+          "price": 35.8,
+          "creditScore": 91,
+          "traceComplete": true,
+          "reviewRate": 0.93,
+          "reasons": [
+            "品类：食材",
+            "供应商信用分 91，满足放心候选阈值（≥80）",
+            "溯源完整，可扫码验真",
+            "价格处于同类中位（35.8 元，较最贵的同类低 20%）",
+            "好评率 93%"
+          ],
+          "reasonCount": 5
+        },
+        {
+          "itemId": "item_food_beans_014",
+          "name": "干黄豆 2.5kg",
+          "category": "食材",
+          "price": 38,
+          "creditScore": 83,
+          "traceComplete": true,
+          "reviewRate": 0.87,
+          "reasons": [
+            "品类：食材",
+            "供应商信用分 83，满足放心候选阈值（≥80）",
+            "溯源完整，可扫码验真",
+            "价格处于同类中位（38 元，较最贵的同类低 16%）",
+            "好评率 87%"
+          ],
+          "reasonCount": 5
+        },
+        {
+          "itemId": "item_food_mushroom_011",
+          "name": "干香菇 500g",
+          "category": "食材",
+          "price": 42.5,
+          "creditScore": 90,
+          "traceComplete": true,
+          "reviewRate": 0.95,
+          "reasons": [
+            "品类：食材",
+            "供应商信用分 90，满足放心候选阈值（≥80）",
+            "溯源完整，可扫码验真",
+            "价格处于同类中位（42.5 元，较最贵的同类低 6%）",
+            "好评率 95%"
+          ],
+          "reasonCount": 5
+        }
+      ],
+      "dom": {
+        "hash": "#/pages/assistant/index",
+        "cardCount": 5,
+        "regions": [
+          {
+            "state": "ready",
+            "source": "chat-reply",
+            "className": "assistant__recommend"
+          }
+        ],
+        "actionLabels": [
+          "为您找到符合条件的推荐，可在页面查看详情"
+        ],
+        "messages": [
+          {
+            "className": "assistant__message assistant__message--user",
+            "text": "推荐大米，预算50元以内"
+          },
+          {
+            "className": "assistant__message assistant__message--assistant",
+            "text": "品类：食材；供应商信用分 84，满足放心候选阈值（≥80）；溯源完整，可扫码验真；价格为同类最低（26.9 元）；好评率 91%"
+          }
+        ],
+        "hasTyping": false,
+        "cards": [
+          {
+            "name": "酿造生抽 1.8L",
+            "price": "¥26.9",
+            "reasonCount": 5,
+            "notice": null
+          },
+          {
+            "name": "原味挂面 5kg",
+            "price": "¥32",
+            "reasonCount": 5,
+            "notice": null
+          },
+          {
+            "name": "恒温鲜鸡蛋 30 枚",
+            "price": "¥35.8",
+            "reasonCount": 5,
+            "notice": null
+          },
+          {
+            "name": "干黄豆 2.5kg",
+            "price": "¥38",
+            "reasonCount": 5,
+            "notice": null
+          },
+          {
+            "name": "干香菇 500g",
+            "price": "¥42.5",
+            "reasonCount": 5,
+            "notice": null
+          }
+        ]
+      },
+      "requests": [
+        {
+          "seq": 18,
+          "method": "GET",
+          "url": "http://127.0.0.1:18081/api/v1/acc/me",
+          "status": 200
+        },
+        {
+          "seq": 19,
+          "method": "GET",
+          "url": "http://127.0.0.1:18081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200
+        },
+        {
+          "seq": 20,
+          "method": "POST",
+          "url": "http://127.0.0.1:18081/api/v1/assist/recommend",
+          "status": 200
+        },
+        {
+          "seq": 21,
+          "method": "GET",
+          "url": "http://127.0.0.1:18081/api/v1/assist/quick-actions",
+          "status": 200
+        },
+        {
+          "seq": 22,
+          "method": "POST",
+          "url": "http://127.0.0.1:18081/api/v1/assist/chat",
+          "status": 200
+        }
+      ]
+    }
+  },
+  "notes": [],
+  "screenshotsNote": "本目录下全部截图为程序自动抓取，未经人工目视核对。",
+  "orderId": null,
+  "finishedAt": "2026-12-21T06:37:08.326Z",
+  "blocked": [
+    {
+      "group": "03-shop-profile",
+      "step": "shop-profile",
+      "error": "waitFor timeout: !!document.querySelector('.shop-card')",
+      "at": "2026-12-21T06:35:59.018Z"
+    },
+    {
+      "group": "04-order",
+      "step": "order",
+      "error": "waitFor timeout: !!document.querySelector(\"[data-action=purchase]\")",
+      "at": "2026-12-21T06:36:24.817Z"
+    },
+    {
+      "group": "05-orders-rankings",
+      "step": "orders",
+      "error": "waitFor timeout: !!document.querySelector(\".order-card\")",
+      "at": "2026-12-21T06:36:50.720Z"
+    }
+  ],
+  "testAnswerCalls": 0,
+  "hostCounts": {
+    "127.0.0.1:18081": 23
+  },
+  "groupSummary": {
+    "01-login": {
+      "total": 6,
+      "byStatus": {
+        "200": 4,
+        "504": 1,
+        "NO_STATUS": 1
+      },
+      "byMethod": {
+        "GET": 3,
+        "POST": 3
+      },
+      "hosts": {
+        "127.0.0.1:18081": 6
+      }
+    },
+    "02-home": {
+      "total": 3,
+      "byStatus": {
+        "200": 3
+      },
+      "byMethod": {
+        "GET": 2,
+        "POST": 1
+      },
+      "hosts": {
+        "127.0.0.1:18081": 3
+      }
+    },
+    "03-shop-profile": {
+      "total": 1,
+      "byStatus": {
+        "504": 1
+      },
+      "byMethod": {
+        "GET": 1
+      },
+      "hosts": {
+        "127.0.0.1:18081": 1
+      }
+    },
+    "05-orders-rankings": {
+      "total": 2,
+      "byStatus": {
+        "200": 2
+      },
+      "byMethod": {
+        "GET": 2
+      },
+      "hosts": {
+        "127.0.0.1:18081": 2
+      }
+    },
+    "04-order": {
+      "total": 3,
+      "byStatus": {
+        "504": 3
+      },
+      "byMethod": {
+        "GET": 3
+      },
+      "hosts": {
+        "127.0.0.1:18081": 3
+      }
+    },
+    "06-mine": {
+      "total": 3,
+      "byStatus": {
+        "504": 3
+      },
+      "byMethod": {
+        "GET": 3
+      },
+      "hosts": {
+        "127.0.0.1:18081": 3
+      }
+    },
+    "07-assistant": {
+      "total": 5,
+      "byStatus": {
+        "200": 5
+      },
+      "byMethod": {
+        "GET": 3,
+        "POST": 2
+      },
+      "hosts": {
+        "127.0.0.1:18081": 5
+      }
+    }
+  },
+  "console": {
+    "errorOrWarnCount": 9,
+    "errorOrWarn": [
+      {
+        "at": "2026-12-21T06:35:32.729Z",
+        "type": "log.error",
+        "text": "Failed to load resource: the server responded with a status of 504 (Gateway Timeout) http://127.0.0.1:18081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT"
+      },
+      {
+        "at": "2026-12-21T06:35:34.522Z",
+        "type": "warning",
+        "text": "[vue-router]: importing from 'vue-router/dist/vue-router.esm-bundler.js' is deprecated. Use 'vue-router' directly."
+      },
+      {
+        "at": "2026-12-21T06:35:40.625Z",
+        "type": "log.error",
+        "text": "Failed to load resource: the server responded with a status of 504 (Gateway Timeout) http://127.0.0.1:18081/api/v1/cred/merchants?page=1&pageSize=20"
+      },
+      {
+        "at": "2026-12-21T06:36:05.933Z",
+        "type": "log.error",
+        "text": "Failed to load resource: the server responded with a status of 504 (Gateway Timeout) http://127.0.0.1:18081/api/v1/prod/items/item_9001/reviews?page=1&pageSize=20"
+      },
+      {
+        "at": "2026-12-21T06:36:06.228Z",
+        "type": "log.error",
+        "text": "Failed to load resource: the server responded with a status of 504 (Gateway Timeout) http://127.0.0.1:18081/api/v1/prod/items/item_9001"
+      },
+      {
+        "at": "2026-12-21T06:36:06.236Z",
+        "type": "log.error",
+        "text": "Failed to load resource: the server responded with a status of 504 (Gateway Timeout) http://127.0.0.1:18081/api/v1/prod/items/item_9001/skus"
+      },
+      {
+        "at": "2026-12-21T06:36:53.223Z",
+        "type": "log.error",
+        "text": "Failed to load resource: the server responded with a status of 504 (Gateway Timeout) http://127.0.0.1:18081/api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-12-01&to=2026-12-31"
+      },
+      {
+        "at": "2026-12-21T06:36:53.341Z",
+        "type": "log.error",
+        "text": "Failed to load resource: the server responded with a status of 504 (Gateway Timeout) http://127.0.0.1:18081/api/v1/acc/wallet/summary"
+      },
+      {
+        "at": "2026-12-21T06:36:53.725Z",
+        "type": "log.error",
+        "text": "Failed to load resource: the server responded with a status of 504 (Gateway Timeout) http://127.0.0.1:18081/api/v1/cred/score/mine"
+      }
+    ],
+    "exceptionCount": 0,
+    "exceptions": []
+  },
+  "requestsTotal": 23,
+  "tabsBeforeClose": [
+    {
+      "type": "page",
+      "url": "http://127.0.0.1:15173/?_w156=1797834874826#/pages/assistant/index",
+      "id": "9E3DA1425367CCECF7DB6BE5DE2F4759"
+    },
+    {
+      "type": "page",
+      "url": "http://127.0.0.1:15173/?_w156=1797834107331#/pages/login/index",
+      "id": "30770A46A82DCBB6C2FC2A7081B8F75A"
+    },
+    {
+      "type": "page",
+      "url": "about:blank",
+      "id": "ABF88A7C3200934D40BBD8BA36D41E62"
+    },
+    {
+      "type": "browser_ui",
+      "url": "chrome://omnibox-popup.top-chrome/",
+      "id": "4E47648D3B4E5C49B562BD5FEAE84198"
+    }
+  ],
+  "closeTarget": {
+    "status": 200,
+    "body": "Target is closing"
+  },
+  "tabsAfterClose": [
+    {
+      "type": "page",
+      "url": "http://127.0.0.1:15173/?_w156=1797834107331#/pages/login/index",
+      "id": "30770A46A82DCBB6C2FC2A7081B8F75A"
+    },
+    {
+      "type": "page",
+      "url": "about:blank",
+      "id": "ABF88A7C3200934D40BBD8BA36D41E62"
+    }
+  ],
+  "passNote": "本文件只记录实测结果，不替代验收官判定；截图未经人工目视核对。"
+}

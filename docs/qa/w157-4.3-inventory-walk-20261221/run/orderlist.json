@@ -1,0 +1,383 @@
+{
+  "name": "orderlist",
+  "at": "2026-12-21T13:13:04.296Z",
+  "steps": [
+    {
+      "id": "orderlist-load",
+      "label": "我的订单加载+状态筛选",
+      "markerLine": 323,
+      "requests": [
+        {
+          "line": 324,
+          "method": "GET",
+          "path": "/api/v1/acc/me",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 325,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 326,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/me",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 327,
+          "method": "POST",
+          "path": "/api/v1/assist/recommend",
+          "status": 200,
+          "code": 0,
+          "message": "ok",
+          "failed": null
+        },
+        {
+          "line": 328,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 329,
+          "method": "OPTIONS",
+          "path": "/api/v1/assist/recommend",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 330,
+          "method": "GET",
+          "path": "/api/v1/trade/orders?page=1&pageSize=20",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 331,
+          "method": "OPTIONS",
+          "path": "/api/v1/trade/orders?page=1&pageSize=20",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 332,
+          "method": "GET",
+          "path": "/api/v1/trade/orders?page=1&pageSize=20",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 333,
+          "method": "OPTIONS",
+          "path": "/api/v1/trade/orders?page=1&pageSize=20",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 334,
+          "method": "GET",
+          "path": "/api/v1/trade/orders?status=PAID&page=1&pageSize=20",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 335,
+          "method": "OPTIONS",
+          "path": "/api/v1/trade/orders?status=PAID&page=1&pageSize=20",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T13:12:47.947Z",
+      "endedAt": "2026-12-21T13:12:56.391Z",
+      "result": {
+        "before": {
+          "url": "http://127.0.0.1:5173/#/pages/order/list",
+          "text": "我的订单 | 我的订单 | 按状态筛选与分页 · 待付款可取消 · 已发货可确认收货 | 全部 | 待付款 | 已付款 | 待收货 | 待验收 | 已完成 | 退款处理中 | 已退款 | 争议中 | 已关闭 | 共 2 条 | 演示·有机小米 | 已付款 | 订单号 O-128015142347608064 | 对方名称未提供 | 2026-12-20 14:06 | 合计 | ¥12.80 | 已付款：等待卖家发货 | 取消订单 | 确认收货 | 去评价 | 查看详情 | 演示·有机小米 | 已付款 | 订单号 O-128002603958145024 | 对方名称未提供 | 2026-12-20 13:16 | 合计 | ¥12.80 | 已付款：等待卖家发货 | 取消订单 | 确认收货 | 去评价 | 查看详情 | 没有更多了",
+          "actions": [
+            {
+              "a": "cancel",
+              "d": false,
+              "text": "取消订单"
+            },
+            {
+              "a": "accept",
+              "d": false,
+              "text": "确认收货"
+            },
+            {
+              "a": "review",
+              "d": false,
+              "text": "去评价"
+            },
+            {
+              "a": "detail",
+              "d": false,
+              "text": "查看详情"
+            },
+            {
+              "a": "cancel",
+              "d": false,
+              "text": "取消订单"
+            },
+            {
+              "a": "accept",
+              "d": false,
+              "text": "确认收货"
+            },
+            {
+              "a": "review",
+              "d": false,
+              "text": "去评价"
+            },
+            {
+              "a": "detail",
+              "d": false,
+              "text": "查看详情"
+            }
+          ],
+          "statusAct": "ALL"
+        },
+        "picked": true,
+        "after": {
+          "url": "http://127.0.0.1:5173/#/pages/order/list",
+          "text": "我的订单 | 我的订单 | 按状态筛选与分页 · 待付款可取消 · 已发货可确认收货 | 全部 | 待付款 | 已付款 | 待收货 | 待验收 | 已完成 | 退款处理中 | 已退款 | 争议中 | 已关闭 | 共 2 条 | 演示·有机小米 | 已付款 | 订单号 O-128015142347608064 | 对方名称未提供 | 2026-12-20 14:06 | 合计 | ¥12.80 | 已付款：等待卖家发货 | 取消订单 | 确认收货 | 去评价 | 查看详情 | 演示·有机小米 | 已付款 | 订单号 O-128002603958145024 | 对方名称未提供 | 2026-12-20 13:16 | 合计 | ¥12.80 | 已付款：等待卖家发货 | 取消订单 | 确认收货 | 去评价 | 查看详情 | 没有更多了",
+          "actions": [
+            {
+              "a": "cancel",
+              "d": false,
+              "text": "取消订单"
+            },
+            {
+              "a": "accept",
+              "d": false,
+              "text": "确认收货"
+            },
+            {
+              "a": "review",
+              "d": false,
+              "text": "去评价"
+            },
+            {
+              "a": "detail",
+              "d": false,
+              "text": "查看详情"
+            },
+            {
+              "a": "cancel",
+              "d": false,
+              "text": "取消订单"
+            },
+            {
+              "a": "accept",
+              "d": false,
+              "text": "确认收货"
+            },
+            {
+              "a": "review",
+              "d": false,
+              "text": "去评价"
+            },
+            {
+              "a": "detail",
+              "d": false,
+              "text": "查看详情"
+            }
+          ],
+          "statusAct": "PAID"
+        }
+      }
+    },
+    {
+      "id": "orderlist-detail-events",
+      "label": "展开订单详情/事件",
+      "markerLine": 336,
+      "requests": [
+        {
+          "line": 337,
+          "method": "GET",
+          "path": "/api/v1/trade/orders/O-128015142347608064",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 338,
+          "method": "GET",
+          "path": "/api/v1/trade/orders/O-128015142347608064/events",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 339,
+          "method": "OPTIONS",
+          "path": "/api/v1/trade/orders/O-128015142347608064",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 340,
+          "method": "OPTIONS",
+          "path": "/api/v1/trade/orders/O-128015142347608064/events",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T13:12:56.393Z",
+      "endedAt": "2026-12-21T13:13:00.858Z",
+      "result": {
+        "clicked": true,
+        "after": {
+          "url": "http://127.0.0.1:5173/#/pages/order/list",
+          "text": "我的订单 | 我的订单 | 按状态筛选与分页 · 待付款可取消 · 已发货可确认收货 | 全部 | 待付款 | 已付款 | 待收货 | 待验收 | 已完成 | 退款处理中 | 已退款 | 争议中 | 已关闭 | 共 2 条 | 演示·有机小米 | 已付款 | 订单号 O-128015142347608064 | 对方名称未提供 | 2026-12-20 14:06 | 合计 | ¥12.80 | 已付款：等待卖家发货 | 取消订单 | 确认收货 | 去评价 | 收起详情 | 商品 | 演示·有机小米 | 买方 | 买方名称未提供 | 卖方 | 卖方名称未提供 | 数量 | 1 | 金额 | ¥12.80 | 费用 | 服务费率 1.00% | 状态 | 已付款 | 下单时间 | 2026-12-20 14:06 | 查看物流 | 仅已发货或待验收订单可查看物流 | 货款托管 | 托管单号 | esc_128015142347608065 | 托管状态 | 冻结中 | 托管金额 | ¥12.80 | 分账 | 分账单号 | — | 卖方货款 | ¥12.67 | 服务费 | ¥0.13 | 分账状态 | 待分账 | 状态时间轴 | 待付款 | 2026-12-20 14:06 | 消费者 | 已付款 | 2026-12-20 14:06 | 消费者 | 演示·有机小米 | 已付款 | 订单号 O-128002603958145024 | 对方名称未提供 | 2026-12-20 13:16 | 合计 | ¥12.80 | 已付款：等待卖家发货 | 取消订单 | 确认收货 | 去评价 | 查看详情 | 没有更多了",
+          "actions": [
+            {
+              "a": "cancel",
+              "d": false,
+              "text": "取消订单"
+            },
+            {
+              "a": "accept",
+              "d": false,
+              "text": "确认收货"
+            },
+            {
+              "a": "review",
+              "d": false,
+              "text": "去评价"
+            },
+            {
+              "a": "detail",
+              "d": false,
+              "text": "收起详情"
+            },
+            {
+              "a": "logistics",
+              "d": false,
+              "text": "查看物流"
+            },
+            {
+              "a": "cancel",
+              "d": false,
+              "text": "取消订单"
+            },
+            {
+              "a": "accept",
+              "d": false,
+              "text": "确认收货"
+            },
+            {
+              "a": "review",
+              "d": false,
+              "text": "去评价"
+            },
+            {
+              "a": "detail",
+              "d": false,
+              "text": "查看详情"
+            }
+          ],
+          "statusAct": "PAID"
+        }
+      }
+    },
+    {
+      "id": "orderlist-loadmore",
+      "label": "加载更多",
+      "markerLine": 341,
+      "requests": [],
+      "startedAt": "2026-12-21T13:13:00.860Z",
+      "endedAt": "2026-12-21T13:13:04.296Z",
+      "result": {
+        "clicked": false,
+        "after": {
+          "url": "http://127.0.0.1:5173/#/pages/order/list",
+          "text": "我的订单 | 我的订单 | 按状态筛选与分页 · 待付款可取消 · 已发货可确认收货 | 全部 | 待付款 | 已付款 | 待收货 | 待验收 | 已完成 | 退款处理中 | 已退款 | 争议中 | 已关闭 | 共 2 条 | 演示·有机小米 | 已付款 | 订单号 O-128015142347608064 | 对方名称未提供 | 2026-12-20 14:06 | 合计 | ¥12.80 | 已付款：等待卖家发货 | 取消订单 | 确认收货 | 去评价 | 收起详情 | 商品 | 演示·有机小米 | 买方 | 买方名称未提供 | 卖方 | 卖方名称未提供 | 数量 | 1 | 金额 | ¥12.80 | 费用 | 服务费率 1.00% | 状态 | 已付款 | 下单时间 | 2026-12-20 14:06 | 查看物流 | 仅已发货或待验收订单可查看物流 | 货款托管 | 托管单号 | esc_128015142347608065 | 托管状态 | 冻结中 | 托管金额 | ¥12.80 | 分账 | 分账单号 | — | 卖方货款 | ¥12.67 | 服务费 | ¥0.13 | 分账状态 | 待分账 | 状态时间轴 | 待付款 | 2026-12-20 14:06 | 消费者 | 已付款 | 2026-12-20 14:06 | 消费者 | 演示·有机小米 | 已付款 | 订单号 O-128002603958145024 | 对方名称未提供 | 2026-12-20 13:16 | 合计 | ¥12.80 | 已付款：等待卖家发货 | 取消订单 | 确认收货 | 去评价 | 查看详情 | 没有更多了",
+          "actions": [
+            {
+              "a": "cancel",
+              "d": false,
+              "text": "取消订单"
+            },
+            {
+              "a": "accept",
+              "d": false,
+              "text": "确认收货"
+            },
+            {
+              "a": "review",
+              "d": false,
+              "text": "去评价"
+            },
+            {
+              "a": "detail",
+              "d": false,
+              "text": "收起详情"
+            },
+            {
+              "a": "logistics",
+              "d": false,
+              "text": "查看物流"
+            },
+            {
+              "a": "cancel",
+              "d": false,
+              "text": "取消订单"
+            },
+            {
+              "a": "accept",
+              "d": false,
+              "text": "确认收货"
+            },
+            {
+              "a": "review",
+              "d": false,
+              "text": "去评价"
+            },
+            {
+              "a": "detail",
+              "d": false,
+              "text": "查看详情"
+            }
+          ],
+          "statusAct": "PAID"
+        }
+      }
+    }
+  ]
+}

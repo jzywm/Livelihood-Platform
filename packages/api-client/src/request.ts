@@ -193,15 +193,28 @@ export const newRequestId = (): string => {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
 }
 
+/**
+ * 按 `application/x-www-form-urlencoded` 规则编码单个查询键/值,与
+ * `URLSearchParams.toString()` 的输出保持一致(空格为 `+`,`!'()~` 编码),
+ * 但不依赖 `URLSearchParams` 全局对象——微信小程序 app service 不提供它。
+ */
+const encodeQueryComponent = (value: string): string =>
+  encodeURIComponent(value)
+    .replace(/[!'()~]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`)
+    .replace(/%20/g, '+')
+
+/**
+ * 序列化 query 为 `?a=1&b=2`(空结果不追加 `?`)。
+ * 保持原有序列化语义:跳过 null/undefined,其余值经 `String()` 后编码,0/false/空串均保留。
+ */
 const buildQuery = (query: RequestOptions['query']): string => {
   if (query === undefined) return ''
-  const params = new URLSearchParams()
+  const pairs: string[] = []
   for (const [key, value] of Object.entries(query)) {
     if (value === undefined || value === null) continue
-    params.append(key, String(value))
+    pairs.push(`${encodeQueryComponent(key)}=${encodeQueryComponent(String(value))}`)
   }
-  const text = params.toString()
-  return text === '' ? '' : `?${text}`
+  return pairs.length === 0 ? '' : `?${pairs.join('&')}`
 }
 
 const isEnvelope = (value: unknown): value is ApiEnvelope<unknown> =>

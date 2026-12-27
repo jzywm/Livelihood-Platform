@@ -1,0 +1,13 @@
+bash.exe: warning: could not find /tmp, please create!
+minsheng-handover-gateway-1	Up 7 minutes (healthy)
+minsheng-handover-delivery-1	Up 13 minutes (healthy)
+minsheng-handover-trade-1	Up 18 minutes (healthy)
+minsheng-handover-assist-1	Up 18 minutes (healthy)
+minsheng-handover-profile-1	Up 26 minutes (healthy)
+minsheng-handover-prod-1	Up 26 minutes (healthy)
+minsheng-handover-aicore-1	Up 33 minutes (healthy)
+minsheng-handover-cred-1	Up 33 minutes (healthy)
+minsheng-handover-acc-1	Up 37 minutes (healthy)
+minsheng-handover-h5-1	Up 12 seconds (health: starting)
+minsheng-handover-redis-1	Up 52 minutes (healthy)
+minsheng-handover-mysql-1	Up 52 minutes (healthy)

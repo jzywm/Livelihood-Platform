@@ -1,0 +1,9 @@
+at=2026-12-20T16:52:25.330Z->2026-12-20T16:52:33.035Z
+refresh.method=GET url=http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE
+refresh.http=200 ms=514
+before.captchaImageSha256=a14748261a43b915656c5d10c41e442057793fb1d6d27c1103c5db2c6fb8acc9
+after.captchaImageSha256=59b3e94d59d70cbc919be7d4fd4e3aed460806aff9a0138f6ac2f943fd2acd9b
+after.captchaId=cap_128177718108884992 expireAt=2026-12-20T16:57:29.513938Z
+renderedImageMatchesResponse=true
+captchaImageShaChanged=true
+testAnswerCalls=0

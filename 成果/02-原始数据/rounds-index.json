@@ -1,0 +1,114 @@
+{
+  "generatedAt": "2026-12-18T02:14:27.927Z",
+  "note": "缩减规模三轮，非全域容量结论",
+  "rounds": [
+    {
+      "runId": "prd34-r7-r1-core-20261218",
+      "scenario": "PRD34-tasks7-reduced-r1-core",
+      "conclusion": "REDUCED_SCOPE_R1_CORE",
+      "rounds": "PRD34 tasks 7.x（缩减规模，非全域容量结论）",
+      "concurrency": 4,
+      "rampSeconds": 5,
+      "durationSeconds": 60,
+      "targetEnv": "local",
+      "memoryBudget": {
+        "jmeterHeap": "-Xmx1024m",
+        "serviceHeap": "gateway 256m / acc、cred、prod、trade、delivery、profile 各 384m（design D8 目标值）"
+      },
+      "startedAt": "2026-12-18T02:03:10.731Z",
+      "endedAt": "2026-12-18T02:04:48.030Z",
+      "jmeter": {
+        "version": "5.6",
+        "command": "java -Xmx1024m -Djava.awt.headless=true -jar C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\tools\\jmeter\\apache-jmeter-5.6\\bin\\ApacheJMeter.jar -n -t C:\\soft\\progrom\\Livelihood-Platform\\perf\\scripts\\prd34-r7.jmx -Jthreads=4 -Jramp=5 -Jduration=60 -JjdbcPassword=*** -JgatewayPort=18081 -l C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-r1-core-20261218\\prd34-r7-r1-core-20261218.jtl -j C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-r1-core-20261218\\jmeter.log -e -o C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-r1-core-20261218\\dashboard",
+        "plan": "perf/scripts/prd34-r7.jmx"
+      },
+      "files": {
+        "jtl": "成果/02-原始数据/prd34-r7-r1-core-20261218/prd34-r7-r1-core-20261218.jtl",
+        "jmeterLog": "成果/02-原始数据/prd34-r7-r1-core-20261218/jmeter.log",
+        "dashboard": "成果/02-原始数据/prd34-r7-r1-core-20261218/dashboard",
+        "loadSql": "成果/02-原始数据/prd34-r7-r1-core-20261218/load-prd34-r7-r1-core-20261218.sql"
+      },
+      "jtlSummary": {
+        "samples": 801,
+        "labels": 13,
+        "success": 801,
+        "failed": 0
+      },
+      "tags": [
+        "reduced_scope"
+      ]
+    },
+    {
+      "runId": "prd34-r7-r2-read-20261218",
+      "scenario": "PRD34-tasks7-reduced-r2-read",
+      "conclusion": "REDUCED_SCOPE_R2_READ",
+      "rounds": "PRD34 tasks 7.x（缩减规模，非全域容量结论）",
+      "concurrency": 6,
+      "rampSeconds": 5,
+      "durationSeconds": 90,
+      "targetEnv": "local",
+      "memoryBudget": {
+        "jmeterHeap": "-Xmx1024m",
+        "serviceHeap": "同 r1（design D8 目标值；实际进程堆上限见报告实测说明）"
+      },
+      "startedAt": "2026-12-18T02:04:50.509Z",
+      "endedAt": "2026-12-18T02:06:51.130Z",
+      "jmeter": {
+        "version": "5.6",
+        "command": "java -Xmx1024m -Djava.awt.headless=true -jar C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\tools\\jmeter\\apache-jmeter-5.6\\bin\\ApacheJMeter.jar -n -t C:\\soft\\progrom\\Livelihood-Platform\\perf\\scripts\\prd34-r7.jmx -Jthreads=6 -Jramp=5 -Jduration=90 -JjdbcPassword=*** -JgatewayPort=18081 -l C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-r2-read-20261218\\prd34-r7-r2-read-20261218.jtl -j C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-r2-read-20261218\\jmeter.log -e -o C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-r2-read-20261218\\dashboard",
+        "plan": "perf/scripts/prd34-r7.jmx"
+      },
+      "files": {
+        "jtl": "成果/02-原始数据/prd34-r7-r2-read-20261218/prd34-r7-r2-read-20261218.jtl",
+        "jmeterLog": "成果/02-原始数据/prd34-r7-r2-read-20261218/jmeter.log",
+        "dashboard": "成果/02-原始数据/prd34-r7-r2-read-20261218/dashboard",
+        "loadSql": "成果/02-原始数据/prd34-r7-r2-read-20261218/load-prd34-r7-r2-read-20261218.sql"
+      },
+      "jtlSummary": {
+        "samples": 1830,
+        "labels": 13,
+        "success": 1830,
+        "failed": 0
+      },
+      "tags": [
+        "reduced_scope"
+      ]
+    },
+    {
+      "runId": "prd34-r7-r3-mixed-20261218",
+      "scenario": "PRD34-tasks7-reduced-r3-mixed",
+      "conclusion": "REDUCED_SCOPE_R3_MIXED",
+      "rounds": "PRD34 tasks 7.x（缩减规模，非全域容量结论）",
+      "concurrency": 8,
+      "rampSeconds": 8,
+      "durationSeconds": 120,
+      "targetEnv": "local",
+      "memoryBudget": {
+        "jmeterHeap": "-Xmx1024m",
+        "serviceHeap": "同 r1（design D8 目标值；实际进程堆上限见报告实测说明）"
+      },
+      "startedAt": "2026-12-18T02:07:10.516Z",
+      "endedAt": "2026-12-18T02:09:15.804Z",
+      "jmeter": {
+        "version": "5.6",
+        "command": "java -Xmx1024m -Djava.awt.headless=true -jar C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\tools\\jmeter\\apache-jmeter-5.6\\bin\\ApacheJMeter.jar -n -t C:\\soft\\progrom\\Livelihood-Platform\\perf\\scripts\\prd34-r7.jmx -Jthreads=8 -Jramp=8 -Jduration=120 -JjdbcPassword=*** -JgatewayPort=18081 -l C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-r3-mixed-20261218\\prd34-r7-r3-mixed-20261218.jtl -j C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-r3-mixed-20261218\\jmeter.log -e -o C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-r3-mixed-20261218\\dashboard",
+        "plan": "perf/scripts/prd34-r7.jmx"
+      },
+      "files": {
+        "jtl": "成果/02-原始数据/prd34-r7-r3-mixed-20261218/prd34-r7-r3-mixed-20261218.jtl",
+        "jmeterLog": "成果/02-原始数据/prd34-r7-r3-mixed-20261218/jmeter.log",
+        "dashboard": "成果/02-原始数据/prd34-r7-r3-mixed-20261218/dashboard",
+        "loadSql": "成果/02-原始数据/prd34-r7-r3-mixed-20261218/load-prd34-r7-r3-mixed-20261218.sql"
+      },
+      "jtlSummary": {
+        "samples": 3444,
+        "labels": 13,
+        "success": 3444,
+        "failed": 0
+      },
+      "tags": [
+        "reduced_scope"
+      ]
+    }
+  ]
+}

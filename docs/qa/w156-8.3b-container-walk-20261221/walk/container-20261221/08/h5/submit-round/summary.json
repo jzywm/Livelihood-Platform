@@ -1,0 +1,120 @@
+{
+  "task": "W156 H5 08 续轮：选证照类型 + 提交 OCR（复用 R6 一次性登录会话，不重复登录）",
+  "startedAt": "2026-12-21T09:37:41.278Z",
+  "endedAt": "2026-12-21T09:37:46.467Z",
+  "targetId": "9846E8499F413F9BC8BD45852D9392A2",
+  "pageUrl": "http://127.0.0.1:15173/?w160=08&t=1797845423453#/pages/merchant/ocr/index",
+  "session": {
+    "mode": "R6 一次性页面验证码登录（上一轮 login-ok）+ 复用登录态",
+    "note": "本轮未重复走验证码登录循环；同一页面标签页、同一内存会话，未 reload、未重复登录"
+  },
+  "before": {
+    "hash": "#/pages/merchant/ocr/index",
+    "docButtons": [
+      {
+        "type": "BUSINESS_LICENSE",
+        "text": "营业执照",
+        "active": true
+      },
+      {
+        "type": "PERMIT",
+        "text": "许可证",
+        "active": false
+      },
+      {
+        "type": "INSPECTION_REPORT",
+        "text": "检测报告",
+        "active": false
+      }
+    ],
+    "pickText": "aicore-declared-20x20.png",
+    "hint": "确认证照类型后提交",
+    "submitDisabledProp": null,
+    "submitAttrDisabled": null,
+    "resultPresent": false,
+    "screenshot": "shots/W160-08-H5-07-ocr-before-submit.png"
+  },
+  "afterTypeClick": {
+    "docButtons": [
+      {
+        "type": "BUSINESS_LICENSE",
+        "text": "营业执照",
+        "active": true
+      },
+      {
+        "type": "PERMIT",
+        "text": "许可证",
+        "active": false
+      },
+      {
+        "type": "INSPECTION_REPORT",
+        "text": "检测报告",
+        "active": false
+      }
+    ],
+    "hint": "确认证照类型后提交"
+  },
+  "submitButton": {
+    "tag": "UNI-BUTTON",
+    "disabledAttr": false,
+    "cls": "ocr-page__submit",
+    "rect": [
+      399.078125,
+      401.21875,
+      234.828125,
+      89.59375
+    ]
+  },
+  "postOcrCount": 1,
+  "postOcr": [
+    {
+      "seq": 1,
+      "at": "2026-12-21T09:37:42.021Z",
+      "url": "http://127.0.0.1:18081/api/v1/aicore/ocr",
+      "status": 202,
+      "failed": null,
+      "postData": "{\"imageKey\":\"cert/oss/2026/12/general/b281bc2c616c/ed196d8748314f4f.png\",\"docType\":\"BUSINESS_LICENSE\",\"scene\":\"MERCHANT_ONBOARDING\"}",
+      "responseBody": "{\"code\":0,\"message\":\"成功\",\"traceId\":\"55c471b2-4ebf-44b3-bea1-a98da96a95d1\",\"timestamp\":\"2026-12-21T09:37:42.285243Z\",\"data\":{\"taskId\":\"task_202612a4ae44f3b3e54797bbc49\",\"status\":\"PROCESSING\"}}",
+      "responseHeaders": {
+        "acao": null,
+        "contentType": "application/json"
+      }
+    }
+  ],
+  "polls": [],
+  "hostPorts": {
+    "127.0.0.1:18081": 4
+  },
+  "after": {
+    "hash": "#/pages/merchant/ocr/index",
+    "docButtons": [
+      {
+        "type": "BUSINESS_LICENSE",
+        "text": "营业执照",
+        "active": true
+      },
+      {
+        "type": "PERMIT",
+        "text": "许可证",
+        "active": false
+      },
+      {
+        "type": "INSPECTION_REPORT",
+        "text": "检测报告",
+        "active": false
+      }
+    ],
+    "hint": "识别完成：处理动作由你确认后生效",
+    "resultPresent": true,
+    "resultText": "需确认\n最低置信度 73.2%\n最低字段置信度在 0.6~0.9，请逐项核对后确认\n证照在有效期内\n统一社会信用代码\n33010632******9571\n82.2%\n名称\n示例市示例食品有限公司\n78.7%\n法定代表人\n王**\n73.2%\n有效期至\n2028-05-16\n82.2%\n经营范围\n食品销售；食品销售（依法须经批准的项目除外）\n78.7%\n缺少申报类目，类目比对已转人工\n确认无误\nAI 只标记，不自动采纳、不替你提交",
+    "polling": false,
+    "errorText": [],
+    "bodyText": "证照上传\n证照上传\nAI 只标记，是否采纳由你确认（R-05 / C8）\n证照类型\n营业执照\n许可证\n检测报告\naicore-declared-20x20.png\n提交 OCR 核验\n识别完成：处理动作由你确认后生效\n需确认\n最低置信度 73.2%\n最低字段置信度在 0.6~0.9，请逐项核对后确认\n证照在有效期内\n统一社会信用代码\n33010632******9571\n82.2%\n名称\n示例市示例食品有限公司\n78.7%\n法定代表人\n王**\n73.2%\n有效期至\n2028-05-16\n82.2%\n经营范围\n食品销售；食品销售（依法须经批准的项目除外）\n78.7%\n缺少申报类目，类目比对已转人工\n确认无误\nAI 只标记，不自动采纳、不替你提交",
+    "screenshot": "shots/W160-08-H5-08-ocr-result.png"
+  },
+  "consoleErrorCount": 0,
+  "consoleErrors": [],
+  "exceptionsCount": 0,
+  "exceptions": [],
+  "requestCount": 4
+}

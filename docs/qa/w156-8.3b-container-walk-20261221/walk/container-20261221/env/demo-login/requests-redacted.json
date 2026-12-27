@@ -1,0 +1,116 @@
+[
+  {
+    "label": "demo-login 13800001111 #1",
+    "method": "POST",
+    "url": "http://127.0.0.1:18081/api/v1/acc/auth/demo-login",
+    "status": 200,
+    "ms": 224,
+    "requestBodyKeys": [
+      "mobile",
+      "code"
+    ],
+    "setCookieCount": 1,
+    "setCookieNames": [
+      "refresh_token"
+    ],
+    "responseBytes": 559
+  },
+  {
+    "label": "acc/me 13800001111",
+    "method": "GET",
+    "url": "http://127.0.0.1:18081/api/v1/acc/me",
+    "status": 200,
+    "ms": 49,
+    "requestBodyKeys": null,
+    "setCookieCount": 0,
+    "setCookieNames": [],
+    "responseBytes": 302
+  },
+  {
+    "label": "cred/redblack 13800001111",
+    "method": "GET",
+    "url": "http://127.0.0.1:18081/api/v1/cred/redblack?type=MERCHANT&listType=RED&pageSize=5",
+    "status": 200,
+    "ms": 67,
+    "requestBodyKeys": null,
+    "setCookieCount": 0,
+    "setCookieNames": [],
+    "responseBytes": 477
+  },
+  {
+    "label": "demo-login 13800002222 #1",
+    "method": "POST",
+    "url": "http://127.0.0.1:18081/api/v1/acc/auth/demo-login",
+    "status": 200,
+    "ms": 52,
+    "requestBodyKeys": [
+      "mobile",
+      "code"
+    ],
+    "setCookieCount": 1,
+    "setCookieNames": [
+      "refresh_token"
+    ],
+    "responseBytes": 559
+  },
+  {
+    "label": "acc/me 13800002222",
+    "method": "GET",
+    "url": "http://127.0.0.1:18081/api/v1/acc/me",
+    "status": 200,
+    "ms": 39,
+    "requestBodyKeys": null,
+    "setCookieCount": 0,
+    "setCookieNames": [],
+    "responseBytes": 302
+  },
+  {
+    "label": "cred/redblack 13800002222",
+    "method": "GET",
+    "url": "http://127.0.0.1:18081/api/v1/cred/redblack?type=MERCHANT&listType=RED&pageSize=5",
+    "status": 200,
+    "ms": 81,
+    "requestBodyKeys": null,
+    "setCookieCount": 0,
+    "setCookieNames": [],
+    "responseBytes": 477
+  },
+  {
+    "label": "demo-login 13800003333 #1",
+    "method": "POST",
+    "url": "http://127.0.0.1:18081/api/v1/acc/auth/demo-login",
+    "status": 200,
+    "ms": 115,
+    "requestBodyKeys": [
+      "mobile",
+      "code"
+    ],
+    "setCookieCount": 1,
+    "setCookieNames": [
+      "refresh_token"
+    ],
+    "responseBytes": 561
+  },
+  {
+    "label": "acc/me 13800003333",
+    "method": "GET",
+    "url": "http://127.0.0.1:18081/api/v1/acc/me",
+    "status": 200,
+    "ms": 70,
+    "requestBodyKeys": null,
+    "setCookieCount": 0,
+    "setCookieNames": [],
+    "responseBytes": 303
+  },
+  {
+    "label": "cred/redblack 13800003333",
+    "method": "GET",
+    "url": "http://127.0.0.1:18081/api/v1/cred/redblack?type=MERCHANT&listType=RED&pageSize=5",
+    "status": 200,
+    "ms": 73,
+    "requestBodyKeys": null,
+    "setCookieCount": 0,
+    "setCookieNames": [],
+    "responseBytes": 477
+  }
+]

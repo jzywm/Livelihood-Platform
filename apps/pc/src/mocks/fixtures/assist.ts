@@ -55,6 +55,26 @@ export type NavigateResultData = MockData<Paths, '/assist/navigate', 'post'>
 export type RecommendRequestBody = MockBody<Paths, '/assist/recommend', 'post'>
 /** `POST /assist/recommend` 应答（`RecommendResult`） */
 export type RecommendResultData = MockData<Paths, '/assist/recommend', 'post'>
+/** 推荐模式（契约 v1.2.0 `RecommendResult.mode`） */
+export type RecommendModeCode = 'PERSONALIZED' | 'GENERAL'
+/** 降级来源码（契约 v1.2.0 `RecommendResult.degraded`，未降级为 `null`） */
+export type RecommendDegradedCode =
+  | 'page_fallback'
+  | 'llm'
+  | 'profile_missing'
+  | 'personalization_off'
+  | 'insufficient'
+/**
+ * 契约 v1.2.0 的 `RecommendResult` 完整应答：生成物暂未收录 `mode` / `degraded` /
+ * `demo` / `personalized`（缺口已回报），mock 侧先按 openapi 1.2.0 补齐四字段，
+ * 两字段口径与 `services/assist/docs/openapi.yaml` 一致，生成物更新后应改为直接取 `RecommendResultData`。
+ */
+export type RecommendResultMockData = RecommendResultData & {
+  readonly mode: RecommendModeCode
+  readonly degraded: RecommendDegradedCode | null
+  readonly demo: boolean
+  readonly personalized: boolean
+}
 /** `RecommendResult.candidates[]`（`Candidate`） */
 export type CandidateData = RecommendResultData['candidates'][number]
 /** `POST /assist/guide` 请求体（`GuideRequest`） */
@@ -171,7 +191,11 @@ export const complaintReplyOf = (sessionId: string = DEFAULT_SESSION_ID): ChatRe
   disclaimer: ASSIST_DISCLAIMER,
 })
 
-/** 推荐回答：带一条 `RECOMMEND` 动作卡（标题卡，不带 route；候选由 `POST /assist/recommend` 下发） */
+/**
+ * 推荐回答：带一条 `RECOMMEND` 动作卡（不带 route；候选由 `POST /assist/recommend` 下发）。
+ * `params` 是推荐请求的筛选条件（任务 8.4）：PC 助手按契约 `RecommendRequest` 收窄后请求，
+ * 缺省时 `trustedOnly=false`、仅带 `trustedOnly`，与小程序首页默认请求体一致。
+ */
 export const recommendReplyOf = (sessionId: string = DEFAULT_SESSION_ID): ChatReplyData => ({
   messageId: 'msg_g6_recommend_0001',
   sessionId,
@@ -179,7 +203,13 @@ export const recommendReplyOf = (sessionId: string = DEFAULT_SESSION_ID): ChatRe
   intent: 'recommend',
   intentType: 'RECOMMEND',
   suggestions: ['只要放心供应商的', '预算 100 元以内'],
-  actions: [{ type: 'RECOMMEND', title: '为您找到 3 个达标的在售选项（演示数据）' }],
+  actions: [
+    {
+      type: 'RECOMMEND',
+      title: '为您找到 3 个达标的在售选项（演示数据）',
+      params: { category: '食材', trustedOnly: false },
+    },
+  ],
   disclaimer: ASSIST_DISCLAIMER,
 })
 
@@ -314,17 +344,45 @@ export const INSUFFICIENT_CATEGORY = '酒类'
  * - `trustedOnly=true` 时只保留信用分 ≥ 90 的候选（T-06 放心供应商标识的 M1 取数口径）；
  * - 其余按 `CANDIDATE_CREDIT_THRESHOLD` 过滤（演示候选全部达标，故常态是 3 条）。
  * 预算（`budgetMin` / `budgetMax`）与画像权重不在 mock 内合成：排序在 ASSIST 服务内，联调不复刻。
+ *
+ * v1.2.0 字段取演示口径（M1 未接画像权重，design D5）：
+ * - 常态：`mode=GENERAL`、`degraded=profile_missing`、`demo=true`、`personalized=false`，
+ *   3 条演示候选与小程序首页候选 itemId、顺序一致（AC-17 的 mock 层确定性）；
+ * - 候选不足：`mode=GENERAL`、`degraded=insufficient`、`demo=false`、`personalized=false`。
  */
-export const recommendResultFor = (request: RecommendRequestBody): RecommendResultData => {
+export const recommendResultFor = (request: RecommendRequestBody): RecommendResultMockData => {
   if (request.category?.trim() === INSUFFICIENT_CATEGORY) {
-    return { candidates: [], insufficient: true, notice: INSUFFICIENT_NOTICE }
+    return {
+      candidates: [],
+      insufficient: true,
+      notice: INSUFFICIENT_NOTICE,
+      mode: 'GENERAL',
+      degraded: 'insufficient',
+      demo: false,
+      personalized: false,
+    }
   }
   const threshold = request.trustedOnly === true ? TRUSTED_CREDIT_THRESHOLD : CANDIDATE_CREDIT_THRESHOLD
   const candidates = DEMO_CANDIDATES.filter((candidate) => candidate.creditScore >= threshold)
   if (candidates.length === 0) {
-    return { candidates: [], insufficient: true, notice: INSUFFICIENT_NOTICE }
+    return {
+      candidates: [],
+      insufficient: true,
+      notice: INSUFFICIENT_NOTICE,
+      mode: 'GENERAL',
+      degraded: 'insufficient',
+      demo: false,
+      personalized: false,
+    }
   }
-  return { candidates: [...candidates], insufficient: false }
+  return {
+    candidates: [...candidates],
+    insufficient: false,
+    mode: 'GENERAL',
+    degraded: 'profile_missing',
+    demo: true,
+    personalized: false,
+  }
 }
 
 // ── 澄清式导购（POST /assist/guide）──────────────────────────────────────────

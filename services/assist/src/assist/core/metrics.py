@@ -88,6 +88,13 @@ class Counters:
             self._counts.clear()
 
 
+#: 多副本计数：`HINCRBY` + `EXPIRE` 压成一次原子 Lua 往返（避免两次 RTT）
+_LUA_INCR_WITH_TTL = """
+local count = redis.call('HINCRBY', KEYS[1], ARGV[1], ARGV[2])
+redis.call('EXPIRE', KEYS[1], ARGV[3])
+return count
+"""
+
 _PROCESS_COUNTERS: CounterStore = Counters()
 
 
@@ -113,8 +120,8 @@ class RedisCounters:
     - **按 UTC 日分桶**：跨日自动换桶，`snapshot()` 只反映当日；历史桶按 TTL 淘汰。多个副本
       对同一 `(日期, 计数器名)` 做 `HINCRBY`，聚合值天然是各副本之和（tasks 10.3「多副本计数
       聚合」），`MetricsJob` 可直接用它与进程内 `Counters` 互换。
-    - **两道命令而非流水线**：`HINCRBY` 建桶后紧跟 `EXPIRE`；两步之间进程崩溃会留下一个无 TTL
-      的桶，下一次 `inc` 会补上。计数是可丢/可重算的观测数据，用两步换更简单的客户端契约。
+    - **单次 Lua 往返**：`HINCRBY` 与 `EXPIRE` 在同一段 Lua 里原子执行，避免两次 RTT 叠加到
+      请求链路上，也不会出现「计数成功但 TTL 未设置」的窗口。
     - **`reset()` 只删当日桶**：历史桶属于 30 天指标留痕，不应被一次 reset 抹掉；进程内
       `Counters.reset()` 的语义是「清空当前计数」，两者对齐。
     - 坏字段（非整数）在 `snapshot()` 里跳过，不让一条脏数据打挂指标 JOB。
@@ -153,11 +160,15 @@ class RedisCounters:
         return f"{COUNTER_KEY_PREFIX}{utc_date(self._clock() if now is None else now)}"
 
     def inc(self, name: str, n: int = 1) -> None:
-        client = self._redis()
-        key = self._key()
-        client.hincrby(key, name, int(n))
         # 每次写入都把当日桶的 TTL 推回 30 天：只要还有事件，历史就还在窗口内
-        client.expire(key, self.ttl_seconds)
+        self._redis().eval(
+            _LUA_INCR_WITH_TTL,
+            1,
+            self._key(),
+            name,
+            int(n),
+            self.ttl_seconds,
+        )
 
     def get(self, name: str) -> int:
         return _as_int(self._redis().hget(self._key(), name))

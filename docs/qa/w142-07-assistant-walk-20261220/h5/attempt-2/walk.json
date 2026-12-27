@@ -1,0 +1,52 @@
+{
+  "task": "W146 H5 07 AI 助手线复走",
+  "startedAt": "2026-12-20T10:09:07.728Z",
+  "account": "13800001111",
+  "message": "推荐大米，预算50元以内",
+  "captchaRead": {
+    "value": "ZHM8",
+    "sourceImageSha256": "ddc7af3ac96d4511ce28d4aaa22373f799273846e7ca7394490981d005e6c04d",
+    "captchaId": "cap_128075419038519296",
+    "source": "页面实际渲染的图形验证码（Bot 将 PNG 主色分离为 ASCII 位图后转写）",
+    "methodNote": "非 OCR；执行模型不支持图像输入；未调用 test-answer、未读取服务端日志。"
+  },
+  "login": {
+    "captcha": {
+      "requestSeq": 1,
+      "status": 200,
+      "captchaId": "cap_128075419038519296",
+      "testAnswerCalls": 0
+    },
+    "filledValues": [
+      "13800001111",
+      "ZHM8"
+    ],
+    "verify": {
+      "seq": 1,
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "success": false,
+          "verifyToken": null
+        },
+        "traceId": "88f2a74b-4d85-49b2-9483-c499d588a02b",
+        "timestamp": "2026-12-20T10:09:08.001272300Z"
+      }
+    },
+    "login": null,
+    "testAnswerCallsThisPhase": 0
+  },
+  "home": null,
+  "assistant": null,
+  "network": null,
+  "console": {
+    "errorsAndWarnings": [],
+    "exceptions": []
+  },
+  "error": "Error: 未捕获 login 请求（verify 响应已保存）\n    at file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w142-07-assistant-walk-20261220/h5/02-walk.mjs:190:24",
+  "failedAt": "2026-12-20T10:09:33.235Z"
+}

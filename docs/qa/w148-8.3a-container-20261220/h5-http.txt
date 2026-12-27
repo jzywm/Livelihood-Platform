@@ -1,0 +1,26 @@
+=== 2026-12-20T18:52:40+08:00 H5 ===
+command: curl -sS -D h5-index.headers.txt -o h5-index.downloaded.html -w 'http_code=%{http_code} size_download=%{size_download} time_total=%{time_total}' http://127.0.0.1:15173/
+http_code=200 size_download=578426 time_total=0.379777
+CURL_EXIT=0
+--- headers ---
+HTTP/1.1 200 OK
+Server: nginx/1.27.5
+Date: Sun, 20 Dec 2026 10:52:40 GMT
+Content-Type: text/html
+Content-Length: 578426
+Last-Modified: Sun, 20 Dec 2026 09:29:48 GMT
+Connection: keep-alive
+ETag: "6b27a00c-8d37a"
+Accept-Ranges: bytes
+
+--- /healthz ---
+HTTP/1.1 200 OK
+Server: nginx/1.27.5
+Date: Sun, 20 Dec 2026 10:52:41 GMT
+Content-Type: text/plain
+Content-Length: 3
+Connection: keep-alive
+
+ok
+
+CURL_EXIT=0

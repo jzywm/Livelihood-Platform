@@ -1,0 +1,401 @@
+{
+  "task": "W117 / fix-miniprogram-uni-runtime 8.1 devtools smoke",
+  "operator": "软件公司-验收官 (independent rerun)",
+  "startedAt": "2026-12-18T14:10:35.938Z",
+  "devtools": {
+    "wsEndpoint": "ws://127.0.0.1:9420",
+    "project": "apps/miniprogram/dist/build/mp-weixin"
+  },
+  "paths": {
+    "path1": {
+      "attempts": [
+        {
+          "attempt": 1,
+          "route": {
+            "route": "pages/login/index",
+            "options": {
+              "redirect": "%2Fpages%2Fhome%2Findex"
+            },
+            "stack": [
+              "pages/login/index"
+            ]
+          },
+          "inputCount": 2,
+          "text": "登录 登录成功后将返回来路：/pages/home/index ! 服务暂时不可用 服务开小差了，请稍后重试 重新加载 依赖超时 / 熔断",
+          "expectedMine": "返回来路：/pages/mine/index",
+          "mineReturnVisible": false
+        },
+        {
+          "attempt": 2,
+          "route": {
+            "route": "pages/login/index",
+            "options": {
+              "redirect": "%2Fpages%2Fmine%2Findex"
+            },
+            "stack": [
+              "pages/login/index"
+            ]
+          },
+          "inputCount": 2,
+          "text": "登录 登录成功后将返回来路：/pages/mine/index 手机号 人机验证 验证码图片未随挑战下发，请点「换一张」重试 换一张 登录",
+          "expectedMine": "返回来路：/pages/mine/index",
+          "mineReturnVisible": true
+        }
+      ],
+      "homeAfterReload": {
+        "route": "pages/home/index",
+        "options": {},
+        "stack": [
+          "pages/home/index"
+        ]
+      },
+      "route": {
+        "route": "pages/login/index",
+        "options": {
+          "redirect": "%2Fpages%2Fmine%2Findex"
+        },
+        "stack": [
+          "pages/login/index"
+        ]
+      },
+      "text": "登录 登录成功后将返回来路：/pages/mine/index 手机号 人机验证 验证码图片未随挑战下发，请点「换一张」重试 换一张 登录",
+      "redirectRaw": "%2Fpages%2Fmine%2Findex",
+      "redirectDecoded": "%2Fpages%2Fmine%2Findex",
+      "stackLength": 1,
+      "shot": true,
+      "pass": true
+    },
+    "path2": {
+      "rounds": [
+        {
+          "round": 1,
+          "captchaId": "cap_127412329397620736",
+          "captchaStatus": 200,
+          "testAnswerHttp": 200,
+          "testAnswer": "LBTK",
+          "inputs": 2,
+          "filled": [
+            "13800001111",
+            "LBTK"
+          ],
+          "loginMs": 3694,
+          "network": [
+            {
+              "method": "POST",
+              "url": "/api/v1/acc/captcha/verify",
+              "status": 200,
+              "ms": 413,
+              "code": 0,
+              "message": "成功"
+            },
+            {
+              "method": "POST",
+              "url": "/api/v1/acc/auth/miniprogram/login",
+              "status": 200,
+              "ms": 685,
+              "code": 0,
+              "message": "成功"
+            }
+          ],
+          "ok": true,
+          "landed": {
+            "route": "pages/mine/index",
+            "options": {},
+            "stack": [
+              "pages/mine/index"
+            ]
+          }
+        }
+      ],
+      "after": {
+        "route": "pages/mine/index",
+        "options": {},
+        "stack": [
+          "pages/mine/index"
+        ]
+      },
+      "afterText": "我的订单 按状态筛选 · 取消订单 · 确认收货 · 查看物流 › 我的信用分 仅本人可见 记账汇总 钱包流水 按月查询 · 翻页加载 2026年12月 2026年11月 2026年10月 2026年9月 2026年8月 2026年7月",
+      "shot": true,
+      "landed": {
+        "route": "pages/mine/index",
+        "options": {},
+        "stack": [
+          "pages/mine/index"
+        ]
+      },
+      "pass": true
+    },
+    "path3": {
+      "items": [
+        {
+          "key": "shops",
+          "homeRoute": "pages/home/index",
+          "entryCount": 6,
+          "tappedText": "找好店",
+          "landed": {
+            "route": "pages/shops/index",
+            "options": {},
+            "stack": [
+              "pages/shops/index"
+            ]
+          },
+          "text": "找好店 按信用分从高到低 筛选",
+          "shot": true,
+          "pass": true
+        },
+        {
+          "key": "rankings",
+          "homeRoute": "pages/home/index",
+          "entryCount": 6,
+          "tappedText": "红黑榜",
+          "landed": {
+            "route": "pages/rankings/index",
+            "options": {},
+            "stack": [
+              "pages/rankings/index"
+            ]
+          },
+          "text": "红黑榜 按主体类型与红黑分类公示，榜单每日定时刷新 榜单 红榜 黑榜 主体类型 商户 人员 供应商 品类",
+          "shot": true,
+          "pass": true
+        },
+        {
+          "key": "mine",
+          "homeRoute": "pages/home/index",
+          "entryCount": 6,
+          "tappedText": "我的",
+          "landed": {
+            "route": "pages/mine/index",
+            "options": {},
+            "stack": [
+              "pages/mine/index"
+            ]
+          },
+          "text": "我的订单 按状态筛选 · 取消订单 · 确认收货 · 查看物流 › 我的信用分 仅本人可见 记账汇总 钱包流水 按月查询 · 翻页加载 2026年12月 2026年11月 2026年10月 2026年9月 2026年8月 2026年7月",
+          "shot": true,
+          "pass": true
+        },
+        {
+          "key": "assistant",
+          "homeRoute": "pages/home/index",
+          "entryCount": 6,
+          "tappedText": "助手",
+          "landed": {
+            "route": "pages/assistant/index",
+            "options": {},
+            "stack": [
+              "pages/home/index",
+              "pages/assistant/index"
+            ]
+          },
+          "text": "助手 只帮你找页面、给推荐；去不去、信不信由你决定。 可以问我「怎么投诉一家店」，或者「哪里看红黑榜」。 发送",
+          "shot": true,
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    "path4": {
+      "shopsRoute": {
+        "route": "pages/shops/index",
+        "options": {},
+        "stack": [
+          "pages/shops/index"
+        ]
+      },
+      "cards": [],
+      "error": "Error: 未找到 m_2001 卡片；实际=\n    at file:///C:/soft/progrom/Livelihood-Platform/docs/qa/8.1-devtools-smoke-20261218b/w117-smoke.mjs:357:24\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)",
+      "pass": false
+    }
+  },
+  "markers": {
+    "installed": {
+      "patched": true,
+      "existingLogLength": 0
+    },
+    "urlSearchParams": [
+      "undefined",
+      "undefined",
+      "undefined"
+    ],
+    "uniRuntime": {
+      "typeofGlobalThisUni": "undefined",
+      "hasOwn": false,
+      "uniKeys": 0
+    },
+    "urlSearchParamsAfterLogin": "undefined"
+  },
+  "network": {
+    "total": 32,
+    "byStatus": {
+      "200": 9,
+      "401": 3,
+      "405": 3,
+      "504": 17
+    },
+    "non200": [
+      {
+        "method": "GET",
+        "url": "/api/v1/acc/me",
+        "status": 401,
+        "code": 2001,
+        "message": "未登录 / Token 失效"
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+        "status": 401,
+        "code": 2001,
+        "message": "未登录 / Token 失效"
+      },
+      {
+        "method": "POST",
+        "url": "/api/v1/assist/recommend",
+        "status": 401,
+        "code": 2001,
+        "message": "未登录 / Token 失效"
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/acc/captcha?type=IMAGE",
+        "status": 504,
+        "code": 5002,
+        "message": "依赖超时 / 熔断"
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/cred/score/mine",
+        "status": 504,
+        "code": 5002,
+        "message": "依赖超时 / 熔断"
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/acc/wallet/summary",
+        "status": 504,
+        "code": 5002,
+        "message": "依赖超时 / 熔断"
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-12-01&to=2026-12-31",
+        "status": 504,
+        "code": 5002,
+        "message": "依赖超时 / 熔断"
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/acc/me",
+        "status": 504,
+        "code": 5002,
+        "message": "依赖超时 / 熔断"
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+        "status": 504,
+        "code": 5002,
+        "message": "依赖超时 / 熔断"
+      },
+      {
+        "method": "POST",
+        "url": "/api/v1/assist/recommend",
+        "status": 405,
+        "code": 5000,
+        "message": "内部错误"
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/cred/merchants?page=1&pageSize=20",
+        "status": 504,
+        "code": 5002,
+        "message": "依赖超时 / 熔断"
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+        "status": 504,
+        "code": 5002,
+        "message": "依赖超时 / 熔断"
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/cred/redblack?page=1&pageSize=20&type=MERCHANT&listType=RED",
+        "status": 504,
+        "code": 5002,
+        "message": "依赖超时 / 熔断"
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/acc/me",
+        "status": 504,
+        "code": 5002,
+        "message": "依赖超时 / 熔断"
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+        "status": 504,
+        "code": 5002,
+        "message": "依赖超时 / 熔断"
+      },
+      {
+        "method": "POST",
+        "url": "/api/v1/assist/recommend",
+        "status": 405,
+        "code": 5000,
+        "message": "内部错误"
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/cred/score/mine",
+        "status": 504,
+        "code": 5002,
+        "message": "依赖超时 / 熔断"
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/acc/wallet/summary",
+        "status": 504,
+        "code": 5002,
+        "message": "依赖超时 / 熔断"
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-12-01&to=2026-12-31",
+        "status": 504,
+        "code": 5002,
+        "message": "依赖超时 / 熔断"
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+        "status": 504,
+        "code": 5002,
+        "message": "依赖超时 / 熔断"
+      },
+      {
+        "method": "POST",
+        "url": "/api/v1/assist/recommend",
+        "status": 405,
+        "code": 5000,
+        "message": "内部错误"
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/acc/me",
+        "status": 504,
+        "code": 5002,
+        "message": "依赖超时 / 熔断"
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+        "status": 504,
+        "code": 5002,
+        "message": "依赖超时 / 熔断"
+      }
+    ]
+  },
+  "finishedAt": "2026-12-18T14:12:57.817Z"
+}

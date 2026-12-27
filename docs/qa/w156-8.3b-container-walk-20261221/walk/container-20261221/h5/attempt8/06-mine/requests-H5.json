@@ -1,0 +1,95 @@
+[
+  {
+    "seq": 15,
+    "group": "06-mine",
+    "requestId": "11668.35",
+    "url": "http://127.0.0.1:18081/api/v1/cred/score/mine",
+    "method": "GET",
+    "headers": {
+      "X-Request-Id": "afa94eff-656d-4263-ad6b-f8dfe93eb78f",
+      "Authorization": "[REDACTED]",
+      "sec-ch-ua-platform": "\"Windows\"",
+      "Referer": "http://127.0.0.1:15173/",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-mobile": "?0",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "Accept": "application/json"
+    },
+    "postData": null,
+    "startedAt": "2026-12-21T06:36:51.326Z",
+    "status": 504,
+    "mimeType": "application/json",
+    "responseHeaders": {
+      "X-Request-Id": "afa94eff-656d-4263-ad6b-f8dfe93eb78f",
+      "Access-Control-Allow-Origin": "http://127.0.0.1:15173",
+      "Access-Control-Expose-Headers": "X-Request-Id",
+      "Content-Length": "153",
+      "Content-Type": "application/json",
+      "Vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+      "Access-Control-Allow-Credentials": "true"
+    },
+    "responseBody": "{\"code\":5002,\"message\":\"依赖超时 / 熔断\",\"data\":null,\"traceId\":\"afa94eff-656d-4263-ad6b-f8dfe93eb78f\",\"timestamp\":\"2026-12-21T06:36:53.041942375Z\"}"
+  },
+  {
+    "seq": 16,
+    "group": "06-mine",
+    "requestId": "11668.36",
+    "url": "http://127.0.0.1:18081/api/v1/acc/wallet/summary",
+    "method": "GET",
+    "headers": {
+      "X-Request-Id": "62c5b2f4-0a2d-486c-b80f-68d040820fb0",
+      "Authorization": "[REDACTED]",
+      "sec-ch-ua-platform": "\"Windows\"",
+      "Referer": "http://127.0.0.1:15173/",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-mobile": "?0",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "Accept": "application/json"
+    },
+    "postData": null,
+    "startedAt": "2026-12-21T06:36:51.328Z",
+    "status": 504,
+    "mimeType": "application/json",
+    "responseHeaders": {
+      "X-Request-Id": "62c5b2f4-0a2d-486c-b80f-68d040820fb0",
+      "Access-Control-Allow-Origin": "http://127.0.0.1:15173",
+      "Access-Control-Expose-Headers": "X-Request-Id",
+      "Content-Length": "153",
+      "Content-Type": "application/json",
+      "Vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+      "Access-Control-Allow-Credentials": "true"
+    },
+    "responseBody": "{\"code\":5002,\"message\":\"依赖超时 / 熔断\",\"data\":null,\"traceId\":\"62c5b2f4-0a2d-486c-b80f-68d040820fb0\",\"timestamp\":\"2026-12-21T06:36:52.921154822Z\"}"
+  },
+  {
+    "seq": 17,
+    "group": "06-mine",
+    "requestId": "11668.37",
+    "url": "http://127.0.0.1:18081/api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-12-01&to=2026-12-31",
+    "method": "GET",
+    "headers": {
+      "X-Request-Id": "777b32b3-4590-4878-ace5-6882589bdfb0",
+      "Authorization": "[REDACTED]",
+      "sec-ch-ua-platform": "\"Windows\"",
+      "Referer": "http://127.0.0.1:15173/",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-mobile": "?0",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "Accept": "application/json"
+    },
+    "postData": null,
+    "startedAt": "2026-12-21T06:36:51.329Z",
+    "status": 504,
+    "mimeType": "application/json",
+    "responseHeaders": {
+      "X-Request-Id": "777b32b3-4590-4878-ace5-6882589bdfb0",
+      "Access-Control-Allow-Origin": "http://127.0.0.1:15173",
+      "Access-Control-Expose-Headers": "X-Request-Id",
+      "Content-Length": "153",
+      "Content-Type": "application/json",
+      "Vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+      "Access-Control-Allow-Credentials": "true"
+    },
+    "responseBody": "{\"code\":5002,\"message\":\"依赖超时 / 熔断\",\"data\":null,\"traceId\":\"777b32b3-4590-4878-ace5-6882589bdfb0\",\"timestamp\":\"2026-12-21T06:36:52.838891986Z\"}"
+  }
+]

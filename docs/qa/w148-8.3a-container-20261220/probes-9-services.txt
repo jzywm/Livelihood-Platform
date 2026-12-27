@@ -1,0 +1,90 @@
+=== 2026-12-20T18:52:32+08:00 9 个业务服务探活 ===
+gateway_container=2433ad0a74edd3976cadb434246ede2bde097ccde940f3d66402e1f64b648584
+--- acc ---
+command: docker exec 2433ad0a74edd3976cadb434246ede2bde097ccde940f3d66402e1f64b648584 sh -c 'wget -q -S -O - "http://acc:8080/acc/captcha?type=IMAGE" 2>&1'
+bash.exe: warning: could not find /tmp, please create!
+  HTTP/1.1 200 
+  Content-Type: application/json
+  Transfer-Encoding: chunked
+  Date: Sun, 20 Dec 2026 10:52:34 GMT
+  Keep-Alive: timeout=60
+  Connection: keep-alive
+{"code":0,"message":"成功","data":{"captchaId":"cap_128087143573622784","type":"IMAGE","expireAt":"2026-12-20T10:57:34.781207639Z","image":"data:image/png;base64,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"},"traceId":"","timestamp":"2026-12-20T10:52:34.781282339Z"}EXIT=0
+--- cred ---
+command: docker exec 2433ad0a74edd3976cadb434246ede2bde097ccde940f3d66402e1f64b648584 sh -c 'wget -q -S -O - "http://cred:8085/cred/merchants?page=1&size=1" 2>&1'
+bash.exe: warning: could not find /tmp, please create!
+  HTTP/1.1 401 
+  Content-Type: application/json;charset=UTF-8
+  Content-Length: 120
+  Date: Sun, 20 Dec 2026 10:52:35 GMT
+  Keep-Alive: timeout=60
+  Connection: keep-alive
+EXIT=6
+--- prod ---
+command: docker exec 2433ad0a74edd3976cadb434246ede2bde097ccde940f3d66402e1f64b648584 sh -c 'wget -q -S -O - "http://prod:8086/health" 2>&1'
+bash.exe: warning: could not find /tmp, please create!
+  HTTP/1.1 200 
+  Content-Type: application/json
+  Transfer-Encoding: chunked
+  Date: Sun, 20 Dec 2026 10:52:36 GMT
+  Keep-Alive: timeout=60
+  Connection: keep-alive
+{"code":0,"message":"成功","data":{"service":"prod","status":"ok"},"traceId":"","timestamp":"2026-12-20T10:52:36.439875918Z"}EXIT=0
+--- profile ---
+command: docker exec 2433ad0a74edd3976cadb434246ede2bde097ccde940f3d66402e1f64b648584 sh -c 'wget -q -S -O - "http://profile:8088/health" 2>&1'
+bash.exe: warning: could not find /tmp, please create!
+  HTTP/1.1 200 
+  Content-Type: application/json
+  Transfer-Encoding: chunked
+  Date: Sun, 20 Dec 2026 10:52:37 GMT
+  Keep-Alive: timeout=60
+  Connection: keep-alive
+{"code":0,"message":"成功","data":{"service":"profile","status":"ok"},"traceId":"","timestamp":"2026-12-20T10:52:37.186016782Z"}EXIT=0
+--- aicore ---
+command: docker exec 2433ad0a74edd3976cadb434246ede2bde097ccde940f3d66402e1f64b648584 sh -c 'wget -q -S -O - "http://aicore:8083/health" 2>&1'
+bash.exe: warning: could not find /tmp, please create!
+  HTTP/1.1 200 OK
+  date: Sun, 20 Dec 2026 10:52:37 GMT
+  server: uvicorn
+  content-length: 15
+  content-type: application/json
+  x-request-id: c323ec768f3e3df1
+{"status":"ok"}EXIT=0
+--- assist ---
+command: docker exec 2433ad0a74edd3976cadb434246ede2bde097ccde940f3d66402e1f64b648584 sh -c 'wget -q -S -O - "http://assist:8082/assist/health" 2>&1'
+bash.exe: warning: could not find /tmp, please create!
+  HTTP/1.1 200 OK
+  date: Sun, 20 Dec 2026 10:52:38 GMT
+  server: uvicorn
+  content-length: 196
+  content-type: application/json
+  x-trace-id: f6b01b98a15340ac
+{"code":0,"message":"ok","data":{"status":"ok","service":"assist","version":"0.1.0","dependencies":{"sessions":true,"config":true}},"traceId":"f6b01b98a15340ac","timestamp":"2026-12-20T10:52:38Z"}EXIT=0
+--- trade ---
+command: docker exec 2433ad0a74edd3976cadb434246ede2bde097ccde940f3d66402e1f64b648584 sh -c 'wget -q -S -O - "http://trade:8087/health" 2>&1'
+bash.exe: warning: could not find /tmp, please create!
+  HTTP/1.1 200 
+  Content-Type: application/json
+  Transfer-Encoding: chunked
+  Date: Sun, 20 Dec 2026 10:52:39 GMT
+  Keep-Alive: timeout=60
+  Connection: keep-alive
+{"code":0,"message":"成功","data":{"service":"trade","status":"ok"},"traceId":"","timestamp":"2026-12-20T10:52:39.639696369Z"}EXIT=0
+--- delivery ---
+command: docker exec 2433ad0a74edd3976cadb434246ede2bde097ccde940f3d66402e1f64b648584 sh -c 'wget -q -S -O - "http://delivery:8084/health" 2>&1'
+bash.exe: warning: could not find /tmp, please create!
+  HTTP/1.1 200 
+  Content-Type: application/json
+  Transfer-Encoding: chunked
+  Date: Sun, 20 Dec 2026 10:52:40 GMT
+  Keep-Alive: timeout=60
+  Connection: keep-alive
+{"code":0,"message":"成功","data":{"service":"delivery","status":"ok"},"traceId":"","timestamp":"2026-12-20T10:52:40.422229383Z"}EXIT=0
+--- gateway (host) ---
+command: curl -sS -i http://127.0.0.1:18081/gateway/health
+HTTP/1.1 200 OK
+Content-Type: application/json
+Content-Length: 65
+
+{"status":"UP","redis":"up","version":"dev","instanceId":"local"}
+EXIT=0

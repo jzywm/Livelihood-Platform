@@ -1,0 +1,4 @@
+capturedAt=2026-12-24T13:04:31+08:00
+bash.exe: warning: could not find /tmp, please create!
+trade_review=0
+order004=190000000000000004,COMPLETED,buyer=1001,seller=1002

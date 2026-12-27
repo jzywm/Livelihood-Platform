@@ -5,8 +5,8 @@ import com.msz.cred.domain.model.ListType;
 import com.msz.cred.domain.model.SubjectType;
 import com.msz.cred.domain.support.CredBusinessException;
 import com.msz.cred.pojo.bo.RedBlackPageSummary;
+import com.msz.cred.pojo.bo.RedBlackPageRow;
 import com.msz.cred.pojo.bo.RedBlackSummary;
-import com.msz.cred.pojo.entity.RedBlack;
 import com.msz.cred.repository.RedBlackDao;
 import java.util.ArrayList;
 import java.util.List;
@@ -58,15 +58,23 @@ public class RedBlackQueryService {
         // 下推即变成 LIMIT n OFFSET -x 的 SQL 语法错。
         long offset = offsetOf(page, pageSize);
 
-        List<RedBlack> rows = List.of();
+        List<RedBlackPageRow> rows = List.of();
+        long total = 0L;
         if (offset <= Integer.MAX_VALUE) {
-            rows = redBlackDao.selectPage(
+            // 分页与同条件总数一次窗口函数查询完成；仅「非首页且空页」时窗口函数无行，回退 count。
+            rows = redBlackDao.selectPageWithTotal(
                     subjectType, normalizedListType, normalizedCategory, (int) offset, pageSize);
+            if (!rows.isEmpty()) {
+                total = rows.get(0).getTotalCount();
+            } else if (offset > 0L) {
+                total = redBlackDao.count(subjectType, normalizedListType, normalizedCategory);
+            }
+        } else {
+            total = redBlackDao.count(subjectType, normalizedListType, normalizedCategory);
         }
-        long total = redBlackDao.count(subjectType, normalizedListType, normalizedCategory);
 
         List<RedBlackSummary> items = new ArrayList<>(rows.size());
-        for (RedBlack row : rows) {
+        for (RedBlackPageRow row : rows) {
             items.add(toSummary(row));
         }
         return new RedBlackPageSummary(List.copyOf(items), total, page, pageSize);
@@ -106,7 +114,7 @@ public class RedBlackQueryService {
         return category == null || category.isBlank() ? null : category.trim();
     }
 
-    private static RedBlackSummary toSummary(RedBlack row) {
+    private static RedBlackSummary toSummary(RedBlackPageRow row) {
         SubjectType type = SubjectType.from(row.getSubjectType()).orElse(null);
         return new RedBlackSummary(
                 ScoreSubjects.format(type, row.getSubjectId()),

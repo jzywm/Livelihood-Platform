@@ -1,0 +1,111 @@
+{
+  "task": "W156 H5 08 商户 OCR mock 链路容器内页面级走查",
+  "base": "http://127.0.0.1:15173",
+  "api": "http://127.0.0.1:18081/api/v1",
+  "account": "13800002222",
+  "startedAt": "2026-12-21T09:03:58.675Z",
+  "browserEndpoint": "http://127.0.0.1:5415",
+  "png": {
+    "path": "test-input/aicore-declared-20x20.png",
+    "bytes": 143,
+    "sha256": "6f97e14978b454d0f4ded5372d261fbd6a9e6eb03d0b24ba679f459d095bf720",
+    "declared": "aicore_redactions 声明测试图"
+  },
+  "env": {
+    "entry": "容器 H5 nginx 15173（响应改写 API base 到 18081）",
+    "mockObjectStore": "容器 AICORE_MOCK_OBJECT_STORE_BASE_URL=http://127.0.0.1:18083（窗口期临时注入，容器内转发到宿主 8083 发布行）",
+    "note": "不向宿主 8083 直接发请求；走查请求由页面发出 → 容器 18081/18083"
+  },
+  "session": {
+    "mode": "demo-login API 取会话后注入 localStorage（复用登录态）",
+    "note": "注入 4 个 H5 存储键（access-token/refresh-token/access-expires-at/refresh-expires-at）；值与页面运行时存储格式一致；仅存在内存与本机 headless Chrome 存储中，未写入证据。",
+    "injectedKeys": [
+      "msz.miniprogram.session.access-expires-at:38",
+      "msz.miniprogram.session.refresh-expires-at:38",
+      "msz.miniprogram.session.refresh-token:325",
+      "msz.miniprogram.session.access-token:324"
+    ],
+    "accountId": "acc_1002",
+    "role": "MERCHANT",
+    "expiresIn": 900
+  },
+  "demoLogin": {
+    "attempts": [
+      {
+        "attempt": 1,
+        "at": "2026-12-21T09:03:58.938Z",
+        "status": 200,
+        "ms": 258,
+        "code": 0,
+        "message": "成功",
+        "accessToken": "[REDACTED:length=324]",
+        "tokenType": "Bearer",
+        "expiresIn": 900,
+        "accountId": "acc_1002",
+        "role": "MERCHANT",
+        "mfa": false,
+        "refreshInBody": false,
+        "setCookieNames": [
+          "refresh_token"
+        ],
+        "refreshTokenFromCookie": "[REDACTED:length=325]"
+      }
+    ],
+    "mobile": "13800002222",
+    "codeSource": {
+      "file": "成果/06-启动包/docker-compose.demo.yml",
+      "line": 29,
+      "key": "DEMO_LOGIN_CODE",
+      "valueLength": 14,
+      "valueSha256_16": "54c807ef4e247797"
+    }
+  },
+  "before": {
+    "hash": "#/pages/login/index",
+    "url": "http://127.0.0.1:15173/?_w156=1797834107331#/pages/login/index",
+    "demoButtonPresent": false,
+    "demoHintPresent": false,
+    "loginPage": false,
+    "bodyText": "登录\n登录\n无有效来路：登录成功后将进入首页\n!\n服务暂时不可用\n服务开小差了，请稍后重试\n重新加载\n依赖超时 / 熔断",
+    "localStorageKeys": [
+      "__DC_STAT_UUID:20",
+      "msz.miniprogram.session.access-expires-at:38",
+      "msz.miniprogram.session.refresh-expires-at:38",
+      "msz.miniprogram.session.refresh-token:325",
+      "msz.miniprogram.session.access-token:324"
+    ],
+    "sessionKeys": {
+      "accessToken": true,
+      "refreshToken": true
+    },
+    "screenshot": "C:\\soft\\progrom\\Livelihood-Platform\\docs\\qa\\w156-8.3b-container-walk-20261221\\walk\\container-20261221\\shots\\W160-08-H5-01-before-inject.png"
+  },
+  "home": {
+    "landedOnHome": true,
+    "hash": "#/pages/home/index",
+    "entries": [
+      "shops",
+      "rankings",
+      "mine",
+      "assistant",
+      null,
+      null
+    ],
+    "bodyExcerpt": "首页\n快捷入口\n找好店\n红黑榜\n我的\n助手\n商品与秒杀\n商品详情暂未开放\n秒杀会场\n为你推荐\n通用推荐\n恒温鲜鸡蛋 30 枚\n演示数据\n¥35.80 · 信用分 91 · 溯源完整 · 好评率 93%\n品类：食材\n供应商信用分 91，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（35.8 元，较最贵的同类低 59%）\n好评率 93%\n酿造生抽 1.8L\n演示数据\n¥26.90 · 信用分 84 · 溯源完整 · 好评率 91%\n品类：食材\n供应商信用分 84，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格为同类最低（26.9 元）\n好评率 91%\n原味挂面 5kg\n演示数据\n¥32.00 · 信用分 87 · 溯源完整 · 好评率 89%\n品类：食材\n供应商信用分 87，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（32 元，较最贵的同类低 64%）\n好评率 89%\n干香菇 500g\n演示数据\n¥42.50 · 信用分 90 · 溯源完整 · 好评率 95%\n品类：食材\n供应商信用分 90，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（42.5 元，较最贵的同类低 52%）\n好评率 95%\n干黄豆 2.5kg\n演示数据\n¥38.00 · 信用分 83 · 溯源完整 · 好评率 87%\n品类：食材\n供应商信用分 83，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（38 元，较最贵的同类低 57%）\n好评率 87%\n高筋面粉 10kg\n演示数据\n¥45.00 · 信用分 85 · 溯源完整 · 好评率 90%\n品类：食材\n供应商信用分 85，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（45 元，较最贵的同类低 49%）\n好评率 90%\n五常大米 5kg\n演示数据\n¥59.90 · 信用分 92 · 溯源完整 · 好评率 96%\n品类：食材\n供应商信用分 92，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（59.9 元，较最贵的同类低 32%）\n好评率 96%\n纯牛奶 250ml×24\n演示数据\n¥74.90 · 信用分 89 · 溯源完整 · 好评率 93%\n品类：食材\n供应商信用分 89，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（74.9 元，较最贵的同类低 15%）\n好评率 93%\n非转基因食用油 5L\n演示数据\n¥79.00 · 信用分 88 · 溯源完整 · 好评率 94%\n品类：食材\n供应商信用分 88，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（79 元，较最贵的同类低 10%）\n好评率 94%\n东北长粒香米 10kg\n演示数据\n¥88.00 · 信用分 86 ",
+    "screenshot": "C:\\soft\\progrom\\Livelihood-Platform\\docs\\qa\\w156-8.3b-container-walk-20261221\\walk\\container-20261221\\shots\\W160-08-H5-02-home.png"
+  },
+  "mine": {
+    "hash": "#/pages/mine/index",
+    "entries": [
+      "orders"
+    ],
+    "merchantOcrPresent": false,
+    "screenshot": "C:\\soft\\progrom\\Livelihood-Platform\\docs\\qa\\w156-8.3b-container-walk-20261221\\walk\\container-20261221\\shots\\W160-08-H5-03-mine.png"
+  },
+  "blocked": {
+    "stage": "mine",
+    "reason": "我的页未出现 [data-entry=\"merchant-ocr\"]"
+  },
+  "error": "Error: 我的页未出现 [data-entry=\"merchant-ocr\"]\n    at file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/h5/08-walk.mjs:262:11\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)",
+  "finishedAt": "2026-12-21T09:04:04.870Z"
+}

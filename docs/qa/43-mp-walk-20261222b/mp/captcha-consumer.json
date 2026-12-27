@@ -1,0 +1,67 @@
+{
+  "task": "W185 MP login captcha recapture (current rendered login page)",
+  "role": "consumer",
+  "startedAt": "2026-12-22T12:38:21.130Z",
+  "screenshots": [
+    {
+      "file": "shots/W185-MP-login-captcha-consumer.png",
+      "bytes": 15650,
+      "at": "2026-12-22T12:38:25.131Z",
+      "inspectedByHuman": false,
+      "note": "未经人工目视核对"
+    }
+  ],
+  "before": {
+    "route": {
+      "at": 1797943101308,
+      "route": "pages/login/index",
+      "options": {
+        "redirect": "%2Fpages%2Fhome%2Findex"
+      },
+      "stack": [
+        "pages/login/index"
+      ]
+    },
+    "text": "登录登录成功后将返回来路：/pages/home/index!服务暂时不可用服务开小差了，请稍后重试重新加载依赖超时 / 熔断"
+  },
+  "tapRefreshAt": "2026-12-22T12:38:21.725Z",
+  "captcha": {
+    "at": "2026-12-22T12:38:22.740Z",
+    "file": "mp/captcha-consumer.png",
+    "bytes": 3540,
+    "sha256": "006c5ef6add09c0c6b5b8467c5179ac825f9dd845707e4267d9fc7568bfc99e1",
+    "captchaId": "cap_128838541982568448",
+    "type": "IMAGE",
+    "expireAt": "2026-12-22T12:43:22.212792600Z",
+    "imageFromResponseMatchesRendered": true
+  },
+  "requests": [
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+      "data": null,
+      "startedAt": 1797943101915,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "captchaId": "cap_128838541982568448",
+          "type": "IMAGE",
+          "expireAt": "2026-12-22T12:43:22.212792600Z",
+          "image": "data:image/png;base64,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"
+        },
+        "traceId": "mxyowg61-agc36mg5",
+        "timestamp": "2026-12-22T12:38:22.213719800Z"
+      },
+      "fail": null,
+      "ms": 323,
+      "phase": "login-recapture",
+      "which": "success"
+    }
+  ],
+  "pageTextAfter": "登录登录成功后将返回来路：/pages/home/index手机号人机验证换一张登录",
+  "finishedAt": "2026-12-22T12:38:25.317Z"
+}

@@ -1,0 +1,80 @@
+{
+  "task": "W121 路径③④（v3）",
+  "operator": "软件公司-验收官",
+  "startedAt": "2026-12-18T21:35:54.323Z",
+  "paths": {
+    "path3": {
+      "items": [
+        {
+          "key": "shops",
+          "via": "host",
+          "route": {
+            "route": "pages/home/index",
+            "options": {},
+            "stack": [
+              "pages/home/index"
+            ]
+          },
+          "text": "快捷入口 找好店 红黑榜 我的 助手 商品与秒杀 商品详情 暂未开放 秒杀会场 为你推荐 通用推荐 恒温鲜鸡蛋 30 枚 演示数据 ¥35.80 · 信用分 91 · 溯源完整 · 好评率 93% 品类：食材 供应商信用分 91，满足放心候选阈值（≥80） 溯源完整，可扫码验真 价格处于同类中位（35.8 元，较最贵的同类低 59%） 好评率 93% 酿造生抽 1.8L 演示数据 ¥26.90 · 信用分 84 · 溯源完整 · 好评率 91% 品类：食材 供应商信用分 84，满足放心候选阈值（≥80） 溯源完整，",
+          "net": [],
+          "shot": "w121-path3-shops.png",
+          "pass": false
+        },
+        {
+          "key": "rankings",
+          "error": "未找到 .home-entry[data-entry=rankings]",
+          "pass": false
+        },
+        {
+          "key": "mine",
+          "error": "未找到 .home-entry[data-entry=mine]",
+          "pass": false
+        },
+        {
+          "key": "assistant",
+          "error": "未找到 .home-entry[data-entry=assistant]",
+          "pass": false
+        }
+      ],
+      "home": {
+        "route": "pages/home/index",
+        "options": {},
+        "stack": [
+          "pages/home/index"
+        ]
+      },
+      "pass": false
+    },
+    "path4": {
+      "steps": [
+        {
+          "step": "enter-shops-entry",
+          "found": true
+        },
+        {
+          "step": "wait-shop-cards",
+          "found": false
+        },
+        {
+          "step": "find-m_2001-card",
+          "found": false
+        }
+      ],
+      "shopsRoute": {
+        "route": "pages/shops/index",
+        "options": {},
+        "stack": [
+          "pages/shops/index"
+        ]
+      },
+      "shopsText": "找好店 按信用分从高到低 筛选 依赖超时 / 熔断 ! 服务暂时不可用 服务开小差了，请稍后重试 重新加载",
+      "shopsShot": "w121-path4-shops-first.png",
+      "cardIds": [],
+      "cardCount": 0,
+      "pass": false,
+      "error": "列表未找到 m_2001 卡片",
+      "net": []
+    }
+  },
+  "finishedAt": "2026-12-18T21:38:02.635Z"
+}

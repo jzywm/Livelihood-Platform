@@ -1,0 +1,6 @@
+host 8081 PID 11220 / 5173 PID 1436 (核对基线，不停)
+started_at=2026-12-20T18:20:05+08:00
+compose_sha256_before=UNRECORDED：本次运行前 infra/docker-compose.handover.yml 为 git 未跟踪（??），未在改动前留存哈希；旧端口 8081/5173 的基线见 before-ports-from-w102.txt
+compose_sha256_reconstructed_before=fed7dbd642075b0497e0bcb7543f7af96014607e400131a093dc2a22feb0ec4d  # 将两处端口行还原为旧值后的重建文件，仅作对照，非 git HEAD 基线
+compose_sha256_after=41ef25c0033b02144aab2afa55d6495e2c4f8dc3806d8388b7ae6eb8af7da70f
+

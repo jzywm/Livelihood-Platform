@@ -1,0 +1,243 @@
+{
+  "task": "W146 07 AI 助手线 · 微信开发者工具 · 03 首页到 AI 助手续跑",
+  "startedAt": "2026-12-20T10:44:51.488Z",
+  "note": "02-login-and-walk.mjs 已完成登录（verify 200 / login 200）并触发首页 POST /assist/recommend 200；随后在 `.home-section--recommend` 等待处超时。本次续跑不重新登录，不主动触发新的首页 recommend；因 W138 已记录自定义组件内节点在 page.$$ 下不可见，改用 *[u-i] host 逐层查询。",
+  "answerFromTestAnswer": false,
+  "message": "推荐大米，预算50元以内",
+  "screenshots": [
+    {
+      "file": "shots/W146-07-MP-04-home.png",
+      "bytes": 100937,
+      "at": "2026-12-20T10:44:54.141Z",
+      "attempt": 1,
+      "inspectedByHuman": false,
+      "note": "未经人工目视核对"
+    },
+    {
+      "file": "shots/W146-07-MP-05-assistant-welcome.png",
+      "bytes": 31920,
+      "at": "2026-12-20T10:44:58.280Z",
+      "attempt": 1,
+      "inspectedByHuman": false,
+      "note": "未经人工目视核对"
+    },
+    {
+      "file": "shots/W146-07-MP-06-assistant-input.png",
+      "bytes": 33388,
+      "at": "2026-12-20T10:44:59.770Z",
+      "attempt": 1,
+      "inspectedByHuman": false,
+      "note": "未经人工目视核对"
+    },
+    {
+      "file": "shots/W146-07-MP-90-resume-failed.png",
+      "bytes": 53322,
+      "at": "2026-12-20T10:45:23.038Z",
+      "attempt": 1,
+      "inspectedByHuman": false,
+      "note": "未经人工目视核对"
+    }
+  ],
+  "failure": {
+    "at": "2026-12-20T10:45:21.539Z",
+    "message": "timeout: assistant recommend cards",
+    "stack": "Error: timeout: assistant recommend cards\n    at waitFor (file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w142-07-assistant-walk-20261220/mp/03-home-to-assistant.mjs:60:9)\n    at async file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w142-07-assistant-walk-20261220/mp/03-home-to-assistant.mjs:201:3"
+  },
+  "env": {
+    "accountInfo": {
+      "miniProgram": {
+        "appId": "wxf73b0025894fedb4",
+        "envVersion": "develop",
+        "version": ""
+      }
+    },
+    "SDKVersion": "3.18.2",
+    "platform": "devtools",
+    "model": "iPhone 12/13 (Pro)",
+    "version": "8.0.5",
+    "windowWidth": 390,
+    "windowHeight": 671,
+    "route": "pages/home/index",
+    "storageKeys": [
+      "msz.miniprogram.session.access-token",
+      "msz.miniprogram.session.refresh-token",
+      "msz.miniprogram.session.access-expires-at",
+      "msz.miniprogram.session.refresh-expires-at"
+    ],
+    "accessTokenPresent": true,
+    "accessTokenLength": 324
+  },
+  "routeBefore": {
+    "at": 1797763491558,
+    "route": "pages/home/index",
+    "stack": [
+      "pages/home/index"
+    ]
+  },
+  "home": {
+    "reusedFrom02": true,
+    "at": 1797762976671,
+    "method": "POST",
+    "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+    "status": 200,
+    "ms": 219,
+    "code": 0,
+    "phase": "prelogin-home",
+    "dataKeys": [
+      "candidates",
+      "insufficient",
+      "notice",
+      "mode",
+      "degraded",
+      "demo",
+      "personalized"
+    ],
+    "candidatesCount": 10,
+    "recommendationsCount": null,
+    "note": "该 POST 由登录后进入首页触发（phase=home-after-login-switchtab），不是聊天触发。",
+    "pageTextBefore": "快捷入口找好店红黑榜我的助手商品与秒杀商品详情暂未开放秒杀会场为你推荐通用推荐恒温鲜鸡蛋 30 枚演示数据¥35.80 · 信用分 91 · 溯源完整 · 好评率 93%品类：食材供应商信用分 91，满足放心候选阈值（≥80）溯源完整，可扫码验真价格处于同类中位（35.8 元，较最贵的同类低 59%）好评率 93%酿造生抽 1.8L演示数据¥26.90 · 信用分 84 · 溯源完整 · 好评率 91%品类：食材供应商信用分 84，满足放心候选阈值（≥80）溯源完整，可扫码验真价格为同类最低（26.9 元）好评率 91%原味挂面 5kg演示数据¥32.00 · 信用分 87 · 溯源完整 · 好评率 89%品类：食材供应商信用分 87，满足放心候选阈值（≥80）溯源完整，可扫码验真价格处于同类中位（32 元，较最贵的同类低 64%）好评率 89%干香菇 500g演示数据¥42.50 · 信用分 90 · 溯源完整 · 好评率 95%品类：食材供应商信用分 90，满足放心候选阈值（≥80）溯源完整，可扫码验真价格处于同类中位（42.5 元，较最贵的同类低 52%）好评率 95%干黄豆 2.5kg演示数据¥38.00 · 信用分 83 · 溯源完整 · 好评率 87%品类：食材供应商信用分 83，满足放心候选阈值（≥80）溯源完整，可扫码验真价格处于同类中位（38 元，较最贵的同类低 57%）好评率 87%高筋面粉 10kg演示数据¥45.00 · 信用分 85 · 溯源完整 · 好评率 90%品类：食材供应商信用分 85，满足放心候选阈值（≥80）溯源完整，可扫码验真价格处于同类中位（45 元，较最贵的同类低 49%）好评率 90%五常大米 5kg演示数据¥59.90 · 信用分 92 · 溯源完整 · 好评率 96%品类：食材供应商信用分 92，满足放心候选阈值（≥80）溯源完整，可扫码验真价格处于同类中位（59.9 元，较最贵的同类低 32%）好评率 96%纯牛奶 250ml×24演示数据¥74.90 · 信用分 89 · 溯源完整 · 好评率 93%品类：食材供应商信用分 89，满足放心候选阈值（≥80）溯源完整，可扫码验真价格处于同类中位（74.9 元，较最贵的同类低 15%）好评率 93%非转基因食用油 5L演示数据¥79.00 · 信用分 88 · 溯源完整 · 好评率 94%品类：食材供应商信用分 88，满足放心候选阈值（≥80）溯源完整，可扫码验真价格处于同类中位（79 元，较最贵的同类低 10%）好评率 94%东北长粒香米 10kg演示数据¥88.00 · 信用分 86 · 溯源完整 · 好评率 92%品类：食材供应商信用分 86，满足放心候选阈值（≥80）溯源完整，可扫码验真价格为同类最高（88 元）好评率 92%红黑榜摘要演*****鲜红榜商户 · 信用分 86信用分≥85 入红榜演*****馆红榜商户 · 信用分 90.5信用分≥85 入红榜演******店红榜商户 · 信用分 88信用分≥85 入红榜演*****油红榜商户 · 信用分 94信用分≥85 入红榜演*****馆红榜商户 · 信用分 92.5信用分≥85 入红榜账户信息手机号138****1111角色消费者实名状态已实名",
+    "dom": {
+      "recommendState": "ready",
+      "itemCount": 0,
+      "entryCount": 6,
+      "entries": [
+        "shops",
+        "rankings",
+        "mine",
+        "assistant",
+        null,
+        null
+      ],
+      "candidates": []
+    }
+  },
+  "homeScreenshot": "C:/soft/progrom/Livelihood-Platform/docs/qa/w142-07-assistant-walk-20261220/shots/W146-07-MP-04-home.png",
+  "assistant": {
+    "route": {
+      "at": 1797763496728,
+      "route": "pages/assistant/index",
+      "stack": [
+        "pages/home/index",
+        "pages/assistant/index"
+      ]
+    },
+    "welcomeText": "助手只帮你找页面、给推荐；去不去、信不信由你决定。帮我找附近的店我要投诉看看我的信用分扫码验真 可以问我「怎么投诉一家店」，或者「哪里看红黑榜」。 发送",
+    "quickActions": {
+      "status": 200,
+      "code": 0,
+      "dataKeys": [
+        "actions"
+      ],
+      "actions": [
+        {
+          "key": "nearby_store",
+          "label": "帮我找附近的店"
+        },
+        {
+          "key": "complaint_quick",
+          "label": "我要投诉"
+        },
+        {
+          "key": "credit_quick",
+          "label": "看看我的信用分"
+        },
+        {
+          "key": "trace_scan",
+          "label": "扫码验真"
+        }
+      ]
+    },
+    "quickLabels": [
+      "帮我找附近的店",
+      "我要投诉",
+      "看看我的信用分",
+      "扫码验真"
+    ],
+    "quickCount": 4,
+    "inputValue": "推荐大米，预算50元以内",
+    "chat": {
+      "at": "2026-12-20T10:45:00.519Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/assist/chat",
+      "status": 200,
+      "ms": 316,
+      "code": 0,
+      "intent": "recommend",
+      "intentType": "RECOMMEND",
+      "reply": "品类：食材；供应商信用分 84，满足放心候选阈值（≥80）；溯源完整，可扫码验真；价格为同类最低（26.9 元）；好评率 91%",
+      "recommendationsCount": 5,
+      "first": {
+        "itemId": "item_food_soy_010",
+        "name": "酿造生抽 1.8L",
+        "price": 26.9,
+        "category": "食材",
+        "creditScore": 84,
+        "traceComplete": true,
+        "reviewRate": 0.91,
+        "reasons": [
+          "品类：食材",
+          "供应商信用分 84，满足放心候选阈值（≥80）",
+          "溯源完整，可扫码验真",
+          "价格为同类最低（26.9 元）",
+          "好评率 91%"
+        ],
+        "reasonTraceIds": [
+          "rt-8f348905d63b32f3",
+          "rt-6f2f0650714d5a68",
+          "rt-7d7f5380a12e313b",
+          "rt-9da183e342a99380",
+          "rt-414488215fea98a9"
+        ],
+        "actions": null,
+        "keys": [
+          "itemId",
+          "name",
+          "category",
+          "price",
+          "creditScore",
+          "traceComplete",
+          "reviewRate",
+          "reasons",
+          "reasonTraceIds"
+        ]
+      },
+      "actions": [
+        {
+          "type": "RECOMMEND",
+          "title": "为您找到符合条件的推荐，可在页面查看详情"
+        }
+      ]
+    },
+    "chatPhaseRecommendPost": 0,
+    "chatPhaseRecommendOptions": 0,
+    "chatPhaseChatPost": 1,
+    "chatPhaseChatOptions": 0,
+    "allRecommendPosts": [
+      {
+        "phase": "prelogin-home",
+        "status": 200,
+        "ms": 219
+      },
+      {
+        "phase": "home-after-login-switchtab",
+        "status": 200,
+        "ms": 140
+      }
+    ]
+  },
+  "assistantWelcomeScreenshot": "C:/soft/progrom/Livelihood-Platform/docs/qa/w142-07-assistant-walk-20261220/shots/W146-07-MP-05-assistant-welcome.png",
+  "assistantInputScreenshot": "C:/soft/progrom/Livelihood-Platform/docs/qa/w142-07-assistant-walk-20261220/shots/W146-07-MP-06-assistant-input.png",
+  "consoleErrors": [],
+  "consoleErrorsCount": 0,
+  "failureText": "助手只帮你找页面、给推荐；去不去、信不信由你决定。帮我找附近的店我要投诉看看我的信用分扫码验真推荐大米，预算50元以内品类：食材；供应商信用分 84，满足放心候选阈值（≥80）；溯源完整，可扫码验真；价格为同类最低（26.9 元）；好评率 91%为您找到符合条件的推荐，可在页面查看详情平台助手生成，请以页面信息为准发送",
+  "failureRoute": {
+    "at": 1797763521608,
+    "route": "pages/assistant/index",
+    "stack": [
+      "pages/home/index",
+      "pages/assistant/index"
+    ]
+  },
+  "failureScreenshot": "C:/soft/progrom/Livelihood-Platform/docs/qa/w142-07-assistant-walk-20261220/shots/W146-07-MP-90-resume-failed.png",
+  "endedAt": "2026-12-20T10:45:23.038Z"
+}

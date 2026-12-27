@@ -1,0 +1,67 @@
+# W156 窗口期一次性编排 override（仅本机 8.3b 容器走查；不进 git；不改基础编排默认值）
+# 用法（在仓库根目录）：
+#   docker compose -f infra/docker-compose.handover.yml \
+#     -f "成果/06-启动包/docker-compose.demo.yml" \
+#     -f docs/qa/w156-8.3b-container-walk-20261221/impl/docker-compose.w156-override.yml \
+#     --env-file C:/Users/Administrator/.w156-handover-8.3b/w156.env up -d --no-build
+#
+# 本文件只做四件事（均仅窗口期生效，不改基础编排默认值、不写进镜像）：
+# 1) h5：用窗口期 nginx 配置替换默认 conf（对 index.html 响应做 8081→18081 改写，不改交付文件）；
+# 2) gateway：CORS 白名单在原有 5173 两个来源之外，临时增加 http://127.0.0.1:15173（不关闭校验、不改默认）；
+# 3) aicore：注入 AICORE_MOCK_OBJECT_STORE_BASE_URL=http://127.0.0.1:18083（非密钥）并发布 127.0.0.1:18083:8083；
+# 4) 为慢启动的 Java/Python 服务放宽 start_period/retries（healthcheck.test 沿用基础编排）。
+services:
+  gateway:
+    environment:
+      GATEWAY_CORS_ALLOWED_ORIGINS: "http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:15173"
+    healthcheck:
+      start_period: 300s
+      retries: 30
+
+  h5:
+    volumes: !override
+      - C:/soft/progrom/Livelihood-Platform/成果/06-启动包/h5:/usr/share/nginx/html:ro
+      - C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/impl/h5-window-nginx.conf:/etc/nginx/conf.d/default.conf:ro
+
+  # W156 追加（12-21 10:25，按 PM 12-21 10:00 条件）：容器内 08 mock 注入 + 回环端口发布。
+  # 注入值 http://127.0.0.1:18083 非密钥；18083:8083 仅发布到宿主回环；容器内另起临时转发 18083→8083
+  #（由 docker exec 启动，随容器消失；不写进镜像与仓库）。宿主 8083 不动。
+  aicore:
+    ports:
+      - "127.0.0.1:18083:8083"
+    environment:
+      AICORE_MOCK_OBJECT_STORE_BASE_URL: "http://127.0.0.1:18083"
+    healthcheck:
+      start_period: 300s
+      retries: 30
+
+  # 慢启动宽限（12-21 06:12 外部中断前，Java 服务在并发起栈下曾 119–178s 才就绪，超过基础 60s+12×10s）。
+  # 仅窗口期 override 放宽 start_period/retries，不改基础编排；healthcheck.test 仍用基础值。
+  acc:
+    healthcheck:
+      start_period: 300s
+      retries: 30
+  cred:
+    healthcheck:
+      start_period: 300s
+      retries: 30
+  prod:
+    healthcheck:
+      start_period: 300s
+      retries: 30
+  profile:
+    healthcheck:
+      start_period: 300s
+      retries: 30
+  trade:
+    healthcheck:
+      start_period: 300s
+      retries: 30
+  delivery:
+    healthcheck:
+      start_period: 300s
+      retries: 30
+  assist:
+    healthcheck:
+      start_period: 300s
+      retries: 30

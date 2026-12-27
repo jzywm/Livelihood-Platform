@@ -1,0 +1,34 @@
+[
+  {
+    "seq": 13,
+    "group": "05-orders-rankings",
+    "requestId": "14908.28",
+    "url": "http://127.0.0.1:18081/api/v1/cred/redblack?page=1&pageSize=20&type=MERCHANT&listType=RED",
+    "method": "GET",
+    "headers": {
+      "X-Request-Id": "2db3be43-1204-4a89-a5c6-37779519116f",
+      "Authorization": "[REDACTED]",
+      "sec-ch-ua-platform": "\"Windows\"",
+      "Referer": "http://127.0.0.1:15173/",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-mobile": "?0",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "Accept": "application/json"
+    },
+    "postData": null,
+    "startedAt": "2026-12-21T06:52:25.212Z",
+    "status": 200,
+    "mimeType": "application/json",
+    "responseHeaders": {
+      "transfer-encoding": "chunked",
+      "X-Request-Id": "2db3be43-1204-4a89-a5c6-37779519116f",
+      "Access-Control-Expose-Headers": "X-Request-Id",
+      "Access-Control-Allow-Credentials": "true",
+      "Access-Control-Allow-Origin": "http://127.0.0.1:15173",
+      "Date": "Mon, 21 Dec 2026 06:52:26 GMT",
+      "Content-Type": "application/json",
+      "Vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers"
+    },
+    "responseBody": "{\"code\":0,\"message\":\"成功\",\"data\":{\"list\":[{\"subjectId\":\"m_2007\",\"name\":\"演示·诚信粮油\",\"subjectType\":\"MERCHANT\",\"score\":94,\"listType\":\"RED\",\"reason\":\"演示数据：连续检查合格\",\"updatedAt\":\"2026-12-16T16:00:00Z\"},{\"subjectId\":\"m_2001\",\"name\":\"演示·安康面馆\",\"subjectType\":\"MERCHANT\",\"score\":92.5,\"listType\":\"RED\",\"reason\":\"演示数据：连续检查合格\",\"updatedAt\":\"2026-12-16T16:00:00Z\"}],\"total\":2,\"page\":1,\"pageSize\":20},\"traceId\":\"2db3be43-1204-4a89-a5c6-37779519116f\",\"timestamp\":\"2026-12-21T06:52:26.419846635Z\"}"
+  }
+]

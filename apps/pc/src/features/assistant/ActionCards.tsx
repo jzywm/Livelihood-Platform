@@ -14,8 +14,9 @@
  *   `auto_execute && route` 时才把 `route` 放进动作卡(`OperateResult.route` 的
  *   「autoExecute=true」同义),因此**有 route = 安全操作可代做**是契约本身的信号,
  *   本组件不另造字段;`OperateResult.steps` 由 `AssistantDock` 串成回复文本入消息流;
- * - `RECOMMEND`:`recommendEnabled` 为 false 时**不渲染**;为 true 时渲染标题卡 +
- *   持续可见的「演示数据」标识,不渲染任何候选/商品(D5 演示数据不得冒充真实接入);
+ * - `RECOMMEND`:`recommendEnabled` 为 false 时**不渲染**;为 true 时交给 `RecommendCard`
+ *   调用 `POST /assist/recommend`(add-personalized-recommendation 任务 8.4),渲染候选、
+ *   结构化理由、`mode` 标识,`demo=true` 时逐卡带「演示数据」标(D5 演示数据不得冒充真实接入);
  * - `CLARIFY`:只渲染标题。
  *
  * 安全边界:本组件只做「反查 → 确认 → 回调」,不 import 路由环境、不调用 `navigate`;
@@ -26,7 +27,10 @@ import type { Role } from '@minsheng/shared'
 import { designTokens } from '@minsheng/ui'
 import type { RouteEntry } from '../../routes/registry'
 import type { AssistAction } from './types'
+import { RecommendCard } from './RecommendCard'
 import { confirmAssistantJump, findAssistantTarget } from './whitelist'
+
+export { DEMO_BADGE_TEXT } from './RecommendCard'
 
 export interface ActionCardsProps {
   /** SSE `action` 帧与 JSON `actions` 归并后的动作卡列表(来源不同、渲染同一) */
@@ -40,9 +44,6 @@ export interface ActionCardsProps {
   /** 二次确认实现:默认 `window.confirm`,测试注入替身 */
   confirm?: (message: string) => boolean
 }
-
-/** 演示数据的固定标识(D5:入口或结果旁持续可见) */
-export const DEMO_BADGE_TEXT = '演示数据'
 
 /** 白名单外 / 越权 / 外部链接的固定提示(spec「越权或外部链接不跳转」) */
 export const UNREACHABLE_TEXT = '目标不可达'
@@ -91,16 +92,6 @@ const disabledButtonStyle: CSSProperties = {
   background: designTokens.color.bgContainer,
   color: designTokens.color.textDisabled,
   cursor: 'not-allowed',
-}
-
-const demoBadgeStyle: CSSProperties = {
-  alignSelf: 'flex-start',
-  padding: `0 ${designTokens.space['2']}`,
-  borderRadius: designTokens.radius.tag,
-  background: designTokens.color.warningBg,
-  color: designTokens.color.warning,
-  fontSize: designTokens.fontSize.xs,
-  lineHeight: designTokens.lineHeight.bodySmall,
 }
 
 /** 四类动作卡共用的容器(测试按 `data-action-type` 定位) */
@@ -202,13 +193,7 @@ function ActionCardItem({
   if (action.type === 'RECOMMEND') {
     return (
       <CardShell type="RECOMMEND">
-        <p data-testid="assistant-action-title" style={titleStyle}>
-          {action.title}
-        </p>
-        {/* D5:推荐仍是演示数据,标识必须持续可见,不随交互消失 */}
-        <span data-testid="assistant-demo-badge" style={demoBadgeStyle}>
-          {DEMO_BADGE_TEXT}
-        </span>
+        <RecommendCard action={action} />
       </CardShell>
     )
   }

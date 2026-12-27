@@ -1,0 +1,1316 @@
+{
+  "task": "W212",
+  "generatedAt": "2026-12-24T13:27:55.014+08:00",
+  "baseUrl": "http://127.0.0.1:8081/api/v1",
+  "scope": "API 级取证；页面级未做（本轮红线禁开微信开发者工具）",
+  "note": "原始响应体见每个请求的 rawFile；重试时首轮原文见 rawAttemptFiles；MP-23/24 的 13:08 首轮熔断记录在 priorRun；summary 不包含任何 token 值。",
+  "logins": [
+    {
+      "label": "1001 CONSUMER",
+      "token": true,
+      "accountId": "acc_1001",
+      "role": "CONSUMER",
+      "exp": 1798089782,
+      "trail": [
+        {
+          "attempt": 1,
+          "step": "captcha",
+          "attempts": [
+            {
+              "capturedAt": "2026-12-24T13:07:58.935+08:00",
+              "httpStatus": 200,
+              "code": 0,
+              "message": "成功",
+              "traceId": "fc023773-448b-4fe0-88c6-712616e60deb",
+              "durationMs": 1176
+            }
+          ]
+        },
+        {
+          "attempt": 1,
+          "step": "test-answer",
+          "attempts": [
+            {
+              "capturedAt": "2026-12-24T13:08:00.114+08:00",
+              "httpStatus": 200,
+              "code": 0,
+              "message": "成功",
+              "traceId": "48ad3905-2f5c-41ad-bc1a-a80989a53205",
+              "durationMs": 813
+            }
+          ]
+        },
+        {
+          "attempt": 1,
+          "step": "verify",
+          "attempts": [
+            {
+              "capturedAt": "2026-12-24T13:08:00.927+08:00",
+              "httpStatus": 200,
+              "code": 0,
+              "message": "成功",
+              "traceId": "8ae7ce94-53a1-4fa6-9174-a2bf4330ae16",
+              "durationMs": 496
+            }
+          ],
+          "verifySuccess": true
+        },
+        {
+          "attempt": 1,
+          "step": "login",
+          "attempts": [
+            {
+              "capturedAt": "2026-12-24T13:08:01.423+08:00",
+              "httpStatus": 200,
+              "code": 0,
+              "message": "成功",
+              "traceId": "2bf30f48-73af-4153-9bf8-a1d27ffd3ad1",
+              "durationMs": 797
+            }
+          ],
+          "accountId": "acc_1001",
+          "role": "CONSUMER"
+        }
+      ]
+    },
+    {
+      "label": "1003 REGULATOR",
+      "token": true,
+      "accountId": "acc_1003",
+      "role": "REGULATOR",
+      "exp": 1798089794,
+      "trail": [
+        {
+          "attempt": 1,
+          "step": "captcha",
+          "attempts": [
+            {
+              "capturedAt": "2026-12-24T13:08:13.531+08:00",
+              "httpStatus": 200,
+              "code": 0,
+              "message": "成功",
+              "traceId": "d30095c7-0e48-4028-af31-2a497a55245d",
+              "durationMs": 297
+            }
+          ]
+        },
+        {
+          "attempt": 1,
+          "step": "test-answer",
+          "attempts": [
+            {
+              "capturedAt": "2026-12-24T13:08:13.828+08:00",
+              "httpStatus": 200,
+              "code": 0,
+              "message": "成功",
+              "traceId": "7fcc25ea-b178-4869-8447-820c1d6fd4fe",
+              "durationMs": 192
+            }
+          ]
+        },
+        {
+          "attempt": 1,
+          "step": "verify",
+          "attempts": [
+            {
+              "capturedAt": "2026-12-24T13:08:14.020+08:00",
+              "httpStatus": 200,
+              "code": 0,
+              "message": "成功",
+              "traceId": "61082073-106e-48a2-ac21-4c98162075e9",
+              "durationMs": 217
+            }
+          ],
+          "verifySuccess": true
+        },
+        {
+          "attempt": 1,
+          "step": "login",
+          "attempts": [
+            {
+              "capturedAt": "2026-12-24T13:08:14.237+08:00",
+              "httpStatus": 200,
+              "code": 0,
+              "message": "成功",
+              "traceId": "6e795a90-365f-4ea9-82ee-b14a84f921d4",
+              "durationMs": 488
+            }
+          ],
+          "accountId": "acc_1003",
+          "role": "REGULATOR"
+        }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "MP-05",
+      "title": "红黑榜列表（RED/MERCHANT）",
+      "requests": [
+        {
+          "request": "GET /cred/redblack?type=MERCHANT&listType=RED&page=1&pageSize=20",
+          "authHeader": "Authorization: Bearer <redacted>",
+          "attempts": [
+            {
+              "capturedAt": "2026-12-24T13:08:02.227+08:00",
+              "httpStatus": 200,
+              "code": 0,
+              "message": "成功",
+              "traceId": "9b6b28c2-003c-440e-9e6e-6188a4cede1d",
+              "durationMs": 1221
+            }
+          ],
+          "finalHttpStatus": 200,
+          "finalCode": 0,
+          "finalMessage": "成功",
+          "traceId": "9b6b28c2-003c-440e-9e6e-6188a4cede1d",
+          "capturedAt": "2026-12-24T13:08:02.227+08:00",
+          "rawFile": ".tmp/w190/logs/w212-mp05-redblack-p1.json",
+          "rawAttemptFiles": [],
+          "retryNote": null
+        },
+        {
+          "request": "GET /cred/redblack?type=MERCHANT&listType=RED&page=2&pageSize=20",
+          "authHeader": "Authorization: Bearer <redacted>",
+          "attempts": [
+            {
+              "capturedAt": "2026-12-24T13:08:03.509+08:00",
+              "httpStatus": 200,
+              "code": 0,
+              "message": "成功",
+              "traceId": "fdffa36b-c21f-45de-aabf-3393283224dc",
+              "durationMs": 212
+            }
+          ],
+          "finalHttpStatus": 200,
+          "finalCode": 0,
+          "finalMessage": "成功",
+          "traceId": "fdffa36b-c21f-45de-aabf-3393283224dc",
+          "capturedAt": "2026-12-24T13:08:03.509+08:00",
+          "rawFile": ".tmp/w190/logs/w212-mp05-redblack-p2.json",
+          "rawAttemptFiles": [],
+          "retryNote": null
+        }
+      ],
+      "assertions": [
+        {
+          "name": "首屏 HTTP 200 且 code=0",
+          "pass": true,
+          "expected": "HTTP 200/code 0",
+          "actual": "HTTP 200/code 0"
+        },
+        {
+          "name": "首屏 total=21",
+          "pass": true,
+          "expected": 21,
+          "actual": 21
+        },
+        {
+          "name": "首屏 20 条",
+          "pass": true,
+          "expected": 20,
+          "actual": 20
+        },
+        {
+          "name": "第 2 页 HTTP 200 且 code=0",
+          "pass": true,
+          "expected": "HTTP 200/code 0",
+          "actual": "HTTP 200/code 0"
+        },
+        {
+          "name": "第 2 页 total=21",
+          "pass": true,
+          "expected": 21,
+          "actual": 21
+        },
+        {
+          "name": "第 2 页 1 条",
+          "pass": true,
+          "expected": 1,
+          "actual": 1
+        },
+        {
+          "name": "name 字段 21 条均为非空原文（已原样存入 summary.names 与原始响应）",
+          "pass": true,
+          "expected": "21 条非空字符串",
+          "actual": "{\"count\":21,\"nonEmpty\":21}"
+        }
+      ],
+      "notes": [
+        "抓取时刻 2026-12-24T13:08:02.227+08:00；下一次红黑榜刷新 2026-12-25 02:00（+08）会脱敏覆写 name，并可能带来 reason/effective_at 排序漂移。",
+        "筛选口径：listType=RED&type=MERCHANT（PLAN 判据要求红榜 MERCHANT 21 条；库内另有 PERSON 1 条，不筛选 total=22 仅作对照，不计入判定）。"
+      ],
+      "capturedAt": "2026-12-24T13:08:02.227+08:00",
+      "names": [
+        "演*****鲜",
+        "演*****馆",
+        "演******店",
+        "演*****油",
+        "演*****馆",
+        "W190-演示商户16",
+        "W190-演示商户15",
+        "W190-演示商户14",
+        "W190-演示商户13",
+        "W190-演示商户12",
+        "W190-演示商户11",
+        "W190-演示商户10",
+        "W190-演示商户09",
+        "W190-演示商户08",
+        "W190-演示商户07",
+        "W190-演示商户06",
+        "W190-演示商户05",
+        "W190-演示商户04",
+        "W190-演示商户03",
+        "W190-演示商户02",
+        "W190-演示商户01"
+      ],
+      "pickedFields": [
+        {
+          "subjectId": "m_2005",
+          "name": "演*****鲜",
+          "subjectType": "MERCHANT",
+          "score": 86,
+          "listType": "RED",
+          "reason": "信用分≥85 入红榜",
+          "updatedAt": "2026-12-22T18:00:00.725Z"
+        },
+        {
+          "subjectId": "m_2004",
+          "name": "演*****馆",
+          "subjectType": "MERCHANT",
+          "score": 90.5,
+          "listType": "RED",
+          "reason": "信用分≥85 入红榜",
+          "updatedAt": "2026-12-22T18:00:00.725Z"
+        },
+        {
+          "subjectId": "m_2002",
+          "name": "演******店",
+          "subjectType": "MERCHANT",
+          "score": 88,
+          "listType": "RED",
+          "reason": "信用分≥85 入红榜",
+          "updatedAt": "2026-12-22T18:00:00.725Z"
+        },
+        {
+          "subjectId": "m_2007",
+          "name": "演*****油",
+          "subjectType": "MERCHANT",
+          "score": 94,
+          "listType": "RED",
+          "reason": "信用分≥85 入红榜",
+          "updatedAt": "2026-12-22T18:00:00.725Z"
+        },
+        {
+          "subjectId": "m_2001",
+          "name": "演*****馆",
+          "subjectType": "MERCHANT",
+          "score": 92.5,
+          "listType": "RED",
+          "reason": "信用分≥85 入红榜",
+          "updatedAt": "2026-12-22T18:00:00.725Z"
+        },
+        {
+          "subjectId": "m_92116",
+          "name": "W190-演示商户16",
+          "subjectType": "MERCHANT",
+          "score": 91,
+          "listType": "RED",
+          "reason": "W190 演示数据：信用分达到红榜阈值",
+          "updatedAt": "2026-12-19T16:00:00Z"
+        },
+        {
+          "subjectId": "m_92115",
+          "name": "W190-演示商户15",
+          "subjectType": "MERCHANT",
+          "score": 90,
+          "listType": "RED",
+          "reason": "W190 演示数据：信用分达到红榜阈值",
+          "updatedAt": "2026-12-19T16:00:00Z"
+        },
+        {
+          "subjectId": "m_92114",
+          "name": "W190-演示商户14",
+          "subjectType": "MERCHANT",
+          "score": 89,
+          "listType": "RED",
+          "reason": "W190 演示数据：信用分达到红榜阈值",
+          "updatedAt": "2026-12-19T16:00:00Z"
+        },
+        {
+          "subjectId": "m_92113",
+          "name": "W190-演示商户13",
+          "subjectType": "MERCHANT",
+          "score": 88,
+          "listType": "RED",
+          "reason": "W190 演示数据：信用分达到红榜阈值",
+          "updatedAt": "2026-12-19T16:00:00Z"
+        },
+        {
+          "subjectId": "m_92112",
+          "name": "W190-演示商户12",
+          "subjectType": "MERCHANT",
+          "score": 87,
+          "listType": "RED",
+          "reason": "W190 演示数据：信用分达到红榜阈值",
+          "updatedAt": "2026-12-19T16:00:00Z"
+        },
+        {
+          "subjectId": "m_92111",
+          "name": "W190-演示商户11",
+          "subjectType": "MERCHANT",
+          "score": 86,
+          "listType": "RED",
+          "reason": "W190 演示数据：信用分达到红榜阈值",
+          "updatedAt": "2026-12-19T16:00:00Z"
+        },
+        {
+          "subjectId": "m_92110",
+          "name": "W190-演示商户10",
+          "subjectType": "MERCHANT",
+          "score": 95,
+          "listType": "RED",
+          "reason": "W190 演示数据：信用分达到红榜阈值",
+          "updatedAt": "2026-12-19T16:00:00Z"
+        },
+        {
+          "subjectId": "m_92109",
+          "name": "W190-演示商户09",
+          "subjectType": "MERCHANT",
+          "score": 94,
+          "listType": "RED",
+          "reason": "W190 演示数据：信用分达到红榜阈值",
+          "updatedAt": "2026-12-19T16:00:00Z"
+        },
+        {
+          "subjectId": "m_92108",
+          "name": "W190-演示商户08",
+          "subjectType": "MERCHANT",
+          "score": 93,
+          "listType": "RED",
+          "reason": "W190 演示数据：信用分达到红榜阈值",
+          "updatedAt": "2026-12-19T16:00:00Z"
+        },
+        {
+          "subjectId": "m_92107",
+          "name": "W190-演示商户07",
+          "subjectType": "MERCHANT",
+          "score": 92,
+          "listType": "RED",
+          "reason": "W190 演示数据：信用分达到红榜阈值",
+          "updatedAt": "2026-12-19T16:00:00Z"
+        },
+        {
+          "subjectId": "m_92106",
+          "name": "W190-演示商户06",
+          "subjectType": "MERCHANT",
+          "score": 91,
+          "listType": "RED",
+          "reason": "W190 演示数据：信用分达到红榜阈值",
+          "updatedAt": "2026-12-19T16:00:00Z"
+        },
+        {
+          "subjectId": "m_92105",
+          "name": "W190-演示商户05",
+          "subjectType": "MERCHANT",
+          "score": 90,
+          "listType": "RED",
+          "reason": "W190 演示数据：信用分达到红榜阈值",
+          "updatedAt": "2026-12-19T16:00:00Z"
+        },
+        {
+          "subjectId": "m_92104",
+          "name": "W190-演示商户04",
+          "subjectType": "MERCHANT",
+          "score": 89,
+          "listType": "RED",
+          "reason": "W190 演示数据：信用分达到红榜阈值",
+          "updatedAt": "2026-12-19T16:00:00Z"
+        },
+        {
+          "subjectId": "m_92103",
+          "name": "W190-演示商户03",
+          "subjectType": "MERCHANT",
+          "score": 88,
+          "listType": "RED",
+          "reason": "W190 演示数据：信用分达到红榜阈值",
+          "updatedAt": "2026-12-19T16:00:00Z"
+        },
+        {
+          "subjectId": "m_92102",
+          "name": "W190-演示商户02",
+          "subjectType": "MERCHANT",
+          "score": 87,
+          "listType": "RED",
+          "reason": "W190 演示数据：信用分达到红榜阈值",
+          "updatedAt": "2026-12-19T16:00:00Z"
+        },
+        {
+          "subjectId": "m_92101",
+          "name": "W190-演示商户01",
+          "subjectType": "MERCHANT",
+          "score": 86,
+          "listType": "RED",
+          "reason": "W190 演示数据：信用分达到红榜阈值",
+          "updatedAt": "2026-12-19T16:00:00Z"
+        }
+      ],
+      "verdict": "API 级通过"
+    },
+    {
+      "id": "MP-08",
+      "title": "我的钱包流水",
+      "requests": [
+        {
+          "request": "GET /acc/wallet/flows?page=1&pageSize=20",
+          "authHeader": "Authorization: Bearer <redacted>",
+          "attempts": [
+            {
+              "capturedAt": "2026-12-24T13:08:03.924+08:00",
+              "httpStatus": 200,
+              "code": 0,
+              "message": "成功",
+              "traceId": "def3c200-bfe6-4b73-ab46-e1a90161e652",
+              "durationMs": 998
+            }
+          ],
+          "finalHttpStatus": 200,
+          "finalCode": 0,
+          "finalMessage": "成功",
+          "traceId": "def3c200-bfe6-4b73-ab46-e1a90161e652",
+          "capturedAt": "2026-12-24T13:08:03.924+08:00",
+          "rawFile": ".tmp/w190/logs/w212-mp08-wallet-p1.json",
+          "rawAttemptFiles": [],
+          "retryNote": null
+        },
+        {
+          "request": "GET /acc/wallet/flows?page=2&pageSize=20",
+          "authHeader": "Authorization: Bearer <redacted>",
+          "attempts": [
+            {
+              "capturedAt": "2026-12-24T13:08:04.924+08:00",
+              "httpStatus": 200,
+              "code": 0,
+              "message": "成功",
+              "traceId": "ed536108-42a4-4f78-86c3-f22adaff7638",
+              "durationMs": 501
+            }
+          ],
+          "finalHttpStatus": 200,
+          "finalCode": 0,
+          "finalMessage": "成功",
+          "traceId": "ed536108-42a4-4f78-86c3-f22adaff7638",
+          "capturedAt": "2026-12-24T13:08:04.924+08:00",
+          "rawFile": ".tmp/w190/logs/w212-mp08-wallet-p2.json",
+          "rawAttemptFiles": [],
+          "retryNote": null
+        }
+      ],
+      "assertions": [
+        {
+          "name": "首屏 HTTP 200 且 code=0 且非空列表",
+          "pass": true,
+          "expected": "HTTP 200/code 0/非空",
+          "actual": "HTTP 200/code 0/len 20"
+        },
+        {
+          "name": "首屏 total=21",
+          "pass": true,
+          "expected": 21,
+          "actual": 21
+        },
+        {
+          "name": "首屏 20 条",
+          "pass": true,
+          "expected": 20,
+          "actual": 20
+        },
+        {
+          "name": "第 2 页 HTTP 200 且 code=0",
+          "pass": true,
+          "expected": "HTTP 200/code 0",
+          "actual": "HTTP 200/code 0"
+        },
+        {
+          "name": "第 2 页 total=21",
+          "pass": true,
+          "expected": 21,
+          "actual": 21
+        },
+        {
+          "name": "第 2 页 1 条",
+          "pass": true,
+          "expected": 1,
+          "actual": 1
+        }
+      ],
+      "notes": [
+        "该接口无 404+3006 分支，PLAN 明确标「不适用」；未以 200 空列表冒充。"
+      ],
+      "verdict": "API 级通过"
+    },
+    {
+      "id": "MP-37",
+      "title": "订单加载更多",
+      "requests": [
+        {
+          "request": "GET /trade/orders?page=1&pageSize=20",
+          "authHeader": "Authorization: Bearer <redacted>",
+          "attempts": [
+            {
+              "capturedAt": "2026-12-24T13:08:05.430+08:00",
+              "httpStatus": 200,
+              "code": 0,
+              "message": "成功",
+              "traceId": "c5fa0a42-e627-4e39-9959-c2d64e028413",
+              "durationMs": 2909
+            }
+          ],
+          "finalHttpStatus": 200,
+          "finalCode": 0,
+          "finalMessage": "成功",
+          "traceId": "c5fa0a42-e627-4e39-9959-c2d64e028413",
+          "capturedAt": "2026-12-24T13:08:05.430+08:00",
+          "rawFile": ".tmp/w190/logs/w212-mp37-orders-p1.json",
+          "rawAttemptFiles": [],
+          "retryNote": null
+        },
+        {
+          "request": "GET /trade/orders?page=2&pageSize=20",
+          "authHeader": "Authorization: Bearer <redacted>",
+          "attempts": [
+            {
+              "capturedAt": "2026-12-24T13:08:08.341+08:00",
+              "httpStatus": 200,
+              "code": 0,
+              "message": "成功",
+              "traceId": "74324e45-a5ed-4d5d-8811-29dce03703e6",
+              "durationMs": 575
+            }
+          ],
+          "finalHttpStatus": 200,
+          "finalCode": 0,
+          "finalMessage": "成功",
+          "traceId": "74324e45-a5ed-4d5d-8811-29dce03703e6",
+          "capturedAt": "2026-12-24T13:08:08.341+08:00",
+          "rawFile": ".tmp/w190/logs/w212-mp37-orders-p2.json",
+          "rawAttemptFiles": [],
+          "retryNote": null
+        }
+      ],
+      "assertions": [
+        {
+          "name": "首屏 HTTP 200 且 code=0",
+          "pass": true,
+          "expected": "HTTP 200/code 0",
+          "actual": "HTTP 200/code 0"
+        },
+        {
+          "name": "首屏 20 条",
+          "pass": true,
+          "expected": 20,
+          "actual": 20
+        },
+        {
+          "name": "第 2 页 HTTP 200 且 code=0（加载成功）",
+          "pass": true,
+          "expected": "HTTP 200/code 0",
+          "actual": "HTTP 200/code 0"
+        },
+        {
+          "name": "total>=21",
+          "pass": true,
+          "expected": ">=21",
+          "actual": 24
+        },
+        {
+          "name": "第 2 页 total 与首屏一致",
+          "pass": true,
+          "expected": 24,
+          "actual": 24
+        }
+      ],
+      "notes": [
+        "以 1001（CONSUMER，买家视角）实测；total 以响应为准。",
+        "首屏 total=24，第 2 页条数=4。"
+      ],
+      "verdict": "API 级通过"
+    },
+    {
+      "id": "MP-04",
+      "title": "找好店商户目录",
+      "requests": [
+        {
+          "request": "GET /cred/merchants?page=1&pageSize=20",
+          "authHeader": "Authorization: Bearer <redacted>",
+          "attempts": [
+            {
+              "capturedAt": "2026-12-24T13:08:08.920+08:00",
+              "httpStatus": 200,
+              "code": 0,
+              "message": "成功",
+              "traceId": "af7f22e5-82e7-4cea-a5a2-61b7ecb5806e",
+              "durationMs": 316
+            }
+          ],
+          "finalHttpStatus": 200,
+          "finalCode": 0,
+          "finalMessage": "成功",
+          "traceId": "af7f22e5-82e7-4cea-a5a2-61b7ecb5806e",
+          "capturedAt": "2026-12-24T13:08:08.920+08:00",
+          "rawFile": ".tmp/w190/logs/w212-mp04-merchants-p1.json",
+          "rawAttemptFiles": [],
+          "retryNote": null
+        },
+        {
+          "request": "GET /cred/merchants?page=2&pageSize=20",
+          "authHeader": "Authorization: Bearer <redacted>",
+          "attempts": [
+            {
+              "capturedAt": "2026-12-24T13:08:09.237+08:00",
+              "httpStatus": 200,
+              "code": 0,
+              "message": "成功",
+              "traceId": "da6d000f-c1c8-4b1c-aed5-bd9bd9b267e1",
+              "durationMs": 193
+            }
+          ],
+          "finalHttpStatus": 200,
+          "finalCode": 0,
+          "finalMessage": "成功",
+          "traceId": "da6d000f-c1c8-4b1c-aed5-bd9bd9b267e1",
+          "capturedAt": "2026-12-24T13:08:09.237+08:00",
+          "rawFile": ".tmp/w190/logs/w212-mp04-merchants-p2.json",
+          "rawAttemptFiles": [],
+          "retryNote": null
+        }
+      ],
+      "assertions": [
+        {
+          "name": "首屏 HTTP 200 且 code=0",
+          "pass": true,
+          "expected": "HTTP 200/code 0",
+          "actual": "HTTP 200/code 0"
+        },
+        {
+          "name": "首屏 total=24",
+          "pass": true,
+          "expected": 24,
+          "actual": 24
+        },
+        {
+          "name": "首屏 20 条",
+          "pass": true,
+          "expected": 20,
+          "actual": 20
+        },
+        {
+          "name": "第 2 页 HTTP 200 且 code=0",
+          "pass": true,
+          "expected": "HTTP 200/code 0",
+          "actual": "HTTP 200/code 0"
+        },
+        {
+          "name": "第 2 页 total=24",
+          "pass": true,
+          "expected": 24,
+          "actual": 24
+        },
+        {
+          "name": "第 2 页 4 条",
+          "pass": true,
+          "expected": 4,
+          "actual": 4
+        }
+      ],
+      "notes": [],
+      "verdict": "API 级通过"
+    },
+    {
+      "id": "MP-23",
+      "title": "物流轨迹 track（D- / O- / 无参）",
+      "requests": [
+        {
+          "request": "GET /delivery/orders/D-W190-2026122301/track",
+          "authHeader": "Authorization: Bearer <redacted>",
+          "attempts": [
+            {
+              "capturedAt": "2026-12-24T13:08:09.433+08:00",
+              "httpStatus": 504,
+              "code": 5002,
+              "message": "依赖超时 / 熔断",
+              "traceId": "f7ef3e61-3d5a-4f2d-90ee-786a07c6bcf6",
+              "durationMs": 1280
+            },
+            {
+              "capturedAt": "2026-12-24T13:08:10.714+08:00",
+              "httpStatus": 504,
+              "code": 5002,
+              "message": "依赖超时 / 熔断",
+              "traceId": "0282227a-9ef5-48dd-bda0-f714910158ba",
+              "durationMs": 1123
+            },
+            {
+              "capturedAt": "2026-12-24T13:08:11.837+08:00",
+              "httpStatus": 200,
+              "code": 0,
+              "message": "成功",
+              "traceId": "f4fd1cb9-c7b6-4f03-8a67-b18bb03fb911",
+              "durationMs": 372
+            }
+          ],
+          "finalHttpStatus": 200,
+          "finalCode": 0,
+          "finalMessage": "成功",
+          "traceId": "f4fd1cb9-c7b6-4f03-8a67-b18bb03fb911",
+          "capturedAt": "2026-12-24T13:08:11.837+08:00",
+          "rawFile": ".tmp/w190/logs/w212-mp23-track-D301.json",
+          "rawAttemptFiles": [
+            ".tmp/w190/logs/w212-mp23-track-D301.attempt1.json",
+            ".tmp/w190/logs/w212-mp23-track-D301.attempt2.json"
+          ],
+          "retryNote": "首轮 504，重试 200（code 0；首轮原文见 attempt 文件）"
+        },
+        {
+          "request": "GET /delivery/orders/D-W190-2026122302/track",
+          "authHeader": "Authorization: Bearer <redacted>",
+          "attempts": [
+            {
+              "capturedAt": "2026-12-24T13:08:12.216+08:00",
+              "httpStatus": 200,
+              "code": 0,
+              "message": "成功",
+              "traceId": "9c6af6e7-3a54-41fa-904a-eaf47179c56d",
+              "durationMs": 321
+            }
+          ],
+          "finalHttpStatus": 200,
+          "finalCode": 0,
+          "finalMessage": "成功",
+          "traceId": "9c6af6e7-3a54-41fa-904a-eaf47179c56d",
+          "capturedAt": "2026-12-24T13:08:12.216+08:00",
+          "rawFile": ".tmp/w190/logs/w212-mp23-track-D302.json",
+          "rawAttemptFiles": [],
+          "retryNote": null
+        },
+        {
+          "request": "GET /delivery/orders//track",
+          "authHeader": "Authorization: Bearer <redacted>",
+          "attempts": [
+            {
+              "capturedAt": "2026-12-24T13:08:12.543+08:00",
+              "httpStatus": 404,
+              "code": 3006,
+              "message": "对象不存在",
+              "traceId": "04642cf9-718d-46a1-87be-6a0bc22067cf",
+              "durationMs": 72
+            }
+          ],
+          "finalHttpStatus": 404,
+          "finalCode": 3006,
+          "finalMessage": "对象不存在",
+          "traceId": "04642cf9-718d-46a1-87be-6a0bc22067cf",
+          "capturedAt": "2026-12-24T13:08:12.543+08:00",
+          "rawFile": ".tmp/w190/logs/w212-mp23-noparam-track.json",
+          "rawAttemptFiles": [],
+          "retryNote": null
+        },
+        {
+          "request": "GET /delivery/orders/O-W190-2026122301/track",
+          "authHeader": "Authorization: Bearer <redacted>",
+          "attempts": [
+            {
+              "capturedAt": "2026-12-24T13:20:12.625+08:00",
+              "httpStatus": 404,
+              "code": 3006,
+              "message": "对象不存在",
+              "traceId": "287901e1-b99d-4e08-9334-bbcca1c2864d",
+              "durationMs": 302
+            }
+          ],
+          "finalHttpStatus": 404,
+          "finalCode": 3006,
+          "finalMessage": "对象不存在",
+          "traceId": "287901e1-b99d-4e08-9334-bbcca1c2864d",
+          "capturedAt": "2026-12-24T13:20:12.625+08:00",
+          "finalData": null,
+          "rawFile": ".tmp/w190/logs/w212-retry-mp23-track-O301.json",
+          "rawAttemptFiles": [],
+          "retryNote": "首轮 3 次均 HTTP 503/code 5002（熔断阻挡，非业务结果）；13:19–13:20 熔断恢复后补跑，当次取得 HTTP 404/code 3006",
+          "priorRun": {
+            "runWindow": "2026-12-24T13:08:09–13:08:14+08:00",
+            "outcome": "网关 deliveryCircuitBreaker 熔断阻挡（3 次尝试均 HTTP 503/code 5002，非业务结果）",
+            "attempts": [
+              {
+                "capturedAt": "2026-12-24T13:08:12.616+08:00",
+                "httpStatus": 503,
+                "code": 5002,
+                "message": "依赖超时 / 熔断",
+                "traceId": "d72d06aa-26aa-49e1-a16f-73dd5ad4f4ec",
+                "durationMs": 23
+              },
+              {
+                "capturedAt": "2026-12-24T13:08:12.640+08:00",
+                "httpStatus": 503,
+                "code": 5002,
+                "message": "依赖超时 / 熔断",
+                "traceId": "76ac26bd-3014-43f3-bbf4-8313470a9603",
+                "durationMs": 91
+              },
+              {
+                "capturedAt": "2026-12-24T13:08:12.731+08:00",
+                "httpStatus": 503,
+                "code": 5002,
+                "message": "依赖超时 / 熔断",
+                "traceId": "dd35da06-3221-4b31-a51e-45f54f6ba131",
+                "durationMs": 97
+              }
+            ],
+            "rawFile": ".tmp/w190/logs/w212-mp23-track-O301.json",
+            "rawAttemptFiles": [
+              ".tmp/w190/logs/w212-mp23-track-O301.attempt1.json",
+              ".tmp/w190/logs/w212-mp23-track-O301.attempt2.json"
+            ]
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "name": "D-W190-2026122301（DELIVERING）track HTTP 200 且 code=0",
+          "expected": "HTTP 200/code 0",
+          "actual": "HTTP 200/code 0",
+          "pass": true
+        },
+        {
+          "name": "无参请求走不通（非 200 业务成功）",
+          "expected": "非 200 业务成功",
+          "actual": "HTTP 404/code 3006（message=对象不存在）",
+          "pass": true
+        },
+        {
+          "name": "O- 请求 404+3006（首轮熔断恢复后补跑）",
+          "expected": "HTTP 404/code 3006",
+          "actual": "HTTP 404/code 3006",
+          "pass": true
+        }
+      ],
+      "notes": [
+        "补充观察（不作 MP-23 通过判据）：CANCELLED 单 D-W190-2026122302 track 实测 HTTP 200/code 0，原始响应见 .tmp/w190/logs/w212-mp23-track-D302.json。",
+        "无参请求实测 HTTP 404/code 3006、message=对象不存在；响应来自业务层、并非 200 业务成功（网关可能把 // 折叠为单斜杠，使 track 被当作 orderId）。按 PLAN 记「走不通」，不伪造 200。",
+        "13:08 首轮取证：D-301 track 前两次 HTTP 504/code 5002、第 3 次 HTTP 200/code 0；随后 O- track 与 3 条 MP-24 请求被网关 deliveryCircuitBreaker 以 HTTP 503/code 5002 快速挡回（TIME_BASED 10s 窗口、最小 4 次调用、失败率阈值 50%、打开 12s），非业务结果。13:19–13:20 熔断恢复后补跑，O- track 一次取得 HTTP 404/code 3006。首轮原文：.tmp/w190/logs/w212-mp23-track-O301.attempt1.json、w212-mp23-track-O301.attempt2.json、w212-mp23-track-O301.json；补跑原文：.tmp/w190/logs/w212-retry-mp23-track-O301.json（补跑汇总见 w212-delivery-retry-summary.json）。",
+        "2 行 delivery_order（DELIVERING 1 + CANCELLED 1）足以支撑 PLAN 要求的 D- 带参 200 与（MP-24 的）CANCELLED 422+3007；无参请求与 O- 请求如实记录走不通/404+3006。"
+      ],
+      "verdict": "API 级通过（D-301 track 首轮 504 两次后第 3 次重试 200/code 0；O- track 首轮 3 次 HTTP 503/code 5002 熔断阻挡、13:20 熔断恢复后补跑取得 404/code 3006；无参请求 404/code 3006 走不通）"
+    },
+    {
+      "id": "MP-24",
+      "title": "骑手实时位置 rider-location（D- / CANCELLED / O-）",
+      "requests": [
+        {
+          "request": "GET /delivery/orders/D-W190-2026122301/rider-location",
+          "authHeader": "Authorization: Bearer <redacted>",
+          "attempts": [
+            {
+              "capturedAt": "2026-12-24T13:19:57.636+08:00",
+              "httpStatus": 200,
+              "code": 0,
+              "message": "位置暂不可用",
+              "traceId": "b89aef0e-a8a9-4ddc-8145-e6336c4922cd",
+              "durationMs": 1685
+            }
+          ],
+          "finalHttpStatus": 200,
+          "finalCode": 0,
+          "finalMessage": "位置暂不可用",
+          "traceId": "b89aef0e-a8a9-4ddc-8145-e6336c4922cd",
+          "capturedAt": "2026-12-24T13:19:57.636+08:00",
+          "finalData": null,
+          "rawFile": ".tmp/w190/logs/w212-retry-mp24-riderloc-D301.json",
+          "rawAttemptFiles": [],
+          "retryNote": "首轮 3 次均 HTTP 503/code 5002（熔断阻挡，非业务结果）；13:19–13:20 熔断恢复后补跑，当次取得 HTTP 200/code 0（message=位置暂不可用，data=null）",
+          "priorRun": {
+            "runWindow": "2026-12-24T13:08:09–13:08:14+08:00",
+            "outcome": "网关 deliveryCircuitBreaker 熔断阻挡（3 次尝试均 HTTP 503/code 5002，非业务结果）",
+            "attempts": [
+              {
+                "capturedAt": "2026-12-24T13:08:12.831+08:00",
+                "httpStatus": 503,
+                "code": 5002,
+                "message": "依赖超时 / 熔断",
+                "traceId": "62cf269f-b696-460b-84e6-688969fd6b27",
+                "durationMs": 94
+              },
+              {
+                "capturedAt": "2026-12-24T13:08:12.925+08:00",
+                "httpStatus": 503,
+                "code": 5002,
+                "message": "依赖超时 / 熔断",
+                "traceId": "8169f1ce-dcdd-45bc-aa86-03267a6f8f78",
+                "durationMs": 94
+              },
+              {
+                "capturedAt": "2026-12-24T13:08:13.019+08:00",
+                "httpStatus": 503,
+                "code": 5002,
+                "message": "依赖超时 / 熔断",
+                "traceId": "fa81cad0-6e72-4f1a-87fa-c365f890d6b0",
+                "durationMs": 20
+              }
+            ],
+            "rawFile": ".tmp/w190/logs/w212-mp24-riderloc-D301.json",
+            "rawAttemptFiles": [
+              ".tmp/w190/logs/w212-mp24-riderloc-D301.attempt1.json",
+              ".tmp/w190/logs/w212-mp24-riderloc-D301.attempt2.json"
+            ]
+          }
+        },
+        {
+          "request": "GET /delivery/orders/D-W190-2026122302/rider-location",
+          "authHeader": "Authorization: Bearer <redacted>",
+          "attempts": [
+            {
+              "capturedAt": "2026-12-24T13:20:03.338+08:00",
+              "httpStatus": 422,
+              "code": 3007,
+              "message": "状态不允许该操作",
+              "traceId": "7b1b96c3-870b-4b2b-98c2-431ea476e284",
+              "durationMs": 497
+            }
+          ],
+          "finalHttpStatus": 422,
+          "finalCode": 3007,
+          "finalMessage": "状态不允许该操作",
+          "traceId": "7b1b96c3-870b-4b2b-98c2-431ea476e284",
+          "capturedAt": "2026-12-24T13:20:03.338+08:00",
+          "finalData": {
+            "reason": "LOCATION_NOT_VISIBLE"
+          },
+          "rawFile": ".tmp/w190/logs/w212-retry-mp24-riderloc-D302.json",
+          "rawAttemptFiles": [],
+          "retryNote": "首轮 3 次均 HTTP 503/code 5002（熔断阻挡，非业务结果）；13:19–13:20 熔断恢复后补跑，当次取得 HTTP 422/code 3007（data.reason=LOCATION_NOT_VISIBLE）",
+          "priorRun": {
+            "runWindow": "2026-12-24T13:08:09–13:08:14+08:00",
+            "outcome": "网关 deliveryCircuitBreaker 熔断阻挡（3 次尝试均 HTTP 503/code 5002，非业务结果）",
+            "attempts": [
+              {
+                "capturedAt": "2026-12-24T13:08:13.043+08:00",
+                "httpStatus": 503,
+                "code": 5002,
+                "message": "依赖超时 / 熔断",
+                "traceId": "4c6ef882-7a9d-4522-b1b1-2a39473255e0",
+                "durationMs": 86
+              },
+              {
+                "capturedAt": "2026-12-24T13:08:13.129+08:00",
+                "httpStatus": 503,
+                "code": 5002,
+                "message": "依赖超时 / 熔断",
+                "traceId": "17d82a30-f242-4b90-9885-20da17d292a3",
+                "durationMs": 88
+              },
+              {
+                "capturedAt": "2026-12-24T13:08:13.217+08:00",
+                "httpStatus": 503,
+                "code": 5002,
+                "message": "依赖超时 / 熔断",
+                "traceId": "05c12430-9f6d-4184-9c72-17cc14b4be26",
+                "durationMs": 24
+              }
+            ],
+            "rawFile": ".tmp/w190/logs/w212-mp24-riderloc-D302.json",
+            "rawAttemptFiles": [
+              ".tmp/w190/logs/w212-mp24-riderloc-D302.attempt1.json",
+              ".tmp/w190/logs/w212-mp24-riderloc-D302.attempt2.json"
+            ]
+          }
+        },
+        {
+          "request": "GET /delivery/orders/O-W190-2026122301/rider-location",
+          "authHeader": "Authorization: Bearer <redacted>",
+          "attempts": [
+            {
+              "capturedAt": "2026-12-24T13:20:07.919+08:00",
+              "httpStatus": 404,
+              "code": 3006,
+              "message": "对象不存在",
+              "traceId": "7a772acb-211a-4a63-bfe7-1e0146bd303e",
+              "durationMs": 704
+            }
+          ],
+          "finalHttpStatus": 404,
+          "finalCode": 3006,
+          "finalMessage": "对象不存在",
+          "traceId": "7a772acb-211a-4a63-bfe7-1e0146bd303e",
+          "capturedAt": "2026-12-24T13:20:07.919+08:00",
+          "finalData": null,
+          "rawFile": ".tmp/w190/logs/w212-retry-mp24-riderloc-O301.json",
+          "rawAttemptFiles": [],
+          "retryNote": "首轮 3 次均 HTTP 503/code 5002（熔断阻挡，非业务结果）；13:19–13:20 熔断恢复后补跑，当次取得 HTTP 404/code 3006",
+          "priorRun": {
+            "runWindow": "2026-12-24T13:08:09–13:08:14+08:00",
+            "outcome": "网关 deliveryCircuitBreaker 熔断阻挡（3 次尝试均 HTTP 503/code 5002，非业务结果）",
+            "attempts": [
+              {
+                "capturedAt": "2026-12-24T13:08:13.313+08:00",
+                "httpStatus": 503,
+                "code": 5002,
+                "message": "依赖超时 / 熔断",
+                "traceId": "82287ada-d850-4b55-8a7c-65c70a105c9f",
+                "durationMs": 102
+              },
+              {
+                "capturedAt": "2026-12-24T13:08:13.415+08:00",
+                "httpStatus": 503,
+                "code": 5002,
+                "message": "依赖超时 / 熔断",
+                "traceId": "a401284a-4fbd-4e11-9d26-d891a1869561",
+                "durationMs": 20
+              },
+              {
+                "capturedAt": "2026-12-24T13:08:13.435+08:00",
+                "httpStatus": 503,
+                "code": 5002,
+                "message": "依赖超时 / 熔断",
+                "traceId": "765f4f89-9890-4ae2-900d-7918e4913510",
+                "durationMs": 91
+              }
+            ],
+            "rawFile": ".tmp/w190/logs/w212-mp24-riderloc-O301.json",
+            "rawAttemptFiles": [
+              ".tmp/w190/logs/w212-mp24-riderloc-O301.attempt1.json",
+              ".tmp/w190/logs/w212-mp24-riderloc-O301.attempt2.json"
+            ]
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "name": "D-W190-2026122301（DELIVERING）rider-location HTTP 200 且 code=0（降级 data=null）",
+          "expected": "HTTP 200/code 0",
+          "actual": "HTTP 200/code 0",
+          "pass": true
+        },
+        {
+          "name": "D-W190-2026122302（CANCELLED）rider-location 422+3007",
+          "expected": "HTTP 422/code 3007",
+          "actual": "HTTP 422/code 3007",
+          "pass": true
+        },
+        {
+          "name": "422 响应 data.reason=LOCATION_NOT_VISIBLE",
+          "expected": "LOCATION_NOT_VISIBLE",
+          "actual": "LOCATION_NOT_VISIBLE",
+          "pass": true
+        },
+        {
+          "name": "O- 请求 404+3006（首轮熔断恢复后补跑）",
+          "expected": "HTTP 404/code 3006",
+          "actual": "HTTP 404/code 3006",
+          "pass": true
+        }
+      ],
+      "notes": [
+        "D-...301 rider-location 实测 HTTP 200/code 0，message=位置暂不可用、data=null：Redis 无实时骑手位置时的降级响应；PLAN 判据要求 D- 带参请求 HTTP 200，据此记 API 级通过，同时如实保留 data=null 与降级 message。",
+        "13:08 首轮：3 条 rider-location 均被网关 deliveryCircuitBreaker 以 HTTP 503/code 5002 快速挡回（TIME_BASED 10s 窗口、最小 4 次调用、失败率阈值 50%、打开 12s），非业务结果；13:19–13:20 熔断恢复后补跑，三条均当次取得业务结果。首轮原文：.tmp/w190/logs/w212-mp24-riderloc-D301.attempt1.json、w212-mp24-riderloc-D301.attempt2.json、w212-mp24-riderloc-D301.json（D302、O301 同名前缀同结构）；补跑原文：.tmp/w190/logs/w212-retry-mp24-riderloc-D301.json、w212-retry-mp24-riderloc-D302.json、w212-retry-mp24-riderloc-O301.json；补跑汇总见 w212-delivery-retry-summary.json。",
+        "2 行 delivery_order（DELIVERING 1 + CANCELLED 1）足以支撑 PLAN 要求的 D- 带参 200 与 CANCELLED 422+3007；O- 请求 404+3006。"
+      ],
+      "verdict": "API 级通过（首轮 13:08 三条 GET 均被熔断 HTTP 503/code 5002 挡回；13:19–13:20 熔断恢复后补跑分别取得 200/code 0、422/code 3007、404/code 3006）"
+    },
+    {
+      "id": "MP-06",
+      "title": "信用分（1003 REGULATOR 无档案 → 404+3006）",
+      "requests": [
+        {
+          "request": "GET /cred/score/mine",
+          "authHeader": "Authorization: Bearer <redacted>",
+          "attempts": [
+            {
+              "capturedAt": "2026-12-24T13:08:14.730+08:00",
+              "httpStatus": 404,
+              "code": 3006,
+              "message": "对象不存在",
+              "traceId": "86f93a75-cfc2-4932-bde8-36b35858a242",
+              "durationMs": 294
+            }
+          ],
+          "finalHttpStatus": 404,
+          "finalCode": 3006,
+          "finalMessage": "对象不存在",
+          "traceId": "86f93a75-cfc2-4932-bde8-36b35858a242",
+          "capturedAt": "2026-12-24T13:08:14.730+08:00",
+          "rawFile": ".tmp/w190/logs/w212-mp06-score-mine-1003.json",
+          "rawAttemptFiles": [],
+          "retryNote": null
+        }
+      ],
+      "assertions": [
+        {
+          "name": "1003 的 GET /cred/score/mine 返回 404+3006",
+          "pass": true,
+          "expected": "HTTP 404/code 3006",
+          "actual": "HTTP 404/code 3006"
+        }
+      ],
+      "notes": [
+        "会话角色 role=REGULATOR、accountId=acc_1003；响应 message=\"对象不存在\"。"
+      ],
+      "verdict": "API 级通过"
+    },
+    {
+      "id": "MP-43",
+      "title": "交易互评 POST /trade/orders/O-190000000000000004/review",
+      "requests": [
+        {
+          "request": "POST /trade/orders/O-190000000000000004/review",
+          "authHeader": "Authorization: Bearer <redacted>; Idempotency-Key: w212-mp43-1798088901530",
+          "attempts": [
+            {
+              "capturedAt": "2026-12-24T13:08:21.530+08:00",
+              "httpStatus": 504,
+              "code": 5002,
+              "message": "依赖超时 / 熔断",
+              "traceId": "659f5be5-546b-444a-ad52-a571a249ed31",
+              "durationMs": 3196
+            },
+            {
+              "capturedAt": "2026-12-24T13:08:24.726+08:00",
+              "httpStatus": 200,
+              "code": 0,
+              "message": "成功",
+              "traceId": "d2eb21cb-6199-4421-9d95-ef343496f7c0",
+              "durationMs": 603
+            }
+          ],
+          "finalHttpStatus": 200,
+          "finalCode": 0,
+          "finalMessage": "成功",
+          "traceId": "d2eb21cb-6199-4421-9d95-ef343496f7c0",
+          "capturedAt": "2026-12-24T13:08:24.726+08:00",
+          "rawFile": ".tmp/w190/logs/w212-mp43-review.json",
+          "rawAttemptFiles": [
+            ".tmp/w190/logs/w212-mp43-review.attempt1.json"
+          ],
+          "retryNote": "首轮 504，重试 200（code 0；首轮原文见 attempt 文件）",
+          "idempotencyKey": "w212-mp43-1798088901530",
+          "requestBody": {
+            "rating": 5,
+            "comment": "W190 MP-43 补证评价（API 级）"
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "name": "HTTP 200 且 code=0",
+          "pass": true,
+          "expected": "HTTP 200/code 0",
+          "actual": "HTTP 200/code 0"
+        },
+        {
+          "name": "返回 reviewId 以 trev_ 开头",
+          "pass": true,
+          "expected": "trev_*",
+          "actual": "trev_129450073288347648"
+        },
+        {
+          "name": "发前 trade.trade_review 计数=0",
+          "pass": true,
+          "expected": 0,
+          "actual": 0
+        },
+        {
+          "name": "发后 trade.trade_review 计数=发前+1",
+          "pass": true,
+          "expected": 1,
+          "actual": 1
+        },
+        {
+          "name": "库内存在 order_id=190000000000000004 的评价行",
+          "pass": true,
+          "expected": "存在",
+          "actual": "129450073288347648"
+        },
+        {
+          "name": "库内 review_id 与响应 trev_ 前后一致",
+          "pass": true,
+          "expected": "trev_129450073288347648",
+          "actual": "trev_129450073288347648"
+        }
+      ],
+      "notes": [
+        "写前/写后计数与行明细见 w212-summary.json 的 db 字段及 w212-mp43-db-before.txt、w212-mp43-review-rows.json。"
+      ],
+      "reviewId": "trev_129450073288347648",
+      "verdict": "API 级通过；首轮 504，重试 200（code 0；首轮原文见 attempt 文件）"
+    }
+  ],
+  "extras": [
+    {
+      "id": "MP-05-control",
+      "title": "不筛选红黑榜（对照，不计入判定）",
+      "requests": [
+        {
+          "request": "GET /cred/redblack?page=1&pageSize=20",
+          "authHeader": "Authorization: Bearer <redacted>",
+          "attempts": [
+            {
+              "capturedAt": "2026-12-24T13:08:03.724+08:00",
+              "httpStatus": 200,
+              "code": 0,
+              "message": "成功",
+              "traceId": "1a593a8a-68f1-4404-aa9f-66d252781fe6",
+              "durationMs": 196
+            }
+          ],
+          "finalHttpStatus": 200,
+          "finalCode": 0,
+          "finalMessage": "成功",
+          "traceId": "1a593a8a-68f1-4404-aa9f-66d252781fe6",
+          "capturedAt": "2026-12-24T13:08:03.724+08:00",
+          "rawFile": ".tmp/w190/logs/w212-mp05-redblack-nofilter.json",
+          "rawAttemptFiles": [],
+          "retryNote": null
+        }
+      ],
+      "notes": [
+        "不筛选 total=22；库内 22 条 = 21 MERCHANT + 1 PERSON（PM 12:41 直查口径），仅用于解释筛选口径。"
+      ]
+    }
+  ],
+  "db": {
+    "countBefore": 0,
+    "dbBeforeCapturedAt": "2026-12-24T13:08:21.528+08:00",
+    "countAfter": 1,
+    "dbAfterCapturedAt": "2026-12-24T13:08:31.242+08:00",
+    "rows": [
+      {
+        "review_id": "129450073288347648",
+        "order_id": "190000000000000004",
+        "item_id": "item_9001",
+        "reviewer_id": "1001",
+        "reviewee_id": "1002",
+        "rating": "5",
+        "comment": "W190 MP-43 补证评价（API 级）",
+        "created_at": "2026-12-24 05:08:22.538"
+      }
+    ],
+    "countsRecheck": {
+      "capturedAt": "2026-12-24T13:27:55.017+08:00",
+      "rawFile": ".tmp/w190/logs/w212-final-db-recheck.txt",
+      "tradeReview": 1,
+      "orderEvent": 10,
+      "order202612": 25,
+      "escrow202612": 25,
+      "deliveryOrder": 2,
+      "note": "trade_review 1 行为 MP-43 计划内写操作；order_event 10 行未增删；order_202612 25 行、escrow_202612 25 行、delivery_order 2 行。"
+    },
+    "commentNote": "mysql CLI 不带 --default-character-set=utf8mb4 时中文列显示为 ?；已用 utf8mb4 复核，库内 comment 为 W190 MP-43 补证评价（API 级）。"
+  },
+  "finalizedAt": "2026-12-24T13:27:55.017+08:00",
+  "retryRun": {
+    "script": ".tmp/w190/w212-delivery-retry.mjs",
+    "summaryFile": ".tmp/w190/logs/w212-delivery-retry-summary.json",
+    "startedAt": "2026-12-24T13:19:57.632+08:00",
+    "finishedAt": "2026-12-24T13:20:16.940+08:00",
+    "note": "13:08 首轮 delivery 因网关 1s 路由超时触发熔断，O- track 与 3 条 rider-location 未取得业务结果；13:19–13:20 熔断窗口恢复后补跑 4 条 GET，全部当次取得业务结果（未再触发 504/5002）。"
+  }
+}

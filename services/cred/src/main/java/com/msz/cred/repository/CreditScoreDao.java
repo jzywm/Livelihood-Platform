@@ -37,10 +37,9 @@ public class CreditScoreDao {
 
     /** 按联合主键点查（不存在返回 {@code null} → 应用层 3006）。 */
     public CreditScore select(String subjectType, long subjectId) {
-        try (SqlSession session = sessionFactory.openSession()) {
+        try (SqlSession session = sessionFactory.openSession(true)) {
             CreditScore score = session.getMapper(CreditScoreMapper.class)
                     .selectBySubject(subjectType, subjectId);
-            session.commit();
             return score;
         }
     }
@@ -52,10 +51,9 @@ public class CreditScoreDao {
      * @param blackThreshold 黑榜阈值（定档 60，由 domain 策略提供）
      */
     public List<CreditScore> selectByScoreBands(BigDecimal redThreshold, BigDecimal blackThreshold) {
-        try (SqlSession session = sessionFactory.openSession()) {
+        try (SqlSession session = sessionFactory.openSession(true)) {
             List<CreditScore> rows = session.getMapper(CreditScoreMapper.class)
                     .selectByScoreBands(redThreshold, blackThreshold);
-            session.commit();
             return rows;
         }
     }

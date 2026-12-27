@@ -43,10 +43,8 @@ export const UNKNOWN_COUNTDOWN: SeckillCountdown = {
 
 /** 读单调时钟:优先 `performance.now()`(不受设备时钟调整影响) */
 export const readMonotonicMs = (): number => {
-  const runtime = globalThis as { performance?: { now?: () => number } }
-  const now = runtime.performance?.now
-  if (typeof now === 'function') {
-    const value = now.call(runtime.performance)
+  if (typeof performance !== 'undefined' && typeof performance.now === 'function') {
+    const value = performance.now()
     if (Number.isFinite(value)) return value
   }
   // 降级兜底:没有 performance 时只能用墙上时钟差值(已记入 NEEDS,不当作基准)

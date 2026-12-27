@@ -1,0 +1,43 @@
+== captured 2026-12-21T07:51:19Z ==
+--- date local ---
+2026-12-21T15:51:20+0800
+--- aicore env (only mock base) ---
+AICORE_MOCK_OBJECT_STORE_BASE_URL=http://127.0.0.1:18083
+--- aicore port mapping ---
+127.0.0.1:18083
+--- host 18083 listener ---
+  TCP    127.0.0.1:18083        0.0.0.0:0              LISTENING       5532
+--- container forwarder process ---
+13512               python -m uvicorn aicore.main:app --host 0.0.0.0 --port 8083
+29246               sh -c python -u /tmp/w156-fwd.py >/tmp/w156-fwd.log 2>&1
+29350               python -u /tmp/w156-fwd.py
+--- h5 config sha (container) ---
+sha256sum: can't open 'C:/Users/Administrator/.dsh/win-bash/runtime/5beee918c5da3637/etc/nginx/conf.d/default.conf': No such file or directory
+--- host H5 index sha/bytes ---
+/dev/stdin: line 1: sha256sum: command not found
+578426
+--- window files sha ---
+/dev/stdin: line 1: sha256sum: command not found
+--- images ---
+msz/acc:0.1.0-SNAPSHOT 2217897633be
+msz/aicore:0.1.0-SNAPSHOT fbb66c083248
+msz/assist:0.1.0-SNAPSHOT ffe7526c4bab
+msz/cred:0.1.0-SNAPSHOT 777f2dec7f8f
+msz/delivery:0.1.0-SNAPSHOT 0debd8a6431b
+msz/gateway:0.1.0-SNAPSHOT 068fb283e892
+msz/prod:0.1.0-SNAPSHOT 88d9df5e97b0
+msz/profile:0.1.0-SNAPSHOT ddd6f0df4504
+msz/trade:0.1.0-SNAPSHOT 22ae79d13765
+--- containers ---
+minsheng-handover-acc-1 9e609fbd05e1 Up 5 hours (healthy)
+minsheng-handover-aicore-1 b088561434f5 Up 5 hours (healthy)
+minsheng-handover-assist-1 1bd04f48220d Up 5 hours (healthy)
+minsheng-handover-cred-1 aaec511eb049 Up 5 hours (healthy)
+minsheng-handover-delivery-1 f12dadfa03bf Up 5 hours (healthy)
+minsheng-handover-gateway-1 73b159d30c20 Up 5 hours (healthy)
+minsheng-handover-h5-1 65906dce8b86 Up 4 hours (healthy)
+minsheng-handover-mysql-1 926fe5158fbc Up 5 hours (healthy)
+minsheng-handover-prod-1 00a4d4592790 Up 5 hours (healthy)
+minsheng-handover-profile-1 56e7df19cd02 Up 5 hours (healthy)
+minsheng-handover-redis-1 554ba4427544 Up 5 hours (healthy)
+minsheng-handover-trade-1 6fcc752bc7a1 Up 5 hours (healthy)

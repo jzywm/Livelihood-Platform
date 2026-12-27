@@ -1,0 +1,37 @@
+--- infra/handover-h5-nginx.conf	2026-12-18 12:11:04.720417200 +0800
++++ docs/qa/w156-8.3b-container-walk-20261221/impl/h5-window-nginx.conf	2026-12-21 15:54:12.642094300 +0800
+@@ -1,4 +1,8 @@
+-# 交付演示编排内的 H5 静态站（3.x 产物未就绪前该目录只有 README，健康检查仍为 200）。
++# W156 窗口期一次性 H5 nginx 配置（仅本机 8.3b 容器走查；不进 git；不替换交付包内文件）
++# 目的：交付产物 index.html 内嵌 API 基址 http://127.0.0.1:8081/api/v1；
++#   本窗口期 H5 由容器 15173 提供、网关由容器 18081 提供，需在响应层把 8081 改写为 18081。
++# 说明：sub_filter 只改写 HTTP 响应，不修改宿主机上的交付文件（sha256 不变）；
++#   未关闭任何鉴权/验证码/CORS 校验，不改上游网关 CORS 默认值。
+ server {
+     listen 80;
+     server_name _;
+@@ -12,6 +16,24 @@
+         return 200 "ok\n";
+     }
+ 
++    # 窗口期响应改写：仅把内嵌的宿主 8081 基址替换为容器网关发布端口 18081。
++    sub_filter 'http://127.0.0.1:8081' 'http://127.0.0.1:18081';
++    sub_filter_once off;
++    sub_filter_types text/html;
++
++    # W156 选项 A（12-21 15:5x）：08 mock 上传与 H5 同源（15173），浏览器不做 CORS 检查。
++    # 仅窗口期临时手段：不改镜像内默认配置、不进仓库、不写入交付包。
++    # - 路径原样透传：proxy_pass 不带 URI，/aicore/mock-oss/<imageKey> 原样到 aicore:8083；
++    # - aicore 路由方法为 POST，nginx 默认放行所有方法；
++    # - 应用层图像上限 10 MiB（mock_oss.py MAX_IMAGE_BYTES），nginx 默认 1m 不够，
++    #   放到 12m 以容纳 multipart 头部，同时保留应用层 413 语义。
++    location /aicore/mock-oss/ {
++        proxy_pass http://aicore:8083;
++        proxy_http_version 1.1;
++        proxy_set_header Host $host;
++        client_max_body_size 12m;
++    }
++
+     location / {
+         try_files $uri $uri/ /index.html;
+     }

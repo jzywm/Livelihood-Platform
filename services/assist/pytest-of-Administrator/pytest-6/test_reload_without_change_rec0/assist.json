@@ -1,0 +1,1 @@
+{"assist.faq.rules": [{"key": "secret_one", "question_pattern": ["暗号一"], "answer": "答案一（以页面为准）", "roles": ["consumer"], "source": "PDD §5.7"}]}

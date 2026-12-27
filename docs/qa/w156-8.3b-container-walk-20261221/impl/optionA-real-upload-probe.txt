@@ -1,0 +1,27 @@
+{
+  "conclusion": "probe-error",
+  "error": "ocr submit failed status=500 code=5000",
+  "login": {
+    "mobile": "13800002222",
+    "status": 200,
+    "code": 0,
+    "role": "MERCHANT",
+    "accountId": "acc_1002",
+    "tokenLength": 324
+  },
+  "uploads": {
+    "origin": "http://127.0.0.1:15173",
+    "status": 200
+  },
+  "upload": {
+    "status": 200,
+    "code": 0,
+    "bytes": 143,
+    "responseBody": "{\"code\":0}"
+  },
+  "ocr": {
+    "status": 500
+  },
+  "task": "W156 选项 A 真实上传探针（非 08 页面走查证据）",
+  "finishedAt": "2026-12-21T08:01:33.169Z"
+}

@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>民生甄选 · 系统组件图（UML）</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { background: #f6f3ec; color: #20262b; font-family: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif; padding: 26px 22px 44px; }
+  main.page { max-width: 1660px; margin: 0 auto; }
+  .diagram-wrap { background: #fbf9f4; border: 1px solid #ddd6c8; border-radius: 14px; padding: 8px; overflow-x: auto; }
+  svg#diagram-components { display: block; width: 100%; min-width: 1600px; height: auto; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; margin: 16px 2px 6px; font-size: 13px; color: #4b5560; line-height: 1.6; }
+  .legend span.item { display: inline-flex; align-items: center; gap: 8px; }
+  .legend .line { display: inline-block; width: 32px; height: 0; border-top: 2px solid; }
+  .legend .line.http { border-color: #3e6470; }
+  .legend .line.jdbc { border-color: #9a6a2f; }
+  .legend .line.redis { border-top-style: dashed; border-color: #9a6a2f; }
+  .legend .dashbox { display: inline-block; width: 28px; height: 16px; border: 1.5px dashed #6b6256; border-radius: 3px; }
+  .legend code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace; font-size: 13px; color: #33414c; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin: 14px 2px 0; }
+  .card { background: #fbf9f4; border: 1px solid #ddd6c8; border-radius: 10px; padding: 14px 16px; }
+  .card h2 { font-size: 15px; margin: 0 0 6px; }
+  .card p { margin: 0; font-size: 13px; line-height: 1.75; color: #4e5862; }
+  .card code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace; font-size: 13px; color: #33414c; overflow-wrap: anywhere; }
+  .sources { margin-top: 18px; }
+  .sources h2 { font-size: 17px; margin: 0 0 6px; letter-spacing: .3px; }
+  .sources p { margin: 6px 0 10px; font-size: 13px; line-height: 1.75; color: #4e5862; }
+  .table-wrap { overflow-x: auto; border: 1px solid #ddd6c8; border-radius: 10px; background: #fbf9f4; }
+  table.source-table { border-collapse: collapse; width: 100%; min-width: 1100px; font-size: 13px; line-height: 1.65; }
+  table.source-table th { background: #efe9dd; text-align: left; font-weight: 600; color: #3b4248; padding: 9px 11px; white-space: nowrap; }
+  table.source-table td { border-top: 1px solid #e8e1d4; padding: 8px 11px; vertical-align: top; }
+  table.source-table td.layer { color: #7a6a54; font-weight: 600; white-space: nowrap; }
+  table.source-table td.object { font-weight: 600; white-space: nowrap; }
+  table.source-table code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace; font-size: 13px; color: #33414c; overflow-wrap: anywhere; }
+  .undrawn { margin: 18px 0 0; padding: 14px 18px; border: 1px solid #ddd6c8; border-radius: 10px; background: #fbf9f4; }
+  .undrawn h2 { font-size: 16px; margin: 0 0 8px; }
+  .undrawn ul { margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.8; color: #4e5862; }
+  .undrawn code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace; font-size: 13px; color: #33414c; overflow-wrap: anywhere; }
+  .meta { margin-top: 14px; font-size: 13px; color: #6b6256; }
+  @media print { body { padding: 0; background: #fff; } .diagram-wrap { border: 0; padding: 0; } }
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="diagram-wrap">
+    <svg id="diagram-components" role="img" aria-labelledby="cp-title cp-desc" viewBox="0 0 1600 1264" width="1600" height="1264">
+      <title id="cp-title">民生甄选系统组件图：客户端、网关、业务服务、MySQL 与 Redis</title>
+      <desc id="cp-desc">自顶向下四层的 UML 组件图。客户端层为微信小程序与 H5；网关层为 services/gateway；业务服务层为 acc、aicore、cred、prod、trade、delivery、profile、assist 八个服务；数据与中间件层为 MySQL 与 Redis。连线区分 HTTP、JDBC 与 Redis。图中每个组件框和每条连线带 data-source，事实出处逐条列在页面下方静态表中。</desc>
+      <style>
+        text { font-family: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif; fill: #20262b; }
+        .s-title { font-size: 28px; font-weight: 700; letter-spacing: .5px; }
+        .s-sub { font-size: 13px; fill: #4b5560; }
+        .s-note { font-size: 13px; fill: #5a646d; }
+        .s-layer { font-size: 13px; font-weight: 600; letter-spacing: 1px; fill: #7a6a54; }
+        .s-box-title { font-size: 15px; font-weight: 700; }
+        .s-box-text { font-size: 13px; fill: #3d474f; }
+        .s-box-small { font-size: 13px; fill: #56616b; }
+        .s-edge-label { font-size: 13px; font-weight: 600; fill: #3e6470; paint-order: stroke; stroke: #f6f3ec; stroke-width: 3px; stroke-linejoin: round; }
+        .s-edge-label-jdbc { fill: #9a6a2f; }
+        .s-edge-label-redis { fill: #9a6a2f; }
+        .s-footer { font-size: 13px; fill: #6b6256; }
+      </style>
+      <defs>
+        <marker id="cp-arrow-http" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="strokeWidth" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 Z" fill="#3e6470"/>
+        </marker>
+        <marker id="cp-arrow-jdbc" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="strokeWidth" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 Z" fill="#9a6a2f"/>
+        </marker>
+        <marker id="cp-arrow-redis" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="strokeWidth" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 Z" fill="#9a6a2f"/>
+        </marker>
+      </defs>
+
+      <!-- 背景与四层底带（只填色、不描边，避免被当作 UML 组件节点） -->
+      <rect x="0" y="0" width="1600" height="1264" fill="#f6f3ec"/>
+      <rect x="60" y="128" width="1480" height="146" rx="14" fill="#efe9dd"/>
+      <rect x="60" y="312" width="1480" height="190" rx="14" fill="#ece6da"/>
+      <rect x="60" y="540" width="1480" height="204" rx="14" fill="#efe9dd"/>
+      <rect x="60" y="1040" width="1480" height="174" rx="14" fill="#ece6da"/>
+
+      <!-- 标题与层标签 -->
+      <text x="60" y="48" class="s-title">民生甄选 · 系统组件图（UML）</text>
+      <text x="60" y="78" class="s-sub">D5 设计图集第二批 1/4 · 自顶向下四层 · 依据代码与运行配置 · 2026-12-24</text>
+      <text x="60" y="100" class="s-note">系统由哪些组件组成，请求与数据走哪条路？</text>
+      <text x="76" y="120" class="s-layer">① 客户端层</text>
+      <text x="76" y="302" class="s-layer">② 网关层</text>
+      <text x="76" y="530" class="s-layer">③ 业务服务层</text>
+      <text x="76" y="1030" class="s-layer">④ 数据与中间件层</text>
+
+      <!-- 客户端 → 网关：HTTP(S) -->
+      <line x1="560" y1="248" x2="560" y2="348" stroke="#3e6470" stroke-width="1.6" stroke-linecap="round" marker-end="url(#cp-arrow-http)" data-source="apps/miniprogram/.env.example:14;apps/miniprogram/.env.local:3;apps/miniprogram/src/request/index.ts:25-33"/>
+      <line x1="1040" y1="248" x2="1040" y2="348" stroke="#3e6470" stroke-width="1.6" stroke-linecap="round" marker-end="url(#cp-arrow-http)" data-source="apps/miniprogram/package.json:9;apps/miniprogram/vite.config.js:7;services/gateway/src/main/resources/application.yml:70"/>
+
+      <!-- 网关 → 8 个业务服务：Spring Cloud Gateway 路由 -->
+      <line x1="191" y1="480" x2="191" y2="604" stroke="#3e6470" stroke-width="1.6" stroke-linecap="round" marker-end="url(#cp-arrow-http)" data-source="services/gateway/src/main/resources/application.yml:93-95;services/gateway/src/main/resources/application.yml:102"/>
+      <line x1="365" y1="480" x2="365" y2="604" stroke="#3e6470" stroke-width="1.6" stroke-linecap="round" marker-end="url(#cp-arrow-http)" data-source="services/gateway/src/main/resources/application.yml:130-132;services/gateway/src/main/resources/application.yml:135"/>
+      <line x1="539" y1="480" x2="539" y2="604" stroke="#3e6470" stroke-width="1.6" stroke-linecap="round" marker-end="url(#cp-arrow-http)" data-source="services/gateway/src/main/resources/application.yml:147-149;services/gateway/src/main/resources/application.yml:152"/>
+      <line x1="713" y1="480" x2="713" y2="604" stroke="#3e6470" stroke-width="1.6" stroke-linecap="round" marker-end="url(#cp-arrow-http)" data-source="services/gateway/src/main/resources/application.yml:184-186;services/gateway/src/main/resources/application.yml:189"/>
+      <line x1="887" y1="480" x2="887" y2="604" stroke="#3e6470" stroke-width="1.6" stroke-linecap="round" marker-end="url(#cp-arrow-http)" data-source="services/gateway/src/main/resources/application.yml:201-203;services/gateway/src/main/resources/application.yml:206"/>
+      <line x1="1061" y1="480" x2="1061" y2="604" stroke="#3e6470" stroke-width="1.6" stroke-linecap="round" marker-end="url(#cp-arrow-http)" data-source="services/gateway/src/main/resources/application.yml:169-171;services/gateway/src/main/resources/application.yml:174"/>
+      <line x1="1235" y1="480" x2="1235" y2="604" stroke="#3e6470" stroke-width="1.6" stroke-linecap="round" marker-end="url(#cp-arrow-http)" data-source="services/gateway/src/main/resources/application.yml:219-221;services/gateway/src/main/resources/application.yml:224"/>
+      <line x1="1409" y1="480" x2="1409" y2="604" stroke="#3e6470" stroke-width="1.6" stroke-linecap="round" marker-end="url(#cp-arrow-http)" data-source="services/gateway/src/main/resources/application.yml:115-117;services/gateway/src/main/resources/application.yml:120"/>
+
+      <!-- 业务服务之间的 HTTP 直连（服务内出向客户端，不经网关） -->
+      <path d="M 659 724 V 800 H 381 V 724" fill="none" stroke="#3e6470" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#cp-arrow-http)" data-source="services/prod/src/main/resources/application.yml:42;services/prod/src/main/java/com/msz/prod/config/OutboundClientConfiguration.java:114"/>
+      <path d="M 675 724 V 822 H 523 V 724" fill="none" stroke="#3e6470" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#cp-arrow-http)" data-source="services/prod/src/main/resources/application.yml:35;services/prod/src/main/java/com/msz/prod/config/OutboundClientConfiguration.java:93"/>
+      <path d="M 691 724 V 844 H 913 V 724" fill="none" stroke="#3e6470" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#cp-arrow-http)" data-source="services/prod/src/main/resources/application.yml:52;services/prod/src/main/java/com/msz/prod/config/OutboundClientConfiguration.java:131"/>
+      <path d="M 833 724 V 866 H 723 V 724" fill="none" stroke="#3e6470" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#cp-arrow-http)" data-source="services/trade/src/main/resources/application.yml:59;services/trade/src/main/java/com/msz/trade/config/TradeOutboundConfiguration.java:75"/>
+      <path d="M 849 724 V 888 H 555 V 724" fill="none" stroke="#3e6470" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#cp-arrow-http)" data-source="services/trade/src/main/resources/application.yml:62;services/trade/src/main/java/com/msz/trade/config/TradeOutboundConfiguration.java:109"/>
+      <path d="M 865 724 V 910 H 1227 V 724" fill="none" stroke="#3e6470" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#cp-arrow-http)" data-source="services/trade/src/main/resources/application.yml:65;services/trade/src/main/java/com/msz/trade/config/TradeOutboundConfiguration.java:125"/>
+      <path d="M 881 724 V 932 H 1069 V 724" fill="none" stroke="#3e6470" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#cp-arrow-http)" data-source="services/trade/src/main/resources/application.yml:72;services/trade/src/main/java/com/msz/trade/config/TradeOutboundConfiguration.java:192"/>
+      <path d="M 1400 724 V 954 H 1243 V 724" fill="none" stroke="#3e6470" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#cp-arrow-http)" data-source="services/assist/src/assist/api/deps.py:67;services/assist/src/assist/api/deps.py:206-221"/>
+
+      <!-- 网关 → MySQL perf（JDBC） -->
+      <path d="M 120 456 H 30 V 1150 H 120" fill="none" stroke="#9a6a2f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#cp-arrow-jdbc)" data-source="services/gateway/src/main/resources/application.yml:23-26"/>
+
+      <!-- 网关 → Redis（RESP，吊销/限流） -->
+      <path d="M 1480 456 H 1560 V 1150 H 1520" fill="none" stroke="#9a6a2f" stroke-width="1.5" stroke-dasharray="7 5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#cp-arrow-redis)" data-source="services/gateway/src/main/resources/application.yml:244-255;services/gateway/docs/tech.md:187"/>
+
+      <!-- 7 个业务服务 → MySQL（JDBC） -->
+      <line x1="191" y1="724" x2="191" y2="1100" stroke="#9a6a2f" stroke-width="1.5" marker-end="url(#cp-arrow-jdbc)" data-source="scripts/handover/start-demo.mjs:184-185;services/acc/src/main/resources/application.yml:25-27"/>
+      <line x1="365" y1="724" x2="365" y2="1100" stroke="#9a6a2f" stroke-width="1.5" marker-end="url(#cp-arrow-jdbc)" data-source="scripts/handover/start-demo.mjs:253-257"/>
+      <line x1="539" y1="724" x2="539" y2="1100" stroke="#9a6a2f" stroke-width="1.5" marker-end="url(#cp-arrow-jdbc)" data-source="scripts/handover/start-demo.mjs:202;services/cred/src/main/resources/application.yml:15"/>
+      <line x1="707" y1="724" x2="707" y2="1100" stroke="#9a6a2f" stroke-width="1.5" marker-end="url(#cp-arrow-jdbc)" data-source="scripts/handover/start-demo.mjs:219;services/prod/src/main/resources/application.yml:11"/>
+      <line x1="897" y1="724" x2="897" y2="1100" stroke="#9a6a2f" stroke-width="1.5" marker-end="url(#cp-arrow-jdbc)" data-source="scripts/handover/start-demo.mjs:286;services/trade/src/main/resources/application.yml:17"/>
+      <line x1="1053" y1="724" x2="1053" y2="1100" stroke="#9a6a2f" stroke-width="1.5" marker-end="url(#cp-arrow-jdbc)" data-source="scripts/handover/start-demo.mjs:299;services/delivery/src/main/resources/application.yml:16-19"/>
+      <line x1="1211" y1="724" x2="1211" y2="1100" stroke="#9a6a2f" stroke-width="1.5" marker-end="url(#cp-arrow-jdbc)" data-source="scripts/handover/start-demo.mjs:234;services/profile/src/main/resources/application.yml:14"/>
+
+      <!-- prod → Redis 秒杀凭证（RESP） -->
+      <path d="M 739 724 V 972 H 1470 V 1100" fill="none" stroke="#9a6a2f" stroke-width="1.5" stroke-dasharray="7 5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#cp-arrow-redis)" data-source="services/prod/src/main/resources/application.yml:30-31;services/prod/src/main/java/com/msz/prod/application/seckill/SeckillRedisKeys.java:13-19"/>
+
+      <!-- assist → Redis 限流/指标/反馈（RESP，db3） -->
+      <line x1="1416" y1="724" x2="1416" y2="1100" stroke="#9a6a2f" stroke-width="1.5" stroke-dasharray="7 5" marker-end="url(#cp-arrow-redis)" data-source="services/assist/src/assist/core/config.py:436;services/assist/src/assist/api/deps.py:235-240;scripts/handover/start-demo.mjs:276"/>
+
+      <!-- 客户端组件 -->
+      <rect x="410" y="160" width="300" height="88" rx="10" fill="#fffdf8" stroke="#3e6470" stroke-width="1.4" data-source="apps/miniprogram/src/pages.json:2;apps/miniprogram/package.json:5;apps/miniprogram/src/request/index.ts:25-33"/>
+      <rect x="890" y="160" width="300" height="88" rx="10" fill="#fffdf8" stroke="#3e6470" stroke-width="1.4" data-source="apps/miniprogram/package.json:9;apps/miniprogram/vite.config.js:7"/>
+
+      <!-- 网关组件 -->
+      <rect x="120" y="348" width="1360" height="132" rx="10" fill="#f9f0e8" stroke="#3e6470" stroke-width="1.6" data-source="services/gateway/src/main/java/com/msz/gateway/GatewayApplication.java:17;services/gateway/src/main/resources/application.yml:92-224;services/gateway/docs/tech.md:174-184;services/gateway/docs/tech.md:213"/>
+
+      <!-- 8 个业务服务组件（aicore / assist 为 Python/FastAPI，虚线边框） -->
+      <rect x="113" y="604" width="156" height="120" rx="10" fill="#fffdf8" stroke="#6b6256" stroke-width="1.4" data-source="services/acc/src/main/java/com/msz/acc/AccApplication.java:17;services/acc/src/main/resources/application.yml:10"/>
+      <rect x="287" y="604" width="156" height="120" rx="10" fill="#f3f8f7" stroke="#6b6256" stroke-width="1.5" stroke-dasharray="7 4" data-source="services/aicore/src/aicore/main.py:363;services/gateway/docs/tech.md:192"/>
+      <rect x="461" y="604" width="156" height="120" rx="10" fill="#fffdf8" stroke="#6b6256" stroke-width="1.4" data-source="services/cred/src/main/java/com/msz/cred/CredApplication.java:23;services/cred/src/main/resources/application.yml:7"/>
+      <rect x="635" y="604" width="156" height="120" rx="10" fill="#fffdf8" stroke="#6b6256" stroke-width="1.4" data-source="services/prod/src/main/java/com/msz/prod/ProdApplication.java:11;services/prod/src/main/resources/application.yml:3"/>
+      <rect x="809" y="604" width="156" height="120" rx="10" fill="#fffdf8" stroke="#6b6256" stroke-width="1.4" data-source="services/trade/src/main/java/com/msz/trade/TradeApplication.java:11;services/trade/src/main/resources/application.yml:8"/>
+      <rect x="983" y="604" width="156" height="120" rx="10" fill="#fffdf8" stroke="#6b6256" stroke-width="1.4" data-source="services/delivery/src/main/java/com/msz/delivery/DeliveryApplication.java:11;services/delivery/src/main/resources/application.yml:8"/>
+      <rect x="1157" y="604" width="156" height="120" rx="10" fill="#fffdf8" stroke="#6b6256" stroke-width="1.4" data-source="services/profile/src/main/java/com/msz/profile/ProfileApplication.java:11;services/profile/src/main/resources/application.yml:6"/>
+      <rect x="1331" y="604" width="156" height="120" rx="10" fill="#f3f8f7" stroke="#6b6256" stroke-width="1.5" stroke-dasharray="7 4" data-source="services/assist/src/assist/main.py:37;services/gateway/docs/tech.md:192"/>
+
+      <!-- 数据与中间件组件 -->
+      <rect x="120" y="1100" width="1160" height="90" rx="10" fill="#fffdf8" stroke="#9a6a2f" stroke-width="1.5" data-source="scripts/handover/start-demo.mjs:168;scripts/handover/start-demo.mjs:202;scripts/handover/start-demo.mjs:219;scripts/handover/start-demo.mjs:234;scripts/handover/start-demo.mjs:253-257;scripts/handover/start-demo.mjs:286;scripts/handover/start-demo.mjs:299;services/gateway/src/main/resources/application.yml:23-26"/>
+      <rect x="1320" y="1100" width="200" height="90" rx="10" fill="#f7f2e8" stroke="#9a6a2f" stroke-width="1.5" data-source="services/gateway/src/main/resources/application.yml:244-255;services/gateway/docs/tech.md:187;services/prod/src/main/java/com/msz/prod/application/seckill/SeckillRedisKeys.java:13-19;services/assist/src/assist/core/config.py:436"/>
+
+      <!-- 组件内文字 -->
+      <text x="560" y="188" text-anchor="middle" class="s-box-title">微信小程序</text>
+      <text x="560" y="210" text-anchor="middle" class="s-box-text">uni-app Vue3 · 15 条路由</text>
+      <text x="560" y="230" text-anchor="middle" class="s-box-small">uni.request → 网关 /api/v1</text>
+
+      <text x="1040" y="188" text-anchor="middle" class="s-box-title">H5（同工程构建产物）</text>
+      <text x="1040" y="210" text-anchor="middle" class="s-box-text">apps/miniprogram · build:h5</text>
+      <text x="1040" y="230" text-anchor="middle" class="s-box-small">浏览器 CORS 直连网关</text>
+
+      <text x="146" y="374" class="s-box-title">services/gateway · Spring Cloud Gateway（WebFlux）</text>
+      <text x="146" y="396" class="s-box-text">唯一统一入口 / 唯一鉴权点 · :8081 · 8 条路由</text>
+      <text x="146" y="418" class="s-box-small">全局（order）：-20 RequestSanitizer → -10 TraceId → 0 JwtAuth</text>
+      <text x="146" y="438" class="s-box-small">路由级（order）：1 PreserveHostHeader → 2 RewritePath → 3 CircuitBreaker（包住 5/10/100 与转发）</text>
+      <text x="146" y="458" class="s-box-small">Redis：revoked:jti:* / rl:*</text>
+
+      <text x="191" y="634" text-anchor="middle" class="s-box-title">acc · 账户</text>
+      <text x="191" y="656" text-anchor="middle" class="s-box-text">账户 / 支付 / 实名</text>
+      <text x="191" y="678" text-anchor="middle" class="s-box-small">:8080 · Java</text>
+      <text x="191" y="696" text-anchor="middle" class="s-box-small">Spring Boot</text>
+
+      <text x="365" y="634" text-anchor="middle" class="s-box-title">aicore · AI 内核</text>
+      <text x="365" y="656" text-anchor="middle" class="s-box-text">OCR / 视觉审核</text>
+      <text x="365" y="678" text-anchor="middle" class="s-box-small">:8083 · Python</text>
+      <text x="365" y="696" text-anchor="middle" class="s-box-small">FastAPI</text>
+
+      <text x="539" y="634" text-anchor="middle" class="s-box-title">cred · 信用</text>
+      <text x="539" y="656" text-anchor="middle" class="s-box-text">信用评分 / 事件</text>
+      <text x="539" y="678" text-anchor="middle" class="s-box-small">:8085 · Java</text>
+      <text x="539" y="696" text-anchor="middle" class="s-box-small">Spring Boot</text>
+
+      <text x="713" y="634" text-anchor="middle" class="s-box-title">prod · 商品</text>
+      <text x="713" y="656" text-anchor="middle" class="s-box-text">商品 / 秒杀凭证</text>
+      <text x="713" y="678" text-anchor="middle" class="s-box-small">:8086 · Java</text>
+      <text x="713" y="696" text-anchor="middle" class="s-box-small">Spring Boot</text>
+
+      <text x="887" y="634" text-anchor="middle" class="s-box-title">trade · 交易</text>
+      <text x="887" y="656" text-anchor="middle" class="s-box-text">交易 / 订单 / 评价</text>
+      <text x="887" y="678" text-anchor="middle" class="s-box-small">:8087 · Java</text>
+      <text x="887" y="696" text-anchor="middle" class="s-box-small">Spring Boot</text>
+
+      <text x="1061" y="634" text-anchor="middle" class="s-box-title">delivery · 配送</text>
+      <text x="1061" y="656" text-anchor="middle" class="s-box-text">配送 / 物流</text>
+      <text x="1061" y="678" text-anchor="middle" class="s-box-small">:8084 · Java</text>
+      <text x="1061" y="696" text-anchor="middle" class="s-box-small">Spring Boot</text>
+
+      <text x="1235" y="634" text-anchor="middle" class="s-box-title">profile · 档案</text>
+      <text x="1235" y="656" text-anchor="middle" class="s-box-text">用户档案 / 事件</text>
+      <text x="1235" y="678" text-anchor="middle" class="s-box-small">:8088 · Java</text>
+      <text x="1235" y="696" text-anchor="middle" class="s-box-small">Spring Boot</text>
+
+      <text x="1409" y="634" text-anchor="middle" class="s-box-title">assist · 助手</text>
+      <text x="1409" y="656" text-anchor="middle" class="s-box-text">对话 / 意图帧</text>
+      <text x="1409" y="678" text-anchor="middle" class="s-box-small">:8082 · Python</text>
+      <text x="1409" y="696" text-anchor="middle" class="s-box-small">FastAPI</text>
+
+      <text x="146" y="1128" class="s-box-title">MySQL · 演示实例 127.0.0.1:3307</text>
+      <text x="146" y="1152" class="s-box-text">schema：acc · cred · prod · trade · delivery · profile · aicore · perf（gateway 压测库）</text>
+      <text x="146" y="1172" class="s-box-small">acc=jdbc:mariadb · 其余=jdbc:mysql · :3307</text>
+
+      <text x="1336" y="1126" class="s-box-title">Redis</text>
+      <text x="1336" y="1148" class="s-box-small">127.0.0.1:6379 · db0</text>
+      <text x="1336" y="1164" class="s-box-small">assist db3</text>
+      <text x="1336" y="1180" class="s-box-small">秒杀券凭证 Hash</text>
+
+      <!-- 连线标签：方向由箭头表示，文字标注协议 -->
+      <text x="568" y="300" class="s-edge-label">HTTP(S)/api/v1</text>
+      <text x="1048" y="300" class="s-edge-label">HTTP(S) · CORS</text>
+
+      <text x="197" y="584" class="s-edge-label">HTTP→acc</text>
+      <text x="371" y="584" class="s-edge-label">HTTP→aicore</text>
+      <text x="545" y="584" class="s-edge-label">HTTP→cred</text>
+      <text x="719" y="584" class="s-edge-label">HTTP→prod</text>
+      <text x="893" y="584" class="s-edge-label">HTTP→trade</text>
+      <text x="1067" y="584" class="s-edge-label">HTTP→delivery</text>
+      <text x="1241" y="584" class="s-edge-label">HTTP→profile</text>
+      <text x="1415" y="584" class="s-edge-label">HTTP→assist</text>
+
+      <text x="387" y="795" class="s-edge-label">HTTP</text>
+      <text x="529" y="817" class="s-edge-label">HTTP</text>
+      <text x="919" y="839" class="s-edge-label">HTTP</text>
+      <text x="729" y="861" class="s-edge-label">HTTP</text>
+      <text x="561" y="883" class="s-edge-label">HTTP</text>
+      <text x="1233" y="905" class="s-edge-label">HTTP</text>
+      <text x="1075" y="927" class="s-edge-label">HTTP</text>
+      <text x="1249" y="949" class="s-edge-label">HTTP</text>
+
+      <text x="196" y="1088" class="s-edge-label s-edge-label-jdbc">JDBC</text>
+      <text x="370" y="1088" class="s-edge-label s-edge-label-jdbc">JDBC</text>
+      <text x="544" y="1088" class="s-edge-label s-edge-label-jdbc">JDBC</text>
+      <text x="712" y="1088" class="s-edge-label s-edge-label-jdbc">JDBC</text>
+      <text x="902" y="1088" class="s-edge-label s-edge-label-jdbc">JDBC</text>
+      <text x="1058" y="1088" class="s-edge-label s-edge-label-jdbc">JDBC</text>
+      <text x="1216" y="1088" class="s-edge-label s-edge-label-jdbc">JDBC</text>
+      <text x="38" y="1000" class="s-edge-label s-edge-label-jdbc">JDBC · perf</text>
+
+      <text x="1546" y="1000" text-anchor="end" class="s-edge-label s-edge-label-redis">RESP</text>
+      <text x="1476" y="1092" class="s-edge-label s-edge-label-redis">RESP</text>
+      <text x="1421" y="1092" class="s-edge-label s-edge-label-redis">RESP</text>
+
+      <!-- 页脚图例与未画说明（SVG 独立导出时仍可读） -->
+      <text x="60" y="1222" class="s-footer">图例：青实线 = HTTP（客户端→网关 / 网关→服务 / 服务间直连） · 棕实线 = MySQL（JDBC） · 棕虚线 = Redis（RESP） · 虚线框 = Python/FastAPI</text>
+      <text x="60" y="1238" class="s-footer">缩写：HTTP(S)/api/v1 = 客户端经 /api/v1 调网关；HTTP→{svc} = 路由 /api/v1/{svc}/** → /{svc}/**。</text>
+      <text x="60" y="1254" class="s-footer">未画项与长文说明见下方卡片与静态表；每个组件框、每条连线的 data-source 见静态表。</text>
+    </svg>
+  </div>
+
+  <div class="legend" aria-label="图例">
+    <span class="item"><span class="line http"></span>青实线：HTTP（REST）</span>
+    <span class="item"><span class="line jdbc"></span>棕色实线：MySQL（JDBC）</span>
+    <span class="item"><span class="line redis"></span>棕色虚线：Redis（RESP）</span>
+    <span class="item"><span class="dashbox"></span>虚线边框：Python / FastAPI（aicore、assist）</span>
+    <span class="item">缩写：<code>HTTP(S)/api/v1</code> = 经 /api/v1 调网关；<code>HTTP→{svc}</code> = 网关路由 /api/v1/{svc}/** → /{svc}/**</span>
+  </div>
+
+  <section class="cards" aria-label="图下说明卡片">
+    <article class="card">
+      <h2>网关过滤器的两个层次</h2>
+      <p>全局（order <code>-20/-10/0</code>）：<code>RequestSanitizer → TraceId → JwtAuth</code>。路由级（order <code>1/2/3</code>）：<code>PreserveHostHeader → RewritePath → CircuitBreaker</code>；<code>CircuitBreaker</code> 在 <code>5 InternalPathGuard</code>、<code>10 RateLimit</code>、<code>100 Timeout</code> 之前进入，包住这三者与转发（<code>NettyRouting</code>）。8 条业务路由都配置 <code>CircuitBreaker</code>。<br><code>services/gateway/docs/tech.md:202-213,231-234</code></p>
+    </article>
+    <article class="card">
+      <h2>连线标签缩写</h2>
+      <p><code>HTTP(S)/api/v1</code>：客户端经 <code>/api/v1</code> 调网关（HTTP 或 HTTPS）；<code>HTTP→{svc}</code>：网关路由 <code>/api/v1/{svc}/** → /{svc}/**</code>；<code>HTTP</code>：服务间直连。<br><code>services/gateway/src/main/resources/application.yml:92-224</code>；<code>services/gateway/docs/tech.md:162-164</code></p>
+    </article>
+    <article class="card">
+      <h2>数据与客户端</h2>
+      <p>Redis：gateway 用 db0（<code>revoked:jti:*</code> / <code>rl:*</code>）；prod 秒杀券 Hash <code>prod:seckill:voucher:{voucher}</code>（TTL 900 秒）；assist 用 db3。MySQL：demo 统一 <code>127.0.0.1:3307</code>，acc 用 <code>jdbc:mariadb</code>、其余 <code>jdbc:mysql</code>。客户端：小程序经 <code>uni.request</code>、H5 经 CORS 直连网关。<br><code>services/gateway/src/main/resources/application.yml:23-26,244-255</code>；<code>services/prod/src/main/java/com/msz/prod/application/seckill/SeckillRedisKeys.java:13-19</code>；<code>services/assist/src/assist/core/config.py:436</code></p>
+    </article>
+  </section>
+
+  <section class="sources" aria-labelledby="sources-heading">
+    <h2 id="sources-heading">图注与事实出处</h2>
+    <p>图中每个组件框、每条连线的 <code>data-source</code> 均指向仓库内的真实文件与行号；下表是这些出处的可读展开，按图的自顶向下顺序排列。</p>
+    <div class="table-wrap">
+      <table class="source-table">
+        <thead>
+          <tr><th>层</th><th>对象</th><th>图示内容与事实出处</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="layer">客户端</td>
+            <td class="object">微信小程序</td>
+            <td>15 条页面路由（14 条业务页 + 1 条开发页）；<code>uni.request</code> 适配器由请求层注入，页面只通过 <code>request()</code> 取数。<br><code>apps/miniprogram/src/pages.json:2</code>；<code>apps/miniprogram/package.json:5</code>；<code>apps/miniprogram/src/request/index.ts:4-9,25-33</code></td>
+          </tr>
+          <tr>
+            <td class="layer">客户端</td>
+            <td class="object">H5（同工程）</td>
+            <td>同一 uni-app 工程的 <code>build:h5</code> 产物；本地启动在 5173，浏览器跨域直连网关。<br><code>apps/miniprogram/package.json:9</code>；<code>apps/miniprogram/vite.config.js:7</code>；<code>scripts/handover/start-demo.mjs:684</code>；<code>scripts/handover/README.md:154-155</code></td>
+          </tr>
+          <tr>
+            <td class="layer">客户端→网关</td>
+            <td class="object">小程序 → gateway</td>
+            <td><code>VITE_API_BASE_URL</code> 为绝对网关基址（本地 <code>http://127.0.0.1:8081/api/v1</code>），<code>uni.request</code> 注入后由 <code>request()</code> 转发 <code>apiRequest</code>。<br><code>apps/miniprogram/.env.example:8-14</code>；<code>apps/miniprogram/.env.local:3</code>；<code>apps/miniprogram/src/request/index.ts:25-33</code></td>
+          </tr>
+          <tr>
+            <td class="layer">客户端→网关</td>
+            <td class="object">H5 → gateway</td>
+            <td>H5 从 <code>http://127.0.0.1:5173</code> 跨域调用网关；网关 CORS 默认允许 <code>http://127.0.0.1:5173</code>、<code>http://localhost:5173</code>。<br><code>apps/miniprogram/vite.config.js:7</code>；<code>services/gateway/src/main/resources/application.yml:57-70</code>；<code>scripts/handover/README.md:149-155</code></td>
+          </tr>
+          <tr>
+            <td class="layer">网关</td>
+            <td class="object">services/gateway</td>
+            <td>Spring Cloud Gateway（WebFlux）；端口 8081；8 条路由均将 <code>/api/v1/{svc}/**</code> 重写为 <code>/{svc}/**</code>；唯一统一入口与唯一鉴权点；过滤器分两层：全局 <code>-20 → -10 → 0</code>，路由级 <code>1 → 2 → 3</code>（<code>CircuitBreaker</code> 包住 <code>5/10/100</code> 与转发）。<br><code>services/gateway/src/main/java/com/msz/gateway/GatewayApplication.java:17</code>；<code>services/gateway/src/main/resources/application.yml:5,92-224</code>；<code>services/gateway/docs/tech.md:86,162-164,174-184,202-213,217,231-234</code></td>
+          </tr>
+          <tr>
+            <td class="layer">网关→服务</td>
+            <td class="object">8 条路由</td>
+            <td>路由（uri / Path / RewritePath）：acc <code>:93-95/:102</code>；assist <code>:115-117/:120</code>；aicore <code>:130-132/:135</code>；cred <code>:147-149/:152</code>；delivery <code>:169-171/:174</code>；prod <code>:184-186/:189</code>；trade <code>:201-203/:206</code>；profile <code>:219-221/:224</code>；下游端口见 <code>tech.md:192</code>。<br><code>services/gateway/src/main/resources/application.yml:92-224</code>；<code>services/gateway/docs/tech.md:192</code></td>
+          </tr>
+          <tr>
+            <td class="layer">网关→MySQL</td>
+            <td class="object">perf 压测库</td>
+            <td><code>perf.enabled</code> 默认 true；数据源默认 <code>jdbc:mysql://127.0.0.1:3307/perf</code>，由 gateway 直连（图中只画到 MySQL 的 perf 库）。<br><code>services/gateway/src/main/resources/application.yml:23-26,257-258</code></td>
+          </tr>
+          <tr>
+            <td class="layer">网关→Redis</td>
+            <td class="object">吊销与限流</td>
+            <td><code>gateway.store</code> 默认 redis；Redis 主机/端口在配置中；技术文档列出键空间 <code>revoked:jti:*</code>、<code>rl:*</code>。<br><code>services/gateway/src/main/resources/application.yml:244-255</code>；<code>services/gateway/docs/tech.md:187</code></td>
+          </tr>
+          <tr>
+            <td class="layer">业务服务</td>
+            <td class="object">acc</td>
+            <td>Java / Spring Boot；端口 8080；MySQL schema <code>acc</code>（<code>jdbc:mariadb</code>）；Redis 为可选配置，图中未画。<br><code>services/acc/src/main/java/com/msz/acc/AccApplication.java:17</code>；<code>services/acc/src/main/resources/application.yml:10,25-27,30-33</code>；<code>scripts/handover/start-demo.mjs:184-185</code></td>
+          </tr>
+          <tr>
+            <td class="layer">业务服务</td>
+            <td class="object">aicore</td>
+            <td>Python / FastAPI；<code>create_app()</code> 在 <code>main.py:363</code>，模块级 <code>app = create_app()</code> 在 <code>:398</code>；端口 8083；MySQL schema <code>aicore</code>；Redis 环境变量见启动脚本，图中未画该 Redis 链路。<br><code>services/aicore/src/aicore/main.py:363,398</code>；<code>services/gateway/docs/tech.md:192</code>；<code>scripts/handover/start-demo.mjs:253-257,262-264</code></td>
+          </tr>
+          <tr>
+            <td class="layer">业务服务</td>
+            <td class="object">cred</td>
+            <td>Java / Spring Boot；端口 8085；MySQL schema <code>cred</code>；ACC/AICORE 出向端口当前为 Stub，因此不画 cred→acc / cred→aicore。<br><code>services/cred/src/main/java/com/msz/cred/CredApplication.java:23</code>；<code>services/cred/src/main/resources/application.yml:7,15,19-20,30-31</code>；<code>scripts/handover/start-demo.mjs:202</code>；<code>services/cred/src/main/java/com/msz/cred/config/CredConfiguration.java:113-127</code></td>
+          </tr>
+          <tr>
+            <td class="layer">业务服务</td>
+            <td class="object">prod</td>
+            <td>Java / Spring Boot；端口 8086；MySQL schema <code>prod</code>；秒杀凭证 Hash <code>prod:seckill:voucher:{voucher}</code>，TTL 900 秒。<br><code>services/prod/src/main/java/com/msz/prod/ProdApplication.java:11</code>；<code>services/prod/src/main/resources/application.yml:3,11,30-31</code>；<code>scripts/handover/start-demo.mjs:219</code>；<code>services/prod/src/main/java/com/msz/prod/application/seckill/SeckillRedisKeys.java:13-19,30,33</code></td>
+          </tr>
+          <tr>
+            <td class="layer">业务服务</td>
+            <td class="object">trade</td>
+            <td>Java / Spring Boot；端口 8087；MySQL schema <code>trade</code>；出向依赖 PROD/CRED/PROFILE/DELIVERY 直连、不经网关；Redis 配置存在但图中未画。<br><code>services/trade/src/main/java/com/msz/trade/TradeApplication.java:11</code>；<code>services/trade/src/main/resources/application.yml:8,17,35-36,55-58</code>；<code>scripts/handover/start-demo.mjs:286</code></td>
+          </tr>
+          <tr>
+            <td class="layer">业务服务</td>
+            <td class="object">delivery</td>
+            <td>Java / Spring Boot；端口 8084；MySQL schema <code>delivery</code>；Redis 为可选配置，图中未画。<br><code>services/delivery/src/main/java/com/msz/delivery/DeliveryApplication.java:11</code>；<code>services/delivery/src/main/resources/application.yml:8,16-19,37,44</code>；<code>scripts/handover/start-demo.mjs:299</code></td>
+          </tr>
+          <tr>
+            <td class="layer">业务服务</td>
+            <td class="object">profile</td>
+            <td>Java / Spring Boot；端口 8088；MySQL schema <code>profile</code>。<br><code>services/profile/src/main/java/com/msz/profile/ProfileApplication.java:11</code>；<code>services/profile/src/main/resources/application.yml:6,14</code>；<code>scripts/handover/start-demo.mjs:234</code></td>
+          </tr>
+          <tr>
+            <td class="layer">业务服务</td>
+            <td class="object">assist</td>
+            <td>Python / FastAPI；端口 8082；Redis 使用 db3（限流/指标/反馈）；HTTP 调用 profile 内部接口；演示启动脚本未注入 MySQL，图中不画 assist→MySQL。<br><code>services/assist/src/assist/main.py:37,156</code>；<code>services/gateway/docs/tech.md:192</code>；<code>services/assist/src/assist/core/config.py:436</code>；<code>services/assist/src/assist/api/deps.py:235-240</code>；<code>scripts/handover/start-demo.mjs:276-279</code></td>
+          </tr>
+          <tr>
+            <td class="layer">服务间 HTTP</td>
+            <td class="object">prod → cred / aicore / trade</td>
+            <td>prod 出向客户端装配点：CredClient <code>:93</code>、AICORE 客户端 <code>:114</code>、TradeReviewClient <code>:131</code>；基础地址分别见 prod <code>application.yml:35/42/52</code>；CredClient 调用 <code>/cred/scores/{subjectId}</code>，TradeReviewClient 调用 <code>/trade/internal/items/{itemId}/reviews</code>。<br><code>services/prod/src/main/resources/application.yml:35,42,52</code>；<code>services/prod/src/main/java/com/msz/prod/config/OutboundClientConfiguration.java:93,114,131</code>；<code>services/prod/src/main/java/com/msz/prod/infrastructure/client/CredClient.java:58,98</code>；<code>services/prod/src/main/java/com/msz/prod/infrastructure/client/TradeReviewClient.java:41,66</code></td>
+          </tr>
+          <tr>
+            <td class="layer">服务间 HTTP</td>
+            <td class="object">trade → prod / cred / profile / delivery</td>
+            <td>TradeOutboundConfiguration 装配四组出向客户端（<code>:75 / :109 / :125 / :192</code>），基础地址见 trade <code>application.yml:59/62/65/72</code>；配置文件注明服务间直连、不经网关，读超时统一 2000 毫秒。<br><code>services/trade/src/main/resources/application.yml:55-58,59,62,65,72</code>；<code>services/trade/src/main/java/com/msz/trade/config/TradeOutboundConfiguration.java:75,109,125,192</code></td>
+          </tr>
+          <tr>
+            <td class="layer">服务间 HTTP</td>
+            <td class="object">assist → profile</td>
+            <td><code>PROFILE_INTERNAL_PATH = /profile/internal/profile</code>；读取 <code>ASSIST_PROFILE_BASE_URL</code>，未配置则使用 MockProfile；演示启动脚本注入 <code>http://127.0.0.1:8088</code>。<br><code>services/assist/src/assist/api/deps.py:67,206-221</code>；<code>scripts/handover/start-demo.mjs:279</code></td>
+          </tr>
+          <tr>
+            <td class="layer">数据</td>
+            <td class="object">MySQL（演示实例）</td>
+            <td>demo 统一 <code>127.0.0.1:3307</code>，schema 为 acc / cred / prod / trade / delivery / profile / aicore / perf；acc 用 <code>jdbc:mariadb</code>，其余用 <code>jdbc:mysql</code>。<br><code>scripts/handover/start-demo.mjs:168,184-185,202,219,234,253-257,286,299</code>；<code>services/gateway/src/main/resources/application.yml:23-26</code></td>
+          </tr>
+          <tr>
+            <td class="layer">数据</td>
+            <td class="object">Redis（演示实例）</td>
+            <td><code>127.0.0.1:6379</code>；gateway 使用 db0，键空间 <code>revoked:jti:*</code> / <code>rl:*</code>；prod 的秒杀券 Hash 使用 <code>prod:seckill:voucher:{voucher}</code>（Hash，TTL 900 秒）；assist 使用 db3。<br><code>services/gateway/src/main/resources/application.yml:244-255</code>；<code>services/gateway/docs/tech.md:187</code>；<code>services/prod/src/main/resources/application.yml:30-31</code>；<code>services/prod/src/main/java/com/msz/prod/application/seckill/SeckillRedisKeys.java:13-19,33</code>；<code>services/assist/src/assist/core/config.py:436</code>；<code>scripts/handover/start-demo.mjs:276</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="undrawn" aria-labelledby="undrawn-heading">
+      <h2 id="undrawn-heading">未画入本图的项与原因</h2>
+      <ul>
+        <li><strong>cred → acc / cred → aicore 未画</strong>：cred 的 ACC / AICORE 出向端口在本阶段全部为 Stub，不发起真实网络请求（<code>services/cred/src/main/java/com/msz/cred/config/CredConfiguration.java:113-127</code>）；<code>services/cred/src/main/resources/application.yml:30-31</code> 虽保留 <code>acc-base-url</code> / <code>aicore-base-url</code>，但对应 Stub 端口不用于网络调用。</li>
+        <li><strong>gateway 前置 Nginx 未画</strong>：技术文档说明四端流量经入口 Nginx 终结 TLS 后进网关（<code>services/gateway/docs/tech.md:162-164</code>），但 <code>services/</code> 代码树中没有独立的 Nginx 组件锚点，本图只画 <code>services/gateway</code>。</li>
+        <li><strong>acc 的外部渠道未画</strong>：<code>acc.channel.*-base-url</code> 是实名 / 支付 / 账单通道基址，M1 默认本地占位、测试经 WireMock 注入（<code>services/acc/src/main/java/com/msz/acc/config/AccProperties.java:15</code>）；它们不属于 <code>services/</code> 内部组件，本图不画。</li>
+        <li><strong>其余 Redis 配置未逐条画</strong>：图中只画 gateway（吊销/限流）、prod（秒杀凭证）、assist（db3）三条关键链路；cred（<code>application.yml:19-20</code>）、trade（<code>:35-36</code>）、aicore（<code>start-demo.mjs:262-264</code>）也配置了 Redis，acc（<code>:30-33</code>）与 delivery（<code>:37,44</code>）为可选配置，未逐条画入。</li>
+        <li><strong>assist → MySQL 未画</strong>：演示启动脚本只给 assist 注入 <code>ASSIST_PROFILE_BASE_URL</code> 与 <code>ASSIST_REDIS_URL</code>（<code>scripts/handover/start-demo.mjs:276-279</code>），未见 MySQL 注入；因此图中只画 assist → profile（HTTP）与 assist → Redis（RESP）。</li>
+        <li><strong>服务间 HTTP 直连口径</strong>：上述服务间调用由各服务出向客户端直接发起，不经网关；trade 的配置注明出向依赖直连 PROD/CRED/PROFILE/DELIVERY 且读超时统一 2000 毫秒（<code>services/trade/src/main/resources/application.yml:55-58</code>）。</li>
+      </ul>
+    </div>
+
+    <p class="meta">生成方式：diagram-design 2.6.0；离线单文件（内联 CSS、无脚本、无外部资源）；日期 2026-12-24。</p>
+  </section>
+</main>
+</body>
+</html>

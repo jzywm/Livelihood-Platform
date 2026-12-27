@@ -1,0 +1,17 @@
+{
+  "generatedAt": "2026-12-20T10:23:58.904Z",
+  "requestsFile": "h5/requests.json",
+  "requestsCount": 13,
+  "redactionsAppliedInThisRun": {
+    "authorizationHeaders": 5,
+    "tokenFields": 7,
+    "jwtPatternsInStrings": 0,
+    "ctPatternsInStrings": 0
+  },
+  "scan": {
+    "scope": "证据目录内所有文本类文件（.json/.md/.txt/.log/.mjs/.js/.html/.css/.yaml/.yml/.csv），跳过本脚本与扫描结果文件本身及图片",
+    "hitFiles": [],
+    "totalHits": 0,
+    "interpretation": "JWT 前缀与验证码令牌前缀零命中说明当前证据文本中无对应明文令牌残留。"
+  }
+}

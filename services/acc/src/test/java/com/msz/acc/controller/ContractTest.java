@@ -38,6 +38,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -108,7 +109,7 @@ class ContractTest {
     @BeforeEach
     void setUp() {
         when(idGenerator.nextId()).thenAnswer(invocation -> seq.incrementAndGet());
-        when(walletFlowMapper.countByAccountAndRange(anyString(), anyLong(), any(), any(), any())).thenReturn(0L);
+        when(walletFlowMapper.countByAccountAndRangeTables(anyList(), anyLong(), any(), any(), any())).thenReturn(0L);
         when(walletFlowMapper.selectAllByRange(anyString(), any(), any(), anyInt(), anyInt())).thenReturn(List.of());
         when(channelStatementSource.statements(any(), any())).thenReturn(List.of());
         when(flowStatementReader.read(any(), any())).thenReturn(List.of());
@@ -117,7 +118,7 @@ class ContractTest {
     // ---------- captcha ----------
 
     @Test
-    @DisplayName("GET /acc/captcha：缺省 SLIDER，{captchaId,type,expireAt}，不含 answer")
+    @DisplayName("GET /acc/captcha：缺省 SLIDER，真实下发 backgroundImage/sliderImage，不含 image/answer")
     void captchaChallengeDefaultSlider() throws Exception {
         mockMvc.perform(get("/acc/captcha"))
                 .andExpect(status().isOk())
@@ -125,17 +126,83 @@ class ContractTest {
                 .andExpect(jsonPath("$.data.captchaId").value("cap_1001"))
                 .andExpect(jsonPath("$.data.type").value("SLIDER"))
                 .andExpect(jsonPath("$.data.expireAt").isString())
+                .andExpect(jsonPath("$.data.backgroundImage",
+                        matchesPattern("^data:image/png;base64,.+")))
+                .andExpect(jsonPath("$.data.sliderImage",
+                        matchesPattern("^data:image/png;base64,.+")))
+                .andExpect(jsonPath("$.data.image").doesNotExist())
                 .andExpect(jsonPath("$.data.answer").doesNotExist())
                 .andExpect(jsonPath("$.traceId").isString());
     }
 
     @Test
-    @DisplayName("GET /acc/captcha?type=IMAGE：降级图形验证码")
-    void captchaImageDowngrade() throws Exception {
+    @DisplayName("GET /acc/captcha?type=IMAGE：真实下发 image（PNG data URI），不含滑块字段/answer")
+    void captchaImageRendersRealChallenge() throws Exception {
         mockMvc.perform(get("/acc/captcha").param("type", "IMAGE"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.captchaId").value("cap_1001"))
+                .andExpect(jsonPath("$.data.type").value("IMAGE"))
+                .andExpect(jsonPath("$.data.image",
+                        matchesPattern("^data:image/png;base64,.+")))
+                .andExpect(jsonPath("$.data.backgroundImage").doesNotExist())
+                .andExpect(jsonPath("$.data.sliderImage").doesNotExist())
+                .andExpect(jsonPath("$.data.answer").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("GET /acc/captcha?type=IMAGE 换一张：每次请求得到新 captchaId 与新图片")
+    void captchaImageRefreshGivesNewChallenge() throws Exception {
+        mockMvc.perform(get("/acc/captcha").param("type", "IMAGE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.captchaId").value("cap_1001"))
+                .andExpect(jsonPath("$.data.image",
+                        matchesPattern("^data:image/png;base64,.+")));
+
+        mockMvc.perform(get("/acc/captcha").param("type", "IMAGE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.captchaId").value("cap_1002"))
+                .andExpect(jsonPath("$.data.image",
+                        matchesPattern("^data:image/png;base64,.+")));
+
+        // 新挑战可正常校验（校验使用新挑战自己的答案）
+        String code = captchaService.expectedCode("cap_1002");
+        mockMvc.perform(post("/acc/captcha/verify")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"captchaId\":\"cap_1002\",\"code\":\"" + code + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.success").value(true));
+    }
+
+    @Test
+    @DisplayName("POST /acc/captcha/verify（IMAGE）：错码 false；正码 true + 一次性 verifyToken；重复使用 false")
+    void captchaImageVerifyLifecycle() throws Exception {
+        mockMvc.perform(get("/acc/captcha").param("type", "IMAGE"))
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.type").value("IMAGE"));
+        String captchaId = "cap_1001";
+        String code = captchaService.expectedCode(captchaId);
+        String wrong = "AAAA".equals(code) ? "BBBB" : "AAAA";
+
+        mockMvc.perform(post("/acc/captcha/verify")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"captchaId\":\"" + captchaId + "\",\"code\":\"" + wrong + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.success").value(false));
+
+        mockMvc.perform(post("/acc/captcha/verify")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"captchaId\":\"" + captchaId + "\",\"code\":\"" + code + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.success").value(true))
+                .andExpect(jsonPath("$.data.verifyToken").value("ct_1002"));
+
+        mockMvc.perform(post("/acc/captcha/verify")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"captchaId\":\"" + captchaId + "\",\"code\":\"" + code + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.success").value(false));
     }
 
     @Test
@@ -340,6 +407,33 @@ class ContractTest {
     }
 
     @Test
+    @DisplayName("GET /acc/profile：与 /acc/me 等价别名，响应结构一致（PRD 34 tasks 2.3 验收路径）")
+    void profileAliasMatchesMe() throws Exception {
+        AccountEntity account = account(1001L, "REALNAMED");
+        account.setMobile("13800138000");
+        when(accountMapper.selectById(1001L)).thenReturn(account);
+
+        mockMvc.perform(get("/acc/profile").with(TOKEN))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.accountId").value("acc_1001"))
+                .andExpect(jsonPath("$.data.role").value("CONSUMER"))
+                .andExpect(jsonPath("$.data.realNameStatus").value("REALNAMED"))
+                .andExpect(jsonPath("$.data.mobile", matchesPattern("^\\d{3}\\*{4}\\d{4}$")));
+    }
+
+    @Test
+    @DisplayName("POST /acc/auth/demo-login：默认关闭时为白名单路径（不 401），由业务返回 404/3006 隐藏入口")
+    void demoLoginDefaultDisabledReturnsNotFound() throws Exception {
+        mockMvc.perform(post("/acc/auth/demo-login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"mobile\":\"13800000001\",\"code\":\"x\"}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value(3006))
+                .andExpect(jsonPath("$.message").value("对象不存在"));
+    }
+
+    @Test
     @DisplayName("GET /acc/me：已注销账户（closedAt 非空）→ 401 + code 2001（注销后不再通过认证）")
     void meClosedAccountDenied() throws Exception {
         AccountEntity closed = account(1001L, "REALNAMED");
@@ -373,8 +467,8 @@ class ContractTest {
     @Test
     @DisplayName("GET /acc/wallet/flows：PageResult 结构与 WalletFlow 字段名一致")
     void walletFlowsPageContract() throws Exception {
-        when(walletFlowMapper.countByAccountAndRange(eq("wallet_flow_202601"), eq(1001L), any(), any(), any())).thenReturn(1L);
-        when(walletFlowMapper.selectByAccountAndRange(eq("wallet_flow_202601"), eq(1001L), any(), any(), anyInt(), anyInt(), any()))
+        when(walletFlowMapper.countByAccountAndRangeTables(eq(List.of("wallet_flow_202601")), eq(1001L), any(), any(), any())).thenReturn(1L);
+        when(walletFlowMapper.selectByAccountAndRangeTables(eq(List.of("wallet_flow_202601")), eq(1001L), any(), any(), anyInt(), anyInt(), any()))
                 .thenReturn(List.of(flow(1L, 1001L)));
 
         mockMvc.perform(get("/acc/wallet/flows")
@@ -426,8 +520,8 @@ class ContractTest {
     @Test
     @DisplayName("GET /acc/wallet/flows/export：xlsx Content-Type + 最小合法工作簿（表头+行）")
     void exportXlsx() throws Exception {
-        when(walletFlowMapper.countByAccountAndRange(anyString(), anyLong(), any(), any(), any())).thenReturn(1L);
-        when(walletFlowMapper.selectByAccountAndRange(anyString(), anyLong(), any(), any(), anyInt(), anyInt(), any()))
+        when(walletFlowMapper.countByAccountAndRangeTables(anyList(), anyLong(), any(), any(), any())).thenReturn(1L);
+        when(walletFlowMapper.selectByAccountAndRangeTables(anyList(), anyLong(), any(), any(), anyInt(), anyInt(), any()))
                 .thenReturn(List.of(flow(1L, 1001L)));
 
         byte[] bytes = mockMvc.perform(get("/acc/wallet/flows/export")

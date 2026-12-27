@@ -1,0 +1,29 @@
+{
+  "kind": "request",
+  "method": "POST",
+  "url": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+  "header": {
+    "Accept": "application/json",
+    "X-Request-Id": "mxw2xwyi-p3g1s4b4",
+    "Content-Type": "application/json",
+    "Idempotency-Key": "mxw2xwyj-lxgeevvp"
+  },
+  "data": "{\"captchaId\":\"cap_128176236714266624\",\"code\":\"HVYE\"}",
+  "startedAt": 1797785286428,
+  "status": 200,
+  "ok": true,
+  "resBody": {
+    "code": 0,
+    "message": "成功",
+    "data": {
+      "success": false,
+      "verifyToken": null
+    },
+    "traceId": "mxw2xwyi-p3g1s4b4",
+    "timestamp": "2026-12-20T16:48:06.827693900Z"
+  },
+  "fail": null,
+  "ms": 494,
+  "phase": "login-submit",
+  "which": "success"
+}

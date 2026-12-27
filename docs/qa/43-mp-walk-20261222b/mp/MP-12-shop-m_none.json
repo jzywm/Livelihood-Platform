@@ -1,0 +1,71 @@
+{
+  "item": "MP-12",
+  "page": "一店一档",
+  "phase": "MP-12-m_none",
+  "merchantId": "m_none",
+  "at": "2026-12-22T10:12:03.072Z",
+  "route": {
+    "at": 1797934322157,
+    "route": "pages/shop/detail",
+    "options": {
+      "merchantId": "m_none"
+    },
+    "stack": [
+      "pages/shop/detail"
+    ]
+  },
+  "requests": [
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/cred/merchants/m_none",
+      "data": null,
+      "startedAt": 1797934314584,
+      "status": 400,
+      "ok": false,
+      "resBody": {
+        "code": 1002,
+        "message": "参数格式错误",
+        "data": null,
+        "traceId": "mxyjo3ti-g21xxlsb",
+        "timestamp": "2026-12-22T10:11:54.771704400Z"
+      },
+      "fail": null,
+      "ms": 765,
+      "phase": "MP-12-m_none",
+      "which": "success"
+    }
+  ],
+  "consoleErrors": [],
+  "pageText": "!服务暂时不可用服务开小差了，请稍后重试重新加载参数格式错误",
+  "dom": {
+    "[data-field]": [],
+    "[data-state]": [],
+    "[data-action]": [],
+    "[data-region]": [],
+    "[data-merchant-id]": [],
+    "[data-order-id]": [],
+    "[data-item-id]": [],
+    "[data-act-id]": [],
+    "[data-sku-id]": []
+  },
+  "requestSummary": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/cred/merchants/m_none",
+      "status": 400,
+      "code": 1002,
+      "ms": 765,
+      "fail": null
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "shots/W185-MP-shop-m_none.png",
+      "bytes": 14202,
+      "at": "2026-12-22T10:12:04.957Z",
+      "inspectedByHuman": false,
+      "note": "未经人工目视核对"
+    }
+  ]
+}

@@ -1,0 +1,178 @@
+{
+  "line": "03-shop-profile",
+  "lineTitle": "03 一店一档",
+  "client": "wechat-devtools + miniprogram-automator",
+  "automatorEndpoint": "ws://127.0.0.1:9420",
+  "apiBaseExpected": "http://127.0.0.1:18081/api/v1",
+  "pages": [
+    {
+      "page": "shops-list",
+      "at": "2026-12-21T08:30:55.243Z",
+      "route": {
+        "route": "pages/shops/index",
+        "stack": [
+          "pages/shops/index"
+        ]
+      },
+      "requests": [
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:18081/api/v1/cred/merchants?page=1&pageSize=20",
+          "header": {
+            "Accept": "application/json",
+            "X-Request-Id": "mxx0map5-eft8bh16",
+            "Authorization": "[REDACTED]"
+          },
+          "data": null,
+          "startedAt": 1797841851306,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "list": [
+                {
+                  "merchantId": "m_2007",
+                  "name": "演示·诚信粮油",
+                  "category": "零售",
+                  "creditScore": 94,
+                  "reviewRate": 0.98,
+                  "complaintRate": 0.5
+                },
+                {
+                  "merchantId": "m_2001",
+                  "name": "演示·安康面馆",
+                  "category": "餐饮",
+                  "creditScore": 92.5,
+                  "reviewRate": 0.98,
+                  "complaintRate": 0.5
+                },
+                {
+                  "merchantId": "m_2004",
+                  "name": "演示·明厨小馆",
+                  "category": "餐饮",
+                  "creditScore": 90.5,
+                  "reviewRate": 0.98,
+                  "complaintRate": 0.5
+                },
+                {
+                  "merchantId": "m_2002",
+                  "name": "演示·邻里便利店",
+                  "category": "零售",
+                  "creditScore": 88,
+                  "reviewRate": 0.95,
+                  "complaintRate": 0.2
+                },
+                {
+                  "merchantId": "m_2005",
+                  "name": "演示·惠民生鲜",
+                  "category": "零售",
+                  "creditScore": 86,
+                  "reviewRate": 0.95,
+                  "complaintRate": 0.2
+                },
+                {
+                  "merchantId": "m_2006",
+                  "name": "演示·便民维修",
+                  "category": "生活服务",
+                  "creditScore": 82,
+                  "reviewRate": 0.95,
+                  "complaintRate": 0.2
+                },
+                {
+                  "merchantId": "m_2008",
+                  "name": "演示·康养推拿",
+                  "category": "生活服务",
+                  "creditScore": 79.5,
+                  "reviewRate": 0.95,
+                  "complaintRate": 0.2
+                },
+                {
+                  "merchantId": "m_2003",
+                  "name": "演示·清爽理发店",
+                  "category": "生活服务",
+                  "creditScore": 76,
+                  "reviewRate": 0.95,
+                  "complaintRate": 0.2
+                }
+              ],
+              "total": 8,
+              "page": 1,
+              "pageSize": 20
+            },
+            "traceId": "mxx0map5-eft8bh16",
+            "timestamp": "2026-12-21T08:30:51.447391291Z"
+          },
+          "fail": null,
+          "ms": 204,
+          "phase": "shops-list",
+          "which": "success",
+          "tokenMeta": []
+        }
+      ],
+      "textFile": "dom-MP-shops-list.txt",
+      "textExcerpt": "找好店按信用分从高到低筛选演示·诚信粮油信用分 94零售好评率 98%演示·安康面馆信用分 92.5餐饮好评率 98%演示·明厨小馆信用分 90.5餐饮好评率 98%演示·邻里便利店信用分 88零售好评率 95%演示·惠民生鲜信用分 86零售好评率 95%演示·便民维修信用分 82生活服务好评率 95%演示·康养推拿信用分 79.5生活服务好评率 95%演示·清爽理发店信用分 76生活服务好评率 95%",
+      "screenshot": "W156-MP-05-shops-list.png",
+      "notes": "一店一档列表（找好店）",
+      "extra": null
+    },
+    {
+      "page": "shop-profile",
+      "at": "2026-12-21T08:31:25.318Z",
+      "route": {
+        "route": "pages/shop/detail",
+        "stack": [
+          "pages/shops/index",
+          "pages/shop/detail"
+        ]
+      },
+      "requests": [
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:18081/api/v1/cred/merchants/m_2001",
+          "header": {
+            "Accept": "application/json",
+            "X-Request-Id": "mxx0menr-sfbx1n4o",
+            "Authorization": "[REDACTED]"
+          },
+          "data": null,
+          "startedAt": 1797841856444,
+          "status": 500,
+          "ok": false,
+          "resBody": {
+            "code": 5001,
+            "message": "数据库错误",
+            "data": null,
+            "traceId": "mxx0menr-sfbx1n4o",
+            "timestamp": "2026-12-21T08:30:56.562723526Z"
+          },
+          "fail": null,
+          "ms": 165,
+          "phase": "shop-profile",
+          "which": "success",
+          "tokenMeta": []
+        }
+      ],
+      "textFile": "dom-MP-shop-profile.txt",
+      "textExcerpt": "!服务暂时不可用服务开小差了，请稍后重试重新加载数据库错误",
+      "screenshot": "W156-MP-06-shop-profile.png",
+      "notes": "一店一档详情",
+      "extra": {
+        "shopCardIds": [
+          "m_2007",
+          "m_2001",
+          "m_2004",
+          "m_2002",
+          "m_2005",
+          "m_2006",
+          "m_2008",
+          "m_2003"
+        ],
+        "merchantId": "m_2001"
+      }
+    }
+  ]
+}

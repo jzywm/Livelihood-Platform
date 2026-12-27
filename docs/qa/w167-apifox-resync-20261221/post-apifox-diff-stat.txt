@@ -1,0 +1,6 @@
+ services/aicore/docs/openapi.apifox.json  |  22 +
+ services/assist/docs/openapi.apifox.json  | 258 +++++++++-
+ services/cred/docs/openapi.apifox.json    | 792 +++++++++++++++++++++++++++--
+ services/prod/docs/openapi.apifox.json    | 812 +++++++++++++++++++++++++++++-
+ services/profile/docs/openapi.apifox.json | 266 +++++++++-
+ 5 files changed, 2081 insertions(+), 69 deletions(-)

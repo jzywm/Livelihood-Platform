@@ -263,6 +263,15 @@ class FakeRedis:
     async def delete(self, key: str) -> None:
         self.hashes.pop(key, None)
 
+    async def eval(self, script: str, numkeys: int, key: str, *args) -> int:
+        assert numkeys == 1
+        if key not in self.hashes:
+            return 0
+        self.hashes[key]["last_action"] = args[0]
+        self.hashes[key]["last_active_at"] = args[1]
+        self.ttls[key] = int(args[2])
+        return 1
+
 
 async def test_redis_store_persists_turns_and_last_action_fields() -> None:
     store = RedisSessionStore("redis://127.0.0.1:6380/0", clock=FakeClock())

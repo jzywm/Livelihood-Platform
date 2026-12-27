@@ -1,0 +1,155 @@
+{
+  "line": "05-orders-rankings",
+  "lineTitle": "05 订单与红黑榜",
+  "client": "wechat-devtools + miniprogram-automator",
+  "automatorEndpoint": "ws://127.0.0.1:9420",
+  "apiBaseExpected": "http://127.0.0.1:18081/api/v1",
+  "pages": [
+    {
+      "page": "orders-list",
+      "at": "2026-12-21T08:07:19.275Z",
+      "route": {
+        "route": "pages/login/index",
+        "stack": [
+          "pages/login/index"
+        ]
+      },
+      "requests": [
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:18081/api/v1/trade/orders?page=1&pageSize=20",
+          "header": {
+            "Accept": "application/json",
+            "X-Request-Id": "mxwzqwze-o3gp027j"
+          },
+          "data": null,
+          "startedAt": 1797840387197,
+          "status": 401,
+          "ok": false,
+          "resBody": {
+            "code": 2001,
+            "message": "未登录 / Token 失效",
+            "data": null,
+            "traceId": "mxwzqwze-o3gp027j",
+            "timestamp": "2026-12-21T08:06:27.222989930Z"
+          },
+          "fail": null,
+          "ms": 76,
+          "phase": "orders-list",
+          "which": "success",
+          "tokenMeta": []
+        },
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:18081/api/v1/acc/captcha?type=IMAGE",
+          "header": {
+            "Accept": "application/json",
+            "X-Request-Id": "mxwzqyp6-hhmno4ex"
+          },
+          "data": null,
+          "startedAt": 1797840389425,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "captchaId": "cap_128407734017069056",
+              "type": "IMAGE",
+              "expireAt": "2026-12-21T08:11:29.519843486Z",
+              "image": "[IMAGE:format=png;bytes=3481;sha256=1fc5411c4259cc5ec7323e3b00a5e50d8907adaf38d3e1d4790bd85c9da29386]"
+            },
+            "traceId": "mxwzqyp6-hhmno4ex",
+            "timestamp": "2026-12-21T08:06:29.520173186Z"
+          },
+          "fail": null,
+          "ms": 114,
+          "phase": "orders-list",
+          "which": "success",
+          "tokenMeta": []
+        }
+      ],
+      "textFile": "dom-MP-orders-list.txt",
+      "textExcerpt": "登录登录成功后将返回来路：/pages/order/list手机号人机验证换一张登录",
+      "screenshot": "W156-MP-12-orders-list.png",
+      "notes": "我的订单列表（GET /trade/orders），含本单",
+      "extra": {
+        "cardOrderIds": []
+      }
+    },
+    {
+      "page": "rankings",
+      "at": "2026-12-21T08:08:16.960Z",
+      "route": {
+        "route": "pages/login/index",
+        "stack": [
+          "pages/login/index"
+        ]
+      },
+      "requests": [
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:18081/api/v1/cred/redblack?page=1&pageSize=20&type=MERCHANT&listType=RED",
+          "header": {
+            "Accept": "application/json",
+            "X-Request-Id": "mxwzs1s3-wno0ghvf"
+          },
+          "data": null,
+          "startedAt": 1797840440070,
+          "status": 401,
+          "ok": false,
+          "resBody": {
+            "code": 2001,
+            "message": "未登录 / Token 失效",
+            "data": null,
+            "traceId": "mxwzs1s3-wno0ghvf",
+            "timestamp": "2026-12-21T08:07:20.130882127Z"
+          },
+          "fail": null,
+          "ms": 186,
+          "phase": "rankings",
+          "which": "success",
+          "tokenMeta": []
+        },
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:18081/api/v1/acc/captcha?type=IMAGE",
+          "header": {
+            "Accept": "application/json",
+            "X-Request-Id": "mxwzs3su-y09jdyxi"
+          },
+          "data": null,
+          "startedAt": 1797840442693,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "captchaId": "cap_128407957565083648",
+              "type": "IMAGE",
+              "expireAt": "2026-12-21T08:12:22.805979225Z",
+              "image": "[IMAGE:format=png;bytes=3836;sha256=903aaeba0ae221d852868c110fa44357813d1f8e0cf991bc4f17e154513fbadf]"
+            },
+            "traceId": "mxwzs3su-y09jdyxi",
+            "timestamp": "2026-12-21T08:07:22.806150827Z"
+          },
+          "fail": null,
+          "ms": 165,
+          "phase": "rankings",
+          "which": "success",
+          "tokenMeta": []
+        }
+      ],
+      "textFile": "dom-MP-rankings.txt",
+      "textExcerpt": "登录登录成功后将返回来路：/pages/rankings/index手机号人机验证换一张登录",
+      "screenshot": "W156-MP-15-rankings.png",
+      "notes": "红黑榜默认红榜/商户；GET /cred/redblack",
+      "extra": null
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { connectTarget, listTargets } from 'file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/cdp-lib.mjs';
+const OUT='C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/08/h5';
+const t=(await listTargets()).find(x=>x.id==='9846E8499F413F9BC8BD45852D9392A2'); if(!t)throw new Error('tab gone'); const c=await connectTarget(t);
+setTimeout(()=>{console.error('watchdog');process.exit(2)},20000);
+const page=await c.evaluate(`(()=>({hash:location.hash,url:location.href,body:document.body.innerText,result:document.querySelector('.ocr-result')?.innerText??null,html:document.documentElement.outerHTML,perf:performance.getEntriesByType('resource').filter(e=>/aicore|ocr|mock-oss/.test(e.name)).map(e=>({name:e.name,startTime:e.startTime,duration:e.duration,initiatorType:e.initiatorType,transferSize:e.transferSize,responseStatus:e.responseStatus??null}))}))()`);
+await c.screenshot(path.join(OUT,'ocr-result-9846.png'));
+fs.writeFileSync(path.join(OUT,'ocr-result-9846.html'),page.html);
+fs.writeFileSync(path.join(OUT,'ocr-result-9846.json'),JSON.stringify({at:new Date().toISOString(),targetId:t.id,hash:page.hash,url:page.url,body:page.body,result:page.result,perf:page.perf},null,2)+'\n');
+console.log(JSON.stringify({hash:page.hash,result:page.result,perf:page.perf},null,2));
+c.close(); setTimeout(()=>process.exit(0),500);

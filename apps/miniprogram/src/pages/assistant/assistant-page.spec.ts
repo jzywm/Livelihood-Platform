@@ -5,8 +5,9 @@
  * - 「正在输入」：请求未返回时渲染，返回后消失；
  * - 「整段返回」：只发 1 次对话请求（显式 `stream=false`），应答一次性渲染全文，不做流式分片；
  * - 快捷操作卡（任务 3.1）：进入页面拉一次 `GET /assist/quick-actions`，按角色渲染，失败只降级该区；
- * - 对话内推荐（任务 3.2）：动作帧为 `RECOMMEND` 且带上下文才 `POST /assist/recommend`，
- *   理由原样上屏；无上下文不额外请求；推荐失败不影响对话。
+ * - 对话内推荐（任务 3.2 / 契约 v1.3.0）：优先直接渲染服务端 `ChatReply.recommendations`
+ *   的候选与理由（不再请求 AS-4，空数组显示如实空态）；仅当应答未携带该键时，才保留
+ *   「动作帧为 RECOMMEND 且带上下文 → POST /assist/recommend」的兼容回退；回退失败不影响对话。
  *
  * 请求层整体替身按 **path 分发**（`request` 是唯一出口）：进入页面必拉一次快捷卡，
  * 因此不能再用「全局一次性队列」——那样每个用例的第一发会被快捷卡吃掉。
@@ -157,12 +158,14 @@ interface ModalOptions {
 /** 用假 `uni` 承接页面装配出的跳转 / 确认副作用 */
 const stubUni = (): {
   readonly navigateTo: ReturnType<typeof vi.fn<(options: { url: string }) => void>>
+  readonly switchTab: ReturnType<typeof vi.fn<(options: { url: string }) => void>>
   readonly showModal: ReturnType<typeof vi.fn<(options: ModalOptions) => void>>
 } => {
   const navigateTo = vi.fn<(options: { url: string }) => void>()
+  const switchTab = vi.fn<(options: { url: string }) => void>()
   const showModal = vi.fn<(options: ModalOptions) => void>()
-  vi.stubGlobal('uni', { navigateTo, showModal })
-  return { navigateTo, showModal }
+  vi.stubGlobal('uni', { navigateTo, switchTab, showModal })
+  return { navigateTo, switchTab, showModal }
 }
 
 describe('首字之前的等待态', () => {
@@ -390,6 +393,29 @@ describe('动作帧驱动的跳转闭环(R9:点验分支用等价单测覆盖)',
     expect(navigateTo).toHaveBeenCalledWith({ url: '/pages/shop/detail?merchantId=m_1001' })
     wrapper.unmount()
   })
+
+  it('动作帧 route 为 /wallet 时解析为 tab 页 /pages/mine/index 并走 uni.switchTab，不走 navigateTo', async () => {
+    const { navigateTo, switchTab } = stubUni()
+    queueOutcome(
+      CHAT_PATH,
+      replyOf({
+        reply: '已为您找到「我的钱包」。',
+        intent: 'wallet',
+        actions: [{ type: 'NAVIGATE', title: '我的钱包', route: '/wallet' }],
+      }),
+    )
+    const wrapper = mountPage()
+
+    await sendMessage(wrapper, '打开我的钱包')
+    await flushPromises()
+    await wrapper.find('.assistant__action').trigger('click')
+    await flushPromises()
+
+    expect(switchTab).toHaveBeenCalledTimes(1)
+    expect(switchTab).toHaveBeenCalledWith({ url: '/pages/mine/index' })
+    expect(navigateTo).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
 })
 
 describe('快捷操作卡(任务 3.1;design.md D6:进入页面拉一次 AS-7)', () => {
@@ -473,6 +499,141 @@ describe('快捷操作卡(任务 3.1;design.md D6:进入页面拉一次 AS-7)', 
 })
 
 describe('对话内推荐(任务 3.2;design.md D6)', () => {
+  it('直接渲染 ChatReply.recommendations：5 条候选与每条理由原样上屏，不再 POST /assist/recommend', async () => {
+    // 与 2026-12-20 W138 走查中 POST /assist/chat 真实响应同形（f0ood 5 条候选 + title-only RECOMMEND 帧）
+    const recommendations = [
+      {
+        itemId: 'item_food_soy_010',
+        name: '酿造生抽 1.8L',
+        category: '食材',
+        price: 26.9,
+        creditScore: 84,
+        traceComplete: true,
+        reviewRate: 0.91,
+        reasons: [
+          '品类：食材',
+          '供应商信用分 84，满足放心候选阈值（≥80）',
+          '溯源完整，可扫码验真',
+          '价格为同类最低（26.9 元）',
+          '好评率 91%',
+        ],
+        reasonTraceIds: ['rt-8f348905d63b32f3', 'rt-6f2f0650714d5a68'],
+      },
+      {
+        itemId: 'item_food_noodle_009',
+        name: '原味挂面 5kg',
+        category: '食材',
+        price: 32,
+        creditScore: 87,
+        traceComplete: true,
+        reviewRate: 0.89,
+        reasons: ['品类：食材', '供应商信用分 87，满足放心候选阈值（≥80）', '好评率 89%'],
+      },
+      {
+        itemId: 'item_food_egg_008',
+        name: '恒温鲜鸡蛋 30 枚',
+        category: '食材',
+        price: 35.8,
+        creditScore: 91,
+        traceComplete: true,
+        reviewRate: 0.93,
+        reasons: ['品类：食材', '供应商信用分 91，满足放心候选阈值（≥80）'],
+      },
+      {
+        itemId: 'item_food_beans_014',
+        name: '干黄豆 2.5kg',
+        category: '食材',
+        price: 38,
+        creditScore: 83,
+        traceComplete: true,
+        reviewRate: 0.87,
+        reasons: ['品类：食材', '好评率 87%'],
+      },
+      {
+        itemId: 'item_food_mushroom_011',
+        name: '干香菇 500g',
+        category: '食材',
+        price: 42.5,
+        creditScore: 90,
+        traceComplete: true,
+        reviewRate: 0.95,
+        reasons: ['品类：食材', '好评率 95%'],
+      },
+    ]
+    queueOutcome(
+      CHAT_PATH,
+      replyOf({
+        reply: '品类：食材；供应商信用分 84，满足放心候选阈值（≥80）',
+        intent: 'recommend',
+        actions: [
+          {
+            type: 'RECOMMEND',
+            title: '为您找到符合条件的推荐，可在页面查看详情',
+            // 即使动作帧仍带旧的推荐上下文，也以服务端 recommendations 为准，不再请求 AS-4
+            params: { category: '食材', keyword: '大米' },
+          },
+        ],
+        recommendations,
+      }),
+    )
+    const wrapper = mountPage()
+
+    await sendMessage(wrapper, '推荐大米，预算50元以内')
+    await flushPromises()
+
+    // 对话只打一次 /assist/chat；推荐候选直接随应答下发，不再发 AS-4
+    expect(callsTo(CHAT_PATH)).toHaveLength(1)
+    expect(callsTo(RECOMMEND_PATH)).toHaveLength(0)
+
+    const region = wrapper.find('.assistant__recommend')
+    expect(region.attributes('data-state')).toBe('ready')
+    expect(region.attributes('data-source')).toBe('chat-reply')
+    // 候选条数与顺序保持服务端结果，不截断、不重排
+    const cards = wrapper.findAll('.assistant__recommend-card')
+    expect(cards).toHaveLength(5)
+    expect(cards.map((card) => card.find('.assistant__recommend-name').text())).toEqual([
+      '酿造生抽 1.8L',
+      '原味挂面 5kg',
+      '恒温鲜鸡蛋 30 枚',
+      '干黄豆 2.5kg',
+      '干香菇 500g',
+    ])
+    // 每条推荐的每条理由都逐条可见（原样展示）
+    expect(cards[0]?.findAll('.assistant__recommend-reason').map((node) => node.text())).toEqual(
+      recommendations[0]!.reasons,
+    )
+    expect(cards[1]?.findAll('.assistant__recommend-reason').map((node) => node.text())).toEqual(
+      recommendations[1]!.reasons,
+    )
+    expect(wrapper.text()).toContain('好评率 95%')
+    // 动作帧仍作入口展示（title-only 文本）
+    expect(wrapper.text()).toContain('为您找到符合条件的推荐，可在页面查看详情')
+    wrapper.unmount()
+  })
+
+  it('ChatReply.recommendations 为空数组：不请求 AS-4，渲染如实空态提示', async () => {
+    queueOutcome(
+      CHAT_PATH,
+      replyOf({
+        reply: '当前条件下没有符合条件的商品，请调整品类或预算。',
+        intent: 'recommend',
+        actions: [{ type: 'RECOMMEND', title: '为您找到符合条件的推荐，可在页面查看详情' }],
+        recommendations: [],
+      }),
+    )
+    const wrapper = mountPage()
+
+    await sendMessage(wrapper, '推荐个不存在的品类')
+    await flushPromises()
+
+    expect(callsTo(RECOMMEND_PATH)).toHaveLength(0)
+    expect(wrapper.find('.assistant__recommend').attributes('data-state')).toBe('ready')
+    expect(wrapper.find('.assistant__recommend').attributes('data-source')).toBe('chat-reply')
+    expect(wrapper.findAll('.assistant__recommend-card')).toHaveLength(0)
+    expect(wrapper.find('.assistant__recommend-notice').text()).toBe('当前没有符合条件的推荐')
+    wrapper.unmount()
+  })
+
   it('推荐卡展示理由：RECOMMEND 帧带上下文时 POST /assist/recommend，理由原样上屏', async () => {
     queueOutcome(
       CHAT_PATH,

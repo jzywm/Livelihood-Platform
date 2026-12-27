@@ -1,0 +1,72 @@
+{
+  "item": "MP-34",
+  "page": "下单确认·提交",
+  "note": "真实页面调用 POST /trade/orders（最小操作，建单一次）",
+  "at": "2026-12-22T10:50:17.901Z",
+  "route": {
+    "at": 1797936616611,
+    "route": "pages/order/confirm",
+    "options": {
+      "itemId": "9001",
+      "skuId": "sku_97002",
+      "source": "normal"
+    },
+    "stack": [
+      "pages/order/confirm"
+    ]
+  },
+  "requests": [
+    {
+      "kind": "request",
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/trade/orders",
+      "data": "{\"itemId\":\"9001\",\"qty\":1,\"receiverName\":\"测试收货人\",\"receiverPhone\":\"138****9999\",\"receiverAddress\":\"北京市朝阳区测试路1号\"}",
+      "startedAt": 1797936610721,
+      "status": 504,
+      "ok": false,
+      "resBody": {
+        "code": 5002,
+        "message": "依赖超时 / 熔断",
+        "data": null,
+        "traceId": "mxyl1bj4-4l12k5lr",
+        "timestamp": "2026-12-22T10:50:13.893994200Z"
+      },
+      "fail": null,
+      "ms": 3272,
+      "phase": "MP-34",
+      "which": "success"
+    }
+  ],
+  "consoleErrors": [],
+  "pageText": "确认订单商品演示·有机小米 规格：50kg/袋 单价：¥15.00 计价单位：袋 来源：normal收货信息收货人联系电话收货地址金额 商品单价：¥15.00 数量：1 订单金额：下单后以服务端订单金额为准模拟支付本期无真实支付通道，支付为模拟，不引导真实付款；支付参数由服务端按订单生成。模拟支付依赖超时 / 熔断结果未知：重试不会重复下单，请稍后在订单页查看结果重新提交",
+  "dom": {
+    "[data-field]": [],
+    "[data-state]": [],
+    "[data-action]": [],
+    "[data-region]": [],
+    "[data-merchant-id]": [],
+    "[data-order-id]": [],
+    "[data-item-id]": [],
+    "[data-act-id]": [],
+    "[data-sku-id]": []
+  },
+  "requestSummary": [
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/trade/orders",
+      "status": 504,
+      "code": 5002,
+      "ms": 3272,
+      "fail": null
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "shots/W185-MP-order-created.png",
+      "bytes": 32622,
+      "at": "2026-12-22T10:50:20.200Z",
+      "inspectedByHuman": false,
+      "note": "未经人工目视核对"
+    }
+  ]
+}

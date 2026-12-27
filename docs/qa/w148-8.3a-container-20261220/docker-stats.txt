@@ -1,0 +1,14 @@
+bash.exe: warning: could not find /tmp, please create!
+CONTAINER ID   NAME                           CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O        PIDS
+d4bdab1d1da6   minsheng-handover-mysql-1      27.63%    461.1MiB / 7.756GiB   5.81%     520kB / 428kB     13MB / 412MB     100
+df6e1d6b9be0   minsheng-handover-redis-1      1.42%     4.293MiB / 7.756GiB   0.05%     27.2kB / 12.3kB   176kB / 193kB    6
+b30ee7506ec0   minsheng-handover-acc-1        1.08%     353.4MiB / 7.756GiB   4.45%     69.8kB / 85.8kB   125MB / 209kB    50
+b5bc8b0a8802   minsheng-handover-cred-1       14.75%    304.7MiB / 7.756GiB   3.84%     46.5kB / 54.2kB   229kB / 164kB    51
+a732baa83272   minsheng-handover-prod-1       1.43%     372MiB / 7.756GiB     4.68%     88kB / 105kB      0B / 168kB       51
+3cb2ff831713   minsheng-handover-profile-1    1.06%     337.2MiB / 7.756GiB   4.25%     62.9kB / 71kB     0B / 164kB       50
+d9606efa77ef   minsheng-handover-aicore-1     0.59%     78.77MiB / 7.756GiB   0.99%     26.2kB / 32.1kB   0B / 0B          6
+a5a633106027   minsheng-handover-assist-1     0.46%     51.73MiB / 7.756GiB   0.65%     7.44kB / 9.1kB    0B / 0B          4
+9aa957b53de3   minsheng-handover-trade-1      1.39%     390.1MiB / 7.756GiB   4.91%     97.2kB / 110kB    98.3kB / 143kB   50
+8ea9b0f6d0d4   minsheng-handover-delivery-1   1.21%     338.8MiB / 7.756GiB   4.27%     43.2kB / 56.8kB   0B / 123kB       51
+2433ad0a74ed   minsheng-handover-gateway-1    0.92%     336.3MiB / 7.756GiB   4.23%     34.8kB / 32.2kB   73.7kB / 209kB   53
+0c337d8d2d32   minsheng-handover-h5-1         0.00%     7.191MiB / 7.756GiB   0.09%     3.72kB / 581kB    0B / 4.1kB       9

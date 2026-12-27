@@ -1,0 +1,136 @@
+{
+  "task": "W156 8.3b 容器内走查 · 微信开发者工具 01–07",
+  "client": "wechat-devtools + miniprogram-automator",
+  "automatorEndpoint": "ws://127.0.0.1:9420",
+  "apiBaseExpected": "http://127.0.0.1:18081/api/v1",
+  "distUnderTest": ".tmp/w156/mp-18081",
+  "startedAt": "2026-12-21T08:04:24.795Z",
+  "env": {
+    "account": {
+      "miniProgram": {
+        "appId": "wxf73b0025894fedb4",
+        "envVersion": "develop",
+        "version": ""
+      }
+    },
+    "SDKVersion": "3.18.2",
+    "platform": "devtools",
+    "model": "iPhone 12/13 (Pro)",
+    "version": "8.0.5",
+    "system": "iOS 10.0.1",
+    "windowWidth": 390,
+    "windowHeight": 753
+  },
+  "lines": {
+    "01-login": {
+      "status": "error",
+      "error": "Error: 登录后未落到 mine（见 01-login 请求与 90 截图）\n    at doLogin (file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/mp/02-walk.mjs:256:11)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async 01-login (file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/mp/02-walk.mjs:288:31)\n    at async main (file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/mp/02-walk.mjs:484:7)",
+      "at": "2026-12-21T08:04:58.747Z"
+    },
+    "02-home": {
+      "status": "done",
+      "at": "2026-12-21T08:05:31.972Z"
+    },
+    "03-shop-profile": {
+      "status": "error",
+      "error": "Error: element not found: .home-entry[data-entry=\"shops\"]\n    at tap (file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/mp/02-walk.mjs:222:78)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async 03-shop-profile (file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/mp/02-walk.mjs:302:7)\n    at async main (file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/mp/02-walk.mjs:484:7)",
+      "at": "2026-12-21T08:05:32.122Z"
+    },
+    "04-order": {
+      "status": "error",
+      "error": "Error: element not found: [data-action=\"purchase\"]\n    at tap (file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/mp/02-walk.mjs:222:78)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async 04-order (file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/mp/02-walk.mjs:335:7)\n    at async main (file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/mp/02-walk.mjs:484:7)",
+      "at": "2026-12-21T08:06:26.441Z"
+    },
+    "05-orders-rankings": {
+      "status": "done",
+      "at": "2026-12-21T08:08:16.963Z"
+    },
+    "06-mine": {
+      "status": "done",
+      "at": "2026-12-21T08:09:14.860Z"
+    },
+    "07-assistant": {
+      "status": "error",
+      "error": "Error: element not found: .home-entry[data-entry=\"assistant\"]\n    at tap (file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/mp/02-walk.mjs:222:78)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async 07-assistant (file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/mp/02-walk.mjs:423:7)\n    at async main (file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/mp/02-walk.mjs:484:7)",
+      "at": "2026-12-21T08:09:45.932Z"
+    }
+  },
+  "screenshots": [
+    {
+      "file": "W156-MP-02-login-filled.png",
+      "bytes": 29600,
+      "at": "2026-12-21T08:04:26.914Z",
+      "attempt": 1
+    },
+    {
+      "file": "W156-MP-90-login-not-landed.png",
+      "bytes": 35497,
+      "at": "2026-12-21T08:04:58.673Z",
+      "attempt": 1
+    },
+    {
+      "file": "W156-MP-04-home.png",
+      "bytes": 32946,
+      "at": "2026-12-21T08:05:31.851Z",
+      "attempt": 1
+    },
+    {
+      "file": "W156-MP-07-item-detail.png",
+      "bytes": 34007,
+      "at": "2026-12-21T08:06:25.206Z",
+      "attempt": 1
+    },
+    {
+      "file": "W156-MP-12-orders-list.png",
+      "bytes": 32720,
+      "at": "2026-12-21T08:07:19.178Z",
+      "attempt": 1
+    },
+    {
+      "file": "W156-MP-15-rankings.png",
+      "bytes": 33769,
+      "at": "2026-12-21T08:08:16.873Z",
+      "attempt": 1
+    },
+    {
+      "file": "W156-MP-16-mine.png",
+      "bytes": 33202,
+      "at": "2026-12-21T08:09:14.560Z",
+      "attempt": 1
+    }
+  ],
+  "errors": [
+    {
+      "line": "01-login",
+      "error": "Error: 登录后未落到 mine（见 01-login 请求与 90 截图）\n    at doLogin (file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/mp/02-walk.mjs:256:11)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async 01-login (file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/mp/02-walk.mjs:288:31)\n    at async main (file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/mp/02-walk.mjs:484:7)",
+      "at": "2026-12-21T08:04:58.747Z"
+    },
+    {
+      "line": "03-shop-profile",
+      "error": "Error: element not found: .home-entry[data-entry=\"shops\"]\n    at tap (file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/mp/02-walk.mjs:222:78)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async 03-shop-profile (file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/mp/02-walk.mjs:302:7)\n    at async main (file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/mp/02-walk.mjs:484:7)",
+      "at": "2026-12-21T08:05:32.122Z"
+    },
+    {
+      "line": "04-order",
+      "error": "Error: element not found: [data-action=\"purchase\"]\n    at tap (file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/mp/02-walk.mjs:222:78)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async 04-order (file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/mp/02-walk.mjs:335:7)\n    at async main (file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/mp/02-walk.mjs:484:7)",
+      "at": "2026-12-21T08:06:26.441Z"
+    },
+    {
+      "line": "07-assistant",
+      "error": "Error: element not found: .home-entry[data-entry=\"assistant\"]\n    at tap (file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/mp/02-walk.mjs:222:78)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async 07-assistant (file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/mp/02-walk.mjs:423:7)\n    at async main (file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/mp/02-walk.mjs:484:7)",
+      "at": "2026-12-21T08:09:45.932Z"
+    }
+  ],
+  "account": "13800001111",
+  "currentGroup": "07-assistant",
+  "orderDetailSkipped": true,
+  "finishedAt": "2026-12-21T08:09:46.003Z",
+  "finalRoute": {
+    "route": "pages/login/index",
+    "stack": [
+      "pages/login/index"
+    ]
+  },
+  "consoleErrors": [],
+  "testAnswerCalls": 0
+}

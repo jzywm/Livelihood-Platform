@@ -1,0 +1,1 @@
+SELECT 'acc.account' AS tbl, COUNT(*) AS row_count FROM acc.account UNION ALL SELECT 'prod.supplier_binding', COUNT(*) FROM prod.supplier_binding UNION ALL SELECT 'cred.merchant', COUNT(*) FROM cred.merchant;

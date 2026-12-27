@@ -1,0 +1,126 @@
+{
+  "task": "W155 08 商户 OCR mock 闭环 · 微信开发者工具 · 03 续走（已登录，停在 pages/merchant/ocr/index；文件选择注入模拟 + 上传/识别/渲染）",
+  "entry": "mine",
+  "entryDescription": "W138 原入口：清 storage -> reLaunch /pages/home/index -> switchTab /pages/mine/index -> 登录页",
+  "client": "wechat-devtools + miniprogram-automator",
+  "automatorEndpoint": "ws://127.0.0.1:9420",
+  "startedAt": "2026-12-20T17:30:04.624Z",
+  "testAnswerNote": "本脚本不调用 /acc/captcha/test-answer；登录沿用 attempt5，未再次取验证码",
+  "loginState": "沿用 attempt5 的成功登录（verify 200/code0/success=true、login 200/code0；见 mp/attempt5/02-login-*.json）；本续走不重新登录",
+  "fileSelectionMock": {
+    "method": "devtools 运行时注入 wx.chooseImage（原 API 在该基础库为 undefined，官方 mockWxMethod(\"chooseImage\") 报 wx.chooseImage not exists，见 mp/attempt5/02-failure.json）；注入函数仅调用 options.success({tempFiles:[…]}) 返回本地测试 PNG，不 mock wx.request/wx.uploadFile 响应、不改前端、不改源码",
+    "path": "C:/soft/progrom/Livelihood-Platform/docs/qa/w154-08-ocr-mock-20261220/walk/test-input/aicore-declared-20x20.png",
+    "restored": false
+  },
+  "testInput": {
+    "file": "walk/test-input/aicore-declared-20x20.png",
+    "sha256": "6f97e14978b454d0f4ded5372d261fbd6a9e6eb03d0b24ba679f459d095bf720",
+    "bytes": 143
+  },
+  "env": {
+    "account": {
+      "miniProgram": {
+        "appId": "wxf73b0025894fedb4",
+        "envVersion": "develop",
+        "version": ""
+      }
+    },
+    "SDKVersion": "3.18.2",
+    "platform": "devtools",
+    "model": "iPhone 12/13 (Pro)"
+  },
+  "routeBefore": {
+    "at": 1797787804825,
+    "route": "pages/merchant/ocr/index",
+    "stack": [
+      "pages/mine/index",
+      "pages/merchant/ocr/index"
+    ]
+  },
+  "wxChooseImage": {
+    "typeofValue": "undefined",
+    "inKeys": true,
+    "hasOwn": true,
+    "descriptor": {
+      "configurable": true,
+      "writable": true,
+      "enumerable": true,
+      "kind": "undefined"
+    },
+    "sdkVersion": "3.18.2",
+    "injectError": null,
+    "afterTypeof": "function",
+    "afterTypeofNow": "function"
+  },
+  "screenshots": [
+    {
+      "file": "shots/W155-08-MP-06-ocr-before-upload-r2.png",
+      "bytes": 37167,
+      "at": "2026-12-20T17:30:10.232Z",
+      "attempt": 1
+    },
+    {
+      "file": "shots/W155-08-MP-07-ocr-after-upload.png",
+      "bytes": 41249,
+      "at": "2026-12-20T17:30:18.056Z",
+      "attempt": 1
+    },
+    {
+      "file": "shots/W155-08-MP-99-failure-r3.png",
+      "bytes": 41245,
+      "at": "2026-12-20T17:30:21.328Z",
+      "attempt": 1
+    }
+  ],
+  "beforeUpload": {
+    "pickText": "选择证照图片",
+    "submitDisabled": "true",
+    "screenshot": "C:/soft/progrom/Livelihood-Platform/docs/qa/w154-08-ocr-mock-20261220/walk/shots/W155-08-MP-06-ocr-before-upload-r2.png"
+  },
+  "ocr": {
+    "uploads": {
+      "at": "2026-12-20T17:30:13.928Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/aicore/ocr/uploads",
+      "status": 200,
+      "ms": 286,
+      "requestBody": "{\"fileName\":\"aicore-declared-20x20.png\"}",
+      "responseCode": 0,
+      "imageKey": "cert/oss/2026/12/general/b281bc2c616c/fea778f3de2347b5.png",
+      "uploadUrlHasMockOss": true,
+      "uploadUrlHost": "127.0.0.1:8083",
+      "uploadUrlPath": "/aicore/mock-oss/cert/oss/2026/12/general/b281bc2c616c/fea778f3de2347b5.png…",
+      "uploadUrlQueryExpires": "1797788412"
+    },
+    "directUpload": {
+      "at": "2026-12-20T17:30:13.929Z",
+      "kind": "uploadFile",
+      "method": "POST",
+      "urlPath": "/aicore/mock-oss/cert/oss/2026/12/general/b281bc2c616c/fea778f3de2347b5.png…",
+      "urlHost": "127.0.0.1:8083",
+      "status": null,
+      "ok": null,
+      "ms": 316,
+      "fail": "uploadFile:fail createUploadTask:fail file not found",
+      "resBody": null,
+      "filePath": "C:/soft/progrom/Livelihood-Platform/docs/qa/w154-08-ocr-mock-20261220/walk/test-input/aicore-declared-20x20.png",
+      "name": "file",
+      "requestIsLocalHttp": true
+    },
+    "afterUpload": {
+      "pickText": "aicore-declared-20x20.png",
+      "submitDisabled": "true",
+      "pageText": "证照上传AI 只标记，是否采纳由你确认（R-05 / C8）证照类型营业执照许可证检测报告aicore-declared-20x20.png 提交 OCR 核验 证照图片上传失败，请检查网络后重试（提交已禁用） 选择证照图片并提交，识别结果按置信度分三档呈现；低置信结果需人工更正 ",
+      "screenshot": "C:/soft/progrom/Livelihood-Platform/docs/qa/w154-08-ocr-mock-20261220/walk/shots/W155-08-MP-07-ocr-after-upload.png"
+    }
+  },
+  "error": "Error: 页面直传 mock-oss 未成功: {\"kind\":\"uploadFile\",\"status\":null,\"fail\":\"uploadFile:fail createUploadTask:fail file not found\"}\n    at file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w154-08-ocr-mock-20261220/walk/mp/03-walk.mjs:306:75",
+  "routeAtFailure": {
+    "at": 1797787818117,
+    "route": "pages/merchant/ocr/index",
+    "stack": [
+      "pages/mine/index",
+      "pages/merchant/ocr/index"
+    ]
+  }
+}

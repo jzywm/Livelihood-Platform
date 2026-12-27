@@ -1,0 +1,183 @@
+{
+  "task": "W156 / W160 8.3b 容器内八主线与容器内演示登录",
+  "generatedAtUTC": "2026-12-21T10:53:00Z",
+  "evidenceRoot": "docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221",
+  "verdict": "not_determined_by_manager",
+  "verdictNote": "本文件只汇总实测证据；8.3 与 08 是否通过由软件公司-产品经理判定，tasks.md 未勾选。",
+  "h5_01_07": {
+    "last_round": "h5/attempt9",
+    "startedAtUTC": "2026-12-21T06:51:48.519Z",
+    "endedAtUTC": "2026-12-21T06:53:37.448Z",
+    "requestsTotal": 27,
+    "orderId": null,
+    "testAnswerCalls": 0,
+    "exceptionCount": 0,
+    "loginOk": true,
+    "recommendNodes": 10,
+    "groups": {
+      "01-login": "通过：页面验证码→verify 200→login 200→落首页",
+      "02-home": "通过：入口与推荐节点可见",
+      "03-shop-profile": "阻断：等待“店铺编号”超时；cred/merchants 详情 500 或网关 504",
+      "04-order": "阻断：等待 [data-action=purchase] 超时，3×504，orderId=null",
+      "05-orders-rankings": "红黑榜通过；我的订单阻断：等待 .order-card 超时",
+      "06-mine": "阻断/受限：cred/score/mine 500 加 2×504，无商户入口",
+      "07-assistant": "通过：5 推荐卡、25 理由，5×200"
+    },
+    "full_01_07_pass": false
+  },
+  "h5_resume_r3": {
+    "startedAtUTC": "2026-12-21T06:58:07.636Z",
+    "endedAtUTC": "2026-12-21T06:59:52.735Z",
+    "requestsTotal": 16,
+    "orderId": null,
+    "exceptionCount": 0,
+    "blocked": ["03-shop-profile", "04-order", "05-orders"]
+  },
+  "mp_01_07": {
+    "main_round": {
+      "startedAtUTC": "2026-12-21T08:30:34.220Z",
+      "endedAtUTC": "2026-12-21T08:33:21.565Z",
+      "requests": 27,
+      "consoleErrors": 0,
+      "testAnswerCalls": 0,
+      "orderDetailSkipped": true,
+      "finalRoute": "pages/assistant/index",
+      "step_done": ["01", "02", "03", "05", "06", "07"],
+      "step_04": "error：未解析到订单号",
+      "business_note": "03/05/06 页面流程可走完，但 03 详情 500、05 订单列表为空、06 score/mine 500，不等于业务通过。"
+    },
+    "request_breakdown": {
+      "main": 27,
+      "capture_01": 5,
+      "resume_04": 2,
+      "total": 34,
+      "note": "MP 主轮 27 条；01 取图轮 5 条；04 续轮 2 条；MP 07 以文件实际 5 条为准（README 曾写 6 条，已按文件校正）。"
+    },
+    "full_01_07_pass": false
+  },
+  "mp_08": {
+    "attempt1": {
+      "atUTC": "2026-12-21T09:43:50Z",
+      "error": "Error: timeout: mine after login",
+      "captchaId": "cap_128432278442348544"
+    },
+    "attempt2": {
+      "atUTC": "2026-12-21T09:49:00Z",
+      "error": "Error: timeout: mine after login",
+      "captchaId": "cap_128433575124013056"
+    },
+    "capture_after_down": "2026-12-21T10:09:18Z 网络连接失败",
+    "success_round": false,
+    "rerun": false
+  },
+  "h5_08": {
+    "account": "13800002222",
+    "login": "真实页面验证码登录后复用会话，未关闭验证码，未调用 test-answer",
+    "uploads_requests": 13,
+    "submit_requests": 4,
+    "uploads_status": 200,
+    "mock_oss_url": "http://127.0.0.1:15173/aicore/mock-oss/cert/oss/2026/12/general/b281bc2c616c/ed196d8748314f4f.png",
+    "mock_oss_status": 200,
+    "ocr_post_count_in_window": 1,
+    "ocr_status": 202,
+    "ocr_traceId": "55c471b2-4ebf-44b3-bea1-a98da96a95d1",
+    "taskId": "task_202612a4ae44f3b3e54797bbc49",
+    "task_terminal": "SUCCEEDED",
+    "task_progress": 100,
+    "needsManualReview": true,
+    "fields": {
+      "统一社会信用代码": {"value": "33010632******9571", "confidence": 0.8216},
+      "名称": {"value": "示例市示例食品有限公司", "confidence": 0.787},
+      "法定代表人": {"value": "王**", "confidence": 0.7316},
+      "有效期至": {"value": "2028-05-16", "confidence": 0.8216},
+      "经营范围": {"value": "食品销售；食品销售（依法须经批准的项目除外）", "confidence": 0.787}
+    },
+    "matchResult": {"validity": "VALID", "categoryMatch": false, "suggestions": ["缺少申报类目，类目比对已转人工"]},
+    "container_log_lines": {"uploads": 819, "mockOss": 820, "ocr202": 854, "taskPoll": [855, 900]},
+    "host_aicore_window_new": {"lines": 0, "mockOss": 0, "ocr": 0},
+    "summary_polls_omitted": "08/h5/submit-round/summary.json 的 polls=[] 漏计 seq 3 的 GET tasks，以 requests.json seq 3 为准",
+    "old_snapshot_note": "08/h5/result.json 的 env 字段残留 18083 历史文字；实际 env 为 15173（container-inspect.json），请求 URL 亦为 15173。",
+    "m1_statement": "mock 链路闭环可走通（mock 通道 + 本地替身对象存储 + 带声明测试图，M1 口径）",
+    "boundaries": [
+      "真实 OSS 未接入（F4/G-1 仍开）",
+      "真实视觉检测未接入",
+      "识别值为 mock 哈希模拟值",
+      "仅容器内 mock 口径，非真机"
+    ]
+  },
+  "migration": {
+    "command": "docker exec minsheng-handover-aicore-1 sh -c 'cd /app && python -m alembic -c alembic.ini -x shard_month=202612 upgrade head'",
+    "runAtUTC": "2026-12-21T08:49:47Z",
+    "exitCode": 0,
+    "tablesBefore": 7,
+    "tablesAfter": 10,
+    "newTables": ["ai_task_202612", "ocr_correction_202612", "ocr_result_202612"],
+    "newTableRows": {"ai_task_202612": 0, "ocr_correction_202612": 0, "ocr_result_202612": 0},
+    "alembicVersion": "b7d1e4c9a2f3",
+    "containerDbIndependent": true,
+    "hostDataMigrated": false,
+    "deliveryDefect": {
+      "id": "T-8.3-分片建表",
+      "summary": "交付镜像 Dockerfile:36 的 CMD 与 scripts/handover/start-demo.mjs:490 均未带 -x shard_month，容器开箱只建 6 张固定表",
+      "repro": "docker compose up 后 SHOW TABLES 无 ai_task%",
+      "owner": "后端工程师修镜像/启动脚本，架构师复核",
+      "closed": false
+    }
+  },
+  "images": {
+    "rebuilt": "msz/aicore:0.1.0-SNAPSHOT",
+    "aicore_before": "4f532e05bf9b",
+    "aicore_before_note": "W156 重建前 msz/aicore 旧镜像，仅记录到短 ID（见 impl/docker-images-before.txt）；重建后旧镜像已不在本机",
+    "aicore_container_before": "b088561434f59d58a3c0ba57f05f5f9af2bb14f29092160cb402f2b3fbfeaec1",
+    "aicore_after": "fbb66c083248cdb72bca5c381b311fd7a6bfa98b59d7a6869faea0d75a55a31c",
+    "short_ids": {
+      "msz/acc": "2217897633be",
+      "msz/aicore": "fbb66c083248",
+      "msz/assist": "ffe7526c4bab",
+      "msz/cred": "777f2dec7f8f",
+      "msz/delivery": "0debd8a6431b",
+      "msz/gateway": "068fb283e892",
+      "msz/prod": "88d9df5e97b0",
+      "msz/profile": "ddd6f0df4504",
+      "msz/trade": "22ae79d13765",
+      "nginx": "65645c7bb6a0",
+      "mysql": "c6812f0dcd97",
+      "redis": "7f7d30b7fdd0"
+    },
+    "pythonMultipart": "0.0.37"
+  },
+  "windowMeans": {
+    "optionA": "A 案：H5 同源 15173 提供 mock-oss 路径；无 18083 发布与监听",
+    "env": "AICORE_MOCK_OBJECT_STORE_BASE_URL=http://127.0.0.1:15173",
+    "override": "impl/docker-compose.w156-override.yml",
+    "nginx": "impl/h5-window-nginx.conf",
+    "composeFinalSha256": "09014bb0b5df020dd31ed8050e53811d18948724dbac145965908004c56e96a6",
+    "composePorts": {"gateway": "18081→8081", "h5": "15173→80"},
+    "note": "全部为窗口期临时手段，随容器销毁，不写入镜像与仓库。"
+  },
+  "afterClose": {
+    "downAtUTC": "2026-12-21T10:00:41Z",
+    "containers": 0,
+    "volumesRetained": ["minsheng-handover_mysql-data", "minsheng-handover_redis-data"],
+    "envDir": "deleted",
+    "freeMemGB": 3.97,
+    "totalMemGB": 16.0,
+    "dshProcesses": 20,
+    "hostListeners": {"5173": 1436, "8080": 13332, "8081": 11220, "8082": 24204, "8083": 21164, "8084": 11852, "8085": 6700, "8086": 14120, "8087": 11608, "8088": 8520},
+    "noListeners": ["9420", "18888", "5415", "18081", "15173", "18083"]
+  },
+  "missingEvidence": [
+    "env/after-run.log 缺失，未编造",
+    "incident-20261221 属 W156 开工前本地 10:15–10:21 的宿主/Docker 异常与恢复留证，Docker 状态与所用栈的时序未能解释"
+  ],
+  "references": {
+    "readme": "README.md",
+    "index": "INDEX.md",
+    "selfCheck": "SELF-CHECK.md",
+    "failedAttempts": "FAILED-ATTEMPTS.md",
+    "secretScan": "SECRET-SCAN.txt",
+    "hashes": "SHA256SUMS.txt",
+    "verify": "SHA256SUMS.verify.json",
+    "ocr": "08/README.md"
+  }
+}

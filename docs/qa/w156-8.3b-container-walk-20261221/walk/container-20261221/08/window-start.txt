@@ -1,0 +1,8 @@
+windowStartUTC=2026-12-21T09:03:07Z
+hostAicoreLog=.tmp/handover-launch/logs/aicore.log
+hostAicoreLogLines=1560
+hostAicoreMockOssPost=3
+hostAicoreOcrPost=9
+containerAicoreLogLinesPre=662
+containerAicoreMockOssPre=2
+containerAicoreOcrPre=2

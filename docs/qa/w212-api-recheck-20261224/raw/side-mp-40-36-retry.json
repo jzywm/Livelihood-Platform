@@ -1,0 +1,20 @@
+[
+  {
+    "label": "MP-40 retry cancel 001 (idempotent state)",
+    "method": "POST",
+    "path": "/api/v1/trade/orders/O-190000000000000001/cancel",
+    "idemKey": "w190-mp40-retry-1798085845331",
+    "http": 422,
+    "ms": 1895,
+    "body": "{\"code\":3007,\"message\":\"状态不允许该操作\",\"data\":null,\"traceId\":\"59d8f17e-23d5-472b-892b-fb368999e2d8\",\"timestamp\":\"2026-12-24T04:17:27.037167800Z\"}"
+  },
+  {
+    "label": "MP-36 retry pay 002 (idempotent)",
+    "method": "POST",
+    "path": "/api/v1/trade/orders/O-190000000000000002/pay",
+    "idemKey": null,
+    "http": 200,
+    "ms": 512,
+    "body": "{\"code\":0,\"message\":\"成功\",\"data\":{\"orderId\":\"O-190000000000000002\",\"status\":\"PAID\",\"paidAt\":\"2026-12-24T04:15:31.231\",\"simulated\":true},\"traceId\":\"04ae23cc-977d-4e91-ae5e-ec61572766bd\",\"timestamp\":\"2026-12-24T04:17:27.725093400Z\"}"
+  }
+]

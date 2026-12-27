@@ -28,19 +28,21 @@ vi.mock('@minsheng/api-client', async (importOriginal) => {
       listQuickActions: vi.fn(),
       operate: vi.fn(),
       createFeedback: vi.fn(),
+      recommend: vi.fn(),
     },
   }
 })
 
 // 必须放在 vi.mock 之后
 import { assist } from '@minsheng/api-client'
-import { quickActionsFor } from '../../mocks/fixtures/assist'
+import { quickActionsFor, recommendResultFor } from '../../mocks/fixtures/assist'
 
 const chat = vi.mocked(assist.chat)
 const removeSession = vi.mocked(assist.removeSession)
 const listQuickActions = vi.mocked(assist.listQuickActions)
 const operate = vi.mocked(assist.operate)
 const createFeedback = vi.mocked(assist.createFeedback)
+const recommend = vi.mocked(assist.recommend)
 
 const encoder = new TextEncoder()
 
@@ -175,6 +177,9 @@ beforeEach(() => {
   operate.mockReset()
   createFeedback.mockReset()
   createFeedback.mockResolvedValue({ status: 'RECEIVED' } as never)
+  // RECOMMEND 动作卡的推荐请求(任务 8.4):默认给确定性演示应答,避免测试内悬空 reject
+  recommend.mockReset()
+  recommend.mockResolvedValue(recommendResultFor({ trustedOnly: false }))
   usePermissionStore.setState({ roles: [Role.CONSUMER], primaryRole: Role.CONSUMER, role: Role.CONSUMER })
 })
 

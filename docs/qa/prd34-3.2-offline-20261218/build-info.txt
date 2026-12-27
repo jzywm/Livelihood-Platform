@@ -1,0 +1,15 @@
+Build command: pnpm --filter @minsheng/miniprogram build:h5 > .tmp/w110-h5-build.log 2>&1; echo BUILD_EXIT=$? >> .tmp/w110-h5-build.log
+BUILD_EXIT: BUILD_EXIT=0
+Build log path: .tmp/w110-h5-build.log
+Build log last 3 lines:
+  欢迎将web站点部署到uniCloud前端网页托管平台，高速、免费、安全、省心，详见：https://uniapp.dcloud.io/uniCloud/hosting
+  DONE  Build complete.
+  BUILD_EXIT=0
+Build info generated at: 2026-12-18 19:22:30 +0800
+Dist root: apps/miniprogram/dist/build/h5
+Dist file count: 48
+Dist total bytes: 582637
+index.html: apps/miniprogram/dist/build/h5/index.html bytes=946 mtime=2026-12-18 19:22:14 +0800 sha256=810a8d57db1ad99832007ee01b778fe5883d36bd8267793f7dd03c67e91fce02
+Latest dist file: apps/miniprogram/dist/build/h5/assets/uni.79a0e7f8.css mtime=2026-12-18 19:22:14 +0800
+Latest src file: apps/miniprogram/src/runtime/navigation.spec.ts mtime=2026-12-18 17:45:36 +0800
+src latest mtime < dist index mtime: true

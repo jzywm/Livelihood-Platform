@@ -1,0 +1,17 @@
+at=2026-12-20T11:21:29.718Z->2026-12-20T11:21:42.939Z entry=mine
+env platform=devtools model=iPhone 12/13 (Pro) SDKVersion=3.18.2 window=390x671 pixelRatio=3
+route=pages/login/index stack=["pages/login/index"]
+entry=W138 原入口：清 storage -> reLaunch /pages/home/index -> switchTab /pages/mine/index -> 登录页
+captchaId=cap_128094456741105664 expireAt=2026-12-20T11:26:38.389069600Z
+captchaImageSha256=f179df18f94cde4a4ae0c98674ae685f9d55316f69cd22504e54f7cd182ed0dd bytes=3206
+imageFromResponseMatchesRendered=true
+captchaGet200Count=2
+inputs=2 refreshButtonPresent=true submitButtonPresent=true
+testAnswerCalls=0
+consoleErrorsCaptured=0
+requests:
+  #1 [prelogin-home] GET http://127.0.0.1:8081/api/v1/acc/me 200 221ms
+  #2 [prelogin-home] GET http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT 200 179ms
+  #3 [prelogin-home] POST http://127.0.0.1:8081/api/v1/assist/recommend 200 123ms
+  #4 [prelogin-home] GET http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE 200 83ms
+  #5 [captcha-first] GET http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE 200 71ms

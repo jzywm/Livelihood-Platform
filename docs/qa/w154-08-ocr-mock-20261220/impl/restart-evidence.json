@@ -1,0 +1,233 @@
+{
+  "command": "taskkill /PID <old> /T /F; spawn services/aicore/.venv/Scripts/python.exe -m uvicorn aicore.main:app --host 127.0.0.1 --port 8083 (detached, 等价 start-demo.mjs env + 临时 AICORE_MOCK_OBJECT_STORE_BASE_URL)",
+  "injectedEnv": {
+    "AICORE_MOCK_OBJECT_STORE_BASE_URL": "http://127.0.0.1:8083"
+  },
+  "old": {
+    "pid": 4072,
+    "port": 8083,
+    "startedAt": "2026-12-20T01:59:18.065Z"
+  },
+  "oldStillAlive": false,
+  "new": {
+    "pid": 14068,
+    "startedAt": "2026-12-20T14:55:28.650Z",
+    "listener": {
+      "address": "127.0.0.1",
+      "pid": 12588
+    }
+  },
+  "health": {
+    "status": 200,
+    "body": "{\"status\":\"ok\"}"
+  },
+  "before": {
+    "label": "before",
+    "at": "2026-12-20T14:55:26.618Z",
+    "services": {
+      "prod": {
+        "pid": 14120,
+        "port": 8086,
+        "startedAt": "2026-12-20T01:56:55.042Z"
+      },
+      "profile": {
+        "pid": 8520,
+        "port": 8088,
+        "startedAt": "2026-12-20T01:57:59.032Z"
+      },
+      "aicore": {
+        "pid": 4072,
+        "port": 8083,
+        "startedAt": "2026-12-20T01:59:18.065Z"
+      },
+      "assist": {
+        "pid": 8760,
+        "port": 8082,
+        "startedAt": "2026-12-20T01:59:32.326Z"
+      },
+      "trade": {
+        "pid": 11608,
+        "port": 8087,
+        "startedAt": "2026-12-20T01:59:42.216Z"
+      },
+      "delivery": {
+        "pid": 11852,
+        "port": 8084,
+        "startedAt": "2026-12-20T02:00:47.635Z"
+      },
+      "gateway": {
+        "pid": 11220,
+        "port": 8081,
+        "startedAt": "2026-12-20T03:42:01.508Z"
+      },
+      "cred": {
+        "pid": 6700,
+        "port": 8085,
+        "startedAt": "2026-12-20T03:06:29.087Z"
+      },
+      "acc": {
+        "pid": 13332,
+        "port": 8080,
+        "startedAt": "2026-12-20T07:40:18.062Z"
+      }
+    },
+    "listeners": {
+      "5173": {
+        "address": "127.0.0.1",
+        "pid": 1436
+      },
+      "8080": {
+        "address": "[::]",
+        "pid": 13332
+      },
+      "8081": {
+        "address": "[::]",
+        "pid": 11220
+      },
+      "8082": {
+        "address": "127.0.0.1",
+        "pid": 14312
+      },
+      "8083": {
+        "address": "127.0.0.1",
+        "pid": 1380
+      },
+      "8084": {
+        "address": "[::]",
+        "pid": 11852
+      },
+      "8085": {
+        "address": "[::]",
+        "pid": 6700
+      },
+      "8086": {
+        "address": "[::]",
+        "pid": 14120
+      },
+      "8087": {
+        "address": "[::]",
+        "pid": 11608
+      },
+      "8088": {
+        "address": "[::]",
+        "pid": 8520
+      }
+    },
+    "h5": {
+      "size": 578426,
+      "sha256": "ab0372b853b94286d60579469aba3113649d1f9b4f5b0ee637e91bc9bcf06247"
+    }
+  },
+  "after": {
+    "label": "after",
+    "at": "2026-12-20T14:55:44.674Z",
+    "services": {
+      "prod": {
+        "pid": 14120,
+        "port": 8086,
+        "startedAt": "2026-12-20T01:56:55.042Z"
+      },
+      "profile": {
+        "pid": 8520,
+        "port": 8088,
+        "startedAt": "2026-12-20T01:57:59.032Z"
+      },
+      "aicore": {
+        "pid": 14068,
+        "port": 8083,
+        "startedAt": "2026-12-20T14:55:28.650Z"
+      },
+      "assist": {
+        "pid": 8760,
+        "port": 8082,
+        "startedAt": "2026-12-20T01:59:32.326Z"
+      },
+      "trade": {
+        "pid": 11608,
+        "port": 8087,
+        "startedAt": "2026-12-20T01:59:42.216Z"
+      },
+      "delivery": {
+        "pid": 11852,
+        "port": 8084,
+        "startedAt": "2026-12-20T02:00:47.635Z"
+      },
+      "gateway": {
+        "pid": 11220,
+        "port": 8081,
+        "startedAt": "2026-12-20T03:42:01.508Z"
+      },
+      "cred": {
+        "pid": 6700,
+        "port": 8085,
+        "startedAt": "2026-12-20T03:06:29.087Z"
+      },
+      "acc": {
+        "pid": 13332,
+        "port": 8080,
+        "startedAt": "2026-12-20T07:40:18.062Z"
+      }
+    },
+    "listeners": {
+      "5173": {
+        "address": "127.0.0.1",
+        "pid": 1436
+      },
+      "8080": {
+        "address": "[::]",
+        "pid": 13332
+      },
+      "8081": {
+        "address": "[::]",
+        "pid": 11220
+      },
+      "8082": {
+        "address": "127.0.0.1",
+        "pid": 14312
+      },
+      "8083": {
+        "address": "127.0.0.1",
+        "pid": 12588
+      },
+      "8084": {
+        "address": "[::]",
+        "pid": 11852
+      },
+      "8085": {
+        "address": "[::]",
+        "pid": 6700
+      },
+      "8086": {
+        "address": "[::]",
+        "pid": 14120
+      },
+      "8087": {
+        "address": "[::]",
+        "pid": 11608
+      },
+      "8088": {
+        "address": "[::]",
+        "pid": 8520
+      }
+    },
+    "h5": {
+      "size": 578426,
+      "sha256": "ab0372b853b94286d60579469aba3113649d1f9b4f5b0ee637e91bc9bcf06247"
+    }
+  },
+  "aicoreStartupLogLines": [
+    "--- 2026-12-20T14:55:27.740Z start aicore (W154 temp env: AICORE_MOCK_OBJECT_STORE_BASE_URL=http://127.0.0.1:8083) ---",
+    "cmd: C:\\soft\\progrom\\Livelihood-Platform\\services\\aicore\\.venv\\Scripts\\python.exe",
+    "args: -m uvicorn aicore.main:app --host 127.0.0.1 --port 8083",
+    "INFO:     Started server process [12588]",
+    "INFO:     Waiting for application startup.",
+    "{\"time\": \"2026-12-20T14:55:42.636857Z\", \"level\": \"WARNING\", \"app\": \"aicore\", \"service\": \"aicore\", \"module\": \"aicore.core.config\", \"traceId\": \"59b10c904b140901\", \"traceIdSource\": \"generated\", \"spanId\": \"\", \"uid\": \"\", \"bizType\": \"\", \"opCode\": \"\", \"code\": 0, \"message\": \"[\\u544a\\u8b66\\uff1aenv-mock] env=dev \\u4f7f\\u7528 mock \\u901a\\u9053\\uff1a\\u6a21\\u578b\\u80fd\\u529b\\u4e3a\\u6a21\\u62df\\u5b9e\\u73b0\\uff0c\\u4ec5\\u4f9b\\u5f00\\u53d1\\u4e0e\\u81ea\\u6d4b\\uff1b\\u751f\\u4ea7\\uff08env=prod\\uff09\\u4f1a\\u76f4\\u63a5\\u62d2\\u7edd\\u8be5\\u7ec4\\u5408\"}",
+    "{\"time\": \"2026-12-20T14:55:43.022845Z\", \"level\": \"INFO\", \"app\": \"aicore\", \"service\": \"aicore\", \"module\": \"aicore.repository.session\", \"traceId\": \"59b10c904b140901\", \"traceIdSource\": \"generated\", \"spanId\": \"\", \"uid\": \"\", \"bizType\": \"\", \"opCode\": \"\", \"code\": 0, \"message\": \"[\\u81ea\\u68c0] \\u4f1a\\u8bdd\\u5f15\\u64ce\\u5df2\\u88c5\\u914d\\uff1awrite=mysql+pymysql://root@127.0.0.1:3307/aicore?charset=utf8mb4 read=mysql+pymysql://root@127.0.0.1:3307/aicore?charset=utf8mb4\\uff08\\u53ea\\u8bfb\\u5730\\u5740\\uff1a\\u5df2\\u914d\\u7f6e\\u72ec\\u7acb\\u4ece\\u5e93\\u5730\\u5740\\uff09\"}",
+    "{\"time\": \"2026-12-20T14:55:43.027828Z\", \"level\": \"INFO\", \"app\": \"aicore\", \"service\": \"aicore\", \"module\": \"aicore.main\", \"traceId\": \"59b10c904b140901\", \"traceIdSource\": \"generated\", \"spanId\": \"\", \"uid\": \"\", \"bizType\": \"\", \"opCode\": \"\", \"code\": 0, \"message\": \"mock \\u5bf9\\u8c61\\u5b58\\u50a8\\u66ff\\u8eab\\u5df2\\u542f\\u7528\\uff08\\u4ec5\\u672c\\u673a\\u3001\\u5355\\u8fdb\\u7a0b\\u3001\\u91cd\\u542f\\u5373\\u4e22\\uff09\\uff1auploads \\u7b7e\\u53d1\\u4e0e OCR \\u53d6\\u56fe\\u5171\\u7528\\u540c\\u4e00\\u4e2a MockObjectStore \\u5b9e\\u4f8b\\uff1b\\u8fd9\\u662f\\u672c\\u673a mock \\u95ed\\u73af\\uff0c\\u4e0d\\u662f\\u771f\\u5b9e OSS\"}",
+    "{\"time\": \"2026-12-20T14:55:43.028820Z\", \"level\": \"WARNING\", \"app\": \"aicore\", \"service\": \"aicore\", \"module\": \"aicore.main\", \"traceId\": \"59b10c904b140901\", \"traceIdSource\": \"generated\", \"spanId\": \"\", \"uid\": \"\", \"bizType\": \"\", \"opCode\": \"\", \"code\": 0, \"message\": \"mock \\u95ed\\u73af\\uff0c\\u4e0d\\u662f\\u771f\\u5b9e OSS\\uff1a\\u771f\\u5b9e OSS \\u63a5\\u5165\\u524d F4 / G-1 \\u4ecd\\u5f00\\uff0cMUST NOT \\u58f0\\u79f0\\u300c\\u56fe\\u50cf\\u4e0a\\u4f20\\u5df2\\u95ed\\u73af\\u300d\\u6216\\u300c\\u771f\\u5b9e OSS \\u5df2\\u9a8c\\u8bc1\\u300d\"}",
+    "{\"time\": \"2026-12-20T14:55:43.028820Z\", \"level\": \"INFO\", \"app\": \"aicore\", \"service\": \"aicore\", \"module\": \"aicore.main\", \"traceId\": \"59b10c904b140901\", \"traceIdSource\": \"generated\", \"spanId\": \"\", \"uid\": \"\", \"bizType\": \"\", \"opCode\": \"\", \"code\": 0, \"message\": \"\\u4efb\\u52a1\\u6267\\u884c\\u5668\\u5df2\\u542f\\u52a8\\uff0c\\u5df2\\u6ce8\\u518c\\u5904\\u7406\\u5668 1 \\u4e2a\\uff08\\u5e76\\u53d1\\u4e0a\\u9650 4\\u3001\\u79df\\u7ea6 30000ms\\u3001\\u4efb\\u52a1\\u7ea7\\u91cd\\u8bd5\\u4e0a\\u9650 3\\u3001provider=mock\\u3001ocr \\u901a\\u9053=\\u5df2\\u88c5\\u914d\\u3001\\u56fe\\u50cf\\u6e90=MockObjectStore\\uff08\\u672c\\u673a mock \\u66ff\\u8eab\\u3001\\u975e\\u771f\\u5b9e OSS\\u3001\\u91cd\\u542f\\u5373\\u4e22\\uff09\\uff09\"}",
+    "INFO:     Application startup complete.",
+    "INFO:     Uvicorn running on http://127.0.0.1:8083 (Press CTRL+C to quit)",
+    "INFO:     127.0.0.1:3640 - \"GET /health HTTP/1.1\" 200 OK"
+  ]
+}

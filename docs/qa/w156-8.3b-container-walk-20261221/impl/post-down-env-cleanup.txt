@@ -1,0 +1,9 @@
+== env directory cleanup 2026-12-21T10:16Z ==
+path=C:/Users/Administrator/.w156-handover-8.3b
+files=w156.env
+bytes=530
+sha256=dbffaac0412db137d10940dc8c5023dbe9b1c3c1c372656b27ddffbbfbd51d22
+variableNames=MYSQL_ROOT_PASSWORD,HANDOVER_JWT_SECRET,HANDOVER_INTERNAL_TOKEN,HANDOVER_CALLBACK_SECRET,CRED_HMAC_KEY,CRED_CRYPTO_KEY,PROFILE_CRYPTO_KEY,HANDOVER_GATEWAY_PORT,HANDOVER_H5_PORT
+nonEmptyValues=9
+valuesCopiedToEvidence=no
+notes=该目录仅含一次性 env 文件；值未写入证据；文件哈希仅用于留痕。

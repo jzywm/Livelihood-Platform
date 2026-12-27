@@ -1,0 +1,56 @@
+=== up start 2026-12-21T05:17:59+08:00 ===
+command (env file path only): docker compose -f infra/docker-compose.handover.yml -f 成果/06-启动包/docker-compose.demo.yml -f docs/qa/w156-8.3b-container-walk-20261221/impl/docker-compose.w156-override.yml --env-file <ENV_DIR>/w156.env up -d --no-build
+bash.exe: warning: could not find /tmp, please create!
+ Network minsheng-handover_default Creating 
+ Network minsheng-handover_default Created 
+ Container minsheng-handover-redis-1 Creating 
+ Container minsheng-handover-mysql-1 Creating 
+ Container minsheng-handover-redis-1 Created 
+ Container minsheng-handover-mysql-1 Created 
+ Container minsheng-handover-aicore-1 Creating 
+ Container minsheng-handover-acc-1 Creating 
+ Container minsheng-handover-acc-1 Created 
+ Container minsheng-handover-cred-1 Creating 
+ Container minsheng-handover-aicore-1 Created 
+ Container minsheng-handover-cred-1 Created 
+ Container minsheng-handover-prod-1 Creating 
+ Container minsheng-handover-profile-1 Creating 
+ Container minsheng-handover-prod-1 Created 
+ Container minsheng-handover-profile-1 Created 
+ Container minsheng-handover-assist-1 Creating 
+ Container minsheng-handover-trade-1 Creating 
+ Container minsheng-handover-assist-1 Created 
+ Container minsheng-handover-trade-1 Created 
+ Container minsheng-handover-delivery-1 Creating 
+ Container minsheng-handover-delivery-1 Created 
+ Container minsheng-handover-gateway-1 Creating 
+ Container minsheng-handover-gateway-1 Created 
+ Container minsheng-handover-h5-1 Creating 
+ Container minsheng-handover-h5-1 Created 
+ Container minsheng-handover-mysql-1 Starting 
+ Container minsheng-handover-redis-1 Starting 
+ Container minsheng-handover-mysql-1 Started 
+ Container minsheng-handover-mysql-1 Waiting 
+ Container minsheng-handover-redis-1 Started 
+ Container minsheng-handover-redis-1 Waiting 
+ Container minsheng-handover-redis-1 Healthy 
+ Container minsheng-handover-mysql-1 Healthy 
+ Container minsheng-handover-acc-1 Starting 
+ Container minsheng-handover-aicore-1 Starting 
+ Container minsheng-handover-acc-1 Started 
+ Container minsheng-handover-acc-1 Waiting 
+ Container minsheng-handover-aicore-1 Started 
+ Container minsheng-handover-aicore-1 Waiting 
+ Container minsheng-handover-aicore-1 Error dependency aicore failed to start
+ Container minsheng-handover-delivery-1 not started: condition "service_healthy" of service "trade" not reached: interrupted by the unmet condition "service_healthy" of service "aicore" 
+ Container minsheng-handover-cred-1 not started: condition "service_healthy" of service "acc" not reached: interrupted by the unmet condition "service_healthy" of service "aicore" 
+ Container minsheng-handover-h5-1 not started: condition "service_healthy" of service "aicore" not met 
+ Container minsheng-handover-trade-1 not started: condition "service_healthy" of service "cred" not reached: interrupted by the unmet condition "service_healthy" of service "aicore" 
+ Container minsheng-handover-profile-1 not started: condition "service_healthy" of service "cred" not reached: interrupted by the unmet condition "service_healthy" of service "aicore" 
+ Container minsheng-handover-gateway-1 not started: condition "service_healthy" of service "aicore" not met 
+ Container minsheng-handover-assist-1 not started: condition "service_healthy" of service "aicore" not met 
+ Container minsheng-handover-prod-1 not started: condition "service_healthy" of service "cred" not reached: interrupted by the unmet condition "service_healthy" of service "aicore" 
+ Container minsheng-handover-acc-1 Skipped: condition "service_healthy" of service "acc" not reached: interrupted by the unmet condition "service_healthy" of service "aicore" 
+dependency failed to start: container minsheng-handover-aicore-1 exited (1)
+up_exit_code=1 seconds=233
+=== up end 2026-12-21T05:21:52+08:00 ===

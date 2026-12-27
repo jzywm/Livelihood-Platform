@@ -1,0 +1,130 @@
+{
+  "line": "05-orders-rankings",
+  "lineTitle": "05 订单与红黑榜",
+  "client": "wechat-devtools + miniprogram-automator",
+  "automatorEndpoint": "ws://127.0.0.1:9420",
+  "apiBaseExpected": "http://127.0.0.1:18081/api/v1",
+  "pages": [
+    {
+      "page": "orders-list",
+      "at": "2026-12-21T08:32:47.388Z",
+      "route": {
+        "route": "pages/order/list",
+        "stack": [
+          "pages/shops/index",
+          "pages/shop/detail",
+          "pages/item/detail",
+          "pages/order/confirm",
+          "pages/order/list"
+        ]
+      },
+      "requests": [
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:18081/api/v1/trade/orders?page=1&pageSize=20",
+          "header": {
+            "Accept": "application/json",
+            "X-Request-Id": "mxx0o3bj-yx2rhmnn",
+            "Authorization": "[REDACTED]"
+          },
+          "data": null,
+          "startedAt": 1797841935068,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "list": [],
+              "total": 0,
+              "page": 1,
+              "pageSize": 20
+            },
+            "traceId": "mxx0o3bj-yx2rhmnn",
+            "timestamp": "2026-12-21T08:32:15.486400756Z"
+          },
+          "fail": null,
+          "ms": 505,
+          "phase": "orders-list",
+          "which": "success",
+          "tokenMeta": []
+        }
+      ],
+      "textFile": "dom-MP-orders-list.txt",
+      "textExcerpt": "我的订单 按状态筛选与分页 · 待付款可取消 · 已发货可确认收货 全部待付款已付款待收货待验收已完成退款处理中已退款争议中已关闭空暂无内容换个筛选条件或稍后再试刷新订单",
+      "screenshot": "W156-MP-12-orders-list.png",
+      "notes": "我的订单列表（GET /trade/orders），含本单",
+      "extra": {
+        "cardOrderIds": []
+      }
+    },
+    {
+      "page": "rankings",
+      "at": "2026-12-21T08:32:55.184Z",
+      "route": {
+        "route": "pages/rankings/index",
+        "stack": [
+          "pages/rankings/index"
+        ]
+      },
+      "requests": [
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:18081/api/v1/cred/redblack?page=1&pageSize=20&type=MERCHANT&listType=RED",
+          "header": {
+            "Accept": "application/json",
+            "X-Request-Id": "mxx0osv5-6re6k287",
+            "Authorization": "[REDACTED]"
+          },
+          "data": null,
+          "startedAt": 1797841968166,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "list": [
+                {
+                  "subjectId": "m_2007",
+                  "name": "演示·诚信粮油",
+                  "subjectType": "MERCHANT",
+                  "score": 94,
+                  "listType": "RED",
+                  "reason": "演示数据：连续检查合格",
+                  "updatedAt": "2026-12-16T16:00:00Z"
+                },
+                {
+                  "subjectId": "m_2001",
+                  "name": "演示·安康面馆",
+                  "subjectType": "MERCHANT",
+                  "score": 92.5,
+                  "listType": "RED",
+                  "reason": "演示数据：连续检查合格",
+                  "updatedAt": "2026-12-16T16:00:00Z"
+                }
+              ],
+              "total": 2,
+              "page": 1,
+              "pageSize": 20
+            },
+            "traceId": "mxx0osv5-6re6k287",
+            "timestamp": "2026-12-21T08:32:48.389743068Z"
+          },
+          "fail": null,
+          "ms": 401,
+          "phase": "rankings",
+          "which": "success",
+          "tokenMeta": []
+        }
+      ],
+      "textFile": "dom-MP-rankings.txt",
+      "textExcerpt": "红黑榜按主体类型与红黑分类公示，榜单每日定时刷新榜单红榜黑榜主体类型商户人员供应商品类共 2 条演示·诚信粮油红榜商户94 分演示数据：连续检查合格 更新于 2026-12-17演示·安康面馆红榜商户92.5 分演示数据：连续检查合格 更新于 2026-12-17 上一页 1 / 1 下一页 ",
+      "screenshot": "W156-MP-15-rankings.png",
+      "notes": "红黑榜默认红榜/商户；GET /cred/redblack",
+      "extra": null
+    }
+  ]
+}

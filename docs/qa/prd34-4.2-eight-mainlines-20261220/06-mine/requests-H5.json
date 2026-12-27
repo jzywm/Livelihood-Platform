@@ -1,0 +1,131 @@
+[
+  {
+    "group": "06-mine",
+    "requestId": "2900.63",
+    "url": "http://127.0.0.1:8081/api/v1/cred/score/mine",
+    "method": "GET",
+    "headers": {
+      "X-Request-Id": "aa28ccd3-2b44-4e88-a460-1f27a3946a48",
+      "Authorization": "[REDACTED]",
+      "sec-ch-ua-platform": "\"Windows\"",
+      "Referer": "http://127.0.0.1:5173/",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-mobile": "?0",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "Accept": "application/json"
+    },
+    "postData": null,
+    "startedAt": "2026-12-20T05:16:50.485Z",
+    "status": 200,
+    "mimeType": "application/json",
+    "finished": true,
+    "responseBody": "{\"code\":0,\"message\":\"成功\",\"data\":{\"subjectId\":\"p_3001\",\"subjectType\":\"PERSON\",\"score\":85.00,\"dims\":[{\"name\":\"基础合规\",\"weight\":0.6,\"score\":88},{\"name\":\"经营行为\",\"weight\":0.4,\"score\":80.5}],\"updatedAt\":\"2026-12-16T16:00:00Z\",\"deductions\":[{\"reason\":\"演示数据：一次超时未履约\",\"points\":3,\"at\":\"2026-11-20T10:00:00Z\",\"appealable\":true}]},\"traceId\":\"aa28ccd3-2b44-4e88-a460-1f27a3946a48\",\"timestamp\":\"2026-12-20T05:16:50.544068500Z\"}",
+    "responseBodyBase64": false
+  },
+  {
+    "group": "06-mine",
+    "requestId": "2900.64",
+    "url": "http://127.0.0.1:8081/api/v1/acc/wallet/summary",
+    "method": "GET",
+    "headers": {
+      "X-Request-Id": "c1f0f9c0-b26b-4a74-991d-0f557222a176",
+      "Authorization": "[REDACTED]",
+      "sec-ch-ua-platform": "\"Windows\"",
+      "Referer": "http://127.0.0.1:5173/",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-mobile": "?0",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "Accept": "application/json"
+    },
+    "postData": null,
+    "startedAt": "2026-12-20T05:16:50.485Z",
+    "status": 200,
+    "mimeType": "application/json",
+    "finished": true,
+    "responseBody": "{\"code\":0,\"message\":\"成功\",\"data\":{\"totalIn\":\"0\",\"totalOut\":\"0\",\"byType\":[]},\"traceId\":\"c1f0f9c0-b26b-4a74-991d-0f557222a176\",\"timestamp\":\"2026-12-20T05:16:50.590162Z\"}",
+    "responseBodyBase64": false
+  },
+  {
+    "group": "06-mine",
+    "requestId": "2900.65",
+    "url": "http://127.0.0.1:8081/api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-12-01&to=2026-12-31",
+    "method": "GET",
+    "headers": {
+      "X-Request-Id": "be18821b-7d8c-4f03-a3b5-85ee95dbaa71",
+      "Authorization": "[REDACTED]",
+      "sec-ch-ua-platform": "\"Windows\"",
+      "Referer": "http://127.0.0.1:5173/",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-mobile": "?0",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "Accept": "application/json"
+    },
+    "postData": null,
+    "startedAt": "2026-12-20T05:16:50.486Z",
+    "status": 200,
+    "mimeType": "application/json",
+    "finished": true,
+    "responseBody": "{\"code\":0,\"message\":\"成功\",\"data\":{\"list\":[],\"total\":0,\"page\":1,\"pageSize\":20},\"traceId\":\"be18821b-7d8c-4f03-a3b5-85ee95dbaa71\",\"timestamp\":\"2026-12-20T05:16:50.583908200Z\"}",
+    "responseBodyBase64": false
+  },
+  {
+    "group": "06-mine",
+    "requestId": "44641D85147235115BF26A5EFBF39982",
+    "url": "http://127.0.0.1:8081/api/v1/cred/score/mine",
+    "method": "OPTIONS",
+    "headers": {
+      "Accept": "*/*",
+      "Access-Control-Request-Headers": "authorization,x-request-id",
+      "Access-Control-Request-Method": "GET",
+      "Origin": "http://127.0.0.1:5173",
+      "Sec-Fetch-Mode": "cors",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    },
+    "postData": null,
+    "startedAt": "2026-12-20T05:16:50.487Z",
+    "status": 200,
+    "mimeType": "",
+    "finished": true,
+    "responseBodyError": "Error: {\"code\":-32000,\"message\":\"No resource with given identifier found\"}"
+  },
+  {
+    "group": "06-mine",
+    "requestId": "997A0820B696072580B00A032A3D605D",
+    "url": "http://127.0.0.1:8081/api/v1/acc/wallet/summary",
+    "method": "OPTIONS",
+    "headers": {
+      "Accept": "*/*",
+      "Access-Control-Request-Headers": "authorization,x-request-id",
+      "Access-Control-Request-Method": "GET",
+      "Origin": "http://127.0.0.1:5173",
+      "Sec-Fetch-Mode": "cors",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    },
+    "postData": null,
+    "startedAt": "2026-12-20T05:16:50.490Z",
+    "status": 200,
+    "mimeType": "",
+    "finished": true,
+    "responseBodyError": "Error: {\"code\":-32000,\"message\":\"No resource with given identifier found\"}"
+  },
+  {
+    "group": "06-mine",
+    "requestId": "E4D578F9C09526BB28475781D4991165",
+    "url": "http://127.0.0.1:8081/api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-12-01&to=2026-12-31",
+    "method": "OPTIONS",
+    "headers": {
+      "Accept": "*/*",
+      "Access-Control-Request-Headers": "authorization,x-request-id",
+      "Access-Control-Request-Method": "GET",
+      "Origin": "http://127.0.0.1:5173",
+      "Sec-Fetch-Mode": "cors",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    },
+    "postData": null,
+    "startedAt": "2026-12-20T05:16:50.493Z",
+    "status": 200,
+    "mimeType": "",
+    "finished": true,
+    "responseBodyError": "Error: {\"code\":-32000,\"message\":\"No resource with given identifier found\"}"
+  }
+]

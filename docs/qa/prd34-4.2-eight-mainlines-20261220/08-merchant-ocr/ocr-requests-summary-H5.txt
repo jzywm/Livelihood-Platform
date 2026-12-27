@@ -1,0 +1,25 @@
+PRD34 4.2 08 商户 OCR 实际请求摘要（H5）
+口径：Chrome DevTools Protocol；Authorization 已为 [REDACTED]；OSS 预签名 URL 的 Signature 已替换为 <redacted>。
+
+来源文件：08-merchant-ocr/requests-H5.json（数组，15 条）
+GET FAILED  http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE
+GET 200 http://127.0.0.1:5173/
+GET 200 http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE
+GET 200 http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE
+POST 200 http://127.0.0.1:8081/api/v1/acc/captcha/verify
+POST 200 http://127.0.0.1:8081/api/v1/acc/auth/miniprogram/login
+GET 200 http://127.0.0.1:8081/api/v1/acc/me
+GET 200 http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT
+POST 200 http://127.0.0.1:8081/api/v1/assist/recommend
+GET 200 http://127.0.0.1:8081/api/v1/cred/score/mine
+GET 200 http://127.0.0.1:8081/api/v1/acc/wallet/summary
+GET 200 http://127.0.0.1:8081/api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-12-01&to=2026-12-31
+POST 200 http://127.0.0.1:8081/api/v1/aicore/ocr/uploads
+POST FAILED net::ERR_NAME_NOT_RESOLVED https://oss.example.com/cert/oss/2026/12/general/b281bc2c616c/042d8c695cf74ad5.png?Expires=1797744695&Signature=<redacted>
+OPTIONS FAILED net::ERR_NAME_NOT_RESOLVED https://oss.example.com/cert/oss/2026/12/general/b281bc2c616c/042d8c695cf74ad5.png?Expires=1797744695&Signature=<redacted>
+
+行号（requests-H5.json）：
+- POST /aicore/ocr/uploads：第 251 行（200；requestId 2900.118）
+- 页面直传 OSS：第 274 行（失败 net::ERR_NAME_NOT_RESOLVED；另见 OPTIONS 第 290 行）
+- 实际业务请求中未出现 POST /aicore/ocr（0 次）。
+

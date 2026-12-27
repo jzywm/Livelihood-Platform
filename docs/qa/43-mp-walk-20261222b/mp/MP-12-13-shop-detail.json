@@ -1,0 +1,246 @@
+{
+  "item": [
+    "MP-12",
+    "MP-13"
+  ],
+  "page": "一店一档",
+  "phase": "MP-12-13-shop-detail",
+  "at": "2026-12-22T10:10:53.778Z",
+  "route": {
+    "at": 1797934252258,
+    "route": "pages/shop/detail",
+    "options": {
+      "merchantId": "m_2007"
+    },
+    "stack": [
+      "pages/shop/detail"
+    ]
+  },
+  "requests": [
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/cred/merchants/m_2007",
+      "data": null,
+      "startedAt": 1797934246367,
+      "status": 401,
+      "ok": false,
+      "resBody": {
+        "code": 2001,
+        "message": "未登录 / Token 失效",
+        "data": null,
+        "traceId": "mxyjmn6k-537mi462",
+        "timestamp": "2026-12-22T10:10:46.560282500Z"
+      },
+      "fail": null,
+      "ms": 203,
+      "phase": "MP-12-13-shop-detail",
+      "which": "success"
+    },
+    {
+      "kind": "request",
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/acc/auth/miniprogram/refresh",
+      "data": "{\"refreshToken\":\"[REDACTED:jwt]\"}",
+      "startedAt": 1797934246575,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "accessToken": "[REDACTED:length=324]",
+          "tokenType": "Bearer",
+          "expiresIn": 900,
+          "accountId": "acc_1001",
+          "role": "CONSUMER",
+          "mfa": false,
+          "refreshToken": "[REDACTED:length=325]",
+          "refreshExpiresIn": 604800
+        },
+        "traceId": "mxyjmnce-209oid2x",
+        "timestamp": "2026-12-22T10:10:47.769198200Z"
+      },
+      "fail": null,
+      "ms": 1292,
+      "phase": "MP-12-13-shop-detail",
+      "which": "success"
+    },
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/cred/merchants/m_2007",
+      "data": null,
+      "startedAt": 1797934247872,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "archive": {
+            "merchantId": "m_2007",
+            "name": "演示·诚信粮油",
+            "category": "零售",
+            "license": {
+              "licenseNo": "DEMO-LIC-2026-****",
+              "validTo": "2028-12-31"
+            },
+            "punishments": [
+              "演示数据：无行政处罚记录"
+            ],
+            "inspections": [
+              "演示数据：2026 年季度检查合格"
+            ],
+            "complaintRate": 0.5,
+            "reviewRate": 0.98,
+            "creditScore": 94,
+            "anomalyTags": [
+              "演示数据：暂无异常"
+            ]
+          },
+          "priceList": {
+            "items": [
+              {
+                "name": "演示装饮用矿泉水",
+                "spec": "550ml",
+                "unit": "瓶",
+                "price": "2.00"
+              },
+              {
+                "name": "演示抽纸",
+                "spec": "3层*100抽",
+                "unit": "包",
+                "price": "6.50"
+              },
+              {
+                "name": "演示东北大米",
+                "spec": "5kg",
+                "unit": "袋",
+                "price": "39.90"
+              }
+            ],
+            "version": 1,
+            "updatedAt": "2026-12-17T00:00:00"
+          },
+          "commitment": null,
+          "ageGate": {
+            "restricted": false,
+            "updatedAt": null
+          }
+        },
+        "traceId": "mxyjmocf-g6157d4j",
+        "timestamp": "2026-12-22T10:10:48.573096200Z"
+      },
+      "fail": null,
+      "ms": 877,
+      "phase": "MP-12-13-shop-detail",
+      "which": "success"
+    },
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/cred/merchants/m_2007/price",
+      "data": null,
+      "startedAt": 1797934248763,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "items": [
+            {
+              "name": "演示装饮用矿泉水",
+              "spec": "550ml",
+              "unit": "瓶",
+              "price": "2.00"
+            },
+            {
+              "name": "演示抽纸",
+              "spec": "3层*100抽",
+              "unit": "包",
+              "price": "6.50"
+            },
+            {
+              "name": "演示东北大米",
+              "spec": "5kg",
+              "unit": "袋",
+              "price": "39.90"
+            }
+          ],
+          "version": 1,
+          "updatedAt": "2026-12-17T00:00:00",
+          "history": [
+            {
+              "version": 1,
+              "updatedAt": "2026-12-17T00:00:00"
+            }
+          ]
+        },
+        "traceId": "mxyjmp16-36rllqiz",
+        "timestamp": "2026-12-22T10:10:49.275298Z"
+      },
+      "fail": null,
+      "ms": 610,
+      "phase": "MP-12-13-shop-detail",
+      "which": "success"
+    }
+  ],
+  "consoleErrors": [],
+  "pageText": "店演示·诚信粮油零售 · 信用分 94店铺编号 m_2007契约未返回实名状态与脱敏标记，脱敏状态未经判定；以下字段按服务端返回值原样展示证照营业执照：DEMO-LIC-2026-****有效期至：2028-12-3150.00%投诉率98.00%好评率94信用分处罚记录演示数据：无行政处罚记录抽检结果演示数据：2026 年季度检查合格演示数据：暂无异常未成年人禁购标记：未开启价目表演示装饮用矿泉水550ml¥2.00演示抽纸3层*100抽¥6.50演示东北大米5kg¥39.90版本 v1 · 更新于 2026-12-17",
+  "dom": {
+    "[data-field]": [],
+    "[data-state]": [],
+    "[data-action]": [],
+    "[data-region]": [],
+    "[data-merchant-id]": [],
+    "[data-order-id]": [],
+    "[data-item-id]": [],
+    "[data-act-id]": [],
+    "[data-sku-id]": []
+  },
+  "requestSummary": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/cred/merchants/m_2007",
+      "status": 401,
+      "code": 2001,
+      "ms": 203,
+      "fail": null
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/acc/auth/miniprogram/refresh",
+      "status": 200,
+      "code": 0,
+      "ms": 1292,
+      "fail": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/cred/merchants/m_2007",
+      "status": 200,
+      "code": 0,
+      "ms": 877,
+      "fail": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/cred/merchants/m_2007/price",
+      "status": 200,
+      "code": 0,
+      "ms": 610,
+      "fail": null
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "shots/W185-MP-shop-detail.png",
+      "bytes": 38234,
+      "at": "2026-12-22T10:10:55.779Z",
+      "inspectedByHuman": false,
+      "note": "未经人工目视核对"
+    }
+  ]
+}

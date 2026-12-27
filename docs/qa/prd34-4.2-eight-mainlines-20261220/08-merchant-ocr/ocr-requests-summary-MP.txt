@@ -1,0 +1,10 @@
+PRD34 4.2 08 商户 OCR 实际请求摘要（微信开发者工具 + automator，真实选图）
+口径：开发者工具 automator 页面网络捕获；未用桩。
+
+页面 [merchant-ocr-idle] route={"route":"pages/merchant/ocr/index","stack":["pages/mine/index","pages/merchant/ocr/index"]} reqs=0
+
+行号（mp-ocr.json）：
+- POST /aicore/ocr/uploads：第 34、76 行（200）
+- 页面直传 OSS 的 URL：第 56、98、116 行（uploadFile:fail ENOTFOUND oss.example.com）
+- 实际业务请求中未出现 POST /aicore/ocr（0 次；mp-ocr.json 第 111 行 `ocrCalls` 为空数组 `[]`）。
+- 计数口径：选图后仅 1 次上传尝试（`uploadAttempts` 长度 1，`requestsCount=2` 为 uploads 1 条 + OSS 失败 1 条）；`uploads` 长度 2 是同一 uploads 请求在 `requests` 与 `uploads` 两个字段中各录一次，`mp-ocr-run.log` 的 `count=2 / uploads=2 / ocrCalls=0` 即由此而来，并非 2 次上传请求。

@@ -1,6 +1,6 @@
 {
   "name": "民生甄选",
-  "appid": "",
+  "appid": "wxf73b0025894fedb4",
   "description": "民生综合服务平台移动端",
   "versionName": "0.1.0",
   "versionCode": "100",
@@ -12,7 +12,7 @@
   },
   "quickapp": {},
   "mp-weixin": {
-    "appid": "",
+    "appid": "wxf73b0025894fedb4",
     "setting": {
       "urlCheck": false
     },

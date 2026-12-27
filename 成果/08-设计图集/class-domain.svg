@@ -1,0 +1,448 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1700" height="1320" xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 1700 1320" role="img" aria-labelledby="cd-title cd-desc" font-family="'Noto Sans SC','Microsoft YaHei','PingFang SC',sans-serif" id="class-domain-root">
+  <title id="cd-title">民生甄选领域模型类图</title>
+  <desc id="cd-desc">13 个 Java 实体类、5 组枚举或值集、10 条关联。强制展示：Order 与 Escrow 1:1 且下单即冻结；Order 与 OrderEvent 1:N；Merchant 与 MerchantArchive 1:1 且入驻即写；RedBlack 唯一键为 subject_type 与 subject_id、无月份列、每日 02:00 落榜删除与上榜 upsert 同 session 提交。类图与 ER 数据模型图分工见 ⑤ 号图下注记卡。</desc>
+
+  <!-- 画布与页眉 -->
+  <defs>
+      <style>#class-domain-root { --ink: #22262b;
+  --muted: #6b6459;
+  --paper: #f5f1e8;
+  --paper-deep: #efe9dc;
+  --card: #fffdf8;
+  --line: #ddd4c2;
+  --accent: #a84c2a;
+  --accent-soft: #f3e4d9; }
+      #class-domain-root { color: var(--ink); font-family: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif; }
+      #class-domain-root .page { max-width: 1620px; margin: 0 auto; padding: 34px 28px 64px; }
+      #class-domain-root .lede { max-width: 1120px;
+  margin: 14px 0 18px;
+  color: #4c4a43;
+  font-size: 15px; }
+      #class-domain-root .question { margin: 12px 0 0;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.6; }
+      #class-domain-root .note-cards { display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: 14px;
+  margin: 16px 0 8px; }
+      #class-domain-root .note-card { padding: 14px 16px;
+  border: 1px solid #ded4c2;
+  border-left: 4px solid var(--accent);
+  border-radius: 10px;
+  background: rgba(255, 253, 248, .82); }
+      #class-domain-root .note-card h3 { margin: 0 0 6px; font-size: 15px; }
+      #class-domain-root .note-card p { margin: 4px 0; font-size: 14px; line-height: 1.7; color: #4d483e; }
+      #class-domain-root .note-card p.src { margin: 0; font-size: 13px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; }
+      #class-domain-root .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+      #class-domain-root .chip { display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 3px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 253, 248, .72);
+  color: #4e493f;
+  font-size: 13px;
+  white-space: nowrap; }
+      #class-domain-root .chip strong { color: var(--ink); }
+      #class-domain-root .figure-card { margin: 0;
+  border: 1px solid #d8cebb;
+  border-radius: 16px;
+  background: #fffdf8;
+  box-shadow: 0 20px 55px rgba(71, 57, 35, .10);
+  overflow: hidden; }
+      #class-domain-root .fig-head { display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 18px;
+  border-bottom: 1px solid #e7dfcf;
+  background: #faf5eb;
+  color: #675f52;
+  font-size: 13px;
+  letter-spacing: .08em;
+  text-transform: uppercase; }
+      #class-domain-root .fig-head .tag { color: var(--accent);
+  font-weight: 700; }
+      #class-domain-root .figure-scroll { overflow-x: auto; background: var(--paper); }
+      #class-domain-root.diagram { display: block; width: 100%; height: auto; min-width: 1180px; }
+      #class-domain-root figcaption { padding: 12px 18px 14px;
+  border-top: 1px solid #e7dfcf;
+  color: #6d665a;
+  font-size: 13px; }
+      #class-domain-root figcaption code { color: #4b4438; }
+      #class-domain-root section { margin-top: 34px; }
+      #class-domain-root ul, #class-domain-root ol { margin: 8px 0 12px; padding-left: 24px; }
+      #class-domain-root li { margin: 5px 0; }
+      #class-domain-root code { padding: 1px 5px;
+  border-radius: 4px;
+  background: #f1ebdf;
+  color: #3d362b;
+  font-family: "Cascadia Mono", "Consolas", monospace;
+  font-size: 13px;
+  overflow-wrap: anywhere; }
+      #class-domain-root .facts { display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0; }
+      #class-domain-root .fact { padding: 14px 16px;
+  border: 1px solid #ded4c2;
+  border-left: 4px solid var(--accent);
+  border-radius: 10px;
+  background: rgba(255, 253, 248, .82); }
+      #class-domain-root .fact h3 { margin: 0 0 5px; font-size: 14.5px; }
+      #class-domain-root .fact p { margin: 4px 0; font-size: 13.5px; color: #4d483e; }
+      #class-domain-root .fact .src { color: var(--muted); font-size: 13px; }
+      #class-domain-root .callout { margin: 14px 0;
+  padding: 12px 15px;
+  border: 1px solid #e2d3bf;
+  border-radius: 10px;
+  background: #fbf4e8;
+  color: #504839;
+  font-size: 13.5px; }
+      #class-domain-root .table-wrap { overflow-x: auto; margin-top: 12px; }
+      #class-domain-root table { width: 100%;
+  border-collapse: collapse;
+  background: rgba(255, 253, 248, .86);
+  font-size: 13px; }
+      #class-domain-root caption { caption-side: top;
+  padding: 0 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: left; }
+      #class-domain-root th, #class-domain-root td { padding: 9px 11px;
+  border: 1px solid #e0d6c4;
+  text-align: left;
+  vertical-align: top; }
+      #class-domain-root th { background: #f1e8d8;
+  color: #443d32;
+  font-weight: 700;
+  white-space: nowrap; }
+      #class-domain-root tbody tr:nth-child(even) td { background: rgba(246, 240, 229, .45); }
+      #class-domain-root td.narrow { white-space: nowrap; }
+      #class-domain-root .table-note { margin-top: 8px; color: var(--muted); font-size: 13px; }
+      #class-domain-root .fineprint { margin-top: 34px;
+  padding-top: 14px;
+  border-top: 1px solid #d8cebb;
+  color: #776f62;
+  font-size: 13px; }
+      @media (max-width: 980px) {
+#class-domain-root .page { padding: 24px 16px 44px; }
+      #class-domain-root .facts { grid-template-columns: 1fr; }
+}
+      @media print {
+#class-domain-root .page { max-width: none; padding: 0; }
+      #class-domain-root .figure-card { box-shadow: none; }
+      #class-domain-root .figure-scroll { overflow: visible; }
+      #class-domain-root.diagram { min-width: 0; }
+}</style>
+  </defs>
+  <rect x="0" y="0" width="1700" height="1320" fill="#f5f1e8"/>
+  <rect x="0" y="0" width="1700" height="5" fill="#a84c2a"/>
+  <text x="66" y="34" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#6b6459" letter-spacing="1.8">D5 图集 · UML 类图 / DOMAIN MODEL</text>
+  <text x="1634" y="34" text-anchor="end" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#8b8478" letter-spacing="1.2">CLASS-DOMAIN · 2026-12-24</text>
+  <text x="66" y="68" font-size="28" font-weight="700" fill="#20242a">民生甄选 · 领域模型类图</text>
+  <text x="66" y="96" font-size="16" font-weight="600" fill="#20242a">13 个领域类靠什么关联？哪些类没画入、为什么？</text>
+  <text x="66" y="118" font-size="13" fill="#4f4a41">真实 Java 实体类为节点：13 类 · 5 组枚举/值集 · 10 条关联与多重性；每条类框、关联线、枚举均带 data-source。</text>
+
+  <!-- 关联线先画，类框后画 -->
+  <path id="assoc-order-escrow" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:386-399; services/trade/src/main/java/com/msz/trade/repository/OrderDao.java:91-106; services/trade/src/main/resources/db/migration/V1__trade_schema.sql:58-77" d="M 220 332 V 386" fill="none" stroke="#a84c2a" stroke-width="1.8" stroke-linecap="round"/>
+  <path id="assoc-order-orderevent" data-source="services/trade/src/main/java/com/msz/trade/pojo/entity/OrderEventEntity.java:18-42; services/trade/src/main/java/com/msz/trade/repository/OrderDao.java:91-102; services/trade/src/main/resources/db/migration/V1__trade_schema.sql:125,127-138" d="M 370 300 H 430 V 748 H 370" fill="none" stroke="#a84c2a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path id="assoc-order-tradereview" data-source="services/trade/src/main/java/com/msz/trade/pojo/entity/TradeReviewEntity.java:18,24; services/trade/src/main/resources/db/migration/V1__trade_schema.sql:84,91,96-108" d="M 70 240 H 26 V 956 H 70" fill="none" stroke="#9a9384" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+  <path id="assoc-order-delivery" data-source="services/trade/src/main/java/com/msz/trade/pojo/entity/OrderEntity.java:102; services/delivery/src/main/java/com/msz/delivery/pojo/entity/DeliveryOrderEntity.java:36; services/delivery/src/main/resources/db/migration/V1__delivery_schema.sql:41,49,75; services/trade/src/main/resources/db/migration/V5__trade_order_delivery_order_id.sql:14" d="M 370 240 H 490" fill="none" stroke="#9a9384" stroke-width="1.35" stroke-linecap="round"/>
+  <path id="assoc-order-item" data-source="services/trade/src/main/resources/db/migration/V1__trade_schema.sql:36; services/trade/src/main/java/com/msz/trade/pojo/entity/OrderEntity.java:37; services/prod/src/main/java/com/msz/prod/pojo/entity/ItemEntity.java:19" d="M 490 470 H 410 V 352 H 300 V 332" fill="none" stroke="#9a9384" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+  <path id="assoc-merchant-account" data-source="services/cred/src/main/java/com/msz/cred/pojo/entity/Merchant.java:27; services/cred/src/main/resources/db/migration/V1__cred_schema.sql:21,25,39" d="M 1210 240 H 1330" fill="none" stroke="#9a9384" stroke-width="1.35" stroke-linecap="round"/>
+  <path id="assoc-merchant-archive" data-source="services/cred/src/main/java/com/msz/cred/repository/MerchantDao.java:50-61; services/cred/src/main/java/com/msz/cred/pojo/entity/MerchantArchive.java:19,22; services/cred/src/main/resources/db/migration/V1__cred_schema.sql:47,51-64,67" d="M 1060 332 V 386" fill="none" stroke="#a84c2a" stroke-width="1.8" stroke-linecap="round"/>
+  <path id="assoc-merchant-creditscore" data-source="services/cred/src/main/java/com/msz/cred/pojo/entity/CreditScore.java:22,25,27; services/cred/src/main/resources/db/migration/V1__cred_schema.sql:128,151,155-165; services/cred/src/main/java/com/msz/cred/domain/model/SubjectType.java:16-23" d="M 910 720 H 850 V 300 H 910" fill="none" stroke="#9a9384" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+  <path id="assoc-merchant-redblack" data-source="services/cred/src/main/java/com/msz/cred/pojo/entity/RedBlack.java:23,25; services/cred/src/main/resources/db/migration/V1__cred_schema.sql:172-186; services/cred/src/main/java/com/msz/cred/domain/model/SubjectType.java:16-23" d="M 1210 956 H 1270 V 300 H 1210" fill="none" stroke="#9a9384" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+  <path id="assoc-account-walletflow" data-source="services/acc/src/main/java/com/msz/acc/pojo/entity/AccountEntity.java:14; services/acc/src/main/java/com/msz/acc/pojo/entity/WalletFlow.java:9,12; services/acc/src/main/resources/db/migration/V1__acc_schema.sql:94-108" d="M 1480 332 V 386" fill="none" stroke="#9a9384" stroke-width="1.35" stroke-linecap="round"/>
+
+  <!-- 列一：trade -->
+  <g data-source="services/trade/src/main/java/com/msz/trade/pojo/entity/OrderEntity.java:25,28,31,34,37,46,55">
+    <rect x="70" y="140" width="300" height="192" rx="10" fill="#fffdf8" stroke="#c8c0b0" stroke-width="1.2"/>
+    <path d="M 80 140 H 360 Q 370 140 370 150 V 192 H 70 V 150 Q 70 140 80 140 Z" fill="#eef1f4"/>
+    <line x1="70" y1="192" x2="370" y2="192" stroke="#dcd5c7" stroke-width="1"/>
+    <text x="86" y="159" font-size="13" fill="#4a5568" letter-spacing=".6">trade · 订单</text>
+    <text x="86" y="183" font-family="'Cascadia Mono','Consolas',monospace" font-size="15" font-weight="700" fill="#1f242a">OrderEntity</text>
+    <text x="354" y="159" text-anchor="end" font-size="13" fill="#8a8275">«entity»</text>
+    <text x="86" y="216" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- orderId</text>
+    <text x="86" y="235" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- buyerId</text>
+    <text x="86" y="254" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- sellerId</text>
+    <text x="86" y="273" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- itemId</text>
+    <text x="86" y="292" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- totalAmount</text>
+    <text x="86" y="311" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- status</text>
+  </g>
+  <g data-source="services/trade/src/main/java/com/msz/trade/pojo/entity/EscrowEntity.java:19,22,25,28,31,34,37">
+    <rect x="70" y="386" width="300" height="192" rx="10" fill="#fffdf8" stroke="#c8c0b0" stroke-width="1.2"/>
+    <path d="M 80 386 H 360 Q 370 386 370 396 V 438 H 70 V 396 Q 70 386 80 386 Z" fill="#eef1f4"/>
+    <line x1="70" y1="438" x2="370" y2="438" stroke="#dcd5c7" stroke-width="1"/>
+    <text x="86" y="405" font-size="13" fill="#4a5568" letter-spacing=".6">trade · 托管</text>
+    <text x="86" y="429" font-family="'Cascadia Mono','Consolas',monospace" font-size="15" font-weight="700" fill="#1f242a">EscrowEntity</text>
+    <text x="354" y="405" text-anchor="end" font-size="13" fill="#8a8275">«entity»</text>
+    <text x="86" y="462" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- escrowId</text>
+    <text x="86" y="481" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- orderId</text>
+    <text x="86" y="500" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- buyerId</text>
+    <text x="86" y="519" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- status</text>
+    <text x="86" y="538" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- amount</text>
+    <text x="86" y="557" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- channelOrderNo</text>
+  </g>
+  <g data-source="services/trade/src/main/java/com/msz/trade/pojo/entity/OrderEventEntity.java:18,21,24,27,30,33,39">
+    <rect x="70" y="632" width="300" height="192" rx="10" fill="#fffdf8" stroke="#c8c0b0" stroke-width="1.2"/>
+    <path d="M 80 632 H 360 Q 370 632 370 642 V 684 H 70 V 642 Q 70 632 80 632 Z" fill="#eef1f4"/>
+    <line x1="70" y1="684" x2="370" y2="684" stroke="#dcd5c7" stroke-width="1"/>
+    <text x="86" y="651" font-size="13" fill="#4a5568" letter-spacing=".6">trade · 订单事件</text>
+    <text x="86" y="675" font-family="'Cascadia Mono','Consolas',monospace" font-size="15" font-weight="700" fill="#1f242a">OrderEventEntity</text>
+    <text x="354" y="651" text-anchor="end" font-size="13" fill="#8a8275">«entity»</text>
+    <text x="86" y="708" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- eventId</text>
+    <text x="86" y="727" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- orderId</text>
+    <text x="86" y="746" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- eventType</text>
+    <text x="86" y="765" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- actorRole</text>
+    <text x="86" y="784" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- actorId</text>
+    <text x="86" y="803" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- occurredAt</text>
+  </g>
+  <g data-source="services/trade/src/main/java/com/msz/trade/pojo/entity/TradeReviewEntity.java:18,21,24,30,33,36,45">
+    <rect x="70" y="878" width="300" height="192" rx="10" fill="#fffdf8" stroke="#c8c0b0" stroke-width="1.2"/>
+    <path d="M 80 878 H 360 Q 370 878 370 888 V 930 H 70 V 888 Q 70 878 80 878 Z" fill="#eef1f4"/>
+    <line x1="70" y1="930" x2="370" y2="930" stroke="#dcd5c7" stroke-width="1"/>
+    <text x="86" y="897" font-size="13" fill="#4a5568" letter-spacing=".6">trade · 评价</text>
+    <text x="86" y="921" font-family="'Cascadia Mono','Consolas',monospace" font-size="15" font-weight="700" fill="#1f242a">TradeReviewEntity</text>
+    <text x="354" y="897" text-anchor="end" font-size="13" fill="#8a8275">«entity»</text>
+    <text x="86" y="954" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- reviewId</text>
+    <text x="86" y="973" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- orderId</text>
+    <text x="86" y="992" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- reviewerId</text>
+    <text x="86" y="1011" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- revieweeId</text>
+    <text x="86" y="1030" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- rating</text>
+    <text x="86" y="1049" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- createdAt</text>
+  </g>
+
+  <!-- 列二：delivery / prod -->
+  <g data-source="services/delivery/src/main/java/com/msz/delivery/pojo/entity/DeliveryOrderEntity.java:30,33,36,39,42,96,108">
+    <rect x="490" y="140" width="300" height="192" rx="10" fill="#fffdf8" stroke="#c8c0b0" stroke-width="1.2"/>
+    <path d="M 500 140 H 780 Q 790 140 790 150 V 192 H 490 V 150 Q 490 140 510 140 Z" fill="#eef1f4"/>
+    <line x1="490" y1="192" x2="790" y2="192" stroke="#dcd5c7" stroke-width="1"/>
+    <text x="506" y="159" font-size="13" fill="#4a5568" letter-spacing=".6">delivery · 配送单</text>
+    <text x="506" y="183" font-family="'Cascadia Mono','Consolas',monospace" font-size="15" font-weight="700" fill="#1f242a">DeliveryOrderEntity</text>
+    <text x="774" y="159" text-anchor="end" font-size="13" fill="#8a8275">«entity»</text>
+    <text x="506" y="216" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- orderId</text>
+    <text x="506" y="235" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- tradeOrderId</text>
+    <text x="506" y="254" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- consumerId</text>
+    <text x="506" y="273" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- merchantId</text>
+    <text x="506" y="292" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- status</text>
+    <text x="506" y="311" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- createdAt</text>
+  </g>
+  <g data-source="services/prod/src/main/java/com/msz/prod/pojo/entity/ItemEntity.java:16,19,22,31,37,49,64">
+    <rect x="490" y="386" width="300" height="192" rx="10" fill="#fffdf8" stroke="#c8c0b0" stroke-width="1.2"/>
+    <path d="M 500 386 H 780 Q 790 386 790 396 V 438 H 490 V 396 Q 490 386 510 386 Z" fill="#eef1f4"/>
+    <line x1="490" y1="438" x2="790" y2="438" stroke="#dcd5c7" stroke-width="1"/>
+    <text x="506" y="405" font-size="13" fill="#4a5568" letter-spacing=".6">prod · 商品</text>
+    <text x="506" y="429" font-family="'Cascadia Mono','Consolas',monospace" font-size="15" font-weight="700" fill="#1f242a">ItemEntity</text>
+    <text x="774" y="405" text-anchor="end" font-size="13" fill="#8a8275">«entity»</text>
+    <text x="506" y="462" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- itemId</text>
+    <text x="506" y="481" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- supplierId</text>
+    <text x="506" y="500" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- name</text>
+    <text x="506" y="519" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- price</text>
+    <text x="506" y="538" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- status</text>
+    <text x="506" y="557" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- createdAt</text>
+  </g>
+  <g data-source="services/prod/src/main/java/com/msz/prod/pojo/entity/SeckillSkuEntity.java:16,19,22,25,28,31,34">
+    <rect x="490" y="632" width="300" height="192" rx="10" fill="#fffdf8" stroke="#c8c0b0" stroke-width="1.2"/>
+    <path d="M 500 632 H 780 Q 790 632 790 642 V 684 H 490 V 642 Q 490 632 510 632 Z" fill="#eef1f4"/>
+    <line x1="490" y1="684" x2="790" y2="684" stroke="#dcd5c7" stroke-width="1"/>
+    <text x="506" y="651" font-size="13" fill="#4a5568" letter-spacing=".6">prod · 秒杀 SKU</text>
+    <text x="506" y="675" font-family="'Cascadia Mono','Consolas',monospace" font-size="15" font-weight="700" fill="#1f242a">SeckillSkuEntity</text>
+    <text x="774" y="651" text-anchor="end" font-size="13" fill="#8a8275">«entity»</text>
+    <text x="506" y="708" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- seckillSkuId</text>
+    <text x="506" y="727" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- activityId</text>
+    <text x="506" y="746" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- spec</text>
+    <text x="506" y="765" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- stock</text>
+    <text x="506" y="784" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- sold</text>
+    <text x="506" y="803" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- version</text>
+  </g>
+
+  <!-- 列三：cred -->
+  <g data-source="services/cred/src/main/java/com/msz/cred/pojo/entity/Merchant.java:22,25,27,30,32,47,49">
+    <rect x="910" y="140" width="300" height="192" rx="10" fill="#fffdf8" stroke="#c8c0b0" stroke-width="1.2"/>
+    <path d="M 920 140 H 1200 Q 1210 140 1210 150 V 192 H 910 V 150 Q 910 140 920 140 Z" fill="#eef1f4"/>
+    <line x1="910" y1="192" x2="1210" y2="192" stroke="#dcd5c7" stroke-width="1"/>
+    <text x="926" y="159" font-size="13" fill="#4a5568" letter-spacing=".6">cred · 商户</text>
+    <text x="926" y="183" font-family="'Cascadia Mono','Consolas',monospace" font-size="15" font-weight="700" fill="#1f242a">Merchant</text>
+    <text x="1194" y="159" text-anchor="end" font-size="13" fill="#8a8275">«entity»</text>
+    <text x="926" y="216" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- merchantId</text>
+    <text x="926" y="235" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- accountId</text>
+    <text x="926" y="254" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- name</text>
+    <text x="926" y="273" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- category</text>
+    <text x="926" y="292" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- auditStatus</text>
+    <text x="926" y="311" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- ageGateRestricted</text>
+  </g>
+  <g data-source="services/cred/src/main/java/com/msz/cred/pojo/entity/MerchantArchive.java:19,22,34,36,38,40,44">
+    <rect x="910" y="386" width="300" height="192" rx="10" fill="#fffdf8" stroke="#c8c0b0" stroke-width="1.2"/>
+    <path d="M 920 386 H 1200 Q 1210 386 1210 396 V 438 H 910 V 396 Q 910 386 920 386 Z" fill="#eef1f4"/>
+    <line x1="910" y1="438" x2="1210" y2="438" stroke="#dcd5c7" stroke-width="1"/>
+    <text x="926" y="405" font-size="13" fill="#4a5568" letter-spacing=".6">cred · 商户档案</text>
+    <text x="926" y="429" font-family="'Cascadia Mono','Consolas',monospace" font-size="15" font-weight="700" fill="#1f242a">MerchantArchive</text>
+    <text x="1194" y="405" text-anchor="end" font-size="13" fill="#8a8275">«entity»</text>
+    <text x="926" y="462" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- merchantId</text>
+    <text x="926" y="481" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- complaintRate</text>
+    <text x="926" y="500" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- reviewRate</text>
+    <text x="926" y="519" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- creditScore</text>
+    <text x="926" y="538" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- anomalyTags</text>
+    <text x="926" y="557" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- updatedAt</text>
+  </g>
+  <g data-source="services/cred/src/main/java/com/msz/cred/pojo/entity/CreditScore.java:22,25,27,29,35,37,41">
+    <rect x="910" y="632" width="300" height="192" rx="10" fill="#fffdf8" stroke="#c8c0b0" stroke-width="1.2"/>
+    <path d="M 920 632 H 1200 Q 1210 632 1210 642 V 684 H 910 V 642 Q 910 632 920 632 Z" fill="#eef1f4"/>
+    <line x1="910" y1="684" x2="1210" y2="684" stroke="#dcd5c7" stroke-width="1"/>
+    <text x="926" y="651" font-size="13" fill="#4a5568" letter-spacing=".6">cred · 信用分</text>
+    <text x="926" y="675" font-family="'Cascadia Mono','Consolas',monospace" font-size="15" font-weight="700" fill="#1f242a">CreditScore</text>
+    <text x="1194" y="651" text-anchor="end" font-size="13" fill="#8a8275">«entity»</text>
+    <text x="926" y="708" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- subjectType</text>
+    <text x="926" y="727" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- subjectId</text>
+    <text x="926" y="746" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- score</text>
+    <text x="926" y="765" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- trusted</text>
+    <text x="926" y="784" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- version</text>
+    <text x="926" y="803" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- updatedAt</text>
+  </g>
+  <g data-source="services/cred/src/main/java/com/msz/cred/pojo/entity/RedBlack.java:18,21,23,25,29,31,37">
+    <rect x="910" y="878" width="300" height="192" rx="10" fill="#fffdf8" stroke="#a84c2a" stroke-width="1.6"/>
+    <path d="M 920 878 H 1200 Q 1210 878 1210 888 V 930 H 910 V 888 Q 910 878 920 878 Z" fill="#eef1f4"/>
+    <line x1="910" y1="930" x2="1210" y2="930" stroke="#dcd5c7" stroke-width="1"/>
+    <text x="926" y="897" font-size="13" fill="#4a5568" letter-spacing=".6">cred · 红黑榜</text>
+    <text x="926" y="921" font-family="'Cascadia Mono','Consolas',monospace" font-size="15" font-weight="700" fill="#1f242a">RedBlack</text>
+    <text x="1194" y="897" text-anchor="end" font-size="13" fill="#8a8275">«entity»</text>
+    <text x="926" y="954" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- redblackId</text>
+    <text x="926" y="973" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- subjectType</text>
+    <text x="926" y="992" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- subjectId</text>
+    <text x="926" y="1011" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- listType</text>
+    <text x="926" y="1030" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- score</text>
+    <text x="926" y="1049" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- effectiveAt</text>
+  </g>
+
+  <!-- 列四：acc -->
+  <g data-source="services/acc/src/main/java/com/msz/acc/pojo/entity/AccountEntity.java:12,14,15,16,17,18,22">
+    <rect x="1330" y="140" width="300" height="192" rx="10" fill="#fffdf8" stroke="#c8c0b0" stroke-width="1.2"/>
+    <path d="M 1340 140 H 1620 Q 1630 140 1630 150 V 192 H 1330 V 150 Q 1330 140 1340 140 Z" fill="#eef1f4"/>
+    <line x1="1330" y1="192" x2="1630" y2="192" stroke="#dcd5c7" stroke-width="1"/>
+    <text x="1346" y="159" font-size="13" fill="#4a5568" letter-spacing=".6">acc · 账户</text>
+    <text x="1346" y="183" font-family="'Cascadia Mono','Consolas',monospace" font-size="15" font-weight="700" fill="#1f242a">AccountEntity</text>
+    <text x="1614" y="159" text-anchor="end" font-size="13" fill="#8a8275">«entity»</text>
+    <text x="1346" y="216" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- accountId</text>
+    <text x="1346" y="235" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- mobile</text>
+    <text x="1346" y="254" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- role</text>
+    <text x="1346" y="273" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- realNameStatus</text>
+    <text x="1346" y="292" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- walletStatus</text>
+    <text x="1346" y="311" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- createdAt</text>
+  </g>
+  <g data-source="services/acc/src/main/java/com/msz/acc/pojo/entity/WalletFlow.java:9,11,12,13,14,15,16">
+    <rect x="1330" y="386" width="300" height="192" rx="10" fill="#fffdf8" stroke="#c8c0b0" stroke-width="1.2"/>
+    <path d="M 1340 386 H 1620 Q 1630 386 1630 396 V 438 H 1330 V 396 Q 1330 386 1340 386 Z" fill="#eef1f4"/>
+    <line x1="1330" y1="438" x2="1630" y2="438" stroke="#dcd5c7" stroke-width="1"/>
+    <text x="1346" y="405" font-size="13" fill="#4a5568" letter-spacing=".6">acc · 钱包流水</text>
+    <text x="1346" y="429" font-family="'Cascadia Mono','Consolas',monospace" font-size="15" font-weight="700" fill="#1f242a">WalletFlow</text>
+    <text x="1614" y="405" text-anchor="end" font-size="13" fill="#8a8275">«entity»</text>
+    <text x="1346" y="462" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- flowId</text>
+    <text x="1346" y="481" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- accountId</text>
+    <text x="1346" y="500" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- type</text>
+    <text x="1346" y="519" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- direction</text>
+    <text x="1346" y="538" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- amount</text>
+    <text x="1346" y="557" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">- status</text>
+  </g>
+
+
+  <!-- 枚举 / 值集 -->
+  <text x="66" y="1104" font-size="13" font-weight="700" fill="#5f584c" letter-spacing=".6">枚举 / 值集（5 组）</text>
+  <g data-source="services/trade/src/main/resources/db/migration/V1__trade_schema.sql:42-43">
+    <rect x="66" y="1116" width="296" height="140" rx="10" fill="#fffdf8" stroke="#948a6f" stroke-width="1.2" stroke-dasharray="6 4"/>
+    <path d="M 76 1116 H 352 Q 362 1116 362 1126 V 1168 H 66 V 1126 Q 66 1116 76 1116 Z" fill="#f1ede1"/>
+    <line x1="66" y1="1168" x2="362" y2="1168" stroke="#dcd5c7" stroke-width="1"/>
+    <text x="80" y="1135" font-size="13" fill="#4a5568">DDL 值集 · 非 Java enum</text>
+    <text x="348" y="1135" text-anchor="end" font-size="13" fill="#4a5568">9 值</text>
+    <text x="80" y="1159" font-family="'Cascadia Mono','Consolas',monospace" font-size="14.2" font-weight="700" fill="#1f242a">OrderStatus</text>
+    <text x="80" y="1186" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">PENDING_PAYMENT · PAID · SHIPPED</text>
+    <text x="80" y="1205" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">PENDING_ACCEPTANCE · COMPLETED</text>
+    <text x="80" y="1224" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">REFUNDING · REFUNDED</text>
+    <text x="80" y="1243" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">DISPUTING · CLOSED</text>
+  </g>
+  <g data-source="services/trade/src/main/resources/db/migration/V1__trade_schema.sql:71">
+    <rect x="384" y="1116" width="296" height="140" rx="10" fill="#fffdf8" stroke="#948a6f" stroke-width="1.2" stroke-dasharray="6 4"/>
+    <path d="M 394 1116 H 670 Q 680 1116 680 1126 V 1168 H 384 V 1126 Q 384 1116 394 1116 Z" fill="#f1ede1"/>
+    <line x1="384" y1="1168" x2="680" y2="1168" stroke="#dcd5c7" stroke-width="1"/>
+    <text x="398" y="1135" font-size="13" fill="#4a5568">DDL 值集 · 非 Java enum</text>
+    <text x="666" y="1135" text-anchor="end" font-size="13" fill="#4a5568">3 值</text>
+    <text x="398" y="1159" font-family="'Cascadia Mono','Consolas',monospace" font-size="14.2" font-weight="700" fill="#1f242a">EscrowStatus</text>
+    <text x="398" y="1186" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">FROZEN · RELEASED · REFUNDED</text>
+  </g>
+  <g data-source="services/cred/src/main/java/com/msz/cred/domain/model/AuditStatus.java:19-28">
+    <rect x="702" y="1116" width="296" height="140" rx="10" fill="#fffdf8" stroke="#b8b0a0" stroke-width="1.2"/>
+    <path d="M 712 1116 H 988 Q 998 1116 998 1126 V 1168 H 702 V 1126 Q 702 1116 712 1116 Z" fill="#eef1f4"/>
+    <line x1="702" y1="1168" x2="998" y2="1168" stroke="#dcd5c7" stroke-width="1"/>
+    <text x="716" y="1135" font-size="13" fill="#4a5568">«enum» · Java enum</text>
+    <text x="984" y="1135" text-anchor="end" font-size="13" fill="#4a5568">4 值</text>
+    <text x="716" y="1159" font-family="'Cascadia Mono','Consolas',monospace" font-size="14.2" font-weight="700" fill="#1f242a">AuditStatus</text>
+    <text x="716" y="1186" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">PENDING · APPROVED</text>
+    <text x="716" y="1205" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">REJECTED · EXPIRED</text>
+  </g>
+  <g data-source="services/cred/src/main/java/com/msz/cred/domain/model/ListType.java:15-20">
+    <rect x="1020" y="1116" width="296" height="140" rx="10" fill="#fffdf8" stroke="#b8b0a0" stroke-width="1.2"/>
+    <path d="M 1030 1116 H 1306 Q 1316 1116 1316 1126 V 1168 H 1020 V 1126 Q 1020 1116 1030 1116 Z" fill="#eef1f4"/>
+    <line x1="1020" y1="1168" x2="1316" y2="1168" stroke="#dcd5c7" stroke-width="1"/>
+    <text x="1034" y="1135" font-size="13" fill="#4a5568">«enum» · Java enum</text>
+    <text x="1302" y="1135" text-anchor="end" font-size="13" fill="#4a5568">2 值</text>
+    <text x="1034" y="1159" font-family="'Cascadia Mono','Consolas',monospace" font-size="14.2" font-weight="700" fill="#1f242a">ListType</text>
+    <text x="1034" y="1186" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">RED · BLACK</text>
+  </g>
+  <g data-source="services/cred/src/main/java/com/msz/cred/domain/model/SubjectType.java:16-23">
+    <rect x="1338" y="1116" width="296" height="140" rx="10" fill="#fffdf8" stroke="#b8b0a0" stroke-width="1.2"/>
+    <path d="M 1348 1116 H 1624 Q 1634 1116 1634 1126 V 1168 H 1338 V 1126 Q 1338 1116 1348 1116 Z" fill="#eef1f4"/>
+    <line x1="1338" y1="1168" x2="1634" y2="1168" stroke="#dcd5c7" stroke-width="1"/>
+    <text x="1352" y="1135" font-size="13" fill="#4a5568">«enum» · Java enum</text>
+    <text x="1620" y="1135" text-anchor="end" font-size="13" fill="#4a5568">3 值</text>
+    <text x="1352" y="1159" font-family="'Cascadia Mono','Consolas',monospace" font-size="14.2" font-weight="700" fill="#1f242a">SubjectType</text>
+    <text x="1352" y="1186" font-family="'Cascadia Mono','Consolas',monospace" font-size="13" fill="#30363d">MERCHANT · PERSON · SUPPLIER</text>
+  </g>
+
+  <!-- 多重性与关系标签（后画，避免被类框盖住） -->
+  <g font-family="'Cascadia Mono','Consolas',monospace" font-size="13" font-weight="600" fill="#5b5346">
+    <text x="228" y="352">1</text>
+    <text x="228" y="378">1</text>
+    <text x="378" y="292">1</text>
+    <text x="378" y="740">0..*</text>
+    <text x="36" y="232">1</text>
+    <text x="34" y="948">0..*</text>
+    <text x="380" y="232">1</text>
+    <text x="482" y="232" text-anchor="end">0..1</text>
+    <text x="484" y="462" text-anchor="end">1</text>
+    <text x="306" y="370">0..*</text>
+    <text x="1220" y="232">0..1</text>
+    <text x="1322" y="232" text-anchor="end">1</text>
+    <text x="1068" y="352">1</text>
+    <text x="1068" y="378">1</text>
+    <text x="902" y="322" text-anchor="end">0..1</text>
+    <text x="902" y="712" text-anchor="end">1</text>
+    <text x="1218" y="322">0..1</text>
+    <text x="1220" y="948">1</text>
+    <text x="1488" y="352">1</text>
+    <text x="1488" y="378">0..*</text>
+  </g>
+  <text x="430" y="272" text-anchor="middle" font-family="'Noto Sans SC','Microsoft YaHei','PingFang SC',sans-serif" font-size="13" font-style="italic" fill="#746b5c">配送单号</text>
+  <text x="1270" y="272" text-anchor="middle" font-family="'Noto Sans SC','Microsoft YaHei','PingFang SC',sans-serif" font-size="13" font-style="italic" fill="#746b5c">accountId</text>
+  <text x="844" y="346" text-anchor="end" font-family="'Noto Sans SC','Microsoft YaHei','PingFang SC',sans-serif" font-size="13" fill="#746b5c">仅商户</text>
+  <text x="1276" y="346" font-family="'Noto Sans SC','Microsoft YaHei','PingFang SC',sans-serif" font-size="13" fill="#746b5c">仅商户</text>
+
+  <!-- 图例 -->
+  <line x1="66" y1="1276" x2="1634" y2="1276" stroke="#d8cebb" stroke-width="1"/>
+  <text x="66" y="1304" font-size="13" font-weight="700" fill="#5a5448">图例</text>
+  <line x1="112" y1="1298" x2="150" y2="1298" stroke="#a84c2a" stroke-width="1.8" stroke-linecap="round"/>
+  <text x="160" y="1304" font-size="13" fill="#4f4a41">强制点关联 ① ② ③</text>
+  <line x1="330" y1="1298" x2="368" y2="1298" stroke="#9a9384" stroke-width="1.35" stroke-linecap="round"/>
+  <text x="378" y="1304" font-size="13" fill="#4f4a41">其余对象关联</text>
+  <rect x="500" y="1288" width="30" height="18" rx="4" fill="#fffdf8" stroke="#c8c0b0" stroke-width="1.2"/>
+  <text x="540" y="1304" font-size="13" fill="#4f4a41">Java 实体类（13）</text>
+  <rect x="690" y="1288" width="30" height="18" rx="4" fill="#fffdf8" stroke="#948a6f" stroke-width="1.2" stroke-dasharray="5 3"/>
+  <text x="730" y="1304" font-size="13" fill="#4f4a41">DDL ENUM 值集（非 Java enum，5 组）</text>
+  <rect x="1010" y="1288" width="30" height="18" rx="4" fill="#fffdf8" stroke="#a84c2a" stroke-width="1.6"/>
+  <text x="1050" y="1304" font-size="13" fill="#4f4a41">强制点 ④ RedBlack</text>
+</svg>

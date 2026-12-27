@@ -50,6 +50,7 @@
 | 7 | `trade` | `/api/v1/trade/**` | Java | `GATEWAY_TRADE_URI` → `http://localhost:8087` | `3000`ms | 已实现（9 公开 + 1 服务端间 operation） |
 | 8 | `profile` | `/api/v1/profile/**` | Java | `GATEWAY_PROFILE_URI` → `http://localhost:8088` | `1000`ms | 已实现 |
 
+> **CRED 超时已回落 1000ms（2026-12-20）**：W118 曾于 2026-12-19 将 `cred` 临时放宽到 3000ms（历史证据目录 `.tmp/w119-gateway-timeout-and-fallback/`，报告标题沿用原自题编号 W119、平台工单为 W118）；W131 完成 cred 读路径治理后，冷启动/串行 n=100/4 并发/8 并发最差 P99 141.6ms（`.tmp/coldstart-20261220-svc/summary-cred-cold2-2026-12-20T03-06-42-203Z.json`），W132 于 2026-12-20 将其改回 `1000`ms，并完成经 8081 的 `cred-gw-before-3000` / `cred-gw-after-1000` 对照采样（`.tmp/coldstart-20261220-arch/`）。该回改不等于「API P99≤1s」整体验收，性能仍以独立复测为准。
 > **无骨架服务**：`services/delivery` 的 4 公开接口（心跳 / 实时位置 / 轨迹 / 状态推进）与 1 个内部建单接口已落地，其路由 2026-12-01 由 `ready: false` 翻为 `ready: true`（内部端点 `/api/v1/delivery/internal/**` 仍由 `gateway.internal-paths` 拦截，不经网关对外可达）。`prod` 与 `trade` 已分别于 2026-11-27 / 2026-11-29 转 `ready: true`。
 > **PROFILE 已接入对外路由（表内第 8 条）**：11 个前端 operation（画像四权、习惯与购买影响因素、个性化信息、商铺画像 M2 占位）、内部读 `GET` + `POST /profile/internal/profile`、3 张主数据表（`profile` / `profile_auth` / `profile_audit`）；前端路径 `/api/v1/profile/**` 经网关转发到 PROFILE（`:8088`），内部端点 `/api/v1/profile/internal/**` 仍由 `gateway.internal-paths` 守卫（`404 + 3006`），内部读由 ASSIST 直连、不经网关。
 > 运维接口 `GET /gateway/routes` MUST 与上表同口径：返回全部 8 条已启用路由及各自超时，且 8 条 MUST 标注 `ready: true`（`delivery` 自 2026-12-01 起就绪；业务 404 不再按「服务未就绪」解释）。
@@ -100,8 +101,9 @@
 ### 3.3 网关级限流
 
 - 三级固定窗口计数（Redis+Lua 原子）：**IP**（`rl:ip:{ip}`）→ **账号**（`rl:acc:{tier}:{sub}`，验签通过才有）→ **接口**（`rl:api:{tier}:{method}:{svcPath}`）。
-- 分级与初值（TBD-3 定档）：读 1000/s/账号、写 100/s/账号、AI 10/min/账号（路径前缀 `/api/v1/assist`、`/api/v1/aicore`）、资金 100/s（`/api/v1/settle`、`/api/v1/acc/funds`，独立桶优先保护）、IP 200/s（★压测标定）。
-- 超限 → 429 + 2004；**AI 链路只做 IP + 账号级**（不做接口级全局桶，避免 10/min 全局阈值误伤多账号流量——AI 强限口径是「按账号」）；Redis 不可用 → fail-closed 503 + 5003。
+- 分级与初值（TBD-3 定档）：读 1000/s/账号、写 100/s/账号、AI 10/min/账号（路径前缀 `/api/v1/assist`、`/api/v1/aicore`，不含推荐读路径）、**推荐读路径 60/min/账号（仅 `/api/v1/assist/recommend`，含末尾 `/`；独立 `recommend` 档）**、资金 100/s（`/api/v1/settle`、`/api/v1/acc/funds`，独立桶优先保护）、IP 200/s（★压测标定）。
+- **推荐档与 AI 档解耦**：`/api/v1/assist/recommend` 只按推荐档 60/min/账号计数，不被 AI 对话 10/min 档误限；其它 `/api/v1/assist/**`（如 `chat`）与 `/api/v1/aicore/**` 仍归 AI 档。推荐档配置键 `gateway.rate-limit.recommend`（默认 60 次/60 秒），按 RewritePath 前的原始入口路径匹配。
+- 超限 → 429 + 2004；**AI 与推荐路径只做 IP + 账号级**（不做接口级全局桶，避免 10/min、60/min 全局阈值误伤多账号流量——两者强限口径都是「按账号」）；Redis 不可用 → fail-closed 503 + 5003。
 - 两级体系：网关级（本服务）→ 服务级（Sentinel 热点参数/系统自适应，M2 全量）。
 
 ### 3.4 灰度分流
@@ -111,8 +113,11 @@
 
 ### 3.5 超时 / 熔断 / 降级
 
-- **路由级超时**：`metadata.timeout`（内部服务 1s / 第三方支付 3s / AI 5s 初值）；非法值（非数字 / ≤0）回退默认 1s；超时 → 504 + 5002。
-- **网关级熔断**：Resilience4j（时间窗口 10s、失败率 ≥50% 打开、半开 5 次试探、恢复探测 12s、`minimumNumberOfCalls=4`）；熔断打开 → 快速失败到降级端点（503 + 5002，带 `X-Gateway-Fallback` 标记头；该端点仅接受网关内部回退请求，外部直访 404）。
+- **路由级超时（现行）**：由 `TimeoutFilter` 读取路由 `metadata.timeout` 控制；非法值（非数字 / ≤0）回退默认 1000ms。现行为：`acc` / `cred` / `delivery` / `prod` / `profile` = 1000ms，`trade` = 3000ms，`assist` / `aicore` = 5000ms。超时 → `504 + 5002`，**不带 `X-Gateway-Fallback` 头**。
+- **Resilience4j TimeLimiter 显式关闭**：`spring.cloud.circuitbreaker.resilience4j.disable-time-limiter: true`（`application.yml`）。未关闭时 R4J 默认 `TimeLimiterConfig.ofDefaults()` 固定 1s，会先于路由 `metadata.timeout` 截断请求（W118 实证：当时 cred 放宽到 3s 仍出现 1412ms 的 504；关闭后 1500ms 慢请求可正常 200）。关闭后由 `TimeoutFilter` 的 `metadata.timeout` 作为唯一超时来源，各路由按各自档位生效，超时异常仍会被熔断器计入失败率；cred 回 1000ms 后，不提前截断改由 trade(3000ms) 路由的 1.5s 慢请求用例覆盖。
+- **关闭 TimeLimiter 的影响 / 回滚**：`trade`（3s）、`assist`（5s）、`aicore`（5s）不再被默认 1s 提前截断，长尾耗时直接受各自路由超时约束，需靠下游容量与熔断/降级兜底；`acc`/`cred`/`prod`/`profile`/`delivery` 1s 档行为不变。若回滚（移除或置 `false`），R4J 的 1s TimeLimiter 会重新对所有路由生效，届时 >1s 的 `trade`/`assist`/`aicore` 路由会被 1s 截断为 504；回滚前须先把这些路由调整到 ≤1s 或提供按路由的 TimeLimiter 配置并重启验证，不能只改文档。
+- **网关级熔断**：Resilience4j（时间窗口 10s、失败率 ≥50% 打开、半开 5 次试探、恢复探测 12s、`minimumNumberOfCalls=4`）。`TimeoutFilter` 产生的超时异常在熔断器作用域内抛出，计入失败率；连续超时达到阈值后熔断打开 → 快速失败到降级端点：`503 + 5002 + X-Gateway-Fallback: true`。W120 `GatewayTimeoutCircuitBreakerIntegrationTest`（随机端口 + WireMock，固定 200ms 路由超时 / 1200ms 下游延迟）验证：前 4 次 `504 + 5002` 无标记头，第 5 次 `503 + 5002` 带 `X-Gateway-Fallback: true`。
+- **超时与降级区分**：`GatewayFallbackController` 按 cause 区分——超时 → `504 + 5002`（无标记头）；熔断打开 / 连接失败等 → `503 + 5002`（带 `X-Gateway-Fallback: true`）。回退端点支持 `GET`/`POST`/`PUT`/`DELETE`/`PATCH`，保留原始请求方法；外部直访 `/gateway-fallback`（无 cause）仍 `404 + 3006`。
 - **客户端错误不参与熔断统计**：401/404/429 由过滤器直接写出响应（短路），不抛异常。
 
 ### 3.6 traceId 与统一响应
@@ -129,7 +134,7 @@
 ### 3.8 错误形态口径（不逐条声明业务路径）
 
 - 业务路径 `/api/v1/**` 由 `RewritePath` 动态转发（`/api/v1/{svc}/**` → `/{svc}/**`），**不在** `services/gateway/docs/openapi.yaml` 的 `paths` 里逐条声明，也不为它造通配 path（design D5：OpenAPI 3.0 无「任意路径」标准表达，硬造会污染生成物）。业务路径的错误形态统一见契约根级扩展 **`x-gateway-errors`**，每项同时含 `status`（HTTP 状态码）与 `code`（平台业务码，取值必须落在 `_common` 的 `GatewayErrorCode` 六值内）：
-  - `504 + 5002` 下游等待超时（异常冒泡与熔断 fallback 两条链路同口径）；
+  - `504 + 5002` 下游等待超时（异常冒泡与熔断 fallback 两条链路同口径，均不带 `X-Gateway-Fallback`）；
   - `503 + 5002` 熔断打开 / 无可用实例 / 连接失败（回退分支带 `X-Gateway-Fallback: true`）；`503 + 5003` 网关自身依赖不可用（Redis 吊销名单/限流存储 fail-closed）；
   - `429 + 2004` 网关级限流；`401 + 2001` 未认证；`404 + 3006` 路由不存在 / 内部接口前缀拦截 / 路径混淆 / 回退端点被直访；
   - `500 + 5000` 未知异常兜底；框架类 `ResponseStatusException` 保留原状态码（4xx → `5000`、5xx → `5002`）；运维接口非内网来源 `404 + 3006`。
@@ -163,13 +168,13 @@
 - **与 AI 网关底座（K-02）的边界**：AI 网关底座是 AICORE 内面向大模型的**应用级网关**（模型路由/任务队列/置信度分级/全链路审计，Python 侧），**不并入 GATEWAY**；GATEWAY 是面向全部流量的**接入层网关**（Java 侧）。两者分层不同：`/aicore/*`、`/assist/*` 经 GATEWAY 鉴权/限流后转发至 Python 服务。
 - **不迁移清单（防误伤）**：① AI 网关底座 K-02（模型路由）留在 AICORE；② `services/acc/infrastructure/gateway/*`（支付/实名**通道网关**，六边形架构端口适配器）不属于接入层网关，不迁不动；③ `_common` 的 Envelope/ErrorCode/traceId 公共口径留在 `services/_common/`（网关引用，不复制）。
 - **接口与数据库口径**：GATEWAY 无前端业务接口与业务数据库，不设业务 openapi/er.md（业务接口 14 份以 `services/*/docs/openapi.yaml` 为唯一可手改源）；**运维接口 openapi 见 `services/gateway/docs/openapi.yaml`**。
-- **契约版本**：v0.1.0；**接口数**：2 个（按 operation 计，不含 x-external-interfaces 附录）
+- **契约版本**：v0.1.0；**接口数**：3 个（按 operation 计，不含 x-external-interfaces 附录）
 
 ## 6. 实现与部署要点（2026-09-15 交付）
 
 - **代码位置**：`services/gateway/`（包 `com.msz.gateway`：`config` / `filter` / `auth` / `ratelimit` / `redis` / `error` / `ops`）。
-- **过滤器顺序（契约，测试锁定）**：`RequestSanitizerFilter(-20)` → `TraceIdFilter(-10)` → `JwtAuthFilter(0)` → `InternalPathGuardFilter(5)` → `RateLimitFilter(10)` → `TimeoutFilter(100)` → 路由过滤器（RewritePath 等）→ R4J 熔断。
-- **配置键**：`gateway.{store,auth.whitelist,auth.jwt-secret,auth.access-token-max-ttl,auth.clock-skew,internal-paths,rate-limit.*,version,instance-id}`；其中 `auth.access-token-max-ttl`（默认 `15m`，env `GATEWAY_ACCESS_TOKEN_MAX_TTL`）与 `auth.clock-skew`（默认 `60s`，env `GATEWAY_CLOCK_SKEW`）为**令牌策略**（见 §3.2）；路由 `spring.cloud.gateway.server.webflux.routes`（8 条，含 `metadata.timeout`、`metadata.weight`；路由目标 env：`GATEWAY_ACC_URI` / `GATEWAY_CRED_URI`（缺省 `http://localhost:8085`）/ `GATEWAY_ASSIST_URI` / `GATEWAY_AICORE_URI` / `GATEWAY_DELIVERY_URI` / `GATEWAY_PROD_URI` / `GATEWAY_TRADE_URI` / `GATEWAY_PROFILE_URI`）；熔断 `resilience4j.circuitbreaker.configs.default.*`；Redis `spring.data.redis.{host,port,username,password,timeout,connect-timeout}`。环境变量模板见 `.env.example`。
+- **过滤器顺序（契约，测试锁定）**：`RequestSanitizerFilter(-20)` → `TraceIdFilter(-10)` → `JwtAuthFilter(0)` → 路由过滤器 `PreserveHostHeader(1)` / `RewritePath(2)` / `CircuitBreaker(3)` → `InternalPathGuardFilter(5)` → `RateLimitFilter(10)` → `TimeoutFilter(100)` → `NettyRoutingFilter(MAX)`；其中 `CircuitBreaker` 包在 `InternalPathGuard`/`RateLimit`/`Timeout` 外层，`TimeoutFilter` 的 `TimeoutException` 经熔断 `fallbackUri` 走 `GatewayFallbackController` 超时分支（504 + 5002，无 `X-Gateway-Fallback` 头，日志为「网关路由超时」WARN），不冒泡到 `GatewayErrorWebExceptionHandler`。
+- **配置键**：`gateway.{store,auth.whitelist,auth.jwt-secret,auth.access-token-max-ttl,auth.clock-skew,internal-paths,rate-limit.*,version,instance-id}`；其中 `auth.access-token-max-ttl`（默认 `15m`，env `GATEWAY_ACCESS_TOKEN_MAX_TTL`）与 `auth.clock-skew`（默认 `60s`，env `GATEWAY_CLOCK_SKEW`）为**令牌策略**（见 §3.2）；路由 `spring.cloud.gateway.server.webflux.routes`（8 条，含 `metadata.timeout`、`metadata.weight`；路由目标 env：`GATEWAY_ACC_URI` / `GATEWAY_CRED_URI`（缺省 `http://localhost:8085`）/ `GATEWAY_ASSIST_URI` / `GATEWAY_AICORE_URI` / `GATEWAY_DELIVERY_URI` / `GATEWAY_PROD_URI` / `GATEWAY_TRADE_URI` / `GATEWAY_PROFILE_URI`）；熔断 `resilience4j.circuitbreaker.configs.default.*`；R4J TimeLimiter 开关 `spring.cloud.circuitbreaker.resilience4j.disable-time-limiter`（当前 `true`，见 §3.5）；Redis `spring.data.redis.{host,port,username,password,timeout,connect-timeout}`。环境变量模板见 `.env.example`。
 - **部署**：`mvn -f services/gateway/pom.xml verify` 产出可执行 fat jar（`java -jar gateway-*.jar`）；双实例 + Nginx upstream 指向；`gateway.store=redis` 为生产模式（`memory` 仅开发兜底）。
 - **质量基线**：用例数与覆盖率以变更 `establish-runnable-baseline` 的基线台账 `BASELINE.md` 为准（设计 D4：每次执行记录日期 / OS / JDK / Maven / 权限级别 / 用例数 / 退出码）；门槛不变——jacoco 行 ≥80% / 分支 ≥75%。历史值（2026-09-16、路由接入前）：164 用例、行 94.0% / 分支 84.0%，`verify` 一次通过；2026-11-21 路由接入新增 7 用例——已实现服务（ACC / CRED / ASSIST / AICORE）路径改写与四头透传、未认证 401、内部接口守卫 404、按路由超时 504、路由表 8 条（2026-11-23 追加 `profile`）与按路由命名的熔断实例。
 - **配置绑定陷阱（实测记录）**：`@ConfigurationProperties` 的记录绑定**只允许唯一构造器**——给嵌套记录再加一个构造器会让 Spring 找不到绑定入口，实测 `gateway.auth` 绑定为 `null`（12 个上下文用例同时变红）；需要默认值时应使用**静态工厂**（如 `Auth.of(...)`），不要加第二构造器。

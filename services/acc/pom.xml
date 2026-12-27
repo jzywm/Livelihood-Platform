@@ -173,6 +173,14 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
         <configuration>
+          <!-- MariaDB4j 的 mysqld 在 Windows 下会用 TMP/TEMP/TMPDIR 建 InnoDB 临时文件；
+               DSH 的 win_bash 把这三个变量传成 POSIX 路径，导致启动失败。统一指向存在的
+               Windows 目录（target），Linux 构建同样可用。 -->
+          <environmentVariables>
+            <TMP>${project.build.directory}</TMP>
+            <TEMP>${project.build.directory}</TEMP>
+            <TMPDIR>${project.build.directory}</TMPDIR>
+          </environmentVariables>
           <includes>
             <include>**/*Test.java</include>
             <include>**/*Tests.java</include>

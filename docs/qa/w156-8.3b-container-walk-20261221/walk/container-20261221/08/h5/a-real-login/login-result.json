@@ -1,0 +1,49 @@
+{
+  "task": "W156 08 商户正常登录（13800002222，一次性人工验证码，Bot 位图转写）",
+  "at": "2026-12-21T09:24:15.548Z",
+  "targetId": "B4E8E804E82F704B5FF971A1C6594578",
+  "answerLength": 4,
+  "requests": [
+    {
+      "seq": 1,
+      "requestId": "20784.15",
+      "url": "http://127.0.0.1:18081/api/v1/acc/captcha/verify",
+      "method": "POST",
+      "headers": {
+        "X-Request-Id": "9e28df65-66c7-4a08-8a95-8c358082e857",
+        "sec-ch-ua-platform": "\"Windows\"",
+        "Referer": "http://127.0.0.1:15173/",
+        "Idempotency-Key": "5f6a2d9e-e4a9-4c9d-afa2-926fc14a7cd6",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Accept": "application/json",
+        "Content-Type": "application/json"
+      },
+      "postData": "{\"captchaId\":\"cap_128426657038995456\",\"code\":\"Z14G\"}",
+      "startedAt": "2026-12-21T09:24:21.356Z",
+      "status": 200,
+      "mimeType": "application/json"
+    }
+  ],
+  "console": [],
+  "filledLengths": [
+    11,
+    4
+  ],
+  "landed": {
+    "hash": "#/pages/login/index",
+    "url": "http://127.0.0.1:15173/?pre=w156-08-1797844573567#/pages/login/index",
+    "body": "登录\n登录\n无有效来路：登录成功后将进入首页\n手机号\n人机验证\n换一张\n登录中…"
+  },
+  "loginOk": true,
+  "requestBodies": {
+    "1": {
+      "url": "http://127.0.0.1:18081/api/v1/acc/captcha/verify",
+      "status": 200,
+      "responseBody": "{\"code\":0,\"message\":\"成功\",\"data\":{\"success\":false,\"verifyToken\":null},\"traceId\":\"9e28df65-66c7-4a08-8a95-8c358082e857\",\"timestamp\":\"2026-12-21T09:24:21.479301608Z\"}"
+    }
+  },
+  "sessionKeys": [],
+  "finishedAt": "2026-12-21T09:26:12.028Z"
+}

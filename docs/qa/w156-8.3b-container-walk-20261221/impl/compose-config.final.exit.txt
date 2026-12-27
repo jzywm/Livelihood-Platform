@@ -1,0 +1,2 @@
+config_exit=0
+note=窗口期最终口径（Option A）：aicore 不再发布 18083；gateway 18081→8081；h5 15173→80；override 注入 AICORE_MOCK_OBJECT_STORE_BASE_URL=http://127.0.0.1:15173

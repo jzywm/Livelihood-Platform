@@ -1,0 +1,15 @@
+at=2026-12-20T08:27:42.834Z entry=mine
+env platform=devtools model=iPhone 12/13 (Pro) SDKVersion=3.18.2 window=390x753 pixelRatio=3
+firstCaptchaId=cap_128050699660431360 imageSha256=e136cde0e3126319c6df109fca5967906090507d3b49a4cdf3f5c4ccdaae34d6 bytes=3711 expireAt=2026-12-20T08:32:45.889494600Z
+secondCaptchaId=cap_128050739535679488 imageSha256=cfbd321b666b6e23a852ebf887a5ea0a5fea60e3f6988c3869653f6636574d63 bytes=3130 expireAt=2026-12-20T08:32:55.387705700Z
+changed.captchaId=true changed.imageSha256=true
+text1=登录登录成功后将返回来路：/pages/mine/index手机号人机验证换一张登录
+text2=登录登录成功后将返回来路：/pages/mine/index手机号人机验证换一张登录
+testAnswerCalls=0
+requests:
+  #1 GET http://127.0.0.1:8081/api/v1/acc/me 401
+  #2 GET http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT 401
+  #3 POST http://127.0.0.1:8081/api/v1/assist/recommend 401
+  #4 GET http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE 200
+  #5 GET http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE 200
+  #6 GET http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE 200

@@ -1,0 +1,12 @@
+utc=2026-12-23T13:25:29.2209387Z
+14296	python.exe	2026/12/23 16:22:38	C:\soft\progrom\Livelihood-Platform\services\assist\.venv\Scripts\python.exe -m uvicorn assist.main:app --host 127.0.0.1 --port 8082
+8368	python.exe	2026/12/23 19:44:13	C:\soft\progrom\Livelihood-Platform\services\aicore\.venv\Scripts\python.exe -m uvicorn aicore.main:app --host 127.0.0.1 --port 8083
+4180	python.exe	2026/12/23 16:22:39	"C:\Users\Administrator\AppData\Local\Programs\Python\Python312\python.exe" -m uvicorn assist.main:app --host 127.0.0.1 --port 8082
+11864	python.exe	2026/12/23 19:44:14	"C:\Users\Administrator\AppData\Local\Programs\Python\Python312\python.exe" -m uvicorn aicore.main:app --host 127.0.0.1 --port 8083
+6424	java.exe	2026/12/23 16:05:23	java -Dfile.encoding=UTF-8 -jar C:\soft\progrom\Livelihood-Platform\services\acc\target\acc-0.1.0-SNAPSHOT.jar
+2004	java.exe	2026/12/23 16:26:21	java -Dfile.encoding=UTF-8 -jar C:\soft\progrom\Livelihood-Platform\services\gateway\target\gateway-0.1.0-SNAPSHOT.jar
+10280	java.exe	2026/12/23 19:40:02	java -Dfile.encoding=UTF-8 -jar C:\soft\progrom\Livelihood-Platform\services\cred\target\cred-0.1.0-SNAPSHOT.jar
+8876	java.exe	2026/12/23 19:41:07	java -Dfile.encoding=UTF-8 -jar C:\soft\progrom\Livelihood-Platform\services\prod\target\prod-0.1.0-SNAPSHOT.jar
+17500	java.exe	2026/12/23 19:42:24	java -Dfile.encoding=UTF-8 -jar C:\soft\progrom\Livelihood-Platform\services\profile\target\profile-0.1.0-SNAPSHOT.jar
+15656	java.exe	2026/12/23 19:44:38	java -Dfile.encoding=UTF-8 -jar C:\soft\progrom\Livelihood-Platform\services\trade\target\trade-0.1.0-SNAPSHOT.jar
+17480	java.exe	2026/12/23 19:46:03	java -Dfile.encoding=UTF-8 -jar C:\soft\progrom\Livelihood-Platform\services\delivery\target\delivery-0.1.0-SNAPSHOT.jar

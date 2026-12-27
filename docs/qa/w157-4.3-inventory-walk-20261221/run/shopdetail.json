@@ -1,0 +1,222 @@
+{
+  "name": "shopdetail",
+  "at": "2026-12-21T12:17:54.440Z",
+  "steps": [
+    {
+      "id": "shopdetail-load",
+      "label": "一店一档 正常加载（主信息+价目表）",
+      "markerLine": 134,
+      "requests": [
+        {
+          "line": 135,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/merchants/m_2001",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 136,
+          "method": "GET",
+          "path": "/api/v1/cred/merchants/m_2001",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 137,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/merchants/m_2001",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 138,
+          "method": "GET",
+          "path": "/api/v1/cred/merchants/m_2001/price",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 139,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/merchants/m_2001/price",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:17:13.672Z",
+      "endedAt": "2026-12-21T12:17:23.810Z",
+      "result": {
+        "text": "一店一档 | 店 | 演示·安康面馆 | 餐饮 · 信用分 92.5 | 店铺编号 m_2001 | 契约未返回实名状态与脱敏标记，脱敏状态未经判定；以下字段按服务端返回值原样展示 | 证照 | 营业执照：DEMO-LIC-2026-**** | 有效期至：2028-12-31 | 50.00% | 投诉率 | 98.00% | 好评率 | 92.5 | 信用分 | 处罚记录 | 演示数据：无行政处罚记录 | 抽检结果 | 演示数据：2026 年季度检查合格 | 演示数据：暂无异常 | 未成年人禁入承诺：已签署 |"
+      }
+    },
+    {
+      "id": "shopdetail-main-error-retry",
+      "label": "一店一档 主信息错误→重试",
+      "markerLine": 140,
+      "requests": [
+        {
+          "line": 141,
+          "method": "GET",
+          "path": "/api/v1/cred/merchants/m_2001",
+          "status": null,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 142,
+          "method": "GET",
+          "path": "/api/v1/cred/merchants/m_2001",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 143,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/merchants/m_2001",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 144,
+          "method": "GET",
+          "path": "/api/v1/cred/merchants/m_2001/price",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 145,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/merchants/m_2001/price",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:17:23.811Z",
+      "endedAt": "2026-12-21T12:17:35.625Z",
+      "result": {
+        "retry": true,
+        "text": "一店一档 | 店 | 演示·安康面馆 | 餐饮 · 信用分 92.5 | 店铺编号 m_2001 | 契约未返回实名状态与脱敏标记，脱敏状态未经判定；以下字段按服务端返回值原样展示 | 证照 | 营业执照：DEMO-LIC-2026-**** | 有效期至：2028-12-31 | 50.00% | 投诉率 | 98."
+      }
+    },
+    {
+      "id": "shopdetail-price-error-retry",
+      "label": "一店一档 价目表错误→重试",
+      "markerLine": 146,
+      "requests": [
+        {
+          "line": 147,
+          "method": "GET",
+          "path": "/api/v1/cred/merchants/m_2001",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 148,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/merchants/m_2001",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 149,
+          "method": "GET",
+          "path": "/api/v1/cred/merchants/m_2001/price",
+          "status": null,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 150,
+          "method": "GET",
+          "path": "/api/v1/cred/merchants/m_2001/price",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 151,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/merchants/m_2001/price",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:17:35.626Z",
+      "endedAt": "2026-12-21T12:17:47.444Z",
+      "result": {
+        "retry": true,
+        "text": "一店一档 | 店 | 演示·安康面馆 | 餐饮 · 信用分 92.5 | 店铺编号 m_2001 | 契约未返回实名状态与脱敏标记，脱敏状态未经判定；以下字段按服务端返回值原样展示 | 证照 | 营业执照：DEMO-LIC-2026-**** | 有效期至：2028-12-31 | 50.00% | 投诉率 | 98."
+      }
+    },
+    {
+      "id": "shopdetail-notfound",
+      "label": "一店一档 不存在商户（404+3006）→店不存在态",
+      "markerLine": 152,
+      "requests": [
+        {
+          "line": 153,
+          "method": "GET",
+          "path": "/api/v1/cred/merchants/m_none",
+          "status": 400,
+          "code": 1002,
+          "message": "参数格式错误",
+          "failed": null
+        },
+        {
+          "line": 154,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/merchants/m_none",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:17:47.444Z",
+      "endedAt": "2026-12-21T12:17:51.241Z",
+      "result": {
+        "state": "",
+        "text": "一店一档 | ! | 服务暂时不可用 | 服务开小差了，请稍后重试 | 重新加载 | 参数格式错误"
+      }
+    },
+    {
+      "id": "shopdetail-missing-param",
+      "label": "一店一档 缺参→缺少店铺编号态",
+      "markerLine": 155,
+      "requests": [],
+      "startedAt": "2026-12-21T12:17:51.241Z",
+      "endedAt": "2026-12-21T12:17:54.439Z",
+      "result": {
+        "state": "missing-param",
+        "text": "一店一档 | ! | 缺少店铺编号 | 链接未携带店铺编号，请从找好店重新进入并选择一家店铺。 | 返回找好店"
+      }
+    }
+  ]
+}

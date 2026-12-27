@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>民生甄选 · AI 助手动作帧时序图（UML）</title>
+<style>
+  :root {
+    --bg: #f6f3ec;
+    --paper: #fffdf8;
+    --ink: #20262b;
+    --muted: #5b6470;
+    --line: #4f5d75;
+    --call: #2e5aa8;
+    --coral: #bf4520;
+    --hair: #ded8cb;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+    line-height: 1.65;
+    padding: 22px 26px 34px;
+  }
+  .wrap { max-width: 1600px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 2px; letter-spacing: 0.01em; }
+  .lead { font-size: 15px; font-weight: 600; margin: 6px 0 4px; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+  .toolbar a { color: var(--call); text-decoration: none; }
+  .toolbar a:hover { text-decoration: underline; }
+  .toolbar .pill { border: 1px solid var(--hair); background: var(--paper); border-radius: 999px; padding: 1px 9px; color: var(--muted); }
+  .canvas { background: var(--paper); border: 1px solid var(--hair); border-radius: 6px; padding: 10px; overflow-x: auto; }
+  svg { display: block; width: 100%; height: auto; min-width: 960px; }
+  .note {
+    margin-top: 16px; background: var(--paper); border: 1px solid var(--hair);
+    border-left: 3px solid var(--coral); border-radius: 4px; padding: 12px 16px;
+    font-size: 14px; line-height: 1.75;
+  }
+  .note p { margin: 4px 0; }
+  .note strong { color: var(--ink); }
+  .note code, .source-index code, .gap-table code {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    font-size: 13px; background: #f1ede3; border-radius: 3px; padding: 0 3px;
+  }
+  details.source-index, details.gap-index {
+    margin-top: 14px; background: var(--paper); border: 1px solid var(--hair);
+    border-radius: 4px; padding: 8px 14px;
+  }
+  details.source-index summary, details.gap-index summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+  details.source-index table, details.gap-index table { border-collapse: collapse; width: 100%; margin-top: 8px; font-size: 13px; }
+  details.source-index th, details.source-index td,
+  details.gap-index th, details.gap-index td { border-top: 1px solid var(--hair); padding: 5px 8px; text-align: left; vertical-align: top; }
+  details.source-index th, details.gap-index th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+  details.source-index td:first-child { white-space: nowrap; font-family: "SFMono-Regular", Consolas, monospace; font-weight: 600; }
+  details.gap-index td:first-child { white-space: nowrap; font-weight: 600; }
+  .foot { margin-top: 14px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>民生甄选 · AI 助手动作帧时序图（UML）</h1>
+  <p class="lead">动作帧从服务端来，客户端校验后跳转吗？</p>
+  <p class="sub">D5 设计图集 · 核心链路时序图 — 小程序助手页一次提问经 gateway 到 assist，服务端用白名单生成 <code>actions</code>；客户端点击动作卡后由 <code>executeActionFrame</code> 执行。图内不画 <code>aicore</code>、不加 <code>platform</code> 字段、不把带 query 的别名画成推荐路径。</p>
+  <div class="toolbar">
+    <span class="pill">UML 时序图</span>
+    <span class="pill">3 条生命线 · 12 条消息 · 2 个 alt（不嵌套）</span>
+    <a href="sequence-assist.svg">打开同名 SVG</a>
+    <span>离线自包含 · 无脚本 · 零外部资源</span>
+  </div>
+
+  <div class="canvas">
+    <svg id="diagram-assist" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1480" role="img" aria-labelledby="assist-title assist-desc" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif">
+      <title id="assist-title">AI 助手动作帧时序图：小程序助手页、gateway、assist</title>
+      <desc id="assist-desc">小程序助手页以 stream=false 调用 /api/v1/assist/chat，gateway 验签后重写路径转发 assist；assist 用 assist.route.whitelist 生成 actions 中的 NAVIGATE 帧并随 ChatReply 返回。客户端点击动作卡后由 executeActionFrame 执行：帧带 route 时不再调 /assist/navigate；缺 route 且带 intent 时才调 /assist/navigate。之后做精确别名解析（/wallet 到 /pages/mine/index）、isNavigableRoute 校验、二次确认并跳转；非法别名、非白名单、越权或未映射均不跳转。图中不画 aicore，因为 assist 的 chat/动作帧链路不调用它；也不画已否决的 platform 字段与带 query 的别名推荐路径。</desc>
+      <defs>
+        <marker id="arrow-link" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#2e5aa8"/>
+        </marker>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#4f5d75"/>
+        </marker>
+        <marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#bf4520"/>
+        </marker>
+      </defs>
+
+      <rect x="0" y="0" width="1600" height="1480" fill="#fffdf8"/>
+      <text x="60" y="42" font-size="24" font-weight="700" fill="#1f262b">民生甄选 · AI 助手动作帧时序图（UML）</text>
+      <text x="60" y="69" font-size="15" fill="#5b6470" data-role="oneline" data-source="apps/miniprogram/src/pages/assistant/index.vue:201,299,319-325; apps/miniprogram/src/pages/assistant/assistant-chat.ts:103-107; apps/miniprogram/src/pages/assistant/action-frame.ts:151-205">动作帧从服务端来，客户端校验后跳转吗？</text>
+
+      <!-- 生命线 -->
+      <line x1="230" y1="146" x2="230" y2="1290" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3" data-source="apps/miniprogram/src/pages/assistant/index.vue:319-325; apps/miniprogram/src/pages/assistant/assistant-chat.ts:103-107"/>
+      <line x1="770" y1="146" x2="770" y2="1290" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3" data-source="services/gateway/src/main/resources/application.yml:114-120"/>
+      <line x1="1330" y1="146" x2="1330" y2="1290" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3" data-source="services/assist/src/assist/api/chat.py:94-119; services/assist/src/assist/api/navigate.py:18-49"/>
+
+      <!-- 消息 M1-M12 -->
+      <line x1="230" y1="200" x2="766" y2="200" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)" data-source="apps/miniprogram/src/pages/assistant/assistant-chat.ts:103-107; apps/miniprogram/.env.example:14; services/gateway/src/main/resources/application.yml:114-120" data-label="M1 发聊天"/>
+      <text x="500" y="191" text-anchor="middle" font-size="13" fill="#20262b" data-source="apps/miniprogram/src/pages/assistant/assistant-chat.ts:103-107; apps/miniprogram/.env.example:14; services/gateway/src/main/resources/application.yml:114-120" data-label="M1">M1 发聊天</text>
+      <line x1="774" y1="252" x2="1326" y2="252" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)" data-source="services/gateway/src/main/resources/application.yml:114-120; services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:86-106" data-label="M2 验签转发"/>
+      <text x="1050" y="243" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/gateway/src/main/resources/application.yml:114-120; services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:86-106" data-label="M2">M2 验签转发</text>
+      <path d="M1338 300 H1490 V344 H1338" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)" data-source="services/assist/src/assist/service/chat.py:143-175,300-309; services/assist/src/assist/service/navigate.py:77-91; services/assist/src/assist/core/config.py:102" data-label="M3 读白名单"/>
+      <text x="1340" y="292" font-size="13" fill="#20262b" data-source="services/assist/src/assist/service/chat.py:143-175; services/assist/src/assist/service/navigate.py:77-91; services/assist/src/assist/core/config.py:102" data-label="M3">M3 读白名单</text>
+      <text x="1340" y="334" font-size="13" fill="#bf4520" data-source="services/assist/src/assist/service/chat.py:162-167; services/assist/src/assist/service/navigate.py:9-13" data-label="错误码">3006/2002 吞掉</text>
+      <line x1="1326" y1="400" x2="774" y2="400" stroke="#bf4520" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#arrow-accent)" data-source="services/assist/src/assist/api/chat.py:115-119; services/assist/src/assist/service/chat.py:79-94,168-175,355-359" data-label="M4 200 动作帧"/>
+      <text x="1050" y="391" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/assist/src/assist/api/chat.py:115-119; services/assist/src/assist/service/chat.py:79-94,168-175,355-359" data-label="M4">M4 200 动作帧</text>
+      <line x1="766" y1="452" x2="234" y2="452" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#arrow)" data-source="services/gateway/src/main/resources/application.yml:114-120; apps/miniprogram/src/pages/assistant/assistant-chat.ts:151-168" data-label="M5 200 回复"/>
+      <text x="500" y="443" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/gateway/src/main/resources/application.yml:114-120; apps/miniprogram/src/pages/assistant/assistant-chat.ts:151-168" data-label="M5">M5 200 回复</text>
+
+      <!-- alt 1：route 有无 -->
+      <rect x="180" y="500" width="1360" height="440" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1" data-source="apps/miniprogram/src/pages/assistant/action-frame.ts:158-185"/>
+      <rect x="190" y="508" width="50" height="24" rx="2" fill="#f6f3ec" stroke="rgba(45,49,66,0.22)" stroke-width="1" data-source="apps/miniprogram/src/pages/assistant/action-frame.ts:158-185"/>
+      <text x="215" y="525" text-anchor="middle" font-family="'SFMono-Regular',Consolas,monospace" font-size="13" letter-spacing="0.12em" fill="#5b6470" data-source="apps/miniprogram/src/pages/assistant/action-frame.ts:158-185">ALT</text>
+      <text x="250" y="525" font-size="13" fill="#5b6470" data-source="apps/miniprogram/src/pages/assistant/action-frame.ts:158-185">动作帧 route 分支</text>
+      <text x="200" y="552" font-size="13" fill="#5b6470" data-source="apps/miniprogram/src/pages/assistant/action-frame.ts:160-166">[带 route]</text>
+      <path d="M238 580 H390 V624 H238" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)" data-source="apps/miniprogram/src/pages/assistant/action-frame.ts:151-166" data-label="M6 用 route"/>
+      <text x="250" y="600" font-size="13" fill="#20262b" data-source="apps/miniprogram/src/pages/assistant/action-frame.ts:151-166" data-label="M6">M6 用 route</text>
+      <line x1="188" y1="650" x2="1532" y2="650" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3" data-source="apps/miniprogram/src/pages/assistant/action-frame.ts:158-185"/>
+      <text x="200" y="672" font-size="13" fill="#5b6470" data-source="apps/miniprogram/src/pages/assistant/action-frame.ts:167-181">[else · 缺 route]</text>
+      <text x="400" y="672" font-size="13" fill="#5b6470" data-source="apps/miniprogram/src/pages/assistant/action-frame.ts:167-181">且 intent 非空</text>
+      <line x1="234" y1="700" x2="766" y2="700" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)" data-source="apps/miniprogram/src/pages/assistant/action-frame.ts:167-181; apps/miniprogram/src/pages/assistant/navigation-deps.ts:19-24" data-label="M7 缺 route 才调"/>
+      <text x="500" y="691" text-anchor="middle" font-size="13" fill="#20262b" data-source="apps/miniprogram/src/pages/assistant/action-frame.ts:167-181; apps/miniprogram/src/pages/assistant/navigation-deps.ts:19-24" data-label="M7">M7 缺 route 才调</text>
+      <line x1="774" y1="750" x2="1326" y2="750" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)" data-source="services/gateway/src/main/resources/application.yml:114-120" data-label="M8 转发导航"/>
+      <text x="1050" y="741" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/gateway/src/main/resources/application.yml:114-120" data-label="M8">M8 转发导航</text>
+      <path d="M1338 780 H1490 V824 H1338" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)" data-source="services/assist/src/assist/api/navigate.py:18-49; services/assist/src/assist/service/navigate.py:77-91; services/assist/src/assist/core/errors.py:62-64,80-83" data-label="M9 读白名单"/>
+      <text x="1310" y="772" text-anchor="end" font-size="13" fill="#20262b" data-source="services/assist/src/assist/api/navigate.py:18-49; services/assist/src/assist/service/navigate.py:77-91" data-label="M9">M9 读白名单</text>
+      <text x="1310" y="812" text-anchor="end" font-size="13" fill="#bf4520" data-source="services/assist/src/assist/core/errors.py:62-64,80-83; services/assist/src/assist/service/navigate.py:77-91" data-label="错误码">404+3006 / 403+2002</text>
+      <line x1="1326" y1="860" x2="774" y2="860" stroke="#bf4520" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#arrow-accent)" data-source="services/assist/src/assist/api/navigate.py:41-48; services/assist/src/assist/core/errors.py:62-64,80-83" data-label="M10 200 结果"/>
+      <text x="1050" y="851" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/assist/src/assist/api/navigate.py:41-48; services/assist/src/assist/core/errors.py:62-64,80-83" data-label="M10">M10 200 结果</text>
+      <line x1="766" y1="910" x2="234" y2="910" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#arrow)" data-source="services/gateway/src/main/resources/application.yml:114-120; apps/miniprogram/src/pages/assistant/action-frame.ts:127-143,167-181" data-label="M11 结果回端"/>
+      <text x="500" y="901" text-anchor="middle" font-size="13" fill="#20262b" data-source="apps/miniprogram/src/pages/assistant/action-frame.ts:127-143,167-181" data-label="M11">M11 结果回端</text>
+
+      <!-- alt 2：校验与确认 -->
+      <rect x="180" y="970" width="1360" height="330" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1" data-source="apps/miniprogram/src/pages/assistant/action-frame.ts:187-204"/>
+      <rect x="190" y="978" width="50" height="24" rx="2" fill="#f6f3ec" stroke="rgba(45,49,66,0.22)" stroke-width="1" data-source="apps/miniprogram/src/pages/assistant/action-frame.ts:187-204"/>
+      <text x="215" y="995" text-anchor="middle" font-family="'SFMono-Regular',Consolas,monospace" font-size="13" letter-spacing="0.12em" fill="#5b6470" data-source="apps/miniprogram/src/pages/assistant/action-frame.ts:187-204">ALT</text>
+      <text x="250" y="995" font-size="13" fill="#5b6470" data-source="apps/miniprogram/src/pages/assistant/action-frame.ts:187-204">客户端校验与确认</text>
+      <path d="M238 1038 H420 V1082 H238" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)" data-source="apps/miniprogram/src/pages/assistant/action-frame.ts:24-27,110-118,187-204; apps/miniprogram/src/router/routes.ts:43; apps/miniprogram/src/pages/assistant/navigation-deps.ts:38-44" data-label="M12 校验跳转"/>
+      <text x="250" y="1030" font-size="13" fill="#20262b" data-source="apps/miniprogram/src/pages/assistant/action-frame.ts:24-27,110-118,187-204; apps/miniprogram/src/router/routes.ts:43" data-label="M12">M12 校验跳转</text>
+      <text x="250" y="1110" font-size="13" fill="#5b6470" data-source="apps/miniprogram/src/pages/assistant/action-frame.ts:24-27,110-118,187-204; apps/miniprogram/src/router/routes.ts:43">别名 → 校验 → 确认</text>
+      <text x="250" y="1134" font-size="13" fill="#5b6470" data-source="apps/miniprogram/src/pages/assistant/action-frame.ts:192-204; apps/miniprogram/src/pages/assistant/navigation-deps.ts:38-44">确认后 navigateTo</text>
+      <text x="250" y="1158" font-size="13" fill="#5b6470" data-source="apps/miniprogram/src/pages/assistant/action-frame.ts:192-204; apps/miniprogram/src/pages/assistant/navigation-deps.ts:38-44">tab 用 switchTab</text>
+      <text x="250" y="1182" font-size="13" fill="#5b6470" data-source="apps/miniprogram/src/pages/assistant/action-frame.ts:187-204; apps/miniprogram/src/pages/assistant/navigation-deps.ts:38-44">通过 → navigated</text>
+      <text x="250" y="1206" font-size="13" fill="#5b6470" data-source="apps/miniprogram/src/pages/assistant/action-frame.ts:19-27,110-118,189-190,192-197">失败 → not-found</text>
+      <text x="250" y="1230" font-size="13" fill="#5b6470" data-source="apps/miniprogram/src/pages/assistant/action-frame.ts:19-27,110-118,189-190,192-197">取消 → cancelled</text>
+      <text x="250" y="1254" font-size="13" fill="#bf4520" data-source="apps/miniprogram/src/pages/assistant/action-frame.ts:19-27,110-118; apps/miniprogram/src/router/routes.ts:43">带 query 别名拒绝</text>
+      <text x="250" y="1278" font-size="13" fill="#5b6470" data-source="apps/miniprogram/src/pages/assistant/action-frame.ts:76,79,82">not-found 文案见说明</text>
+
+      <!-- 参与者 -->
+      <g data-source="apps/miniprogram/src/pages/assistant/index.vue:201,299,319-325; apps/miniprogram/src/pages/assistant/assistant-chat.ts:103-107; apps/miniprogram/src/pages/assistant/action-frame.ts:151-205">
+        <rect x="110" y="88" width="240" height="58" rx="6" fill="#fffdf8" stroke="#20262b" stroke-width="1.5"/>
+        <text x="230" y="116" text-anchor="middle" font-size="16" font-weight="600" fill="#1f262b">小程序助手页</text>
+        <text x="230" y="135" text-anchor="middle" font-size="13" fill="#5b6470">pages/assistant/index</text>
+      </g>
+      <g data-source="services/gateway/src/main/resources/application.yml:114-120">
+        <rect x="655" y="88" width="230" height="58" rx="6" fill="#fdf3ee" stroke="#bf4520" stroke-width="1.6"/>
+        <text x="770" y="116" text-anchor="middle" font-family="'SFMono-Regular',Consolas,monospace" font-size="16" font-weight="600" fill="#1f262b">gateway</text>
+        <text x="770" y="135" text-anchor="middle" font-size="13" fill="#5b6470">JwtAuthFilter · 转发</text>
+      </g>
+      <rect x="660" y="150" width="220" height="24" fill="#fffdf8" data-source="services/gateway/src/main/resources/application.yml:114-120; services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:113-116"/>
+      <text x="770" y="168" text-anchor="middle" font-size="13" fill="#bf4520" data-source="services/gateway/src/main/resources/application.yml:114-120; services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:113-116">唯一鉴权点 · 401+2001</text>
+      <g data-source="services/assist/src/assist/api/chat.py:94-119; services/assist/src/assist/service/chat.py:143-189,268-363; services/assist/src/assist/service/navigate.py:23,77-91">
+        <rect x="1210" y="88" width="240" height="58" rx="6" fill="#fffdf8" stroke="#20262b" stroke-width="1.5"/>
+        <text x="1330" y="116" text-anchor="middle" font-family="'SFMono-Regular',Consolas,monospace" font-size="16" font-weight="600" fill="#1f262b">assist（FastAPI）</text>
+        <text x="1330" y="135" text-anchor="middle" font-size="13" fill="#5b6470">chat · navigate</text>
+      </g>
+      <rect x="1190" y="150" width="280" height="24" fill="#fffdf8" data-source="services/assist/src/assist/service/ranking.py:100; services/assist/src/assist/api/deps.py:67,198-221"/>
+      <text x="1330" y="168" text-anchor="middle" font-size="13" fill="#5b6470" data-source="services/assist/src/assist/service/ranking.py:100; services/assist/src/assist/api/deps.py:67,198-221">无 aicore 调用</text>
+
+      <!-- 激活条 -->
+      <rect x="226" y="176" width="8" height="312" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8" data-source="apps/miniprogram/src/pages/assistant/index.vue:319-325; apps/miniprogram/src/pages/assistant/assistant-chat.ts:103-107"/>
+      <rect x="766" y="176" width="8" height="312" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8" data-source="services/gateway/src/main/resources/application.yml:114-120"/>
+      <rect x="1326" y="226" width="8" height="258" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8" data-source="services/assist/src/assist/api/chat.py:94-119; services/assist/src/assist/api/navigate.py:18-49"/>
+      <rect x="226" y="560" width="8" height="370" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8" data-source="apps/miniprogram/src/pages/assistant/index.vue:319-325; apps/miniprogram/src/pages/assistant/assistant-chat.ts:103-107"/>
+      <rect x="766" y="560" width="8" height="370" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8" data-source="services/gateway/src/main/resources/application.yml:114-120"/>
+      <rect x="1326" y="740" width="8" height="150" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8" data-source="services/assist/src/assist/api/chat.py:94-119; services/assist/src/assist/api/navigate.py:18-49"/>
+      <rect x="226" y="1008" width="8" height="96" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8" data-source="apps/miniprogram/src/pages/assistant/index.vue:319-325; apps/miniprogram/src/pages/assistant/assistant-chat.ts:103-107"/>
+
+      <!-- 图例（不嵌套 g） -->
+      <g id="assist-legend" data-source="apps/miniprogram/src/pages/assistant/index.vue:201,299,319-325; apps/miniprogram/src/pages/assistant/assistant-chat.ts:103-107; apps/miniprogram/src/pages/assistant/action-frame.ts:151-205">
+        <text x="60" y="1340" font-size="13" font-weight="600" fill="#1f262b">图例</text>
+        <line x1="60" y1="1366" x2="96" y2="1366" stroke="#2e5aa8" stroke-width="1.4" marker-end="url(#arrow-link)"/>
+        <text x="112" y="1371" font-size="13" fill="#5b6470">请求 / 自调用（蓝实线）</text>
+        <line x1="350" y1="1366" x2="386" y2="1366" stroke="#bf4520" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#arrow-accent)"/>
+        <text x="402" y="1371" font-size="13" fill="#5b6470">主成功（珊瑚虚线）</text>
+        <line x1="680" y1="1366" x2="716" y2="1366" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#arrow)"/>
+        <text x="732" y="1371" font-size="13" fill="#5b6470">结果返回（灰虚线）</text>
+        <rect x="60" y="1384" width="48" height="22" rx="2" fill="#f6f3ec" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+        <text x="84" y="1401" text-anchor="middle" font-family="'SFMono-Regular',Consolas,monospace" font-size="13" letter-spacing="0.12em" fill="#5b6470">alt</text>
+        <text x="124" y="1399" font-size="13" fill="#5b6470">条件分支 · 2 个</text>
+        <text x="300" y="1399" font-size="13" fill="#5b6470">M 编号 = 消息简称</text>
+        <text x="480" y="1399" font-size="13" fill="#5b6470">完整消息见索引</text>
+        <text x="620" y="1399" font-size="13" fill="#5b6470">动作帧 = NAVIGATE</text>
+        <text x="60" y="1430" font-size="13" fill="#5b6470" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:113-116; services/assist/src/assist/service/chat.py:270; services/assist/src/assist/api/chat.py:101-105; services/assist/src/assist/api/navigate.py:22-24">401/429 等失败码见说明</text>
+        <text x="260" y="1430" font-size="13" fill="#5b6470" data-source="services/assist/src/assist/service/chat.py:132-136,315-333; services/assist/src/assist/core/errors.py:86-88">LLM 失败 502+4003</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="note">
+    <p><strong>请求体字段（以代码 / 契约为准）</strong>：<code>POST /assist/chat</code> 的 <code>payload</code> 是 <code>dict</code>，只读取 <code>message</code>、<code>stream</code>、<code>sessionId</code> 三个键（<code>services/assist/src/assist/api/chat.py:97-107</code>）；<code>message</code> 必填且非空，否则 <code>400 + 1001</code>（<code>:101-105</code>、<code>core/errors.py:44-47</code>）。OpenAPI 的 <code>ChatRequest</code> 也只列 <code>message</code>（required）、<code>sessionId</code>、<code>stream</code>（<code>services/assist/docs/openapi.yaml:362-378</code>）。小程序 <code>requestChat</code> 固定补 <code>stream:false</code>，<code>payload</code> 为 <code>{message}</code> 或 <code>{message, sessionId}</code>（<code>apps/miniprogram/src/pages/assistant/assistant-chat.ts:53-57,103-107,147-151</code>）。<strong>服务端不读取 <code>platform</code> 字段，本图也不设计该字段</strong>（已否决提案）。</p>
+    <p><strong>返回结构</strong>：<code>ChatReply</code> 的键是 <code>messageId</code>、<code>sessionId</code>、<code>reply</code>、<code>intent</code>、<code>intentType</code>、<code>citations</code>、<code>suggestions</code>、<code>actions</code>、<code>disclaimer</code>；仅当 <code>recommendations is not None</code> 时追加 <code>recommendations</code>（<code>services/assist/src/assist/service/chat.py:79-94</code>）。动作帧的真实字段名是 <code>actions</code>（元素为 <code>ChatAction</code>），不是顶层 <code>action_frame</code>；<code>ChatAction</code> 的键是 <code>type</code>、<code>title</code>（必填）、<code>route?</code>、<code>needConfirm?</code>、<code>params?</code>（<code>openapi.yaml:400-424</code>，客户端类型见 <code>apps/miniprogram/src/pages/assistant/action-frame.ts:29-50</code>）。服务端 <code>build_actions</code> 的 NAVIGATE 帧只下发 <code>type/title/route/needConfirm</code>，不产出 <code>params</code>（<code>services/assist/src/assist/service/chat.py:168-175</code>）。</p>
+    <p><strong>白名单与别名</strong>：服务端路由白名单是 <code>assist.route.whitelist</code>，定义在 <code>services/assist/src/assist/core/config.py:102</code> 起，按「意图键 → route/roles/need_confirm」映射，<code>Navigator.resolve</code> 每次读当前配置（<code>services/assist/src/assist/service/navigate.py:23,63-91</code>）。<strong>服务端没有「alias」表</strong>；客户端有一个精确路径别名表 <code>ROUTE_ALIASES = Map([['/wallet', PAGE_PATHS.mine]])</code>（<code>apps/miniprogram/src/pages/assistant/action-frame.ts:24</code>），<code>PAGE_PATHS.mine</code> 是 <code>/pages/mine/index</code>（<code>apps/miniprogram/src/router/routes.ts:43</code>）。<code>isNavigableRoute</code> 在同一文件 <code>:110-118</code>，要求路径以 <code>/pages/</code> 开头、已注册、query 键都在注册参数内；<code>/wallet?x=1</code> 不命中该别名，继续按 fail closed 拒绝（<code>:19-27</code>），<strong>不是推荐路径</strong>。</p>
+    <p><strong>动作帧执行</strong>：只有 <code>NAVIGATE</code> 会进入跳转，其他类型返回 <code>ignored</code>（<code>action-frame.ts:156</code>）。帧带非空 <code>route</code> 时直接使用，不再调 <code>/assist/navigate</code>（<code>:160-166</code>）；缺 <code>route</code> 且带 <code>intent</code> 才调 <code>POST /assist/navigate</code>（<code>:167-181</code>）；两者都没有返回 not-found（<code>:182-184</code>）。随后精确别名 → <code>isNavigableRoute</code> → 需要时 <code>uni.showModal</code> 二次确认 → <code>navigateTo</code>（tab 页用 <code>switchTab</code>）（<code>:187-204</code>、<code>navigation-deps.ts:26-44</code>）。</p>
+    <p><strong>aicore 不参与</strong>：在 <code>services/assist/src</code> 内检索 <code>aicore|AICORE</code>，仅命中 <code>services/assist/src/assist/service/ranking.py:100</code> 的一条注释（品类词表出处）；<code>services/assist/src/assist/api/deps.py:67,198-221</code> 是 PROFILE 内部读路径和 <code>build_profile_port</code>（有 <code>ASSIST_PROFILE_BASE_URL</code> 走 <code>HttpProfile</code>，否则 <code>MockProfile</code>），不是 AICORE。因此本图只有 3 条生命线，不画 AICORE；LLM 也不在动作帧执行路径展开，其 4003/502 失败口径见下方。</p>
+    <p><strong>失败 / 越权 / 超时</strong>：gateway 鉴权失败短路 <code>401 + 2001</code>（<code>JwtAuthFilter.java:113-116</code>、<code>ErrorCode.java:21</code>）；assist 限流 <code>429 + 2004</code>（<code>service/chat.py:270</code>、<code>errors.py:68-77</code>）；<code>/assist/navigate</code> 的 intent 为空 <code>400 + 1001</code>（<code>api/navigate.py:22-24</code>），未映射 <code>404 + 3006</code>，角色不在角色列表 <code>403 + 2002</code>（<code>service/navigate.py:77-91</code>、<code>errors.py:62-64,80-83</code>）；客户端收到 2002/403 归一为 forbidden，3006/404 归一为 not-found（<code>action-frame.ts:127-143</code>）。<strong>chat 内的 build_actions 会吞掉 3006/2002 并返回 <code>actions=None</code>，聊天仍 200</strong>（<code>service/chat.py:162-167</code>）。LLM 不可用 / 超时 <code>502 + 4003</code>（<code>service/chat.py:132-136,315-333</code>、<code>errors.py:86-88</code>）。not-found 文案为「没找到可跳转的页面，换个说法」（<code>action-frame.ts:76,79,82</code>）。客户端未命中别名、非白名单、未知 query 参数是本地 fail closed，没有 HTTP 错误码，只提示 not-found。</p>
+  </div>
+
+  <details class="gap-index" open>
+    <summary>未画入的项与原因（静态 HTML 表）</summary>
+    <table>
+      <thead><tr><th>项目</th><th>代码 / 契约事实</th><th>为什么未画入 / 图中对应</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>AICORE / OCR</td>
+          <td>assist 源码只在 <code>services/assist/src/assist/service/ranking.py:100</code> 的注释提到 AICORE；<code>api/deps.py:67,198-221</code> 是 PROFILE 端口（<code>MockProfile</code>/<code>HttpProfile</code>），不是 AICORE。</td>
+          <td>aicore 不参与 chat / 动作帧链路，不画 AICORE 生命线、不画伪调用。图脚注与正文已写明；不按工单里的 AICORE 先入为主补线。</td>
+        </tr>
+        <tr>
+          <td><code>/assist/chat</code> 增加 <code>platform</code> 字段</td>
+          <td>已否决设计；<code>api/chat.py:97-107</code> 只读取 <code>message</code> / <code>stream</code> / <code>sessionId</code>；<code>openapi.yaml:362-378</code> 无该字段。</td>
+          <td>代码中不存在、提案已否决；不画字段，不画请求体扩展，不在图中推荐。</td>
+        </tr>
+        <tr>
+          <td>带 query 的别名（<code>/wallet?x=1</code>）</td>
+          <td><code>ROUTE_ALIASES</code> 只做不带 query 的精确匹配（<code>action-frame.ts:19-27</code>）；带 query 不命中，随后 <code>isNavigableRoute</code> 按 <code>/pages/</code> 校验 fail closed（<code>:110-118</code>）。</td>
+          <td>该做法已否决，且当前代码明确拒绝；仅在 <strong>alt 2</strong> 标注为代码现状与 fail closed，不画成推荐路径、不画成功跳转。</td>
+        </tr>
+        <tr>
+          <td>把 assist 默认白名单「改宽」</td>
+          <td><code>assist.route.whitelist</code> 当前是固定配置（<code>config.py:102</code> 起）；没有改宽记录或代码。</td>
+          <td>没有依据，不写成既有事实；图中只按当前白名单条目画。</td>
+        </tr>
+        <tr>
+          <td>LLM 调用 / 模型生命线</td>
+          <td>动作帧主链取 FAQ/直连意图短句，不触达 LLM（<code>service/chat.py:289-309</code>）；LLM 分支在 <code>:314-340</code>，不可用/超时抛 <code>502+4003</code>（<code>:132-136,332-333</code>）。</td>
+          <td>动作帧主链不依赖 LLM；为保持 3 条生命线与 12 条消息上限，不画 LLM 生命线；失败码放在图脚注和失败说明。</td>
+        </tr>
+        <tr>
+          <td>SSE 流式（<code>stream:true</code>）</td>
+          <td>小程序固定 <code>stream:false</code>（<code>assistant-chat.ts:100-107</code>）；服务端 SSE 分支在 <code>api/chat.py:108-114</code>。</td>
+          <td>与小程序当前动作帧链路无关，不画 SSE 事件帧；SSE 只有服务端接口存在，未画入。</td>
+        </tr>
+        <tr>
+          <td>Redis / MySQL 会话与限流存储</td>
+          <td>session / 限流 / metrics 在 <code>api/deps.py:224-283</code> 装配，可能走 Redis，否则内存；动作帧本身只读白名单配置。</td>
+          <td>对动作帧的生成/执行不是必需往返，为控制生命线和消息数未画存储生命线；限流错误码写在脚注。</td>
+        </tr>
+        <tr>
+          <td>非 NAVIGATE 动作帧（RECOMMEND / CLARIFY / OPERATE）</td>
+          <td><code>build_actions</code> 对这些类型分别下发（<code>service/chat.py:155-158,176-188</code>）；<code>executeActionFrame</code> 对非 NAVIGATE 直接返回 ignored（<code>action-frame.ts:156</code>）。</td>
+          <td>本图只画 NAVIGATE 动作帧到页面跳转；其他类型不触发跳转，不展开。</td>
+        </tr>
+        <tr>
+          <td>RECOMMEND 的 <code>params</code> 旧兼容回退</td>
+          <td>客户端类型保留 <code>params?</code>（<code>action-frame.ts:39-49</code>）；服务端 NAVIGATE 帧不产出该键（<code>service/chat.py:168-175</code>）。</td>
+          <td>属于对话内推荐旧回退分支，不是本图动作帧跳转主链；未画入。</td>
+        </tr>
+        <tr>
+          <td><code>/assist/navigate</code> 失败时写 <code>last_action</code></td>
+          <td>成功解析后会读取 <code>latest_sessions</code> 并写 <code>last_action</code>（<code>api/navigate.py:29-40</code>）。</td>
+          <td>属于多轮指代上下文，不影响动作帧返回的 route/needConfirm；为控制消息数未单独画会话存储往返。</td>
+        </tr>
+      </tbody>
+    </table>
+  </details>
+
+  <details class="source-index">
+    <summary>消息与出处索引（M1–M12，图内每条 data-source 对应下表）</summary>
+    <table>
+      <thead><tr><th>序号</th><th>消息</th><th>事实出处</th></tr></thead>
+      <tbody>
+        <tr><td>M1</td><td>小程序助手页 POST /api/v1/assist/chat，body 为 {message, sessionId?, stream:false}</td><td><code>apps/miniprogram/src/pages/assistant/assistant-chat.ts:103-107,147-151</code>；<code>apps/miniprogram/.env.example:14</code>；<code>services/gateway/src/main/resources/application.yml:114-120</code></td></tr>
+        <tr><td>M2</td><td>gateway 验签注入 X-User-*、RewritePath 后转发 /assist/chat</td><td><code>services/gateway/src/main/resources/application.yml:114-120</code>；<code>services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:86-106</code></td></tr>
+        <tr><td>M3</td><td>assist build_actions 走 Navigator.resolve 读白名单；3006/2002 被吞</td><td><code>services/assist/src/assist/service/chat.py:143-175,300-309</code>；<code>service/navigate.py:77-91</code>；<code>core/config.py:102</code></td></tr>
+        <tr><td>M4</td><td>assist 返回 200 ChatReply，actions 中含 NAVIGATE 帧</td><td><code>services/assist/src/assist/api/chat.py:115-119</code>；<code>service/chat.py:79-94,168-175,355-359</code></td></tr>
+        <tr><td>M5</td><td>gateway 返回 200 ChatReply（客户端将 actions 整段落到助手消息）</td><td><code>services/gateway/src/main/resources/application.yml:114-120</code>；<code>apps/miniprogram/src/pages/assistant/assistant-chat.ts:151-168</code></td></tr>
+        <tr><td>M6</td><td>executeActionFrame：非 NAVIGATE ignored；帧带 route 直接用</td><td><code>apps/miniprogram/src/pages/assistant/action-frame.ts:151-166</code></td></tr>
+        <tr><td>M7</td><td>缺 route 且带 intent：POST /api/v1/assist/navigate {intent}</td><td><code>apps/miniprogram/src/pages/assistant/action-frame.ts:167-181</code>；<code>navigation-deps.ts:19-24</code></td></tr>
+        <tr><td>M8</td><td>gateway 转发 /assist/navigate</td><td><code>services/gateway/src/main/resources/application.yml:114-120</code></td></tr>
+        <tr><td>M9</td><td>Navigator.resolve(intent, role) 读白名单；未映射 404+3006 / 越权 403+2002</td><td><code>services/assist/src/assist/api/navigate.py:18-49</code>；<code>service/navigate.py:77-91</code>；<code>core/errors.py:62-64,80-83</code></td></tr>
+        <tr><td>M10</td><td>assist 返回 200 {route, needConfirm, confirmText, title} 或错误</td><td><code>services/assist/src/assist/api/navigate.py:41-48</code>；<code>core/errors.py:62-64,80-83</code></td></tr>
+        <tr><td>M11</td><td>gateway 返回结果；客户端将 2002/403 归一 forbidden、3006/404 归一 not-found</td><td><code>services/gateway/src/main/resources/application.yml:114-120</code>；<code>apps/miniprogram/src/pages/assistant/action-frame.ts:127-143,167-181</code></td></tr>
+        <tr><td>M12</td><td>精确别名 → isNavigableRoute → needConfirm 确认 → navigateTo/switchTab</td><td><code>apps/miniprogram/src/pages/assistant/action-frame.ts:24-27,110-118,187-204</code>；<code>router/routes.ts:43</code>；<code>navigation-deps.ts:38-44</code></td></tr>
+      </tbody>
+    </table>
+    <p class="foot">alt 1 的 route 有无分支、alt 2 的校验/确认分支不在 M1–M12 编号内；对应来源见正文。「未画入」表列出 AICORE、platform 字段、带 query 别名、白名单改宽、LLM、SSE 等未画项。</p>
+  </details>
+
+  <p class="foot">D5 设计图集 · AI 助手动作帧时序图；源码事实以仓库当前实现为准，行号随源码变更需同步更新本图与登记表。</p>
+</div>
+</body>
+</html>

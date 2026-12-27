@@ -1,0 +1,104 @@
+{
+  "task": "W152 07 AI 助手线复走（仅 MP）· 登录图形验证码读数记录（最终采用）",
+  "recordedAt": "2026-12-20T11:39:23.064Z",
+  "model": "deepseek-v4.1-flash-1214",
+  "modelVisionInput": false,
+  "readBy": "执行 Bot（通过 Pillow 主色分离 ASCII 位图辅助转写，并结合本地字体形状模板交叉核对；模型未使用图像输入）",
+  "isHumanVisualInspection": false,
+  "isOcr": false,
+  "readSource": {
+    "file": "mp/mp-captcha.original.png",
+    "source": "登录页 .login__captcha-image 当前 src 的 data URL 解码（页面实际渲染的同一张 PNG，120x44）",
+    "sha256": "893238a466cbc0eb54b9c3269fd982968764ffa959f2a549994b3d1c64f978fc",
+    "bytes": 3568,
+    "captchaId": "cap_128098538008612864",
+    "expireAt": "2026-12-20T11:42:51.434927Z"
+  },
+  "method": "按字符主色把四位字符分组，打印逐像素 ASCII 位图后由执行 Bot 转写；另用本地字体（Arial/Calibri/Verdana/Tahoma/Consolas 常规与粗体，多角度）做形状 IoU 交叉核对。未调用 /acc/captcha/test-answer，未读取测试代码或服务端日志取答案，非 OCR 服务、未联网。",
+  "asciiEvidence": [
+    "mp/mp-captcha-ascii-threshold.txt"
+  ],
+  "asciiScript": "mp/captcha-ascii-threshold.py",
+  "templateCrossCheck": [
+    "mp/mp-captcha-template-check.txt"
+  ],
+  "templateScript": "mp/captcha-template.py",
+  "glyphsLeftToRight": [
+    {
+      "order": 1,
+      "color": [
+        39,
+        34,
+        77
+      ],
+      "bbox": [
+        11,
+        9,
+        30,
+        34
+      ],
+      "pixels": 114,
+      "read": "Y",
+      "note": "两条上臂汇聚到中轴后接长竖笔，字形模板最高分为 Y=0.648。"
+    },
+    {
+      "order": 2,
+      "color": [
+        44,
+        55,
+        105
+      ],
+      "bbox": [
+        38,
+        8,
+        56,
+        32
+      ],
+      "pixels": 159,
+      "read": "6",
+      "note": "上部弯钩加下部闭合圆腹，字形模板最高分为 6=0.832（8=0.733）。"
+    },
+    {
+      "order": 3,
+      "color": [
+        33,
+        64,
+        71
+      ],
+      "bbox": [
+        67,
+        7,
+        83,
+        31
+      ],
+      "pixels": 157,
+      "read": "6",
+      "note": "上部弯钩加下部闭合圆腹，字形模板最高分为 6=0.733（8=0.694）。"
+    },
+    {
+      "order": 4,
+      "color": [
+        33,
+        76,
+        55
+      ],
+      "bbox": [
+        89,
+        5,
+        115,
+        32
+      ],
+      "pixels": 248,
+      "read": "M",
+      "note": "左右竖笔与中间下探的斜笔，字形模板最高分为 M=0.649。"
+    }
+  ],
+  "answerRead": "Y66M",
+  "answerFromTestAnswer": false,
+  "answerFromServerLogOrCodeOrOtherBot": false,
+  "note": "读取后经命令行 --answer 手工传入 02 脚本；本记录不是真人目视。前次尝试中 01 曾把首字符误读为 S 并得到 verify success=false（已归档 mp/attempt1-wrong-read/）；本次为重新抓取的新验证码。",
+  "verifyAccepted": true,
+  "verifiedAt": "2026-12-20T11:39:36.927Z",
+  "verifyHttp": 200,
+  "verifyCode": 0
+}

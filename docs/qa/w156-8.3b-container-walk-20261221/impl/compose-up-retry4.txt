@@ -1,0 +1,33 @@
+=== up retry4 start 2026-12-21T06:03:30+08:00 ===
+bash.exe: warning: could not find /tmp, please create!
+ Container minsheng-handover-acc-1 Running 
+ Container minsheng-handover-cred-1 Running 
+ Container minsheng-handover-mysql-1 Running 
+ Container minsheng-handover-redis-1 Running 
+ Container minsheng-handover-aicore-1 Running 
+ Container minsheng-handover-mysql-1 Waiting 
+ Container minsheng-handover-redis-1 Waiting 
+ Container minsheng-handover-mysql-1 Healthy 
+ Container minsheng-handover-redis-1 Healthy 
+ Container minsheng-handover-aicore-1 Waiting 
+ Container minsheng-handover-acc-1 Waiting 
+ Container minsheng-handover-acc-1 Healthy 
+ Container minsheng-handover-aicore-1 Healthy 
+ Container minsheng-handover-cred-1 Waiting 
+ Container minsheng-handover-cred-1 Healthy 
+ Container minsheng-handover-prod-1 Starting 
+ Container minsheng-handover-profile-1 Starting 
+ Container minsheng-handover-prod-1 Started 
+ Container minsheng-handover-prod-1 Waiting 
+ Container minsheng-handover-profile-1 Started 
+ Container minsheng-handover-profile-1 Waiting 
+ Container minsheng-handover-prod-1 Error dependency prod failed to start
+ Container minsheng-handover-trade-1 not started: condition "service_healthy" of service "prod" not met 
+ Container minsheng-handover-assist-1 not started: condition "service_healthy" of service "profile" not reached: interrupted by the unmet condition "service_healthy" of service "prod" 
+ Container minsheng-handover-delivery-1 not started: condition "service_healthy" of service "prod" not met 
+ Container minsheng-handover-gateway-1 not started: condition "service_healthy" of service "prod" not met 
+ Container minsheng-handover-h5-1 not started: condition "service_healthy" of service "prod" not met 
+ Container minsheng-handover-profile-1 Skipped: condition "service_healthy" of service "profile" not reached: interrupted by the unmet condition "service_healthy" of service "prod" 
+dependency failed to start: container minsheng-handover-prod-1 is unhealthy
+up_retry4_exit_code=1 seconds=246
+=== end 2026-12-21T06:07:36+08:00 ===

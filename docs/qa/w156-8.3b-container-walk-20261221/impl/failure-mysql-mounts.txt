@@ -1,0 +1,4 @@
+bash.exe: warning: could not find /tmp, please create!
+bind  /docker-entrypoint-initdb.d/01-databases.sql
+volume minsheng-handover_mysql-data /var/lib/mysql
+

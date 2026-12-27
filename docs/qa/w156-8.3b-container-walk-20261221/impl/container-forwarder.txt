@@ -1,0 +1,45 @@
+== forwarder 启动命令（2026-12-21 11:03 +08）==
+docker exec -d minsheng-handover-aicore-1 sh -c "python -u /tmp/w156-fwd.py >/tmp/w156-fwd.log 2>&1"
+
+== docker top（转发进程）==
+UID                 PID                 PPID                C                   STIME               TTY                 TIME                CMD
+root                13512               13472               3                   02:48               ?                   00:03:09            python -m uvicorn aicore.main:app --host 0.0.0.0 --port 8083
+root                29246               13472               0                   03:06               ?                   00:00:01            sh -c python -u /tmp/w156-fwd.py >/tmp/w156-fwd.log 2>&1
+root                29350               29246               0                   03:06               ?                   00:00:03            python -u /tmp/w156-fwd.py
+
+== 容器内转发脚本 /tmp/w156-fwd.py ==
+import socket, threading
+
+def pipe(a, b):
+    while True:
+        d = a.recv(65536)
+        if not d:
+            break
+        b.sendall(d)
+    try:
+        b.shutdown(socket.SHUT_WR)
+    except OSError:
+        pass
+
+s = socket.socket()
+s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+s.bind(("127.0.0.1", 18083))
+s.listen(64)
+print("w156 forwarder 127.0.0.1:18083 -> 127.0.0.1:8083", flush=True)
+while True:
+    c, _ = s.accept()
+    try:
+        u = socket.create_connection(("127.0.0.1", 8083))
+    except OSError:
+        c.close()
+        continue
+    threading.Thread(target=pipe, args=(c, u), daemon=True).start()
+    threading.Thread(target=pipe, args=(u, c), daemon=True).start()
+
+== 容器内 /tmp/w156-fwd.log ==
+w156 forwarder 127.0.0.1:18083 -> 127.0.0.1:8083
+
+== 容器内经 18083 转发探测 ==
+{"status":"ok"}
+
+== 说明：转发脚本位于容器 /tmp，不在镜像层、不在仓库；compose down 即随容器消失 ==

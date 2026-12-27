@@ -1,0 +1,87 @@
+=== 2026-12-20T18:51:37+08:00 docker compose ps -a ===
+bash.exe: warning: could not find /tmp, please create!
+NAME                           IMAGE                         COMMAND                   SERVICE    CREATED              STATUS                        PORTS
+minsheng-handover-acc-1        msz/acc:0.1.0-SNAPSHOT        "sh -c 'exec java $J…"   acc        4 minutes ago        Up 4 minutes (healthy)        8080/tcp
+minsheng-handover-aicore-1     msz/aicore:0.1.0-SNAPSHOT     "sh -c 'python -m al…"   aicore     4 minutes ago        Up 4 minutes (healthy)        8083/tcp
+minsheng-handover-assist-1     msz/assist:0.1.0-SNAPSHOT     "python -m assist.run"    assist     4 minutes ago        Up 2 minutes (healthy)        8082/tcp
+minsheng-handover-cred-1       msz/cred:0.1.0-SNAPSHOT       "sh -c 'exec java $J…"   cred       4 minutes ago        Up 3 minutes (healthy)        8085/tcp
+minsheng-handover-delivery-1   msz/delivery:0.1.0-SNAPSHOT   "sh -c 'exec java $J…"   delivery   4 minutes ago        Up 2 minutes (healthy)        8084/tcp
+minsheng-handover-gateway-1    msz/gateway:0.1.0-SNAPSHOT    "sh -c 'exec java $J…"   gateway    About a minute ago   Up About a minute (healthy)   0.0.0.0:18081->8081/tcp, [::]:18081->8081/tcp
+minsheng-handover-h5-1         nginx:1.27-alpine             "/docker-entrypoint.…"   h5         14 seconds ago       Up 11 seconds (healthy)       0.0.0.0:15173->80/tcp, [::]:15173->80/tcp
+minsheng-handover-mysql-1      mysql:8.0.35                  "docker-entrypoint.s…"   mysql      5 minutes ago        Up 5 minutes (healthy)        3306/tcp, 33060/tcp
+minsheng-handover-prod-1       msz/prod:0.1.0-SNAPSHOT       "sh -c 'exec java $J…"   prod       4 minutes ago        Up 3 minutes (healthy)        8086/tcp
+minsheng-handover-profile-1    msz/profile:0.1.0-SNAPSHOT    "sh -c 'exec java $J…"   profile    4 minutes ago        Up 3 minutes (healthy)        8088/tcp
+minsheng-handover-redis-1      redis:7-alpine                "docker-entrypoint.s…"   redis      5 minutes ago        Up 5 minutes (healthy)        6379/tcp
+minsheng-handover-trade-1      msz/trade:0.1.0-SNAPSHOT      "sh -c 'exec java $J…"   trade      4 minutes ago        Up 2 minutes (healthy)        8087/tcp
+=== docker inspect state/health (all project containers) ===
+bash.exe: warning: could not find /tmp, please create!
+/minsheng-handover-mysql-1 state=running health=healthy started=2026-12-20T10:45:48.561839835Z
+bash.exe: warning: could not find /tmp, please create!
+/minsheng-handover-redis-1 state=running health=healthy started=2026-12-20T10:45:47.323072337Z
+bash.exe: warning: could not find /tmp, please create!
+/minsheng-handover-acc-1 state=running health=healthy started=2026-12-20T10:47:10.539043389Z
+bash.exe: warning: could not find /tmp, please create!
+/minsheng-handover-cred-1 state=running health=healthy started=2026-12-20T10:47:50.513270002Z
+bash.exe: warning: could not find /tmp, please create!
+/minsheng-handover-prod-1 state=running health=healthy started=2026-12-20T10:48:12.794155466Z
+bash.exe: warning: could not find /tmp, please create!
+/minsheng-handover-profile-1 state=running health=healthy started=2026-12-20T10:48:13.60242335Z
+bash.exe: warning: could not find /tmp, please create!
+/minsheng-handover-aicore-1 state=running health=healthy started=2026-12-20T10:47:09.833525415Z
+bash.exe: warning: could not find /tmp, please create!
+/minsheng-handover-assist-1 state=running health=healthy started=2026-12-20T10:49:02.040523147Z
+bash.exe: warning: could not find /tmp, please create!
+/minsheng-handover-trade-1 state=running health=healthy started=2026-12-20T10:49:02.896938778Z
+bash.exe: warning: could not find /tmp, please create!
+/minsheng-handover-delivery-1 state=running health=healthy started=2026-12-20T10:49:25.888606854Z
+bash.exe: warning: could not find /tmp, please create!
+/minsheng-handover-gateway-1 state=running health=healthy started=2026-12-20T10:50:19.689997963Z
+bash.exe: warning: could not find /tmp, please create!
+/minsheng-handover-h5-1 state=running health=healthy started=2026-12-20T10:51:27.129792543Z
+=== docker compose port ===
+service=mysql target=3306 -> bash.exe: warning: could not find /tmp, please create!
+:0
+service=redis target=6379 -> bash.exe: warning: could not find /tmp, please create!
+:0
+service=acc target=8080 -> bash.exe: warning: could not find /tmp, please create!
+:0
+service=cred target=8085 -> bash.exe: warning: could not find /tmp, please create!
+:0
+service=prod target=8086 -> bash.exe: warning: could not find /tmp, please create!
+:0
+service=profile target=8088 -> bash.exe: warning: could not find /tmp, please create!
+:0
+service=aicore target=8083 -> bash.exe: warning: could not find /tmp, please create!
+:0
+service=assist target=8082 -> bash.exe: warning: could not find /tmp, please create!
+:0
+service=trade target=8087 -> bash.exe: warning: could not find /tmp, please create!
+:0
+service=delivery target=8084 -> bash.exe: warning: could not find /tmp, please create!
+:0
+service=gateway target=8081 -> bash.exe: warning: could not find /tmp, please create!
+0.0.0.0:18081
+service=h5 target=80 -> bash.exe: warning: could not find /tmp, please create!
+0.0.0.0:15173
+=== host listeners while up ===
+  TCP    0.0.0.0:8081           0.0.0.0:0              LISTENING       11220
+  TCP    0.0.0.0:15173          0.0.0.0:0              LISTENING       5532
+  TCP    0.0.0.0:18081          0.0.0.0:0              LISTENING       5532
+  TCP    127.0.0.1:5173         0.0.0.0:0              LISTENING       1436
+  TCP    127.0.0.1:5276         127.0.0.1:8081         ESTABLISHED     9636
+  TCP    127.0.0.1:5277         127.0.0.1:8081         ESTABLISHED     9636
+  TCP    127.0.0.1:8081         127.0.0.1:5276         ESTABLISHED     11220
+  TCP    127.0.0.1:8081         127.0.0.1:5277         ESTABLISHED     11220
+  TCP    127.0.0.1:8081         127.0.0.1:8346         ESTABLISHED     11220
+  TCP    127.0.0.1:8081         127.0.0.1:11737        ESTABLISHED     11220
+  TCP    127.0.0.1:8081         127.0.0.1:11738        ESTABLISHED     11220
+  TCP    127.0.0.1:8081         127.0.0.1:11739        ESTABLISHED     11220
+  TCP    127.0.0.1:8346         127.0.0.1:8081         ESTABLISHED     9636
+  TCP    127.0.0.1:11737        127.0.0.1:8081         ESTABLISHED     14332
+  TCP    127.0.0.1:11738        127.0.0.1:8081         ESTABLISHED     14332
+  TCP    127.0.0.1:11739        127.0.0.1:8081         ESTABLISHED     14332
+  TCP    [::]:8081              [::]:0                 LISTENING       11220
+  TCP    [::]:15173             [::]:0                 LISTENING       5532
+  TCP    [::]:18081             [::]:0                 LISTENING       5532
+  TCP    [::1]:15173            [::]:0                 LISTENING       10640
+  TCP    [::1]:18081            [::]:0                 LISTENING       10640

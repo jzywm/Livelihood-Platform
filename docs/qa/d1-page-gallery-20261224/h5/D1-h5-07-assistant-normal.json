@@ -1,0 +1,44 @@
+{
+  "page": "assistant",
+  "route": "/pages/assistant/index",
+  "actualUrl": "http://127.0.0.1:5173/#/pages/assistant/index",
+  "hashRoute": "#/pages/assistant/index",
+  "title": "助手",
+  "state": "normal",
+  "httpStatus": [
+    {
+      "method": "GET",
+      "url": "/api/v1/assist/quick-actions",
+      "status": 200
+    }
+  ],
+  "textDigest": "助手\n助手\n只帮你找页面、给推荐；去不去、信不信由你决定。\n帮我找附近的店\n我要投诉\n看看我的信用分\n扫码验真\n可以问我「怎么投诉一家店」，或者「哪里看红黑榜」。\n输入你的问题\n发送",
+  "textLength": 91,
+  "capturedAt": "2026-12-24T11:14:43.702Z",
+  "screenshot": "D1-h5-07-assistant-normal.png",
+  "screenshotBytes": 25479,
+  "screenshotSha256": "30bd4ed8948376e6bb9b4f397401893c6b1d75578141bbc1c7797a38944fe4a7",
+  "viewport": "375x812",
+  "evidence": {
+    "counts": {
+      "homeEntries": 0,
+      "shopCards": 0,
+      "rankingItems": 0,
+      "orderCards": 0,
+      "loginInputs": 0,
+      "ocrDocButtons": 0,
+      "confirmSubmit": 0,
+      "seckillCards": 0
+    },
+    "orderCards": [],
+    "beforeTextDigest": "助手\n助手\n只帮你找页面、给推荐；去不去、信不信由你决定。\n帮我找附近的店\n我要投诉\n看看我的信用分\n扫码验真\n可以问我「怎么投诉一家店」，或者「哪里看红黑榜」。\n输入你的问题\n发送",
+    "sessionKeysPresent": [
+      "msz.miniprogram.session.access-expires-at",
+      "msz.miniprogram.session.refresh-expires-at",
+      "msz.miniprogram.session.refresh-token",
+      "msz.miniprogram.session.access-token"
+    ]
+  },
+  "notes": "GET /assist/quick-actions 200；未发起对话。",
+  "captureMethod": "既有 headless Chrome（--remote-debugging-port=14615）经 CDP；Page.captureScreenshot；视口 375x812；页面先 Page.navigate 再 Page.reload。"
+}

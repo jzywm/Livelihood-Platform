@@ -1,0 +1,16 @@
+W163 批次1（tasks 1.1–1.3）过程备注（非阻断）
+================================================
+
+1) 首次验证码请求的瞬态 504
+- 16:50 左右，手动首次 GET http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE 返回 HTTP 504 / code 5002。
+- 网关日志文件 .tmp/handover-launch/logs/gateway.log 第 2111 行可见：
+  2026-12-21T16:50:06.383+08:00  WARN 11220 --- [gateway] [     parallel-2] c.m.g.ops.GatewayFallbackController      : 网关路由超时:等待下游超过路由超时,返回 504/5002
+- 16:52:37 由取证脚本重试同一接口返回 200 / code 0（见 login-chain.log 第 4–11 行，captchaId=cap_128419343015874560），随后 verify、login、/acc/me 均 200。
+- 期间未重启 9 个宿主服务、H5 5173、aicore 或容器栈，未改任何配置；未绕过验证码。首次 504 未作为通过证据。
+
+2) 演示登录入口使用情况
+- 未调用 POST /acc/auth/demo-login，未调用 GET /acc/captcha/test-answer。
+- 本次全部通过现有图形验证码登录链完成；原因见 REPORT.md 第 4 节。
+
+3) 临时工作目录
+- 取证期间脚本与中间态位于 .tmp/w163；证据收集完成后按仓库规范清理，复现工具副本保存在本目录 tools/，SQL 副本保存在本目录 sql/。

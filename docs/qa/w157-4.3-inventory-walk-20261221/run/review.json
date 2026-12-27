@@ -1,0 +1,228 @@
+{
+  "name": "review",
+  "at": "2026-12-21T13:16:49.389Z",
+  "steps": [
+    {
+      "id": "review-load",
+      "label": "评价页加载（PAID 订单，仅已收货可进入）",
+      "markerLine": 372,
+      "requests": [
+        {
+          "line": 373,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/me",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 374,
+          "method": "GET",
+          "path": "/api/v1/acc/me",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 375,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 376,
+          "method": "POST",
+          "path": "/api/v1/assist/recommend",
+          "status": 200,
+          "code": 0,
+          "message": "ok",
+          "failed": null
+        },
+        {
+          "line": 377,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 378,
+          "method": "OPTIONS",
+          "path": "/api/v1/assist/recommend",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 379,
+          "method": "GET",
+          "path": "/api/v1/trade/orders/O-128015142347608064",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 380,
+          "method": "OPTIONS",
+          "path": "/api/v1/trade/orders/O-128015142347608064",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 381,
+          "method": "GET",
+          "path": "/api/v1/trade/orders/O-128015142347608064",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 382,
+          "method": "OPTIONS",
+          "path": "/api/v1/trade/orders/O-128015142347608064",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T13:16:37.674Z",
+      "endedAt": "2026-12-21T13:16:42.910Z",
+      "result": {
+        "snapshot": {
+          "url": "http://127.0.0.1:5173/#/pages/review/index?orderId=O-128015142347608064",
+          "text": "评价 | 发表评价 | 权 | 暂无访问权限 | 订单当前状态为「已支付」，仅已收货订单可评价 | 返回",
+          "submit": false,
+          "back": true,
+          "form": false,
+          "actions": [
+            {
+              "a": "back",
+              "c": "review__back",
+              "text": "返回",
+              "d": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "review-missing",
+      "label": "评价页缺参",
+      "markerLine": 383,
+      "requests": [
+        {
+          "line": 384,
+          "method": "GET",
+          "path": "/api/v1/acc/me",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 385,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 386,
+          "method": "POST",
+          "path": "/api/v1/assist/recommend",
+          "status": 200,
+          "code": 0,
+          "message": "ok",
+          "failed": null
+        },
+        {
+          "line": 387,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/me",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 388,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 389,
+          "method": "OPTIONS",
+          "path": "/api/v1/assist/recommend",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T13:16:42.911Z",
+      "endedAt": "2026-12-21T13:16:46.529Z",
+      "result": {
+        "snapshot": {
+          "url": "http://127.0.0.1:5173/#/pages/review/index",
+          "text": "评价 | 发表评价 | 权 | 暂无访问权限 | 缺少订单参数，无法评价 | 返回",
+          "submit": false,
+          "back": true,
+          "form": false,
+          "actions": [
+            {
+              "a": "back",
+              "c": "review__back",
+              "text": "返回",
+              "d": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "review-back",
+      "label": "评价拒绝态返回",
+      "markerLine": 390,
+      "requests": [],
+      "startedAt": "2026-12-21T13:16:46.531Z",
+      "endedAt": "2026-12-21T13:16:49.388Z",
+      "result": {
+        "clicked": true,
+        "after": {
+          "url": "http://127.0.0.1:5173/#/pages/review/index",
+          "text": "评价 | 发表评价 | 权 | 暂无访问权限 | 缺少订单参数，无法评价 | 返回",
+          "submit": false,
+          "back": true,
+          "form": false,
+          "actions": [
+            {
+              "a": "back",
+              "c": "review__back",
+              "text": "返回",
+              "d": false
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

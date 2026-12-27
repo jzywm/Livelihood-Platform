@@ -1,0 +1,71 @@
+[
+  {
+    "group": "03-shop-profile",
+    "requestId": "2900.48",
+    "url": "http://127.0.0.1:8081/api/v1/cred/merchants?page=1&pageSize=20",
+    "method": "GET",
+    "headers": {
+      "X-Request-Id": "b520772e-8175-46f7-ac62-9809ec171047",
+      "Authorization": "[REDACTED]",
+      "sec-ch-ua-platform": "\"Windows\"",
+      "Referer": "http://127.0.0.1:5173/",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-mobile": "?0",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "Accept": "application/json"
+    },
+    "postData": null,
+    "startedAt": "2026-12-20T05:16:23.502Z",
+    "status": 200,
+    "mimeType": "application/json",
+    "finished": true,
+    "responseBody": "{\"code\":0,\"message\":\"成功\",\"data\":{\"list\":[{\"merchantId\":\"m_2007\",\"name\":\"演示·诚信粮油\",\"category\":\"零售\",\"creditScore\":94.00,\"reviewRate\":0.98,\"complaintRate\":0.50},{\"merchantId\":\"m_2001\",\"name\":\"演示·安康面馆\",\"category\":\"餐饮\",\"creditScore\":92.50,\"reviewRate\":0.98,\"complaintRate\":0.50},{\"merchantId\":\"m_2004\",\"name\":\"演示·明厨小馆\",\"category\":\"餐饮\",\"creditScore\":90.50,\"reviewRate\":0.98,\"complaintRate\":0.50},{\"merchantId\":\"m_2002\",\"name\":\"演示·邻里便利店\",\"category\":\"零售\",\"creditScore\":88.00,\"reviewRate\":0.95,\"complaintRate\":0.20},{\"merchantId\":\"m_2005\",\"name\":\"演示·惠民生鲜\",\"category\":\"零售\",\"creditScore\":86.00,\"reviewRate\":0.95,\"complaintRate\":0.20},{\"merchantId\":\"m_2006\",\"name\":\"演示·便民维修\",\"category\":\"生活服务\",\"creditScore\":82.00,\"reviewRate\":0.95,\"complaintRate\":0.20},{\"merchantId\":\"m_2008\",\"name\":\"演示·康养推拿\",\"category\":\"生活服务\",\"creditScore\":79.50,\"reviewRate\":0.95,\"complaintRate\":0.20},{\"merchantId\":\"m_2003\",\"name\":\"演示·清爽理发店\",\"category\":\"生活服务\",\"creditScore\":76.00,\"reviewRate\":0.95,\"complaintRate\":0.20}],\"total\":8,\"page\":1,\"pageSize\":20},\"traceId\":\"b520772e-8175-46f7-ac62-9809ec171047\",\"timestamp\":\"2026-12-20T05:16:23.530468100Z\"}",
+    "responseBodyBase64": false
+  },
+  {
+    "group": "03-shop-profile",
+    "requestId": "2900.49",
+    "url": "http://127.0.0.1:8081/api/v1/cred/merchants/m_2001",
+    "method": "GET",
+    "headers": {
+      "X-Request-Id": "b46bec46-c36d-44aa-b79a-7a40bb74c3f0",
+      "Authorization": "[REDACTED]",
+      "sec-ch-ua-platform": "\"Windows\"",
+      "Referer": "http://127.0.0.1:5173/",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-mobile": "?0",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "Accept": "application/json"
+    },
+    "postData": null,
+    "startedAt": "2026-12-20T05:16:25.795Z",
+    "status": 200,
+    "mimeType": "application/json",
+    "finished": true,
+    "responseBody": "{\"code\":0,\"message\":\"成功\",\"data\":{\"archive\":{\"merchantId\":\"m_2001\",\"name\":\"演示·安康面馆\",\"category\":\"餐饮\",\"license\":{\"licenseNo\":\"DEMO-LIC-2026-****\",\"validTo\":\"2028-12-31\"},\"punishments\":[\"演示数据：无行政处罚记录\"],\"inspections\":[\"演示数据：2026 年季度检查合格\"],\"complaintRate\":0.50,\"reviewRate\":0.98,\"creditScore\":92.50,\"anomalyTags\":[\"演示数据：暂无异常\"]},\"priceList\":{\"items\":[{\"name\":\"演示招牌牛肉面\",\"spec\":\"大碗\",\"unit\":\"份\",\"price\":\"28.00\"},{\"name\":\"演示番茄鸡蛋面\",\"spec\":\"小碗\",\"unit\":\"份\",\"price\":\"18.00\"},{\"name\":\"演示凉拌黄瓜\",\"spec\":\"常规\",\"unit\":\"份\",\"price\":\"12.00\"}],\"version\":1,\"updatedAt\":\"2026-12-17T00:00:00\"},\"commitment\":{\"status\":\"COMMITTED\",\"updatedAt\":\"2026-12-17T07:47:46.143\"},\"ageGate\":{\"restricted\":false,\"updatedAt\":null}},\"traceId\":\"b46bec46-c36d-44aa-b79a-7a40bb74c3f0\",\"timestamp\":\"2026-12-20T05:16:25.851126900Z\"}",
+    "responseBodyBase64": false
+  },
+  {
+    "group": "03-shop-profile",
+    "requestId": "2900.50",
+    "url": "http://127.0.0.1:8081/api/v1/cred/merchants/m_2001/price",
+    "method": "GET",
+    "headers": {
+      "X-Request-Id": "1677f70b-d4ff-43e0-831f-748a1b3ab13d",
+      "Authorization": "[REDACTED]",
+      "sec-ch-ua-platform": "\"Windows\"",
+      "Referer": "http://127.0.0.1:5173/",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-mobile": "?0",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "Accept": "application/json"
+    },
+    "postData": null,
+    "startedAt": "2026-12-20T05:16:25.866Z",
+    "status": 200,
+    "mimeType": "application/json",
+    "finished": true,
+    "responseBody": "{\"code\":0,\"message\":\"成功\",\"data\":{\"items\":[{\"name\":\"演示招牌牛肉面\",\"spec\":\"大碗\",\"unit\":\"份\",\"price\":\"28.00\"},{\"name\":\"演示番茄鸡蛋面\",\"spec\":\"小碗\",\"unit\":\"份\",\"price\":\"18.00\"},{\"name\":\"演示凉拌黄瓜\",\"spec\":\"常规\",\"unit\":\"份\",\"price\":\"12.00\"}],\"version\":1,\"updatedAt\":\"2026-12-17T00:00:00\",\"history\":[{\"version\":1,\"updatedAt\":\"2026-12-17T00:00:00\"}]},\"traceId\":\"1677f70b-d4ff-43e0-831f-748a1b3ab13d\",\"timestamp\":\"2026-12-20T05:16:25.917615900Z\"}",
+    "responseBodyBase64": false
+  }
+]

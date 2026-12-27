@@ -1,0 +1,11 @@
+account_id	bigint unsigned	NO	PRI
+mobile	varchar(255)	NO	
+role	enum('CONSUMER','MERCHANT','SUPPLIER','WORKER','REGULATOR','OPERATOR')	NO	
+real_name_status	enum('UNREALNAMED','REALNAMING','REALNAMED','SUSPENDED')	NO	
+wallet_status	enum('ACTIVE','FROZEN')	NO	
+real_name	varchar(255)	NO	
+id_no	varchar(255)	NO	
+mobile_hash	varchar(64)	YES	UNI
+created_at	datetime(3)	NO	
+closed_at	datetime(3)	YES	
+close_reason	varchar(255)	YES	

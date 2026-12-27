@@ -1,0 +1,13 @@
+NAME                           IMAGE                         COMMAND                  SERVICE    CREATED          STATUS                        PORTS
+minsheng-handover-acc-1        msz/acc:0.1.0-SNAPSHOT        "sh -c 'exec java $J…"   acc        14 minutes ago   Exited (1) 8 minutes ago      
+minsheng-handover-aicore-1     msz/aicore:0.1.0-SNAPSHOT     "sh -c 'python -m al…"   aicore     14 minutes ago   Exited (1) 10 minutes ago     
+minsheng-handover-assist-1     msz/assist:0.1.0-SNAPSHOT     "python -m assist.run"   assist     13 minutes ago   Created                       
+minsheng-handover-cred-1       msz/cred:0.1.0-SNAPSHOT       "sh -c 'exec java $J…"   cred       14 minutes ago   Created                       
+minsheng-handover-delivery-1   msz/delivery:0.1.0-SNAPSHOT   "sh -c 'exec java $J…"   delivery   13 minutes ago   Created                       
+minsheng-handover-gateway-1    msz/gateway:0.1.0-SNAPSHOT    "sh -c 'exec java $J…"   gateway    13 minutes ago   Created                       
+minsheng-handover-h5-1         nginx:1.27-alpine             "/docker-entrypoint.…"   h5         13 minutes ago   Created                       
+minsheng-handover-mysql-1      mysql:8.0.35                  "docker-entrypoint.s…"   mysql      14 minutes ago   Up About a minute (healthy)   3306/tcp, 33060/tcp
+minsheng-handover-prod-1       msz/prod:0.1.0-SNAPSHOT       "sh -c 'exec java $J…"   prod       14 minutes ago   Created                       
+minsheng-handover-profile-1    msz/profile:0.1.0-SNAPSHOT    "sh -c 'exec java $J…"   profile    14 minutes ago   Created                       
+minsheng-handover-redis-1      redis:7-alpine                "docker-entrypoint.s…"   redis      14 minutes ago   Up 13 minutes (healthy)       6379/tcp
+minsheng-handover-trade-1      msz/trade:0.1.0-SNAPSHOT      "sh -c 'exec java $J…"   trade      13 minutes ago   Created                       

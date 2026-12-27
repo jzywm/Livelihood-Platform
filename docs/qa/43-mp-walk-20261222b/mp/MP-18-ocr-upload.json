@@ -1,0 +1,187 @@
+{
+  "item": "MP-18",
+  "page": "商户 OCR·上传",
+  "upload": {
+    "kind": "request",
+    "method": "POST",
+    "url": "http://127.0.0.1:8081/api/v1/aicore/ocr/uploads",
+    "data": "{\"fileName\":\"aicore-declared-20x20.png\"}",
+    "startedAt": 1797935833699,
+    "status": 401,
+    "ok": false,
+    "resBody": {
+      "code": 2001,
+      "message": "未登录 / Token 失效",
+      "data": null,
+      "traceId": "mxykknz6-gy0p11m1",
+      "timestamp": "2026-12-22T10:37:13.982622700Z"
+    },
+    "fail": null,
+    "ms": 383,
+    "phase": "MP-18-22",
+    "which": "success"
+  },
+  "directUpload": null,
+  "testInput": {
+    "file": "test-input/aicore-declared-20x20.png",
+    "size": 143,
+    "sha256": "6f97e14978b454d0f4ded5372d261fbd6a9e6eb03d0b24ba679f459d095bf720",
+    "declared": true,
+    "sandboxPath": "http://usr/w185-aicore-declared-20x20.png"
+  },
+  "at": "2026-12-22T10:37:31.173Z",
+  "route": {
+    "at": 1797935850374,
+    "route": "pages/merchant/ocr/index",
+    "options": {},
+    "stack": [
+      "pages/merchant/ocr/index"
+    ]
+  },
+  "requests": [
+    {
+      "kind": "request",
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/aicore/ocr/uploads",
+      "data": "{\"fileName\":\"aicore-declared-20x20.png\"}",
+      "startedAt": 1797935833699,
+      "status": 401,
+      "ok": false,
+      "resBody": {
+        "code": 2001,
+        "message": "未登录 / Token 失效",
+        "data": null,
+        "traceId": "mxykknz6-gy0p11m1",
+        "timestamp": "2026-12-22T10:37:13.982622700Z"
+      },
+      "fail": null,
+      "ms": 383,
+      "phase": "MP-18-22",
+      "which": "success"
+    },
+    {
+      "kind": "request",
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/acc/auth/miniprogram/refresh",
+      "data": "{\"refreshToken\":\"[REDACTED:jwt]\"}",
+      "startedAt": 1797935834086,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "accessToken": "[REDACTED:length=324]",
+          "tokenType": "Bearer",
+          "expiresIn": 900,
+          "accountId": "acc_1002",
+          "role": "MERCHANT",
+          "mfa": false,
+          "refreshToken": "[REDACTED:length=325]",
+          "refreshExpiresIn": 604800
+        },
+        "traceId": "mxykko9y-cfd7zy5p",
+        "timestamp": "2026-12-22T10:37:14.695385300Z"
+      },
+      "fail": null,
+      "ms": 699,
+      "phase": "MP-18-22",
+      "which": "success"
+    },
+    {
+      "kind": "request",
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/aicore/ocr/uploads",
+      "data": "{\"fileName\":\"aicore-declared-20x20.png\"}",
+      "startedAt": 1797935834789,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "traceId": "mxykkoth-sjshga8n",
+        "timestamp": "2026-12-22T10:37:15.093571Z",
+        "data": {
+          "imageKey": "cert/oss/2026/12/general/b281bc2c616c/f033aa3d8eb943a4.png",
+          "uploadUrl": "https://oss.example.com/cert/oss/2026/12/general/b281bc2c616c/f033aa3d8eb943a4.png?Expires=1797936435&Signature=[REDACTED]"
+        }
+      },
+      "fail": null,
+      "ms": 390,
+      "phase": "MP-18-22",
+      "which": "success"
+    },
+    {
+      "kind": "uploadFile",
+      "method": "POST",
+      "url": "https://oss.example.com/cert/oss/2026/12/general/b281bc2c616c/f033aa3d8eb943a4.png?Expires=1797936435&Signature=[REDACTED]",
+      "name": "file",
+      "filePath": "http://usr/w185-aicore-declared-20x20.png",
+      "data": null,
+      "startedAt": 1797935835181,
+      "status": null,
+      "ok": null,
+      "resBody": null,
+      "fail": "uploadFile:fail Error: getaddrinfo ENOTFOUND oss.example.com",
+      "ms": 806,
+      "phase": "MP-18-22",
+      "which": "fail"
+    }
+  ],
+  "consoleErrors": [],
+  "pageText": "证照上传AI 只标记，是否采纳由你确认（R-05 / C8）证照类型营业执照许可证检测报告aicore-declared-20x20.png 提交 OCR 核验 证照图片上传失败，请检查网络后重试（提交已禁用） 选择证照图片并提交，识别结果按置信度分三档呈现；低置信结果需人工更正 ",
+  "dom": {
+    "[data-field]": [],
+    "[data-state]": [],
+    "[data-action]": [],
+    "[data-region]": [],
+    "[data-merchant-id]": [],
+    "[data-order-id]": [],
+    "[data-item-id]": [],
+    "[data-act-id]": [],
+    "[data-sku-id]": []
+  },
+  "requestSummary": [
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/aicore/ocr/uploads",
+      "status": 401,
+      "code": 2001,
+      "ms": 383,
+      "fail": null
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/acc/auth/miniprogram/refresh",
+      "status": 200,
+      "code": 0,
+      "ms": 699,
+      "fail": null
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/aicore/ocr/uploads",
+      "status": 200,
+      "code": 0,
+      "ms": 390,
+      "fail": null
+    },
+    {
+      "method": "POST",
+      "url": "https://oss.example.com/cert/oss/2026/12/general/b281bc2c616c/f033aa3d8eb943a4.png?Expires=1797936435&Signature=[REDACTED]",
+      "status": null,
+      "code": null,
+      "ms": 806,
+      "fail": "uploadFile:fail Error: getaddrinfo ENOTFOUND oss.example.com"
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "shots/W185-MP-ocr-upload.png",
+      "bytes": 28311,
+      "at": "2026-12-22T10:37:33.104Z",
+      "inspectedByHuman": false,
+      "note": "未经人工目视核对"
+    }
+  ]
+}

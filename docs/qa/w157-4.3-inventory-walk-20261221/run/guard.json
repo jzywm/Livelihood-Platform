@@ -1,0 +1,1147 @@
+{
+  "name": "guard",
+  "at": "2026-12-21T13:52:15.782Z",
+  "steps": [
+    {
+      "id": "guard-home",
+      "label": "令牌失效（access+refresh 均无效）访问 /pages/home/index → 期望 401+2001 回登录页",
+      "markerLine": 445,
+      "requests": [
+        {
+          "line": 446,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/me",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 447,
+          "method": "GET",
+          "path": "/api/v1/acc/me",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 448,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 449,
+          "method": "POST",
+          "path": "/api/v1/assist/recommend",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 450,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 451,
+          "method": "OPTIONS",
+          "path": "/api/v1/assist/recommend",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 452,
+          "method": "POST",
+          "path": "/api/v1/acc/auth/miniprogram/refresh",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 453,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/auth/miniprogram/refresh",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 454,
+          "method": "GET",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 455,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T13:51:08.440Z",
+      "endedAt": "2026-12-21T13:51:13.477Z",
+      "result": {
+        "hash": "#/pages/login/index?redirect=%252Fpages%252Fhome%252Findex",
+        "text": "登录\n登录\n登录成功后将返回来路：/pages/home/index\n手机号\n请输入 11 位手机号\n人机验证\n换一张\n请输入图形验证码\n登录"
+      }
+    },
+    {
+      "id": "guard-shops",
+      "label": "令牌失效（access+refresh 均无效）访问 /pages/shops/index → 期望 401+2001 回登录页",
+      "markerLine": 456,
+      "requests": [
+        {
+          "line": 457,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/merchants?page=1&pageSize=20",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 458,
+          "method": "GET",
+          "path": "/api/v1/cred/merchants?page=1&pageSize=20",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 459,
+          "method": "GET",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 460,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 461,
+          "method": "POST",
+          "path": "/api/v1/acc/auth/miniprogram/refresh",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 462,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/auth/miniprogram/refresh",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 463,
+          "method": "GET",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 464,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T13:51:13.481Z",
+      "endedAt": "2026-12-21T13:51:18.486Z",
+      "result": {
+        "hash": "#/pages/login/index?redirect=%252Fpages%252Fshops%252Findex",
+        "text": "登录\n登录\n登录成功后将返回来路：/pages/shops/index\n手机号\n请输入 11 位手机号\n人机验证\n换一张\n请输入图形验证码\n登录"
+      }
+    },
+    {
+      "id": "guard-rankings",
+      "label": "令牌失效（access+refresh 均无效）访问 /pages/rankings/index?type=MERCHANT&listType=RED&pageSize=2 → 期望 401+2001 回登录页",
+      "markerLine": 465,
+      "requests": [
+        {
+          "line": 466,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=2&type=MERCHANT&listType=RED",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 467,
+          "method": "GET",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 468,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=2&type=MERCHANT&listType=RED",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 469,
+          "method": "POST",
+          "path": "/api/v1/acc/auth/miniprogram/refresh",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 470,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 471,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/auth/miniprogram/refresh",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 472,
+          "method": "GET",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 473,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T13:51:18.490Z",
+      "endedAt": "2026-12-21T13:51:23.498Z",
+      "result": {
+        "hash": "#/pages/login/index?redirect=%252Fpages%252Frankings%252Findex%253Ftype%253DMERCHANT%2526listType%253DRED%2526pageSize%253D2",
+        "text": "登录\n登录\n登录成功后将返回来路：/pages/rankings/index?type=MERCHANT&listType=RED&pageSize=2\n手机号\n请输入 11 位手机号\n人机验证\n换一张\n请输入图形验证码\n登录"
+      }
+    },
+    {
+      "id": "guard-mine",
+      "label": "令牌失效（access+refresh 均无效）访问 /pages/mine/index → 期望 401+2001 回登录页",
+      "markerLine": 474,
+      "requests": [
+        {
+          "line": 475,
+          "method": "GET",
+          "path": "/api/v1/cred/score/mine",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 476,
+          "method": "GET",
+          "path": "/api/v1/acc/wallet/summary",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 477,
+          "method": "GET",
+          "path": "/api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-12-01&to=2026-12-31",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 478,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/score/mine",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 479,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/wallet/summary",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 480,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-12-01&to=2026-12-31",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 481,
+          "method": "GET",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 482,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 483,
+          "method": "POST",
+          "path": "/api/v1/acc/auth/miniprogram/refresh",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 484,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/auth/miniprogram/refresh",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 485,
+          "method": "GET",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 486,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T13:51:23.501Z",
+      "endedAt": "2026-12-21T13:51:28.542Z",
+      "result": {
+        "hash": "#/pages/login/index?redirect=%252Fpages%252Fmine%252Findex",
+        "text": "登录\n登录\n登录成功后将返回来路：/pages/mine/index\n手机号\n请输入 11 位手机号\n人机验证\n换一张\n请输入图形验证码\n登录"
+      }
+    },
+    {
+      "id": "guard-shopdetail",
+      "label": "令牌失效（access+refresh 均无效）访问 /pages/shop/detail?merchantId=m_2001 → 期望 401+2001 回登录页",
+      "markerLine": 487,
+      "requests": [
+        {
+          "line": 488,
+          "method": "GET",
+          "path": "/api/v1/cred/merchants/m_2001",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 489,
+          "method": "GET",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 490,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/merchants/m_2001",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 491,
+          "method": "POST",
+          "path": "/api/v1/acc/auth/miniprogram/refresh",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 492,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 493,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/auth/miniprogram/refresh",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 494,
+          "method": "GET",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 495,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T13:51:28.546Z",
+      "endedAt": "2026-12-21T13:51:33.578Z",
+      "result": {
+        "hash": "#/pages/login/index?redirect=%252Fpages%252Fshop%252Fdetail%253FmerchantId%253Dm_2001",
+        "text": "登录\n登录\n登录成功后将返回来路：/pages/shop/detail?merchantId=m_2001\n手机号\n请输入 11 位手机号\n人机验证\n换一张\n请输入图形验证码\n登录"
+      }
+    },
+    {
+      "id": "guard-assistant",
+      "label": "令牌失效（access+refresh 均无效）访问 /pages/assistant/index → 期望 401+2001 回登录页",
+      "markerLine": 496,
+      "requests": [
+        {
+          "line": 497,
+          "method": "GET",
+          "path": "/api/v1/assist/quick-actions",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 498,
+          "method": "OPTIONS",
+          "path": "/api/v1/assist/quick-actions",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 499,
+          "method": "GET",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 500,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 501,
+          "method": "POST",
+          "path": "/api/v1/acc/auth/miniprogram/refresh",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 502,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/auth/miniprogram/refresh",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 503,
+          "method": "GET",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 504,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T13:51:33.582Z",
+      "endedAt": "2026-12-21T13:51:38.593Z",
+      "result": {
+        "hash": "#/pages/login/index?redirect=%252Fpages%252Fassistant%252Findex",
+        "text": "登录\n登录\n登录成功后将返回来路：/pages/assistant/index\n手机号\n请输入 11 位手机号\n人机验证\n换一张\n请输入图形验证码\n登录"
+      }
+    },
+    {
+      "id": "guard-ocr",
+      "label": "令牌失效（access+refresh 均无效）访问 /pages/merchant/ocr/index → 期望 401+2001 回登录页",
+      "markerLine": 505,
+      "requests": [
+        {
+          "line": 506,
+          "method": "GET",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 507,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 508,
+          "method": "GET",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 509,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T13:51:38.597Z",
+      "endedAt": "2026-12-21T13:51:43.616Z",
+      "result": {
+        "hash": "#/pages/login/index?redirect=%252Fpages%252Fmerchant%252Focr%252Findex",
+        "text": "登录\n登录\n登录成功后将返回来路：/pages/merchant/ocr/index\n手机号\n请输入 11 位手机号\n人机验证\n换一张\n请输入图形验证码\n登录"
+      }
+    },
+    {
+      "id": "guard-logistics",
+      "label": "令牌失效（access+refresh 均无效）访问 /pages/logistics/index?orderId=O-128015142347608064 → 期望 401+2001 回登录页",
+      "markerLine": 510,
+      "requests": [
+        {
+          "line": 511,
+          "method": "GET",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 512,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 513,
+          "method": "GET",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 514,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T13:51:43.620Z",
+      "endedAt": "2026-12-21T13:51:48.634Z",
+      "result": {
+        "hash": "#/pages/login/index?redirect=%252Fpages%252Flogistics%252Findex%253ForderId%253DO-128015142347608064",
+        "text": "登录\n登录\n登录成功后将返回来路：/pages/logistics/index?orderId=O-128015142347608064\n手机号\n请输入 11 位手机号\n人机验证\n换一张\n请输入图形验证码\n登录"
+      }
+    },
+    {
+      "id": "guard-item",
+      "label": "令牌失效（access+refresh 均无效）访问 /pages/item/detail?itemId=item_9001 → 期望 401+2001 回登录页",
+      "markerLine": 515,
+      "requests": [
+        {
+          "line": 516,
+          "method": "GET",
+          "path": "/api/v1/prod/items/item_9001",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 517,
+          "method": "GET",
+          "path": "/api/v1/prod/items/item_9001/skus",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 518,
+          "method": "GET",
+          "path": "/api/v1/prod/items/item_9001/reviews?page=1&pageSize=20",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 519,
+          "method": "GET",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 520,
+          "method": "OPTIONS",
+          "path": "/api/v1/prod/items/item_9001",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 521,
+          "method": "OPTIONS",
+          "path": "/api/v1/prod/items/item_9001/skus",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 522,
+          "method": "OPTIONS",
+          "path": "/api/v1/prod/items/item_9001/reviews?page=1&pageSize=20",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 523,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 524,
+          "method": "POST",
+          "path": "/api/v1/acc/auth/miniprogram/refresh",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 525,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/auth/miniprogram/refresh",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 526,
+          "method": "GET",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 527,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T13:51:48.639Z",
+      "endedAt": "2026-12-21T13:51:53.645Z",
+      "result": {
+        "hash": "#/pages/login/index?redirect=%252Fpages%252Fitem%252Fdetail%253FitemId%253Ditem_9001",
+        "text": "登录\n登录\n登录成功后将返回来路：/pages/item/detail?itemId=item_9001\n手机号\n请输入 11 位手机号\n人机验证\n换一张\n请输入图形验证码\n登录"
+      }
+    },
+    {
+      "id": "guard-seckill",
+      "label": "令牌失效（access+refresh 均无效）访问 /pages/seckill/index?actId=act9001 → 期望 401+2001 回登录页",
+      "markerLine": 528,
+      "requests": [
+        {
+          "line": 529,
+          "method": "GET",
+          "path": "/api/v1/prod/seckill/activities?page=1&pageSize=20",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 530,
+          "method": "OPTIONS",
+          "path": "/api/v1/prod/seckill/activities?page=1&pageSize=20",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 531,
+          "method": "GET",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 532,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 533,
+          "method": "POST",
+          "path": "/api/v1/acc/auth/miniprogram/refresh",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 534,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/auth/miniprogram/refresh",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 535,
+          "method": "GET",
+          "path": "/api/v1/prod/seckill/activities/act9001",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 536,
+          "method": "OPTIONS",
+          "path": "/api/v1/prod/seckill/activities/act9001",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 537,
+          "method": "GET",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 538,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T13:51:53.649Z",
+      "endedAt": "2026-12-21T13:51:58.683Z",
+      "result": {
+        "hash": "#/pages/login/index?redirect=%252Fpages%252Fseckill%252Findex%253FactId%253Dact9001",
+        "text": "登录\n登录\n登录成功后将返回来路：/pages/seckill/index?actId=act9001\n手机号\n请输入 11 位手机号\n人机验证\n换一张\n请输入图形验证码\n登录"
+      }
+    },
+    {
+      "id": "guard-confirm",
+      "label": "令牌失效（access+refresh 均无效）访问 /pages/order/confirm?itemId=item_9001&skuId=sku_97002 → 期望 401+2001 回登录页",
+      "markerLine": 539,
+      "requests": [
+        {
+          "line": 540,
+          "method": "GET",
+          "path": "/api/v1/prod/items/item_9001",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 541,
+          "method": "GET",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 542,
+          "method": "OPTIONS",
+          "path": "/api/v1/prod/items/item_9001",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 543,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 544,
+          "method": "POST",
+          "path": "/api/v1/acc/auth/miniprogram/refresh",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 545,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/auth/miniprogram/refresh",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 546,
+          "method": "GET",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 547,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T13:51:58.687Z",
+      "endedAt": "2026-12-21T13:52:03.711Z",
+      "result": {
+        "hash": "#/pages/login/index?redirect=%252Fpages%252Forder%252Fconfirm%253FitemId%253Ditem_9001%2526skuId%253Dsku_97002",
+        "text": "登录\n登录\n登录成功后将返回来路：/pages/order/confirm?itemId=item_9001&skuId=sku_97002\n手机号\n请输入 11 位手机号\n人机验证\n换一张\n请输入图形验证码\n登录"
+      }
+    },
+    {
+      "id": "guard-orderlist",
+      "label": "令牌失效（access+refresh 均无效）访问 /pages/order/list → 期望 401+2001 回登录页",
+      "markerLine": 548,
+      "requests": [
+        {
+          "line": 549,
+          "method": "OPTIONS",
+          "path": "/api/v1/trade/orders?page=1&pageSize=20",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 550,
+          "method": "GET",
+          "path": "/api/v1/trade/orders?page=1&pageSize=20",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 551,
+          "method": "GET",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 552,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 553,
+          "method": "POST",
+          "path": "/api/v1/acc/auth/miniprogram/refresh",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 554,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/auth/miniprogram/refresh",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 555,
+          "method": "GET",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 556,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T13:52:03.715Z",
+      "endedAt": "2026-12-21T13:52:08.742Z",
+      "result": {
+        "hash": "#/pages/login/index?redirect=%252Fpages%252Forder%252Flist",
+        "text": "登录\n登录\n登录成功后将返回来路：/pages/order/list\n手机号\n请输入 11 位手机号\n人机验证\n换一张\n请输入图形验证码\n登录"
+      }
+    },
+    {
+      "id": "guard-review",
+      "label": "令牌失效（access+refresh 均无效）访问 /pages/review/index?orderId=O-128015142347608064 → 期望 401+2001 回登录页",
+      "markerLine": 557,
+      "requests": [
+        {
+          "line": 558,
+          "method": "GET",
+          "path": "/api/v1/trade/orders/O-128015142347608064",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 559,
+          "method": "GET",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 560,
+          "method": "OPTIONS",
+          "path": "/api/v1/trade/orders/O-128015142347608064",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 561,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 562,
+          "method": "POST",
+          "path": "/api/v1/acc/auth/miniprogram/refresh",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 563,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/auth/miniprogram/refresh",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 564,
+          "method": "GET",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 565,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T13:52:08.746Z",
+      "endedAt": "2026-12-21T13:52:13.762Z",
+      "result": {
+        "hash": "#/pages/login/index?redirect=%252Fpages%252Freview%252Findex%253ForderId%253DO-128015142347608064",
+        "text": "登录\n登录\n登录成功后将返回来路：/pages/review/index?orderId=O-128015142347608064\n手机号\n请输入 11 位手机号\n人机验证\n换一张\n请输入图形验证码\n登录"
+      }
+    }
+  ]
+}

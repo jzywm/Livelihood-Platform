@@ -1,0 +1,133 @@
+{
+  "line": "02-home",
+  "lineTitle": "02 首页",
+  "client": "wechat-devtools + miniprogram-automator",
+  "automatorEndpoint": "ws://127.0.0.1:9420",
+  "apiBaseExpected": "http://127.0.0.1:18081/api/v1",
+  "pages": [
+    {
+      "page": "home",
+      "at": "2026-12-21T08:05:31.969Z",
+      "route": {
+        "route": "pages/login/index",
+        "stack": [
+          "pages/login/index"
+        ]
+      },
+      "requests": [
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:18081/api/v1/acc/me",
+          "header": {
+            "Accept": "application/json",
+            "X-Request-Id": "mxwzp1lj-na8ptrkx"
+          },
+          "data": null,
+          "startedAt": 1797840299867,
+          "status": 401,
+          "ok": false,
+          "resBody": {
+            "code": 2001,
+            "message": "未登录 / Token 失效",
+            "data": null,
+            "traceId": "mxwzp1lj-na8ptrkx",
+            "timestamp": "2026-12-21T08:04:59.891943240Z"
+          },
+          "fail": null,
+          "ms": 71,
+          "phase": "home-after-login-switchtab",
+          "which": "success",
+          "tokenMeta": []
+        },
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:18081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "header": {
+            "Accept": "application/json",
+            "X-Request-Id": "mxwzp1lk-d0vnfdpr"
+          },
+          "data": null,
+          "startedAt": 1797840299871,
+          "status": 401,
+          "ok": false,
+          "resBody": {
+            "code": 2001,
+            "message": "未登录 / Token 失效",
+            "data": null,
+            "traceId": "mxwzp1lk-d0vnfdpr",
+            "timestamp": "2026-12-21T08:04:59.899554944Z"
+          },
+          "fail": null,
+          "ms": 96,
+          "phase": "home-after-login-switchtab",
+          "which": "success",
+          "tokenMeta": []
+        },
+        {
+          "kind": "request",
+          "method": "POST",
+          "url": "http://127.0.0.1:18081/api/v1/assist/recommend",
+          "header": {
+            "Accept": "application/json",
+            "X-Request-Id": "mxwzp1lk-ljrbf9b9",
+            "Content-Type": "application/json",
+            "Idempotency-Key": "mxwzp1lk-62rbjw1p"
+          },
+          "data": "{\"trustedOnly\":false}",
+          "startedAt": 1797840299874,
+          "status": 401,
+          "ok": false,
+          "resBody": {
+            "code": 2001,
+            "message": "未登录 / Token 失效",
+            "data": null,
+            "traceId": "mxwzp1lk-ljrbf9b9",
+            "timestamp": "2026-12-21T08:04:59.891822540Z"
+          },
+          "fail": null,
+          "ms": 48,
+          "phase": "home-after-login-switchtab",
+          "which": "success",
+          "tokenMeta": []
+        },
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:18081/api/v1/acc/captcha?type=IMAGE",
+          "header": {
+            "Accept": "application/json",
+            "X-Request-Id": "mxwzp3hi-t2646geu"
+          },
+          "data": null,
+          "startedAt": 1797840302317,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "captchaId": "cap_128407368814825472",
+              "type": "IMAGE",
+              "expireAt": "2026-12-21T08:10:02.446357519Z",
+              "image": "[IMAGE:format=png;bytes=3268;sha256=029d3972c917b4024f6ee9ad400e9972c1e48dd35781e037c75bb4e214a2fe67]"
+            },
+            "traceId": "mxwzp3hi-t2646geu",
+            "timestamp": "2026-12-21T08:05:02.446848019Z"
+          },
+          "fail": null,
+          "ms": 148,
+          "phase": "home-after-login-switchtab",
+          "which": "success",
+          "tokenMeta": []
+        }
+      ],
+      "textFile": "dom-MP-home.txt",
+      "textExcerpt": "登录登录成功后将返回来路：/pages/home/index手机号人机验证换一张登录",
+      "screenshot": "W156-MP-04-home.png",
+      "notes": "登录后进入首页；首页加载触发 /acc/me、/cred/redblack、POST /assist/recommend（登录前 prelogin-home 的 POST 预期为 401，记录在 mp/01-capture.json）",
+      "extra": null
+    }
+  ]
+}

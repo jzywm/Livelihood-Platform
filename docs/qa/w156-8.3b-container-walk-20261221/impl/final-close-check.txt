@@ -1,0 +1,55 @@
+== final close check 2026-12-21T10:16:04Z local 2026-12-21T18:16:05+0800 ==
+-- freemem --
+3.97 GB free / 16.00 GB total
+dshProcesses=20
+-- handover containers --
+count=0
+-- retained volumes --
+minsheng-handover_mysql-data
+minsheng-handover_redis-data
+-- listeners --
+
+LocalAddress LocalPort OwningProcess
+------------ --------- -------------
+127.0.0.1         5173          1436
+::                8080         13332
+::                8081         11220
+127.0.0.1         8082         24204
+127.0.0.1         8083         21164
+::                8084         11852
+::                8085          6700
+::                8086         14120
+::                8087         11608
+::                8088          8520
+
+
+-- 9 host services (PID) --
+11220 java.exe
+11608 java.exe
+11852 java.exe
+13332 java.exe
+14120 java.exe
+2604 python.exe
+3736 python.exe
+6700 java.exe
+8520 java.exe
+-- aicore/assist child listeners --
+21164 parent=2604 python.exe
+24204 parent=3736 python.exe
+-- h5 5173 --
+1436 node.exe
+-- env directory --
+deleted
+-- images retained --
+msz/acc:0.1.0-SNAPSHOT 2217897633be
+msz/aicore:0.1.0-SNAPSHOT fbb66c083248
+msz/assist:0.1.0-SNAPSHOT ffe7526c4bab
+msz/cred:0.1.0-SNAPSHOT 777f2dec7f8f
+msz/delivery:0.1.0-SNAPSHOT 0debd8a6431b
+msz/gateway:0.1.0-SNAPSHOT 068fb283e892
+msz/prod:0.1.0-SNAPSHOT 88d9df5e97b0
+msz/profile:0.1.0-SNAPSHOT ddd6f0df4504
+msz/trade:0.1.0-SNAPSHOT 22ae79d13765
+mysql:8.0.35 c6812f0dcd97
+nginx:1.27-alpine 65645c7bb6a0
+redis:7-alpine 7f7d30b7fdd0

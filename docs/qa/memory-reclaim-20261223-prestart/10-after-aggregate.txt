@@ -1,0 +1,10 @@
+utc=2026-12-23T13:48:06.1301843Z
+freemem_GiB=6.0130
+DSH NEXT	58	6,648
+vmmem	1	2,822
+svchost	69	802
+MsMpEng	1	337
+com.docker.backend	2	187
+Docker Desktop	5	172
+conhost	13	138
+RuntimeBroker	4	86

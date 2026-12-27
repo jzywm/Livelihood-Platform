@@ -1,0 +1,44 @@
+{
+  "page": "login",
+  "route": "/pages/login/index",
+  "actualUrl": "http://127.0.0.1:5173/#/pages/login/index",
+  "hashRoute": "#/pages/login/index",
+  "title": "登录",
+  "state": "normal",
+  "httpStatus": [
+    {
+      "method": "GET",
+      "url": "/api/v1/acc/captcha?type=IMAGE",
+      "status": 200
+    }
+  ],
+  "textDigest": "登录\n登录\n无有效来路：登录成功后将进入首页\n手机号\n请输入 11 位手机号\n人机验证\n换一张\n请输入图形验证码\n登录",
+  "textLength": 59,
+  "capturedAt": "2026-12-24T11:14:33.473Z",
+  "screenshot": "D1-h5-05-login-normal.png",
+  "screenshotBytes": 28997,
+  "screenshotSha256": "2a0f1cc91d24575d4170ad8526d5615912c58fcea74cc851ee04d300d79783c5",
+  "viewport": "375x812",
+  "evidence": {
+    "counts": {
+      "homeEntries": 0,
+      "shopCards": 0,
+      "rankingItems": 0,
+      "orderCards": 0,
+      "loginInputs": 2,
+      "ocrDocButtons": 0,
+      "confirmSubmit": 0,
+      "seckillCards": 0
+    },
+    "orderCards": [],
+    "beforeTextDigest": "登录\n登录\n无有效来路：登录成功后将进入首页\n手机号\n请输入 11 位手机号\n人机验证\n换一张\n请输入图形验证码\n登录",
+    "sessionKeysPresent": [
+      "msz.miniprogram.session.access-expires-at",
+      "msz.miniprogram.session.refresh-expires-at",
+      "msz.miniprogram.session.refresh-token",
+      "msz.miniprogram.session.access-token"
+    ]
+  },
+  "notes": "页面停留在登录页；GET /acc/captcha 200；未提交登录表单。",
+  "captureMethod": "既有 headless Chrome（--remote-debugging-port=14615）经 CDP；Page.captureScreenshot；视口 375x812；页面先 Page.navigate 再 Page.reload。"
+}

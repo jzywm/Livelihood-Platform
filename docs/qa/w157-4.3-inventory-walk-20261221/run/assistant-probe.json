@@ -1,0 +1,148 @@
+{
+  "name": "assistant-probe",
+  "at": "2026-12-21T12:19:47.817Z",
+  "steps": [
+    {
+      "id": "assistant-load",
+      "label": "助手 正常加载快捷动作",
+      "markerLine": 159,
+      "requests": [
+        {
+          "line": 160,
+          "method": "GET",
+          "path": "/api/v1/assist/quick-actions",
+          "status": 401,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 161,
+          "method": "OPTIONS",
+          "path": "/api/v1/assist/quick-actions",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 162,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/auth/miniprogram/refresh",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 163,
+          "method": "GET",
+          "path": "/api/v1/assist/quick-actions",
+          "status": 401,
+          "code": 2001,
+          "message": "未登录 / Token 失效",
+          "failed": null
+        },
+        {
+          "line": 164,
+          "method": "OPTIONS",
+          "path": "/api/v1/assist/quick-actions",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 165,
+          "method": "POST",
+          "path": "/api/v1/acc/auth/miniprogram/refresh",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 166,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/auth/miniprogram/refresh",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 167,
+          "method": "GET",
+          "path": "/api/v1/assist/quick-actions",
+          "status": 200,
+          "code": 0,
+          "message": "ok",
+          "failed": null
+        },
+        {
+          "line": 168,
+          "method": "OPTIONS",
+          "path": "/api/v1/assist/quick-actions",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:19:33.429Z",
+      "endedAt": "2026-12-21T12:19:43.378Z",
+      "result": {
+        "quick": [
+          "帮我找附近的店",
+          "我要投诉",
+          "看看我的信用分",
+          "扫码验真"
+        ],
+        "text": "助手 | 助手 | 只帮你找页面、给推荐；去不去、信不信由你决定。 | 帮我找附近的店 | 我要投诉 | 看看我的信用分 | 扫码验真 | 可以问我「怎么投诉一家店」，或者「哪里看红黑榜」。 | 输入你的问题 | 发送"
+      }
+    },
+    {
+      "id": "assistant-chat-recommend",
+      "label": "助手 发送「推荐大米，预算50元以内」→对话内推荐卡",
+      "markerLine": 169,
+      "requests": [
+        {
+          "line": 170,
+          "method": "POST",
+          "path": "/api/v1/assist/chat",
+          "status": 200,
+          "code": 0,
+          "message": "ok",
+          "failed": null
+        },
+        {
+          "line": 171,
+          "method": "OPTIONS",
+          "path": "/api/v1/assist/chat",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:19:43.378Z",
+      "endedAt": "2026-12-21T12:19:47.816Z",
+      "result": {
+        "cards": 5,
+        "reasons": 25,
+        "cardReasonCounts": [
+          5,
+          5,
+          5,
+          5,
+          5
+        ],
+        "sources": [
+          "chat-reply"
+        ],
+        "actions": [],
+        "text": "≥80） | 溯源完整，可扫码验真 | 价格处于同类中位（35.8 元，较最贵的同类低 20%） | 好评率 93% | 干黄豆 2.5kg | ¥38 | 品类：食材 | 供应商信用分 83，满足放心候选阈值（≥80） | 溯源完整，可扫码验真 | 价格处于同类中位（38 元，较最贵的同类低 16%） | 好评率 87% | 干香菇 500g | ¥42.5 | 品类：食材 | 供应商信用分 90，满足放心候选阈值（≥80） | 溯源完整，可扫码验真 | 价格处于同类中位（42.5 元，较最贵的同类低 6%） | 好评率 95% | 平台助手生成，请以页面信息为准 | 输入你的问题 | 发送"
+      }
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+alembic_version
+kitchen_anomaly
+review_verdict
+risk_predict_result
+vision_marker
+vision_qa_log
+vision_review

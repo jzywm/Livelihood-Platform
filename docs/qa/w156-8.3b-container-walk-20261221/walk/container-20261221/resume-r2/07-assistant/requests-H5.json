@@ -1,0 +1,72 @@
+[
+  {
+    "seq": 15,
+    "group": "07-assistant",
+    "requestId": "13576.30",
+    "url": "http://127.0.0.1:18081/api/v1/assist/quick-actions",
+    "method": "GET",
+    "headers": {
+      "X-Request-Id": "8ae77b08-e888-42d2-b611-23acc4d43e7a",
+      "Authorization": "[REDACTED]",
+      "sec-ch-ua-platform": "\"Windows\"",
+      "Referer": "http://127.0.0.1:15173/",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-mobile": "?0",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "Accept": "application/json"
+    },
+    "postData": null,
+    "startedAt": "2026-12-21T06:56:08.941Z",
+    "status": 200,
+    "mimeType": "application/json",
+    "responseHeaders": {
+      "X-Request-Id": "8ae77b08-e888-42d2-b611-23acc4d43e7a",
+      "Access-Control-Expose-Headers": "X-Request-Id",
+      "Access-Control-Allow-Credentials": "true",
+      "x-trace-id": "14f17cccc45849aa",
+      "Access-Control-Allow-Origin": "http://127.0.0.1:15173",
+      "content-length": "463",
+      "date": "Mon, 21 Dec 2026 06:56:09 GMT",
+      "content-type": "application/json",
+      "Vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+      "server": "uvicorn"
+    },
+    "responseBody": "{\"code\":0,\"message\":\"ok\",\"data\":{\"actions\":[{\"key\":\"nearby_store\",\"label\":\"帮我找附近的店\",\"intent\":\"recommend\",\"icon\":\"store\"},{\"key\":\"complaint_quick\",\"label\":\"我要投诉\",\"intent\":\"complaint\",\"icon\":\"report\"},{\"key\":\"credit_quick\",\"label\":\"看看我的信用分\",\"intent\":\"credit_check\",\"icon\":\"credit\"},{\"key\":\"trace_scan\",\"label\":\"扫码验真\",\"intent\":\"trace_check\",\"icon\":\"scan\"}]},\"traceId\":\"14f17cccc45849aa\",\"timestamp\":\"2026-12-21T06:56:10Z\"}"
+  },
+  {
+    "seq": 16,
+    "group": "07-assistant",
+    "requestId": "13576.32",
+    "url": "http://127.0.0.1:18081/api/v1/assist/chat",
+    "method": "POST",
+    "headers": {
+      "X-Request-Id": "c56c412a-6eb7-484f-9db0-3bad4f523fe5",
+      "Authorization": "[REDACTED]",
+      "sec-ch-ua-platform": "\"Windows\"",
+      "Referer": "http://127.0.0.1:15173/",
+      "Idempotency-Key": "9808b783-7968-415d-89bf-a5ea0ad6cdd2",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-mobile": "?0",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "Accept": "application/json",
+      "Content-Type": "application/json"
+    },
+    "postData": "{\"message\":\"推荐大米，预算50元以内\",\"stream\":false}",
+    "startedAt": "2026-12-21T06:56:13.121Z",
+    "status": 200,
+    "mimeType": "application/json",
+    "responseHeaders": {
+      "X-Request-Id": "c56c412a-6eb7-484f-9db0-3bad4f523fe5",
+      "Access-Control-Expose-Headers": "X-Request-Id",
+      "Access-Control-Allow-Credentials": "true",
+      "x-trace-id": "92d997d912124359",
+      "Access-Control-Allow-Origin": "http://127.0.0.1:15173",
+      "content-length": "3054",
+      "date": "Mon, 21 Dec 2026 06:56:12 GMT",
+      "content-type": "application/json",
+      "Vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+      "server": "uvicorn"
+    },
+    "responseBody": "{\"code\":0,\"message\":\"ok\",\"data\":{\"messageId\":\"msg_de21de42739046d98c0e8db94b8e2b35\",\"sessionId\":\"sess_46f45b94603f419090f21667bdd4612e\",\"reply\":\"品类：食材；供应商信用分 84，满足放心候选阈值（≥80）；溯源完整，可扫码验真；价格为同类最低（26.9 元）；好评率 91%\",\"intent\":\"recommend\",\"intentType\":\"RECOMMEND\",\"citations\":[],\"suggestions\":null,\"actions\":[{\"type\":\"RECOMMEND\",\"title\":\"为您找到符合条件的推荐，可在页面查看详情\"}],\"disclaimer\":\"平台助手生成，请以页面信息为准\",\"recommendations\":[{\"itemId\":\"item_food_soy_010\",\"name\":\"酿造生抽 1.8L\",\"category\":\"食材\",\"price\":26.9,\"creditScore\":84,\"traceComplete\":true,\"reviewRate\":0.91,\"reasons\":[\"品类：食材\",\"供应商信用分 84，满足放心候选阈值（≥80）\",\"溯源完整，可扫码验真\",\"价格为同类最低（26.9 元）\",\"好评率 91%\"],\"reasonTraceIds\":[\"rt-8f348905d63b32f3\",\"rt-6f2f0650714d5a68\",\"rt-7d7f5380a12e313b\",\"rt-9da183e342a99380\",\"rt-414488215fea98a9\"]},{\"itemId\":\"item_food_noodle_009\",\"name\":\"原味挂面 5kg\",\"category\":\"食材\",\"price\":32,\"creditScore\":87,\"traceComplete\":true,\"reviewRate\":0.89,\"reasons\":[\"品类：食材\",\"供应商信用分 87，满足放心候选阈值（≥80）\",\"溯源完整，可扫码验真\",\"价格处于同类中位（32 元，较最贵的同类低 29%）\",\"好评率 89%\"],\"reasonTraceIds\":[\"rt-eed259e220b61a6a\",\"rt-ebe108d75430c919\",\"rt-56677a81a7dd35e4\",\"rt-51949f6a0688a848\",\"rt-2c80ba61361d0c7c\"]},{\"itemId\":\"item_food_egg_008\",\"name\":\"恒温鲜鸡蛋 30 枚\",\"category\":\"食材\",\"price\":35.8,\"creditScore\":91,\"traceComplete\":true,\"reviewRate\":0.93,\"reasons\":[\"品类：食材\",\"供应商信用分 91，满足放心候选阈值（≥80）\",\"溯源完整，可扫码验真\",\"价格处于同类中位（35.8 元，较最贵的同类低 20%）\",\"好评率 93%\"],\"reasonTraceIds\":[\"rt-b634913e579a1755\",\"rt-e4107a28b8271b58\",\"rt-7352d4151af8a14f\",\"rt-edfb5aefbeb81073\",\"rt-d4a0031ca3720601\"]},{\"itemId\":\"item_food_beans_014\",\"name\":\"干黄豆 2.5kg\",\"category\":\"食材\",\"price\":38,\"creditScore\":83,\"traceComplete\":true,\"reviewRate\":0.87,\"reasons\":[\"品类：食材\",\"供应商信用分 83，满足放心候选阈值（≥80）\",\"溯源完整，可扫码验真\",\"价格处于同类中位（38 元，较最贵的同类低 16%）\",\"好评率 87%\"],\"reasonTraceIds\":[\"rt-dade54025edd6820\",\"rt-d5b36879a8387f4d\",\"rt-89afc74feddf873c\",\"rt-b0f1146fb64029d3\",\"rt-cf03c1b7e168d43e\"]},{\"itemId\":\"item_food_mushroom_011\",\"name\":\"干香菇 500g\",\"category\":\"食材\",\"price\":42.5,\"creditScore\":90,\"traceComplete\":true,\"reviewRate\":0.95,\"reasons\":[\"品类：食材\",\"供应商信用分 90，满足放心候选阈值（≥80）\",\"溯源完整，可扫码验真\",\"价格处于同类中位（42.5 元，较最贵的同类低 6%）\",\"好评率 95%\"],\"reasonTraceIds\":[\"rt-7552ddd930262332\",\"rt-aaf4c13978a3c912\",\"rt-c954d89bf826c860\",\"rt-37428033bd0cb7e5\",\"rt-3fed9f8bec739721\"]}]},\"traceId\":\"92d997d912124359\",\"timestamp\":\"2026-12-21T06:56:14Z\"}"
+  }
+]

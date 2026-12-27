@@ -1,6 +1,7 @@
 package com.msz.cred.repository;
 
 import com.msz.cred.pojo.entity.RedBlack;
+import com.msz.cred.pojo.bo.RedBlackPageRow;
 import java.util.List;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
@@ -55,6 +56,24 @@ public interface RedBlackMapper {
                               @Param("category") String category,
                               @Param("offset") int offset,
                               @Param("limit") int limit);
+
+    /**
+     * 红黑榜分页并携带同条件总数：{@code COUNT(*) OVER()} 一次查询同时给出分页行与 total。
+     *
+     * <p>排序与筛选口径与 {@link #selectPage} 完全一致；空页时窗口函数无行可返回，由调用方回退
+     * {@link #count}。</p>
+     */
+    @Select("SELECT redblack_id, subject_type, subject_id, name, list_type, score, reason, category, "
+            + "effective_at, updated_at, COUNT(*) OVER() AS total_count FROM redblack "
+            + "WHERE (#{subjectType} IS NULL OR subject_type = #{subjectType}) "
+            + "AND (#{listType} IS NULL OR list_type = #{listType}) "
+            + "AND (#{category} IS NULL OR category = #{category}) "
+            + "ORDER BY effective_at DESC, redblack_id DESC LIMIT #{limit} OFFSET #{offset}")
+    List<RedBlackPageRow> selectPageWithTotal(@Param("subjectType") String subjectType,
+                                              @Param("listType") String listType,
+                                              @Param("category") String category,
+                                              @Param("offset") int offset,
+                                              @Param("limit") int limit);
 
     /** 与 {@link #selectPage} 同条件的总数。 */
     @Select("SELECT COUNT(*) FROM redblack "

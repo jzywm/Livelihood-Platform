@@ -1,0 +1,11 @@
+=== image inspect 2026-12-21T05:15:59+08:00 ===
+bash.exe: warning: could not find /tmp, please create!
+msz/aicore:0.1.0-SNAPSHOT fbb66c083248 369MB 2026-12-21 05:12:21 +0800 CST
+=== verify: imports + routes ===
+bash.exe: warning: could not find /tmp, please create!
+python-multipart=0.0.37
+import_multipart=OK
+import_mock_object_store=OK
+mock_oss_routes=[('/aicore/mock-oss/{imageKey:path}', ['POST'])]
+has_router_prefix_mock_oss=True
+exit=0

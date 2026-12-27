@@ -1,0 +1,13 @@
+{
+  "orderId": "O-128015142347608064",
+  "escrowFieldText": " 货款托管：FROZEN",
+  "payResultText": "模拟支付成功：2026-12-20 14:06（simulated=true，无真实资金流转）",
+  "itemId": "item_9001",
+  "chosenSku": "50kg/袋¥15.00库存 120可售",
+  "receiver": {
+    "receiver-name": "测试收货人",
+    "receiver-phone": "13900001111",
+    "receiver-address": "北京市海淀区中关村大街1号测试大厦101室"
+  },
+  "createdAt": "2026-12-20T06:06:52.519Z"
+}

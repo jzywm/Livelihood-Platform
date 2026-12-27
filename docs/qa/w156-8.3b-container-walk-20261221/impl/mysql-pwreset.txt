@@ -1,0 +1,2 @@
+bash.exe: warning: could not find /tmp, please create!
+57710fee88ad420a2fb1647d8a5ca42bd0b78c3f7a2a9b4a4079f79a80ab197b

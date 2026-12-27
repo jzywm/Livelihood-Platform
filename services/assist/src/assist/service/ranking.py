@@ -5,9 +5,10 @@
 1. **规则分**：信用 40 + 溯源 30 + 价格 20 + 好评 10 → 归一后加权求和；
 2. **取画像权重**：PROFILE 的 weights[]（系数，1 为中性），由调用方注入；
 3. **系数叠加**：命中某维度的系数乘在该维度分数上（**叠加不替代**规则分，全 1 时排序与
-   纯规则排序完全一致——这是 design G5 的可验证断言）；
-4. **理由 + 同品同价**：生成透明中文理由（含画像依据），价格字段只读透出、任何权重都不
-   得改写 price（不杀熟）。
+   纯规则排序完全一致——这是 design G5 的可验证断言）；品类偏好（`CATEGORY_PREF`）单独
+   作为「品类匹配」计分项：命中偏好品类时整单系数 >1，未命中为 1；
+4. **多样性上限 + 理由 + 同品同价**：同品类连续占位不超过 3 张（候选池允许时贪心让位），
+   生成透明中文理由（含画像依据），价格字段只读透出、任何权重都不得改写 price（不杀熟）。
 
 归一化口径（可手算）：
 
@@ -20,7 +21,9 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+import hashlib
+import json
 
 from assist.port.catalog import CatalogItem
 from assist.port.profile import ProfileWeight
@@ -42,6 +45,11 @@ WEIGHT_KEYS: tuple[str, ...] = ("credit", "trace", "price", "review")
 #: 同义码；None 表示**只进理由、不计分**（M1 只在四维上叠加，职业/年龄等尚未形成可验证的
 #: 品类权重，故 OCCUPATION 等先只作为理由依据展示，避免「看起来个性化、实际改了分」的黑盒）。
 #: 码表之外的码同样只进理由、不计分，且不抛异常。
+#:
+#: 画像/习惯侧另有 `CATEGORY_PREF`（习惯六类之一）与 `PRICE_SENSITIVITY`（画像三维之一）：
+#: - `CATEGORY_PREF` 走独立「品类匹配」计分项（见 `_CATEGORY_DIMENSION`），不占四维权重；
+#: - `PRICE_SENSITIVITY` 与前缀四维的画像系数同一口径，叠加到价格维度。
+#: 旧误写码 `CATEGORY_PREFERENCE` 不在码表内，统一改为契约码 `CATEGORY_PREF`。
 FACTOR_TO_DIMENSION: dict[str, str | None] = {
     # —— 画像契约十码（唯一口径）——
     "CREDIT": "credit",
@@ -60,9 +68,11 @@ FACTOR_TO_DIMENSION: dict[str, str | None] = {
     "TIMELINESS": "trace",
     "DISCOUNT": "price",
     "PRICE_BAND": "price",
+    # —— 画像 / 习惯侧其它码 ——
+    "CATEGORY_PREF": "category",
+    "PRICE_SENSITIVITY": "price",
     # —— 只进理由、不计分 ——
     "OCCUPATION": None,
-    "CATEGORY_PREFERENCE": None,
     "AGE_FIT": None,
     "TIME_SLOT": None,
     "FREQUENCY": None,
@@ -74,7 +84,47 @@ _DIMENSION_LABELS: dict[str, str] = {
     "trace": "溯源",
     "price": "价格",
     "review": "好评",
+    "category": "品类匹配",
 }
+
+#: 品类匹配（CATEGORY_PREF）独立计分维度名；不进入四维规则权重。
+_CATEGORY_DIMENSION = "category"
+
+#: 品类偏好码（PROFILE 习惯六类之一，契约码；旧误写 CATEGORY_PREFERENCE 已替换）。
+CATEGORY_PREF_CODE = "CATEGORY_PREF"
+
+#: 单屏同品类连续占位上限（tasks 1.2）。
+DIVERSITY_MAX_CONSECUTIVE = 3
+
+#: 品类码 → 候选品类名的最小映射（M1 演示目录口径）。
+#: PROFILE 习惯证据中的 `CAT_*` 码来自 AICORE 品类词表；正式词表待产品/数据词典确认，
+#: 此处只固化当前可核实的演示品类，未知品类码不参与计分（只进理由说明，不抛异常）。
+CATEGORY_CODE_TO_NAME: dict[str, str] = {
+    "CAT_FOOD_GRAIN": "食材",
+}
+
+
+@dataclass(frozen=True)
+class ReasonFact:
+    """一条结构化推荐理由事实：字段名 + 字段真实值 + 中文文案。
+
+    `field` 取候选对象同名字段（category/creditScore/traceComplete/price/reviewRate）；
+    画像依据不是候选字段，`field` 固定为 `profile`，其 `value` 记因素码或说明。
+    """
+
+    field: str
+    value: object
+    text: str
+
+
+def reason_trace_id(item_id: str, field_name: str, value: object) -> str:
+    """由候选编号 + 字段 + 字段值生成稳定 traceId（sha256 前 16 位）。
+
+    同输入同 traceId，可据此从候选真实字段复算回溯；不写用户身份等敏感数据。
+    """
+    canonical = json.dumps(value, ensure_ascii=False, sort_keys=True, default=str)
+    digest = hashlib.sha256(f"{item_id}|{field_name}|{canonical}".encode("utf-8")).hexdigest()
+    return f"rt-{digest[:16]}"
 
 
 @dataclass(frozen=True)
@@ -84,6 +134,7 @@ class RankedCandidate:
     item: CatalogItem
     score: float
     reasons: list[str]
+    reason_facts: list[ReasonFact] = field(default_factory=list)
 
 
 def _clamp01(value: float) -> float:
@@ -106,13 +157,43 @@ def _merge_weights(weights: Mapping[str, float] | None) -> dict[str, float]:
     return merged
 
 
+def _preferred_categories(weight: ProfileWeight) -> set[str]:
+    """从一条 CATEGORY_PREF 权重的证据里解析偏好品类名。
+
+    PROFILE 习惯投影的 `evidence` 形如「习惯结论：CATEGORY_PREF · CAT_FOOD_GRAIN」或
+    「……计入「品类偏好 CAT_FOOD_GRAIN」」；按 `CATEGORY_CODE_TO_NAME` 反查候选品类名，
+    同时兼容证据里直接出现候选品类名（如「食材」）。
+    """
+    evidence = str(getattr(weight, "evidence", "") or "")
+    if not evidence:
+        return set()
+    names: set[str] = set()
+    for code, name in CATEGORY_CODE_TO_NAME.items():
+        if code in evidence:
+            names.add(name)
+    for name in CATEGORY_CODE_TO_NAME.values():
+        if name in evidence:
+            names.add(name)
+    return names
+
+
 def _profile_coefficients(
     profile_weights: Iterable[ProfileWeight],
-) -> tuple[dict[str, float], dict[str, list[tuple[str, float]]], list[str]]:
-    """把画像权重折成维度系数。
+) -> tuple[
+    dict[str, float],
+    dict[str, list[tuple[str, float]]],
+    dict[str, float],
+    dict[str, list[tuple[str, float]]],
+    list[str],
+]:
+    """把画像权重折成维度系数与品类偏好系数。
 
-    返回 (维度系数, 维度→命中的(因素码, 系数)列表, 只进理由的说明)。同一维度多次命中按
-    乘性叠加；系数为 1.0 视为中性、不留任何痕迹（理由里也不出现，避免噪音）。
+    返回 (四维系数, 四维→命中的(因素码, 系数)列表, 品类偏好系数, 品类→命中的(因素码, 系数)
+    列表, 只进理由的说明)。同一维度/同一品类多次命中按乘性叠加；系数为 1.0 视为中性、
+    不留任何痕迹（理由里也不出现，避免噪音）。
+
+    `CATEGORY_PREF` 的 `weight` 是 PROFILE 习惯的占比（0~1）；需求要求命中偏好品类时系数 >1、
+    未命中为 1，故换算为 `1 + weight` 作为品类匹配系数。
 
     因素码口径（spec「因素码唯一口径」/ design D5）：
 
@@ -122,6 +203,8 @@ def _profile_coefficients(
     """
     coefficients: dict[str, float] = {}
     applied: dict[str, list[tuple[str, float]]] = {}
+    category_coefficients: dict[str, float] = {}
+    category_applied: dict[str, list[tuple[str, float]]] = {}
     notes: list[str] = []
     for weight in profile_weights or ():
         raw_code = getattr(weight, "factor_code", None)
@@ -141,10 +224,25 @@ def _profile_coefficients(
             if value != 1.0:
                 notes.append(f"参考画像特征 {code}（M1 只作理由展示，不参与排序计分）")
             continue
+        if dimension == _CATEGORY_DIMENSION:
+            targets = _preferred_categories(weight)
+            if not targets:
+                notes.append(
+                    f"参考画像特征 {code}（证据未带可映射的偏好品类，只作理由展示，"
+                    "不参与品类匹配计分）"
+                )
+                continue
+            factor = 1.0 + max(0.0, value)
+            if factor == 1.0:
+                continue
+            for name in sorted(targets):
+                category_coefficients[name] = category_coefficients.get(name, 1.0) * factor
+                category_applied.setdefault(name, []).append((code, factor))
+            continue
         coefficients[dimension] = coefficients.get(dimension, 1.0) * value
         if value != 1.0:
             applied.setdefault(dimension, []).append((code, value))
-    return coefficients, applied, notes
+    return coefficients, applied, category_coefficients, category_applied, notes
 
 
 def _price_dimensions(items: Sequence[CatalogItem]) -> list[float]:
@@ -176,30 +274,71 @@ def _credit_reason(item: CatalogItem, threshold: float) -> str:
     return f"{head}，低于放心候选阈值（≥{_num(threshold)}）"
 
 
-def _reasons(
+def _reason_facts(
     item: CatalogItem,
     *,
     credit_threshold: float,
     price_high: float,
     price_low: float,
     applied: Mapping[str, list[tuple[str, float]]],
+    category_applied: Sequence[tuple[str, float]] = (),
     notes: Sequence[str],
-) -> list[str]:
-    """模板化透明理由：信用 / 溯源 / 价格相对位置 / 好评率 + 画像依据。"""
-    reasons = [
-        _credit_reason(item, credit_threshold),
-        "溯源完整，可扫码验真" if item.trace_complete else "溯源链不完整，仅供提示参考",
-        _reason_price(float(item.price), price_high, price_low),
-        f"好评率 {round(float(item.review_rate) * 100)}%",
-    ]
+) -> list[ReasonFact]:
+    """按真实字段生成结构化理由事实（4.1）：每个值都能在候选对象上取到。
+
+    距离/时效字段在 M1 演示目录中不存在，不编造数值（README 记为缺口）。
+    """
+    facts: list[ReasonFact] = []
+    if item.category is not None:
+        facts.append(ReasonFact("category", item.category, f"品类：{item.category}"))
+    facts.extend(
+        [
+            ReasonFact(
+                "creditScore",
+                float(item.credit_score),
+                _credit_reason(item, credit_threshold),
+            ),
+            ReasonFact(
+                "traceComplete",
+                bool(item.trace_complete),
+                "溯源完整，可扫码验真"
+                if item.trace_complete
+                else "溯源链不完整，仅供提示参考",
+            ),
+            ReasonFact(
+                "price",
+                float(item.price),
+                _reason_price(float(item.price), price_high, price_low),
+            ),
+            ReasonFact(
+                "reviewRate",
+                float(item.review_rate),
+                f"好评率 {round(float(item.review_rate) * 100)}%",
+            ),
+        ]
+    )
     for dimension in WEIGHT_KEYS:
         for code, value in applied.get(dimension, []):
-            reasons.append(
-                f"画像依据：{code} 使{_DIMENSION_LABELS[dimension]}维度加权 ×{value:g}"
-                "（叠加不替代规则分）"
+            facts.append(
+                ReasonFact(
+                    "profile",
+                    code,
+                    f"画像依据：{code} 使{_DIMENSION_LABELS[dimension]}维度加权 ×{value:g}"
+                    "（叠加不替代规则分）",
+                )
             )
-    reasons.extend(notes)
-    return reasons
+    for code, value in category_applied:
+        facts.append(
+            ReasonFact(
+                "profile",
+                code,
+                f"画像依据：{code} 命中偏好品类「{item.category}」，"
+                f"{_DIMENSION_LABELS[_CATEGORY_DIMENSION]}加权 ×{value:g}（叠加不替代规则分）",
+            )
+        )
+    for note in notes:
+        facts.append(ReasonFact("profile", note, note))
+    return facts
 
 
 def eligible(items: Iterable[CatalogItem], threshold: float | None = None) -> list[CatalogItem]:
@@ -212,6 +351,47 @@ def eligible(items: Iterable[CatalogItem], threshold: float | None = None) -> li
     ]
 
 
+def _category_matches(preferred: str, category: str | None) -> bool:
+    """偏好品类与候选品类是否匹配：同名，或一方是另一方的上位词（如 食材 ⊂ 食材·粮油）。"""
+    if not preferred or not category:
+        return False
+    return preferred == category or preferred.startswith(category) or category.startswith(preferred)
+
+
+def _diversify(
+    ranked: Sequence[RankedCandidate],
+    max_consecutive: int = DIVERSITY_MAX_CONSECUTIVE,
+) -> list[RankedCandidate]:
+    """确定性的多样性重排：同品类连续占位不超过 `max_consecutive` 张。
+
+    贪心保持原排序：只有当前已连续占满上限时，才让剩余里排名最高的「不同品类」提前；
+    若剩余全是同一品类（无法凭空造品类），保持原顺序且不丢候选。纯函数、同输入同输出。
+    """
+    remaining = list(ranked)
+    ordered: list[RankedCandidate] = []
+    limit = max(1, int(max_consecutive))
+    while remaining:
+        pick = 0
+        if ordered:
+            tail_category = ordered[-1].item.category
+            run = 0
+            for entry in reversed(ordered):
+                if entry.item.category != tail_category:
+                    break
+                run += 1
+            if run >= limit:
+                pick = next(
+                    (
+                        index
+                        for index, entry in enumerate(remaining)
+                        if entry.item.category != tail_category
+                    ),
+                    0,
+                )
+        ordered.append(remaining.pop(pick))
+    return ordered
+
+
 def rank(
     items: Iterable[CatalogItem],
     weights: Mapping[str, float] | None = None,
@@ -222,7 +402,13 @@ def rank(
     if not data:
         return []
     merged = _merge_weights(weights)
-    coefficients, applied, notes = _profile_coefficients(profile_weights)
+    (
+        coefficients,
+        applied,
+        category_coefficients,
+        category_applied,
+        notes,
+    ) = _profile_coefficients(profile_weights)
     price_dims = _price_dimensions(data)
     prices = [float(item.price) for item in data]
     price_high, price_low = max(prices), min(prices)
@@ -234,26 +420,38 @@ def rank(
             "price": price_dims[index],
             "review": _clamp01(float(item.review_rate)),
         }
-        score = sum(
+        rule_score = sum(
             dimensions[dimension] * coefficients.get(dimension, 1.0) * merged[dimension]
             for dimension in WEIGHT_KEYS
+        )
+        category_factor = 1.0
+        matched_categories: list[str] = []
+        for preferred in sorted(category_coefficients):
+            if _category_matches(preferred, item.category):
+                category_factor *= category_coefficients[preferred]
+                matched_categories.append(preferred)
+        matched_applied: list[tuple[str, float]] = []
+        for preferred in matched_categories:
+            matched_applied.extend(category_applied.get(preferred, []))
+        facts = _reason_facts(
+            item,
+            credit_threshold=merged["credit_threshold"],
+            price_high=price_high,
+            price_low=price_low,
+            applied=applied,
+            category_applied=matched_applied,
+            notes=notes,
         )
         ranked.append(
             RankedCandidate(
                 item=item,
-                score=round(score, 6),
-                reasons=_reasons(
-                    item,
-                    credit_threshold=merged["credit_threshold"],
-                    price_high=price_high,
-                    price_low=price_low,
-                    applied=applied,
-                    notes=notes,
-                ),
+                score=round(rule_score * category_factor, 6),
+                reasons=[fact.text for fact in facts],
+                reason_facts=facts,
             )
         )
     ranked.sort(key=lambda entry: (-entry.score, entry.item.item_id))
-    return ranked
+    return _diversify(ranked)
 
 
 def to_candidate_dict(ranked: RankedCandidate) -> dict:
@@ -268,4 +466,8 @@ def to_candidate_dict(ranked: RankedCandidate) -> dict:
         "traceComplete": item.trace_complete,
         "reviewRate": item.review_rate,
         "reasons": list(ranked.reasons),
+        "reasonTraceIds": [
+            reason_trace_id(item.item_id, fact.field, fact.value)
+            for fact in ranked.reason_facts
+        ],
     }

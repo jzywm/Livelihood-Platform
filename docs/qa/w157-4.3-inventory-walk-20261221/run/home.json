@@ -1,0 +1,332 @@
+{
+  "name": "home",
+  "at": "2026-12-21T12:13:04.815Z",
+  "steps": [
+    {
+      "id": "home-load",
+      "label": "首页三接口正常加载",
+      "markerLine": 1,
+      "requests": [
+        {
+          "line": 2,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/me",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 3,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 4,
+          "method": "OPTIONS",
+          "path": "/api/v1/assist/recommend",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 5,
+          "method": "GET",
+          "path": "/api/v1/acc/me",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 6,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 7,
+          "method": "POST",
+          "path": "/api/v1/assist/recommend",
+          "status": 200,
+          "code": 0,
+          "message": "ok",
+          "failed": null
+        },
+        {
+          "line": 8,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/me",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 9,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 10,
+          "method": "OPTIONS",
+          "path": "/api/v1/assist/recommend",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:12:19.346Z",
+      "endedAt": "2026-12-21T12:12:29.341Z",
+      "result": {
+        "text": "首页 | 快捷入口 | 找好店 | 红黑榜 | 我的 | 助手 | 商品与秒杀 | 商品详情暂未开放 | 秒杀会场 | 为你推荐 | 通用推荐 | 恒温鲜鸡蛋 30 枚 | 演示数据 | ¥35.80 · 信用分 91 · 溯源完整 · 好评率 93% | 品类：食材 | 供应商信用分 91，满足放心候选阈值（≥80） | 溯源完整，可扫码验真 | 价格处于同类中位（35.8 元，较最贵的同类低 59%） | 好评率 93% | 酿造生抽 1.8L | 演示数据 | ¥26.90 · 信用分 84 · 溯源完整 ·",
+        "recItems": 10,
+        "reasons": 50
+      }
+    },
+    {
+      "id": "home-account-error-retry",
+      "label": "首页 账户 /acc/me 错误→重试",
+      "markerLine": 11,
+      "requests": [
+        {
+          "line": 12,
+          "method": "GET",
+          "path": "/api/v1/acc/me",
+          "status": null,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 13,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 14,
+          "method": "POST",
+          "path": "/api/v1/assist/recommend",
+          "status": 200,
+          "code": 0,
+          "message": "ok",
+          "failed": null
+        },
+        {
+          "line": 15,
+          "method": "OPTIONS",
+          "path": "/api/v1/assist/recommend",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 16,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 17,
+          "method": "GET",
+          "path": "/api/v1/acc/me",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 18,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/me",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:12:29.341Z",
+      "endedAt": "2026-12-21T12:12:41.186Z",
+      "result": {
+        "retry": true,
+        "recItems": 10,
+        "text": "首页 | 快捷入口 | 找好店 | 红黑榜 | 我的 | 助手 | 商品与秒杀 | 商品详情暂未开放 | 秒杀会场 | 为你推荐 | 通用推荐 | 恒温鲜鸡蛋 30 枚 | 演示数据 | ¥35.80 · 信用分 91 · 溯源完整 · 好"
+      }
+    },
+    {
+      "id": "home-redblack-error-retry",
+      "label": "首页 红黑榜 /cred/redblack 错误→重试",
+      "markerLine": 19,
+      "requests": [
+        {
+          "line": 20,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/me",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 21,
+          "method": "GET",
+          "path": "/api/v1/acc/me",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 22,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": null,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 23,
+          "method": "POST",
+          "path": "/api/v1/assist/recommend",
+          "status": 200,
+          "code": 0,
+          "message": "ok",
+          "failed": null
+        },
+        {
+          "line": 24,
+          "method": "OPTIONS",
+          "path": "/api/v1/assist/recommend",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 25,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 26,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:12:41.186Z",
+      "endedAt": "2026-12-21T12:12:53.025Z",
+      "result": {
+        "retry": true,
+        "recItems": 10,
+        "text": "首页 | 快捷入口 | 找好店 | 红黑榜 | 我的 | 助手 | 商品与秒杀 | 商品详情暂未开放 | 秒杀会场 | 为你推荐 | 通用推荐 | 恒温鲜鸡蛋 30 枚 | 演示数据 | ¥35.80 · 信用分 91 · 溯源完整 · 好"
+      }
+    },
+    {
+      "id": "home-recommend-error-retry",
+      "label": "首页 推荐 POST /assist/recommend 错误→重试",
+      "markerLine": 27,
+      "requests": [
+        {
+          "line": 28,
+          "method": "GET",
+          "path": "/api/v1/acc/me",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 29,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 30,
+          "method": "POST",
+          "path": "/api/v1/assist/recommend",
+          "status": null,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 31,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/me",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 32,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 33,
+          "method": "POST",
+          "path": "/api/v1/assist/recommend",
+          "status": 200,
+          "code": 0,
+          "message": "ok",
+          "failed": null
+        },
+        {
+          "line": 34,
+          "method": "OPTIONS",
+          "path": "/api/v1/assist/recommend",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:12:53.026Z",
+      "endedAt": "2026-12-21T12:13:04.814Z",
+      "result": {
+        "retry": true,
+        "recItems": 10,
+        "text": "首页 | 快捷入口 | 找好店 | 红黑榜 | 我的 | 助手 | 商品与秒杀 | 商品详情暂未开放 | 秒杀会场 | 为你推荐 | 通用推荐 | 恒温鲜鸡蛋 30 枚 | 演示数据 | ¥35.80 · 信用分 91 · 溯源完整 · 好"
+      }
+    }
+  ]
+}

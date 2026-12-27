@@ -12,7 +12,13 @@ from typing import Any, Callable, Mapping
 
 from fastapi import Request
 
-from assist.core.config import ConfigStore, Settings, build_config_store, load_settings
+from assist.core.config import (
+    ConfigStore,
+    Settings,
+    build_config_store,
+    load_settings,
+    resolve_recommend_rate_limit,
+)
 import os
 
 from assist.core.config_source import ConfigSource, ConfigWatcher
@@ -46,6 +52,7 @@ from assist.provider.mock_catalog import build_catalog
 from assist.service.faq import FaqLibrary
 from assist.service.feedback import FeedbackService
 from assist.service.guide import Guide
+from assist.service.llm_guard import LlmCostGuard
 from assist.service.intent import IntentClassifier
 from assist.service.navigate import Navigator
 from assist.service.operate import Operator
@@ -59,6 +66,41 @@ _logger = get_logger("assist.api.deps")
 #: 显式注入 `ASSIST_PROFILE_PATH` 仍优先——部署已配的值不被代码缺省覆盖。
 PROFILE_INTERNAL_PATH = "/profile/internal/profile"
 
+#: 推荐读路径的 Redis 令牌桶键前缀：与通用 AI 档（`ratelimit:tb:`）隔离计数。
+RECOMMEND_LIMITER_KEY_PREFIX = "ratelimit:recommend:tb:"
+
+
+def _resolve_recommend_limits(config: ConfigStore) -> tuple[int, int]:
+    """读取推荐配额；缺失/非法回退 60/60 并记 WARNING（PRD 33 R6 / AC-21）。"""
+    switches = config.get("assist.switches", {}) or {}
+    max_requests, window_seconds, issues = resolve_recommend_rate_limit(switches)
+    if issues:
+        log_event(
+            _logger,
+            "assist.ratelimit.recommend.fallback",
+            level="WARNING",
+            issues=",".join(issues),
+            max_requests=max_requests,
+            window_seconds=window_seconds,
+        )
+    return max_requests, window_seconds
+
+
+def _build_account_limiter(
+    max_requests: int, window_seconds: int, settings: Settings, *, key_prefix: str
+) -> RateLimiter:
+    """按配置构造账号级限流器：有 Redis 走共享令牌桶，否则进程内固定窗口。"""
+    if settings.redis_url:
+        impl = RedisTokenBucketLimiter(
+            max_requests,
+            window_seconds,
+            settings.redis_url,
+            key_prefix=key_prefix,
+        )
+    else:
+        impl = FixedWindowLimiter(max_requests, window_seconds)
+    return RateLimiter(impl)
+
 
 @dataclass
 class AppContext:
@@ -68,6 +110,8 @@ class AppContext:
     config: ConfigStore
     sessions: SessionStore
     limiter: RateLimiter
+    #: 推荐读路径独立账号桶（60/60），不与 chat/guide 的 AI 档 10/60 共用
+    recommend_limiter: RateLimiter
     desensitizer: Desensitizer
     faq: FaqLibrary
     intent: IntentClassifier
@@ -92,19 +136,40 @@ class AppContext:
     clock: Callable[[], float] = time.time
     #: 配置源监听器（Nacos 客户端或本地文件源），apply() 后触发 rebuild_derived()
     watcher: ConfigWatcher | None = None
+    #: LLM 日调用护栏（PRD L156 / AC-09）；未注入时按 config 自建，保证 chat 与推荐共用配额
+    llm_guard: LlmCostGuard | None = None
+    #: 推荐配额热更新：阈值变化时按同一介质重建限流器（测试可注入进程内实现）
+    recommend_limiter_factory: Callable[[int, int], RateLimiter] | None = None
+    #: 当前生效的推荐配额 (max, window_seconds)，用于避免无关配置变更重置计数
+    recommend_rate_limits: tuple[int, int] | None = None
 
     def __post_init__(self) -> None:
         if self.latest_sessions is None:
             self.latest_sessions = MemorySessionIndex()
+        if self.llm_guard is None:
+            self.llm_guard = LlmCostGuard(config=self.config)
+        if self.recommend_rate_limits is None:
+            self.recommend_rate_limits = _resolve_recommend_limits(self.config)
 
     def rebuild_derived(self) -> None:
-        """配置热更新后重建依赖配置的组件（FAQ / 意图 / 快捷卡解析器）。"""
+        """配置热更新后重建依赖配置的组件（FAQ / 意图 / 快捷卡 / 推荐配额）。"""
         self.faq = FaqLibrary.from_config(self.config)
         self.intent = IntentClassifier(self.faq, self.llm)
         self.quick_actions = QuickActionCatalog(
             self.config, resolvers=self.quick_action_resolvers()
         )
         self.quick_actions.invalid()  # 配置热更新后重新做一次死链校验并留痕
+        limits = _resolve_recommend_limits(self.config)
+        if limits != self.recommend_rate_limits:
+            factory = self.recommend_limiter_factory
+            self.recommend_limiter = (
+                factory(*limits)
+                if factory is not None
+                else _build_account_limiter(
+                    limits[0], limits[1], self.settings, key_prefix=RECOMMEND_LIMITER_KEY_PREFIX
+                )
+            )
+            self.recommend_rate_limits = limits
 
     def quick_action_resolvers(self) -> dict[str, set[str]]:
         """快捷卡可解析意图集合：白名单 + FAQ 条目键 + 对话侧通用意图。"""
@@ -175,6 +240,13 @@ def build_context(env: Mapping[str, str] | None = None, config_source: ConfigSou
         else FixedWindowLimiter(settings.rate_limit_max, settings.rate_limit_window_seconds)
     )
     limiter = RateLimiter(limiter_impl)
+    recommend_max, recommend_window = _resolve_recommend_limits(config)
+    recommend_limiter = _build_account_limiter(
+        recommend_max,
+        recommend_window,
+        settings,
+        key_prefix=RECOMMEND_LIMITER_KEY_PREFIX,
+    )
     desensitizer = Desensitizer()
     faq = FaqLibrary.from_config(config)
     # LLM 通道：配置了 api_key（KMS/环境变量注入）才启真实 DeepSeek 通道，否则用替身（本机/CI 无外网）
@@ -196,7 +268,14 @@ def build_context(env: Mapping[str, str] | None = None, config_source: ConfigSou
     # 不新增第六族键）；live 未注入实现时显式失败，绝不拿演示数据冒充真实候选。
     catalog: CatalogPort = build_catalog(config)
     navigator = Navigator(config)
-    recommender = Recommender(catalog, profile=profile, config=config)
+    llm_guard = LlmCostGuard(config=config)
+    recommender = Recommender(
+        catalog,
+        profile=profile,
+        config=config,
+        llm=llm,
+        llm_guard=llm_guard,
+    )
     metrics_store = (
         MetricsStore(RedisMetricsBackend(settings.redis_url))
         if settings.redis_url
@@ -216,6 +295,7 @@ def build_context(env: Mapping[str, str] | None = None, config_source: ConfigSou
         config=config,
         sessions=sessions,
         limiter=limiter,
+        recommend_limiter=recommend_limiter,
         desensitizer=desensitizer,
         faq=faq,
         intent=intent,
@@ -231,6 +311,14 @@ def build_context(env: Mapping[str, str] | None = None, config_source: ConfigSou
         guide_service=Guide(recommender),
         metrics_store=metrics_store,
         latest_sessions=build_session_index(settings),
+        llm_guard=llm_guard,
+        recommend_limiter_factory=lambda max_requests, window_seconds: _build_account_limiter(
+            max_requests,
+            window_seconds,
+            settings,
+            key_prefix=RECOMMEND_LIMITER_KEY_PREFIX,
+        ),
+        recommend_rate_limits=(recommend_max, recommend_window),
     )
     if config_source is not None:
         context.watcher = ConfigWatcher(store=config, source=config_source, context=context)

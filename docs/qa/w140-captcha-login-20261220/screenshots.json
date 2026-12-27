@@ -1,0 +1,188 @@
+{
+  "at": "2026-12-20T08:37:34.444Z",
+  "note": "截图未经人工目视核对；验证码由执行 Bot 从页面图读取后手工输入；H5 02/04/06 裁剪图同 SHA，不作为换图判定依据。",
+  "official": [
+    {
+      "file": "成果/03-测试截图/W140-CAPTCHA-H5-01-login-idle.png",
+      "bytes": 65646,
+      "sha256": "5300477196f8357bacb03e51164013f7aabc965269ac9ed3d6a26227dce074a3",
+      "width": 1280,
+      "height": 800,
+      "dir": "official",
+      "stage": "H5 登录页空闲：第一张图形验证码"
+    },
+    {
+      "file": "成果/03-测试截图/W140-CAPTCHA-H5-02-captcha-before-zoom.png",
+      "bytes": 12018,
+      "sha256": "e6ab005038aa78c72598ace40963283dd537332b83fb90fc643ae3d479002a2d",
+      "width": 832,
+      "height": 306,
+      "dir": "official",
+      "stage": "H5 换图前验证码区裁剪（限制：与 04/06 sha 相同，不作为换图判定依据）"
+    },
+    {
+      "file": "成果/03-测试截图/W140-CAPTCHA-H5-03-login-refreshed.png",
+      "bytes": 65505,
+      "sha256": "947ada7e08b22293a1db2f015ba5693ad8e3ebcae0cb6e59d4ed3e99983e14fb",
+      "width": 1280,
+      "height": 800,
+      "dir": "official",
+      "stage": "H5 点击「换一张」后登录页：第二张图形验证码"
+    },
+    {
+      "file": "成果/03-测试截图/W140-CAPTCHA-H5-04-captcha-after-zoom.png",
+      "bytes": 12018,
+      "sha256": "e6ab005038aa78c72598ace40963283dd537332b83fb90fc643ae3d479002a2d",
+      "width": 832,
+      "height": 306,
+      "dir": "official",
+      "stage": "H5 换图后验证码区裁剪（限制：与 02/06 sha 相同，不作为换图判定依据）"
+    },
+    {
+      "file": "成果/03-测试截图/W140-CAPTCHA-H5-05-login-filled.png",
+      "bytes": 58933,
+      "sha256": "b64d0735a307e8dc00712e98650cef471ee711beeb6d02bc29fa38283995b8b7",
+      "width": 1280,
+      "height": 800,
+      "dir": "official",
+      "stage": "H5 已填入手机号与手工读取的验证码"
+    },
+    {
+      "file": "成果/03-测试截图/W140-CAPTCHA-H5-06-captcha-filled-zoom.png",
+      "bytes": 12018,
+      "sha256": "e6ab005038aa78c72598ace40963283dd537332b83fb90fc643ae3d479002a2d",
+      "width": 832,
+      "height": 306,
+      "dir": "official",
+      "stage": "H5 填写后验证码区裁剪（限制：与 02/04 sha 相同，不作为换图判定依据）"
+    },
+    {
+      "file": "成果/03-测试截图/W140-CAPTCHA-H5-07-login-success.png",
+      "bytes": 45782,
+      "sha256": "9abfb23d2ad7ab031646e16c39749d4836bfdbb7b8fff69e1a98bf1d2dec0e98",
+      "width": 1280,
+      "height": 800,
+      "dir": "official",
+      "stage": "H5 登录成功落到首页"
+    },
+    {
+      "file": "成果/03-测试截图/W140-CAPTCHA-MP-01-login-idle.png",
+      "bytes": 13839,
+      "sha256": "b200d55f9e11546f0267c58000dc8178b8a0a1f95452a585b98076b84fdd2644",
+      "width": 184,
+      "height": 397,
+      "dir": "official",
+      "stage": "MP 主轮（无来路）登录页空闲：第一张图形验证码"
+    },
+    {
+      "file": "成果/03-测试截图/W140-CAPTCHA-MP-03-login-refreshed.png",
+      "bytes": 13909,
+      "sha256": "0c8e279d54e130b8cbae16cb74e3e7f23eda3e5bf4eedce2f8938d682bf3b980",
+      "width": 184,
+      "height": 397,
+      "dir": "official",
+      "stage": "MP 主轮（无来路）换一张后：第二张图形验证码"
+    },
+    {
+      "file": "成果/03-测试截图/W140-CAPTCHA-MP-05-login-filled.png",
+      "bytes": 12718,
+      "sha256": "b97b85507917c16d9121e2e91f99a9f005b0d3139bb750ea0a1ad7d21c232687",
+      "width": 184,
+      "height": 397,
+      "dir": "official",
+      "stage": "MP 主轮（无来路）已填入手机号与手工读取的验证码"
+    },
+    {
+      "file": "成果/03-测试截图/W140-CAPTCHA-MP-07-login-success.png",
+      "bytes": 26748,
+      "sha256": "43bd48696300eea5cd101d9dd39df0f1a801f38bed089b38379da2766267313a",
+      "width": 184,
+      "height": 397,
+      "dir": "official",
+      "stage": "MP 主轮（无来路）登录成功落到首页 pages/home/index"
+    },
+    {
+      "file": "成果/03-测试截图/W140-CAPTCHA-MP-W138ENTRY-01-login-idle.png",
+      "bytes": 14248,
+      "sha256": "43f12e9deb039b655ff758939b2ecfe478a3b90789f939959ac89db5815db467",
+      "width": 184,
+      "height": 397,
+      "dir": "official",
+      "stage": "MP 补充轮（W138 入口：我的→登录）登录页空闲：第一张图形验证码"
+    },
+    {
+      "file": "成果/03-测试截图/W140-CAPTCHA-MP-W138ENTRY-03-login-refreshed.png",
+      "bytes": 13877,
+      "sha256": "8e9c9a2fdcc837d4b76adb95c0804be758f28f672364b1b4582d5d162d58fb28",
+      "width": 184,
+      "height": 397,
+      "dir": "official",
+      "stage": "MP 补充轮（W138 入口）换一张后：第二张图形验证码"
+    },
+    {
+      "file": "成果/03-测试截图/W140-CAPTCHA-MP-W138ENTRY-05-login-filled.png",
+      "bytes": 12726,
+      "sha256": "eeafbd18873df234a18614bc7d46e5c66ad32fc75304ce85a4b369db7ee2723c",
+      "width": 184,
+      "height": 397,
+      "dir": "official",
+      "stage": "MP 补充轮（W138 入口）已填入手机号与手工读取的验证码"
+    },
+    {
+      "file": "成果/03-测试截图/W140-CAPTCHA-MP-W138ENTRY-07-login-success.png",
+      "bytes": 19352,
+      "sha256": "60cc8c867104abe266766cf7549413c2f6203a945d2214560b4ebb7b443cb8c5",
+      "width": 184,
+      "height": 397,
+      "dir": "official",
+      "stage": "MP 补充轮（W138 入口）登录成功落到我的页 pages/mine/index"
+    }
+  ],
+  "failedAttempt": [
+    {
+      "file": "docs/qa/w140-captcha-login-20261220/w138entry-attempt1-failed/W140-CAPTCHA-MP-W138ENTRY-01-login-idle.png",
+      "bytes": 14201,
+      "sha256": "10752571b15f924bf32c5a5d7e8a8e570867ccb490816554cae433d9e9a11091",
+      "width": 184,
+      "height": 397,
+      "dir": "failure",
+      "stage": "W138 入口第 1 次尝试：登录页空闲（失败尝试）"
+    },
+    {
+      "file": "docs/qa/w140-captcha-login-20261220/w138entry-attempt1-failed/W140-CAPTCHA-MP-W138ENTRY-03-login-refreshed.png",
+      "bytes": 14188,
+      "sha256": "85f18fd11cd741adfbd5fd5ab786b5d34a36a5305f69d812e668503d88a2a597",
+      "width": 184,
+      "height": 397,
+      "dir": "failure",
+      "stage": "W138 入口第 1 次尝试：换一张后（失败尝试）"
+    },
+    {
+      "file": "docs/qa/w140-captcha-login-20261220/w138entry-attempt1-failed/W140-CAPTCHA-MP-W138ENTRY-05-login-filled.png",
+      "bytes": 13005,
+      "sha256": "4683dd543d327c055e401f50a7f5d38102e4412c3a33eb04874c50b4ff37cde1",
+      "width": 184,
+      "height": 397,
+      "dir": "failure",
+      "stage": "W138 入口第 1 次尝试：已填入 8YV6（失败尝试）"
+    },
+    {
+      "file": "docs/qa/w140-captcha-login-20261220/w138entry-attempt1-failed/W140-CAPTCHA-MP-W138ENTRY-90-login-failed.png",
+      "bytes": 15269,
+      "sha256": "dcf92e3e5f0156ee6bec6d2ba9b26f4d9f954c0bc3130a0e41e59cf8f33fa4af",
+      "width": 184,
+      "height": 397,
+      "dir": "failure",
+      "stage": "W138 入口第 1 次尝试：登录失败/留在登录页"
+    },
+    {
+      "file": "docs/qa/w140-captcha-login-20261220/w138entry-attempt1-failed/W140-CAPTCHA-MP-W138ENTRY-90-login-verify-failed.png",
+      "bytes": 15269,
+      "sha256": "dcf92e3e5f0156ee6bec6d2ba9b26f4d9f954c0bc3130a0e41e59cf8f33fa4af",
+      "width": 184,
+      "height": 397,
+      "dir": "failure",
+      "stage": "W138 入口第 1 次尝试：verify 失败提示（与 90-login-failed 同字节）"
+    }
+  ]
+}

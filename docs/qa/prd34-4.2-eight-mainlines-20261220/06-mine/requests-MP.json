@@ -1,0 +1,118 @@
+{
+  "line": "06-mine",
+  "lineTitle": "06 我的",
+  "client": "wechat-devtools + miniprogram-automator",
+  "automatorEndpoint": "ws://127.0.0.1:9420",
+  "pages": [
+    {
+      "page": "mine",
+      "at": "2026-12-20T06:08:31.112Z",
+      "route": {
+        "route": "pages/mine/index",
+        "stack": [
+          "pages/mine/index"
+        ]
+      },
+      "requests": [
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:8081/api/v1/cred/score/mine",
+          "data": null,
+          "startedAt": 1797746895567,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "subjectId": "p_3001",
+              "subjectType": "PERSON",
+              "score": 85,
+              "dims": [
+                {
+                  "name": "基础合规",
+                  "weight": 0.6,
+                  "score": 88
+                },
+                {
+                  "name": "经营行为",
+                  "weight": 0.4,
+                  "score": 80.5
+                }
+              ],
+              "updatedAt": "2026-12-16T16:00:00Z",
+              "deductions": [
+                {
+                  "reason": "演示数据：一次超时未履约",
+                  "points": 3,
+                  "at": "2026-11-20T10:00:00Z",
+                  "appealable": true
+                }
+              ]
+            },
+            "traceId": "mxvg32dq-qpfu9lpm",
+            "timestamp": "2026-12-20T06:08:15.665033400Z"
+          },
+          "fail": null,
+          "ms": 116,
+          "which": "success"
+        },
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:8081/api/v1/acc/wallet/summary",
+          "data": null,
+          "startedAt": 1797746895569,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "totalIn": "0",
+              "totalOut": "0",
+              "byType": []
+            },
+            "traceId": "mxvg32dq-t9fe68oz",
+            "timestamp": "2026-12-20T06:08:15.717254600Z"
+          },
+          "fail": null,
+          "ms": 177,
+          "which": "success"
+        },
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:8081/api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-12-01&to=2026-12-31",
+          "data": null,
+          "startedAt": 1797746895571,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "list": [],
+              "total": 0,
+              "page": 1,
+              "pageSize": 20
+            },
+            "traceId": "mxvg32dq-f9uaipuo",
+            "timestamp": "2026-12-20T06:08:15.717254600Z"
+          },
+          "fail": null,
+          "ms": 179,
+          "which": "success"
+        }
+      ],
+      "textFile": "dom-MP-mine.txt",
+      "textExcerpt": "我的订单按状态筛选 · 取消订单 · 确认收货 · 查看物流›我的信用分仅本人可见85人员 · 更新于 2026-12-17 00:00得分构成基础合规60%88经营行为40%80.5扣分明细演示数据：一次超时未履约32026-11-20 18:00 · 可申诉记账汇总累计入账0累计出账0分类合计暂无分类合计钱包流水按月查询 · 翻页加载2026年12月2026年11月2026年10月2026年9月2026年8月2026年7月空暂无记录2026-12 没有流水刷新看看",
+      "screenshot": "PRD34-4.2-06-mine-MP.png",
+      "notes": "我的：信用分、记账汇总、钱包流水（消费者账号）；消费者不渲染商户 OCR 入口",
+      "extra": {
+        "hasMerchantOcrEntry": false
+      }
+    }
+  ]
+}

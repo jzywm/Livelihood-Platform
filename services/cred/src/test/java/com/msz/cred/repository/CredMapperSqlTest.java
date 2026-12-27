@@ -53,7 +53,12 @@ class CredMapperSqlTest {
             "select", "from", "where", "and", "or", "is", "null", "not",
             "insert", "into", "values", "update", "set", "delete",
             "order", "by", "desc", "asc", "limit", "offset", "count",
-            "on", "duplicate", "key", "like");
+            "on", "duplicate", "key", "like",
+            // 分页窗口函数（仍为单表 SQL，不引入 JOIN）
+            "over", "as");
+
+    /** 窗口函数的输出别名（非表列，仅用于一次查询同时返回 total_count）。 */
+    private static final Set<String> PROJECTION_ALIASES = Set.of("total_count");
 
     private static final Pattern TABLE_PATTERN =
             Pattern.compile("\\b(?:FROM|INTO|UPDATE)\\s+([a-z_][a-z0-9_]*)",
@@ -110,6 +115,7 @@ class CredMapperSqlTest {
             Set<String> allowed = new LinkedHashSet<>(erColumns.get(table));
             allowed.addAll(KEYWORDS);
             allowed.addAll(erColumns.keySet());
+            allowed.addAll(PROJECTION_ALIASES);
             for (String identifier : identifiers(statement.sql())) {
                 assertThat(allowed)
                         .as("%s 引用的标识符 %s 必须是 %s 的 er.md 列名或 SQL 关键字", label, identifier, table)
@@ -198,6 +204,22 @@ class CredMapperSqlTest {
                     .as("实体标了 @Encrypted 的 person.%s 必须在 Mapper 写入时挂 typeHandler", property)
                     .contains("#{" + property + ",typeHandler=");
         }
+    }
+
+    @Test
+    @DisplayName("两个分页列表 SQL 均用 COUNT(*) OVER() 一次查询返回 total_count，排序与分页口径显式声明")
+    void pageWithTotalUsesCountOverWindow() {
+        String archive = sqlOf(MerchantArchiveMapper.class, "selectPageWithTotal");
+        assertThat(archive)
+                .as("找好店分页+总数：窗口函数给出同条件 total")
+                .contains("COUNT(*) OVER() AS total_count")
+                .contains("ORDER BY credit_score DESC, merchant_id ASC LIMIT #{limit} OFFSET #{offset}");
+
+        String redBlack = sqlOf(RedBlackMapper.class, "selectPageWithTotal");
+        assertThat(redBlack)
+                .as("红黑榜分页+总数：窗口函数给出同条件 total")
+                .contains("COUNT(*) OVER() AS total_count")
+                .contains("ORDER BY effective_at DESC, redblack_id DESC LIMIT #{limit} OFFSET #{offset}");
     }
 
     // ------------------------------------------------------------------

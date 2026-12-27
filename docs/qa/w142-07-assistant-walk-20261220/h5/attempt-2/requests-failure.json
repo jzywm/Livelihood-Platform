@@ -1,0 +1,35 @@
+[
+  {
+    "seq": 1,
+    "requestId": "2900.139",
+    "url": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+    "method": "POST",
+    "headers": {
+      "X-Request-Id": "88f2a74b-4d85-49b2-9483-c499d588a02b",
+      "sec-ch-ua-platform": "\"Windows\"",
+      "Referer": "http://127.0.0.1:5173/",
+      "Idempotency-Key": "67439b58-091f-43d7-ab1a-d6e9fb8dd46b",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-mobile": "?0",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "Accept": "application/json",
+      "Content-Type": "application/json"
+    },
+    "postData": "{\"captchaId\":\"cap_128075419038519296\",\"code\":\"ZHM8\"}",
+    "startedAt": "2026-12-20T10:09:07.923Z",
+    "status": 200,
+    "mimeType": "application/json",
+    "responseHeaders": {
+      "transfer-encoding": "chunked",
+      "X-Request-Id": "88f2a74b-4d85-49b2-9483-c499d588a02b",
+      "Access-Control-Expose-Headers": "X-Request-Id",
+      "Access-Control-Allow-Credentials": "true",
+      "Access-Control-Allow-Origin": "http://127.0.0.1:5173",
+      "Date": "Sun, 20 Dec 2026 10:09:08 GMT",
+      "Content-Type": "application/json",
+      "Vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers"
+    },
+    "responseBodyRaw": "{\"code\":0,\"message\":\"成功\",\"data\":{\"success\":false,\"verifyToken\":null},\"traceId\":\"88f2a74b-4d85-49b2-9483-c499d588a02b\",\"timestamp\":\"2026-12-20T10:09:08.001272300Z\"}",
+    "responseBody": "{\"code\":0,\"message\":\"成功\",\"data\":{\"success\":false,\"verifyToken\":null},\"traceId\":\"88f2a74b-4d85-49b2-9483-c499d588a02b\",\"timestamp\":\"2026-12-20T10:09:08.001272300Z\"}"
+  }
+]

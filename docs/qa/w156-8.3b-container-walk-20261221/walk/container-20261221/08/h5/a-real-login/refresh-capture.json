@@ -1,0 +1,32 @@
+{
+  "at": "2026-12-21T09:23:45.827Z",
+  "beforeState": {
+    "body": "登录\n登录\n无有效来路：登录成功后将进入首页\n手机号\n人机验证\n换一张\n验证码不正确或已过期，请重新获取\n重新获取验证码",
+    "submit": "重新获取验证码",
+    "ghost": "换一张"
+  },
+  "request": {
+    "seq": 1,
+    "url": "http://127.0.0.1:18081/api/v1/acc/captcha?type=IMAGE",
+    "method": "GET",
+    "status": 200
+  },
+  "captchaId": "cap_128426657038995456",
+  "image": {
+    "file": "captcha2.original.png",
+    "bytes": 3550,
+    "sha256": "e70244bf2e8964bb7d115bafd6240aa30b15a7c8fa8ffb6eefc720b36e5ef1b0",
+    "width": 120,
+    "height": 44,
+    "rect": {
+      "x": 42.65625,
+      "y": 179.96875,
+      "width": 277.328125,
+      "height": 102
+    }
+  },
+  "afterState": {
+    "body": "登录\n登录\n无有效来路：登录成功后将进入首页\n手机号\n人机验证\n换一张\n请输入图形验证码\n登录",
+    "submit": "登录"
+  }
+}

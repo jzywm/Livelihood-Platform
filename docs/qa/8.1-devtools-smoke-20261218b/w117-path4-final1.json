@@ -1,0 +1,124 @@
+{
+  "label": "final1",
+  "startedAt": "2026-12-18T15:01:06.126Z",
+  "rounds": [
+    {
+      "round": 1,
+      "at": "2026-12-18T15:01:14.316Z",
+      "route": {
+        "route": "pages/shop/detail",
+        "options": {
+          "merchantId": "m_2001"
+        },
+        "stack": [
+          "pages/shops/index",
+          "pages/shop/detail"
+        ]
+      },
+      "text": "! 服务暂时不可用 服务开小差了，请稍后重试 重新加载 依赖超时 / 熔断",
+      "prices": [],
+      "ok": false,
+      "net": [
+        {
+          "method": "GET",
+          "url": "/api/v1/cred/merchants/m_2001",
+          "status": 504,
+          "ms": 1482,
+          "code": 5002,
+          "message": "依赖超时 / 熔断"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "at": "2026-12-18T15:01:26.824Z",
+      "route": {
+        "route": "pages/shop/detail",
+        "options": {
+          "merchantId": "m_2001"
+        },
+        "stack": [
+          "pages/shops/index",
+          "pages/shop/detail"
+        ]
+      },
+      "text": "店 演示·安康面馆 餐饮 · 信用分 92.5 店铺编号 m_2001 契约未返回实名状态与脱敏标记，脱敏状态未经判定；以下字段按服务端返回值原样展示 证照 营业执照：DEMO-LIC-2026-**** 有效期至：2028-12-31 50.00% 投诉率 98.00% 好评率 92.5 信用分 处罚记录 演示数据：无行政处罚记录 抽检结果 演示数据：2026 年季度检查合格 演示数据：暂无异常 未成年人禁入承诺：已签署 未成年人禁购标记：未开启 价目表 演示招牌牛肉面 大碗 ¥28.00 演示番茄鸡蛋面 小碗 ¥18.00 演示凉拌黄瓜 常规 ¥12.00 版本 v1 · 更新于 2026-12-17",
+      "prices": [
+        "¥28.00",
+        "¥18.00",
+        "¥12.00"
+      ],
+      "ok": true,
+      "net": [
+        {
+          "method": "GET",
+          "url": "/api/v1/cred/merchants/m_2001",
+          "status": 200,
+          "ms": 922,
+          "code": 0,
+          "message": "成功"
+        },
+        {
+          "method": "GET",
+          "url": "/api/v1/cred/merchants/m_2001/price",
+          "status": 200,
+          "ms": 1197,
+          "code": 0,
+          "message": "成功"
+        }
+      ]
+    }
+  ],
+  "startRoute": {
+    "route": "pages/shops/index",
+    "options": {},
+    "stack": [
+      "pages/shops/index"
+    ]
+  },
+  "tokenLen": 324,
+  "shopsTries": [],
+  "cardCount": 8,
+  "cards": [
+    "m_2007",
+    "m_2001",
+    "m_2004",
+    "m_2002",
+    "m_2005",
+    "m_2006",
+    "m_2008",
+    "m_2003"
+  ],
+  "shotShops": true,
+  "detail": {
+    "route": "pages/shop/detail",
+    "options": {
+      "merchantId": "m_2001"
+    },
+    "stack": [
+      "pages/shops/index",
+      "pages/shop/detail"
+    ]
+  },
+  "text": "店 演示·安康面馆 餐饮 · 信用分 92.5 店铺编号 m_2001 契约未返回实名状态与脱敏标记，脱敏状态未经判定；以下字段按服务端返回值原样展示 证照 营业执照：DEMO-LIC-2026-**** 有效期至：2028-12-31 50.00% 投诉率 98.00% 好评率 92.5 信用分 处罚记录 演示数据：无行政处罚记录 抽检结果 演示数据：2026 年季度检查合格 演示数据：暂无异常 未成年人禁入承诺：已签署 未成年人禁购标记：未开启 价目表 演示招牌牛肉面 大碗 ¥28.00 演示番茄鸡蛋面 小碗 ¥18.00 演示凉拌黄瓜 常规 ¥12.00 版本 v1 · 更新于 2026-12-17",
+  "priceTokens": [
+    "¥28.00",
+    "¥18.00",
+    "¥12.00"
+  ],
+  "price28": true,
+  "price18": true,
+  "price12": true,
+  "shotDetail": true,
+  "afterBack": {
+    "route": "pages/shops/index",
+    "options": {},
+    "stack": [
+      "pages/shops/index"
+    ]
+  },
+  "afterBackText": "找好店 按信用分从高到低 筛选 演示·诚信粮油 信用分 94 零售 好评率 98% 演示·安康面馆 信用分 92.5 餐饮 好评率 98% 演示·明厨小馆 信用分 90.5 餐饮 好评率 98% 演示·邻里便利店 信用分 88 零售 好评率 95% 演示·惠民生鲜 信用分 86 零售 好评率 95% 演示·便民维修 信用分 82 生活服务 好评率 95% 演示·康养推拿 信用分 79.5 生活服务 好评率 95% 演示·清爽理发店 信用分 76 生活服务 好评率 95%",
+  "shotBack": true,
+  "pass": true,
+  "finishedAt": "2026-12-18T15:01:39.336Z"
+}

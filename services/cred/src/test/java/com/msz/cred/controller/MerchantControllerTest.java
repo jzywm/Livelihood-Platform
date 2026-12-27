@@ -44,6 +44,7 @@ import com.msz.cred.pojo.bo.PriceHistoryItemResult;
 import com.msz.cred.pojo.bo.PriceItemResult;
 import com.msz.cred.pojo.bo.PriceListQueryResult;
 import com.msz.cred.pojo.bo.PriceListResult;
+import com.msz.cred.pojo.dto.PriceListUpdateRequest;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -52,6 +53,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
 import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
@@ -341,6 +343,27 @@ class MerchantControllerTest {
                 .andExpect(jsonPath("$.data.items[0].price").value("12.50"))
                 .andReturn();
 
+        assertThat(body(result)).contains("\"price\":\"12.50\"").doesNotContain("12.5000");
+    }
+
+    @Test
+    @DisplayName("CRED-07 价目维护：请求 price 为 JSON 字符串小数时按 BigDecimal 解析，响应仍为字符串小数")
+    void publishPriceAcceptsStringDecimal() throws Exception {
+        when(priceService.publish(any(), eq(9001L), any(), any())).thenReturn(
+                new PriceListResult(List.of(new PriceItemResult("农药(除草剂)", "500ml/瓶", "瓶", "12.50")),
+                        4, NOW));
+
+        MvcResult result = mockMvc.perform(merchant(put("/cred/merchants/m_9001/price"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"items\":[{\"name\":\"农药(除草剂)\",\"spec\":\"500ml/瓶\","
+                                + "\"unit\":\"瓶\",\"price\":\"12.50\"}],\"version\":3}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items[0].price").value("12.50"))
+                .andReturn();
+
+        ArgumentCaptor<PriceListUpdateRequest> captor = ArgumentCaptor.forClass(PriceListUpdateRequest.class);
+        verify(priceService).publish(any(), eq(9001L), captor.capture(), any());
+        assertThat(captor.getValue().items().get(0).price()).isEqualByComparingTo(new BigDecimal("12.50"));
         assertThat(body(result)).contains("\"price\":\"12.50\"").doesNotContain("12.5000");
     }
 

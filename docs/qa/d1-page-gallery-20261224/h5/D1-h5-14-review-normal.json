@@ -1,0 +1,46 @@
+{
+  "page": "review",
+  "route": "/pages/review/index?orderId=O-190000000000000004",
+  "actualUrl": "http://127.0.0.1:5173/#/pages/review/index?orderId=O-190000000000000004",
+  "hashRoute": "#/pages/review/index?orderId=O-190000000000000004",
+  "title": "评价",
+  "state": "normal",
+  "httpStatus": [
+    {
+      "method": "OPTIONS",
+      "url": "/api/v1/trade/orders/O-190000000000000004",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/trade/orders/O-190000000000000004",
+      "status": 200
+    }
+  ],
+  "textDigest": "评价\n发表评价\n演示·有机小米\n订单 O-190000000000000004 · 已完成（已收货） · ¥12.80\n评分\n1 星\n2 星\n3 星\n4 星\n5 星\n评价内容\n说说这次购买体验\n0/1000\n提交评价",
+  "textLength": 108,
+  "capturedAt": "2026-12-24T11:24:01.190Z",
+  "screenshot": "D1-h5-14-review-normal.png",
+  "screenshotBytes": 23845,
+  "screenshotSha256": "d38a4a50f261d77ffcbe2c31a67f8fda79f0a23b849afbd08889617e514baf68",
+  "viewport": "375x812",
+  "evidence": {
+    "counts": {
+      "formPresent": 1,
+      "submitButtons": 1,
+      "ratingButtons": 5,
+      "forbidden": 0
+    },
+    "capturedOrderId": "O-190000000000000004",
+    "orderStatus": "COMPLETED",
+    "beforeTextDigest": "",
+    "sessionKeysPresent": [
+      "msz.miniprogram.session.access-expires-at",
+      "msz.miniprogram.session.refresh-expires-at",
+      "msz.miniprogram.session.refresh-token",
+      "msz.miniprogram.session.access-token"
+    ]
+  },
+  "notes": "使用 COMPLETED 订单 O-190000000000000004；GET /trade/orders/{id} 200，页面渲染评价表单；未提交评价。",
+  "captureMethod": "既有 headless Chrome（--remote-debugging-port=14615）经 CDP；Page.captureScreenshot；视口 375x812；页面先 Page.navigate 再 Page.reload。"
+}

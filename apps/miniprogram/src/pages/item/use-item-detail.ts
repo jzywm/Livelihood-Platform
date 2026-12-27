@@ -20,6 +20,7 @@ import type { RequestErrorCopy } from '../../request'
 import { describeRequestError } from '../../request'
 import { PAGE_PATHS, buildPageUrl, reLaunchTo } from '../../router'
 import type { RawQuery } from '../../router'
+import { tryRuntime } from '../../runtime/uni'
 import {
   fetchItemDetail,
   fetchItemReviews,
@@ -99,7 +100,7 @@ interface MiniProgramRuntime {
 }
 
 const readRuntime = (): MiniProgramRuntime | undefined =>
-  (globalThis as { uni?: MiniProgramRuntime }).uni
+  tryRuntime<MiniProgramRuntime>('pages/item/use-item-detail') ?? undefined
 
 /** 缺省跳转:目标页已在 `router` 注册(P-12),失败不改变页面状态 */
 const navigateToRoute = (url: string): void => {

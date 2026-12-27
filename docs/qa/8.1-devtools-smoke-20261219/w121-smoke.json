@@ -1,0 +1,319 @@
+{
+  "task": "W121 / fix-miniprogram-uni-runtime 8.1 devtools smoke（最终实例）",
+  "operator": "软件公司-验收官 (independent rerun)",
+  "startedAt": "2026-12-18T20:49:34.832Z",
+  "devtools": {
+    "wsEndpoint": "ws://127.0.0.1:9420",
+    "project": "apps/miniprogram/dist/build/mp-weixin"
+  },
+  "paths": {
+    "path1": {
+      "attempts": [
+        {
+          "attempt": 1,
+          "route": {
+            "route": "pages/login/index",
+            "options": {
+              "redirect": "%2Fpages%2Fhome%2Findex"
+            },
+            "stack": [
+              "pages/login/index"
+            ]
+          },
+          "inputCount": 2,
+          "text": "登录 登录成功后将返回来路：/pages/home/index 手机号 人机验证 验证码图片未随挑战下发，请点「换一张」重试 换一张 登录",
+          "expectedMine": "返回来路：/pages/mine/index",
+          "mineReturnVisible": false
+        },
+        {
+          "attempt": 2,
+          "route": {
+            "route": "pages/mine/index",
+            "options": {},
+            "stack": [
+              "pages/mine/index"
+            ]
+          },
+          "inputCount": 0,
+          "text": "",
+          "expectedMine": "返回来路：/pages/mine/index",
+          "mineReturnVisible": false
+        },
+        {
+          "attempt": 3,
+          "route": {
+            "route": "pages/mine/index",
+            "options": {},
+            "stack": [
+              "pages/mine/index"
+            ]
+          },
+          "inputCount": 0,
+          "text": "",
+          "expectedMine": "返回来路：/pages/mine/index",
+          "mineReturnVisible": false
+        },
+        {
+          "attempt": 4,
+          "route": {
+            "route": "pages/mine/index",
+            "options": {},
+            "stack": [
+              "pages/mine/index"
+            ]
+          },
+          "inputCount": 0,
+          "text": "",
+          "expectedMine": "返回来路：/pages/mine/index",
+          "mineReturnVisible": false
+        }
+      ],
+      "homeAfterReload": {
+        "route": "pages/home/index",
+        "options": {},
+        "stack": [
+          "pages/home/index"
+        ]
+      },
+      "pass": false,
+      "route": {
+        "route": "pages/login/index",
+        "options": {
+          "redirect": "%2Fpages%2Fmine%2Findex"
+        },
+        "stack": [
+          "pages/login/index"
+        ]
+      },
+      "shot": true
+    },
+    "path2": {
+      "rounds": [
+        {
+          "round": 1,
+          "captchaId": "cap_127512911257014272",
+          "captchaStatus": 200,
+          "testAnswerHttp": 200,
+          "testAnswer": "KE3G",
+          "inputs": 0,
+          "error": "输入框数量 0"
+        },
+        {
+          "round": 2,
+          "captchaId": "cap_127512911257014272",
+          "captchaStatus": 200,
+          "testAnswerHttp": 200,
+          "testAnswer": "KE3G",
+          "inputs": 0,
+          "error": "输入框数量 0"
+        },
+        {
+          "round": 3,
+          "captchaId": "cap_127512911257014272",
+          "captchaStatus": 200,
+          "testAnswerHttp": 200,
+          "testAnswer": "KE3G",
+          "inputs": 0,
+          "error": "输入框数量 0"
+        },
+        {
+          "round": 4,
+          "captchaId": "cap_127512911257014272",
+          "captchaStatus": 200,
+          "testAnswerHttp": 404,
+          "testAnswer": null,
+          "inputs": 0,
+          "error": "test-answer 无 answer"
+        }
+      ],
+      "landed": null,
+      "pass": false
+    },
+    "path3": {
+      "items": [
+        {
+          "key": "shops",
+          "homeRoute": "pages/home/index",
+          "error": "page is not on top of page stack",
+          "pass": false
+        },
+        {
+          "key": "rankings",
+          "homeRoute": "pages/home/index",
+          "error": "page is not on top of page stack",
+          "pass": false
+        },
+        {
+          "key": "mine",
+          "homeRoute": "pages/home/index",
+          "error": "page is not on top of page stack",
+          "pass": false
+        },
+        {
+          "key": "assistant",
+          "homeRoute": "pages/home/index",
+          "error": "page is not on top of page stack",
+          "pass": false
+        }
+      ],
+      "pass": false
+    },
+    "path4": {
+      "error": "Error: page is not on top of page stack\n    at Connection.onMessage (C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\mp-audit\\node_modules\\miniprogram-automator\\out\\Connection.js:1:1077)\n    at Transport.emit (node:events:508:28)\n    at WebSocket.<anonymous> (C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\mp-audit\\node_modules\\miniprogram-automator\\out\\Transport.js:1:354)\n    at WebSocket.onMessage (C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\mp-audit\\node_modules\\ws\\lib\\event-target.js:120:16)\n    at WebSocket.emit (node:events:508:28)\n    at Receiver.receiverOnMessage (C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\mp-audit\\node_modules\\ws\\lib\\websocket.js:817:20)\n    at Receiver.emit (node:events:508:28)\n    at Receiver.dataMessage (C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\mp-audit\\node_modules\\ws\\lib\\receiver.js:500:14)\n    at Receiver.getData (C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\mp-audit\\node_modules\\ws\\lib\\receiver.js:427:17)\n    at Receiver.startLoop (C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\mp-audit\\node_modules\\ws\\lib\\receiver.js:196:22)",
+      "pass": false
+    }
+  },
+  "markers": {
+    "installed": {
+      "patched": true,
+      "existingLogLength": 0
+    },
+    "urlSearchParams": [
+      "undefined",
+      "undefined",
+      "undefined"
+    ],
+    "uniRuntime": {
+      "typeofGlobalThisUni": "undefined",
+      "hasOwn": false,
+      "uniKeys": 0
+    },
+    "urlSearchParamsAfterLogin": "undefined"
+  },
+  "network": {
+    "total": 27,
+    "byStatus": {
+      "200": 9,
+      "401": 18
+    },
+    "non200": [
+      {
+        "method": "GET",
+        "url": "/api/v1/acc/me",
+        "status": 401,
+        "code": 2001,
+        "message": "未登录 / Token 失效"
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+        "status": 401,
+        "code": 2001,
+        "message": "未登录 / Token 失效"
+      },
+      {
+        "method": "POST",
+        "url": "/api/v1/assist/recommend",
+        "status": 401,
+        "code": 2001,
+        "message": "未登录 / Token 失效"
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/acc/me",
+        "status": 401,
+        "code": 2001,
+        "message": "未登录 / Token 失效"
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+        "status": 401,
+        "code": 2001,
+        "message": "未登录 / Token 失效"
+      },
+      {
+        "method": "POST",
+        "url": "/api/v1/assist/recommend",
+        "status": 401,
+        "code": 2001,
+        "message": "未登录 / Token 失效"
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/acc/me",
+        "status": 401,
+        "code": 2001,
+        "message": "未登录 / Token 失效"
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+        "status": 401,
+        "code": 2001,
+        "message": "未登录 / Token 失效"
+      },
+      {
+        "method": "POST",
+        "url": "/api/v1/assist/recommend",
+        "status": 401,
+        "code": 2001,
+        "message": "未登录 / Token 失效"
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/acc/me",
+        "status": 401,
+        "code": 2001,
+        "message": "未登录 / Token 失效"
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+        "status": 401,
+        "code": 2001,
+        "message": "未登录 / Token 失效"
+      },
+      {
+        "method": "POST",
+        "url": "/api/v1/assist/recommend",
+        "status": 401,
+        "code": 2001,
+        "message": "未登录 / Token 失效"
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/acc/me",
+        "status": 401,
+        "code": 2001,
+        "message": "未登录 / Token 失效"
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+        "status": 401,
+        "code": 2001,
+        "message": "未登录 / Token 失效"
+      },
+      {
+        "method": "POST",
+        "url": "/api/v1/assist/recommend",
+        "status": 401,
+        "code": 2001,
+        "message": "未登录 / Token 失效"
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/acc/me",
+        "status": 401,
+        "code": 2001,
+        "message": "未登录 / Token 失效"
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+        "status": 401,
+        "code": 2001,
+        "message": "未登录 / Token 失效"
+      },
+      {
+        "method": "POST",
+        "url": "/api/v1/assist/recommend",
+        "status": 401,
+        "code": 2001,
+        "message": "未登录 / Token 失效"
+      }
+    ]
+  },
+  "finishedAt": "2026-12-18T20:58:33.435Z"
+}

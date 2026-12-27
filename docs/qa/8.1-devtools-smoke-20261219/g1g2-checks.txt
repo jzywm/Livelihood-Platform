@@ -1,0 +1,34 @@
+
+## 构建后产物新鲜度
+-rw-r--r-- 1 Administrator 197121 583 2026-12-19 04:33:34.416309600 +0800 apps/miniprogram/dist/build/mp-weixin/app.js
+dist 最新 mtime:
+2026-12-19+04:33:37.0583295000 apps/miniprogram/dist/build/mp-weixin/pages/review/index.js
+2026-12-19+04:33:37.0583295000 apps/miniprogram/dist/build/mp-weixin/pages/order/confirm.wxss
+2026-12-19+04:33:37.0583295000 apps/miniprogram/dist/build/mp-weixin/pages/logistics/index.wxml
+源码最新 mtime:
+2026-12-18+21:19:27.5617986000 apps/miniprogram/build/inlineH5ForFileProtocol.js
+2026-12-18+17:45:36.3004722000 apps/miniprogram/src/runtime/navigation.spec.ts
+2026-12-18+17:45:02.0239263000 apps/miniprogram/src/router/guard.spec.ts
+
+## 小程序产物清单概览
+js=101 all=194
+app.js
+app.json
+app.wxss
+common
+components
+demo
+pages
+project.config.json
+request
+router
+
+## G1/G2 等价检查（当前产物）
+fake-uni globalThis=0
+产物 globalThis.uni=0
+产物 process.env=0
+产物 URLSearchParams=10
+apps/miniprogram/dist/build/mp-weixin/common/vendor.js
+apps/miniprogram/dist/build/mp-weixin/demo/routes.js
+H5 插件痕迹 data-offline=0
+disable-uni-shadow-preload=0

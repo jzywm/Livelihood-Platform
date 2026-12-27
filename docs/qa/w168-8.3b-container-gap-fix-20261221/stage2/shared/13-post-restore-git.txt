@@ -1,0 +1,20 @@
+utc=2026-12-22T02:13:03.891Z
+HEAD=97898e3847866a02b0d3211f9ff63089e9fba41f
+status_count=272
+--- git diff --stat ---
+ services/prod/docs/README.md                       |   8 +-
+ services/prod/docs/openapi.apifox.json             | 812 ++++++++++++++++++++-
+ services/prod/docs/openapi.yaml                    | 126 +++-
+ services/profile/docs/openapi.apifox.json          | 266 ++++++-
+ 167 files changed, 8815 insertions(+), 754 deletions(-)
+--- untracked evidence files ---
+?? docs/qa/w168-8.3b-container-gap-fix-20261221/stage2/shared/
+--- key tracked modifications (sample) ---
+ M apps/miniprogram/src/demo/switch.ts
+ M apps/miniprogram/src/main.js
+ M apps/miniprogram/src/manifest.json
+ M apps/miniprogram/src/pages/assistant/action-frame.ts
+ M apps/miniprogram/src/pages/assistant/assistant-chat.ts
+ M apps/miniprogram/src/pages/assistant/assistant-page.spec.ts
+ M apps/miniprogram/src/pages/assistant/index.vue
+ M apps/miniprogram/src/pages/assistant/recommend.ts

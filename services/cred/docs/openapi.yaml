@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: 信用档案服务 CRED · 接口文档
-  version: 1.1.0
+  version: 1.2.0
   description: |
     信用档案服务（CRED）前端接口文档。模块 A1 一店一档（A-01/A-02/A-03）、A-04 价格公示（基础版）、
     A-05 未成年人禁入承诺标注、A2 一人一档（A-06）、A3 信用分与红黑榜（A-07）、A-09 未成年人交易拦截（禁购标记）。
@@ -132,6 +132,10 @@ paths:
       summary: 监管全量档案核验列表（线框 R-02）【M1 · A-02】
       description: |
         监管端辖区全量商户档案核验（R-02）：按行业/证照状态筛选，分页；需监管角色（2002 拦截）。
+        可选 `auditStatus` 按核验状态筛选：传入时按 `merchant.audit_status` 过滤并返回
+        `auditStatus` / `licenseNo`（脱敏）/ `legalPerson`（脱敏）/ `submittedAt` 四字段
+        （`auditStatus=PENDING` 场景 MUST 全部返回）；缺省时保持既有 `merchant_archive` 查询路径与投影不变。
+        `auditStatus`（PENDING/APPROVED/REJECTED）与 `certStatus`（证照有效性）分属两个域，禁止互相映射或推导。
         人员档案核验经 GET /cred/persons/{personId} 点查（A-06）。
       parameters:
         - $ref: '../../_common/openapi.yaml#/components/parameters/Page'
@@ -149,6 +153,17 @@ paths:
           description: 证照状态筛选
           schema:
             $ref: '#/components/schemas/CertStatus'
+        - name: auditStatus
+          in: query
+          required: false
+          description: |
+            核验状态筛选（可选；PENDING 待核验 / APPROVED 已通过 / REJECTED 已驳回）。
+            传入时走 `merchant` 表按 `audit_status` 过滤（命中 `idx_audit (audit_status, created_at)`），
+            响应条目返回 `auditStatus` / `licenseNo` / `legalPerson` / `submittedAt`；
+            缺省时保持既有 `merchant_archive` 路径，不改变原分页与筛选语义。
+            该参数与 `certStatus` 分属两个域，禁止互相映射。
+          schema:
+            $ref: '#/components/schemas/AuditStatus'
         - name: keyword
           in: query
           required: false
@@ -172,6 +187,71 @@ paths:
           $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
         '403':
           $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+  /cred/merchants/{merchantId}/review:
+    post:
+      tags: [merchant]
+      summary: 证照核验动作（通过 / 驳回，线框 R-03）【M2 · 契约先行】
+      description: |
+        监管端对入驻商户证照执行核验：通过 → `APPROVED`，驳回 → `REJECTED`（必填理由）。
+        仅 `PENDING` 可核验（条件更新，非 PENDING → 422 + 3007）；商户不存在 → 404 + 3006；
+        越权（非监管/审核角色）→ 403 + 2002；驳回理由缺失或超长（>255）→ 1002。
+        本批仅落文档与契约，服务端实现属后续批次。
+      parameters:
+        - name: merchantId
+          in: path
+          required: true
+          description: 商户编号
+          schema:
+            type: string
+            example: m_20260825001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MerchantReviewRequest'
+      responses:
+        '200':
+          description: 成功，返回核验结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/MerchantReviewResult'
+        '400':
+          description: 参数错误（code=1002：`action=REJECT` 时 `reason` 缺失或超过 255 字；`action` 取值非法）
+          content:
+            application/json:
+              schema:
+                $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+              example:
+                code: 1002
+                message: 参数格式错误
+                data: null
+                traceId: 3f2a1b9c8d7e6f50
+                timestamp: '2026-01-15T10:30:00Z'
+        '401':
+          $ref: '../../_common/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../_common/openapi.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: '../../_common/openapi.yaml#/components/responses/NotFound'
+        '422':
+          description: 业务规则拦截（code=3007 状态不允许：商户核验状态不是 PENDING）
+          content:
+            application/json:
+              schema:
+                $ref: '../../_common/openapi.yaml#/components/schemas/Envelope'
+              example:
+                code: 3007
+                message: 状态不允许该操作：仅待核验商户可执行核验
+                data: null
+                traceId: 3f2a1b9c8d7e6f50
+                timestamp: '2026-01-15T10:30:00Z'
   /cred/merchants/{merchantId}:
     get:
       tags: [merchant]
@@ -600,6 +680,14 @@ components:
       description: 证照状态（临期/年检扫描每日更新）
       enum: [VALID, EXPIRING, EXPIRED, UNDER_REVIEW]
       example: VALID
+    AuditStatus:
+      type: string
+      description: |
+        入驻/证照核验状态（`merchant.audit_status`，3 值）：PENDING 待核验、APPROVED 已通过、REJECTED 已驳回。
+        与证照有效性 `CertStatus`（VALID/EXPIRING/EXPIRED/UNDER_REVIEW）分属两个域，禁止互相映射或推导。
+        另注：`certificate.audit_status` 还有 EXPIRED 值（健康证到期自动态），不属于本枚举。
+      enum: [PENDING, APPROVED, REJECTED]
+      example: PENDING
     MerchantRealNameStatus:
       type: string
       description: 商户实名状态：UNREALNAMED 未实名 / REALNAMING 审核中 / REALNAMED 已实名（与 ACC 的 RealNameStatus 同名取值）
@@ -648,6 +736,39 @@ components:
           description: 核验状态（OCR 预审 + 人工核验兜底）
           enum: [PENDING, APPROVED, REJECTED]
           example: PENDING
+    MerchantReviewRequest:
+      type: object
+      description: 证照核验动作请求（仅 PENDING 可核验：通过 → APPROVED；驳回 → REJECTED）。
+      required: [action]
+      properties:
+        action:
+          type: string
+          description: 审核动作（APPROVE 通过 / REJECT 驳回）
+          enum: [APPROVE, REJECT]
+          example: APPROVE
+        reason:
+          type: string
+          description: |
+            驳回理由（`action=REJECT` 时必填，≤255 字；缺失或超长 → 1002）。
+            `action=APPROVE` 时忽略。
+          maxLength: 255
+          example: 营业执照照片模糊，请重新上传清晰的证照原件照片
+    MerchantReviewResult:
+      type: object
+      description: 证照核验动作结果（PENDING → APPROVED/REJECTED）
+      required: [merchantId, auditStatus, reviewedAt]
+      properties:
+        merchantId:
+          type: string
+          description: 商户编号
+          example: m_20260825001
+        auditStatus:
+          $ref: '#/components/schemas/AuditStatus'
+        reviewedAt:
+          type: string
+          format: date-time
+          description: 审核时间（本动作回填）
+          example: '2026-12-21T10:30:00Z'
     MerchantListItem:
       type: object
       required: [merchantId, name, category, creditScore, reviewRate]
@@ -693,6 +814,11 @@ components:
                 $ref: '#/components/schemas/MerchantListItem'
     MerchantAuditItem:
       type: object
+      description: |
+        监管全量档案核验条目。`auditStatus` / `licenseNo` / `legalPerson` / `submittedAt`
+        四个字段为**非必填**（向后兼容既有消费方），但 `auditStatus=PENDING` 场景 MUST 全部返回；
+        `auditStatus` 缺省（未传该筛选）时保持 `merchant_archive` 原路径，四字段可能缺省。
+        `licenseNo` / `legalPerson` 必须为脱敏值，禁止输出明文。
       required: [merchantId, name, industry, certStatus, creditScore, updatedAt]
       properties:
         merchantId:
@@ -707,6 +833,21 @@ components:
           example: 餐饮
         certStatus:
           $ref: '#/components/schemas/CertStatus'
+        auditStatus:
+          $ref: '#/components/schemas/AuditStatus'
+        licenseNo:
+          type: string
+          description: 营业执照统一社会信用代码（脱敏展示，禁止明文；`auditStatus=PENDING` 场景必返；非必填）
+          example: 91130100**********
+        legalPerson:
+          type: string
+          description: 法定代表人姓名（脱敏展示，禁止明文；`auditStatus=PENDING` 场景必返；非必填）
+          example: 张*
+        submittedAt:
+          type: string
+          format: date-time
+          description: 提交/建档时间（`auditStatus=PENDING` 场景必返；非必填）
+          example: '2026-12-21T09:30:00Z'
         creditScore:
           type: number
           format: float
@@ -867,10 +1008,9 @@ components:
           description: 计价单位
           example: 瓶
         price:
-          type: number
-          minimum: 0
-          description: 价格（元；同品同价，不杀熟）
-          example: 15.5
+          type: string
+          description: 价格（元；输出为字符串小数，如 "15.5"，避免浮点误差；同品同价，不杀熟）
+          example: '15.5'
     PriceListUpdateRequest:
       type: object
       required: [items, version]

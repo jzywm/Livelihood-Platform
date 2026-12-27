@@ -12,8 +12,8 @@ import static org.mockito.Mockito.when;
 import com.msz.common.api.ErrorCode;
 import com.msz.cred.domain.support.CredBusinessException;
 import com.msz.cred.pojo.bo.MerchantPageResult;
+import com.msz.cred.pojo.bo.MerchantArchivePageRow;
 import com.msz.cred.pojo.bo.MerchantSummaryResult;
-import com.msz.cred.pojo.entity.MerchantArchive;
 import com.msz.cred.repository.MerchantArchiveDao;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -42,16 +42,21 @@ class MerchantDirectoryServiceTest {
         service = new MerchantDirectoryService(archiveDao);
     }
 
-    private static MerchantArchive row(long merchantId, String category, String name,
-                                       String creditScore) {
-        MerchantArchive archive = new MerchantArchive();
+    private static MerchantArchivePageRow row(long merchantId, String category, String name,
+                                              String creditScore) {
+        return row(merchantId, category, name, creditScore, 0L);
+    }
+
+    private static MerchantArchivePageRow row(long merchantId, String category, String name,
+                                              String creditScore, long totalCount) {
+        MerchantArchivePageRow archive = new MerchantArchivePageRow();
         archive.setMerchantId(merchantId);
         archive.setName(name);
         archive.setCategory(category);
         archive.setCreditScore(new BigDecimal(creditScore));
         archive.setReviewRate(new BigDecimal("0.95"));
         archive.setComplaintRate(new BigDecimal("0.01"));
-        archive.setUpdatedAt(NOW);
+        archive.setTotalCount(totalCount);
         return archive;
     }
 
@@ -59,14 +64,13 @@ class MerchantDirectoryServiceTest {
     @DisplayName("品类 + 关键词 + 信用分下限三路组合筛选：下推参数与投影均按契约")
     void filterCombinationPushedDownAndProjected() {
         BigDecimal minScore = new BigDecimal("85");
-        when(archiveDao.selectPage("餐饮", "%100\\%\\_x%", minScore, 20, 20))
-                .thenReturn(List.of(row(9001L, "餐饮", "张*饭馆", "90.00")));
-        when(archiveDao.count("餐饮", "%100\\%\\_x%", minScore)).thenReturn(7L);
+        when(archiveDao.selectPageWithTotal("餐饮", "%100\\%\\_x%", minScore, 20, 20))
+                .thenReturn(List.of(row(9001L, "餐饮", "张*饭馆", "90.00", 7L)));
 
         MerchantPageResult result = service.list(" 餐饮 ", "100%_x", minScore, 2, 20);
 
-        verify(archiveDao).selectPage("餐饮", "%100\\%\\_x%", minScore, 20, 20);
-        verify(archiveDao).count("餐饮", "%100\\%\\_x%", minScore);
+        verify(archiveDao).selectPageWithTotal("餐饮", "%100\\%\\_x%", minScore, 20, 20);
+        verify(archiveDao, never()).count(any(), any(), any());
         assertThat(result.total()).isEqualTo(7L);
         assertThat(result.page()).isEqualTo(2);
         assertThat(result.pageSize()).isEqualTo(20);
@@ -82,14 +86,15 @@ class MerchantDirectoryServiceTest {
     @Test
     @DisplayName("稳定分页：按信用分降序 + 商户号升序切两页，不重不漏")
     void stablePaginationHasNoGapsOrDuplicates() {
-        List<MerchantArchive> ordered = List.of(
-                row(4L, "餐饮", "d", "90"),
-                row(3L, "餐饮", "c", "90"),
-                row(2L, "餐饮", "b", "80"),
-                row(1L, "餐饮", "a", "70"));
-        when(archiveDao.selectPage(null, null, null, 0, 2)).thenReturn(ordered.subList(0, 2));
-        when(archiveDao.selectPage(null, null, null, 2, 2)).thenReturn(ordered.subList(2, 4));
-        when(archiveDao.count(null, null, null)).thenReturn(4L);
+        List<MerchantArchivePageRow> ordered = List.of(
+                row(4L, "餐饮", "d", "90", 4L),
+                row(3L, "餐饮", "c", "90", 4L),
+                row(2L, "餐饮", "b", "80", 4L),
+                row(1L, "餐饮", "a", "70", 4L));
+        when(archiveDao.selectPageWithTotal(null, null, null, 0, 2))
+                .thenReturn(ordered.subList(0, 2));
+        when(archiveDao.selectPageWithTotal(null, null, null, 2, 2))
+                .thenReturn(ordered.subList(2, 4));
 
         List<MerchantSummaryResult> collected = new ArrayList<>();
         collected.addAll(service.list(null, null, null, 1, 2).list());
@@ -103,12 +108,13 @@ class MerchantDirectoryServiceTest {
     @Test
     @DisplayName("分页归一（R-15）：应用层原样下推接入层已归一的 page/pageSize，不二次夹紧")
     void normalizedPagingForwardedAsIs() {
-        when(archiveDao.selectPage(null, null, null, 100, 100)).thenReturn(List.of());
+        when(archiveDao.selectPageWithTotal(null, null, null, 100, 100)).thenReturn(List.of());
         when(archiveDao.count(null, null, null)).thenReturn(0L);
 
         MerchantPageResult result = service.list(null, null, null, 2, 100);
 
-        verify(archiveDao).selectPage(null, null, null, 100, 100);
+        verify(archiveDao).selectPageWithTotal(null, null, null, 100, 100);
+        verify(archiveDao).count(null, null, null);
         assertThat(result.page()).isEqualTo(2);
         assertThat(result.pageSize()).isEqualTo(100);
     }
@@ -125,7 +131,7 @@ class MerchantDirectoryServiceTest {
         assertThat(result.page()).isEqualTo(Integer.MAX_VALUE);
         assertThat(result.pageSize()).isEqualTo(100);
         // offset = (MAX_VALUE-1)*100 远超 int 范围：不得下推成分页查询，否则会变成负 OFFSET → SQL 语法错
-        verify(archiveDao, never()).selectPage(any(), any(), any(), anyInt(), anyInt());
+        verify(archiveDao, never()).selectPageWithTotal(any(), any(), any(), anyInt(), anyInt());
         verify(archiveDao).count(null, null, null);
     }
 

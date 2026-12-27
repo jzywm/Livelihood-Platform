@@ -14,6 +14,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.msz.cred.pojo.entity.RedBlack;
+import com.msz.cred.pojo.bo.RedBlackPageRow;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -37,6 +38,7 @@ class RedBlackDaoTest {
         session = mock(SqlSession.class);
         mapper = mock(RedBlackMapper.class);
         when(sessionFactory.openSession()).thenReturn(session);
+        when(sessionFactory.openSession(true)).thenReturn(session);
         when(session.getMapper(RedBlackMapper.class)).thenReturn(mapper);
     }
 
@@ -94,7 +96,22 @@ class RedBlackDaoTest {
         assertThat(dao.selectPage("MERCHANT", "RED", "餐饮", 0, 10)).isSameAs(expected);
         assertThat(dao.count("MERCHANT", "RED", "餐饮")).isEqualTo(1L);
 
-        verify(session, times(2)).commit();
+        verify(session, never()).commit();
+    }
+
+    @Test
+    @DisplayName("selectPageWithTotal：筛选与分页参数原样下传、透传结果，只读不 commit")
+    void selectPageWithTotalPassesFiltersWithoutCommit() {
+        List<RedBlackPageRow> expected = List.of(new RedBlackPageRow());
+        when(mapper.selectPageWithTotal("MERCHANT", "RED", "餐饮", 10, 10)).thenReturn(expected);
+
+        List<RedBlackPageRow> actual = new RedBlackDao(sessionFactory)
+                .selectPageWithTotal("MERCHANT", "RED", "餐饮", 10, 10);
+
+        assertThat(actual).isSameAs(expected);
+        verify(sessionFactory, times(1)).openSession(true);
+        verify(session, never()).commit();
+        verify(session, times(1)).close();
     }
 
     private static RedBlack redBlack(String subjectType, long subjectId, String listType, int score) {

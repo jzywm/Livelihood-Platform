@@ -1,0 +1,1375 @@
+{
+  "generatedAt": "2026-12-18T13:22:42.622Z",
+  "url": "http://127.0.0.1:5173/",
+  "artifact": {
+    "servedRoot": "C:\\soft\\progrom\\Livelihood-Platform\\成果\\06-启动包\\h5",
+    "indexHtmlPath": "C:\\soft\\progrom\\Livelihood-Platform\\成果\\06-启动包\\h5\\index.html",
+    "indexHtmlBytes": 577772,
+    "indexHtmlSha256": "0ee9b5fc88431e0c7092c471d5e9059d068af0660d92e02ed5767fda3c973998",
+    "staticServerLog": [
+      {
+        "method": "GET",
+        "url": "/",
+        "status": 200,
+        "servedFile": "index.html"
+      },
+      {
+        "method": "GET",
+        "url": "/favicon.ico",
+        "status": 204,
+        "servedFile": null
+      },
+      {
+        "method": "GET",
+        "url": "/favicon.ico",
+        "status": 204,
+        "servedFile": null
+      }
+    ]
+  },
+  "browser": {
+    "binary": "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    "defaultSecurityPolicy": true,
+    "args": [
+      "--headless=new",
+      "--disable-gpu",
+      "--hide-scrollbars",
+      "--no-first-run",
+      "--no-default-browser-check",
+      "--disable-extensions",
+      "--disable-background-networking",
+      "--remote-debugging-port=9363",
+      "about:blank"
+    ],
+    "forbiddenArgsPresent": []
+  },
+  "gateway": "http://127.0.0.1:8081",
+  "corsAllowedOrigin": "http://127.0.0.1:5173",
+  "storageReset": "localStorage/sessionStorage cleared by CDP before app scripts run.",
+  "homeState": {
+    "href": "http://127.0.0.1:5173/#/pages/login/index?redirect=%252Fpages%252Fhome%252Findex",
+    "title": "登录",
+    "origin": "http://127.0.0.1:5173",
+    "readyState": "complete",
+    "navigatorOnLine": true,
+    "appChildCount": 1,
+    "appHtmlLength": 3519,
+    "hasHomeBoard": false,
+    "bodyText": "登录 登录 登录成功后将返回来路：/pages/home/index 手机号 请输入 11 位手机号 人机验证 验证码图片未随挑战下发，请点「换一张」重试 换一张 请输入图形验证码 登录"
+  },
+  "loginState": {
+    "href": "http://127.0.0.1:5173/#/pages/login/index",
+    "title": "登录",
+    "origin": "http://127.0.0.1:5173",
+    "readyState": "complete",
+    "navigatorOnLine": true,
+    "hasLoginTitle": true,
+    "hasHumanVerify": true,
+    "hasRefreshButton": true,
+    "appChildCount": 1,
+    "appHtmlLength": 3856,
+    "bodyText": "登录 登录 无有效来路：登录成功后将进入首页 手机号 请输入 11 位手机号 人机验证 验证码图片未随挑战下发，请点「换一张」重试 换一张 请输入图形验证码 登录"
+  },
+  "checks": {
+    "homeDocumentServed": true,
+    "staticServerNo404": true,
+    "homeFirstScreenReachable": true,
+    "loginFirstScreenReachable": true,
+    "homeEmittedBusinessRequests": true,
+    "loginEmittedCaptcha": true,
+    "captcha200": true,
+    "homeThreeSectionsAttempted": true,
+    "loginCaptchaCompleted": true,
+    "noCorsFailures": true,
+    "noRejectedOptions": true,
+    "noRuntimeExceptions": true,
+    "noUnhandledInPage": true,
+    "noExternalRequests": true
+  },
+  "requestSummary": [
+    {
+      "phase": "home",
+      "method": "GET",
+      "status": 200,
+      "type": "Document",
+      "url": "http://127.0.0.1:5173/",
+      "origin": null,
+      "acao": null,
+      "acac": null,
+      "loadingFailed": null,
+      "corsErrorStatus": null,
+      "blockedReason": null,
+      "initiatorType": "other",
+      "initiatorUrl": null
+    },
+    {
+      "phase": "home",
+      "method": "GET",
+      "status": 401,
+      "type": "XHR",
+      "url": "http://127.0.0.1:8081/api/v1/acc/me",
+      "origin": "http://127.0.0.1:5173",
+      "acao": "http://127.0.0.1:5173",
+      "acac": "true",
+      "loadingFailed": null,
+      "corsErrorStatus": null,
+      "blockedReason": null,
+      "initiatorType": "script",
+      "initiatorUrl": "http://127.0.0.1:5173/"
+    },
+    {
+      "phase": "home",
+      "method": "GET",
+      "status": 401,
+      "type": "XHR",
+      "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+      "origin": "http://127.0.0.1:5173",
+      "acao": "http://127.0.0.1:5173",
+      "acac": "true",
+      "loadingFailed": null,
+      "corsErrorStatus": null,
+      "blockedReason": null,
+      "initiatorType": "script",
+      "initiatorUrl": "http://127.0.0.1:5173/"
+    },
+    {
+      "phase": "home",
+      "method": "POST",
+      "status": 401,
+      "type": "XHR",
+      "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+      "origin": "http://127.0.0.1:5173",
+      "acao": "http://127.0.0.1:5173",
+      "acac": "true",
+      "loadingFailed": null,
+      "corsErrorStatus": null,
+      "blockedReason": null,
+      "initiatorType": "script",
+      "initiatorUrl": "http://127.0.0.1:5173/"
+    },
+    {
+      "phase": "home",
+      "method": "OPTIONS",
+      "status": 200,
+      "type": "Other",
+      "url": "http://127.0.0.1:8081/api/v1/acc/me",
+      "origin": "http://127.0.0.1:5173",
+      "acao": "http://127.0.0.1:5173",
+      "acac": "true",
+      "loadingFailed": null,
+      "corsErrorStatus": null,
+      "blockedReason": null,
+      "initiatorType": "preflight",
+      "initiatorUrl": "http://127.0.0.1:8081/api/v1/acc/me"
+    },
+    {
+      "phase": "home",
+      "method": "OPTIONS",
+      "status": 200,
+      "type": "Other",
+      "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+      "origin": "http://127.0.0.1:5173",
+      "acao": "http://127.0.0.1:5173",
+      "acac": "true",
+      "loadingFailed": null,
+      "corsErrorStatus": null,
+      "blockedReason": null,
+      "initiatorType": "preflight",
+      "initiatorUrl": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT"
+    },
+    {
+      "phase": "home",
+      "method": "OPTIONS",
+      "status": 200,
+      "type": "Other",
+      "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+      "origin": "http://127.0.0.1:5173",
+      "acao": "http://127.0.0.1:5173",
+      "acac": "true",
+      "loadingFailed": null,
+      "corsErrorStatus": null,
+      "blockedReason": null,
+      "initiatorType": "preflight",
+      "initiatorUrl": "http://127.0.0.1:8081/api/v1/assist/recommend"
+    },
+    {
+      "phase": "home",
+      "method": "GET",
+      "status": 200,
+      "type": "XHR",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+      "origin": "http://127.0.0.1:5173",
+      "acao": "http://127.0.0.1:5173",
+      "acac": "true",
+      "loadingFailed": null,
+      "corsErrorStatus": null,
+      "blockedReason": null,
+      "initiatorType": "script",
+      "initiatorUrl": "http://127.0.0.1:5173/"
+    },
+    {
+      "phase": "home",
+      "method": "OPTIONS",
+      "status": 200,
+      "type": "Other",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+      "origin": "http://127.0.0.1:5173",
+      "acao": "http://127.0.0.1:5173",
+      "acac": "true",
+      "loadingFailed": null,
+      "corsErrorStatus": null,
+      "blockedReason": null,
+      "initiatorType": "preflight",
+      "initiatorUrl": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE"
+    },
+    {
+      "phase": "home",
+      "method": "GET",
+      "status": 204,
+      "type": "Other",
+      "url": "http://127.0.0.1:5173/favicon.ico",
+      "origin": null,
+      "acao": null,
+      "acac": null,
+      "loadingFailed": null,
+      "corsErrorStatus": null,
+      "blockedReason": null,
+      "initiatorType": "other",
+      "initiatorUrl": null
+    },
+    {
+      "phase": "login",
+      "method": "GET",
+      "status": 200,
+      "type": "XHR",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+      "origin": "http://127.0.0.1:5173",
+      "acao": "http://127.0.0.1:5173",
+      "acac": "true",
+      "loadingFailed": null,
+      "corsErrorStatus": null,
+      "blockedReason": null,
+      "initiatorType": "script",
+      "initiatorUrl": "http://127.0.0.1:5173/"
+    },
+    {
+      "phase": "login",
+      "method": "GET",
+      "status": 204,
+      "type": "Other",
+      "url": "http://127.0.0.1:5173/favicon.ico",
+      "origin": null,
+      "acao": null,
+      "acac": null,
+      "loadingFailed": null,
+      "corsErrorStatus": null,
+      "blockedReason": null,
+      "initiatorType": "other",
+      "initiatorUrl": null
+    }
+  ],
+  "businessRequests": [
+    {
+      "requestId": "10452.2",
+      "phase": "home",
+      "url": "http://127.0.0.1:8081/api/v1/acc/me",
+      "method": "GET",
+      "type": "XHR",
+      "requestHeaders": {
+        "X-Request-Id": "df9f0621-40a3-4acb-a2ba-555e9cba5d31",
+        "sec-ch-ua-platform": "\"Windows\"",
+        "Referer": "http://127.0.0.1:5173/",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Accept": "application/json",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0"
+      },
+      "initiator": {
+        "type": "script",
+        "stack": {
+          "callFrames": [
+            {
+              "functionName": "",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 92020
+            },
+            {
+              "functionName": "",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 31494
+            },
+            {
+              "functionName": "xd",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 30168
+            },
+            {
+              "functionName": "",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 30280
+            },
+            {
+              "functionName": "",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 138711
+            },
+            {
+              "functionName": "",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 138423
+            },
+            {
+              "functionName": "",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 132738
+            },
+            {
+              "functionName": "Yv",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 135351
+            }
+          ]
+        }
+      },
+      "extraRequestHeaders": {
+        "Accept": "application/json",
+        "Accept-Encoding": "gzip, deflate, br, zstd",
+        "Accept-Language": "zh-CN,zh;q=0.9",
+        "Connection": "keep-alive",
+        "Host": "127.0.0.1:8081",
+        "Origin": "http://127.0.0.1:5173",
+        "Referer": "http://127.0.0.1:5173/",
+        "Sec-Fetch-Dest": "empty",
+        "Sec-Fetch-Mode": "cors",
+        "Sec-Fetch-Site": "same-site",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "X-Request-Id": "df9f0621-40a3-4acb-a2ba-555e9cba5d31",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0",
+        "sec-ch-ua-platform": "\"Windows\""
+      },
+      "extraResponseHeaders": {
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Origin": "http://127.0.0.1:5173",
+        "Access-Control-Expose-Headers": "X-Request-Id",
+        "Content-Type": "application/json",
+        "Vary": "Origin\nAccess-Control-Request-Method\nAccess-Control-Request-Headers",
+        "X-Request-Id": "df9f0621-40a3-4acb-a2ba-555e9cba5d31",
+        "content-length": "156"
+      },
+      "status": 401,
+      "statusText": "Unauthorized",
+      "responseHeaders": {
+        "X-Request-Id": "df9f0621-40a3-4acb-a2ba-555e9cba5d31",
+        "Access-Control-Allow-Origin": "http://127.0.0.1:5173",
+        "Access-Control-Expose-Headers": "X-Request-Id",
+        "content-length": "156",
+        "Content-Type": "application/json",
+        "Vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+        "Access-Control-Allow-Credentials": "true"
+      },
+      "mimeType": "application/json"
+    },
+    {
+      "requestId": "10452.3",
+      "phase": "home",
+      "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+      "method": "GET",
+      "type": "XHR",
+      "requestHeaders": {
+        "X-Request-Id": "a270d43b-b8aa-4013-9a79-1f615893fd67",
+        "sec-ch-ua-platform": "\"Windows\"",
+        "Referer": "http://127.0.0.1:5173/",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Accept": "application/json",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0"
+      },
+      "initiator": {
+        "type": "script",
+        "stack": {
+          "callFrames": [
+            {
+              "functionName": "",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 92020
+            },
+            {
+              "functionName": "",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 31494
+            },
+            {
+              "functionName": "xd",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 30168
+            },
+            {
+              "functionName": "",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 30280
+            },
+            {
+              "functionName": "",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 138711
+            },
+            {
+              "functionName": "",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 138423
+            },
+            {
+              "functionName": "",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 132738
+            },
+            {
+              "functionName": "Yv",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 135351
+            }
+          ]
+        }
+      },
+      "extraRequestHeaders": {
+        "Accept": "application/json",
+        "Accept-Encoding": "gzip, deflate, br, zstd",
+        "Accept-Language": "zh-CN,zh;q=0.9",
+        "Connection": "keep-alive",
+        "Host": "127.0.0.1:8081",
+        "Origin": "http://127.0.0.1:5173",
+        "Referer": "http://127.0.0.1:5173/",
+        "Sec-Fetch-Dest": "empty",
+        "Sec-Fetch-Mode": "cors",
+        "Sec-Fetch-Site": "same-site",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "X-Request-Id": "a270d43b-b8aa-4013-9a79-1f615893fd67",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0",
+        "sec-ch-ua-platform": "\"Windows\""
+      },
+      "extraResponseHeaders": {
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Origin": "http://127.0.0.1:5173",
+        "Access-Control-Expose-Headers": "X-Request-Id",
+        "Content-Type": "application/json",
+        "Vary": "Origin\nAccess-Control-Request-Method\nAccess-Control-Request-Headers",
+        "X-Request-Id": "a270d43b-b8aa-4013-9a79-1f615893fd67",
+        "content-length": "156"
+      },
+      "status": 401,
+      "statusText": "Unauthorized",
+      "responseHeaders": {
+        "X-Request-Id": "a270d43b-b8aa-4013-9a79-1f615893fd67",
+        "Access-Control-Allow-Origin": "http://127.0.0.1:5173",
+        "Access-Control-Expose-Headers": "X-Request-Id",
+        "content-length": "156",
+        "Content-Type": "application/json",
+        "Vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+        "Access-Control-Allow-Credentials": "true"
+      },
+      "mimeType": "application/json"
+    },
+    {
+      "requestId": "10452.4",
+      "phase": "home",
+      "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+      "method": "POST",
+      "type": "XHR",
+      "requestHeaders": {
+        "X-Request-Id": "ce439330-ae85-4de6-8334-27921a12e7ef",
+        "sec-ch-ua-platform": "\"Windows\"",
+        "Referer": "http://127.0.0.1:5173/",
+        "Idempotency-Key": "ce8db0cc-aea4-4e23-a6d9-52ae6d437dfe",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Accept": "application/json",
+        "Content-Type": "application/json"
+      },
+      "initiator": {
+        "type": "script",
+        "stack": {
+          "callFrames": [
+            {
+              "functionName": "",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 92020
+            },
+            {
+              "functionName": "",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 31494
+            },
+            {
+              "functionName": "xd",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 30168
+            },
+            {
+              "functionName": "",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 30280
+            },
+            {
+              "functionName": "",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 138711
+            },
+            {
+              "functionName": "",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 138423
+            },
+            {
+              "functionName": "",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 132738
+            },
+            {
+              "functionName": "Yv",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 135351
+            }
+          ]
+        }
+      },
+      "extraRequestHeaders": {
+        "Accept": "application/json",
+        "Accept-Encoding": "gzip, deflate, br, zstd",
+        "Accept-Language": "zh-CN,zh;q=0.9",
+        "Connection": "keep-alive",
+        "Content-Length": "21",
+        "Content-Type": "application/json",
+        "Host": "127.0.0.1:8081",
+        "Idempotency-Key": "ce8db0cc-aea4-4e23-a6d9-52ae6d437dfe",
+        "Origin": "http://127.0.0.1:5173",
+        "Referer": "http://127.0.0.1:5173/",
+        "Sec-Fetch-Dest": "empty",
+        "Sec-Fetch-Mode": "cors",
+        "Sec-Fetch-Site": "same-site",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "X-Request-Id": "ce439330-ae85-4de6-8334-27921a12e7ef",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0",
+        "sec-ch-ua-platform": "\"Windows\""
+      },
+      "extraResponseHeaders": {
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Origin": "http://127.0.0.1:5173",
+        "Access-Control-Expose-Headers": "X-Request-Id",
+        "Content-Type": "application/json",
+        "Vary": "Origin\nAccess-Control-Request-Method\nAccess-Control-Request-Headers",
+        "X-Request-Id": "ce439330-ae85-4de6-8334-27921a12e7ef",
+        "content-length": "156"
+      },
+      "status": 401,
+      "statusText": "Unauthorized",
+      "responseHeaders": {
+        "X-Request-Id": "ce439330-ae85-4de6-8334-27921a12e7ef",
+        "Access-Control-Allow-Origin": "http://127.0.0.1:5173",
+        "Access-Control-Expose-Headers": "X-Request-Id",
+        "content-length": "156",
+        "Content-Type": "application/json",
+        "Vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+        "Access-Control-Allow-Credentials": "true"
+      },
+      "mimeType": "application/json"
+    },
+    {
+      "requestId": "98072523EFDB93095AB8DAAF7A61F295",
+      "phase": "home",
+      "url": "http://127.0.0.1:8081/api/v1/acc/me",
+      "method": "OPTIONS",
+      "type": "Other",
+      "requestHeaders": {
+        "Accept": "*/*",
+        "Access-Control-Request-Headers": "x-request-id",
+        "Access-Control-Request-Method": "GET",
+        "Origin": "http://127.0.0.1:5173",
+        "Sec-Fetch-Mode": "cors",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "initiator": {
+        "type": "preflight",
+        "url": "http://127.0.0.1:8081/api/v1/acc/me",
+        "stack": null
+      },
+      "extraRequestHeaders": {
+        "Accept": "*/*",
+        "Accept-Encoding": "gzip, deflate, br, zstd",
+        "Accept-Language": "zh-CN,zh;q=0.9",
+        "Access-Control-Request-Headers": "x-request-id",
+        "Access-Control-Request-Method": "GET",
+        "Connection": "keep-alive",
+        "Host": "127.0.0.1:8081",
+        "Origin": "http://127.0.0.1:5173",
+        "Referer": "http://127.0.0.1:5173/",
+        "Sec-Fetch-Dest": "empty",
+        "Sec-Fetch-Mode": "cors",
+        "Sec-Fetch-Site": "same-site",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "status": 200,
+      "statusText": "OK",
+      "responseHeaders": {
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Headers": "x-request-id",
+        "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+        "Access-Control-Allow-Origin": "http://127.0.0.1:5173",
+        "Access-Control-Expose-Headers": "X-Request-Id",
+        "Access-Control-Max-Age": "3600",
+        "Vary": "Origin\nAccess-Control-Request-Method\nAccess-Control-Request-Headers",
+        "content-length": "0"
+      },
+      "mimeType": "",
+      "extraResponseHeaders": {
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Headers": "x-request-id",
+        "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+        "Access-Control-Allow-Origin": "http://127.0.0.1:5173",
+        "Access-Control-Expose-Headers": "X-Request-Id",
+        "Access-Control-Max-Age": "3600",
+        "Vary": "Origin\nAccess-Control-Request-Method\nAccess-Control-Request-Headers",
+        "content-length": "0"
+      }
+    },
+    {
+      "requestId": "DF3FBBF52FF3991E62B47F78B18B3868",
+      "phase": "home",
+      "extraRequestHeaders": {
+        "Accept": "*/*",
+        "Accept-Encoding": "gzip, deflate, br, zstd",
+        "Accept-Language": "zh-CN,zh;q=0.9",
+        "Access-Control-Request-Headers": "x-request-id",
+        "Access-Control-Request-Method": "GET",
+        "Connection": "keep-alive",
+        "Host": "127.0.0.1:8081",
+        "Origin": "http://127.0.0.1:5173",
+        "Referer": "http://127.0.0.1:5173/",
+        "Sec-Fetch-Dest": "empty",
+        "Sec-Fetch-Mode": "cors",
+        "Sec-Fetch-Site": "same-site",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+      "method": "OPTIONS",
+      "type": "Other",
+      "requestHeaders": {
+        "Accept": "*/*",
+        "Access-Control-Request-Headers": "x-request-id",
+        "Access-Control-Request-Method": "GET",
+        "Origin": "http://127.0.0.1:5173",
+        "Sec-Fetch-Mode": "cors",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "initiator": {
+        "type": "preflight",
+        "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+        "stack": null
+      },
+      "extraResponseHeaders": {
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Headers": "x-request-id",
+        "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+        "Access-Control-Allow-Origin": "http://127.0.0.1:5173",
+        "Access-Control-Expose-Headers": "X-Request-Id",
+        "Access-Control-Max-Age": "3600",
+        "Vary": "Origin\nAccess-Control-Request-Method\nAccess-Control-Request-Headers",
+        "content-length": "0"
+      },
+      "status": 200,
+      "statusText": "OK",
+      "responseHeaders": {
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Headers": "x-request-id",
+        "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+        "Access-Control-Allow-Origin": "http://127.0.0.1:5173",
+        "Access-Control-Expose-Headers": "X-Request-Id",
+        "Access-Control-Max-Age": "3600",
+        "Vary": "Origin\nAccess-Control-Request-Method\nAccess-Control-Request-Headers",
+        "content-length": "0"
+      },
+      "mimeType": ""
+    },
+    {
+      "requestId": "782AE1856BE1B9DDF9264BAF3AFD3CDE",
+      "phase": "home",
+      "extraRequestHeaders": {
+        "Accept": "*/*",
+        "Accept-Encoding": "gzip, deflate, br, zstd",
+        "Accept-Language": "zh-CN,zh;q=0.9",
+        "Access-Control-Request-Headers": "content-type,idempotency-key,x-request-id",
+        "Access-Control-Request-Method": "POST",
+        "Connection": "keep-alive",
+        "Host": "127.0.0.1:8081",
+        "Origin": "http://127.0.0.1:5173",
+        "Referer": "http://127.0.0.1:5173/",
+        "Sec-Fetch-Dest": "empty",
+        "Sec-Fetch-Mode": "cors",
+        "Sec-Fetch-Site": "same-site",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+      "method": "OPTIONS",
+      "type": "Other",
+      "requestHeaders": {
+        "Accept": "*/*",
+        "Access-Control-Request-Headers": "content-type,idempotency-key,x-request-id",
+        "Access-Control-Request-Method": "POST",
+        "Origin": "http://127.0.0.1:5173",
+        "Sec-Fetch-Mode": "cors",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "initiator": {
+        "type": "preflight",
+        "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+        "stack": null
+      },
+      "status": 200,
+      "statusText": "OK",
+      "responseHeaders": {
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Headers": "content-type, idempotency-key, x-request-id",
+        "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+        "Access-Control-Allow-Origin": "http://127.0.0.1:5173",
+        "Access-Control-Expose-Headers": "X-Request-Id",
+        "Access-Control-Max-Age": "3600",
+        "Vary": "Origin\nAccess-Control-Request-Method\nAccess-Control-Request-Headers",
+        "content-length": "0"
+      },
+      "mimeType": "",
+      "extraResponseHeaders": {
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Headers": "content-type, idempotency-key, x-request-id",
+        "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+        "Access-Control-Allow-Origin": "http://127.0.0.1:5173",
+        "Access-Control-Expose-Headers": "X-Request-Id",
+        "Access-Control-Max-Age": "3600",
+        "Vary": "Origin\nAccess-Control-Request-Method\nAccess-Control-Request-Headers",
+        "content-length": "0"
+      }
+    },
+    {
+      "requestId": "10452.5",
+      "phase": "home",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+      "method": "GET",
+      "type": "XHR",
+      "requestHeaders": {
+        "X-Request-Id": "a7b9ad01-56a2-4149-9151-33b85997e6ae",
+        "sec-ch-ua-platform": "\"Windows\"",
+        "Referer": "http://127.0.0.1:5173/",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Accept": "application/json",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0"
+      },
+      "initiator": {
+        "type": "script",
+        "stack": {
+          "callFrames": [
+            {
+              "functionName": "",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 92020
+            },
+            {
+              "functionName": "",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 31494
+            },
+            {
+              "functionName": "xd",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 30168
+            },
+            {
+              "functionName": "",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 30280
+            },
+            {
+              "functionName": "",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 138711
+            },
+            {
+              "functionName": "",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 138423
+            },
+            {
+              "functionName": "",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 132738
+            },
+            {
+              "functionName": "Yv",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 135351
+            }
+          ]
+        }
+      },
+      "extraRequestHeaders": {
+        "Accept": "application/json",
+        "Accept-Encoding": "gzip, deflate, br, zstd",
+        "Accept-Language": "zh-CN,zh;q=0.9",
+        "Connection": "keep-alive",
+        "Host": "127.0.0.1:8081",
+        "Origin": "http://127.0.0.1:5173",
+        "Referer": "http://127.0.0.1:5173/",
+        "Sec-Fetch-Dest": "empty",
+        "Sec-Fetch-Mode": "cors",
+        "Sec-Fetch-Site": "same-site",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "X-Request-Id": "a7b9ad01-56a2-4149-9151-33b85997e6ae",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0",
+        "sec-ch-ua-platform": "\"Windows\""
+      },
+      "extraResponseHeaders": {
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Origin": "http://127.0.0.1:5173",
+        "Access-Control-Expose-Headers": "X-Request-Id",
+        "Content-Type": "application/json",
+        "Date": "Fri, 18 Dec 2026 13:22:37 GMT",
+        "Vary": "Origin\nAccess-Control-Request-Method\nAccess-Control-Request-Headers",
+        "X-Request-Id": "a7b9ad01-56a2-4149-9151-33b85997e6ae",
+        "transfer-encoding": "chunked"
+      },
+      "status": 200,
+      "statusText": "OK",
+      "responseHeaders": {
+        "transfer-encoding": "chunked",
+        "X-Request-Id": "a7b9ad01-56a2-4149-9151-33b85997e6ae",
+        "Access-Control-Expose-Headers": "X-Request-Id",
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Origin": "http://127.0.0.1:5173",
+        "Date": "Fri, 18 Dec 2026 13:22:37 GMT",
+        "Content-Type": "application/json",
+        "Vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers"
+      },
+      "mimeType": "application/json"
+    },
+    {
+      "requestId": "F53D7700783091D7B90314D21CD3D7E9",
+      "phase": "home",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+      "method": "OPTIONS",
+      "type": "Other",
+      "requestHeaders": {
+        "Accept": "*/*",
+        "Access-Control-Request-Headers": "x-request-id",
+        "Access-Control-Request-Method": "GET",
+        "Origin": "http://127.0.0.1:5173",
+        "Sec-Fetch-Mode": "cors",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "initiator": {
+        "type": "preflight",
+        "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+        "stack": null
+      },
+      "extraRequestHeaders": {
+        "Accept": "*/*",
+        "Accept-Encoding": "gzip, deflate, br, zstd",
+        "Accept-Language": "zh-CN,zh;q=0.9",
+        "Access-Control-Request-Headers": "x-request-id",
+        "Access-Control-Request-Method": "GET",
+        "Connection": "keep-alive",
+        "Host": "127.0.0.1:8081",
+        "Origin": "http://127.0.0.1:5173",
+        "Referer": "http://127.0.0.1:5173/",
+        "Sec-Fetch-Dest": "empty",
+        "Sec-Fetch-Mode": "cors",
+        "Sec-Fetch-Site": "same-site",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "extraResponseHeaders": {
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Headers": "x-request-id",
+        "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+        "Access-Control-Allow-Origin": "http://127.0.0.1:5173",
+        "Access-Control-Expose-Headers": "X-Request-Id",
+        "Access-Control-Max-Age": "3600",
+        "Vary": "Origin\nAccess-Control-Request-Method\nAccess-Control-Request-Headers",
+        "content-length": "0"
+      },
+      "status": 200,
+      "statusText": "OK",
+      "responseHeaders": {
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Headers": "x-request-id",
+        "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+        "Access-Control-Allow-Origin": "http://127.0.0.1:5173",
+        "Access-Control-Expose-Headers": "X-Request-Id",
+        "Access-Control-Max-Age": "3600",
+        "Vary": "Origin\nAccess-Control-Request-Method\nAccess-Control-Request-Headers",
+        "content-length": "0"
+      },
+      "mimeType": ""
+    },
+    {
+      "requestId": "10452.7",
+      "phase": "login",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+      "method": "GET",
+      "type": "XHR",
+      "requestHeaders": {
+        "X-Request-Id": "a2c93f13-b31c-4722-84f0-c9d1794e4334",
+        "sec-ch-ua-platform": "\"Windows\"",
+        "Referer": "http://127.0.0.1:5173/",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Accept": "application/json",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0"
+      },
+      "initiator": {
+        "type": "script",
+        "stack": {
+          "callFrames": [
+            {
+              "functionName": "",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 92020
+            },
+            {
+              "functionName": "",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 31494
+            },
+            {
+              "functionName": "xd",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 30168
+            },
+            {
+              "functionName": "",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 30280
+            },
+            {
+              "functionName": "",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 138711
+            },
+            {
+              "functionName": "",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 138423
+            },
+            {
+              "functionName": "",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 132738
+            },
+            {
+              "functionName": "Yv",
+              "url": "http://127.0.0.1:5173/",
+              "lineNumber": 49,
+              "columnNumber": 135351
+            }
+          ]
+        }
+      },
+      "extraRequestHeaders": {
+        "Accept": "application/json",
+        "Accept-Encoding": "gzip, deflate, br, zstd",
+        "Accept-Language": "zh-CN,zh;q=0.9",
+        "Connection": "keep-alive",
+        "Host": "127.0.0.1:8081",
+        "Origin": "http://127.0.0.1:5173",
+        "Referer": "http://127.0.0.1:5173/",
+        "Sec-Fetch-Dest": "empty",
+        "Sec-Fetch-Mode": "cors",
+        "Sec-Fetch-Site": "same-site",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "X-Request-Id": "a2c93f13-b31c-4722-84f0-c9d1794e4334",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0",
+        "sec-ch-ua-platform": "\"Windows\""
+      },
+      "extraResponseHeaders": {
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Origin": "http://127.0.0.1:5173",
+        "Access-Control-Expose-Headers": "X-Request-Id",
+        "Content-Type": "application/json",
+        "Date": "Fri, 18 Dec 2026 13:22:39 GMT",
+        "Vary": "Origin\nAccess-Control-Request-Method\nAccess-Control-Request-Headers",
+        "X-Request-Id": "a2c93f13-b31c-4722-84f0-c9d1794e4334",
+        "transfer-encoding": "chunked"
+      },
+      "status": 200,
+      "statusText": "OK",
+      "responseHeaders": {
+        "transfer-encoding": "chunked",
+        "X-Request-Id": "a2c93f13-b31c-4722-84f0-c9d1794e4334",
+        "Access-Control-Expose-Headers": "X-Request-Id",
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Origin": "http://127.0.0.1:5173",
+        "Date": "Fri, 18 Dec 2026 13:22:39 GMT",
+        "Content-Type": "application/json",
+        "Vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers"
+      },
+      "mimeType": "application/json"
+    }
+  ],
+  "optionsRequests": [
+    {
+      "requestId": "98072523EFDB93095AB8DAAF7A61F295",
+      "phase": "home",
+      "url": "http://127.0.0.1:8081/api/v1/acc/me",
+      "method": "OPTIONS",
+      "type": "Other",
+      "requestHeaders": {
+        "Accept": "*/*",
+        "Access-Control-Request-Headers": "x-request-id",
+        "Access-Control-Request-Method": "GET",
+        "Origin": "http://127.0.0.1:5173",
+        "Sec-Fetch-Mode": "cors",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "initiator": {
+        "type": "preflight",
+        "url": "http://127.0.0.1:8081/api/v1/acc/me",
+        "stack": null
+      },
+      "extraRequestHeaders": {
+        "Accept": "*/*",
+        "Accept-Encoding": "gzip, deflate, br, zstd",
+        "Accept-Language": "zh-CN,zh;q=0.9",
+        "Access-Control-Request-Headers": "x-request-id",
+        "Access-Control-Request-Method": "GET",
+        "Connection": "keep-alive",
+        "Host": "127.0.0.1:8081",
+        "Origin": "http://127.0.0.1:5173",
+        "Referer": "http://127.0.0.1:5173/",
+        "Sec-Fetch-Dest": "empty",
+        "Sec-Fetch-Mode": "cors",
+        "Sec-Fetch-Site": "same-site",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "status": 200,
+      "statusText": "OK",
+      "responseHeaders": {
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Headers": "x-request-id",
+        "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+        "Access-Control-Allow-Origin": "http://127.0.0.1:5173",
+        "Access-Control-Expose-Headers": "X-Request-Id",
+        "Access-Control-Max-Age": "3600",
+        "Vary": "Origin\nAccess-Control-Request-Method\nAccess-Control-Request-Headers",
+        "content-length": "0"
+      },
+      "mimeType": "",
+      "extraResponseHeaders": {
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Headers": "x-request-id",
+        "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+        "Access-Control-Allow-Origin": "http://127.0.0.1:5173",
+        "Access-Control-Expose-Headers": "X-Request-Id",
+        "Access-Control-Max-Age": "3600",
+        "Vary": "Origin\nAccess-Control-Request-Method\nAccess-Control-Request-Headers",
+        "content-length": "0"
+      }
+    },
+    {
+      "requestId": "DF3FBBF52FF3991E62B47F78B18B3868",
+      "phase": "home",
+      "extraRequestHeaders": {
+        "Accept": "*/*",
+        "Accept-Encoding": "gzip, deflate, br, zstd",
+        "Accept-Language": "zh-CN,zh;q=0.9",
+        "Access-Control-Request-Headers": "x-request-id",
+        "Access-Control-Request-Method": "GET",
+        "Connection": "keep-alive",
+        "Host": "127.0.0.1:8081",
+        "Origin": "http://127.0.0.1:5173",
+        "Referer": "http://127.0.0.1:5173/",
+        "Sec-Fetch-Dest": "empty",
+        "Sec-Fetch-Mode": "cors",
+        "Sec-Fetch-Site": "same-site",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+      "method": "OPTIONS",
+      "type": "Other",
+      "requestHeaders": {
+        "Accept": "*/*",
+        "Access-Control-Request-Headers": "x-request-id",
+        "Access-Control-Request-Method": "GET",
+        "Origin": "http://127.0.0.1:5173",
+        "Sec-Fetch-Mode": "cors",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "initiator": {
+        "type": "preflight",
+        "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+        "stack": null
+      },
+      "extraResponseHeaders": {
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Headers": "x-request-id",
+        "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+        "Access-Control-Allow-Origin": "http://127.0.0.1:5173",
+        "Access-Control-Expose-Headers": "X-Request-Id",
+        "Access-Control-Max-Age": "3600",
+        "Vary": "Origin\nAccess-Control-Request-Method\nAccess-Control-Request-Headers",
+        "content-length": "0"
+      },
+      "status": 200,
+      "statusText": "OK",
+      "responseHeaders": {
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Headers": "x-request-id",
+        "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+        "Access-Control-Allow-Origin": "http://127.0.0.1:5173",
+        "Access-Control-Expose-Headers": "X-Request-Id",
+        "Access-Control-Max-Age": "3600",
+        "Vary": "Origin\nAccess-Control-Request-Method\nAccess-Control-Request-Headers",
+        "content-length": "0"
+      },
+      "mimeType": ""
+    },
+    {
+      "requestId": "782AE1856BE1B9DDF9264BAF3AFD3CDE",
+      "phase": "home",
+      "extraRequestHeaders": {
+        "Accept": "*/*",
+        "Accept-Encoding": "gzip, deflate, br, zstd",
+        "Accept-Language": "zh-CN,zh;q=0.9",
+        "Access-Control-Request-Headers": "content-type,idempotency-key,x-request-id",
+        "Access-Control-Request-Method": "POST",
+        "Connection": "keep-alive",
+        "Host": "127.0.0.1:8081",
+        "Origin": "http://127.0.0.1:5173",
+        "Referer": "http://127.0.0.1:5173/",
+        "Sec-Fetch-Dest": "empty",
+        "Sec-Fetch-Mode": "cors",
+        "Sec-Fetch-Site": "same-site",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+      "method": "OPTIONS",
+      "type": "Other",
+      "requestHeaders": {
+        "Accept": "*/*",
+        "Access-Control-Request-Headers": "content-type,idempotency-key,x-request-id",
+        "Access-Control-Request-Method": "POST",
+        "Origin": "http://127.0.0.1:5173",
+        "Sec-Fetch-Mode": "cors",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "initiator": {
+        "type": "preflight",
+        "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+        "stack": null
+      },
+      "status": 200,
+      "statusText": "OK",
+      "responseHeaders": {
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Headers": "content-type, idempotency-key, x-request-id",
+        "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+        "Access-Control-Allow-Origin": "http://127.0.0.1:5173",
+        "Access-Control-Expose-Headers": "X-Request-Id",
+        "Access-Control-Max-Age": "3600",
+        "Vary": "Origin\nAccess-Control-Request-Method\nAccess-Control-Request-Headers",
+        "content-length": "0"
+      },
+      "mimeType": "",
+      "extraResponseHeaders": {
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Headers": "content-type, idempotency-key, x-request-id",
+        "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+        "Access-Control-Allow-Origin": "http://127.0.0.1:5173",
+        "Access-Control-Expose-Headers": "X-Request-Id",
+        "Access-Control-Max-Age": "3600",
+        "Vary": "Origin\nAccess-Control-Request-Method\nAccess-Control-Request-Headers",
+        "content-length": "0"
+      }
+    },
+    {
+      "requestId": "F53D7700783091D7B90314D21CD3D7E9",
+      "phase": "home",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+      "method": "OPTIONS",
+      "type": "Other",
+      "requestHeaders": {
+        "Accept": "*/*",
+        "Access-Control-Request-Headers": "x-request-id",
+        "Access-Control-Request-Method": "GET",
+        "Origin": "http://127.0.0.1:5173",
+        "Sec-Fetch-Mode": "cors",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "initiator": {
+        "type": "preflight",
+        "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+        "stack": null
+      },
+      "extraRequestHeaders": {
+        "Accept": "*/*",
+        "Accept-Encoding": "gzip, deflate, br, zstd",
+        "Accept-Language": "zh-CN,zh;q=0.9",
+        "Access-Control-Request-Headers": "x-request-id",
+        "Access-Control-Request-Method": "GET",
+        "Connection": "keep-alive",
+        "Host": "127.0.0.1:8081",
+        "Origin": "http://127.0.0.1:5173",
+        "Referer": "http://127.0.0.1:5173/",
+        "Sec-Fetch-Dest": "empty",
+        "Sec-Fetch-Mode": "cors",
+        "Sec-Fetch-Site": "same-site",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "extraResponseHeaders": {
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Headers": "x-request-id",
+        "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+        "Access-Control-Allow-Origin": "http://127.0.0.1:5173",
+        "Access-Control-Expose-Headers": "X-Request-Id",
+        "Access-Control-Max-Age": "3600",
+        "Vary": "Origin\nAccess-Control-Request-Method\nAccess-Control-Request-Headers",
+        "content-length": "0"
+      },
+      "status": 200,
+      "statusText": "OK",
+      "responseHeaders": {
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Headers": "x-request-id",
+        "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+        "Access-Control-Allow-Origin": "http://127.0.0.1:5173",
+        "Access-Control-Expose-Headers": "X-Request-Id",
+        "Access-Control-Max-Age": "3600",
+        "Vary": "Origin\nAccess-Control-Request-Method\nAccess-Control-Request-Headers",
+        "content-length": "0"
+      },
+      "mimeType": ""
+    }
+  ],
+  "rejectedOptions": [],
+  "corsFailures": [],
+  "networkErrors": [],
+  "externalRequests": [],
+  "consoleMessages": [
+    {
+      "phase": "home",
+      "type": "warning",
+      "args": "[vue-router]: importing from 'vue-router/dist/vue-router.esm-bundler.js' is deprecated. Use 'vue-router' directly."
+    },
+    {
+      "phase": "home",
+      "type": "log",
+      "args": "App Launch"
+    },
+    {
+      "phase": "home",
+      "type": "log",
+      "args": "App Show"
+    },
+    {
+      "phase": "home",
+      "type": "info",
+      "args": "[miniprogram-request] /api/v1/assist/recommend 401 ce439330-ae85-4de6-8334-27921a12e7ef"
+    },
+    {
+      "phase": "home",
+      "type": "info",
+      "args": "[miniprogram-request] /api/v1/cred/redblack 401 a270d43b-b8aa-4013-9a79-1f615893fd67"
+    },
+    {
+      "phase": "home",
+      "type": "info",
+      "args": "[miniprogram-request] /api/v1/acc/me 401 df9f0621-40a3-4acb-a2ba-555e9cba5d31"
+    },
+    {
+      "phase": "home",
+      "type": "info",
+      "args": "[miniprogram-request] /api/v1/acc/captcha 200 a7b9ad01-56a2-4149-9151-33b85997e6ae"
+    },
+    {
+      "phase": "login",
+      "type": "info",
+      "args": "[miniprogram-request] /api/v1/acc/captcha 200 a2c93f13-b31c-4722-84f0-c9d1794e4334"
+    }
+  ],
+  "exceptions": [],
+  "unhandledInPage": [],
+  "logEntries": [
+    {
+      "phase": "home",
+      "level": "error",
+      "source": "network",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "url": "http://127.0.0.1:8081/api/v1/assist/recommend"
+    },
+    {
+      "phase": "home",
+      "level": "error",
+      "source": "network",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT"
+    },
+    {
+      "phase": "home",
+      "level": "error",
+      "source": "network",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "url": "http://127.0.0.1:8081/api/v1/acc/me"
+    }
+  ],
+  "requestCounts": {
+    "total": 12,
+    "business": 9,
+    "nonPreflightBusiness": 5,
+    "options": 4,
+    "rejectedOptions": 0,
+    "corsFailures": 0,
+    "externalRequests": 0,
+    "runtimeExceptions": 0,
+    "unhandledRejectionCount": 0
+  }
+}

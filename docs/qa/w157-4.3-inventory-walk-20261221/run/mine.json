@@ -1,0 +1,289 @@
+{
+  "name": "mine",
+  "at": "2026-12-21T12:15:57.715Z",
+  "steps": [
+    {
+      "id": "mine-load",
+      "label": "我的 正常加载（score/summary/flows）",
+      "markerLine": 105,
+      "requests": [
+        {
+          "line": 106,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/score/mine",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 107,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/wallet/summary",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 108,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-12-01&to=2026-12-31",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 109,
+          "method": "GET",
+          "path": "/api/v1/cred/score/mine",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 110,
+          "method": "GET",
+          "path": "/api/v1/acc/wallet/summary",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 111,
+          "method": "GET",
+          "path": "/api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-12-01&to=2026-12-31",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 112,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/score/mine",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 113,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/wallet/summary",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 114,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-12-01&to=2026-12-31",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:15:25.283Z",
+      "endedAt": "2026-12-21T12:15:35.478Z",
+      "result": {
+        "text": "我的 | 我的订单 | 按状态筛选 · 取消订单 · 确认收货 · 查看物流 | › | 我的信用分 | 仅本人可见 | 85 | 人员 · 更新于 2026-12-17 00:00 | 得分构成 | 基础合规 | 60% | 88 | 经营行为 | 40% | 80.5 | 扣分明细 | 演示数据：一次超时未履约 | 3 | 2026-11-20 18:00 · 可申诉 | 记账汇总 | 累计入账 | 0 | 累计出账 | 0 | 分类合计 | 暂无分类合计 | 钱包流水 | 按月查询 · 翻页加载 | 2026年12月 | 2026年11月 | 2026年10月 | 2026年9月 | 2"
+      }
+    },
+    {
+      "id": "mine-month-empty-action",
+      "label": "我的 切月 2026-11 →空态「刷新看看」",
+      "markerLine": 115,
+      "requests": [
+        {
+          "line": 116,
+          "method": "GET",
+          "path": "/api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-11-01&to=2026-11-30",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 117,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-11-01&to=2026-11-30",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 118,
+          "method": "GET",
+          "path": "/api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-11-01&to=2026-11-30",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 119,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-11-01&to=2026-11-30",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:15:35.479Z",
+      "endedAt": "2026-12-21T12:15:39.273Z",
+      "result": {
+        "has": true,
+        "action": true,
+        "before": "我的 | 我的订单 | 按状态筛选 · 取消订单 · 确认收货 · 查看物流 | › | 我的信用分 | 仅本人可见 | 85 | 人员 · 更新于 2026-12-17 00:00 | 得分构成 | 基础合规 | 60% | 88 | 经营行为 | 40% | 80.5 | 扣分明细 | 演示数据：一次超时未履约 | 3 | 2026-11-20 18:00 · 可申诉 | 记账汇总 | 累计入账 | 0 | 累计出账 | 0 | 分类合计 | 暂无分类合计 | 钱包流水 | 按月查询 · 翻页加载 | 2026",
+        "after": "我的 | 我的订单 | 按状态筛选 · 取消订单 · 确认收货 · 查看物流 | › | 我的信用分 | 仅本人可见 | 85 | 人员 · 更新于 2026-12-17 00:00 | 得分构成 | 基础合规 | 60% | 88 | 经营行为 | 40% | 80.5 | 扣"
+      }
+    },
+    {
+      "id": "mine-loadmore-unavailable",
+      "label": "我的 流水加载更多：当前月 0 条，入口不渲染（受限）",
+      "markerLine": 120,
+      "requests": [],
+      "startedAt": "2026-12-21T12:15:39.273Z",
+      "endedAt": "2026-12-21T12:15:40.354Z",
+      "result": {
+        "more": false,
+        "noMore": false,
+        "month": "2026-11"
+      }
+    },
+    {
+      "id": "mine-retries",
+      "label": "我的 score/summary/flows 错误→逐个重试",
+      "markerLine": 121,
+      "requests": [
+        {
+          "line": 122,
+          "method": "GET",
+          "path": "/api/v1/cred/score/mine",
+          "status": null,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 123,
+          "method": "GET",
+          "path": "/api/v1/acc/wallet/summary",
+          "status": null,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 124,
+          "method": "GET",
+          "path": "/api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-12-01&to=2026-12-31",
+          "status": null,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 125,
+          "method": "GET",
+          "path": "/api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-12-01&to=2026-12-31",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 126,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-12-01&to=2026-12-31",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 127,
+          "method": "GET",
+          "path": "/api/v1/acc/wallet/summary",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 128,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/wallet/summary",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 129,
+          "method": "GET",
+          "path": "/api/v1/cred/score/mine",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 130,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/score/mine",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:15:40.355Z",
+      "endedAt": "2026-12-21T12:15:54.999Z",
+      "result": {
+        "retryCount": 3,
+        "retryLeft": 0,
+        "text": "我的 | 我的订单 | 按状态筛选 · 取消订单 · 确认收货 · 查看物流 | › | 我的信用分 | 仅本人可见 | 85 | 人员 · 更新于 2026-12-17 00:00 | 得分构成 | 基础合规 | 60% | 88 | 经营行为 | 40% | 80.5 | 扣分明细 | 演示数据：一次超时未履约 |"
+      }
+    },
+    {
+      "id": "mine-entry-orders",
+      "label": "我的 入口→我的订单",
+      "markerLine": 131,
+      "requests": [
+        {
+          "line": 132,
+          "method": "GET",
+          "path": "/api/v1/trade/orders?page=1&pageSize=20",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 133,
+          "method": "OPTIONS",
+          "path": "/api/v1/trade/orders?page=1&pageSize=20",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:15:55.000Z",
+      "endedAt": "2026-12-21T12:15:57.715Z",
+      "result": {
+        "url": "http://127.0.0.1:5173/#/pages/order/list",
+        "text": "我的订单 | 我的订单 | 按状态筛选与分页 · 待付款可取消 · 已发货可确认收货 | 全部 | 待付款 | 已付款 | 待收货 | 待验收 | 已完成 | 退款处理中 | 已退款 | 争议中 | 已关闭 | 共 2 条 | 演示·有机小"
+      }
+    }
+  ]
+}

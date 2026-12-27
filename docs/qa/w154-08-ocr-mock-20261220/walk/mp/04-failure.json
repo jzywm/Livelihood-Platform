@@ -1,0 +1,498 @@
+{
+  "task": "W155 08 商户 OCR mock 闭环 · 微信开发者工具 · 04 续走（已登录；测试图写入模拟器用户目录后选择，上传/识别/渲染）",
+  "entry": "mine",
+  "entryDescription": "W138 原入口：清 storage -> reLaunch /pages/home/index -> switchTab /pages/mine/index -> 登录页",
+  "client": "wechat-devtools + miniprogram-automator",
+  "automatorEndpoint": "ws://127.0.0.1:9420",
+  "startedAt": "2026-12-20T17:33:43.837Z",
+  "testAnswerNote": "本脚本不调用 /acc/captcha/test-answer；登录沿用 attempt5，未再次取验证码",
+  "loginState": "沿用 attempt5 的成功登录（verify 200/code0/success=true、login 200/code0；见 mp/attempt5/02-login-*.json）；本续走不重新登录，期间首次请求若 401 由 app 自身 refresh 机制处理（如发生则如实记录）",
+  "fileSelectionMock": {
+    "method": "devtools 运行时注入 wx.chooseImage：原生 API 在此基础库为 undefined（官方 mockWxMethod(\"chooseImage\") 报 wx.chooseImage not exists，见 mp/attempt5）；测试 PNG 由 wx.getFileSystemManager 写入模拟器用户目录 wx.env.USER_DATA_PATH 下，注入函数让原生选择器返回该沙箱临时路径；不 mock wx.request/wx.uploadFile 响应、不改前端、不改源码",
+    "sandboxPath": "http://usr/w155-aicore-declared-20x20.png",
+    "restored": true
+  },
+  "testInput": {
+    "file": "walk/test-input/aicore-declared-20x20.png",
+    "sha256": "6f97e14978b454d0f4ded5372d261fbd6a9e6eb03d0b24ba679f459d095bf720",
+    "bytes": 143,
+    "sandboxPath": "http://usr/w155-aicore-declared-20x20.png",
+    "sandboxSize": 143,
+    "sandboxSha256": "6f97e14978b454d0f4ded5372d261fbd6a9e6eb03d0b24ba679f459d095bf720",
+    "sandboxMatchesInput": true
+  },
+  "env": {
+    "account": {
+      "miniProgram": {
+        "appId": "wxf73b0025894fedb4",
+        "envVersion": "develop",
+        "version": ""
+      }
+    },
+    "SDKVersion": "3.18.2",
+    "platform": "devtools",
+    "model": "iPhone 12/13 (Pro)",
+    "userDataPath": "http://usr"
+  },
+  "routeBefore": {
+    "at": 1797788023939,
+    "route": "pages/merchant/ocr/index",
+    "stack": [
+      "pages/mine/index",
+      "pages/merchant/ocr/index"
+    ]
+  },
+  "reentered": {
+    "route": {
+      "at": 1797788035224,
+      "route": "pages/merchant/ocr/index",
+      "stack": [
+        "pages/mine/index",
+        "pages/merchant/ocr/index"
+      ]
+    },
+    "chooseApiBefore": "function"
+  },
+  "wxChooseImage": {
+    "typeofValue": "function",
+    "inKeys": true,
+    "sdkVersion": "3.18.2",
+    "injectError": null,
+    "afterTypeof": "function"
+  },
+  "ocr": {
+    "uploads": {
+      "at": "2026-12-20T17:34:04.743Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/aicore/ocr/uploads",
+      "status": 200,
+      "ms": 599,
+      "requestBody": "{\"fileName\":\"aicore-declared-20x20.png\"}",
+      "responseCode": 0,
+      "imageKey": "cert/oss/2026/12/general/b281bc2c616c/f80b9aa6839342b5.png",
+      "uploadUrlHasMockOss": true,
+      "uploadUrlHost": "127.0.0.1:8083",
+      "uploadUrlPath": "/aicore/mock-oss/cert/oss/2026/12/general/b281bc2c616c/f80b9aa6839342b5.png…",
+      "uploadUrlQueryExpires": "1797788641"
+    },
+    "directUpload": {
+      "at": "2026-12-20T17:34:04.743Z",
+      "kind": "uploadFile",
+      "method": "POST",
+      "urlPath": "/aicore/mock-oss/cert/oss/2026/12/general/b281bc2c616c/f80b9aa6839342b5.png…",
+      "urlHost": "127.0.0.1:8083",
+      "status": 200,
+      "ok": true,
+      "ms": 1092,
+      "fail": null,
+      "resBody": "{\"code\":0}",
+      "filePath": "http://usr/w155-aicore-declared-20x20.png",
+      "name": "file",
+      "requestIsLocalHttp": true
+    },
+    "afterUpload": {
+      "pickText": "aicore-declared-20x20.png",
+      "submitDisabled": "false",
+      "pageText": "证照上传AI 只标记，是否采纳由你确认（R-05 / C8）证照类型营业执照许可证检测报告aicore-declared-20x20.png 提交 OCR 核验 确认证照类型后提交 选择证照图片并提交，识别结果按置信度分三档呈现；低置信结果需人工更正 ",
+      "screenshot": "C:/soft/progrom/Livelihood-Platform/docs/qa/w154-08-ocr-mock-20261220/walk/shots/W155-08-MP-11-ocr-after-upload-r4.png"
+    },
+    "submit": {
+      "at": "2026-12-20T17:34:09.025Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/aicore/ocr",
+      "status": 202,
+      "ms": 577,
+      "request": "{\"imageKey\":\"cert/oss/2026/12/general/b281bc2c616c/f80b9aa6839342b5.png\",\"docType\":\"BUSINESS_LICENSE\",\"scene\":\"MERCHANT_ONBOARDING\"}",
+      "responseCode": 0,
+      "responseMessage": "成功",
+      "dataStatus": "PROCESSING",
+      "taskId": "task_202612a5c94f1ff7f848c49ced4"
+    },
+    "tasks": [
+      {
+        "at": "2026-12-20T17:34:10.831Z",
+        "method": "GET",
+        "url": "http://127.0.0.1:8081/api/v1/aicore/tasks/task_202612a5c94f1ff7f848c49ced4",
+        "status": 200,
+        "ms": 710,
+        "code": 0,
+        "statusField": "PROCESSING",
+        "progress": 1,
+        "fieldsCount": null
+      },
+      {
+        "at": "2026-12-20T17:34:10.831Z",
+        "method": "GET",
+        "url": "http://127.0.0.1:8081/api/v1/aicore/tasks/task_202612a5c94f1ff7f848c49ced4",
+        "status": 200,
+        "ms": 710,
+        "code": 0,
+        "statusField": "PROCESSING",
+        "progress": 1,
+        "fieldsCount": null
+      },
+      {
+        "at": "2026-12-20T17:34:10.831Z",
+        "method": "GET",
+        "url": "http://127.0.0.1:8081/api/v1/aicore/tasks/task_202612a5c94f1ff7f848c49ced4",
+        "status": 200,
+        "ms": 710,
+        "code": 0,
+        "statusField": "PROCESSING",
+        "progress": 1,
+        "fieldsCount": null
+      },
+      {
+        "at": "2026-12-20T17:34:10.831Z",
+        "method": "GET",
+        "url": "http://127.0.0.1:8081/api/v1/aicore/tasks/task_202612a5c94f1ff7f848c49ced4",
+        "status": 200,
+        "ms": 710,
+        "code": 0,
+        "statusField": "PROCESSING",
+        "progress": 1,
+        "fieldsCount": null
+      },
+      {
+        "at": "2026-12-20T17:34:10.831Z",
+        "method": "GET",
+        "url": "http://127.0.0.1:8081/api/v1/aicore/tasks/task_202612a5c94f1ff7f848c49ced4",
+        "status": 200,
+        "ms": 710,
+        "code": 0,
+        "statusField": "PROCESSING",
+        "progress": 1,
+        "fieldsCount": null
+      },
+      {
+        "at": "2026-12-20T17:34:10.831Z",
+        "method": "GET",
+        "url": "http://127.0.0.1:8081/api/v1/aicore/tasks/task_202612a5c94f1ff7f848c49ced4",
+        "status": 200,
+        "ms": 710,
+        "code": 0,
+        "statusField": "PROCESSING",
+        "progress": 1,
+        "fieldsCount": null
+      },
+      {
+        "at": "2026-12-20T17:34:10.831Z",
+        "method": "GET",
+        "url": "http://127.0.0.1:8081/api/v1/aicore/tasks/task_202612a5c94f1ff7f848c49ced4",
+        "status": 200,
+        "ms": 710,
+        "code": 0,
+        "statusField": "PROCESSING",
+        "progress": 1,
+        "fieldsCount": null
+      },
+      {
+        "at": "2026-12-20T17:34:13.622Z",
+        "method": "GET",
+        "url": "http://127.0.0.1:8081/api/v1/aicore/tasks/task_202612a5c94f1ff7f848c49ced4",
+        "status": 200,
+        "ms": 895,
+        "code": 0,
+        "statusField": "SUCCEEDED",
+        "progress": 100,
+        "fieldsCount": 5
+      }
+    ],
+    "taskId": "task_202612a5c94f1ff7f848c49ced4",
+    "taskSucceeded": {
+      "at": "2026-12-20T17:34:14.726Z",
+      "status": 200,
+      "code": 0,
+      "dataStatus": "SUCCEEDED",
+      "progress": 100,
+      "fieldsCount": 5,
+      "matchResult": {
+        "validity": "VALID",
+        "categoryMatch": false,
+        "summary": "证照在有效期内",
+        "suggestionsCount": 1
+      },
+      "provider": null,
+      "modelVersion": null
+    },
+    "result": {
+      "at": "2026-12-20T17:34:15.826Z",
+      "rootFound": true,
+      "rootDataTier": "confirm",
+      "rootDataRegion": "result",
+      "rootText": "需确认最低置信度 71.9%最低字段置信度在 0.6~0.9，请逐项核对后确认证照在有效期内统一社会信用代码11010894******366379.7%名称示例市示例商贸有限公司76.8%法定代表人张**71.9%有效期至2028-07-1279.7%经营范围日用百货零售；食品销售（依法须经批准的项目除外）76.8%缺少申报类目，类目比对已转人工确认无误AI 只标记，不自动采纳、不替你提交",
+      "tierLabel": "需确认",
+      "confidenceLabel": "最低置信度 71.9%",
+      "summary": "证照在有效期内",
+      "fields": [
+        {
+          "index": 1,
+          "dataField": "统一社会信用代码",
+          "dataFieldTier": "confirm",
+          "text": "统一社会信用代码11010894******366379.7%",
+          "name": "统一社会信用代码",
+          "value": "11010894******3663",
+          "confidence": "79.7%"
+        },
+        {
+          "index": 2,
+          "dataField": "名称",
+          "dataFieldTier": "confirm",
+          "text": "名称示例市示例商贸有限公司76.8%",
+          "name": "名称",
+          "value": "示例市示例商贸有限公司",
+          "confidence": "76.8%"
+        },
+        {
+          "index": 3,
+          "dataField": "法定代表人",
+          "dataFieldTier": "confirm",
+          "text": "法定代表人张**71.9%",
+          "name": "法定代表人",
+          "value": "张**",
+          "confidence": "71.9%"
+        },
+        {
+          "index": 4,
+          "dataField": "有效期至",
+          "dataFieldTier": "confirm",
+          "text": "有效期至2028-07-1279.7%",
+          "name": "有效期至",
+          "value": "2028-07-12",
+          "confidence": "79.7%"
+        },
+        {
+          "index": 5,
+          "dataField": "经营范围",
+          "dataFieldTier": "confirm",
+          "text": "经营范围日用百货零售；食品销售（依法须经批准的项目除外）76.8%",
+          "name": "经营范围",
+          "value": "日用百货零售；食品销售（依法须经批准的项目除外）",
+          "confidence": "76.8%"
+        }
+      ]
+    }
+  },
+  "screenshots": [
+    {
+      "file": "shots/W155-08-MP-10-ocr-ready-r4.png",
+      "bytes": 37062,
+      "at": "2026-12-20T17:34:00.035Z",
+      "attempt": 1
+    },
+    {
+      "file": "shots/W155-08-MP-11-ocr-after-upload-r4.png",
+      "bytes": 38723,
+      "at": "2026-12-20T17:34:08.042Z",
+      "attempt": 1
+    },
+    {
+      "file": "shots/W155-08-MP-99-failure-r4.png",
+      "bytes": 69812,
+      "at": "2026-12-20T17:34:24.326Z",
+      "attempt": 1
+    }
+  ],
+  "beforeUpload": {
+    "pickText": "选择证照图片",
+    "submitDisabled": "true",
+    "screenshot": "C:/soft/progrom/Livelihood-Platform/docs/qa/w154-08-ocr-mock-20261220/walk/shots/W155-08-MP-10-ocr-ready-r4.png"
+  },
+  "error": "Error: [object Object]\n    at Connection.onMessage (C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\mp-audit\\node_modules\\miniprogram-automator\\out\\Connection.js:1:1077)\n    at Transport.emit (node:events:508:28)\n    at WebSocket.<anonymous> (C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\mp-audit\\node_modules\\miniprogram-automator\\out\\Transport.js:1:354)\n    at WebSocket.onMessage (C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\mp-audit\\node_modules\\ws\\lib\\event-target.js:120:16)\n    at WebSocket.emit (node:events:508:28)\n    at Receiver.receiverOnMessage (C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\mp-audit\\node_modules\\ws\\lib\\websocket.js:817:20)\n    at Receiver.emit (node:events:508:28)\n    at Receiver.dataMessage (C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\mp-audit\\node_modules\\ws\\lib\\receiver.js:500:14)\n    at Receiver.getData (C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\mp-audit\\node_modules\\ws\\lib\\receiver.js:427:17)\n    at Receiver.startLoop (C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\mp-audit\\node_modules\\ws\\lib\\receiver.js:196:22)",
+  "routeAtFailure": {
+    "at": 1797788061127,
+    "route": "pages/merchant/ocr/index",
+    "stack": [
+      "pages/mine/index",
+      "pages/merchant/ocr/index"
+    ]
+  },
+  "requests": [
+    {
+      "kind": "request",
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/aicore/ocr/uploads",
+      "header": {
+        "Accept": "application/json",
+        "X-Request-Id": "mxw4kyku-bwdepmwv",
+        "Authorization": "[REDACTED]",
+        "Content-Type": "application/json",
+        "Idempotency-Key": "mxw4kyku-5tarn5f7"
+      },
+      "data": "{\"fileName\":\"aicore-declared-20x20.png\"}",
+      "startedAt": 1797788041234,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "traceId": "mxw4kyku-bwdepmwv",
+        "timestamp": "2026-12-20T17:34:01.811301Z",
+        "data": {
+          "imageKey": "cert/oss/2026/12/general/b281bc2c616c/f80b9aa6839342b5.png",
+          "uploadUrl": "http://127.0.0.1:8083/aicore/mock-oss/cert/oss/2026/12/general/b281bc2c616c/f80b9aa6839342b5.png?Expires=1797788641&Signature=[REDACTED]"
+        }
+      },
+      "fail": null,
+      "ms": 599,
+      "phase": "ocr-pick",
+      "which": "success",
+      "startedAtIso": "2026-12-20T17:34:01.234Z"
+    },
+    {
+      "kind": "uploadFile",
+      "method": "POST",
+      "url": "http://127.0.0.1:8083/aicore/mock-oss/cert/oss/2026/12/general/b281bc2c616c/f80b9aa6839342b5.png?Expires=1797788641&Signature=[REDACTED]",
+      "filePath": "http://usr/w155-aicore-declared-20x20.png",
+      "name": "file",
+      "formData": null,
+      "startedAt": 1797788041835,
+      "status": 200,
+      "ok": true,
+      "resBody": "{\"code\":0}",
+      "fail": null,
+      "ms": 1092,
+      "phase": "ocr-pick",
+      "which": "success",
+      "startedAtIso": "2026-12-20T17:34:01.835Z"
+    },
+    {
+      "kind": "request",
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/aicore/ocr",
+      "header": {
+        "Accept": "application/json",
+        "X-Request-Id": "mxw4l3zp-llvqb9if",
+        "Authorization": "[REDACTED]",
+        "Content-Type": "application/json",
+        "Idempotency-Key": "mxw4l3zp-gymfvg34"
+      },
+      "data": "{\"imageKey\":\"cert/oss/2026/12/general/b281bc2c616c/f80b9aa6839342b5.png\",\"docType\":\"BUSINESS_LICENSE\",\"scene\":\"MERCHANT_ONBOARDING\"}",
+      "startedAt": 1797788048246,
+      "status": 202,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "traceId": "mxw4l3zp-llvqb9if",
+        "timestamp": "2026-12-20T17:34:08.811807Z",
+        "data": {
+          "taskId": "task_202612a5c94f1ff7f848c49ced4",
+          "status": "PROCESSING"
+        }
+      },
+      "fail": null,
+      "ms": 577,
+      "phase": "ocr-submit",
+      "which": "success",
+      "startedAtIso": "2026-12-20T17:34:08.246Z"
+    },
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/aicore/tasks/task_202612a5c94f1ff7f848c49ced4",
+      "header": {
+        "Accept": "application/json",
+        "X-Request-Id": "mxw4l5zi-j69q0n2i",
+        "Authorization": "[REDACTED]"
+      },
+      "data": null,
+      "startedAt": 1797788050831,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "traceId": "mxw4l5zi-j69q0n2i",
+        "timestamp": "2026-12-20T17:34:11.527935Z",
+        "data": {
+          "taskId": "task_202612a5c94f1ff7f848c49ced4",
+          "type": "OCR",
+          "status": "PROCESSING",
+          "progress": 1,
+          "result": null,
+          "errorCode": null,
+          "createdAt": "2026-12-20T17:34:08.439000Z",
+          "finishedAt": null
+        }
+      },
+      "fail": null,
+      "ms": 710,
+      "phase": "ocr-submit",
+      "which": "success",
+      "startedAtIso": "2026-12-20T17:34:10.831Z"
+    },
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/aicore/tasks/task_202612a5c94f1ff7f848c49ced4",
+      "header": {
+        "Accept": "application/json",
+        "X-Request-Id": "mxw4l851-ndzvkb9n",
+        "Authorization": "[REDACTED]"
+      },
+      "data": null,
+      "startedAt": 1797788053622,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "traceId": "mxw4l851-ndzvkb9n",
+        "timestamp": "2026-12-20T17:34:14.429499Z",
+        "data": {
+          "taskId": "task_202612a5c94f1ff7f848c49ced4",
+          "type": "OCR",
+          "status": "SUCCEEDED",
+          "progress": 100,
+          "result": {
+            "fields": [
+              {
+                "fieldName": "统一社会信用代码",
+                "value": "11010894******3663",
+                "confidence": 0.7973
+              },
+              {
+                "fieldName": "名称",
+                "value": "示例市示例商贸有限公司",
+                "confidence": 0.7681
+              },
+              {
+                "fieldName": "法定代表人",
+                "value": "张**",
+                "confidence": 0.7186
+              },
+              {
+                "fieldName": "有效期至",
+                "value": "2028-07-12",
+                "confidence": 0.7973
+              },
+              {
+                "fieldName": "经营范围",
+                "value": "日用百货零售；食品销售（依法须经批准的项目除外）",
+                "confidence": 0.7681
+              }
+            ],
+            "matchResult": {
+              "validity": "VALID",
+              "categoryMatch": false,
+              "summary": "证照在有效期内",
+              "suggestions": [
+                "缺少申报类目，类目比对已转人工"
+              ]
+            },
+            "needsManualReview": true
+          },
+          "errorCode": null,
+          "createdAt": "2026-12-20T17:34:08.439000Z",
+          "finishedAt": "2026-12-20T17:34:11.633000Z"
+        }
+      },
+      "fail": null,
+      "ms": 895,
+      "phase": "ocr-submit",
+      "which": "success",
+      "startedAtIso": "2026-12-20T17:34:13.622Z"
+    }
+  ]
+}

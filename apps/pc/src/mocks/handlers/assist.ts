@@ -163,7 +163,9 @@ export const assistHandlers = [
   /**
    * 对话内商品推荐：候选 + 透明理由（非竞价、不杀熟）。
    * 候选不足（酒类演示品类 / `trustedOnly` 过滤后为空）如实返回 `insufficient=true` + `notice`，不硬凑。
-   * `RecommendRequest` 全部字段可选，空体等价于「无筛选」。
+   * `RecommendRequest` 在 openapi 1.2.0 中全部字段可选（生成物当前把 `trustedOnly` 标为必填，
+   * 契约以 openapi 为准），空体等价于「无筛选」。
+   * 应答按 openapi 1.2.0 补齐 `mode` / `degraded` / `demo` / `personalized`（见 mock fixture）。
    */
   http.post(apiPattern('/assist/recommend'), async ({ request }) => {
     const blocked = await applyScenario()

@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "信用档案服务 CRED · 接口文档",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "description": "信用档案服务（CRED）前端接口文档。模块 A1 一店一档（A-01/A-02/A-03）、A-04 价格公示（基础版）、\nA-05 未成年人禁入承诺标注、A2 一人一档（A-06）、A3 信用分与红黑榜（A-07）、A-09 未成年人交易拦截（禁购标记）。\n口径对齐：PDD §5.3 / §6.4.3；需求口径 PRD §5.2（A 组）；边界依据 SSOT §2.3（C-02 已决策：CRED 为信用分\n唯一权威存储与公示；供应商信用分公式在 TRACE、经接口回写；EMP/TRADE/TICKET/AICORE 仅上报评分事件）。\n- 本文件 paths 仅含前端可调接口，可直接喂 packages/api-client 生成 TS 类型。\n- 服务端间接口（评分事件上报、TRACE 供应商信用分回写）见文末 x-external-interfaces 附录，前端勿调。\n- 公共组件（Envelope / PageResult / 错误码 / 分页 / 鉴权）引用 ../../_common/openapi.yaml，勿复制内联。\n- 红线：R-03 档案脱敏公示、不泄露 L1/L2 敏感数据；R-07 价目表仅展示、平台不代定价、同品同价不杀熟；\n  R-02 实名仅微信/支付宝回传（入驻/建档请求不含证件号与证件照片，法人身份证号经实名回传）。\n- 里程碑：除 A-09 禁购标记【M2 随购买链路】外均为【M1】。\n"
   },
   "servers": [
@@ -782,7 +782,7 @@
           "merchant"
         ],
         "summary": "监管全量档案核验列表（线框 R-02）【M1 · A-02】",
-        "description": "监管端辖区全量商户档案核验（R-02）：按行业/证照状态筛选，分页；需监管角色（2002 拦截）。\n人员档案核验经 GET /cred/persons/{personId} 点查（A-06）。\n",
+        "description": "监管端辖区全量商户档案核验（R-02）：按行业/证照状态筛选，分页；需监管角色（2002 拦截）。\n可选 `auditStatus` 按核验状态筛选：传入时按 `merchant.audit_status` 过滤并返回\n`auditStatus` / `licenseNo`（脱敏）/ `legalPerson`（脱敏）/ `submittedAt` 四字段\n（`auditStatus=PENDING` 场景 MUST 全部返回）；缺省时保持既有 `merchant_archive` 查询路径与投影不变。\n`auditStatus`（PENDING/APPROVED/REJECTED）与 `certStatus`（证照有效性）分属两个域，禁止互相映射或推导。\n人员档案核验经 GET /cred/persons/{personId} 点查（A-06）。\n",
         "parameters": [
           {
             "name": "page",
@@ -834,6 +834,22 @@
                 "UNDER_REVIEW"
               ],
               "example": "VALID"
+            }
+          },
+          {
+            "name": "auditStatus",
+            "in": "query",
+            "required": false,
+            "description": "核验状态筛选（可选；PENDING 待核验 / APPROVED 已通过 / REJECTED 已驳回）。\n传入时走 `merchant` 表按 `audit_status` 过滤（命中 `idx_audit (audit_status, created_at)`），\n响应条目返回 `auditStatus` / `licenseNo` / `legalPerson` / `submittedAt`；\n缺省时保持既有 `merchant_archive` 路径，不改变原分页与筛选语义。\n该参数与 `certStatus` 分属两个域，禁止互相映射。\n",
+            "schema": {
+              "type": "string",
+              "description": "入驻/证照核验状态（`merchant.audit_status`，3 值）：PENDING 待核验、APPROVED 已通过、REJECTED 已驳回。\n与证照有效性 `CertStatus`（VALID/EXPIRING/EXPIRED/UNDER_REVIEW）分属两个域，禁止互相映射或推导。\n另注：`certificate.audit_status` 还有 EXPIRED 值（健康证到期自动态），不属于本枚举。\n",
+              "enum": [
+                "PENDING",
+                "APPROVED",
+                "REJECTED"
+              ],
+              "example": "PENDING"
             }
           },
           {
@@ -966,6 +982,7 @@
                                   "type": "array",
                                   "items": {
                                     "type": "object",
+                                    "description": "监管全量档案核验条目。`auditStatus` / `licenseNo` / `legalPerson` / `submittedAt`\n四个字段为**非必填**（向后兼容既有消费方），但 `auditStatus=PENDING` 场景 MUST 全部返回；\n`auditStatus` 缺省（未传该筛选）时保持 `merchant_archive` 原路径，四字段可能缺省。\n`licenseNo` / `legalPerson` 必须为脱敏值，禁止输出明文。\n",
                                     "required": [
                                       "merchantId",
                                       "name",
@@ -998,6 +1015,32 @@
                                           "UNDER_REVIEW"
                                         ],
                                         "example": "VALID"
+                                      },
+                                      "auditStatus": {
+                                        "type": "string",
+                                        "description": "入驻/证照核验状态（`merchant.audit_status`，3 值）：PENDING 待核验、APPROVED 已通过、REJECTED 已驳回。\n与证照有效性 `CertStatus`（VALID/EXPIRING/EXPIRED/UNDER_REVIEW）分属两个域，禁止互相映射或推导。\n另注：`certificate.audit_status` 还有 EXPIRED 值（健康证到期自动态），不属于本枚举。\n",
+                                        "enum": [
+                                          "PENDING",
+                                          "APPROVED",
+                                          "REJECTED"
+                                        ],
+                                        "example": "PENDING"
+                                      },
+                                      "licenseNo": {
+                                        "type": "string",
+                                        "description": "营业执照统一社会信用代码（脱敏展示，禁止明文；`auditStatus=PENDING` 场景必返；非必填）",
+                                        "example": "91130100**********"
+                                      },
+                                      "legalPerson": {
+                                        "type": "string",
+                                        "description": "法定代表人姓名（脱敏展示，禁止明文；`auditStatus=PENDING` 场景必返；非必填）",
+                                        "example": "张*"
+                                      },
+                                      "submittedAt": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "description": "提交/建档时间（`auditStatus=PENDING` 场景必返；非必填）",
+                                        "example": "2026-12-21T09:30:00Z"
                                       },
                                       "creditScore": {
                                         "type": "number",
@@ -1184,6 +1227,568 @@
                 "example": {
                   "code": 2002,
                   "message": "无权限访问该资源",
+                  "data": null,
+                  "traceId": "3f2a1b9c8d7e6f50",
+                  "timestamp": "2026-01-15T10:30:00Z"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cred/merchants/{merchantId}/review": {
+      "post": {
+        "tags": [
+          "merchant"
+        ],
+        "summary": "证照核验动作（通过 / 驳回，线框 R-03）【M2 · 契约先行】",
+        "description": "监管端对入驻商户证照执行核验：通过 → `APPROVED`，驳回 → `REJECTED`（必填理由）。\n仅 `PENDING` 可核验（条件更新，非 PENDING → 422 + 3007）；商户不存在 → 404 + 3006；\n越权（非监管/审核角色）→ 403 + 2002；驳回理由缺失或超长（>255）→ 1002。\n本批仅落文档与契约，服务端实现属后续批次。\n",
+        "parameters": [
+          {
+            "name": "merchantId",
+            "in": "path",
+            "required": true,
+            "description": "商户编号",
+            "schema": {
+              "type": "string",
+              "example": "m_20260825001"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "证照核验动作请求（仅 PENDING 可核验：通过 → APPROVED；驳回 → REJECTED）。",
+                "required": [
+                  "action"
+                ],
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "description": "审核动作（APPROVE 通过 / REJECT 驳回）",
+                    "enum": [
+                      "APPROVE",
+                      "REJECT"
+                    ],
+                    "example": "APPROVE"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "description": "驳回理由（`action=REJECT` 时必填，≤255 字；缺失或超长 → 1002）。\n`action=APPROVE` 时忽略。\n",
+                    "maxLength": 255,
+                    "example": "营业执照照片模糊，请重新上传清晰的证照原件照片"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功，返回核验结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "description": "统一响应包络，所有接口成功/失败均返回此结构，data 为业务数据。\n业务码分段：0 成功 / 1xxx 参数校验 / 2xxx 鉴权权限 / 3xxx 业务规则 / 4xxx 第三方依赖 / 5xxx 系统。\n前端可用「code === 0」判断成功。\n",
+                      "required": [
+                        "code",
+                        "message",
+                        "traceId",
+                        "timestamp"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "integer",
+                          "format": "int32",
+                          "description": "平台统一业务码（分段），详见 PDD §6.2",
+                          "enum": [
+                            0,
+                            1001,
+                            1002,
+                            1003,
+                            2001,
+                            2002,
+                            2003,
+                            2004,
+                            3001,
+                            3002,
+                            3003,
+                            3004,
+                            3005,
+                            3006,
+                            3007,
+                            3008,
+                            3009,
+                            3010,
+                            3011,
+                            4001,
+                            4002,
+                            4003,
+                            4004,
+                            5000,
+                            5001,
+                            5002,
+                            5003
+                          ]
+                        },
+                        "message": {
+                          "type": "string",
+                          "description": "提示信息（面向用户，可直接展示）",
+                          "example": "ok"
+                        },
+                        "data": {
+                          "description": "业务数据（成功时有值，失败为 null；具体类型由各响应 allOf 覆写）"
+                        },
+                        "traceId": {
+                          "type": "string",
+                          "description": "链路追踪 ID，透传 SkyWalking，用于排障",
+                          "example": "3f2a1b9c8d7e6f50"
+                        },
+                        "timestamp": {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "服务端时间（UTC，ISO 8601）",
+                          "example": "2026-01-15T10:30:00Z"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "description": "证照核验动作结果（PENDING → APPROVED/REJECTED）",
+                          "required": [
+                            "merchantId",
+                            "auditStatus",
+                            "reviewedAt"
+                          ],
+                          "properties": {
+                            "merchantId": {
+                              "type": "string",
+                              "description": "商户编号",
+                              "example": "m_20260825001"
+                            },
+                            "auditStatus": {
+                              "type": "string",
+                              "description": "入驻/证照核验状态（`merchant.audit_status`，3 值）：PENDING 待核验、APPROVED 已通过、REJECTED 已驳回。\n与证照有效性 `CertStatus`（VALID/EXPIRING/EXPIRED/UNDER_REVIEW）分属两个域，禁止互相映射或推导。\n另注：`certificate.audit_status` 还有 EXPIRED 值（健康证到期自动态），不属于本枚举。\n",
+                              "enum": [
+                                "PENDING",
+                                "APPROVED",
+                                "REJECTED"
+                              ],
+                              "example": "PENDING"
+                            },
+                            "reviewedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "description": "审核时间（本动作回填）",
+                              "example": "2026-12-21T10:30:00Z"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误（code=1002：`action=REJECT` 时 `reason` 缺失或超过 255 字；`action` 取值非法）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一响应包络，所有接口成功/失败均返回此结构，data 为业务数据。\n业务码分段：0 成功 / 1xxx 参数校验 / 2xxx 鉴权权限 / 3xxx 业务规则 / 4xxx 第三方依赖 / 5xxx 系统。\n前端可用「code === 0」判断成功。\n",
+                  "required": [
+                    "code",
+                    "message",
+                    "traceId",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "format": "int32",
+                      "description": "平台统一业务码（分段），详见 PDD §6.2",
+                      "enum": [
+                        0,
+                        1001,
+                        1002,
+                        1003,
+                        2001,
+                        2002,
+                        2003,
+                        2004,
+                        3001,
+                        3002,
+                        3003,
+                        3004,
+                        3005,
+                        3006,
+                        3007,
+                        3008,
+                        3009,
+                        3010,
+                        3011,
+                        4001,
+                        4002,
+                        4003,
+                        4004,
+                        5000,
+                        5001,
+                        5002,
+                        5003
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息（面向用户，可直接展示）",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "description": "业务数据（成功时有值，失败为 null；具体类型由各响应 allOf 覆写）"
+                    },
+                    "traceId": {
+                      "type": "string",
+                      "description": "链路追踪 ID，透传 SkyWalking，用于排障",
+                      "example": "3f2a1b9c8d7e6f50"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "服务端时间（UTC，ISO 8601）",
+                      "example": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                },
+                "example": {
+                  "code": 1002,
+                  "message": "参数格式错误",
+                  "data": null,
+                  "traceId": "3f2a1b9c8d7e6f50",
+                  "timestamp": "2026-01-15T10:30:00Z"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录 / Token 失效（code=2001）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一响应包络，所有接口成功/失败均返回此结构，data 为业务数据。\n业务码分段：0 成功 / 1xxx 参数校验 / 2xxx 鉴权权限 / 3xxx 业务规则 / 4xxx 第三方依赖 / 5xxx 系统。\n前端可用「code === 0」判断成功。\n",
+                  "required": [
+                    "code",
+                    "message",
+                    "traceId",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "format": "int32",
+                      "description": "平台统一业务码（分段），详见 PDD §6.2",
+                      "enum": [
+                        0,
+                        1001,
+                        1002,
+                        1003,
+                        2001,
+                        2002,
+                        2003,
+                        2004,
+                        3001,
+                        3002,
+                        3003,
+                        3004,
+                        3005,
+                        3006,
+                        3007,
+                        3008,
+                        3009,
+                        3010,
+                        3011,
+                        4001,
+                        4002,
+                        4003,
+                        4004,
+                        5000,
+                        5001,
+                        5002,
+                        5003
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息（面向用户，可直接展示）",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "description": "业务数据（成功时有值，失败为 null；具体类型由各响应 allOf 覆写）"
+                    },
+                    "traceId": {
+                      "type": "string",
+                      "description": "链路追踪 ID，透传 SkyWalking，用于排障",
+                      "example": "3f2a1b9c8d7e6f50"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "服务端时间（UTC，ISO 8601）",
+                      "example": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                },
+                "example": {
+                  "code": 2001,
+                  "message": "未登录或 Token 已失效",
+                  "data": null,
+                  "traceId": "3f2a1b9c8d7e6f50",
+                  "timestamp": "2026-01-15T10:30:00Z"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "无权限 / 水平越权（code=2002）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一响应包络，所有接口成功/失败均返回此结构，data 为业务数据。\n业务码分段：0 成功 / 1xxx 参数校验 / 2xxx 鉴权权限 / 3xxx 业务规则 / 4xxx 第三方依赖 / 5xxx 系统。\n前端可用「code === 0」判断成功。\n",
+                  "required": [
+                    "code",
+                    "message",
+                    "traceId",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "format": "int32",
+                      "description": "平台统一业务码（分段），详见 PDD §6.2",
+                      "enum": [
+                        0,
+                        1001,
+                        1002,
+                        1003,
+                        2001,
+                        2002,
+                        2003,
+                        2004,
+                        3001,
+                        3002,
+                        3003,
+                        3004,
+                        3005,
+                        3006,
+                        3007,
+                        3008,
+                        3009,
+                        3010,
+                        3011,
+                        4001,
+                        4002,
+                        4003,
+                        4004,
+                        5000,
+                        5001,
+                        5002,
+                        5003
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息（面向用户，可直接展示）",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "description": "业务数据（成功时有值，失败为 null；具体类型由各响应 allOf 覆写）"
+                    },
+                    "traceId": {
+                      "type": "string",
+                      "description": "链路追踪 ID，透传 SkyWalking，用于排障",
+                      "example": "3f2a1b9c8d7e6f50"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "服务端时间（UTC，ISO 8601）",
+                      "example": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                },
+                "example": {
+                  "code": 2002,
+                  "message": "无权限访问该资源",
+                  "data": null,
+                  "traceId": "3f2a1b9c8d7e6f50",
+                  "timestamp": "2026-01-15T10:30:00Z"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在（code=3006）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一响应包络，所有接口成功/失败均返回此结构，data 为业务数据。\n业务码分段：0 成功 / 1xxx 参数校验 / 2xxx 鉴权权限 / 3xxx 业务规则 / 4xxx 第三方依赖 / 5xxx 系统。\n前端可用「code === 0」判断成功。\n",
+                  "required": [
+                    "code",
+                    "message",
+                    "traceId",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "format": "int32",
+                      "description": "平台统一业务码（分段），详见 PDD §6.2",
+                      "enum": [
+                        0,
+                        1001,
+                        1002,
+                        1003,
+                        2001,
+                        2002,
+                        2003,
+                        2004,
+                        3001,
+                        3002,
+                        3003,
+                        3004,
+                        3005,
+                        3006,
+                        3007,
+                        3008,
+                        3009,
+                        3010,
+                        3011,
+                        4001,
+                        4002,
+                        4003,
+                        4004,
+                        5000,
+                        5001,
+                        5002,
+                        5003
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息（面向用户，可直接展示）",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "description": "业务数据（成功时有值，失败为 null；具体类型由各响应 allOf 覆写）"
+                    },
+                    "traceId": {
+                      "type": "string",
+                      "description": "链路追踪 ID，透传 SkyWalking，用于排障",
+                      "example": "3f2a1b9c8d7e6f50"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "服务端时间（UTC，ISO 8601）",
+                      "example": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                },
+                "example": {
+                  "code": 3006,
+                  "message": "对象不存在",
+                  "data": null,
+                  "traceId": "3f2a1b9c8d7e6f50",
+                  "timestamp": "2026-01-15T10:30:00Z"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "业务规则拦截（code=3007 状态不允许：商户核验状态不是 PENDING）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "统一响应包络，所有接口成功/失败均返回此结构，data 为业务数据。\n业务码分段：0 成功 / 1xxx 参数校验 / 2xxx 鉴权权限 / 3xxx 业务规则 / 4xxx 第三方依赖 / 5xxx 系统。\n前端可用「code === 0」判断成功。\n",
+                  "required": [
+                    "code",
+                    "message",
+                    "traceId",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "format": "int32",
+                      "description": "平台统一业务码（分段），详见 PDD §6.2",
+                      "enum": [
+                        0,
+                        1001,
+                        1002,
+                        1003,
+                        2001,
+                        2002,
+                        2003,
+                        2004,
+                        3001,
+                        3002,
+                        3003,
+                        3004,
+                        3005,
+                        3006,
+                        3007,
+                        3008,
+                        3009,
+                        3010,
+                        3011,
+                        4001,
+                        4002,
+                        4003,
+                        4004,
+                        5000,
+                        5001,
+                        5002,
+                        5003
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "提示信息（面向用户，可直接展示）",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "description": "业务数据（成功时有值，失败为 null；具体类型由各响应 allOf 覆写）"
+                    },
+                    "traceId": {
+                      "type": "string",
+                      "description": "链路追踪 ID，透传 SkyWalking，用于排障",
+                      "example": "3f2a1b9c8d7e6f50"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "服务端时间（UTC，ISO 8601）",
+                      "example": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                },
+                "example": {
+                  "code": 3007,
+                  "message": "状态不允许该操作：仅待核验商户可执行核验",
                   "data": null,
                   "traceId": "3f2a1b9c8d7e6f50",
                   "timestamp": "2026-01-15T10:30:00Z"
@@ -1421,10 +2026,9 @@
                                         "example": "瓶"
                                       },
                                       "price": {
-                                        "type": "number",
-                                        "minimum": 0,
-                                        "description": "价格（元；同品同价，不杀熟）",
-                                        "example": 15.5
+                                        "type": "string",
+                                        "description": "价格（元；输出为字符串小数，如 \"15.5\"，避免浮点误差；同品同价，不杀熟）",
+                                        "example": "15.5"
                                       }
                                     }
                                   }
@@ -2264,10 +2868,9 @@
                                         "example": "瓶"
                                       },
                                       "price": {
-                                        "type": "number",
-                                        "minimum": 0,
-                                        "description": "价格（元；同品同价，不杀熟）",
-                                        "example": 15.5
+                                        "type": "string",
+                                        "description": "价格（元；输出为字符串小数，如 \"15.5\"，避免浮点误差；同品同价，不杀熟）",
+                                        "example": "15.5"
                                       }
                                     }
                                   }
@@ -2536,10 +3139,9 @@
                           "example": "瓶"
                         },
                         "price": {
-                          "type": "number",
-                          "minimum": 0,
-                          "description": "价格（元；同品同价，不杀熟）",
-                          "example": 15.5
+                          "type": "string",
+                          "description": "价格（元；输出为字符串小数，如 \"15.5\"，避免浮点误差；同品同价，不杀熟）",
+                          "example": "15.5"
                         }
                       }
                     }
@@ -2663,10 +3265,9 @@
                                     "example": "瓶"
                                   },
                                   "price": {
-                                    "type": "number",
-                                    "minimum": 0,
-                                    "description": "价格（元；同品同价，不杀熟）",
-                                    "example": 15.5
+                                    "type": "string",
+                                    "description": "价格（元；输出为字符串小数，如 \"15.5\"，避免浮点误差；同品同价，不杀熟）",
+                                    "example": "15.5"
                                   }
                                 }
                               }
@@ -5897,6 +6498,16 @@
         ],
         "example": "VALID"
       },
+      "AuditStatus": {
+        "type": "string",
+        "description": "入驻/证照核验状态（`merchant.audit_status`，3 值）：PENDING 待核验、APPROVED 已通过、REJECTED 已驳回。\n与证照有效性 `CertStatus`（VALID/EXPIRING/EXPIRED/UNDER_REVIEW）分属两个域，禁止互相映射或推导。\n另注：`certificate.audit_status` 还有 EXPIRED 值（健康证到期自动态），不属于本枚举。\n",
+        "enum": [
+          "PENDING",
+          "APPROVED",
+          "REJECTED"
+        ],
+        "example": "PENDING"
+      },
       "MerchantRealNameStatus": {
         "type": "string",
         "description": "商户实名状态：UNREALNAMED 未实名 / REALNAMING 审核中 / REALNAMED 已实名（与 ACC 的 RealNameStatus 同名取值）",
@@ -5972,6 +6583,62 @@
               "REJECTED"
             ],
             "example": "PENDING"
+          }
+        }
+      },
+      "MerchantReviewRequest": {
+        "type": "object",
+        "description": "证照核验动作请求（仅 PENDING 可核验：通过 → APPROVED；驳回 → REJECTED）。",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "审核动作（APPROVE 通过 / REJECT 驳回）",
+            "enum": [
+              "APPROVE",
+              "REJECT"
+            ],
+            "example": "APPROVE"
+          },
+          "reason": {
+            "type": "string",
+            "description": "驳回理由（`action=REJECT` 时必填，≤255 字；缺失或超长 → 1002）。\n`action=APPROVE` 时忽略。\n",
+            "maxLength": 255,
+            "example": "营业执照照片模糊，请重新上传清晰的证照原件照片"
+          }
+        }
+      },
+      "MerchantReviewResult": {
+        "type": "object",
+        "description": "证照核验动作结果（PENDING → APPROVED/REJECTED）",
+        "required": [
+          "merchantId",
+          "auditStatus",
+          "reviewedAt"
+        ],
+        "properties": {
+          "merchantId": {
+            "type": "string",
+            "description": "商户编号",
+            "example": "m_20260825001"
+          },
+          "auditStatus": {
+            "type": "string",
+            "description": "入驻/证照核验状态（`merchant.audit_status`，3 值）：PENDING 待核验、APPROVED 已通过、REJECTED 已驳回。\n与证照有效性 `CertStatus`（VALID/EXPIRING/EXPIRED/UNDER_REVIEW）分属两个域，禁止互相映射或推导。\n另注：`certificate.audit_status` 还有 EXPIRED 值（健康证到期自动态），不属于本枚举。\n",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "REJECTED"
+            ],
+            "example": "PENDING"
+          },
+          "reviewedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "审核时间（本动作回填）",
+            "example": "2026-12-21T10:30:00Z"
           }
         }
       },
@@ -6120,6 +6787,7 @@
       },
       "MerchantAuditItem": {
         "type": "object",
+        "description": "监管全量档案核验条目。`auditStatus` / `licenseNo` / `legalPerson` / `submittedAt`\n四个字段为**非必填**（向后兼容既有消费方），但 `auditStatus=PENDING` 场景 MUST 全部返回；\n`auditStatus` 缺省（未传该筛选）时保持 `merchant_archive` 原路径，四字段可能缺省。\n`licenseNo` / `legalPerson` 必须为脱敏值，禁止输出明文。\n",
         "required": [
           "merchantId",
           "name",
@@ -6152,6 +6820,32 @@
               "UNDER_REVIEW"
             ],
             "example": "VALID"
+          },
+          "auditStatus": {
+            "type": "string",
+            "description": "入驻/证照核验状态（`merchant.audit_status`，3 值）：PENDING 待核验、APPROVED 已通过、REJECTED 已驳回。\n与证照有效性 `CertStatus`（VALID/EXPIRING/EXPIRED/UNDER_REVIEW）分属两个域，禁止互相映射或推导。\n另注：`certificate.audit_status` 还有 EXPIRED 值（健康证到期自动态），不属于本枚举。\n",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "REJECTED"
+            ],
+            "example": "PENDING"
+          },
+          "licenseNo": {
+            "type": "string",
+            "description": "营业执照统一社会信用代码（脱敏展示，禁止明文；`auditStatus=PENDING` 场景必返；非必填）",
+            "example": "91130100**********"
+          },
+          "legalPerson": {
+            "type": "string",
+            "description": "法定代表人姓名（脱敏展示，禁止明文；`auditStatus=PENDING` 场景必返；非必填）",
+            "example": "张*"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "提交/建档时间（`auditStatus=PENDING` 场景必返；非必填）",
+            "example": "2026-12-21T09:30:00Z"
           },
           "creditScore": {
             "type": "number",
@@ -6219,6 +6913,7 @@
                 "type": "array",
                 "items": {
                   "type": "object",
+                  "description": "监管全量档案核验条目。`auditStatus` / `licenseNo` / `legalPerson` / `submittedAt`\n四个字段为**非必填**（向后兼容既有消费方），但 `auditStatus=PENDING` 场景 MUST 全部返回；\n`auditStatus` 缺省（未传该筛选）时保持 `merchant_archive` 原路径，四字段可能缺省。\n`licenseNo` / `legalPerson` 必须为脱敏值，禁止输出明文。\n",
                   "required": [
                     "merchantId",
                     "name",
@@ -6251,6 +6946,32 @@
                         "UNDER_REVIEW"
                       ],
                       "example": "VALID"
+                    },
+                    "auditStatus": {
+                      "type": "string",
+                      "description": "入驻/证照核验状态（`merchant.audit_status`，3 值）：PENDING 待核验、APPROVED 已通过、REJECTED 已驳回。\n与证照有效性 `CertStatus`（VALID/EXPIRING/EXPIRED/UNDER_REVIEW）分属两个域，禁止互相映射或推导。\n另注：`certificate.audit_status` 还有 EXPIRED 值（健康证到期自动态），不属于本枚举。\n",
+                      "enum": [
+                        "PENDING",
+                        "APPROVED",
+                        "REJECTED"
+                      ],
+                      "example": "PENDING"
+                    },
+                    "licenseNo": {
+                      "type": "string",
+                      "description": "营业执照统一社会信用代码（脱敏展示，禁止明文；`auditStatus=PENDING` 场景必返；非必填）",
+                      "example": "91130100**********"
+                    },
+                    "legalPerson": {
+                      "type": "string",
+                      "description": "法定代表人姓名（脱敏展示，禁止明文；`auditStatus=PENDING` 场景必返；非必填）",
+                      "example": "张*"
+                    },
+                    "submittedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "提交/建档时间（`auditStatus=PENDING` 场景必返；非必填）",
+                      "example": "2026-12-21T09:30:00Z"
                     },
                     "creditScore": {
                       "type": "number",
@@ -6508,10 +7229,9 @@
                       "example": "瓶"
                     },
                     "price": {
-                      "type": "number",
-                      "minimum": 0,
-                      "description": "价格（元；同品同价，不杀熟）",
-                      "example": 15.5
+                      "type": "string",
+                      "description": "价格（元；输出为字符串小数，如 \"15.5\"，避免浮点误差；同品同价，不杀熟）",
+                      "example": "15.5"
                     }
                   }
                 }
@@ -6652,10 +7372,9 @@
             "example": "瓶"
           },
           "price": {
-            "type": "number",
-            "minimum": 0,
-            "description": "价格（元；同品同价，不杀熟）",
-            "example": 15.5
+            "type": "string",
+            "description": "价格（元；输出为字符串小数，如 \"15.5\"，避免浮点误差；同品同价，不杀熟）",
+            "example": "15.5"
           }
         }
       },
@@ -6692,10 +7411,9 @@
                   "example": "瓶"
                 },
                 "price": {
-                  "type": "number",
-                  "minimum": 0,
-                  "description": "价格（元；同品同价，不杀熟）",
-                  "example": 15.5
+                  "type": "string",
+                  "description": "价格（元；输出为字符串小数，如 \"15.5\"，避免浮点误差；同品同价，不杀熟）",
+                  "example": "15.5"
                 }
               }
             }
@@ -6741,10 +7459,9 @@
                   "example": "瓶"
                 },
                 "price": {
-                  "type": "number",
-                  "minimum": 0,
-                  "description": "价格（元；同品同价，不杀熟）",
-                  "example": 15.5
+                  "type": "string",
+                  "description": "价格（元；输出为字符串小数，如 \"15.5\"，避免浮点误差；同品同价，不杀熟）",
+                  "example": "15.5"
                 }
               }
             }
@@ -6815,10 +7532,9 @@
                       "example": "瓶"
                     },
                     "price": {
-                      "type": "number",
-                      "minimum": 0,
-                      "description": "价格（元；同品同价，不杀熟）",
-                      "example": 15.5
+                      "type": "string",
+                      "description": "价格（元；输出为字符串小数，如 \"15.5\"，避免浮点误差；同品同价，不杀熟）",
+                      "example": "15.5"
                     }
                   }
                 }

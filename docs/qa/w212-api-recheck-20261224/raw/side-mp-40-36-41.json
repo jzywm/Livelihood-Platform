@@ -1,0 +1,23 @@
+[
+  {
+    "label": "MP-40 cancel 001",
+    "method": "POST",
+    "path": "/api/v1/trade/orders/O-190000000000000001/cancel",
+    "http": 504,
+    "body": "{\"code\":5002,\"message\":\"依赖超时 / 熔断\",\"data\":null,\"traceId\":\"315c784d-21c7-413c-98f2-df0be280688a\",\"timestamp\":\"2026-12-24T04:15:30.415184400Z\"}"
+  },
+  {
+    "label": "MP-36 pay 002",
+    "method": "POST",
+    "path": "/api/v1/trade/orders/O-190000000000000002/pay",
+    "http": 504,
+    "body": "{\"code\":5002,\"message\":\"依赖超时 / 熔断\",\"data\":null,\"traceId\":\"724ce47e-24f3-4b8c-84dc-5355f90e899e\",\"timestamp\":\"2026-12-24T04:15:33.815430700Z\"}"
+  },
+  {
+    "label": "MP-41 accept 003 (MFA required)",
+    "method": "POST",
+    "path": "/api/v1/trade/orders/O-190000000000000003/accept",
+    "http": 403,
+    "body": "{\"code\":2003,\"message\":\"MFA 未通过\",\"data\":null,\"traceId\":\"78628601-e9d5-4653-8959-4524be6e6c47\",\"timestamp\":\"2026-12-24T04:15:36.522162400Z\"}"
+  }
+]

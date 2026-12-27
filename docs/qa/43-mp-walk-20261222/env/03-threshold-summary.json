@@ -1,0 +1,133 @@
+{
+  "task": "W183",
+  "generatedAt": "2026-12-22T04:10:15.644Z",
+  "authorization": {
+    "userQuote": "就在 2.1 GB 下直接开，风险我担",
+    "pmPreStartFreememGiB": 2.4122,
+    "pmBaselineAt": "2026-12-22T03:12:22Z"
+  },
+  "hardStopLineGiB": 0.85,
+  "tool": {
+    "startCommandUtc": "2026-12-22T03:49:27Z",
+    "startLogMtimeUtc": "2026-12-22T03:52:23.017Z",
+    "startLogAutoExit": "0",
+    "stopTriggerUtc": "2026-12-22T03:57:32Z",
+    "stopDoneUtc": "2026-12-22T03:57:50Z",
+    "closeExit": "0",
+    "quitExit": "0"
+  },
+  "memory": {
+    "sampleIntervalSeconds": 2,
+    "totalGiB": 15.9995,
+    "sampleCount": 601,
+    "firstSample": {
+      "ts": "2026-12-22T03:48:18.742Z",
+      "ms": 1797911298747,
+      "bytes": 2011627520,
+      "gib": 1.8735
+    },
+    "lastSample": {
+      "ts": "2026-12-22T04:08:53.420Z",
+      "ms": 1797912533420,
+      "bytes": 3398459392,
+      "gib": 3.1651
+    },
+    "firstBelowThreshold": {
+      "ts": "2026-12-22T03:53:30.225Z",
+      "ms": 1797911610225,
+      "bytes": 895533056,
+      "gib": 0.834
+    },
+    "minimumFree": {
+      "ts": "2026-12-22T03:54:56.214Z",
+      "ms": 1797911696214,
+      "bytes": 50008064,
+      "gib": 0.0466
+    },
+    "belowThresholdSampleCount": 116,
+    "belowThresholdWindow": {
+      "from": "2026-12-22T03:53:30.225Z",
+      "to": "2026-12-22T03:57:41.931Z"
+    },
+    "afterStopDone": {
+      "first": {
+        "ts": "2026-12-22T03:57:50.619Z",
+        "ms": 1797911870619,
+        "bytes": 2399465472,
+        "gib": 2.2347
+      },
+      "minimum": {
+        "ts": "2026-12-22T04:00:16.910Z",
+        "ms": 1797912016910,
+        "bytes": 2081759232,
+        "gib": 1.9388
+      }
+    }
+  },
+  "milestones": [
+    {
+      "at": "2026-12-22T03:12:22Z",
+      "what": "PM baseline before work",
+      "freememGiB": 1.5771
+    },
+    {
+      "at": "2026-12-22T03:41:03Z",
+      "what": "env snapshot 01-before",
+      "freememGiB": 2.7014
+    },
+    {
+      "at": "2026-12-22T03:48:17Z",
+      "what": "PRE_START",
+      "freememGiB": 1.8756
+    },
+    {
+      "at": "2026-12-22T03:49:27Z",
+      "what": "devtools auto command started",
+      "freememGiB": 2.3283
+    },
+    {
+      "at": "2026-12-22T03:52:23.017Z",
+      "what": "devtools-start.log mtime (auto finished, AUTO_EXIT=0)",
+      "freememGiB": 1.4602
+    },
+    {
+      "at": "2026-12-22T03:53:30.225Z",
+      "what": "first sample below 0.85 GiB (hard stop line)",
+      "freememGiB": 0.834
+    },
+    {
+      "at": "2026-12-22T03:54:56.214Z",
+      "what": "minimum free memory",
+      "freememGiB": 0.0466,
+      "usedGiB": 15.9529
+    },
+    {
+      "at": "2026-12-22T03:56:58.040Z",
+      "what": "observed in interactive poll and closed",
+      "freememGiB": 0.5643
+    },
+    {
+      "at": "2026-12-22T03:57:32Z",
+      "what": "stopped and started cli.bat close",
+      "freememGiB": 0.8431
+    },
+    {
+      "at": "2026-12-22T03:57:50Z",
+      "what": "close/quit finished",
+      "freememGiB": 2.2347
+    },
+    {
+      "at": "2026-12-22T04:07:50.625Z",
+      "what": "10 minutes after stop done (nearest sample at/after target)",
+      "freememGiB": 2.538
+    }
+  ],
+  "monitoringGap": "The first sample below 0.85 GiB was 03:53:30.225Z, but the interactive controller next observed memory at 03:56:58.040Z (0.5643) and triggered close at 03:57:32Z. The poll shell had stopped on timeout at about 03:52:09Z, the next shell handshake failed at 03:56:18Z, and control was recovered at 03:56:58Z. During the gap no automator connection, login, captcha, or walk request was made.",
+  "tenMinutesAfterClose": {
+    "ts": "2026-12-22T04:07:50.625Z",
+    "ms": 1797912470625,
+    "bytes": 2725195776,
+    "gib": 2.538,
+    "offsetMinutesFromStopDone": 10.01
+  }
+}

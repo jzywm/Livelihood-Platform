@@ -1,0 +1,17 @@
+status=PASS at=2026-12-20T08:22:38.224Z->2026-12-20T08:22:43.814Z tag=MP
+env platform=devtools model=iPhone 12/13 (Pro) SDKVersion=3.18.2
+captchaSha256=39e4b2e761b8ae65f099d816ec13c3fe5ef570796f8e80f4d9d75c20e5140d15 bytes=3347
+manualInput account=13800001111 code=22BF codeSource=page-rendered-PNG-ascii-read
+verify status=200 code=0 data.success=true tokenMeta=[{"path":"data.verifyToken","type":"string","present":true,"length":21}]
+login status=200 code=0 data.success=undefined tokenMeta=[{"path":"data.accessToken","type":"string","present":true,"length":324},{"path":"data.tokenType","type":"string","present":true,"length":6},{"path":"data.refreshToken","type":"string","present":true,"length":325}]
+landing route=pages/home/index expected=pages/home/index
+storage keys=["msz.miniprogram.session.access-token","msz.miniprogram.session.refresh-token","msz.miniprogram.session.access-expires-at","msz.miniprogram.session.refresh-expires-at"] hasAccessToken=true hasRefreshToken=true ttlSecondsRemaining=896
+testAnswerCalls=0
+requests:
+  #1 [captcha-first] GET http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE 200 165ms
+  #2 [captcha-refresh] GET http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE 200 53ms
+  #3 [login-submit] POST http://127.0.0.1:8081/api/v1/acc/captcha/verify 200 109ms
+  #4 [login-submit] POST http://127.0.0.1:8081/api/v1/acc/auth/miniprogram/login 200 92ms
+  #5 [login-submit] GET http://127.0.0.1:8081/api/v1/acc/me 200 85ms
+  #6 [login-submit] GET http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT 200 125ms
+  #7 [login-submit] POST http://127.0.0.1:8081/api/v1/assist/recommend 200 109ms

@@ -1,0 +1,314 @@
+{
+  "name": "ocr",
+  "at": "2026-12-21T13:47:48.077Z",
+  "steps": [
+    {
+      "id": "ocr-enter",
+      "label": "进入商户证照上传页",
+      "markerLine": 429,
+      "requests": [],
+      "startedAt": "2026-12-21T13:47:32.274Z",
+      "endedAt": "2026-12-21T13:47:36.190Z",
+      "result": {
+        "loc": "http://127.0.0.1:5173/#/pages/merchant/ocr/index",
+        "text": "证照上传 | 证照上传 | AI 只标记，是否采纳由你确认（R-05 / C8） | 证照类型 | 营业执照 | 许可证 | 检测报告 | aicore-declared-20x20.png | 提交 OCR 核验 | 识别完成：处理动作由你确认后生效 | 需确认 | 最低置信度 77.1% | 最低字段置信度在 0.6~0.9，请逐项核对后确认 | 证照已过期 | 统一社会信用代码 | 44030596******2114 | 77.1% | 名称 | 示例市示例检测有限公司 | 95.3% | 法定代表人 | 赵** | 79.6% | 有效期至 | 2026-01-27 | 77.1% | 经营范围 | 食品销售；农副产品收购（依法须经批准的项目除外） | 95.3% | 证照已过期，请人工核对 | 缺少申报类目，类目比对已转人工 | 已确认（人工核对） | AI 只标记，不自动采纳、不替你提交",
+        "pick": "aicore-declared-20x20.png",
+        "submitDisabled": null,
+        "pngSha": "6f97e14978b454d0f4ded5372d261fbd6a9e6eb03d0b24ba679f459d095bf720"
+      }
+    },
+    {
+      "id": "ocr-upload",
+      "label": "选择证照图片 → uploads 签发 → mock-oss 直传",
+      "markerLine": 430,
+      "requests": [
+        {
+          "line": 431,
+          "method": "OPTIONS",
+          "path": "/api/v1/aicore/ocr/uploads",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 432,
+          "method": "POST",
+          "path": "/api/v1/aicore/ocr/uploads",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 433,
+          "method": "POST",
+          "path": "/aicore/mock-oss/cert/oss/2026/12/general/b281bc2c616c/8c5fdba8b7e543b7.png?Expires=1797861456&Signature=[REDACTED:length=64]",
+          "status": 200,
+          "code": 0,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 434,
+          "method": "OPTIONS",
+          "path": "/aicore/mock-oss/cert/oss/2026/12/general/b281bc2c616c/8c5fdba8b7e543b7.png?Expires=1797861456&Signature=[REDACTED:length=64]",
+          "status": 204,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T13:47:36.193Z",
+      "endedAt": "2026-12-21T13:47:39.216Z",
+      "result": {
+        "chooser": {
+          "mode": "selectSingle"
+        },
+        "setFile": true,
+        "uploads": {
+          "line": null,
+          "method": "POST",
+          "url": "http://127.0.0.1:8081/api/v1/aicore/ocr/uploads",
+          "status": 200,
+          "failed": null,
+          "requestBytes": 40,
+          "response": "{\"code\":0,\"message\":\"成功\",\"traceId\":\"c6c705af-95ab-4298-b74f-a76c3ecbc7b0\",\"timestamp\":\"2026-12-21T13:47:36.389946Z\",\"data\":{\"imageKey\":\"cert/oss/2026/12/general/b281bc2c616c/8c5fdba8b7e543b7.png\",\"uploadUrl\":\"http://127.0.0.1:8083/aicore/mock-oss/cert/oss/2026/12/general/b281bc2c616c/8c5fdba8b7e543b7.png?Expires=1797861456&Signature=[REDACTED:length=64]\"}}"
+        },
+        "mockOss": {
+          "line": null,
+          "method": "POST",
+          "url": "http://127.0.0.1:8083/aicore/mock-oss/cert/oss/2026/12/general/b281bc2c616c/8c5fdba8b7e543b7.png?Expires=1797861456&Signature=[REDACTED:length=64]",
+          "status": 200,
+          "failed": null,
+          "requestBytes": 0,
+          "response": "{\"code\":0}"
+        },
+        "pick": "aicore-declared-20x20.png",
+        "submitDisabled": null,
+        "text": "证照上传 | 证照上传 | AI 只标记，是否采纳由你确认（R-05 / C8） | 证照类型 | 营业执照 | 许可证 | 检测报告 | aicore-declared-20x20.png | 提交 OCR 核验 | 识别完成：处理动作由你确认后生效 | 需确认 | 最低置信度 77.1% | 最低字段置信度在 0.6~0.9，请逐项核对后确认 | 证照已过期 | 统一社会信用代码 | 44030596******2114 | 77.1% | 名称 | 示例市示例检测有限公司 | 95.3% | 法定代表人 | 赵** | 79.6% | 有效期至 | 2026-01-27 | 77.1% | 经营范围 | 食品销售；农副产品收购（依法须经批准的项目除外） | 95.3% | 证照已过期，请人工核对 | 缺少申报类目，类目比对已转人工 | 已确认（人工核对） | AI 只标记，不自动采纳、不替你提交"
+      }
+    },
+    {
+      "id": "ocr-submit",
+      "label": "点击「提交 OCR 核验」→ POST /aicore/ocr",
+      "markerLine": 435,
+      "requests": [
+        {
+          "line": 436,
+          "method": "OPTIONS",
+          "path": "/api/v1/aicore/ocr",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 437,
+          "method": "POST",
+          "path": "/api/v1/aicore/ocr",
+          "status": 202,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T13:47:39.218Z",
+      "endedAt": "2026-12-21T13:47:40.432Z",
+      "result": {
+        "dis": null,
+        "submit": {
+          "line": null,
+          "method": "POST",
+          "url": "http://127.0.0.1:8081/api/v1/aicore/ocr",
+          "status": 202,
+          "failed": null,
+          "requestBytes": 132,
+          "response": "{\"code\":0,\"message\":\"成功\",\"traceId\":\"6694606e-573b-41bd-9ac2-62f083918d19\",\"timestamp\":\"2026-12-21T13:47:39.359836Z\",\"data\":{\"taskId\":\"task_2026124c2c6b04f61042258c8c0\",\"status\":\"PROCESSING\"}}"
+        },
+        "beforeText": "证照上传 | 证照上传 | AI 只标记，是否采纳由你确认（R-05 / C8） | 证照类型 | 营业执照 | 许可证 | 检测报告 | aicore-declared-20x20.png | 提交 OCR 核验 | 正在识别证照，已查询 0 次（到终态自动停止） | 正在识别证照 | 已查询 0 次 · 进度 0% | 任务到终态后自动停止查询"
+      }
+    },
+    {
+      "id": "ocr-poll",
+      "label": "轮询任务到终态 + 读取结果区",
+      "markerLine": 438,
+      "requests": [
+        {
+          "line": 439,
+          "method": "GET",
+          "path": "/api/v1/aicore/tasks/task_2026124c2c6b04f61042258c8c0",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 440,
+          "method": "OPTIONS",
+          "path": "/api/v1/aicore/tasks/task_2026124c2c6b04f61042258c8c0",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T13:47:40.435Z",
+      "endedAt": "2026-12-21T13:47:44.183Z",
+      "result": {
+        "final": {
+          "status": "SUCCEEDED",
+          "code": 0,
+          "progress": 100,
+          "fields": [
+            {
+              "fieldName": "统一社会信用代码",
+              "value": "44030573******8525",
+              "confidence": 0.9207
+            },
+            {
+              "fieldName": "名称",
+              "value": "示例市示例检测有限公司",
+              "confidence": 0.786
+            },
+            {
+              "fieldName": "法定代表人",
+              "value": "赵**",
+              "confidence": 0.7286
+            },
+            {
+              "fieldName": "有效期至",
+              "value": "2028-06-22",
+              "confidence": 0.9207
+            },
+            {
+              "fieldName": "经营范围",
+              "value": "餐饮服务；日用百货零售（依法须经批准的项目除外）",
+              "confidence": 0.786
+            }
+          ]
+        },
+        "dom": {
+          "present": true,
+          "dataTier": "confirm",
+          "tierLabel": "需确认",
+          "confidence": "最低置信度 72.9%",
+          "fields": [
+            {
+              "field": "统一社会信用代码",
+              "tier": "direct",
+              "name": "统一社会信用代码",
+              "value": "44030573******8525",
+              "confidence": "92.1%"
+            },
+            {
+              "field": "名称",
+              "tier": "confirm",
+              "name": "名称",
+              "value": "示例市示例检测有限公司",
+              "confidence": "78.6%"
+            },
+            {
+              "field": "法定代表人",
+              "tier": "confirm",
+              "name": "法定代表人",
+              "value": "赵**",
+              "confidence": "72.9%"
+            },
+            {
+              "field": "有效期至",
+              "tier": "direct",
+              "name": "有效期至",
+              "value": "2028-06-22",
+              "confidence": "92.1%"
+            },
+            {
+              "field": "经营范围",
+              "tier": "confirm",
+              "name": "经营范围",
+              "value": "餐饮服务；日用百货零售（依法须经批准的项目除外）",
+              "confidence": "78.6%"
+            }
+          ],
+          "actions": [
+            {
+              "cls": "ocr-result__action ocr-result__action--confirm",
+              "text": "确认无误"
+            }
+          ],
+          "inputs": 0,
+          "suggestions": [
+            "缺少申报类目，类目比对已转人工"
+          ],
+          "text": "证照上传 | 证照上传 | AI 只标记，是否采纳由你确认（R-05 / C8） | 证照类型 | 营业执照 | 许可证 | 检测报告 | aicore-declared-20x20.png | 提交 OCR 核验 | 识别完成：处理动作由你确认后生效 | 需确认 | 最低置信度 72.9% | 最低字段置信度在 0.6~0.9，请逐项核对后确认 | 证照在有效期内 | 统一社会信用代码 | 44030573******8525 | 92.1% | 名称 | 示例市示例检测有限公司 | 78.6% | 法定代表人 | 赵** | 72.9% | 有效期至 | 2028-06-22 | 92.1% | 经营范围 | 餐饮服务；日用百货零售（依法须经批准的项目除外） | 78.6% | 缺少申报类目，类目比对已转人工 | 确认无误 | AI 只标记，不自动采纳、不替你提交"
+        },
+        "taskRows": [
+          {
+            "method": "GET",
+            "path": "/api/v1/aicore/tasks/task_2026124c2c6b04f61042258c8c0",
+            "status": 200
+          },
+          {
+            "method": "OPTIONS",
+            "path": "/api/v1/aicore/tasks/task_2026124c2c6b04f61042258c8c0",
+            "status": 200
+          }
+        ]
+      }
+    },
+    {
+      "id": "ocr-confirm-adopt",
+      "label": "结果区确认/采纳 → POST /aicore/ocr/tasks/{taskId}/adopt",
+      "markerLine": 441,
+      "requests": [
+        {
+          "line": 442,
+          "method": "POST",
+          "path": "/api/v1/aicore/ocr/tasks/task_2026124c2c6b04f61042258c8c0/adopt",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 443,
+          "method": "OPTIONS",
+          "path": "/api/v1/aicore/ocr/tasks/task_2026124c2c6b04f61042258c8c0/adopt",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T13:47:44.184Z",
+      "endedAt": "2026-12-21T13:47:46.905Z",
+      "result": {
+        "selector": ".ocr-result__action--confirm",
+        "text": "确认无误",
+        "adopt": {
+          "line": null,
+          "method": "POST",
+          "url": "http://127.0.0.1:8081/api/v1/aicore/ocr/tasks/task_2026124c2c6b04f61042258c8c0/adopt",
+          "status": 200,
+          "failed": null,
+          "requestBytes": 0,
+          "response": "{\"code\":0,\"message\":\"成功\",\"traceId\":\"4f23fb47-84f3-409a-baa5-b55a118525c0\",\"timestamp\":\"2026-12-21T13:47:44.331789Z\",\"data\":{\"taskId\":\"task_2026124c2c6b04f61042258c8c0\",\"adopted\":true,\"adoptedAt\":\"2026-12-21T13:47:44.258000Z\"}}"
+        },
+        "after": "需确认\n最低置信度 72.9%\n最低字段置信度在 0.6~0.9，请逐项核对后确认\n证照在有效期内\n统一社会信用代码\n44030573******8525\n92.1%\n名称\n示例市示例检测有限公司\n78.6%\n法定代表人\n赵**\n72.9%\n有效期至\n2028-06-22\n92.1%\n经营范围\n餐饮服务；日用百货零售（依法须经批准的项目除外）\n78.6%\n缺少申报类目，类目比对已转人工\n已确认（人工核对）\nAI 只标记，不自动采纳、不替你提交"
+      }
+    },
+    {
+      "id": "ocr-corrections",
+      "label": "结果区纠错入口（correct 档）→ POST corrections",
+      "markerLine": 444,
+      "requests": [],
+      "startedAt": "2026-12-21T13:47:46.906Z",
+      "endedAt": "2026-12-21T13:47:48.076Z",
+      "result": {
+        "skipped": "correct tier not rendered; corrections entry absent",
+        "tier": "confirm",
+        "inputs": 0
+      }
+    }
+  ]
+}

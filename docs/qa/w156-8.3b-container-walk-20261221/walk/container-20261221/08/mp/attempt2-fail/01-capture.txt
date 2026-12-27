@@ -1,0 +1,16 @@
+at=2026-12-21T09:49:00.881Z->2026-12-21T09:49:15.006Z
+env platform=devtools model=iPhone 12/13 (Pro) SDKVersion=3.18.2 window=390x753 pixelRatio=3
+route=pages/login/index stack=["pages/login/index"]
+captchaId=cap_128433575124013056 expireAt=2026-12-21T09:54:10.497003354Z
+captchaImageSha256=c815b10e7f9af4f96dce2b2fc28f8b8a7cdc2450a2f2186c5a02cabdbb54005d bytes=3393
+imageFromResponseMatchesRendered=true
+captchaGet200Count=2
+inputs=2 refreshButtonPresent=true submitButtonPresent=true
+testAnswerCalls=0
+consoleErrorsCaptured=0
+requests:
+  #1 [prelogin-home] GET http://127.0.0.1:18081/api/v1/acc/me 401 159ms
+  #2 [prelogin-home] GET http://127.0.0.1:18081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT 401 190ms
+  #3 [prelogin-home] POST http://127.0.0.1:18081/api/v1/assist/recommend 401 168ms
+  #4 [prelogin-home] GET http://127.0.0.1:18081/api/v1/acc/captcha?type=IMAGE 200 145ms
+  #5 [captcha-first] GET http://127.0.0.1:18081/api/v1/acc/captcha?type=IMAGE 200 97ms

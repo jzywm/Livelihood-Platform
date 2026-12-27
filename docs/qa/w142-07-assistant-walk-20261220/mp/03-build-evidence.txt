@@ -1,0 +1,32 @@
+--- files ---
+apps/miniprogram/src/pages/assistant/index.vue | mtime=2026-12-20T09:21:43.702Z | size=18037 | sha256=bb313e68f977fcfa0fd513888964194032a3f15dd477b7b01f1ded1f1418ec06
+apps/miniprogram/src/pages/assistant/assistant-chat.ts | mtime=2026-12-20T09:19:43.530Z | size=7240 | sha256=00856f6e8452903ef1807bc1a23231e77823468c5ade10351a5c7db62b7dc822
+apps/miniprogram/dist/build/mp-weixin/pages/assistant/index.js | mtime=2026-12-18T20:33:35.933Z | size=3342 | sha256=0fc9ded0115d2d10137e57b493810b6048c88083f40eabe717dabd1f4e075be1
+apps/miniprogram/dist/build/mp-weixin/pages/assistant/index.wxml | mtime=2026-12-18T20:33:36.023Z | size=3630 | sha256=46a8c6b01d8527f14238399b476abbc3220af27f93652c78ed20c708d611fe7f
+apps/miniprogram/dist/build/mp-weixin/app.js | mtime=2026-12-18T20:33:34.416Z | size=583 | sha256=0a04826c2f98f84a60ed9102bf36748fd48c29852011965324e31556e74e58e3
+--- grep counts: "recommendations" ---
+src/pages/assistant/index.vue: 8
+dist/pages/assistant/index.js: 0
+--- dist index.js: onReply fallback + message mapping ---
+onReply:e=>{f(e)}
+p.value.map(e=>({message:e,region:v.value[e.id]??null}))
+--- dist index.js: data-source marker ---
+data-source: 0 chat-reply: 0
+--- dist WXML: assistant__recommend classes ---
+assistant__recommend, assistant__recommend-loading, assistant__recommend-loading-text, assistant__recommend-error, assistant__recommend-retry, assistant__recommend-list, assistant__recommend-card, assistant__recommend-head, assistant__recommend-name, assistant__recommend-price, assistant__recommend-reasons, assistant__recommend-reason, assistant__recommend-notice
+--- source index.vue: direct render markers ---
+68: `ChatReply.recommendations` 的候选与理由，不再二次请求 AS-4；
+76: :data-source="view.direct ? 'chat-reply' : 'recommend-api'"
+165: * - 推荐:优先直接渲染服务端 `ChatReply.recommendations`;仅当应答未携带该键时,
+202: // 应答未携带 recommendations 时才回退到动作帧取数(带该键时页面直接渲染,不再发 AS-4)
+204: if (message.recommendations === undefined) void loadRecommend(message)
+233: * - `direct=true` 表示服务端 `ChatReply.recommendations` 直接下发,`region` 为 null;
+261: // 主路径:ChatReply.recommendations 直接渲染(空数组表示推荐分支无候选)
+262: if (message.recommendations !== undefined) {
+263: const cards = message.recommendations.map(toCardView)
+--- source this file has assistant__recommend-card? ---
+count: 2
+--- git HEAD ---
+97898e3847866a02b0d3211f9ff63089e9fba41f
+--- conclusion ---
+dist JS 无 recommendations 字段、无 data-source/chat-reply 直接渲染路径，仅有 onReply 回退到 useAssistantRecommend（region）逻辑；dist mtime 2026-12-19 04:33 早于源码 2026-12-20 17:21:43，构建产物滞后于 W143 源码修复。

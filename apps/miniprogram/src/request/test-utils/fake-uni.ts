@@ -1,12 +1,13 @@
 /**
  * 单测用的 `uni` 假实现:只实现 `request`,不发真实网络请求。
  *
- * 用法:`installFakeUni(responder)` 把假实现挂到 `globalThis.uni`,
+ * 用法:`installFakeUni(responder)` 把假实现注入运行时出口,
  * `calls` 记录每次调用(含 URL / 方法 / 头 / 体 / 超时),responder 按第几次调用决定回什么。
  * 回调通过 `queueMicrotask` 异步触发,贴近 uni.request 的异步语义。
  */
 
 import type { MiniProgramUni } from '../transport'
+import { resetRuntimeForTest, setRuntimeForTest } from '../../runtime/uni'
 
 /** 一次被记录的 uni.request 调用 */
 export interface RecordedUniCall {
@@ -49,11 +50,11 @@ export const installFakeUni = (responder: UniResponder): FakeUni => {
       return { abort: () => {} }
     },
   }
-  ;(globalThis as { uni?: MiniProgramUni }).uni = uni
+  setRuntimeForTest(uni)
   return { calls, uni }
 }
 
 /** 卸载假实现,避免用例间串味 */
 export const uninstallFakeUni = (): void => {
-  delete (globalThis as { uni?: MiniProgramUni }).uni
+  resetRuntimeForTest()
 }

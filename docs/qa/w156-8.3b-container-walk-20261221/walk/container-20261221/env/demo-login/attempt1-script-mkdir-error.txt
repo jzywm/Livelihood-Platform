@@ -1,0 +1,14 @@
+node:fs:2415
+    return binding.writeFileUtf8(
+                   ^
+
+Error: ENOENT: no such file or directory, open 'C:\soft\progrom\Livelihood-Platform\docs\qa\w156-8.3b-container-walk-20261221\walk\container-20261221\env\demo-login\frontend-entry-scan.json'
+    at Object.writeFileSync (node:fs:2415:20)
+    at file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/env/demo-login.mjs:138:4 {
+  errno: -4058,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: 'C:\\soft\\progrom\\Livelihood-Platform\\docs\\qa\\w156-8.3b-container-walk-20261221\\walk\\container-20261221\\env\\demo-login\\frontend-entry-scan.json'
+}
+
+Node.js v24.8.0

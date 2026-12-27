@@ -160,8 +160,8 @@
 ### 2.1 一段话说清形状
 
 四端流量经入口 Nginx 终结 TLS 后进入网关（WebFlux，无状态，双实例）。网关内部是一条**顺序即语义**的全局过滤器链：
-入口净化 → traceId → JWT 鉴权 → 内部路径守卫 → 限流 → 超时，之后由路由过滤器（`RewritePath` + `CircuitBreaker`）
-转发到下游服务。旁挂四类非请求链路组件：Redis（吊销名单与限流计数，**必需**）、actuator（`health` / `prometheus`）、
+入口净化 → traceId → JWT 鉴权 → 路由过滤器（`PreserveHostHeader` → `RewritePath` → `CircuitBreaker`）→ 内部路径守卫 → 限流 → 超时 → `NettyRoutingFilter`
+转发到下游服务。`CircuitBreaker` 位于 `InternalPathGuard`/`RateLimit`/`Timeout` 外层，`TimeoutFilter` 的 `TimeoutException` 由熔断 fallback 接走。旁挂四类非请求链路组件：Redis（吊销名单与限流计数，**必需**）、actuator（`health` / `prometheus`）、
 运维 Controller（`/gateway/**`，仅内网）、熔断回退端点（`/gateway-fallback`，仅内部 forward）。
 业务路径 `/api/v1/**` 不逐条进契约 `paths`，错误形态由契约根级扩展 `x-gateway-errors` 统一声明（§6.4）。
 
@@ -175,10 +175,13 @@
 │  -20 RequestSanitizer   剥离 X-User-* / 路径规范化（混淆即 404）                            │
 │  -10 TraceId            X-Request-Id 采纳或生成；落盘原始入口路径                           │
 │    0 JwtAuth            白名单段边界 → HS256 验签 → 吊销查询 → 注入四头                     │
+│    1 PreserveHostHeader 路由过滤器：保留原始 Host                                           │
+│    2 RewritePath        路由过滤器：/api/v1/{svc}/** → /{svc}/**                           │
+│    3 CircuitBreaker     路由过滤器：按路由熔断，fallbackUri=forward:/gateway-fallback        │
 │    5 InternalPathGuard  internal-paths 命中即 404（不转发）                                 │
 │   10 RateLimit          IP → 账号 → 接口 三级固定窗口                                       │
 │  100 Timeout            读 metadata.timeout 施加下游超时                                    │
-│ 路由过滤器：PreserveHostHeader / RewritePath / CircuitBreaker(fallbackUri=forward:/…)      │
+│  MAX NettyRoutingFilter 转发到下游（TimeoutException 由上游 CircuitBreaker fallback 接走）  │
 ├──────────────┬────────────────────────┬───────────────────────────────────────────────────┤
 │ 错误出口     │ 运维与回退端点         │ 存储与观测                                         │
 │ 异常兜底 →   │ /gateway/health        │ Redis：revoked:jti:* / rl:*                        │
@@ -196,16 +199,18 @@
 | -20 | `RequestSanitizerFilter` | ① 无条件删除客户端 `X-User-Id/Role/Mfa/Jti`（含白名单路径与未命中路由的请求）；② 路径规范化 | 含 `//`、`./`、`../`、编码斜杠 / 非法百分号编码、非 `/` 开头 | `404 + 3006` |
 | -10 | `TraceIdFilter` | 采纳合法 `X-Request-Id`（`[A-Za-z0-9._-]{1,64}`）或 UUID 生成；请求与响应头回写；落盘原始路径 | 无（不短路） | — |
 | 0 | `JwtAuthFilter` | 白名单段边界 → `Authorization: Bearer` → HS256 验签（含令牌策略）→ 查 `revoked:jti:{jti}` → 删旧头并注入四头 | 缺 Bearer / 验签失败 / 过期 / 已吊销 | `401 + 2001`；吊销存储不可用 `503 + 5003` |
+| 1（路由级） | `PreserveHostHeader` | 保留客户端 / 入口传来的原始 Host（SCG 缺省会改成下游内网地址） | 无 | — |
+| 2（路由级） | `RewritePath` | `/api/v1/{svc}/**` → `/{svc}/**` | 无 | — |
+| 3（路由级） | `CircuitBreaker` | 按路由命名的 R4J 实例；打开时转 `fallbackUri`；包住 `InternalPathGuard(5)`/`RateLimit(10)`/`Timeout(100)`/`NettyRouting` | 熔断打开 / 调用失败 | `503 + 5002` + `X-Gateway-Fallback: true`（超时例外见下） |
 | 5 | `InternalPathGuardFilter` | 命中 `gateway.internal-paths` 任一前缀（改写前原始路径、段边界） | 命中 | `404 + 3006` |
 | 10 | `RateLimitFilter` | 定档位（AI / FUNDS / WRITE / READ）→ IP 桶必查 → 有身份加账号桶 → 非 AI 档加接口桶 | 任一级桶超限 | `429 + 2004`；存储不可用 `503 + 5003` |
 | 100 | `TimeoutFilter` | 读路由 `metadata.timeout` 施加 `.timeout(...)`；非法值（非数字 / ≤0）回退缺省 | 超时 | `504 + 5002`（冒泡与 fallback 两条链路同口径） |
-| 路由级 | `PreserveHostHeader` | 保留客户端 / 入口传来的原始 Host（SCG 缺省会改成下游内网地址） | 无 | — |
-| 路由级 | `RewritePath` | `/api/v1/{svc}/**` → `/{svc}/**` | 无 | — |
-| 路由级 | `CircuitBreaker` | 按路由命名的 R4J 实例；打开时转 `fallbackUri` | 熔断打开 / 调用失败 | `503 + 5002` + `X-Gateway-Fallback: true` |
 
 三条与顺序相关的硬约束（改动时最容易踩）：**净化必须早于鉴权**（否则白名单请求可带伪造身份直达服务）；
 **限流必须晚于鉴权**（账号桶的键是已验签的 `X-User-Id`）；**内部守卫必须早于限流**（内部前缀应在限流之前 404，
 避免被当作普通流量计入接口桶）。
+
+**CircuitBreaker 的嵌套（2026-12-19 W123 订正）**：`CircuitBreaker` 是路由级过滤器（order=3），在 `InternalPathGuard(5)`、`RateLimit(10)`、`Timeout(100)` 之前进入，因而包住这三者；`TimeoutFilter` 的 `TimeoutException` 会被它接走并转到 `fallbackUri`，由 `GatewayFallbackController` 的超时分支写出 `504 + 5002`（无 `X-Gateway-Fallback` 头，日志为「网关路由超时」WARN），不会冒泡到 `GatewayErrorWebExceptionHandler`。8 条业务路由都配置了 `CircuitBreaker`；异常处理器里的 `504 + 5002` 映射仅作兜底。只有熔断打开或非超时调用失败才走 `503 + 5002` 并带 `X-Gateway-Fallback`。
 
 ### 2.4 八条路由与转发
 

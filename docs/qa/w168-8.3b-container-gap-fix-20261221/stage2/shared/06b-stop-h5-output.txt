@@ -1,0 +1,4 @@
+utc=2026-12-22T01:57:15.067Z
+MSYS_NO_PATHCONV=1 taskkill.exe /PID 1436 /T /F
+成功: 已终止 PID 1436 (属于 PID 13112 子进程)的进程。
+taskkill_exit=0

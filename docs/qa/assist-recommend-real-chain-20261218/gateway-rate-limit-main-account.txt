@@ -1,0 +1,1 @@
+2026-12-19T03:38:53.420+08:00  WARN 1800 --- [gateway] [ioEventLoop-5-1] com.msz.gateway.filter.RateLimitFilter   : 网关级限流拒绝 uri=/api/v1/assist/chat tier=ai sub=w119-quota-20261218193228-5329 ip=10.119.0.1

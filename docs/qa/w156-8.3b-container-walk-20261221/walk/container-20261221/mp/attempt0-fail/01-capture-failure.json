@@ -1,0 +1,94 @@
+{
+  "task": "W156 8.3b 容器内走查 · 微信开发者工具 · 01 登录页与验证码抓取",
+  "entry": "mine",
+  "entryDescription": "W138 原入口：清 storage -> reLaunch /pages/home/index -> switchTab /pages/mine/index -> 登录页",
+  "client": "wechat-devtools + miniprogram-automator",
+  "automatorEndpoint": "ws://127.0.0.1:9420",
+  "startedAt": "2026-12-21T07:54:29.824Z",
+  "testAnswerNote": "本脚本不调用、不依赖 /acc/captcha/test-answer；答案不在本脚本内。",
+  "env": {
+    "account": {
+      "miniProgram": {
+        "appId": "wxf73b0025894fedb4",
+        "envVersion": "develop",
+        "version": ""
+      }
+    },
+    "SDKVersion": "3.18.1",
+    "platform": "devtools",
+    "model": "iPhone 12/13 (Pro)",
+    "version": "8.0.5",
+    "system": "iOS 10.0.1",
+    "windowWidth": 390,
+    "windowHeight": 753,
+    "pixelRatio": 3
+  },
+  "route": {
+    "at": 1797839681605,
+    "route": "pages/login/index",
+    "stack": [
+      "pages/login/index"
+    ]
+  },
+  "captcha": {
+    "at": "2026-12-21T07:54:41.610Z",
+    "request": {
+      "method": "GET",
+      "url": "http://127.0.0.1:18081/api/v1/acc/captcha?type=IMAGE",
+      "status": 200,
+      "startedAt": 1797839678778,
+      "startedAtIso": "2026-12-21T07:54:38.778Z",
+      "captchaId": "cap_128404753456566272",
+      "expireAt": "2026-12-21T07:59:38.881029449Z",
+      "type": "IMAGE",
+      "imageFromResponseMatchesRendered": true
+    },
+    "allCaptchaGet200": [
+      {
+        "url": "http://127.0.0.1:18081/api/v1/acc/captcha?type=IMAGE",
+        "status": 200,
+        "at": "2026-12-21T07:54:32.866Z",
+        "captchaId": "cap_128404728437542912",
+        "expireAt": "2026-12-21T07:59:32.910309806Z",
+        "imageSha256": "b8e743b17ca01058a9f6bbae4373d120cdcf004b7c3d63d164988cde18043c11"
+      },
+      {
+        "url": "http://127.0.0.1:18081/api/v1/acc/captcha?type=IMAGE",
+        "status": 200,
+        "at": "2026-12-21T07:54:38.778Z",
+        "captchaId": "cap_128404753456566272",
+        "expireAt": "2026-12-21T07:59:38.881029449Z",
+        "imageSha256": "ac55ba619a3fc8eff696d63d47a4f80e42be3ca820f4a87cdd6d372a971aabff"
+      }
+    ],
+    "rendered": {
+      "source": "页面 .login__captcha-image 的 src data URL 解码",
+      "format": "png",
+      "bytes": 3261,
+      "sha256": "ac55ba619a3fc8eff696d63d47a4f80e42be3ca820f4a87cdd6d372a971aabff",
+      "file": "mp/mp-captcha.original.png",
+      "srcStillSameAsSaved": true
+    },
+    "page": {
+      "route": "pages/login/index",
+      "stack": [
+        "pages/login/index"
+      ],
+      "textFile": "mp/mp-login-page.txt",
+      "selectorInfo": {
+        "inputs": 2,
+        "refreshButtonPresent": true,
+        "submitButtonPresent": true
+      }
+    }
+  },
+  "error": "Error: screenshot failed: W156-MP-01-login-captcha.png\n    at shot (file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/mp/01-capture-login.mjs:209:9)\n    at async file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/mp/01-capture-login.mjs:318:30",
+  "routeAtFailure": {
+    "at": 1797839694388,
+    "route": "pages/login/index",
+    "stack": [
+      "pages/login/index"
+    ]
+  },
+  "finishedAt": "2026-12-21T07:55:06.841Z"
+}

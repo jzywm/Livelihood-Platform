@@ -1,0 +1,22 @@
+task: W152 07 AI 助手线 · 微信开发者工具 · 02 登录、首页与 AI 助手
+startedAt: 2026-12-20T11:39:31.791Z
+endedAt: 2026-12-20T11:39:54.882Z
+routeBefore: {"at":1797766771857,"route":"pages/login/index","stack":["pages/login/index"]}
+captchaCheck: {"currentSha256":"893238a466cbc0eb54b9c3269fd982968764ffa959f2a549994b3d1c64f978fc","savedSha256":"893238a466cbc0eb54b9c3269fd982968764ffa959f2a549994b3d1c64f978fc","matchesRenderedReadImage":true,"captchaId":"cap_128098538008612864","expireAt":"2026-12-20T11:42:51.434927Z","get200Count":2}
+answerFromTestAnswer: false
+verify: {"at":"2026-12-20T11:39:33.925Z","method":"POST","url":"http://127.0.0.1:8081/api/v1/acc/captcha/verify","status":200,"ms":107,"code":0,"dataSuccess":true,"tokenMeta":[{"path":"data.verifyToken","type":"string","present":true,"length":21}]}
+login: {"at":"2026-12-20T11:39:33.937Z","method":"POST","url":"http://127.0.0.1:8081/api/v1/acc/auth/miniprogram/login","status":200,"ms":90,"code":0,"tokenMeta":[{"path":"data.accessToken","type":"string","present":true,"length":324},{"path":"data.tokenType","type":"string","present":true,"length":6},{"path":"data.refreshToken","type":"string","present":true,"length":325}]}
+routeAfterLogin: {"at":1797766775498,"route":"pages/mine/index","stack":["pages/mine/index"]}
+storageAfterLogin: {"keys":["msz.miniprogram.session.access-token","msz.miniprogram.session.refresh-token","msz.miniprogram.session.access-expires-at","msz.miniprogram.session.refresh-expires-at"],"accessTokenPresent":true,"accessTokenLength":324,"refreshTokenPresent":true,"refreshTokenLength":325}
+home: {"methodUsed":"switchTab","recommend":{"at":"2026-12-20T11:39:40.686Z","method":"POST","url":"http://127.0.0.1:8081/api/v1/assist/recommend","status":200,"ms":125,"code":0,"dataKeys":["candidates","insufficient","notice","mode","degraded","demo","personalized"],"recommendationsCount":null,"phase":"home-after-login-switchtab"},"dom":{"recommendState":"ready","itemCount":20}}
+assistant.quickCount: 4
+assistant.quickLabels: ["帮我找附近的店","我要投诉","看看我的信用分","扫码验真"]
+assistant.chat: {"at":"2026-12-20T11:39:49.906Z","method":"POST","url":"http://127.0.0.1:8081/api/v1/assist/chat","status":200,"ms":155,"code":0,"intent":"recommend","intentType":"RECOMMEND","reply":"品类：食材；供应商信用分 84，满足放心候选阈值（≥80）；溯源完整，可扫码验真；价格为同类最低（26.9 元）；好评率 91%","recommendationsCount":5,"first":{"itemId":"item_food_soy_010","name":"酿造生抽 1.8L","price":26.9,"category":"食材","reasons":["品类：食材","供应商信用分 84，满足放心候选阈值（≥80）","溯源完整，可扫码验真","价格为同类最低（26.9 元）","好评率 91%"],"reasonTraceIds":["rt-8f348905d63b32f3","rt-6f2f0650714d5a68","rt-7d7f5380a12e313b","rt-9da183e342a99380","rt-414488215fea98a9"],"actions":null,"keys":["itemId","name","category","price","creditScore","traceComplete","reviewRate","reasons","reasonTraceIds"]},"actions":[{"type":"RECOMMEND","title":"为您找到符合条件的推荐，可在页面查看详情"}]}
+assistant.chatPhaseRecommendPost: 0
+assistant.chatPhaseRecommendOptions: 0
+assistant.allRecommendPosts: [{"phase":"prelogin-home","status":401,"ms":43},{"phase":"home-after-login-switchtab","status":200,"ms":125}]
+assistant.dom: {"recommendRegions":[{"state":"ready","source":"chat-reply"}],"cardCount":5,"reasonCounts":[5,5,5,5,5],"allReasonsCount":25,"cards":[{"name":"酿造生抽 1.8L","price":"¥26.9","reasons":["品类：食材","供应商信用分 84，满足放心候选阈值（≥80）","溯源完整，可扫码验真","价格为同类最低（26.9 元）","好评率 91%"]},{"name":"原味挂面 5kg","price":"¥32","reasons":["品类：食材","供应商信用分 87，满足放心候选阈值（≥80）","溯源完整，可扫码验真","价格处于同类中位（32 元，较最贵的同类低 29%）","好评率 89%"]},{"name":"恒温鲜鸡蛋 30 枚","price":"¥35.8","reasons":["品类：食材","供应商信用分 91，满足放心候选阈值（≥80）","溯源完整，可扫码验真","价格处于同类中位（35.8 元，较最贵的同类低 20%）","好评率 93%"]},{"name":"干黄豆 2.5kg","price":"¥38","reasons":["品类：食材","供应商信用分 83，满足放心候选阈值（≥80）","溯源完整，可扫码验真","价格处于同类中位（38 元，较最贵的同类低 16%）","好评率 87%"]},{"name":"干香菇 500g","price":"¥42.5","reasons":["品类：食材","供应商信用分 90，满足放心候选阈值（≥80）","溯源完整，可扫码验真","价格处于同类中位（42.5 元，较最贵的同类低 6%）","好评率 95%"]}],"actionLabels":["为您找到符合条件的推荐，可在页面查看详情"]}
+consoleErrorsCount: 0
+testAnswerCalls: 0
+logRecordCount: 15
+result: completed

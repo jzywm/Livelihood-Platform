@@ -1,0 +1,29 @@
+== nginx→aicore probe 2026-12-21T07:58:11Z ==
+--- precondition: route method ---
+106:@router.post(_POST_PATH, include_in_schema=False)
+--- precondition: proxy_pass no URI ---
+26:    # - 路径原样透传：proxy_pass 不带 URI，/aicore/mock-oss/<imageKey> 原样到 aicore:8083；
+30:    location /aicore/mock-oss/ {
+31:        proxy_pass http://aicore:8083;
+34:        client_max_body_size 12m;
+--- precondition: app max image bytes ---
+24:5. **大小上限** `MAX_IMAGE_BYTES = 10 MiB`（路由层超限返回 413；store 层再兜一道）。
+52:MAX_IMAGE_BYTES = 10 * 1024 * 1024
+--- test png bytes ---
+143
+--- host aicore before counts ---
+mock-oss=3 ocr=9 lines=1560
+--- probe: invalid signature POST via 15173 ---
+HTTP/1.1 403 Forbidden
+Server: nginx/1.27.5
+Date: Mon, 21 Dec 2026 07:58:14 GMT
+Content-Type: application/json
+Content-Length: 139
+Connection: keep-alive
+x-request-id: 9443ca10a630e0d2
+
+{"code":2002,"message":"上传签名无效或已过期","data":null,"traceId":"9443ca10a630e0d2","timestamp":"2026-12-21T07:58:14.786563Z"}
+--- container log after probe ---
+INFO:     172.19.0.13:49520 - "POST /aicore/mock-oss/cert/oss/2026/12/general/0123456789ab/0123456789abcdef.png?Expires=1&Signature=invalid HTTP/1.1" 403 Forbidden
+--- host aicore after counts ---
+mock-oss=3 ocr=9 lines=1560

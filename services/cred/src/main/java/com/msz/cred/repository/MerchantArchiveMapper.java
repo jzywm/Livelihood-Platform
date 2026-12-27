@@ -1,6 +1,7 @@
 package com.msz.cred.repository;
 
 import com.msz.cred.pojo.entity.MerchantArchive;
+import com.msz.cred.pojo.bo.MerchantArchivePageRow;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -63,6 +64,25 @@ public interface MerchantArchiveMapper {
                                      @Param("minScore") BigDecimal minScore,
                                      @Param("offset") int offset,
                                      @Param("limit") int limit);
+
+    /**
+     * 找好店分页并携带同条件总数：{@code COUNT(*) OVER()} 在不增加查询次数的前提下给出 total。
+     *
+     * <p>排序与筛选口径与 {@link #selectPage} 完全一致；空页（offset 超过末尾）时窗口函数无行可返回，
+     * 由 DAO 调用方回退到 {@link #count} 取总数。</p>
+     */
+    @Select("SELECT merchant_id, name, category, credit_score, review_rate, complaint_rate, "
+            + "COUNT(*) OVER() AS total_count "
+            + "FROM merchant_archive "
+            + "WHERE (#{category} IS NULL OR category = #{category}) "
+            + "AND (#{keywordPattern} IS NULL OR name LIKE #{keywordPattern}) "
+            + "AND (#{minScore} IS NULL OR credit_score >= #{minScore}) "
+            + "ORDER BY credit_score DESC, merchant_id ASC LIMIT #{limit} OFFSET #{offset}")
+    List<MerchantArchivePageRow> selectPageWithTotal(@Param("category") String category,
+                                                     @Param("keywordPattern") String keywordPattern,
+                                                     @Param("minScore") BigDecimal minScore,
+                                                     @Param("offset") int offset,
+                                                     @Param("limit") int limit);
 
     /** 与 {@link #selectPage} 同条件的总数。 */
     @Select("SELECT COUNT(*) FROM merchant_archive "

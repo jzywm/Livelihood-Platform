@@ -1,0 +1,10 @@
+image	command	started_at	ended_at	seconds	exit_code	log_file
+msz/acc:0.1.0-SNAPSHOT	docker build --progress=plain -f services/acc/deploy/Dockerfile -t msz/acc:0.1.0-SNAPSHOT .	2026-12-20T18:22:15+08:00	2026-12-20T18:24:06+08:00	111	0	docs/qa/w148-8.3a-container-20261220/build-acc.log
+msz/cred:0.1.0-SNAPSHOT	docker build --progress=plain -f services/cred/deploy/Dockerfile -t msz/cred:0.1.0-SNAPSHOT .	2026-12-20T18:24:06+08:00	2026-12-20T18:25:27+08:00	81	0	docs/qa/w148-8.3a-container-20261220/build-cred.log
+msz/prod:0.1.0-SNAPSHOT	docker build --progress=plain -f services/prod/deploy/Dockerfile -t msz/prod:0.1.0-SNAPSHOT .	2026-12-20T18:25:27+08:00	2026-12-20T18:26:54+08:00	87	0	docs/qa/w148-8.3a-container-20261220/build-prod.log
+msz/profile:0.1.0-SNAPSHOT	docker build --progress=plain -f services/profile/deploy/Dockerfile -t msz/profile:0.1.0-SNAPSHOT .	2026-12-20T18:26:54+08:00	2026-12-20T18:28:07+08:00	73	0	docs/qa/w148-8.3a-container-20261220/build-profile.log
+msz/aicore:0.1.0-SNAPSHOT	docker build --progress=plain -f services/aicore/deploy/Dockerfile -t msz/aicore:0.1.0-SNAPSHOT .	2026-12-20T18:28:07+08:00	2026-12-20T18:30:07+08:00	120	0	docs/qa/w148-8.3a-container-20261220/build-aicore.log
+msz/assist:0.1.0-SNAPSHOT	docker build --progress=plain -f services/assist/deploy/Dockerfile -t msz/assist:0.1.0-SNAPSHOT .	2026-12-20T18:30:08+08:00	2026-12-20T18:30:52+08:00	44	0	docs/qa/w148-8.3a-container-20261220/build-assist.log
+msz/trade:0.1.0-SNAPSHOT	docker build --progress=plain -f services/trade/deploy/Dockerfile -t msz/trade:0.1.0-SNAPSHOT .	2026-12-20T18:30:52+08:00	2026-12-20T18:32:38+08:00	106	0	docs/qa/w148-8.3a-container-20261220/build-trade.log
+msz/delivery:0.1.0-SNAPSHOT	docker build --progress=plain -f services/delivery/deploy/Dockerfile -t msz/delivery:0.1.0-SNAPSHOT .	2026-12-20T18:32:38+08:00	2026-12-20T18:33:34+08:00	56	0	docs/qa/w148-8.3a-container-20261220/build-delivery.log
+msz/gateway:0.1.0-SNAPSHOT	docker build --progress=plain -f services/gateway/deploy/Dockerfile -t msz/gateway:0.1.0-SNAPSHOT .	2026-12-20T18:33:35+08:00	2026-12-20T18:43:12+08:00	577	0	docs/qa/w148-8.3a-container-20261220/build-gateway.log

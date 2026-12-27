@@ -1,0 +1,63 @@
+{
+  "generatedAt": "2026-12-21T08:45:18.608Z",
+  "algorithm": "sha256 (node:crypto)",
+  "files": {
+    "pre-acc-account.tsv": {
+      "sha256": "3dd73595f785f8b8617cc5254b3c9f4b568c4a580fa9cf78cd2f8da534869658",
+      "bytes": 1053,
+      "dataRows": 3
+    },
+    "pre-supplier-binding.tsv": {
+      "sha256": "15127b7b07840df11545711a572d106efb4a9d91eaa98c25b6d031c88dc3b4b2",
+      "bytes": 426,
+      "dataRows": 4
+    },
+    "pre-cred-merchant.tsv": {
+      "sha256": "894be596a549d56748a471dc61f3cf6d8616aa327674d5e6b0ec052b2ec879bc",
+      "bytes": 4136,
+      "dataRows": 8
+    },
+    "post-acc-account.tsv": {
+      "sha256": "e7a8e80b836acc277a23bfef6b024e58784fd91592c914028e377aeb5787ee20",
+      "bytes": 1365,
+      "dataRows": 4
+    },
+    "post-acc-account-existing.tsv": {
+      "sha256": "3dd73595f785f8b8617cc5254b3c9f4b568c4a580fa9cf78cd2f8da534869658",
+      "bytes": 1053,
+      "dataRows": 3
+    },
+    "post-supplier-binding.tsv": {
+      "sha256": "89c2073bfe8bd4629deb64a7bbb5f243ef5f7ebd46fc72300cab232a09f6af82",
+      "bytes": 508,
+      "dataRows": 5
+    },
+    "post-supplier-binding-existing.tsv": {
+      "sha256": "15127b7b07840df11545711a572d106efb4a9d91eaa98c25b6d031c88dc3b4b2",
+      "bytes": 426,
+      "dataRows": 4
+    },
+    "post-cred-merchant.tsv": {
+      "sha256": "894be596a549d56748a471dc61f3cf6d8616aa327674d5e6b0ec052b2ec879bc",
+      "bytes": 4136,
+      "dataRows": 8
+    },
+    "post-target-rows.tsv": {
+      "sha256": "e2544a5cd372cd7545f6ffd8caf0ff7f407e9cf54116b747764b206c6ff9b413",
+      "bytes": 498,
+      "dataRows": 3
+    },
+    "post-counts.tsv": {
+      "sha256": "e66cb1e1b4ff2efc3dddd1191abc7294cb21bd35e070eadd7d8ec973810f14bc",
+      "bytes": 68,
+      "dataRows": 3
+    }
+  },
+  "checks": {
+    "existingAccounts1001_1003_unchanged": true,
+    "existingBindings4Rows_unchanged": true,
+    "existingMerchants8Rows_unchanged": true,
+    "account1005Added": true,
+    "bindingAdded": true
+  }
+}

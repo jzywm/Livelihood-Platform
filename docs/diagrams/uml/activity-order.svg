@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 1580" width="1500" height="1580" role="img" aria-labelledby="ao-title ao-desc" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" id="activity-order-root">
+    <title id="ao-title">活动图（下单主流程 ①）</title>
+    <desc id="ao-desc">民生甄选下单主流程活动图（① 下单）：P-12 路由守卫与登录态、入参校验、Redis 幂等占槽、普通商品与秒杀凭证两条分支、同一 SqlSession 下单事务与失败出口。模拟支付与履约、后台定时器机制见续图 activity-order-2。</desc>
+    <defs>
+      <style>#activity-order-root { color: #0f172a; }
+      #activity-order-root { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; }
+      #activity-order-root .question { margin: 0 0 14px; font-size: 16px; line-height: 1.6; font-weight: 600; color: #0f172a; }
+      #activity-order-root .lede { margin: 0 0 18px; max-width: 1120px; font-size: 15px; line-height: 1.7; color: #475569; }
+      #activity-order-root .meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 24px; }
+      #activity-order-root .chip { padding: 5px 10px; border: 1px solid #cbd5e1; border-radius: 999px; background: #ffffff; font-size: 13px; line-height: 1.4; font-weight: 500; font-family: "JetBrains Mono", ui-monospace, monospace; color: #475569; }
+      #activity-order-root .diagram-container { overflow-x: auto; border: 1px solid #cbd5e1; border-radius: 14px; background: #ffffff; padding: 14px; }
+      #activity-order-root .note-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 14px; margin: 18px 0 8px; }
+      #activity-order-root .note-card { border: 1px solid #cbd5e1; border-radius: 10px; background: #ffffff; padding: 14px 16px; }
+      #activity-order-root .note-card h3 { margin: 0 0 8px; font-size: 15px; line-height: 1.4; font-weight: 600; color: #0f172a; }
+      #activity-order-root .note-card p { margin: 0 0 6px; font-size: 14px; line-height: 1.7; color: #475569; }
+      #activity-order-root .note-card p.src { margin: 0; font-size: 13px; line-height: 1.6; font-weight: 500; font-family: "JetBrains Mono", ui-monospace, monospace; color: #64748b; }
+      #activity-order-root .table-wrap { overflow-x: auto; }
+      #activity-order-root table.source-table { width: 100%; border-collapse: collapse; margin: 10px 0 18px; background: #ffffff; font-size: 13px; line-height: 1.65; }
+      #activity-order-root th, #activity-order-root td { padding: 8px 10px; border: 1px solid #cbd5e1; text-align: left; vertical-align: top; }
+      #activity-order-root th { background: #eef2f7; font-weight: 600; color: #0f172a; }
+      #activity-order-root td code, #activity-order-root p code, #activity-order-root li code { font-size: 13px; line-height: 1.5; font-weight: 500; font-family: "JetBrains Mono", ui-monospace, monospace; color: #334155; overflow-wrap: anywhere; }
+      #activity-order-root .foot { margin: 26px 0 0; padding-top: 14px; border-top: 1px solid #cbd5e1; font-size: 13px; line-height: 1.7; color: #475569; }</style>
+      <marker id="activity-order-ao-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="1500" height="1580" fill="#f8fafc"/>
+
+    <text x="40" y="38" font-size="26" font-weight="700" fill="#0f172a">活动图：下单主流程（①）</text>
+    <text x="40" y="64" font-size="14" fill="#475569">P-12 下单确认 → POST /trade/orders：校验、幂等占槽、秒杀凭证、单事务提交与失败出口；模拟支付 / 履约与后台机制见续图。</text>
+    <text x="40" y="106" font-size="17" font-weight="700" fill="#1e293b">① 下单（POST /trade/orders）</text>
+
+    <g id="ao-legend">
+      <rect x="1100" y="24" width="16" height="16" rx="3" fill="#eff6ff" stroke="#2563eb" stroke-width="1.2"/>
+      <text x="1122" y="37" font-size="13" fill="#475569">动作节点</text>
+      <polygon points="1210,32 1218,24 1226,32 1218,40" fill="#fffbeb" stroke="#d97706" stroke-width="1.2"/>
+      <text x="1232" y="37" font-size="13" fill="#475569">判断</text>
+      <rect x="1300" y="24" width="16" height="16" rx="3" fill="#f1f5f9" stroke="#64748b" stroke-width="1.2"/>
+      <text x="1322" y="37" font-size="13" fill="#475569">失败出口</text>
+      <path d="M1180 58 H1200" fill="none" stroke="#475569" stroke-width="1.6"/>
+      <polygon points="1200,54 1208,58 1200,62" fill="#475569"/>
+      <text x="1214" y="63" font-size="13" fill="#475569">请求内流转</text>
+      <path d="M1338 58 H1360" fill="none" stroke="#64748b" stroke-width="1.2" stroke-dasharray="4 4"/>
+      <text x="1366" y="63" font-size="13" fill="#475569">虚线（已移图下）</text>
+    </g>
+
+    <!-- ① 下滑节点 -->
+    <g id="ao-start" data-source="apps/miniprogram/src/router/guard.ts:170-179">
+      <circle cx="360" cy="150" r="11" fill="#2563eb"/>
+      <text x="382" y="155" font-size="14" font-weight="600" fill="#0f172a">开始：进入 P-12 下单确认页</text>
+    </g>
+
+    <g id="ao-l1" data-source="apps/miniprogram/src/router/guard.ts:170-179">
+      <rect x="100" y="196" width="520" height="64" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+      <text x="360" y="224" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">① 路由守卫 createAuthGuard（P-12 requiresAuth）</text>
+      <text x="360" y="246" text-anchor="middle" font-size="13" fill="#334155">只检查登录态 hasSession()，不校验角色</text>
+    </g>
+
+    <g id="ao-d1" data-source="apps/miniprogram/src/router/guard.ts:181-182">
+      <polygon points="360,276 468,308 360,340 252,308" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+      <text x="360" y="313" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">已登录？</text>
+    </g>
+
+    <g id="ao-l2" data-source="apps/miniprogram/src/pages/login/demo-session.ts:28-36">
+      <rect x="100" y="356" width="520" height="64" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+      <text x="360" y="384" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">会话就绪：wx 演示会话 role=CONSUMER</text>
+      <text x="360" y="406" text-anchor="middle" font-size="13" fill="#334155">actorRole 只用于事件语义</text>
+    </g>
+
+    <g id="ao-l3" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:309-322">
+      <rect x="100" y="436" width="520" height="72" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+      <text x="360" y="464" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">② POST /trade/orders：入参校验</text>
+      <text x="360" y="488" text-anchor="middle" font-size="13" fill="#334155">Idempotency-Key、itemId/qty、收货三项、坐标成对</text>
+    </g>
+
+    <g id="ao-d2" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:309-322">
+      <polygon points="360,524 468,556 360,588 252,556" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+      <text x="360" y="561" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">参数合法？</text>
+    </g>
+
+    <g id="ao-l4" data-source="services/trade/src/main/java/com/msz/trade/infrastructure/idempotency/RedisOrderIdempotencyGuard.java:12-14">
+      <rect x="100" y="604" width="520" height="84" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+      <text x="360" y="630" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">③ Redis 幂等占槽：SET NX</text>
+      <text x="360" y="652" text-anchor="middle" font-size="13" fill="#334155">键 trade:idem:{buyerId}:{idemKey}，TTL 24h</text>
+      <text x="360" y="672" text-anchor="middle" font-size="13" fill="#334155">Redis 不可用 → fail-open</text>
+    </g>
+
+    <g id="ao-d3" data-source="services/trade/src/main/java/com/msz/trade/infrastructure/idempotency/RedisOrderIdempotencyGuard.java:50-61">
+      <polygon points="360,704 468,736 360,768 252,736" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+      <text x="360" y="741" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">占槽成功？</text>
+    </g>
+
+    <g id="ao-d4" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:346-354">
+      <polygon points="360,784 468,816 360,848 252,816" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+      <text x="360" y="821" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">带 seckillVoucher？</text>
+    </g>
+
+    <g id="ao-l5" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:1153-1165">
+      <rect x="100" y="864" width="520" height="68" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+      <text x="360" y="890" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">PROD 读取商品 + 在售校验</text>
+      <text x="360" y="912" text-anchor="middle" font-size="13" fill="#334155">仅 LISTED；否则 422+3007</text>
+    </g>
+
+    <g id="ao-s1" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:456-464">
+      <rect x="720" y="864" width="380" height="68" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+      <text x="910" y="890" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">秒杀：查 DB 同键订单</text>
+      <text x="910" y="912" text-anchor="middle" font-size="13" fill="#334155">同键已存在 → 409+3008</text>
+    </g>
+
+    <g id="ao-s2" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:349-350">
+      <rect x="720" y="948" width="380" height="68" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+      <text x="910" y="974" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">PROD 读取商品 + 在售校验</text>
+      <text x="910" y="996" text-anchor="middle" font-size="13" fill="#334155">仅 LISTED；失败 422+3007</text>
+    </g>
+
+    <g id="ao-s3" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:466-498">
+      <rect x="720" y="1032" width="380" height="84" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+      <text x="910" y="1058" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">PROD 原子核销凭证</text>
+      <text x="910" y="1080" text-anchor="middle" font-size="13" fill="#334155">HMGET+DEL 单脚本；匹配 itemId</text>
+      <text x="910" y="1100" text-anchor="middle" font-size="13" fill="#334155">失败 3007/5002；已核销不可回滚</text>
+    </g>
+
+    <g id="ao-l6" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:355-362">
+      <rect x="100" y="1132" width="520" height="68" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+      <text x="360" y="1158" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">计算金额 + resolveAccountId</text>
+      <text x="360" y="1180" text-anchor="middle" font-size="13" fill="#334155">卖家账户由 PROD supplier_binding 解析</text>
+    </g>
+
+    <g id="ao-l7" data-source="services/trade/src/main/java/com/msz/trade/repository/OrderDao.java:91-104">
+      <rect x="100" y="1216" width="520" height="92" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+      <text x="360" y="1242" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">④ 下单事务：同一 SqlSession 提交</text>
+      <text x="360" y="1264" text-anchor="middle" font-size="13" fill="#334155">order PENDING_PAYMENT + escrow FROZEN</text>
+      <text x="360" y="1284" text-anchor="middle" font-size="13" fill="#334155">order_event CREATED；失败整批回滚</text>
+    </g>
+
+    <g id="ao-d5commit" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:397-411">
+      <polygon points="360,1324 468,1356 360,1388 252,1356" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+      <text x="360" y="1361" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">提交成功？</text>
+    </g>
+
+    <g id="ao-l8" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:413-419">
+      <rect x="100" y="1404" width="520" height="68" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+      <text x="360" y="1430" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">best-effort 后置旁路（已提交）</text>
+      <text x="360" y="1452" text-anchor="middle" font-size="13" fill="#334155">PROFILE 事件 / 建配送单；失败仅 WARN</text>
+    </g>
+
+    <g id="ao-l9" data-source="services/trade/src/main/java/com/msz/trade/controller/OrderCommandController.java:84-92">
+      <rect x="100" y="1488" width="520" height="68" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+      <text x="360" y="1514" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">返回 orderNo（OrderSubmitView）</text>
+      <text x="360" y="1536" text-anchor="middle" font-size="13" fill="#334155">POST /trade/orders 正常返回</text>
+    </g>
+
+    <!-- 失败出口：登录 / 入参 / 占槽合并卡 -->
+    <g id="ao-fail-pre" data-source="apps/miniprogram/src/router/guard.ts:175-177">
+      <rect x="720" y="252" width="380" height="538" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+      <text x="910" y="282" text-anchor="middle" font-size="14" font-weight="700" fill="#334155">失败出口（校验 / 限流）</text>
+      <text x="910" y="322" text-anchor="middle" font-size="14" font-weight="600" fill="#b45309">未登录 → 跳转登录页</text>
+      <text x="910" y="346" text-anchor="middle" font-size="13" fill="#334155">/pages/login/index</text>
+      <path d="M750 382 H1070" fill="none" stroke="#cbd5e1" stroke-width="1"/>
+      <text x="910" y="534" text-anchor="middle" font-size="14" font-weight="600" fill="#b45309" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:313-322">400+1001 / 400+1002</text>
+      <text x="910" y="558" text-anchor="middle" font-size="13" fill="#334155">缺幂等键 / 收货项 / 坐标非法</text>
+      <path d="M750 620 H1070" fill="none" stroke="#cbd5e1" stroke-width="1"/>
+      <text x="910" y="722" text-anchor="middle" font-size="14" font-weight="600" fill="#b45309" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:324-326">409+3008（保留幂等槽）</text>
+      <text x="910" y="746" text-anchor="middle" font-size="13" fill="#334155">其余失败会释放槽位</text>
+    </g>
+
+    <g id="ao-fail-commit" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:400-411">
+      <rect x="720" y="1296" width="380" height="120" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+      <text x="910" y="1326" text-anchor="middle" font-size="14" font-weight="700" fill="#334155">异常：整批回滚</text>
+      <text x="910" y="1350" text-anchor="middle" font-size="13" fill="#334155">uk_idem 命中 → 409+3008</text>
+      <text x="910" y="1372" text-anchor="middle" font-size="13" fill="#334155">秒杀凭证已核销</text>
+      <text x="910" y="1394" text-anchor="middle" font-size="13" fill="#334155">不可回滚（仅 WARN 留痕）</text>
+    </g>
+
+    <!-- 边 -->
+    <g id="ao-e-start-l1" data-source="apps/miniprogram/src/router/guard.ts:170-179">
+      <path d="M360 161 V196" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#activity-order-ao-arrow)"/>
+    </g>
+    <g id="ao-e-l1-d1" data-source="apps/miniprogram/src/router/guard.ts:170-182">
+      <path d="M360 260 V276" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#activity-order-ao-arrow)"/>
+    </g>
+    <g id="ao-e-d1-faillogin" data-source="apps/miniprogram/src/router/guard.ts:175-177">
+      <path d="M468 308 H720" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#activity-order-ao-arrow)"/>
+      <text x="594" y="300" text-anchor="middle" font-size="13" fill="#475569">否</text>
+    </g>
+    <g id="ao-e-d1-l2" data-source="apps/miniprogram/src/router/guard.ts:174-177">
+      <path d="M360 340 V356" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#activity-order-ao-arrow)"/>
+      <text x="350" y="352" text-anchor="end" font-size="13" fill="#475569">是</text>
+    </g>
+    <g id="ao-e-l2-l3" data-source="apps/miniprogram/src/pages/login/demo-session.ts:28-36">
+      <path d="M360 420 V436" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#activity-order-ao-arrow)"/>
+    </g>
+    <g id="ao-e-l3-d2" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:309-322">
+      <path d="M360 508 V524" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#activity-order-ao-arrow)"/>
+    </g>
+    <g id="ao-e-d2-failparam" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:313-322">
+      <path d="M468 556 H720" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#activity-order-ao-arrow)"/>
+      <text x="594" y="548" text-anchor="middle" font-size="13" fill="#475569">否</text>
+    </g>
+    <g id="ao-e-d2-l4" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:324-326">
+      <path d="M360 588 V604" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#activity-order-ao-arrow)"/>
+      <text x="350" y="600" text-anchor="end" font-size="13" fill="#475569">是</text>
+    </g>
+    <g id="ao-e-l4-d3" data-source="services/trade/src/main/java/com/msz/trade/infrastructure/idempotency/RedisOrderIdempotencyGuard.java:50-61">
+      <path d="M360 688 V704" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#activity-order-ao-arrow)"/>
+    </g>
+    <g id="ao-e-d3-failslot" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:324-326">
+      <path d="M468 736 H720" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#activity-order-ao-arrow)"/>
+      <text x="594" y="728" text-anchor="middle" font-size="13" fill="#475569">否</text>
+    </g>
+    <g id="ao-e-d3-d4" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:330-354">
+      <path d="M360 768 V784" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#activity-order-ao-arrow)"/>
+      <text x="350" y="780" text-anchor="end" font-size="13" fill="#475569">是</text>
+    </g>
+    <g id="ao-e-d4-l5" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:349-354">
+      <path d="M360 848 V864" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#activity-order-ao-arrow)"/>
+      <text x="372" y="860" font-size="13" fill="#475569">否（普通）</text>
+    </g>
+    <g id="ao-e-d4-s1" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:346-354">
+      <path d="M468 816 H660 V898 H720" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#activity-order-ao-arrow)"/>
+      <text x="500" y="808" font-size="13" fill="#475569">是（秒杀）</text>
+    </g>
+    <g id="ao-e-s1-s2" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:349-354">
+      <path d="M910 932 V948" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#activity-order-ao-arrow)"/>
+    </g>
+    <g id="ao-e-s2-s3" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:352-354">
+      <path d="M910 1016 V1032" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#activity-order-ao-arrow)"/>
+    </g>
+    <g id="ao-e-s3-l6" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:352-362">
+      <path d="M720 1074 H680 V1166 H620" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#activity-order-ao-arrow)"/>
+    </g>
+    <g id="ao-e-l5-l6" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:349-362">
+      <path d="M360 932 V1132" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#activity-order-ao-arrow)"/>
+    </g>
+    <g id="ao-e-l6-l7" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:355-399">
+      <path d="M360 1200 V1216" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#activity-order-ao-arrow)"/>
+    </g>
+    <g id="ao-e-l7-d5commit" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:397-411">
+      <path d="M360 1308 V1324" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#activity-order-ao-arrow)"/>
+    </g>
+    <g id="ao-e-d5-failcommit" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:400-411">
+      <path d="M468 1356 H720" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#activity-order-ao-arrow)"/>
+      <text x="594" y="1348" text-anchor="middle" font-size="13" fill="#475569">否</text>
+    </g>
+    <g id="ao-e-d5-l8" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:397-419">
+      <path d="M360 1388 V1404" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#activity-order-ao-arrow)"/>
+      <text x="350" y="1400" text-anchor="end" font-size="13" fill="#475569">是</text>
+    </g>
+    <g id="ao-e-l8-l9" data-source="services/trade/src/main/java/com/msz/trade/application/order/OrderCommandService.java:413-419">
+      <path d="M360 1472 V1488" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#activity-order-ao-arrow)"/>
+    </g>
+  </svg>

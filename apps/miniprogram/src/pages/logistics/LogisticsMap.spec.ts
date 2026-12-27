@@ -16,6 +16,7 @@ import LogisticsMap from './LogisticsMap.vue'
 import { createMarkerTranslator } from './use-map-marker'
 import type { GeoPoint } from './logistics-data'
 import type { MapContextLike, TranslateMarkerOptions } from './map-marker'
+import { resetRuntimeForTest, setRuntimeForTest } from '../../runtime/uni'
 
 const first: GeoPoint = { lng: 114.512, lat: 38.043 }
 const next: GeoPoint = { lng: 114.513, lat: 38.043 }
@@ -41,12 +42,12 @@ const mapProps = (target: GeoPoint | null) => ({
 const installMapContext = () => {
   const calls: TranslateMarkerOptions[] = []
   const mapIds: string[] = []
-  ;(globalThis as { uni?: unknown }).uni = {
+  setRuntimeForTest({
     createMapContext: (mapId: string) => {
       mapIds.push(mapId)
       return { translateMarker: (options: TranslateMarkerOptions) => calls.push(options) }
     },
-  }
+  })
   return { calls, mapIds }
 }
 
@@ -57,7 +58,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers()
-  delete (globalThis as { uni?: unknown }).uni
+  resetRuntimeForTest()
 })
 
 describe('地图组件:实例 id 与标记平移', () => {

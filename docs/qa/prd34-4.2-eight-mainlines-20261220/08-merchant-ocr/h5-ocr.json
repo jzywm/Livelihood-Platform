@@ -1,0 +1,151 @@
+{
+  "generatedAt": "2026-12-20T05:21:40.669Z",
+  "notes": [
+    {
+      "at": "2026-12-20T05:21:29.110Z",
+      "step": "captcha-merchant",
+      "captchaId": "cap_128003819832348672",
+      "testAnswerEndpointUsed": true,
+      "answerLength": 4
+    },
+    {
+      "at": "2026-12-20T05:21:31.494Z",
+      "step": "login-merchant",
+      "hash": "#/"
+    },
+    {
+      "at": "2026-12-20T05:21:33.950Z",
+      "step": "mine-merchant",
+      "mineShot": "成果\\03-测试截图\\PRD34-4.2-08-merchant-mine-H5.png",
+      "hasEntry": true,
+      "excerpt": "我的\n我的订单\n按状态筛选 · 取消订单 · 确认收货 · 查看物流\n›\n证照上传\n经营端：营业执照等证照自动识别与核对\n›\n我的信用分\n仅本人可见\n90.5\n商户 · 更新于 2026-12-17 00:00\n得分构成\n基础合规\n60%\n92.5\n经营行为\n40%\n90.5\n扣分明细\n暂无扣分\n记账汇总\n累计入账\n0\n累计出账\n0\n分类合计\n暂无分类合计\n钱包流水\n按月查询 · 翻页加载\n2026年12月\n2026年11月\n2026年10月\n2026年9月\n2026年8月\n2026年7月\n空\n暂无记录\n2026-12 没有流水\n刷新看看\n首页\n找好店\n红黑榜\n我的"
+    },
+    {
+      "at": "2026-12-20T05:21:35.889Z",
+      "step": "ocr-page",
+      "ocrInitShot": "成果\\03-测试截图\\PRD34-4.2-08-ocr-upload-idle-H5.png",
+      "excerpt": "证照上传\n证照上传\nAI 只标记，是否采纳由你确认（R-05 / C8）\n证照类型\n营业执照\n许可证\n检测报告\n选择证照图片\n提交 OCR 核验\n先选择一张证照图片\n选择证照图片并提交，识别结果按置信度分三档呈现；低置信结果需人工更正"
+    },
+    {
+      "at": "2026-12-20T05:21:35.902Z",
+      "step": "file-selected",
+      "method": "fileChooser"
+    },
+    {
+      "at": "2026-12-20T05:21:37.548Z",
+      "step": "after-upload",
+      "afterPickShot": "成果\\03-测试截图\\PRD34-4.2-08-ocr-after-upload-H5.png",
+      "canSubmit": true,
+      "uploadReqs": [
+        {
+          "method": "POST",
+          "url": "http://127.0.0.1:8081/api/v1/aicore/ocr/uploads",
+          "status": 200,
+          "postData": "{\"fileName\":\"w138-license-sample.png\"}",
+          "responseBody": "{\"code\":0,\"message\":\"成功\",\"traceId\":\"21dbb427-3729-4ca7-b0ea-e8cda7c50f62\",\"timestamp\":\"2026-12-20T05:21:35.927797Z\",\"data\":{\"imageKey\":\"cert/oss/2026/12/general/b281bc2c616c/042d8c695cf74ad5.png\",\"uploadUrl\":\"https://oss.example.com/cert/oss/2026/12/general/b281bc2c616c/042d8c695cf74ad5.png?Expires=1797744695&Signature=<redacted>\"}}"
+        }
+      ],
+      "uploadUrlReq": [
+        {
+          "method": "POST",
+          "url": "https://oss.example.com/cert/oss/2026/12/general/b281bc2c616c/042d8c695cf74ad5.png?Expires=1797744695&Signature=<redacted>"
+        }
+      ],
+      "excerpt": "证照上传\n证照上传\nAI 只标记，是否采纳由你确认（R-05 / C8）\n证照类型\n营业执照\n许可证\n检测报告\nw138-license-sample.png\n提交 OCR 核验\n证照图片上传失败，请检查网络后重试（提交已禁用）\n选择证照图片并提交，识别结果按置信度分三档呈现；低置信结果需人工更正",
+      "externalReqs": [
+        {
+          "method": "POST",
+          "url": "https://oss.example.com/cert/oss/2026/12/general/b281bc2c616c/042d8c695cf74ad5.png?Expires=1797744695&Signature=<redacted>",
+          "failed": "net::ERR_NAME_NOT_RESOLVED",
+          "requestId": "2900.119"
+        },
+        {
+          "method": "OPTIONS",
+          "url": "https://oss.example.com/cert/oss/2026/12/general/b281bc2c616c/042d8c695cf74ad5.png?Expires=1797744695&Signature=<redacted>",
+          "failed": "net::ERR_NAME_NOT_RESOLVED",
+          "requestId": "080258A0AC4E1FE96783EA13E92838E6"
+        }
+      ]
+    }
+  ],
+  "ocrReqs": [],
+  "console": [
+    {
+      "type": "warning",
+      "text": "[vue-router]: importing from 'vue-router/dist/vue-router.esm-bundler.js' is deprecated. Use 'vue-router' directly."
+    },
+    {
+      "type": "log",
+      "text": "App Launch"
+    },
+    {
+      "type": "log",
+      "text": "App Show"
+    },
+    {
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/acc/captcha 200 97c872ec-ec59-4049-a400-97ab9d31be81"
+    },
+    {
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/acc/captcha 200 2d08fd6b-3146-4413-bed2-a086f30e447e"
+    },
+    {
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/acc/captcha/verify 200 81ff0640-fc2d-497f-bc46-f007f0893335"
+    },
+    {
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/acc/auth/miniprogram/login 200 1daa296e-67be-4622-bc04-ee71fb4056a1"
+    },
+    {
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/acc/me 200 c8dcd8c2-31ed-4632-93c2-d044c7097887"
+    },
+    {
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/cred/redblack 200 b6ad5af1-367c-42db-b672-0718a80c6df5"
+    },
+    {
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/assist/recommend 200 b0d8e858ef064517"
+    },
+    {
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/cred/score/mine 200 d28221ea-1311-42d0-a368-eb446b25a7db"
+    },
+    {
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/acc/wallet/flows 200 40bdd4fe-d82b-4a67-ae8a-69a78c785f9c"
+    },
+    {
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/acc/wallet/summary 200 76cdce10-3c22-4eab-9bb3-c9585fc37647"
+    },
+    {
+      "type": "warning",
+      "text": "文件选择器对话框只能在由用户激活时显示"
+    },
+    {
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/aicore/ocr/uploads 200 21dbb427-3729-4ca7-b0ea-e8cda7c50f62"
+    }
+  ],
+  "order": [
+    "GET /api/v1/acc/captcha?type=IMAGE undefined",
+    "GET http://127.0.0.1:5173/ 200",
+    "GET /api/v1/acc/captcha?type=IMAGE 200",
+    "GET /api/v1/acc/captcha?type=IMAGE 200",
+    "POST /api/v1/acc/captcha/verify 200",
+    "POST /api/v1/acc/auth/miniprogram/login 200",
+    "GET /api/v1/acc/me 200",
+    "GET /api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT 200",
+    "POST /api/v1/assist/recommend 200",
+    "GET /api/v1/cred/score/mine 200",
+    "GET /api/v1/acc/wallet/summary 200",
+    "GET /api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-12-01&to=2026-12-31 200",
+    "POST /api/v1/aicore/ocr/uploads 200",
+    "POST https://oss.example.com/cert/oss/2026/12/general/b281bc2c616c/042d8c695cf74ad5.png?Expires=1797744695&Signature=<redacted> undefined",
+    "OPTIONS https://oss.example.com/cert/oss/2026/12/general/b281bc2c616c/042d8c695cf74ad5.png?Expires=1797744695&Signature=<redacted> undefined"
+  ]
+}

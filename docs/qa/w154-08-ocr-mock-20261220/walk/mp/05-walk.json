@@ -1,0 +1,645 @@
+{
+  "task": "W155 08 商户 OCR mock 闭环 · 微信开发者工具 · 05 结果页 DOM 回读与收尾（不重新登录、不重新上传、不产生新业务请求）",
+  "entry": "mine",
+  "entryDescription": "W138 原入口：清 storage -> reLaunch /pages/home/index -> switchTab /pages/mine/index -> 登录页",
+  "client": "wechat-devtools + miniprogram-automator",
+  "automatorEndpoint": "ws://127.0.0.1:9420",
+  "startedAt": "2026-12-20T17:41:47.331Z",
+  "testAnswerNote": "本脚本不调用、不依赖 /acc/captcha/test-answer；答案不在本脚本内。",
+  "note": "承接 04：04 已完成登录态沿用、uploads 200、页面直传本机 mock-oss HTTP 200、OCR 提交 202 生成 taskId、tasks 轮询 SUCCEEDED 且页面显示结果；但 04 在读取 .ocr-result 时 automator 连接抛出 [object Object]，未生成 04-walk.json（04 失败轮已保留在 mp/attempt7/）。本 05 只读当前已渲染结果并收尾，不重发任何上传/识别请求。",
+  "readErrors": [
+    {
+      "label": "field[6].data-field",
+      "error": "[object Object]"
+    },
+    {
+      "label": "field[6].data-field-tier",
+      "error": "[object Object]"
+    },
+    {
+      "label": "field[7].data-field",
+      "error": "[object Object]"
+    },
+    {
+      "label": "field[7].data-field-tier",
+      "error": "[object Object]"
+    },
+    {
+      "label": "field[8].data-field",
+      "error": "[object Object]"
+    },
+    {
+      "label": "field[8].data-field-tier",
+      "error": "[object Object]"
+    },
+    {
+      "label": "field[9].data-field",
+      "error": "[object Object]"
+    },
+    {
+      "label": "field[9].data-field-tier",
+      "error": "[object Object]"
+    },
+    {
+      "label": "field[10].data-field",
+      "error": "[object Object]"
+    },
+    {
+      "label": "field[10].data-field-tier",
+      "error": "[object Object]"
+    },
+    {
+      "label": "field[11].data-field",
+      "error": "[object Object]"
+    },
+    {
+      "label": "field[11].data-field-tier",
+      "error": "[object Object]"
+    },
+    {
+      "label": "field[12].data-field",
+      "error": "[object Object]"
+    },
+    {
+      "label": "field[12].data-field-tier",
+      "error": "[object Object]"
+    },
+    {
+      "label": "field[13].data-field",
+      "error": "[object Object]"
+    },
+    {
+      "label": "field[13].data-field-tier",
+      "error": "[object Object]"
+    },
+    {
+      "label": "field[14].data-field",
+      "error": "[object Object]"
+    },
+    {
+      "label": "field[14].data-field-tier",
+      "error": "[object Object]"
+    },
+    {
+      "label": "field[15].data-field",
+      "error": "[object Object]"
+    },
+    {
+      "label": "field[15].data-field-tier",
+      "error": "[object Object]"
+    },
+    {
+      "label": "field[16].data-field",
+      "error": "[object Object]"
+    },
+    {
+      "label": "field[16].data-field-tier",
+      "error": "[object Object]"
+    },
+    {
+      "label": "field[17].data-field",
+      "error": "[object Object]"
+    },
+    {
+      "label": "field[17].data-field-tier",
+      "error": "[object Object]"
+    },
+    {
+      "label": "field[18].data-field",
+      "error": "[object Object]"
+    },
+    {
+      "label": "field[18].data-field-tier",
+      "error": "[object Object]"
+    },
+    {
+      "label": "field[19].data-field",
+      "error": "[object Object]"
+    },
+    {
+      "label": "field[19].data-field-tier",
+      "error": "[object Object]"
+    },
+    {
+      "label": "field[20].data-field",
+      "error": "[object Object]"
+    },
+    {
+      "label": "field[20].data-field-tier",
+      "error": "[object Object]"
+    }
+  ],
+  "route": {
+    "at": 1797788507346,
+    "route": "pages/merchant/ocr/index",
+    "stack": [
+      "pages/mine/index",
+      "pages/merchant/ocr/index"
+    ]
+  },
+  "wxChooseImageBeforeRestore": "function",
+  "pageTaskRefs": {
+    "ok": true,
+    "value": {
+      "route": "pages/merchant/ocr/index",
+      "dataKeys": [
+        "eO",
+        "uR",
+        "uRIF",
+        "uI",
+        "uT",
+        "uP",
+        "uS",
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "j",
+        "p",
+        "q",
+        "r0",
+        "__webviewId__",
+        "h",
+        "i",
+        "k",
+        "l",
+        "m",
+        "n",
+        "o"
+      ],
+      "taskIds": [],
+      "dataJsonBytes": 528
+    }
+  },
+  "screenshots": [
+    {
+      "file": "shots/W155-08-MP-12-ocr-result-r5.png",
+      "bytes": 69709,
+      "at": "2026-12-20T17:41:51.332Z",
+      "attempt": 1
+    },
+    {
+      "file": "shots/W155-08-MP-13-ocr-final-r5.png",
+      "bytes": 79162,
+      "at": "2026-12-20T17:42:56.419Z",
+      "attempt": 1
+    }
+  ],
+  "screenshotResult": "C:/soft/progrom/Livelihood-Platform/docs/qa/w154-08-ocr-mock-20261220/walk/shots/W155-08-MP-12-ocr-result-r5.png",
+  "ocrResult": {
+    "at": "2026-12-20T17:41:51.618Z",
+    "dataTier": "confirm",
+    "dataRegion": "result",
+    "rootText": "需确认最低置信度 71.9%最低字段置信度在 0.6~0.9，请逐项核对后确认证照在有效期内统一社会信用代码11010894******366379.7%名称示例市示例商贸有限公司76.8%法定代表人张**71.9%有效期至2028-07-1279.7%经营范围日用百货零售；食品销售（依法须经批准的项目除外）76.8%缺少申报类目，类目比对已转人工确认无误AI 只标记，不自动采纳、不替你提交",
+    "tierLabel": "需确认",
+    "confidenceLabel": "最低置信度 71.9%",
+    "hints": [
+      "最低字段置信度在 0.6~0.9，请逐项核对后确认",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "summaries": [
+      "证照在有效期内",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "fields": [
+      {
+        "index": 1,
+        "dataField": "统一社会信用代码",
+        "dataFieldTier": "confirm",
+        "text": "统一社会信用代码11010894******366379.7%",
+        "name": "统一社会信用代码",
+        "value": "11010894******3663",
+        "confidence": "79.7%"
+      },
+      {
+        "index": 2,
+        "dataField": "名称",
+        "dataFieldTier": "confirm",
+        "text": "名称示例市示例商贸有限公司76.8%",
+        "name": "名称",
+        "value": "示例市示例商贸有限公司",
+        "confidence": "76.8%"
+      },
+      {
+        "index": 3,
+        "dataField": "法定代表人",
+        "dataFieldTier": "confirm",
+        "text": "法定代表人张**71.9%",
+        "name": "法定代表人",
+        "value": "张**",
+        "confidence": "71.9%"
+      },
+      {
+        "index": 4,
+        "dataField": "有效期至",
+        "dataFieldTier": "confirm",
+        "text": "有效期至2028-07-1279.7%",
+        "name": "有效期至",
+        "value": "2028-07-12",
+        "confidence": "79.7%"
+      },
+      {
+        "index": 5,
+        "dataField": "经营范围",
+        "dataFieldTier": "confirm",
+        "text": "经营范围日用百货零售；食品销售（依法须经批准的项目除外）76.8%",
+        "name": "经营范围",
+        "value": "日用百货零售；食品销售（依法须经批准的项目除外）",
+        "confidence": "76.8%"
+      },
+      {
+        "index": 6,
+        "dataField": null,
+        "dataFieldTier": null,
+        "text": "",
+        "name": "",
+        "value": "",
+        "confidence": ""
+      },
+      {
+        "index": 7,
+        "dataField": null,
+        "dataFieldTier": null,
+        "text": "",
+        "name": "",
+        "value": "",
+        "confidence": ""
+      },
+      {
+        "index": 8,
+        "dataField": null,
+        "dataFieldTier": null,
+        "text": "",
+        "name": "",
+        "value": "",
+        "confidence": ""
+      },
+      {
+        "index": 9,
+        "dataField": null,
+        "dataFieldTier": null,
+        "text": "",
+        "name": "",
+        "value": "",
+        "confidence": ""
+      },
+      {
+        "index": 10,
+        "dataField": null,
+        "dataFieldTier": null,
+        "text": "",
+        "name": "",
+        "value": "",
+        "confidence": ""
+      },
+      {
+        "index": 11,
+        "dataField": null,
+        "dataFieldTier": null,
+        "text": "",
+        "name": "",
+        "value": "",
+        "confidence": ""
+      },
+      {
+        "index": 12,
+        "dataField": null,
+        "dataFieldTier": null,
+        "text": "",
+        "name": "",
+        "value": "",
+        "confidence": ""
+      },
+      {
+        "index": 13,
+        "dataField": null,
+        "dataFieldTier": null,
+        "text": "",
+        "name": "",
+        "value": "",
+        "confidence": ""
+      },
+      {
+        "index": 14,
+        "dataField": null,
+        "dataFieldTier": null,
+        "text": "",
+        "name": "",
+        "value": "",
+        "confidence": ""
+      },
+      {
+        "index": 15,
+        "dataField": null,
+        "dataFieldTier": null,
+        "text": "",
+        "name": "",
+        "value": "",
+        "confidence": ""
+      },
+      {
+        "index": 16,
+        "dataField": null,
+        "dataFieldTier": null,
+        "text": "",
+        "name": "",
+        "value": "",
+        "confidence": ""
+      },
+      {
+        "index": 17,
+        "dataField": null,
+        "dataFieldTier": null,
+        "text": "",
+        "name": "",
+        "value": "",
+        "confidence": ""
+      },
+      {
+        "index": 18,
+        "dataField": null,
+        "dataFieldTier": null,
+        "text": "",
+        "name": "",
+        "value": "",
+        "confidence": ""
+      },
+      {
+        "index": 19,
+        "dataField": null,
+        "dataFieldTier": null,
+        "text": "",
+        "name": "",
+        "value": "",
+        "confidence": ""
+      },
+      {
+        "index": 20,
+        "dataField": null,
+        "dataFieldTier": null,
+        "text": "",
+        "name": "",
+        "value": "",
+        "confidence": ""
+      }
+    ],
+    "suggestions": [
+      "缺少申报类目，类目比对已转人工",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "actions": [
+      "确认无误",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "redline": "AI 只标记，不自动采纳、不替你提交",
+    "handled": "",
+    "pageText": "证照上传AI 只标记，是否采纳由你确认（R-05 / C8）证照类型营业执照许可证检测报告aicore-declared-20x20.png 提交 OCR 核验 识别完成：处理动作由你确认后生效需确认最低置信度 71.9%最低字段置信度在 0.6~0.9，请逐项核对后确认证照在有效期内统一社会信用代码11010894******366379.7%名称示例市示例商贸有限公司76.8%法定代表人张**71.9%有效期至2028-07-1279.7%经营范围日用百货零售；食品销售（依法须经批准的项目除外）76.8%缺少申报类目，类目比对已转人工确认无误AI 只标记，不自动采纳、不替你提交"
+  },
+  "screenshotFinal": "C:/soft/progrom/Livelihood-Platform/docs/qa/w154-08-ocr-mock-20261220/walk/shots/W155-08-MP-13-ocr-final-r5.png",
+  "requests": [
+    {
+      "kind": "request",
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/aicore/ocr/uploads",
+      "header": {
+        "Accept": "application/json",
+        "X-Request-Id": "mxw4kyku-bwdepmwv",
+        "Authorization": "[REDACTED]",
+        "Content-Type": "application/json",
+        "Idempotency-Key": "mxw4kyku-5tarn5f7"
+      },
+      "data": "{\"fileName\":\"aicore-declared-20x20.png\"}",
+      "startedAt": 1797788041234,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "traceId": "mxw4kyku-bwdepmwv",
+        "timestamp": "2026-12-20T17:34:01.811301Z",
+        "data": {
+          "imageKey": "cert/oss/2026/12/general/b281bc2c616c/f80b9aa6839342b5.png",
+          "uploadUrl": "http://127.0.0.1:8083/aicore/mock-oss/cert/oss/2026/12/general/b281bc2c616c/f80b9aa6839342b5.png?Expires=1797788641&Signature=[REDACTED]"
+        }
+      },
+      "fail": null,
+      "ms": 599,
+      "phase": "ocr-pick",
+      "which": "success",
+      "startedAtIso": "2026-12-20T17:34:01.234Z"
+    },
+    {
+      "kind": "uploadFile",
+      "method": "POST",
+      "url": "http://127.0.0.1:8083/aicore/mock-oss/cert/oss/2026/12/general/b281bc2c616c/f80b9aa6839342b5.png?Expires=1797788641&Signature=[REDACTED]",
+      "filePath": "http://usr/w155-aicore-declared-20x20.png",
+      "name": "file",
+      "formData": null,
+      "startedAt": 1797788041835,
+      "status": 200,
+      "ok": true,
+      "resBody": "{\"code\":0}",
+      "fail": null,
+      "ms": 1092,
+      "phase": "ocr-pick",
+      "which": "success",
+      "startedAtIso": "2026-12-20T17:34:01.835Z"
+    },
+    {
+      "kind": "request",
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/aicore/ocr",
+      "header": {
+        "Accept": "application/json",
+        "X-Request-Id": "mxw4l3zp-llvqb9if",
+        "Authorization": "[REDACTED]",
+        "Content-Type": "application/json",
+        "Idempotency-Key": "mxw4l3zp-gymfvg34"
+      },
+      "data": "{\"imageKey\":\"cert/oss/2026/12/general/b281bc2c616c/f80b9aa6839342b5.png\",\"docType\":\"BUSINESS_LICENSE\",\"scene\":\"MERCHANT_ONBOARDING\"}",
+      "startedAt": 1797788048246,
+      "status": 202,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "traceId": "mxw4l3zp-llvqb9if",
+        "timestamp": "2026-12-20T17:34:08.811807Z",
+        "data": {
+          "taskId": "task_202612a5c94f1ff7f848c49ced4",
+          "status": "PROCESSING"
+        }
+      },
+      "fail": null,
+      "ms": 577,
+      "phase": "ocr-submit",
+      "which": "success",
+      "startedAtIso": "2026-12-20T17:34:08.246Z"
+    },
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/aicore/tasks/task_202612a5c94f1ff7f848c49ced4",
+      "header": {
+        "Accept": "application/json",
+        "X-Request-Id": "mxw4l5zi-j69q0n2i",
+        "Authorization": "[REDACTED]"
+      },
+      "data": null,
+      "startedAt": 1797788050831,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "traceId": "mxw4l5zi-j69q0n2i",
+        "timestamp": "2026-12-20T17:34:11.527935Z",
+        "data": {
+          "taskId": "task_202612a5c94f1ff7f848c49ced4",
+          "type": "OCR",
+          "status": "PROCESSING",
+          "progress": 1,
+          "result": null,
+          "errorCode": null,
+          "createdAt": "2026-12-20T17:34:08.439000Z",
+          "finishedAt": null
+        }
+      },
+      "fail": null,
+      "ms": 710,
+      "phase": "ocr-submit",
+      "which": "success",
+      "startedAtIso": "2026-12-20T17:34:10.831Z"
+    },
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/aicore/tasks/task_202612a5c94f1ff7f848c49ced4",
+      "header": {
+        "Accept": "application/json",
+        "X-Request-Id": "mxw4l851-ndzvkb9n",
+        "Authorization": "[REDACTED]"
+      },
+      "data": null,
+      "startedAt": 1797788053622,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "traceId": "mxw4l851-ndzvkb9n",
+        "timestamp": "2026-12-20T17:34:14.429499Z",
+        "data": {
+          "taskId": "task_202612a5c94f1ff7f848c49ced4",
+          "type": "OCR",
+          "status": "SUCCEEDED",
+          "progress": 100,
+          "result": {
+            "fields": [
+              {
+                "fieldName": "统一社会信用代码",
+                "value": "11010894******3663",
+                "confidence": 0.7973
+              },
+              {
+                "fieldName": "名称",
+                "value": "示例市示例商贸有限公司",
+                "confidence": 0.7681
+              },
+              {
+                "fieldName": "法定代表人",
+                "value": "张**",
+                "confidence": 0.7186
+              },
+              {
+                "fieldName": "有效期至",
+                "value": "2028-07-12",
+                "confidence": 0.7973
+              },
+              {
+                "fieldName": "经营范围",
+                "value": "日用百货零售；食品销售（依法须经批准的项目除外）",
+                "confidence": 0.7681
+              }
+            ],
+            "matchResult": {
+              "validity": "VALID",
+              "categoryMatch": false,
+              "summary": "证照在有效期内",
+              "suggestions": [
+                "缺少申报类目，类目比对已转人工"
+              ]
+            },
+            "needsManualReview": true
+          },
+          "errorCode": null,
+          "createdAt": "2026-12-20T17:34:08.439000Z",
+          "finishedAt": "2026-12-20T17:34:11.633000Z"
+        }
+      },
+      "fail": null,
+      "ms": 895,
+      "phase": "ocr-submit",
+      "which": "success",
+      "startedAtIso": "2026-12-20T17:34:13.622Z"
+    }
+  ],
+  "requestCount": 5,
+  "counters": {
+    "uploadsPosts": 1,
+    "mockOssRequests": 1,
+    "ocrPosts": 1,
+    "tasksGets": 2,
+    "testAnswerCalls": 0,
+    "ossExampleComCalls": 0,
+    "ossExampleComFailures": 0,
+    "refreshCalls": 0
+  },
+  "consoleErrors": [
+    {
+      "at": 1797788051544,
+      "source": "console.error",
+      "text": "{}"
+    }
+  ],
+  "wxChooseImageRestore": {
+    "err": null,
+    "typeofNow": "undefined"
+  },
+  "finishedAt": "2026-12-20T17:42:56.611Z"
+}

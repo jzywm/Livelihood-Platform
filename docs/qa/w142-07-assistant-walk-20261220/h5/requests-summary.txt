@@ -1,0 +1,13 @@
+1	login	POST	200	http://127.0.0.1:8081/api/v1/acc/captcha/verify	post={"captchaId":"cap_128077186979598336","code":"S5BE"}
+2	login	POST	200	http://127.0.0.1:8081/api/v1/acc/auth/miniprogram/login	post={"mobile":"13800001111","captchaToken":"[REDACTED:length=21]"}
+3	home	OPTIONS	200	http://127.0.0.1:8081/api/v1/acc/auth/miniprogram/login	post=
+4	home	GET	200	http://127.0.0.1:8081/api/v1/acc/me	post=
+5	home	GET	200	http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT	post=
+6	home	POST	200	http://127.0.0.1:8081/api/v1/assist/recommend	post={"trustedOnly":false}
+7	home	OPTIONS	200	http://127.0.0.1:8081/api/v1/acc/me	post=
+8	home	OPTIONS	200	http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT	post=
+9	home	OPTIONS	200	http://127.0.0.1:8081/api/v1/assist/recommend	post=
+10	assistant	GET	200	http://127.0.0.1:8081/api/v1/assist/quick-actions	post=
+11	assistant	OPTIONS	200	http://127.0.0.1:8081/api/v1/assist/quick-actions	post=
+12	assistant	OPTIONS	200	http://127.0.0.1:8081/api/v1/assist/chat	post=
+13	assistant	POST	200	http://127.0.0.1:8081/api/v1/assist/chat	post={"message":"推荐大米，预算50元以内","stream":false}

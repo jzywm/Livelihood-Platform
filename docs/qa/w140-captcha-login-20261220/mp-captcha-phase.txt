@@ -1,0 +1,11 @@
+at=2026-12-20T08:19:55.330Z entry=direct
+env platform=devtools model=iPhone 12/13 (Pro) SDKVersion=3.18.2 window=390x671 pixelRatio=3
+firstCaptchaId=cap_128048729587453952 imageSha256=bd4f573a7e090554f0961d03aaedc4700015952d68ce3b084b47200b90b42538 bytes=3334 expireAt=2026-12-20T08:24:56.201362300Z
+secondCaptchaId=cap_128048753306243072 imageSha256=39e4b2e761b8ae65f099d816ec13c3fe5ef570796f8e80f4d9d75c20e5140d15 bytes=3347 expireAt=2026-12-20T08:25:01.835147300Z
+changed.captchaId=true changed.imageSha256=true
+text1=登录无有效来路：登录成功后将进入首页手机号人机验证换一张登录
+text2=登录无有效来路：登录成功后将进入首页手机号人机验证换一张登录
+testAnswerCalls=0
+requests:
+  #1 GET http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE 200
+  #2 GET http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE 200

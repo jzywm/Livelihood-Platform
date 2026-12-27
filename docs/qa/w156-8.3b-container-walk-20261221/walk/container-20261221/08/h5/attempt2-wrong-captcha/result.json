@@ -1,0 +1,70 @@
+{
+  "task": "W156 H5 08 商户 OCR mock 链路容器内页面级走查",
+  "base": "http://127.0.0.1:15173",
+  "api": "http://127.0.0.1:18081/api/v1",
+  "account": "13800002222",
+  "startedAt": "2026-12-21T09:19:40.865Z",
+  "browserEndpoint": "http://127.0.0.1:5415",
+  "targetId": "1DD412AD7AF1F07033AB29DB786B7FC3",
+  "png": {
+    "path": "test-input/aicore-declared-20x20.png",
+    "bytes": 143,
+    "sha256": "6f97e14978b454d0f4ded5372d261fbd6a9e6eb03d0b24ba679f459d095bf720",
+    "declared": "aicore_redactions 声明测试图"
+  },
+  "env": {
+    "entry": "容器 H5 nginx 15173（响应改写 API base 到 18081）",
+    "mockObjectStore": "容器 AICORE_MOCK_OBJECT_STORE_BASE_URL=http://127.0.0.1:18083（窗口期临时注入，容器内转发到宿主 8083 发布行）",
+    "note": "不向宿主 8083 直接发请求；走查请求由页面发出 → 容器 18081/18083"
+  },
+  "session": {
+    "mode": "R6 一次性页面验证码登录 + 复用登录态",
+    "account": "13800002222",
+    "note": "H5 角色只在内存会话（@minsheng/shared getPrimaryRole），仅注入 localStorage 不会回填角色（见 attempt1-token-inject-role-missing：经营入口 fail-closed 隐藏）；故在页面完成一次 13800002222 验证码登录，随后全程复用该页面。未调用 test-answer，未关闭验证码。"
+  },
+  "captchaRead": {
+    "value": "V26V",
+    "sourceImageSha256": "aec04c3a02357eaad695df49d912be1e2e87c0d2bee045e160f4ed75a27e3c54",
+    "captchaId": "cap_128425722720030720",
+    "source": "页面实际渲染的图形验证码（capture.png，Bot 颜色分离 ASCII 位图转写）",
+    "methodNote": "非 OCR、非真人手工读图；未调用 test-answer、未读取服务端日志。",
+    "currentPageSha256": "aec04c3a02357eaad695df49d912be1e2e87c0d2bee045e160f4ed75a27e3c54"
+  },
+  "login": {
+    "hashBefore": "#/pages/login/index?redirect=%252Fpages%252Fhome%252Findex",
+    "demoButtonPresent": false,
+    "captcha": {
+      "sha256": "aec04c3a02357eaad695df49d912be1e2e87c0d2bee045e160f4ed75a27e3c54",
+      "captchaId": "cap_128425722720030720"
+    },
+    "filledValueLengths": [
+      11,
+      4
+    ],
+    "verify": {
+      "seq": 1,
+      "method": "POST",
+      "url": "http://127.0.0.1:18081/api/v1/acc/captcha/verify",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "success": false,
+          "verifyToken": null
+        },
+        "traceId": "d5d1af25-023f-4c9e-9b84-da02b07ef8d0",
+        "timestamp": "2026-12-21T09:19:41.252965677Z"
+      }
+    },
+    "login": null,
+    "testAnswerCallsThisPhase": 0,
+    "note": "验证码为 Bot 颜色分离 ASCII 位图转写后输入，非真人手工读图、非 OCR；未调用 test-answer。"
+  },
+  "home": null,
+  "ocr": {
+    "entered": false
+  },
+  "error": "Error: 未捕获 login 请求（verify 响应已保存）\n    at file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/h5/08-walk.mjs:215:24",
+  "finishedAt": "2026-12-21T09:20:06.577Z"
+}

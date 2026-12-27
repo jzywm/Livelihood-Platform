@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>民生甄选 · 商户 / 证照审核链路时序图（UML）</title>
+<style>
+  :root {
+    --bg: #f6f3ec;
+    --paper: #fffdf8;
+    --ink: #20262b;
+    --muted: #5b6470;
+    --line: #4f5d75;
+    --call: #2e5aa8;
+    --coral: #bf4520;
+    --hair: #ded8cb;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+    line-height: 1.65;
+    padding: 22px 26px 34px;
+  }
+  .wrap { max-width: 1600px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 2px; letter-spacing: 0.01em; }
+  .lead { font-size: 15px; font-weight: 600; margin: 6px 0 4px; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+  .toolbar a { color: var(--call); text-decoration: none; }
+  .toolbar a:hover { text-decoration: underline; }
+  .toolbar .pill { border: 1px solid var(--hair); background: var(--paper); border-radius: 999px; padding: 1px 9px; color: var(--muted); }
+  .canvas { background: var(--paper); border: 1px solid var(--hair); border-radius: 6px; padding: 10px; overflow-x: auto; }
+  svg { display: block; width: 100%; height: auto; min-width: 960px; }
+  .note {
+    margin-top: 16px; background: var(--paper); border: 1px solid var(--hair);
+    border-left: 3px solid var(--coral); border-radius: 4px; padding: 12px 16px;
+    font-size: 14px; line-height: 1.75;
+  }
+  .note p { margin: 4px 0; }
+  .note strong { color: var(--ink); }
+  .note code, .source-index code, .gap-table code {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    font-size: 13px; background: #f1ede3; border-radius: 3px; padding: 0 3px;
+  }
+  details.source-index, details.gap-index {
+    margin-top: 14px; background: var(--paper); border: 1px solid var(--hair);
+    border-radius: 4px; padding: 8px 14px;
+  }
+  details.source-index summary, details.gap-index summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+  details.source-index table, details.gap-index table { border-collapse: collapse; width: 100%; margin-top: 8px; font-size: 13px; }
+  details.source-index th, details.source-index td,
+  details.gap-index th, details.gap-index td { border-top: 1px solid var(--hair); padding: 5px 8px; text-align: left; vertical-align: top; }
+  details.source-index th, details.gap-index th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+  details.source-index td:first-child { white-space: nowrap; font-family: "SFMono-Regular", Consolas, monospace; font-weight: 600; }
+  details.gap-index td:first-child { white-space: nowrap; font-weight: 600; }
+  .foot { margin-top: 14px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>民生甄选 · 商户 / 证照审核链路时序图（UML）</h1>
+  <p class="lead">入驻写三表，审核列表从哪来，审核动作只画契约？</p>
+  <p class="sub">D5 设计图集 · 核心链路时序图 — 商户入驻提交、OCR 预审（全部为 Stub）、监管核验列表。审核通过 / 驳回目前<strong>只有接口契约、服务端未实现</strong>，图中用第二个 <code>alt</code> 单独标注，不画成真实调用。</p>
+  <div class="toolbar">
+    <span class="pill">UML 时序图</span>
+    <span class="pill">5 条生命线 · 12 条消息 · 2 个 alt（4 区域）</span>
+    <a href="sequence-merchant-audit.svg">打开同名 SVG</a>
+    <span>离线自包含 · 无脚本 · 零外部资源</span>
+  </div>
+
+  <div class="canvas">
+    <svg id="diagram-merchant-audit" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1480" role="img" aria-labelledby="merchant-audit-title merchant-audit-desc" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif">
+      <title id="merchant-audit-title">商户 / 证照审核链路时序图：商户端、gateway、cred、外部 Stub 端口、MySQL</title>
+      <desc id="merchant-audit-desc">商户端经 gateway 调用 cred 的商户入驻接口，cred 经 ACC、OSS、AICORE 三个 Stub 端口完成实名、证照对象存在性与 OCR 预审，再把 merchant、merchant_archive、certificate 三表原子落库并返回 PENDING；REGULATOR 可读取审核列表但不能按 auditStatus 过滤。审核通过 / 驳回只在 openapi 契约中定义，服务端未实现，图中以第二个 alt 标注 APPROVED / REJECTED 两个分支，不画调用箭头。</desc>
+      <defs>
+        <marker id="arrow-link" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#2e5aa8"/>
+        </marker>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#4f5d75"/>
+        </marker>
+        <marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#bf4520"/>
+        </marker>
+      </defs>
+
+      <rect x="0" y="0" width="1600" height="1480" fill="#fffdf8"/>
+      <text x="60" y="42" font-size="24" font-weight="700" fill="#1f262b">民生甄选 · 商户 / 证照审核链路时序图（UML）</text>
+      <text x="60" y="69" font-size="15" fill="#5b6470" data-role="oneline">入驻写三表，列表从哪来，审核动作只画契约？</text>
+
+      <!-- 生命线 -->
+      <line x1="180" y1="146" x2="180" y2="1330" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:107"/>
+      <line x1="480" y1="146" x2="480" y2="1330" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3" data-source="services/gateway/src/main/resources/application.yml:146-152"/>
+      <line x1="800" y1="146" x2="800" y2="1330" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:107"/>
+      <line x1="1080" y1="146" x2="1080" y2="1330" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3" data-source="services/cred/src/main/java/com/msz/cred/config/CredConfiguration.java:113-142"/>
+      <line x1="1380" y1="146" x2="1380" y2="1330" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3" data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:23,51,130"/>
+
+      <!-- alt 1：角色闸门与审核列表 -->
+      <rect x="150" y="600" width="1260" height="460" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1" data-source="services/cred/src/main/java/com/msz/cred/controller/support/CredRequests.java:147-152"/>
+      <rect x="160" y="608" width="50" height="24" rx="2" fill="#f6f3ec" stroke="rgba(45,49,66,0.22)" stroke-width="1" data-source="services/cred/src/main/java/com/msz/cred/controller/support/CredRequests.java:147-152"/>
+      <text x="185" y="625" text-anchor="middle" font-family="'SFMono-Regular',Consolas,monospace" font-size="13" letter-spacing="0.12em" fill="#5b6470" data-source="services/cred/src/main/java/com/msz/cred/controller/support/CredRequests.java:147-152">ALT</text>
+      <text x="220" y="625" font-size="13" fill="#5b6470" data-source="services/cred/src/main/java/com/msz/cred/controller/support/CredRequests.java:147-152">审核列表角色闸门（仅 REGULATOR）</text>
+      <text x="180" y="662" font-size="13" fill="#5b6470" data-source="services/cred/src/main/java/com/msz/cred/controller/support/CredRequests.java:147-152">[Bearer 验签通过]</text>
+      <text x="500" y="662" font-size="13" fill="#5b6470" data-source="services/cred/src/main/java/com/msz/cred/controller/support/CredRequests.java:147-152">X-User-Role=REGULATOR</text>
+      <line x1="158" y1="914" x2="1402" y2="914" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3" data-source="services/cred/src/main/java/com/msz/cred/controller/support/CredRequests.java:147-152"/>
+      <text x="172" y="934" font-size="13" fill="#5b6470" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:63-80">[else 未登录]</text>
+      <text x="172" y="956" font-size="13" fill="#5b6470" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:63-80">401+2001 · gateway 短路</text>
+      <text x="172" y="978" font-size="13" fill="#5b6470" data-source="services/_common/src/main/java/com/msz/common/api/ErrorCode.java:21">ErrorCode.UNAUTHORIZED</text>
+      <text x="172" y="1002" font-size="13" fill="#5b6470" data-source="services/cred/src/main/java/com/msz/cred/controller/support/CredRequests.java:147-152">[else 非 REGULATOR]</text>
+      <text x="172" y="1024" font-size="13" fill="#5b6470" data-source="services/cred/src/main/java/com/msz/cred/controller/support/CredRequests.java:147-152">403+2002 · cred 校验</text>
+      <text x="172" y="1046" font-size="13" fill="#5b6470" data-source="services/_common/src/main/java/com/msz/common/api/ErrorCode.java:22">ErrorCode.FORBIDDEN</text>
+
+      <!-- alt 2：审核通过 / 驳回（仅契约） -->
+      <rect x="150" y="1080" width="1260" height="260" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1" data-source="services/cred/docs/openapi.yaml:190-252"/>
+      <rect x="160" y="1088" width="50" height="24" rx="2" fill="#f6f3ec" stroke="rgba(45,49,66,0.22)" stroke-width="1" data-source="services/cred/docs/openapi.yaml:190-252"/>
+      <text x="185" y="1105" text-anchor="middle" font-family="'SFMono-Regular',Consolas,monospace" font-size="13" letter-spacing="0.12em" fill="#5b6470" data-source="services/cred/docs/openapi.yaml:190-252">ALT</text>
+      <text x="220" y="1105" font-size="13" fill="#5b6470" data-source="services/cred/docs/openapi.yaml:198">审核动作（仅契约 · 服务端未实现）</text>
+      <line x1="760" y1="1130" x2="760" y2="1328" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3" data-source="services/cred/docs/openapi.yaml:190-252"/>
+      <text x="180" y="1148" font-size="13" fill="#5b6470" data-source="services/cred/docs/openapi.yaml:190-200">[APPROVED 审核通过]</text>
+      <text x="180" y="1172" font-size="13" fill="#5b6470" data-source="services/cred/docs/openapi.yaml:190-200">POST /cred/merchants/{merchantId}/review</text>
+      <text x="180" y="1194" font-size="13" fill="#5b6470" data-source="services/cred/docs/openapi.yaml:190-200">action=APPROVE</text>
+      <text x="180" y="1216" font-size="13" fill="#5b6470" data-source="services/cred/docs/openapi.yaml:190-200">PENDING → APPROVED</text>
+      <text x="180" y="1246" font-size="13" fill="#5b6470" data-source="services/cred/docs/openapi.yaml:190-200">[REJECTED 驳回]</text>
+      <text x="180" y="1270" font-size="13" fill="#5b6470" data-source="services/cred/docs/openapi.yaml:193-214">action=REJECT · reason 必填</text>
+      <text x="180" y="1292" font-size="13" fill="#5b6470" data-source="services/cred/docs/openapi.yaml:193-214">PENDING → REJECTED</text>
+      <text x="180" y="1314" font-size="13" fill="#5b6470" data-source="services/cred/docs/openapi.yaml:193-214">reason 缺省/超长 → 1002</text>
+      <text x="800" y="1148" font-size="13" fill="#5b6470" data-source="services/cred/docs/openapi.yaml:198">服务端无 /review 映射</text>
+      <text x="800" y="1172" font-size="13" fill="#5b6470" data-source="services/cred/docs/openapi.yaml:196-197">契约失败：404+3006</text>
+      <text x="800" y="1194" font-size="13" fill="#5b6470" data-source="services/cred/docs/openapi.yaml:196-197">422+3007 / 403+2002 / 1002</text>
+      <text x="800" y="1216" font-size="13" fill="#5b6470" data-source="services/cred/docs/openapi.yaml:198">仅文档，不画调用箭头</text>
+      <text x="800" y="1246" font-size="13" fill="#5b6470" data-source="services/cred/src/main/java/com/msz/cred/repository/MerchantDao.java:50-61">档案在 M5 已写入</text>
+      <text x="800" y="1270" font-size="13" fill="#5b6470" data-source="services/cred/src/main/java/com/msz/cred/repository/MerchantDao.java:50-61">无审核后二次写档案</text>
+
+      <!-- 激活条 -->
+      <rect x="176" y="176" width="8" height="408" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:107,137"/>
+      <rect x="476" y="176" width="8" height="408" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8" data-source="services/gateway/src/main/resources/application.yml:146-152"/>
+      <rect x="796" y="226" width="8" height="292" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:107"/>
+      <rect x="1076" y="280" width="8" height="92" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8" data-source="services/cred/src/main/java/com/msz/cred/config/CredConfiguration.java:113-142"/>
+      <rect x="1376" y="384" width="8" height="88" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8" data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:23,51,130"/>
+      <rect x="176" y="600" width="8" height="200" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:107,137"/>
+      <rect x="476" y="600" width="8" height="200" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8" data-source="services/gateway/src/main/resources/application.yml:146-152"/>
+      <rect x="796" y="600" width="8" height="174" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:107"/>
+
+      <!-- 消息 M1-M12 -->
+      <!-- M1 -->
+      <line x1="180" y1="200" x2="476" y2="200" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:107-115; services/gateway/src/main/resources/application.yml:146-152" data-label="M1 提交入驻"/>
+      <rect x="280" y="174" width="96" height="24" rx="2" fill="#f6f3ec" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:107-115; services/gateway/src/main/resources/application.yml:146-152"/>
+      <text x="328" y="191" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:107-115; services/gateway/src/main/resources/application.yml:146-152" data-label="M1">M1 提交入驻</text>
+      <!-- M2 -->
+      <line x1="484" y1="252" x2="796" y2="252" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:86-106" data-label="M2 验签转发"/>
+      <rect x="592" y="226" width="96" height="24" rx="2" fill="#f6f3ec" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:86-106"/>
+      <text x="640" y="243" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:86-106" data-label="M2">M2 验签转发</text>
+      <!-- M3 -->
+      <line x1="804" y1="304" x2="1076" y2="304" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="2,4" marker-end="url(#arrow)" data-source="services/cred/src/main/java/com/msz/cred/application/merchant/MerchantOnboardService.java:91,104; services/cred/src/main/java/com/msz/cred/application/merchant/MerchantOcrPrecheck.java:52,57; services/cred/src/main/java/com/msz/cred/config/CredConfiguration.java:113-142" data-label="M3 调 Stub"/>
+      <rect x="895" y="278" width="90" height="24" rx="2" fill="#f6f3ec" data-source="services/cred/src/main/java/com/msz/cred/application/merchant/MerchantOnboardService.java:91,104; services/cred/src/main/java/com/msz/cred/application/merchant/MerchantOcrPrecheck.java:52,57; services/cred/src/main/java/com/msz/cred/config/CredConfiguration.java:113-142"/>
+      <text x="940" y="295" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/cred/src/main/java/com/msz/cred/application/merchant/MerchantOnboardService.java:91,104; services/cred/src/main/java/com/msz/cred/application/merchant/MerchantOcrPrecheck.java:52,57; services/cred/src/main/java/com/msz/cred/config/CredConfiguration.java:113-142" data-label="M3">M3 调 Stub</text>
+      <!-- M4 -->
+      <line x1="1084" y1="356" x2="804" y2="356" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="2,4" marker-end="url(#arrow)" data-source="services/cred/src/main/java/com/msz/cred/infrastructure/gateway/StubAccPort.java:19-21; services/cred/src/main/java/com/msz/cred/infrastructure/gateway/StubOssPort.java:11-13; services/cred/src/main/java/com/msz/cred/infrastructure/gateway/StubAicorePort.java:12-13" data-label="M4 Stub 返回"/>
+      <rect x="892" y="330" width="104" height="24" rx="2" fill="#f6f3ec" data-source="services/cred/src/main/java/com/msz/cred/infrastructure/gateway/StubAccPort.java:19-21; services/cred/src/main/java/com/msz/cred/infrastructure/gateway/StubOssPort.java:11-13; services/cred/src/main/java/com/msz/cred/infrastructure/gateway/StubAicorePort.java:12-13"/>
+      <text x="944" y="347" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/cred/src/main/java/com/msz/cred/infrastructure/gateway/StubAccPort.java:19-21; services/cred/src/main/java/com/msz/cred/infrastructure/gateway/StubOssPort.java:11-13; services/cred/src/main/java/com/msz/cred/infrastructure/gateway/StubAicorePort.java:12-13" data-label="M4">M4 Stub 返回</text>
+      <!-- M5 -->
+      <line x1="804" y1="408" x2="1376" y2="408" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)" data-source="services/cred/src/main/java/com/msz/cred/application/merchant/MerchantOnboardService.java:109-112; services/cred/src/main/java/com/msz/cred/repository/MerchantDao.java:50-61" data-label="M5 三表落库"/>
+      <rect x="1036" y="382" width="108" height="24" rx="2" fill="#f6f3ec" data-source="services/cred/src/main/java/com/msz/cred/application/merchant/MerchantOnboardService.java:109-112; services/cred/src/main/java/com/msz/cred/repository/MerchantDao.java:50-61"/>
+      <text x="1090" y="399" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/cred/src/main/java/com/msz/cred/application/merchant/MerchantOnboardService.java:109-112; services/cred/src/main/java/com/msz/cred/repository/MerchantDao.java:50-61" data-label="M5">M5 三表落库</text>
+      <!-- M6 -->
+      <line x1="1384" y1="460" x2="804" y2="460" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#arrow)" data-source="services/cred/src/main/java/com/msz/cred/repository/MerchantDao.java:56-60" data-label="M6 commit 成功"/>
+      <rect x="1035" y="434" width="118" height="24" rx="2" fill="#f6f3ec" data-source="services/cred/src/main/java/com/msz/cred/repository/MerchantDao.java:56-60"/>
+      <text x="1094" y="451" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/cred/src/main/java/com/msz/cred/repository/MerchantDao.java:56-60" data-label="M6">M6 commit 成功</text>
+      <!-- M7 -->
+      <line x1="796" y1="512" x2="484" y2="512" stroke="#bf4520" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#arrow-accent)" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:107-115; services/cred/src/main/java/com/msz/cred/application/merchant/MerchantOnboardService.java:115-116" data-label="M7 200 入库"/>
+      <rect x="592" y="486" width="96" height="24" rx="2" fill="#f6f3ec" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:107-115; services/cred/src/main/java/com/msz/cred/application/merchant/MerchantOnboardService.java:115-116"/>
+      <text x="640" y="503" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:107-115; services/cred/src/main/java/com/msz/cred/application/merchant/MerchantOnboardService.java:115-116" data-label="M7">M7 200 入库</text>
+      <!-- M8 -->
+      <line x1="476" y1="564" x2="180" y2="564" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#arrow)" data-source="services/gateway/src/main/resources/application.yml:146-152" data-label="M8 200 返回"/>
+      <rect x="280" y="538" width="96" height="24" rx="2" fill="#f6f3ec" data-source="services/gateway/src/main/resources/application.yml:146-152"/>
+      <text x="328" y="555" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/gateway/src/main/resources/application.yml:146-152" data-label="M8">M8 200 返回</text>
+      <!-- M9 -->
+      <line x1="184" y1="644" x2="476" y2="644" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:137-153; services/gateway/src/main/resources/application.yml:146-152; apps/pc/src/features/supervise/archives/data.ts:107-117" data-label="M9 查审核列表"/>
+      <rect x="276" y="618" width="108" height="24" rx="2" fill="#f6f3ec" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:137-153; services/gateway/src/main/resources/application.yml:146-152; apps/pc/src/features/supervise/archives/data.ts:107-117"/>
+      <text x="330" y="635" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:137-153; services/gateway/src/main/resources/application.yml:146-152; apps/pc/src/features/supervise/archives/data.ts:107-117" data-label="M9">M9 查审核列表</text>
+      <!-- M10 -->
+      <line x1="484" y1="690" x2="796" y2="690" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:86-106" data-label="M10 注入角色"/>
+      <rect x="588" y="664" width="104" height="24" rx="2" fill="#f6f3ec" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:86-106"/>
+      <text x="640" y="681" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:86-106" data-label="M10">M10 注入角色</text>
+      <!-- M11 -->
+      <line x1="796" y1="736" x2="484" y2="736" stroke="#bf4520" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#arrow-accent)" data-source="services/cred/src/main/java/com/msz/cred/controller/support/CredRequests.java:147-152; services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:144-153" data-label="M11 200 列表"/>
+      <rect x="588" y="710" width="104" height="24" rx="2" fill="#f6f3ec" data-source="services/cred/src/main/java/com/msz/cred/controller/support/CredRequests.java:147-152; services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:144-153"/>
+      <text x="640" y="727" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/cred/src/main/java/com/msz/cred/controller/support/CredRequests.java:147-152; services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:144-153" data-label="M11">M11 200 列表</text>
+      <!-- M12 -->
+      <line x1="476" y1="782" x2="180" y2="782" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#arrow)" data-source="services/gateway/src/main/resources/application.yml:146-152" data-label="M12 200 返回"/>
+      <rect x="278" y="756" width="104" height="24" rx="2" fill="#f6f3ec" data-source="services/gateway/src/main/resources/application.yml:146-152"/>
+      <text x="330" y="773" text-anchor="middle" font-size="13" fill="#20262b" data-source="services/gateway/src/main/resources/application.yml:146-152" data-label="M12">M12 200 返回</text>
+
+      <!-- 字段注记：PENDING 不是队列 -->
+      <text x="1400" y="380" font-size="13" fill="#bf4520" data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:33">audit_status = PENDING</text>
+      <text x="1400" y="398" font-size="13" fill="#bf4520" data-source="services/cred/src/main/java/com/msz/cred/application/merchant/MerchantAuditService.java:69-100">字段状态，非队列表</text>
+
+      <!-- 参与者 -->
+      <g data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:107,137">
+        <rect x="70" y="88" width="220" height="58" rx="6" fill="#fffdf8" stroke="#20262b" stroke-width="1.5"/>
+        <text x="180" y="116" text-anchor="middle" font-size="16" font-weight="600" fill="#1f262b">商户端 / 监管方</text>
+        <text x="180" y="137" text-anchor="middle" font-size="13" fill="#5b6470">Bearer 调用方（提交 / 查询）</text>
+      </g>
+      <g data-source="services/gateway/src/main/resources/application.yml:146-152">
+        <rect x="380" y="88" width="200" height="58" rx="6" fill="#fdf3ee" stroke="#bf4520" stroke-width="1.6"/>
+        <text x="480" y="116" text-anchor="middle" font-family="'SFMono-Regular',Consolas,monospace" font-size="16" font-weight="600" fill="#1f262b">gateway</text>
+        <text x="480" y="137" text-anchor="middle" font-size="13" fill="#5b6470">JwtAuthFilter · 路由</text>
+      </g>
+      <rect x="430" y="150" width="100" height="24" fill="#fffdf8" data-source="services/gateway/src/main/resources/application.yml:146-152"/>
+      <text x="480" y="168" text-anchor="middle" font-size="13" fill="#bf4520" data-source="services/gateway/src/main/resources/application.yml:146-152">唯一鉴权点</text>
+      <g data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:107">
+        <rect x="710" y="88" width="180" height="58" rx="6" fill="#fffdf8" stroke="#20262b" stroke-width="1.5"/>
+        <text x="800" y="116" text-anchor="middle" font-family="'SFMono-Regular',Consolas,monospace" font-size="16" font-weight="600" fill="#1f262b">cred</text>
+        <text x="800" y="137" text-anchor="middle" font-size="13" fill="#5b6470">入驻 · OCR 预审 · 审核列表</text>
+      </g>
+      <g data-source="services/cred/src/main/java/com/msz/cred/config/CredConfiguration.java:113-142">
+        <rect x="990" y="88" width="180" height="58" rx="6" fill="#f6f3ec" stroke="#4f5d75" stroke-width="1.5"/>
+        <text x="1080" y="116" text-anchor="middle" font-size="16" font-weight="600" fill="#1f262b">外部端口（Stub）</text>
+        <text x="1080" y="137" text-anchor="middle" font-size="13" fill="#5b6470">ACC / OSS / AICORE</text>
+      </g>
+      <rect x="990" y="150" width="180" height="24" fill="#fffdf8" data-source="services/cred/src/main/java/com/msz/cred/config/CredConfiguration.java:113-142"/>
+      <text x="1080" y="168" text-anchor="middle" font-size="13" fill="#4f5d75" data-source="services/cred/src/main/java/com/msz/cred/config/CredConfiguration.java:113-142">全部为桩 · 无网络调用</text>
+      <g data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:23,51,130">
+        <rect x="1290" y="88" width="180" height="58" rx="6" fill="#fffdf8" stroke="#20262b" stroke-width="1.5"/>
+        <text x="1380" y="116" text-anchor="middle" font-family="'SFMono-Regular',Consolas,monospace" font-size="16" font-weight="600" fill="#1f262b">MySQL</text>
+        <text x="1380" y="137" text-anchor="middle" font-size="13" fill="#5b6470">merchant/archive/证照</text>
+      </g>
+
+      <!-- 图例 -->
+      <g id="merchant-audit-legend" data-source="services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:107,137">
+        <text x="60" y="1368" font-size="13" font-weight="600" fill="#20262b">图例</text>
+        <line x1="60" y1="1392" x2="96" y2="1392" stroke="#2e5aa8" stroke-width="1.2"/>
+        <polygon points="100,1392 91,1387 91,1397" fill="#2e5aa8"/>
+        <text x="112" y="1397" font-size="13" fill="#5b6470">调用（蓝实线）</text>
+        <line x1="300" y1="1392" x2="336" y2="1392" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,3"/>
+        <polygon points="340,1392 331,1387 331,1397" fill="#4f5d75"/>
+        <text x="352" y="1397" font-size="13" fill="#5b6470">返回（灰虚线）</text>
+        <line x1="540" y1="1392" x2="576" y2="1392" stroke="#bf4520" stroke-width="1.4" stroke-dasharray="5,3"/>
+        <polygon points="580,1392 571,1387 571,1397" fill="#bf4520"/>
+        <text x="592" y="1397" font-size="13" fill="#5b6470">主成功（珊瑚虚线）</text>
+        <line x1="60" y1="1422" x2="96" y2="1422" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="2,4"/>
+        <polygon points="100,1422 91,1417 91,1427" fill="#4f5d75"/>
+        <text x="112" y="1427" font-size="13" fill="#5b6470">Stub 桩端口（无网络）</text>
+        <rect x="310" y="1414" width="48" height="22" fill="none" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <text x="334" y="1429" text-anchor="middle" font-size="13" fill="#5b6470">alt</text>
+        <text x="376" y="1427" font-size="13" fill="#5b6470">条件分支 · 2 个</text>
+        <text x="600" y="1427" font-size="13" fill="#5b6470">M1–M12 = 消息简称</text>
+        <text x="60" y="1452" font-size="13" fill="#5b6470">三表 = merchant 等 3 表</text>
+        <text x="400" y="1452" font-size="13" fill="#5b6470">消息全称见下方索引</text>
+      </g>
+    </svg>
+
+  </div>
+
+  <div class="note">
+    <p><strong>已实现链路（以代码为准）</strong>：<code>POST /cred/merchant</code> 先由 <code>AccPort.realnameProfile</code> 查实名（Stub 固定返回 VERIFIED，未实名本应 3001）、按执照指纹查重（重复 3008）、<code>MerchantOcrPrecheck</code> 依次调 <code>OssPort.exists</code>（不存在 3003）与 <code>AicorePort.submitOcr</code>（返回空任务号 3003；抛异常时 WARN 后继续，返回空串仅用于日志），随后 <code>merchant</code> / <code>merchant_archive</code> / <code>certificate</code> 三表在同一个 session 里落库并 <code>commit</code>，响应 <code>200 + {merchantId, auditStatus:PENDING}</code>（<code>MerchantOnboardService.java:88-117</code>、<code>MerchantOcrPrecheck.java:51-66</code>、<code>MerchantDao.java:50-61</code>、<code>MerchantController.java:107-115</code>）。这一链路中的 ACC / OSS / AICORE 出向<strong>全部是 Stub</strong>，没有真实网络调用（<code>CredConfiguration.java:113-142</code>；<code>StubAccPort.java:19-21</code>、<code>StubOssPort.java:11-13</code>、<code>StubAicorePort.java:12-13</code>）。</p>
+    <p><strong>审核通过 / 驳回只有契约</strong>：<code>services/cred/docs/openapi.yaml:190-252</code> 定义了 <code>POST /cred/merchants/{merchantId}/review</code>，<code>:193</code> 标「线框 R-03【M2 · 契约先行】」，<code>:198</code> 明写「本批仅落文档与契约，服务端实现属后续批次」。<code>MerchantController.java:107-214</code> 只有入驻、列表、审核列表、详情、资料更新、价目表 GET/PUT、承诺、年龄门，<strong>没有任何 <code>/review</code> 映射</strong>；因此图中不把它画成真实调用，只在第二个 alt 里标注契约分支和失败码（404+3006、422+3007、403+2002、1002）。</p>
+    <p><strong>档案在入驻时就写入，不在审核通过后</strong>：<code>MerchantOnboardService.java:109-112</code> 在入驻受理时构造三表并调用 <code>merchantDao.onboard</code>；<code>MerchantDao.java:50-61</code> 在同一 session 依次 insert <code>merchant</code>、<code>merchant_archive</code>、<code>certificate</code> 后提交。<code>merchant_archive</code> 与 <code>merchant</code> 物理外键 1:1（<code>V1__cred_schema.sql:33,51-68</code>）。工单里「审核通过后写档案」与当前实现不一致，本图按实现画成 M5 一次落三表。</p>
+    <p><strong>没有独立审核队列表 / MQ，审核列表也不按 audit_status 过滤</strong>：<code>audit_status</code> 只是 <code>merchant</code> 与 <code>certificate</code> 的字段（<code>V1__cred_schema.sql:33,138</code>，枚举 PENDING / APPROVED / REJECTED）。<code>GET /cred/merchants/audit</code> 接收 <code>page/pageSize/industry/certStatus/keyword</code>，<strong>没有 auditStatus 参数</strong>；<code>MerchantAuditService.audit</code> 按 <code>certStatus</code> / <code>industry</code> / <code>keyword</code> 查询 <code>merchantArchiveDao</code>，不读取 <code>audit_status</code>（<code>MerchantController.java:137-153</code>、<code>MerchantAuditService.java:69-100</code>）。所以图中只画「写入 PENDING」和「REGULATOR 读取列表」，不画 PENDING 队列筛选；PENDING 是字段状态，不是队列。</p>
+    <p><strong>前端事实</strong>：小程序 OCR 页把 <code>/aicore/ocr/uploads</code>、<code>/aicore/ocr</code>、<code>/aicore/tasks/{taskId}</code>、<code>/aicore/ocr/tasks/{taskId}/adopt</code> 直接发到 <code>/aicore/**</code>（<code>apps/miniprogram/src/pages/merchant/ocr/ocr-data.ts:54-59</code>，调用点 <code>:224,301</code>），经 gateway 到 aicore，<strong>不经过 cred</strong>，与本图 M3 的 cred 侧 AICORE Stub 不是同一条调用。仓库内也没有找到小程序调用 <code>POST /cred/merchant</code> 的页面，只有 <code>packages/api-client/src/endpoints/cred/index.ts:51-61</code> 的 <code>createMerchant</code> 封装；因此 M1 是接口入口本身，调用方按 API 契约示意，不代表已有小程序页面。</p>
+    <p><strong>Stub 说明</strong>：<code>StubAccPort</code> 固定返回 VERIFIED；<code>StubOssPort.exists</code> 仅判 objectKey 非空，<code>signedUrl</code> 返回 <code>stub://</code>；<code>StubAicorePort.submitOcr</code> 返回 <code>"stub-ocr:" + docType + ":" + imageKey</code>，不发起任何 HTTP 调用。为了满足 5 条生命线上限，三个端口合并为一条「外部端口（Stub）」生命线，M3 / M4 用灰色点线 + <code>«stub»</code> 标注。</p>
+  </div>
+
+  <details class="gap-index" open>
+    <summary>未画入的步骤与原因（静态 HTML 表）</summary>
+    <table>
+      <thead><tr><th>步骤</th><th>代码 / 契约事实</th><th>为什么未画入 / 图中对应</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>REGULATOR 审核通过 / 驳回</td>
+          <td><code>openapi.yaml:190-252</code> 定义 <code>POST /cred/merchants/{merchantId}/review</code>；<code>:198</code> 明写本批仅落文档与契约。服务端无 Controller 映射（<code>MerchantController.java:107-214</code> 无 review）。</td>
+          <td>不能画成真实调用；只在 <strong>alt 2</strong> 里标注 APPROVED / REJECTED 两个契约分支和失败码，不画箭头。</td>
+        </tr>
+        <tr>
+          <td>审核通过后写档案</td>
+          <td>档案实际在入驻时写入：<code>MerchantOnboardService.java:109-112</code>；<code>MerchantDao.java:50-61</code>。</td>
+          <td>与实现不符，不画「审核后再写档案」；图中 M5 已在入驻时写 <code>merchant</code> + <code>merchant_archive</code> + <code>certificate</code>。</td>
+        </tr>
+        <tr>
+          <td>独立审核队列 / MQ / PENDING 筛选</td>
+          <td><code>audit_status</code> 是 <code>merchant</code> 字段（<code>V1__cred_schema.sql:33</code>）；审核列表无 auditStatus 参数，<code>MerchantAuditService.audit</code> 按 <code>certStatus</code> 过滤（<code>MerchantController.java:137-145</code>、<code>MerchantAuditService.java:69-100</code>）。</td>
+          <td>没有独立队列表或 MQ，不能在图中伪造「入队 / 出队」；只画 M5 写入 <code>audit_status=PENDING</code> 的字段状态，并在图右侧注明「字段状态，非队列表」。</td>
+        </tr>
+        <tr>
+          <td>入驻前按执照指纹查重（DB 读）</td>
+          <td><code>MerchantOnboardService.java:97-102</code> 在预审前调用 <code>selectByLicenseNoHash</code>，重复抛 3008。</td>
+          <td>为把消息数控制在 12 条，没有单独画这条 SELECT / 失败分支；在该说明中登记，主链仍按预审 → 三表写入顺序。</td>
+        </tr>
+        <tr>
+          <td>小程序 OCR 页的上传、提交、轮询、adopt</td>
+          <td><code>apps/miniprogram/src/pages/merchant/ocr/ocr-data.ts:54-59,224,301</code> 的路径全部是 <code>/aicore/**</code>，经 gateway 到 aicore，不经过 cred。</td>
+          <td>不是 cred 入驻链路；未画入。图中 M3 的 AICORE 调用是 cred 的 <code>AicorePort</code> Stub，不是小程序 OCR 页的真实请求。</td>
+        </tr>
+        <tr>
+          <td>小程序提交 <code>POST /cred/merchant</code> 的页面</td>
+          <td>仓库内未找到小程序调用该端点；仅有 <code>packages/api-client/src/endpoints/cred/index.ts:51-61</code> 的 <code>createMerchant</code> 封装。</td>
+          <td>没有可指的真实前端页，故不画页面级交互；M1 画的是后端入口存在、调用方按 API 契约示意。图脚注与正文已写明这一点。</td>
+        </tr>
+        <tr>
+          <td>401+2001 / 403+2002 / 404+3006 失败分支</td>
+          <td>401+2001 见 <code>JwtAuthFilter.java:63-80,113-116</code>、<code>ErrorCode.java:21</code>；403+2002 见 <code>CredRequests.java:147-152</code>、<code>ErrorCode.java:22</code>；404+3006 只见 review 契约 <code>openapi.yaml:196</code>。</td>
+          <td>401 / 403 已写在 <strong>alt 1 的 else</strong> 文本里，不额外画箭头；404+3006 只存在于未实现的 review 契约，写在 <strong>alt 2</strong> 的契约注记里。</td>
+        </tr>
+        <tr>
+          <td>ACC / OSS / AICORE 拆成三条生命线</td>
+          <td>三个端口全部由 <code>CredConfiguration.java:116-142</code> 装配为 Stub 实现。</td>
+          <td>受「生命线 ≤ 5 条」约束，合并为一条「外部端口（Stub）」；M3 / M4 全部为灰色点线并带 <code>«stub»</code>，没有画成真实网络调用。</td>
+        </tr>
+        <tr>
+          <td>OCR 预审失败（3003）</td>
+          <td><code>ossPort.exists=false → 3003</code>；AICORE 返回 null/blank → 3003；AICORE 抛异常 → WARN 后继续（<code>MerchantOcrPrecheck.java:52-64</code>、<code>ErrorCode.java:29</code>）。</td>
+          <td>为保持 M3 / M4 为单组往返，没有画失败分支箭头；失败口径写在上方正文，便于实现时对照。</td>
+        </tr>
+      </tbody>
+    </table>
+  </details>
+
+  <details class="source-index">
+    <summary>消息与出处索引（M1–M12，图内每条 data-source 对应下表）</summary>
+    <table>
+      <thead><tr><th>序号</th><th>消息</th><th>事实出处</th></tr></thead>
+      <tbody>
+        <tr><td>M1</td><td>商户端 POST /api/v1/cred/merchant</td><td><code>services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:107-115</code>；<code>services/gateway/src/main/resources/application.yml:146-152</code>；<code>packages/api-client/src/endpoints/cred/index.ts:51-61</code></td></tr>
+        <tr><td>M2</td><td>gateway 验签、剥离伪造头并注入 X-User-Id 后转发 cred</td><td><code>services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:86-106</code>；<code>services/gateway/src/main/resources/application.yml:146-152</code></td></tr>
+        <tr><td>M3</td><td>cred 调 ACC / OSS / AICORE 端口（全部 Stub）</td><td><code>services/cred/src/main/java/com/msz/cred/application/merchant/MerchantOnboardService.java:91,104</code>；<code>MerchantOcrPrecheck.java:52,57</code>；<code>services/cred/src/main/java/com/msz/cred/config/CredConfiguration.java:113-142</code></td></tr>
+        <tr><td>M4</td><td>Stub 端口返回固定值：VERIFIED / true / stub-ocr:{docType}:{imageKey}</td><td><code>services/cred/src/main/java/com/msz/cred/infrastructure/gateway/StubAccPort.java:19-21</code>；<code>StubOssPort.java:11-13</code>；<code>StubAicorePort.java:12-13</code></td></tr>
+        <tr><td>M5</td><td>cred 写 merchant + merchant_archive + certificate，状态 PENDING</td><td><code>services/cred/src/main/java/com/msz/cred/application/merchant/MerchantOnboardService.java:109-112,133,170</code>；<code>services/cred/src/main/java/com/msz/cred/repository/MerchantDao.java:50-61</code>；<code>services/cred/src/main/resources/db/migration/V1__cred_schema.sql:23,51,130</code></td></tr>
+        <tr><td>M6</td><td>MySQL commit 成功</td><td><code>services/cred/src/main/java/com/msz/cred/repository/MerchantDao.java:56-60</code></td></tr>
+        <tr><td>M7</td><td>cred 返回 200 + {merchantId, auditStatus:PENDING}</td><td><code>services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:107-115</code>；<code>services/cred/src/main/java/com/msz/cred/application/merchant/MerchantOnboardService.java:115-116</code></td></tr>
+        <tr><td>M8</td><td>gateway 返回 200 PENDING</td><td><code>services/gateway/src/main/resources/application.yml:146-152</code></td></tr>
+        <tr><td>M9</td><td>REGULATOR 携带 Bearer 请求 GET /api/v1/cred/merchants/audit（请求 :110、查询键 :108）</td><td><code>services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:137-153</code>；<code>services/gateway/src/main/resources/application.yml:146-152</code>；<code>apps/pc/src/features/supervise/archives/data.ts:107-117</code></td></tr>
+        <tr><td>M10</td><td>gateway 注入 X-User-Role=REGULATOR 后转发 cred</td><td><code>services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:86-106</code></td></tr>
+        <tr><td>M11</td><td>cred 校验角色后返回 200 审核列表（不按 audit_status 过滤）</td><td><code>services/cred/src/main/java/com/msz/cred/controller/support/CredRequests.java:147-152</code>；<code>services/cred/src/main/java/com/msz/cred/controller/MerchantController.java:144-153</code>；<code>MerchantAuditService.java:69-100</code></td></tr>
+        <tr><td>M12</td><td>gateway 返回 200 审核列表</td><td><code>services/gateway/src/main/resources/application.yml:146-152</code></td></tr>
+      </tbody>
+    </table>
+    <p class="foot">alt 1 的 401+2001 / 403+2002 与 alt 2 的契约失败分支不在 M1–M12 编号内，来源见正文和「未画入」表；401+2001 为 gateway 短路，403+2002 为 <code>CredRequests.requireRegulator</code>，二者都已实现；404+3006 只存在于未实现的 review 契约。</p>
+  </details>
+
+  <p class="foot">D5 设计图集 · 商户 / 证照审核链路时序图；源码事实以仓库当前实现为准，行号随源码变更需同步更新本图与登记表。</p>
+</div>
+</body>
+</html>

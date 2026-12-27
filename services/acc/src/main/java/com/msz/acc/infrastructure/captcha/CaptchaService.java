@@ -1,6 +1,7 @@
 package com.msz.acc.infrastructure.captcha;
 
 import com.msz.acc.application.port.CaptchaAnswer;
+import com.msz.acc.application.port.CaptchaChallenge;
 import com.msz.acc.application.port.CaptchaPort;
 import com.msz.acc.application.port.CaptchaVerificationResult;
 import com.msz.acc.domain.support.AccBusinessException;
@@ -11,6 +12,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * 人机验证服务（S5 端口适配）：StringRedisOps + 内存 ConcurrentHashMap 兜底（Redis 缺失/异常时降级内存）。
@@ -25,6 +28,9 @@ import java.util.concurrent.ThreadLocalRandom;
  * 开关的生产 fail-fast 与启动告警由 {@link CaptchaTestModeGuard} 统一判定。</p>
  */
 public final class CaptchaService implements CaptchaPort {
+
+    /** 分段耗时诊断日志（DEBUG，仅排障时开启；不记录挑战答案/票据）。 */
+    private static final Logger DIAG = LoggerFactory.getLogger("com.msz.acc.diag");
 
     /** 挑战/凭证 TTL（秒）。 */
     public static final long TTL_SECONDS = 300;
@@ -57,17 +63,49 @@ public final class CaptchaService implements CaptchaPort {
 
     @Override
     public String createChallenge(String type) {
+        long t0 = System.nanoTime();
+        Issued issued = issue(type);
+        DIAG.debug("captcha.createMs={}", round3((System.nanoTime() - t0) / 1_000_000.0));
+        return issued.captchaId();
+    }
+
+    @Override
+    public CaptchaChallenge createDetailedChallenge(String type) {
+        long t0 = System.nanoTime();
+        Issued issued = issue(type);
+        String image = null;
+        String backgroundImage = null;
+        String sliderImage = null;
+        if (TYPE_IMAGE.equals(issued.type())) {
+            image = CaptchaImageRenderer.renderImage(issued.answer());
+        } else {
+            CaptchaImageRenderer.SliderImages slider =
+                    CaptchaImageRenderer.renderSlider(Integer.parseInt(issued.answer()));
+            backgroundImage = slider.backgroundImage();
+            sliderImage = slider.sliderImage();
+        }
+        DIAG.debug("captcha.createWithImagesMs={}", round3((System.nanoTime() - t0) / 1_000_000.0));
+        return new CaptchaChallenge(issued.captchaId(), issued.type(), image,
+                backgroundImage, sliderImage);
+    }
+
+    /** 生成并保存挑战答案；返回挑战号/类型/答案（答案只留在服务端与渲染器内部）。 */
+    private Issued issue(String type) {
         String resolved = resolveType(type);
         String captchaId = "cap_" + idGenerator.nextId();
         String answer = TYPE_SLIDER.equals(resolved)
                 ? String.valueOf(100 + ThreadLocalRandom.current().nextInt(100))
                 : randomCode();
         store(CHALLENGE_KEY_PREFIX + captchaId, resolved + ":" + answer);
-        return captchaId;
+        return new Issued(captchaId, resolved, answer);
+    }
+
+    private record Issued(String captchaId, String type, String answer) {
     }
 
     @Override
     public CaptchaVerificationResult verify(String captchaId, Integer offsetX, String code) {
+        long t0 = System.nanoTime();
         MemoryEntry entry = load(CHALLENGE_KEY_PREFIX + captchaId);
         if (entry == null) {
             return new CaptchaVerificationResult(false, null);
@@ -85,14 +123,21 @@ public final class CaptchaService implements CaptchaPort {
         }
         String token = "ct_" + idGenerator.nextId();
         store(TOKEN_KEY_PREFIX + token, "1");
+        DIAG.debug("captcha.verifyMs={}", round3((System.nanoTime() - t0) / 1_000_000.0));
         return new CaptchaVerificationResult(true, token);
     }
 
     @Override
     public void consumeToken(String captchaToken) {
+        long t0 = System.nanoTime();
         if (captchaToken == null || takeDel(TOKEN_KEY_PREFIX + captchaToken) == null) {
             throw new AccBusinessException(1003, "captchaToken 无效或已用");
         }
+        DIAG.debug("captcha.consumeMs={}", round3((System.nanoTime() - t0) / 1_000_000.0));
+    }
+
+    private static double round3(double value) {
+        return Math.round(value * 1000.0) / 1000.0;
     }
 
     /**

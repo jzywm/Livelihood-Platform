@@ -1,0 +1,9 @@
+== SHA-256 corrected record ==
+captured 2026-12-21T10:18Z
+reason=旧 impl/optionA-before.txt 记录时本机无 sha256sum，H5 配置路径解析失败；本文件用 node:crypto 重新计算，不修改原文件。
+note=旧 optionA-before.txt 是 Option A 之前的 18083 路径快照，最终已弃用；成功轮使用 15173 同源反代。
+062899bb0c3703fa476189dddbaa1527c53ea3196f3d000b425dbef3e399d20b 1779 docs/qa/w156-8.3b-container-walk-20261221/impl/h5-window-nginx.conf
+cfcb909698fb6e813ac377a39c81f0d92615d921ce2d8567434b1263e87a32d1 3059 docs/qa/w156-8.3b-container-walk-20261221/impl/docker-compose.w156-override.yml
+09014bb0b5df020dd31ed8050e53811d18948724dbac145965908004c56e96a6 14375 docs/qa/w156-8.3b-container-walk-20261221/impl/compose-config.final-redacted.yml
+c0e67ddecd153cbca2759740ef35a30591bec4a01d3d3c6575b17c3581083cc0 2004 docs/qa/w156-8.3b-container-walk-20261221/impl/optionA-before.txt
+ab0372b853b94286d60579469aba3113649d1f9b4f5b0ee637e91bc9bcf06247 578426 成果/06-启动包/h5/index.html

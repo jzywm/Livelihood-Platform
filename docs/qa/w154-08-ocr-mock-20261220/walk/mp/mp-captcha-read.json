@@ -1,0 +1,20 @@
+{
+  "task": "W155 08 商户 OCR mock 闭环 · 微信开发者工具 · 验证码读取记录",
+  "round": 6,
+  "source": "登录页刷新后 .login__captcha-image 的 src data URL 解码落盘为 mp/mp-captcha.original.png；按主色分离 ASCII 位图辅助转写（h5/captcha-ascii.py）+ 本地字体模板交叉核对（mp/captcha-fine.py，30px 字号，含 B/8 对照），执行 Bot 目视转写，非 OCR",
+  "captchaId": "cap_128180333130848256",
+  "file": "mp/mp-captcha.original.png",
+  "sha256": "2c2dd5c6e34ce6dfc43f0115319e714b6eb4044985ec64652a3fc73fb07cff02",
+  "bytes": 3717,
+  "ascii": "mp/mp-captcha-ascii.txt",
+  "templateCrossCheck": "mp/mp-captcha-template-round6.txt",
+  "chars": [
+    "J",
+    "Z",
+    "Q",
+    "N"
+  ],
+  "readAt": "2026-12-20T17:11:09.228Z",
+  "testAnswerUsed": false,
+  "note": "不是真人手工读图；未调用 /acc/captcha/test-answer，未从服务端日志或测试代码取答案；此前失败轮保留于 mp/attempt1..4"
+}

@@ -69,7 +69,7 @@ const DETAIL: MerchantDetail = {
     anomalyTags: ['证照临期'],
   },
   priceList: {
-    items: [{ name: '农药(除草剂)', spec: '500ml/瓶', unit: '瓶', price: 15.5 }],
+    items: [{ name: '农药(除草剂)', spec: '500ml/瓶', unit: '瓶', price: '15.5' }],
     version: 4,
     updatedAt: '2026-01-15T10:30:00Z',
   },
@@ -80,8 +80,8 @@ const DETAIL: MerchantDetail = {
 /** 契约形状的价目表(CRED-04 独立 `/price` 出参 `PriceListQueryResult`) */
 const PRICE: PriceListQueryResult = {
   items: [
-    { name: '农药(除草剂)', spec: '500ml/瓶', unit: '瓶', price: 15.5 },
-    { name: '自采蔬菜', price: 8 },
+    { name: '农药(除草剂)', spec: '500ml/瓶', unit: '瓶', price: '15.5' },
+    { name: '自采蔬菜', price: '8' },
   ],
   version: 4,
   updatedAt: '2026-01-15T10:30:00Z',
@@ -338,6 +338,75 @@ describe('价目表独立装载', () => {
     expect(page.model.value.priceState).toBe('ready')
     expect(wrapper.find('.data-state__panel--error').exists()).toBe(false)
     expect(wrapper.text()).toContain('¥15.50')
+  })
+})
+
+describe('价目表顺序守护(任务 7.1:一店一档不做个性化排序)', () => {
+  it('乱序桩:价目表条目渲染顺序严格等于服务端返回顺序(不重排、不按价格/名称排序)', async () => {
+    // 刻意取一个既不按价格(30 / 8 / 15.5)也不按名称字典序的排列
+    const ITEMS: NonNullable<PriceListQueryResult['items']> = [
+      { name: '土鸡蛋', spec: '30枚', unit: '盒', price: '30' },
+      { name: '自采蔬菜', unit: '斤', price: '8' },
+      { name: '农药(除草剂)', spec: '500ml/瓶', unit: '瓶', price: '15.5' },
+    ]
+    const OUT_OF_ORDER: PriceListQueryResult = {
+      items: ITEMS,
+      version: 4,
+      updatedAt: '2026-01-15T10:30:00Z',
+    }
+    const { page } = serve(async () => DETAIL, async () => OUT_OF_ORDER)
+
+    await page.load({ merchantId: MERCHANT_ID })
+
+    const wrapper = render(page)
+    const names = wrapper
+      .findAll('[data-state="price"] .price-item__name')
+      .map((node) => node.text())
+    expect(names).toEqual(ITEMS.map((item) => item.name))
+    expect(names).toEqual(['土鸡蛋', '自采蔬菜', '农药(除草剂)'])
+    // 字符串小数价格按两位小数展示,且展示顺序同样等于入参顺序
+    const prices = wrapper
+      .findAll('[data-state="price"] .price-item__price')
+      .map((node) => node.text())
+    expect(prices).toEqual(['¥30.00', '¥8.00', '¥15.50'])
+    // 界面渲染不改写入参
+    expect(ITEMS.map((item) => item.name)).toEqual(['土鸡蛋', '自采蔬菜', '农药(除草剂)'])
+  })
+})
+
+describe('价目表金额展示(契约 PriceListItem.price 为字符串小数)', () => {
+  it('字符串小数与整数补足两位小数', () => {
+    expect(formatMoney('15.5')).toBe('¥15.50')
+    expect(formatMoney('8')).toBe('¥8.00')
+    expect(formatMoney('0')).toBe('¥0.00')
+    expect(formatMoney('12.50')).toBe('¥12.50')
+    expect(formatMoney('0.1')).toBe('¥0.10')
+    expect(formatMoney(' 15.5 ')).toBe('¥15.50')
+  })
+
+  it('空串与非数字字符串输出占位符', () => {
+    expect(formatMoney('')).toBe('—')
+    expect(formatMoney('   ')).toBe('—')
+    expect(formatMoney('abc')).toBe('—')
+    expect(formatMoney('12.3.4')).toBe('—')
+    expect(formatMoney('12abc')).toBe('—')
+    expect(formatMoney('0x10')).toBe('—')
+  })
+
+  it('字符串 NaN/Infinity、number 非有限值与 null/undefined 输出占位符', () => {
+    expect(formatMoney('NaN')).toBe('—')
+    expect(formatMoney('Infinity')).toBe('—')
+    expect(formatMoney('-Infinity')).toBe('—')
+    expect(formatMoney(Number.NaN)).toBe('—')
+    expect(formatMoney(Number.POSITIVE_INFINITY)).toBe('—')
+    expect(formatMoney(null)).toBe('—')
+    expect(formatMoney(undefined)).toBe('—')
+  })
+
+  it('number 入参保持原行为', () => {
+    expect(formatMoney(15.5)).toBe('¥15.50')
+    expect(formatMoney(8)).toBe('¥8.00')
+    expect(formatMoney(0)).toBe('¥0.00')
   })
 })
 

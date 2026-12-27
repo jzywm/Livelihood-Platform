@@ -1,0 +1,483 @@
+{
+  "line": "04-order",
+  "lineTitle": "04 下单",
+  "client": "wechat-devtools + miniprogram-automator",
+  "automatorEndpoint": "ws://127.0.0.1:9420",
+  "pages": [
+    {
+      "page": "item-detail",
+      "at": "2026-12-20T06:05:51.447Z",
+      "route": {
+        "route": "pages/item/detail",
+        "stack": [
+          "pages/shops/index",
+          "pages/shop/detail",
+          "pages/item/detail"
+        ]
+      },
+      "requests": [
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:8081/api/v1/prod/items/item_9001",
+          "data": null,
+          "startedAt": 1797746733663,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "item": {
+                "itemId": "item_9001",
+                "name": "演示·有机小米",
+                "category": "零售",
+                "price": "12.80",
+                "unit": "袋",
+                "spec": "50kg/袋",
+                "images": [],
+                "batchId": "DEMO-BATCH-0001",
+                "reportKeys": [],
+                "creditScore": 0,
+                "supplierId": "s_0001",
+                "supplierName": "供应商***0001",
+                "status": "LISTED"
+              },
+              "supplierProfile": {
+                "supplierId": "s_0001",
+                "name": "供应商***0001",
+                "category": "零售",
+                "creditScore": 0,
+                "trusted": false,
+                "redblackStatus": "NONE",
+                "itemCount": 1
+              }
+            },
+            "traceId": "mxvfzlgc-pjzgjvvd",
+            "timestamp": "2026-12-20T06:05:33.840127600Z"
+          },
+          "fail": null,
+          "ms": 203,
+          "which": "success"
+        },
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:8081/api/v1/prod/items/item_9001/skus",
+          "data": null,
+          "startedAt": 1797746733665,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "itemId": "item_9001",
+              "skus": [
+                {
+                  "skuId": "sku_97001",
+                  "spec": "10kg/袋",
+                  "price": "12.80",
+                  "stock": 0,
+                  "available": false
+                },
+                {
+                  "skuId": "sku_97002",
+                  "spec": "50kg/袋",
+                  "price": "15.00",
+                  "stock": 120,
+                  "available": true
+                }
+              ]
+            },
+            "traceId": "mxvfzlgc-w2u8gelk",
+            "timestamp": "2026-12-20T06:05:33.787319400Z"
+          },
+          "fail": null,
+          "ms": 142,
+          "which": "success"
+        },
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:8081/api/v1/prod/items/item_9001/reviews?page=1&pageSize=20",
+          "data": null,
+          "startedAt": 1797746733667,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "itemId": "item_9001",
+              "reviewCount": 0,
+              "positiveRate": "0.0000",
+              "page": 1,
+              "pageSize": 20,
+              "total": 0,
+              "items": []
+            },
+            "traceId": "mxvfzlgc-gt7bvfko",
+            "timestamp": "2026-12-20T06:05:33.846126100Z"
+          },
+          "fail": null,
+          "ms": 204,
+          "which": "success"
+        }
+      ],
+      "textFile": "dom-MP-item-detail.txt",
+      "textExcerpt": "演示·有机小米零售在售 单位 袋 起售价 ¥12.80 规格 50kg/袋 供应商 供应商***0001 信用分 0规格与库存10kg/袋¥12.80库存 0售罄50kg/袋¥15.00库存 120可售¥15.00库存 120 立即购买 评价0%好评率0 条评价空暂无内容换个筛选条件或稍后再试刷新评价",
+      "screenshot": "PRD34-4.2-04-item-detail-MP.png",
+      "notes": "item_9001 详情；选择有库存 SKU 后进入确认单",
+      "extra": {
+        "skuTexts": [
+          "10kg/袋¥12.80库存 0售罄",
+          "50kg/袋¥15.00库存 120可售"
+        ],
+        "chosenSku": "50kg/袋¥15.00库存 120可售"
+      }
+    },
+    {
+      "page": "order-confirm-empty",
+      "at": "2026-12-20T06:06:16.828Z",
+      "route": {
+        "route": "pages/order/confirm",
+        "stack": [
+          "pages/shops/index",
+          "pages/shop/detail",
+          "pages/item/detail",
+          "pages/order/confirm"
+        ]
+      },
+      "requests": [
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:8081/api/v1/prod/items/item_9001",
+          "data": null,
+          "startedAt": 1797746752038,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "item": {
+                "itemId": "item_9001",
+                "name": "演示·有机小米",
+                "category": "零售",
+                "price": "12.80",
+                "unit": "袋",
+                "spec": "50kg/袋",
+                "images": [],
+                "batchId": "DEMO-BATCH-0001",
+                "reportKeys": [],
+                "creditScore": 0,
+                "supplierId": "s_0001",
+                "supplierName": "供应商***0001",
+                "status": "LISTED"
+              },
+              "supplierProfile": {
+                "supplierId": "s_0001",
+                "name": "供应商***0001",
+                "category": "零售",
+                "creditScore": 0,
+                "trusted": false,
+                "redblackStatus": "NONE",
+                "itemCount": 1
+              }
+            },
+            "traceId": "mxvfzzmr-gf9iuj6s",
+            "timestamp": "2026-12-20T06:05:52.150702700Z"
+          },
+          "fail": null,
+          "ms": 123,
+          "which": "success"
+        },
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:8081/api/v1/prod/items/item_9001/skus",
+          "data": null,
+          "startedAt": 1797746752166,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "itemId": "item_9001",
+              "skus": [
+                {
+                  "skuId": "sku_97001",
+                  "spec": "10kg/袋",
+                  "price": "12.80",
+                  "stock": 0,
+                  "available": false
+                },
+                {
+                  "skuId": "sku_97002",
+                  "spec": "50kg/袋",
+                  "price": "15.00",
+                  "stock": 120,
+                  "available": true
+                }
+              ]
+            },
+            "traceId": "mxvfzzqe-sem005rx",
+            "timestamp": "2026-12-20T06:05:52.238773300Z"
+          },
+          "fail": null,
+          "ms": 89,
+          "which": "success"
+        }
+      ],
+      "textFile": "dom-MP-order-confirm-empty.txt",
+      "textExcerpt": "确认订单商品演示·有机小米 规格：50kg/袋 单价：¥15.00 计价单位：袋收货信息收货人联系电话收货地址金额 商品单价：¥15.00 数量：1 订单金额：下单后以服务端订单金额为准模拟支付本期无真实支付通道，支付为模拟，不引导真实付款；支付参数由服务端按订单生成。模拟支付提交订单",
+      "screenshot": "PRD34-4.2-04-order-confirm-empty-MP.png",
+      "notes": "确认订单页初始态（收货信息为空）",
+      "extra": null
+    },
+    {
+      "page": "order-confirm-filled",
+      "at": "2026-12-20T06:06:28.033Z",
+      "route": {
+        "route": "pages/order/confirm",
+        "stack": [
+          "pages/shops/index",
+          "pages/shop/detail",
+          "pages/item/detail",
+          "pages/order/confirm"
+        ]
+      },
+      "requests": [
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:8081/api/v1/prod/items/item_9001",
+          "data": null,
+          "startedAt": 1797746752038,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "item": {
+                "itemId": "item_9001",
+                "name": "演示·有机小米",
+                "category": "零售",
+                "price": "12.80",
+                "unit": "袋",
+                "spec": "50kg/袋",
+                "images": [],
+                "batchId": "DEMO-BATCH-0001",
+                "reportKeys": [],
+                "creditScore": 0,
+                "supplierId": "s_0001",
+                "supplierName": "供应商***0001",
+                "status": "LISTED"
+              },
+              "supplierProfile": {
+                "supplierId": "s_0001",
+                "name": "供应商***0001",
+                "category": "零售",
+                "creditScore": 0,
+                "trusted": false,
+                "redblackStatus": "NONE",
+                "itemCount": 1
+              }
+            },
+            "traceId": "mxvfzzmr-gf9iuj6s",
+            "timestamp": "2026-12-20T06:05:52.150702700Z"
+          },
+          "fail": null,
+          "ms": 123,
+          "which": "success"
+        },
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:8081/api/v1/prod/items/item_9001/skus",
+          "data": null,
+          "startedAt": 1797746752166,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "itemId": "item_9001",
+              "skus": [
+                {
+                  "skuId": "sku_97001",
+                  "spec": "10kg/袋",
+                  "price": "12.80",
+                  "stock": 0,
+                  "available": false
+                },
+                {
+                  "skuId": "sku_97002",
+                  "spec": "50kg/袋",
+                  "price": "15.00",
+                  "stock": 120,
+                  "available": true
+                }
+              ]
+            },
+            "traceId": "mxvfzzqe-sem005rx",
+            "timestamp": "2026-12-20T06:05:52.238773300Z"
+          },
+          "fail": null,
+          "ms": 89,
+          "which": "success"
+        }
+      ],
+      "textFile": "dom-MP-order-confirm-filled.txt",
+      "textExcerpt": "确认订单商品演示·有机小米 规格：50kg/袋 单价：¥15.00 计价单位：袋收货信息收货人联系电话收货地址金额 商品单价：¥15.00 数量：1 订单金额：下单后以服务端订单金额为准模拟支付本期无真实支付通道，支付为模拟，不引导真实付款；支付参数由服务端按订单生成。模拟支付提交订单",
+      "screenshot": "PRD34-4.2-04-order-confirm-filled-MP.png",
+      "notes": "填入测试收货人/13900001111/北京市海淀区中关村大街1号测试大厦101室"
+    },
+    {
+      "page": "order-created",
+      "at": "2026-12-20T06:06:40.276Z",
+      "route": {
+        "route": "pages/order/confirm",
+        "stack": [
+          "pages/shops/index",
+          "pages/shop/detail",
+          "pages/item/detail",
+          "pages/order/confirm"
+        ]
+      },
+      "requests": [
+        {
+          "kind": "request",
+          "method": "POST",
+          "url": "http://127.0.0.1:8081/api/v1/trade/orders",
+          "data": "{\"itemId\":\"item_9001\",\"qty\":1,\"receiverName\":\"测试收货人\",\"receiverPhone\":\"13900001111\",\"receiverAddress\":\"北京市海淀区中关村大街1号测试大厦101室\"}",
+          "startedAt": 1797746788175,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "orderId": "O-128015142347608064",
+              "escrowStatus": "FROZEN"
+            },
+            "traceId": "mxvg0rin-bnily48v",
+            "timestamp": "2026-12-20T06:06:28.536731800Z"
+          },
+          "fail": null,
+          "ms": 373,
+          "which": "success"
+        },
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:8081/api/v1/trade/orders/O-128015142347608064",
+          "data": null,
+          "startedAt": 1797746788555,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "order": {
+                "orderId": "O-128015142347608064",
+                "itemId": "item_9001",
+                "itemName": "演示·有机小米",
+                "buyerName": null,
+                "sellerName": null,
+                "receiverName": "测试收货人",
+                "receiverPhone": "13900001111",
+                "receiverAddress": "北京市海淀区中关村大街1号测试大厦101室",
+                "qty": 1,
+                "totalAmount": 12.8,
+                "feeRate": 0.01,
+                "status": "PENDING_PAYMENT",
+                "createdAt": "2026-12-20T06:06:28.341",
+                "shippedAt": null,
+                "acceptedAt": null,
+                "deliveryOrderId": null
+              },
+              "escrow": {
+                "escrowId": "esc_128015142347608065",
+                "status": "FROZEN",
+                "amount": 12.8,
+                "channelOrderNo": null
+              },
+              "split": {
+                "goodsAmount": 12.67,
+                "feeAmount": 0.13,
+                "status": "PENDING"
+              }
+            },
+            "traceId": "mxvg0rt7-xfu0z3sn",
+            "timestamp": "2026-12-20T06:06:28.647913400Z"
+          },
+          "fail": null,
+          "ms": 103,
+          "which": "success"
+        }
+      ],
+      "textFile": "dom-MP-order-created.txt",
+      "textExcerpt": "确认订单商品演示·有机小米 规格：50kg/袋 单价：¥15.00 计价单位：袋收货信息收货人联系电话收货地址金额 商品单价：¥15.00 数量：1 订单金额：¥12.8模拟支付本期无真实支付通道，支付为模拟，不引导真实付款；支付参数由服务端按订单生成。模拟支付下单结果订单号：O-128015142347608064 货款托管：FROZEN订单已创建",
+      "screenshot": "PRD34-4.2-04-order-created-MP.png",
+      "notes": "真实流程 POST /trade/orders 成功，托管单由服务端产生",
+      "extra": {
+        "orderId": "O-128015142347608064",
+        "escrowFieldText": " 货款托管：FROZEN"
+      }
+    },
+    {
+      "page": "order-paid",
+      "at": "2026-12-20T06:06:52.516Z",
+      "route": {
+        "route": "pages/order/confirm",
+        "stack": [
+          "pages/shops/index",
+          "pages/shop/detail",
+          "pages/item/detail",
+          "pages/order/confirm"
+        ]
+      },
+      "requests": [
+        {
+          "kind": "request",
+          "method": "POST",
+          "url": "http://127.0.0.1:8081/api/v1/trade/orders/O-128015142347608064/pay",
+          "data": null,
+          "startedAt": 1797746800408,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "orderId": "O-128015142347608064",
+              "status": "PAID",
+              "paidAt": "2026-12-20T06:06:40.488",
+              "simulated": true
+            },
+            "traceId": "mxvg10yg-di93m4cx",
+            "timestamp": "2026-12-20T06:06:40.672881300Z"
+          },
+          "fail": null,
+          "ms": 274,
+          "which": "success"
+        }
+      ],
+      "textFile": "dom-MP-order-paid.txt",
+      "textExcerpt": "确认订单商品演示·有机小米 规格：50kg/袋 单价：¥15.00 计价单位：袋收货信息收货人联系电话收货地址金额 商品单价：¥15.00 数量：1 订单金额：¥12.8模拟支付本期无真实支付通道，支付为模拟，不引导真实付款；支付参数由服务端按订单生成。已模拟支付模拟支付成功：2026-12-20 14:06（simulated=true，无真实资金流转）下单结果订单号：O-128015142347608064 货款托管：FROZEN订单已创建",
+      "screenshot": "PRD34-4.2-04-order-paid-MP.png",
+      "notes": "模拟支付（simulated=true，无真实资金流转）",
+      "extra": {
+        "orderId": "O-128015142347608064",
+        "payResultText": "模拟支付成功：2026-12-20 14:06（simulated=true，无真实资金流转）"
+      }
+    }
+  ]
+}

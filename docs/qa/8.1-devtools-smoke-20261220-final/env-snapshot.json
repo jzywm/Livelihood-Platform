@@ -1,0 +1,123 @@
+{
+  "task": "W135 前置/收尾实例快照（新证据目录 20261220-final）",
+  "before": {
+    "at": "2026-12-20T12:11:09+08:00",
+    "source": "本轮开工时（12:11）PowerShell Get-Process / Get-NetTCPConnection 输出，转录如下；与本文件 after 同秒一致",
+    "pids": [
+      {
+        "id": 8812,
+        "name": "java",
+        "startTime": "2026-12-20T11:57:21.704",
+        "role": "acc :8080"
+      },
+      {
+        "id": 11220,
+        "name": "java",
+        "startTime": "2026-12-20T11:42:01.513",
+        "role": "gateway :8081"
+      },
+      {
+        "id": 6700,
+        "name": "java",
+        "startTime": "2026-12-20T11:06:28.775",
+        "role": "cred :8085"
+      },
+      {
+        "id": 1436,
+        "name": "node",
+        "startTime": "2026-12-20T11:56:45.049",
+        "role": "h5 serve :5173"
+      }
+    ],
+    "listeners": [
+      "0.0.0.0:8080 + [::]:8080",
+      "[::]:8081",
+      "[::]:8085",
+      "127.0.0.1:5173"
+    ],
+    "routes": {
+      "acc": 1000,
+      "assist": 5000,
+      "aicore": 5000,
+      "cred": 1000,
+      "delivery": 1000,
+      "prod": 1000,
+      "trade": 3000,
+      "profile": 1000,
+      "allReady": true
+    },
+    "health": {
+      "8080": "500（NoResourceFoundException /health，无映射，既有行为）",
+      "8081": "404",
+      "8085": "500（NoResourceFoundException /health，无映射）"
+    },
+    "h5": {
+      "file": "成果/06-启动包/h5/index.html",
+      "size": 577772,
+      "sha256": "0ee9b5fc88431e0c7092c471d5e9059d068af0660d92e02ed5767fda3c973998",
+      "mtime": "2026-12-18T21:19:59.524+08:00"
+    }
+  },
+  "after": {
+    "at": "2026-12-20T12:19:14+08:00",
+    "file": "env-after.txt",
+    "pids": [
+      {
+        "id": 8812,
+        "name": "java",
+        "startTime": "2026-12-20T11:57:21.704",
+        "role": "acc :8080"
+      },
+      {
+        "id": 11220,
+        "name": "java",
+        "startTime": "2026-12-20T11:42:01.513",
+        "role": "gateway :8081"
+      },
+      {
+        "id": 6700,
+        "name": "java",
+        "startTime": "2026-12-20T11:06:28.775",
+        "role": "cred :8085"
+      },
+      {
+        "id": 1436,
+        "name": "node",
+        "startTime": "2026-12-20T11:56:45.049",
+        "role": "h5 serve :5173"
+      }
+    ],
+    "listeners": [
+      ":: 8080 8812",
+      ":: 8081 11220",
+      ":: 8085 6700",
+      "127.0.0.1 5173 1436"
+    ],
+    "routesFile": "routes-after.json",
+    "routes": "8 条 ready=true，acc 1000 / assist 5000 / aicore 5000 / cred 1000 / delivery 1000 / prod 1000 / trade 3000 / profile 1000",
+    "sameAsBefore": true
+  },
+  "artifactAtRun": {
+    "file": "artifact-sha256.txt",
+    "fileSha256": "0ee9b5fc88431e0c7092c471d5e9059d068af0660d92e02ed5767fda3c973998",
+    "http5173Status": 200,
+    "http5173Size": 577772,
+    "http5173Sha256": "0ee9b5fc88431e0c7092c471d5e9059d068af0660d92e02ed5767fda3c973998",
+    "checkedAt": "2026-12-20T12:19:30+08:00"
+  },
+  "repo": {
+    "head": "97898e3847866a02b0d3211f9ff63089e9fba41f",
+    "gitStatusPorcelainLines": 218,
+    "note": "本轮未修改任何源码/测试/配置/PRD/tasks；新增文件仅在本证据目录"
+  },
+  "devtools": {
+    "ideExe": "C:/soft/微信web开发者工具/微信开发者工具.exe",
+    "idePID": 12780,
+    "idePort": 18888,
+    "autoPort": 9420,
+    "autoPID": 2568,
+    "appId": "wxf73b0025894fedb4",
+    "log": "devtools-auto.log",
+    "note": "12:12 首次 cli.bat auto 因 IDE 未起失败（wait IDE port timeout）；12:12:04 手工启动 IDE 后 12:13 重跑 auto 成功"
+  }
+}

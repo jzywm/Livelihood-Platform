@@ -1,0 +1,1708 @@
+{
+  "runStamp": "20261218-2120",
+  "generatedAt": "2026-12-18T13:20:28.579Z",
+  "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+  "viewport": {
+    "width": 430,
+    "height": 932,
+    "deviceScaleFactor": 2,
+    "mobile": true
+  },
+  "browser": {
+    "binary": "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    "version": "Google Chrome 158.0.8127.109",
+    "chromeArgs": [
+      "--headless=new",
+      "--disable-gpu",
+      "--hide-scrollbars",
+      "--no-first-run",
+      "--no-default-browser-check",
+      "--disable-extensions",
+      "--disable-background-networking",
+      "--proxy-server=http://127.0.0.1:9",
+      "--proxy-bypass-list=<-loopback>",
+      "--remote-debugging-port=9355",
+      "about:blank"
+    ],
+    "chromeCommandLine": "C:/Program Files/Google/Chrome/Application/chrome.exe --headless=new --disable-gpu --hide-scrollbars --no-first-run --no-default-browser-check --disable-extensions --disable-background-networking --proxy-server=http://127.0.0.1:9 --proxy-bypass-list=<-loopback> --remote-debugging-port=9355 about:blank",
+    "defaultSecurityPolicy": true,
+    "forbiddenArgsPresent": []
+  },
+  "artifact": {
+    "indexHtmlPath": "C:\\soft\\progrom\\Livelihood-Platform\\成果\\06-启动包\\h5\\index.html",
+    "indexHtmlBytes": 577772,
+    "indexHtmlSha256": "0ee9b5fc88431e0c7092c471d5e9059d068af0660d92e02ed5767fda3c973998",
+    "indexHtmlMtime": "2026-12-18T13:19:59.524Z",
+    "audit": {
+      "bytes": 577772,
+      "sha256": "0ee9b5fc88431e0c7092c471d5e9059d068af0660d92e02ed5767fda3c973998",
+      "mtime": "2026-12-18T13:19:59.524Z",
+      "containsTypeModule": false,
+      "containsCrossorigin": false,
+      "externalScriptSrc": [],
+      "externalStylesheetHref": [],
+      "inlineScriptCount": 2,
+      "inlineStyleCount": 2,
+      "assetPathMentions": 17
+    }
+  },
+  "offlineMode": "Simulated network unavailability: Chrome --proxy-server=http://127.0.0.1:9 --proxy-bypass-list=<-loopback>; all http(s) requests (including CORS preflights) fail at the network layer. No file:// subresource requests because JS/CSS are inlined into index.html. Not physical network disconnect, not a manual double-click.",
+  "storageReset": "localStorage/sessionStorage cleared by CDP on each new document before app scripts run, to emulate a fresh browser session without --user-data-dir.",
+  "cdpOffline": false,
+  "offline": true,
+  "note": "Chrome runs with default security policy (no --allow-file-access-from-files, no --disable-web-security, no --user-data-dir). The delivered single-file index.html is opened via file:// with unreachable proxy; home guard redirects to login due to empty session; business API requests are expected to fail at the network layer.",
+  "builtHtml": "C:\\soft\\progrom\\Livelihood-Platform\\成果\\06-启动包\\h5\\index.html",
+  "requestCounts": {
+    "total": 9,
+    "file": 1,
+    "document": 1,
+    "staticTotal": 0,
+    "static200": 0,
+    "static404": 0,
+    "staticFailures": 0,
+    "http": 8,
+    "business": 8,
+    "externalHttp": 0,
+    "options": 4,
+    "failedBusiness": 8,
+    "failedOptions": 4,
+    "failedPages": 4,
+    "rejectedOptions": 0,
+    "blockedOptions": 0,
+    "successfulBusinessResponses": 0,
+    "corsFailures": 0,
+    "corsDisabledScheme": 0,
+    "runtimeExceptions": 0,
+    "windowErrorEvents": 0,
+    "pageUncaughtExceptionCount": 0,
+    "unhandledRejectionCount": 0
+  },
+  "staticRequestUrls": [],
+  "documentRequestUrls": [
+    "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html"
+  ],
+  "businessRequestUrls": [
+    "http://127.0.0.1:8081/api/v1/acc/me",
+    "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+    "http://127.0.0.1:8081/api/v1/assist/recommend",
+    "http://127.0.0.1:8081/api/v1/acc/me",
+    "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+    "http://127.0.0.1:8081/api/v1/assist/recommend",
+    "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+    "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE"
+  ],
+  "allStaticRequestUrlsAreFile": true,
+  "staticRequests": [],
+  "documentRequests": [
+    {
+      "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+      "method": "GET",
+      "status": 200,
+      "failure": null,
+      "type": "Document"
+    }
+  ],
+  "requests": [
+    {
+      "requestId": "470B2C49C7642ED5011229E649AC290D",
+      "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+      "method": "GET",
+      "type": "Document",
+      "status": 200,
+      "statusText": "OK",
+      "failure": null,
+      "blockedReason": null,
+      "corsErrorStatus": null,
+      "canceled": false,
+      "requestHeaders": {
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0",
+        "sec-ch-ua-platform": "\"Windows\""
+      },
+      "initiator": {
+        "type": "other"
+      },
+      "requestIdHeader": null,
+      "responseHeaders": {
+        "Content-Type": "text/html",
+        "Last-Modified": "Fri, 18 Dec 2026 13:19:59 GMT"
+      },
+      "startedAt": 175090.425147,
+      "mimeType": "text/html",
+      "responseUrl": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html"
+    },
+    {
+      "requestId": "20344.2",
+      "url": "http://127.0.0.1:8081/api/v1/acc/me",
+      "method": "GET",
+      "type": "XHR",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "corsErrorStatus": null,
+      "canceled": false,
+      "requestHeaders": {
+        "X-Request-Id": "b434d92c-295c-4a18-b6e9-0f72371055b1",
+        "sec-ch-ua-platform": "\"Windows\"",
+        "Referer": "",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Accept": "application/json",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0"
+      },
+      "initiator": {
+        "type": "script",
+        "stack": {
+          "callFrames": [
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 92020
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 31494
+            },
+            {
+              "functionName": "xd",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 30168
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 30280
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 138711
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 138423
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 132738
+            },
+            {
+              "functionName": "Yv",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 135351
+            }
+          ]
+        }
+      },
+      "requestIdHeader": "b434d92c-295c-4a18-b6e9-0f72371055b1",
+      "responseHeaders": null,
+      "startedAt": 175090.795144
+    },
+    {
+      "requestId": "20344.3",
+      "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+      "method": "GET",
+      "type": "XHR",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "corsErrorStatus": null,
+      "canceled": false,
+      "requestHeaders": {
+        "X-Request-Id": "1f263c77-a8e6-4079-a695-7e57c5d282bf",
+        "sec-ch-ua-platform": "\"Windows\"",
+        "Referer": "",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Accept": "application/json",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0"
+      },
+      "initiator": {
+        "type": "script",
+        "stack": {
+          "callFrames": [
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 92020
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 31494
+            },
+            {
+              "functionName": "xd",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 30168
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 30280
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 138711
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 138423
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 132738
+            },
+            {
+              "functionName": "Yv",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 135351
+            }
+          ]
+        }
+      },
+      "requestIdHeader": "1f263c77-a8e6-4079-a695-7e57c5d282bf",
+      "responseHeaders": null,
+      "startedAt": 175090.798025
+    },
+    {
+      "requestId": "20344.4",
+      "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+      "method": "POST",
+      "type": "XHR",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "corsErrorStatus": null,
+      "canceled": false,
+      "requestHeaders": {
+        "X-Request-Id": "f54512c3-6ac7-40b7-a628-e7f4b9404e69",
+        "sec-ch-ua-platform": "\"Windows\"",
+        "Referer": "",
+        "Idempotency-Key": "09c1180f-b1fb-4562-bc79-41575a69ce61",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Accept": "application/json",
+        "Content-Type": "application/json"
+      },
+      "initiator": {
+        "type": "script",
+        "stack": {
+          "callFrames": [
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 92020
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 31494
+            },
+            {
+              "functionName": "xd",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 30168
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 30280
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 138711
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 138423
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 132738
+            },
+            {
+              "functionName": "Yv",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 135351
+            }
+          ]
+        }
+      },
+      "requestIdHeader": "f54512c3-6ac7-40b7-a628-e7f4b9404e69",
+      "responseHeaders": null,
+      "startedAt": 175090.798983
+    },
+    {
+      "requestId": "B17C0501DD134F26E956B2414A3FE858",
+      "url": "http://127.0.0.1:8081/api/v1/acc/me",
+      "method": "OPTIONS",
+      "type": "Preflight",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "corsErrorStatus": null,
+      "canceled": false,
+      "requestHeaders": {
+        "Accept": "*/*",
+        "Access-Control-Request-Headers": "x-request-id",
+        "Access-Control-Request-Method": "GET",
+        "Origin": "null",
+        "Sec-Fetch-Mode": "cors",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "initiator": {
+        "type": "preflight",
+        "url": "http://127.0.0.1:8081/api/v1/acc/me",
+        "requestId": "20344.2"
+      },
+      "requestIdHeader": null,
+      "responseHeaders": null,
+      "startedAt": 175090.801256
+    },
+    {
+      "requestId": "A4111E1F8A97610CA439BAC5132D2067",
+      "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+      "method": "OPTIONS",
+      "type": "Preflight",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "corsErrorStatus": null,
+      "canceled": false,
+      "requestHeaders": {
+        "Accept": "*/*",
+        "Access-Control-Request-Headers": "x-request-id",
+        "Access-Control-Request-Method": "GET",
+        "Origin": "null",
+        "Sec-Fetch-Mode": "cors",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "initiator": {
+        "type": "preflight",
+        "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+        "requestId": "20344.3"
+      },
+      "requestIdHeader": null,
+      "responseHeaders": null,
+      "startedAt": 175090.806559
+    },
+    {
+      "requestId": "D4BF9AC1555B45FCBF50F5DA335EEB60",
+      "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+      "method": "OPTIONS",
+      "type": "Preflight",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "corsErrorStatus": null,
+      "canceled": false,
+      "requestHeaders": {
+        "Accept": "*/*",
+        "Access-Control-Request-Headers": "content-type,idempotency-key,x-request-id",
+        "Access-Control-Request-Method": "POST",
+        "Origin": "null",
+        "Sec-Fetch-Mode": "cors",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "initiator": {
+        "type": "preflight",
+        "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+        "requestId": "20344.4"
+      },
+      "requestIdHeader": null,
+      "responseHeaders": null,
+      "startedAt": 175090.807132
+    },
+    {
+      "requestId": "20344.5",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+      "method": "GET",
+      "type": "XHR",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "corsErrorStatus": null,
+      "canceled": false,
+      "requestHeaders": {
+        "X-Request-Id": "12da964a-b99f-44fc-9819-40b65e97a705",
+        "sec-ch-ua-platform": "\"Windows\"",
+        "Referer": "",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Accept": "application/json",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0"
+      },
+      "initiator": {
+        "type": "script",
+        "stack": {
+          "callFrames": [
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 92020
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 31494
+            },
+            {
+              "functionName": "xd",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 30168
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 30280
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 138711
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 138423
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 132738
+            },
+            {
+              "functionName": "Yv",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 135351
+            }
+          ]
+        }
+      },
+      "requestIdHeader": "12da964a-b99f-44fc-9819-40b65e97a705",
+      "responseHeaders": null,
+      "startedAt": 175090.940263
+    },
+    {
+      "requestId": "156D82B5A057E7F06D0FC1C76AEC3C76",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+      "method": "OPTIONS",
+      "type": "Preflight",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "corsErrorStatus": null,
+      "canceled": false,
+      "requestHeaders": {
+        "Accept": "*/*",
+        "Access-Control-Request-Headers": "x-request-id",
+        "Access-Control-Request-Method": "GET",
+        "Origin": "null",
+        "Sec-Fetch-Mode": "cors",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "initiator": {
+        "type": "preflight",
+        "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+        "requestId": "20344.5"
+      },
+      "requestIdHeader": null,
+      "responseHeaders": null,
+      "startedAt": 175090.942902
+    }
+  ],
+  "externalHttpRequests": [],
+  "failedBusinessRequests": [
+    {
+      "requestId": "20344.2",
+      "url": "http://127.0.0.1:8081/api/v1/acc/me",
+      "method": "GET",
+      "type": "XHR",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "corsErrorStatus": null,
+      "canceled": false,
+      "requestHeaders": {
+        "X-Request-Id": "b434d92c-295c-4a18-b6e9-0f72371055b1",
+        "sec-ch-ua-platform": "\"Windows\"",
+        "Referer": "",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Accept": "application/json",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0"
+      },
+      "initiator": {
+        "type": "script",
+        "stack": {
+          "callFrames": [
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 92020
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 31494
+            },
+            {
+              "functionName": "xd",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 30168
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 30280
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 138711
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 138423
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 132738
+            },
+            {
+              "functionName": "Yv",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 135351
+            }
+          ]
+        }
+      },
+      "requestIdHeader": "b434d92c-295c-4a18-b6e9-0f72371055b1",
+      "responseHeaders": null,
+      "startedAt": 175090.795144
+    },
+    {
+      "requestId": "20344.3",
+      "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+      "method": "GET",
+      "type": "XHR",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "corsErrorStatus": null,
+      "canceled": false,
+      "requestHeaders": {
+        "X-Request-Id": "1f263c77-a8e6-4079-a695-7e57c5d282bf",
+        "sec-ch-ua-platform": "\"Windows\"",
+        "Referer": "",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Accept": "application/json",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0"
+      },
+      "initiator": {
+        "type": "script",
+        "stack": {
+          "callFrames": [
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 92020
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 31494
+            },
+            {
+              "functionName": "xd",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 30168
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 30280
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 138711
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 138423
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 132738
+            },
+            {
+              "functionName": "Yv",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 135351
+            }
+          ]
+        }
+      },
+      "requestIdHeader": "1f263c77-a8e6-4079-a695-7e57c5d282bf",
+      "responseHeaders": null,
+      "startedAt": 175090.798025
+    },
+    {
+      "requestId": "20344.4",
+      "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+      "method": "POST",
+      "type": "XHR",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "corsErrorStatus": null,
+      "canceled": false,
+      "requestHeaders": {
+        "X-Request-Id": "f54512c3-6ac7-40b7-a628-e7f4b9404e69",
+        "sec-ch-ua-platform": "\"Windows\"",
+        "Referer": "",
+        "Idempotency-Key": "09c1180f-b1fb-4562-bc79-41575a69ce61",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Accept": "application/json",
+        "Content-Type": "application/json"
+      },
+      "initiator": {
+        "type": "script",
+        "stack": {
+          "callFrames": [
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 92020
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 31494
+            },
+            {
+              "functionName": "xd",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 30168
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 30280
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 138711
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 138423
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 132738
+            },
+            {
+              "functionName": "Yv",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 135351
+            }
+          ]
+        }
+      },
+      "requestIdHeader": "f54512c3-6ac7-40b7-a628-e7f4b9404e69",
+      "responseHeaders": null,
+      "startedAt": 175090.798983
+    },
+    {
+      "requestId": "B17C0501DD134F26E956B2414A3FE858",
+      "url": "http://127.0.0.1:8081/api/v1/acc/me",
+      "method": "OPTIONS",
+      "type": "Preflight",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "corsErrorStatus": null,
+      "canceled": false,
+      "requestHeaders": {
+        "Accept": "*/*",
+        "Access-Control-Request-Headers": "x-request-id",
+        "Access-Control-Request-Method": "GET",
+        "Origin": "null",
+        "Sec-Fetch-Mode": "cors",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "initiator": {
+        "type": "preflight",
+        "url": "http://127.0.0.1:8081/api/v1/acc/me",
+        "requestId": "20344.2"
+      },
+      "requestIdHeader": null,
+      "responseHeaders": null,
+      "startedAt": 175090.801256
+    },
+    {
+      "requestId": "A4111E1F8A97610CA439BAC5132D2067",
+      "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+      "method": "OPTIONS",
+      "type": "Preflight",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "corsErrorStatus": null,
+      "canceled": false,
+      "requestHeaders": {
+        "Accept": "*/*",
+        "Access-Control-Request-Headers": "x-request-id",
+        "Access-Control-Request-Method": "GET",
+        "Origin": "null",
+        "Sec-Fetch-Mode": "cors",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "initiator": {
+        "type": "preflight",
+        "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+        "requestId": "20344.3"
+      },
+      "requestIdHeader": null,
+      "responseHeaders": null,
+      "startedAt": 175090.806559
+    },
+    {
+      "requestId": "D4BF9AC1555B45FCBF50F5DA335EEB60",
+      "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+      "method": "OPTIONS",
+      "type": "Preflight",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "corsErrorStatus": null,
+      "canceled": false,
+      "requestHeaders": {
+        "Accept": "*/*",
+        "Access-Control-Request-Headers": "content-type,idempotency-key,x-request-id",
+        "Access-Control-Request-Method": "POST",
+        "Origin": "null",
+        "Sec-Fetch-Mode": "cors",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "initiator": {
+        "type": "preflight",
+        "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+        "requestId": "20344.4"
+      },
+      "requestIdHeader": null,
+      "responseHeaders": null,
+      "startedAt": 175090.807132
+    },
+    {
+      "requestId": "20344.5",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+      "method": "GET",
+      "type": "XHR",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "corsErrorStatus": null,
+      "canceled": false,
+      "requestHeaders": {
+        "X-Request-Id": "12da964a-b99f-44fc-9819-40b65e97a705",
+        "sec-ch-ua-platform": "\"Windows\"",
+        "Referer": "",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Accept": "application/json",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0"
+      },
+      "initiator": {
+        "type": "script",
+        "stack": {
+          "callFrames": [
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 92020
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 31494
+            },
+            {
+              "functionName": "xd",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 30168
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 30280
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 138711
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 138423
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 132738
+            },
+            {
+              "functionName": "Yv",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 135351
+            }
+          ]
+        }
+      },
+      "requestIdHeader": "12da964a-b99f-44fc-9819-40b65e97a705",
+      "responseHeaders": null,
+      "startedAt": 175090.940263
+    },
+    {
+      "requestId": "156D82B5A057E7F06D0FC1C76AEC3C76",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+      "method": "OPTIONS",
+      "type": "Preflight",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "corsErrorStatus": null,
+      "canceled": false,
+      "requestHeaders": {
+        "Accept": "*/*",
+        "Access-Control-Request-Headers": "x-request-id",
+        "Access-Control-Request-Method": "GET",
+        "Origin": "null",
+        "Sec-Fetch-Mode": "cors",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "initiator": {
+        "type": "preflight",
+        "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+        "requestId": "20344.5"
+      },
+      "requestIdHeader": null,
+      "responseHeaders": null,
+      "startedAt": 175090.942902
+    }
+  ],
+  "failedOptions": [
+    {
+      "requestId": "B17C0501DD134F26E956B2414A3FE858",
+      "url": "http://127.0.0.1:8081/api/v1/acc/me",
+      "method": "OPTIONS",
+      "type": "Preflight",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "corsErrorStatus": null,
+      "canceled": false,
+      "requestHeaders": {
+        "Accept": "*/*",
+        "Access-Control-Request-Headers": "x-request-id",
+        "Access-Control-Request-Method": "GET",
+        "Origin": "null",
+        "Sec-Fetch-Mode": "cors",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "initiator": {
+        "type": "preflight",
+        "url": "http://127.0.0.1:8081/api/v1/acc/me",
+        "requestId": "20344.2"
+      },
+      "requestIdHeader": null,
+      "responseHeaders": null,
+      "startedAt": 175090.801256
+    },
+    {
+      "requestId": "A4111E1F8A97610CA439BAC5132D2067",
+      "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+      "method": "OPTIONS",
+      "type": "Preflight",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "corsErrorStatus": null,
+      "canceled": false,
+      "requestHeaders": {
+        "Accept": "*/*",
+        "Access-Control-Request-Headers": "x-request-id",
+        "Access-Control-Request-Method": "GET",
+        "Origin": "null",
+        "Sec-Fetch-Mode": "cors",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "initiator": {
+        "type": "preflight",
+        "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+        "requestId": "20344.3"
+      },
+      "requestIdHeader": null,
+      "responseHeaders": null,
+      "startedAt": 175090.806559
+    },
+    {
+      "requestId": "D4BF9AC1555B45FCBF50F5DA335EEB60",
+      "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+      "method": "OPTIONS",
+      "type": "Preflight",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "corsErrorStatus": null,
+      "canceled": false,
+      "requestHeaders": {
+        "Accept": "*/*",
+        "Access-Control-Request-Headers": "content-type,idempotency-key,x-request-id",
+        "Access-Control-Request-Method": "POST",
+        "Origin": "null",
+        "Sec-Fetch-Mode": "cors",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "initiator": {
+        "type": "preflight",
+        "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+        "requestId": "20344.4"
+      },
+      "requestIdHeader": null,
+      "responseHeaders": null,
+      "startedAt": 175090.807132
+    },
+    {
+      "requestId": "156D82B5A057E7F06D0FC1C76AEC3C76",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+      "method": "OPTIONS",
+      "type": "Preflight",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "corsErrorStatus": null,
+      "canceled": false,
+      "requestHeaders": {
+        "Accept": "*/*",
+        "Access-Control-Request-Headers": "x-request-id",
+        "Access-Control-Request-Method": "GET",
+        "Origin": "null",
+        "Sec-Fetch-Mode": "cors",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "initiator": {
+        "type": "preflight",
+        "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+        "requestId": "20344.5"
+      },
+      "requestIdHeader": null,
+      "responseHeaders": null,
+      "startedAt": 175090.942902
+    }
+  ],
+  "failedPages": [
+    {
+      "requestId": "20344.2",
+      "url": "http://127.0.0.1:8081/api/v1/acc/me",
+      "method": "GET",
+      "type": "XHR",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "corsErrorStatus": null,
+      "canceled": false,
+      "requestHeaders": {
+        "X-Request-Id": "b434d92c-295c-4a18-b6e9-0f72371055b1",
+        "sec-ch-ua-platform": "\"Windows\"",
+        "Referer": "",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Accept": "application/json",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0"
+      },
+      "initiator": {
+        "type": "script",
+        "stack": {
+          "callFrames": [
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 92020
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 31494
+            },
+            {
+              "functionName": "xd",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 30168
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 30280
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 138711
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 138423
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 132738
+            },
+            {
+              "functionName": "Yv",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 135351
+            }
+          ]
+        }
+      },
+      "requestIdHeader": "b434d92c-295c-4a18-b6e9-0f72371055b1",
+      "responseHeaders": null,
+      "startedAt": 175090.795144
+    },
+    {
+      "requestId": "20344.3",
+      "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+      "method": "GET",
+      "type": "XHR",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "corsErrorStatus": null,
+      "canceled": false,
+      "requestHeaders": {
+        "X-Request-Id": "1f263c77-a8e6-4079-a695-7e57c5d282bf",
+        "sec-ch-ua-platform": "\"Windows\"",
+        "Referer": "",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Accept": "application/json",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0"
+      },
+      "initiator": {
+        "type": "script",
+        "stack": {
+          "callFrames": [
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 92020
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 31494
+            },
+            {
+              "functionName": "xd",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 30168
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 30280
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 138711
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 138423
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 132738
+            },
+            {
+              "functionName": "Yv",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 135351
+            }
+          ]
+        }
+      },
+      "requestIdHeader": "1f263c77-a8e6-4079-a695-7e57c5d282bf",
+      "responseHeaders": null,
+      "startedAt": 175090.798025
+    },
+    {
+      "requestId": "20344.4",
+      "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+      "method": "POST",
+      "type": "XHR",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "corsErrorStatus": null,
+      "canceled": false,
+      "requestHeaders": {
+        "X-Request-Id": "f54512c3-6ac7-40b7-a628-e7f4b9404e69",
+        "sec-ch-ua-platform": "\"Windows\"",
+        "Referer": "",
+        "Idempotency-Key": "09c1180f-b1fb-4562-bc79-41575a69ce61",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Accept": "application/json",
+        "Content-Type": "application/json"
+      },
+      "initiator": {
+        "type": "script",
+        "stack": {
+          "callFrames": [
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 92020
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 31494
+            },
+            {
+              "functionName": "xd",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 30168
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 30280
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 138711
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 138423
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 132738
+            },
+            {
+              "functionName": "Yv",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 135351
+            }
+          ]
+        }
+      },
+      "requestIdHeader": "f54512c3-6ac7-40b7-a628-e7f4b9404e69",
+      "responseHeaders": null,
+      "startedAt": 175090.798983
+    },
+    {
+      "requestId": "20344.5",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+      "method": "GET",
+      "type": "XHR",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "corsErrorStatus": null,
+      "canceled": false,
+      "requestHeaders": {
+        "X-Request-Id": "12da964a-b99f-44fc-9819-40b65e97a705",
+        "sec-ch-ua-platform": "\"Windows\"",
+        "Referer": "",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Accept": "application/json",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0"
+      },
+      "initiator": {
+        "type": "script",
+        "stack": {
+          "callFrames": [
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 92020
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 31494
+            },
+            {
+              "functionName": "xd",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 30168
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 30280
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 138711
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 138423
+            },
+            {
+              "functionName": "",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 132738
+            },
+            {
+              "functionName": "Yv",
+              "scriptId": "5",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+              "lineNumber": 49,
+              "columnNumber": 135351
+            }
+          ]
+        }
+      },
+      "requestIdHeader": "12da964a-b99f-44fc-9819-40b65e97a705",
+      "responseHeaders": null,
+      "startedAt": 175090.940263
+    }
+  ],
+  "staticFailures": [],
+  "static404Requests": [],
+  "rejectedOptions": [],
+  "blockedOptions": [],
+  "corsFailures": [],
+  "corsDisabledSchemeEvents": [],
+  "earlyState": {
+    "title": "登录",
+    "href": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html#/pages/login/index?redirect=%252Fpages%252Fhome%252Findex",
+    "readyState": "complete",
+    "appChildCount": 1,
+    "appHtmlLength": 2727,
+    "bodyText": "登录 登录 登录成功后将返回来路：/pages/home/index ! 网络连接失败 请检查网络连接后重试 重新加载 网络异常,请检查网络后重试",
+    "hasHomeBoard": false,
+    "hasQuickEntries": false,
+    "hasRecommend": false,
+    "hasRedBlack": false,
+    "hasAccount": false,
+    "hasLogin": true,
+    "hasLoginTitle": true,
+    "hasHumanVerify": false,
+    "hasRefreshButton": false,
+    "dataStates": [
+      {
+        "state": "error",
+        "text": "! 网络连接失败 请检查网络连接后重试 重新加载"
+      }
+    ],
+    "hasNetworkErrorPanel": true,
+    "hasRetryButton": true,
+    "errorTextPresent": true,
+    "retryTextPresent": true,
+    "hasReturnToHint": true,
+    "hasExactErrorPhrase": true,
+    "htmlClass": "",
+    "bodyClass": "",
+    "localStorageKeys": []
+  },
+  "finalState": {
+    "title": "登录",
+    "href": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html#/pages/login/index?redirect=%252Fpages%252Fhome%252Findex",
+    "readyState": "complete",
+    "appChildCount": 1,
+    "appHtmlLength": 2727,
+    "bodyText": "登录 登录 登录成功后将返回来路：/pages/home/index ! 网络连接失败 请检查网络连接后重试 重新加载 网络异常,请检查网络后重试",
+    "hasHomeBoard": false,
+    "hasQuickEntries": false,
+    "hasRecommend": false,
+    "hasRedBlack": false,
+    "hasAccount": false,
+    "hasLogin": true,
+    "hasLoginTitle": true,
+    "hasHumanVerify": false,
+    "hasRefreshButton": false,
+    "dataStates": [
+      {
+        "state": "error",
+        "text": "! 网络连接失败 请检查网络连接后重试 重新加载"
+      }
+    ],
+    "hasNetworkErrorPanel": true,
+    "hasRetryButton": true,
+    "errorTextPresent": true,
+    "retryTextPresent": true,
+    "hasReturnToHint": true,
+    "hasExactErrorPhrase": true,
+    "htmlClass": "",
+    "bodyClass": "",
+    "localStorageKeys": []
+  },
+  "unhandledInPage": [],
+  "unhandledRejections": [],
+  "windowErrorEvents": [],
+  "consoleMessages": [
+    {
+      "type": "warning",
+      "args": "[vue-router]: importing from 'vue-router/dist/vue-router.esm-bundler.js' is deprecated. Use 'vue-router' directly."
+    },
+    {
+      "type": "log",
+      "args": "App Launch"
+    },
+    {
+      "type": "log",
+      "args": "App Show"
+    }
+  ],
+  "exceptions": [],
+  "logEntries": [
+    {
+      "level": "warning",
+      "source": "javascript",
+      "text": "While navigator.cookieEnabled does return true for this file:// URL, this is done for web compatability reasons. Cookies will not actually be stored for file:// URLs. If you want this to change please leave feedback on crbug.com/378604901.",
+      "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html"
+    },
+    {
+      "level": "error",
+      "source": "network",
+      "text": "Failed to load resource: net::ERR_PROXY_CONNECTION_FAILED",
+      "url": "http://127.0.0.1:8081/api/v1/acc/me"
+    },
+    {
+      "level": "error",
+      "source": "network",
+      "text": "Failed to load resource: net::ERR_PROXY_CONNECTION_FAILED",
+      "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT"
+    },
+    {
+      "level": "error",
+      "source": "network",
+      "text": "Failed to load resource: net::ERR_PROXY_CONNECTION_FAILED",
+      "url": "http://127.0.0.1:8081/api/v1/assist/recommend"
+    },
+    {
+      "level": "error",
+      "source": "network",
+      "text": "Failed to load resource: net::ERR_PROXY_CONNECTION_FAILED",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE"
+    }
+  ],
+  "errorState": {
+    "expectedPhrase": "网络连接失败 请检查网络连接后重试 重新加载",
+    "errorStateText": "! 网络连接失败 请检查网络连接后重试 重新加载",
+    "exactPhrasePresent": true,
+    "errorTextPresent": true,
+    "networkErrorPanelVisible": true,
+    "retryEntryVisible": true
+  },
+  "firstScreenCopyChecks": [
+    {
+      "key": "documentTitle",
+      "expected": "登录",
+      "actual": "登录",
+      "pass": true
+    },
+    {
+      "key": "loginTitle",
+      "expected": "登录",
+      "actual": true,
+      "pass": true
+    },
+    {
+      "key": "returnToHint",
+      "expected": "登录成功后将返回来路：/pages/home/index",
+      "actual": true,
+      "pass": true
+    }
+  ],
+  "checks": {
+    "pageLoaded": true,
+    "appRendered": true,
+    "firstScreenText": true,
+    "firstScreenKeyCopyPresent": true,
+    "documentLoaded": true,
+    "staticResourcesAll200": true,
+    "staticNo404": true,
+    "staticRequestUrlsAllFileProtocol": true,
+    "staticResourcesAllInlined": true,
+    "offlineBusinessRequestsAttempted": true,
+    "offlineBusinessRequestsFailed": true,
+    "allBusinessRequestsFailedAtNetworkLayer": true,
+    "noBusinessRequestReachedGateway": true,
+    "noRejectedOptions": true,
+    "noRejectedPreflight": true,
+    "noCorsFailures": true,
+    "corsFailuresZero": true,
+    "noCorsDisabledScheme": true,
+    "noExternalHttpRequests": true,
+    "pageUncaughtExceptionZero": true,
+    "unhandledRejectionZero": true,
+    "noRuntimeExceptions": true,
+    "homeThreeSectionsAttempted": true,
+    "captchaAttempted": true,
+    "errorStateVisible": true,
+    "retryEntryVisible": true,
+    "errorStateAndRetryVisible": true
+  },
+  "screenshots": {
+    "firstScreenLogin": "C:\\soft\\progrom\\Livelihood-Platform\\docs\\qa\\prd34-3.2-offline-20261218b\\PRD34-3.2-offline-20261218-2120-first-screen-login.png"
+  }
+}

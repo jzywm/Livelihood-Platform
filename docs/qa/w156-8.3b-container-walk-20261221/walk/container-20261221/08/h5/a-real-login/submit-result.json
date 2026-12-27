@@ -1,0 +1,69 @@
+{
+  "at": "2026-12-21T09:31:13.702Z",
+  "answerLength": 4,
+  "filled": [
+    11,
+    4
+  ],
+  "requests": [
+    {
+      "seq": 1,
+      "url": "http://127.0.0.1:18081/api/v1/acc/captcha/verify",
+      "method": "POST",
+      "startedAt": "2026-12-21T09:31:10.190Z",
+      "postData": null,
+      "status": 200
+    },
+    {
+      "seq": 2,
+      "url": "http://127.0.0.1:18081/api/v1/acc/auth/miniprogram/login",
+      "method": "POST",
+      "startedAt": "2026-12-21T09:31:10.294Z",
+      "postData": "{\"mobile\":\"13800002222\",\"captchaToken\":\"ct_128429044327780352\"}",
+      "status": 200
+    },
+    {
+      "seq": 3,
+      "url": "http://127.0.0.1:18081/api/v1/acc/auth/miniprogram/login",
+      "method": "OPTIONS",
+      "startedAt": "2026-12-21T09:31:10.298Z",
+      "postData": null,
+      "status": 200
+    },
+    {
+      "seq": 4,
+      "url": "http://127.0.0.1:18081/api/v1/acc/me",
+      "method": "GET",
+      "startedAt": "2026-12-21T09:31:10.577Z",
+      "postData": null,
+      "status": 200
+    },
+    {
+      "seq": 5,
+      "url": "http://127.0.0.1:18081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+      "method": "GET",
+      "startedAt": "2026-12-21T09:31:10.582Z",
+      "postData": null,
+      "status": 200
+    },
+    {
+      "seq": 6,
+      "url": "http://127.0.0.1:18081/api/v1/assist/recommend",
+      "method": "POST",
+      "startedAt": "2026-12-21T09:31:10.583Z",
+      "postData": "{\"trustedOnly\":false}",
+      "status": 200
+    }
+  ],
+  "state": {
+    "hash": "#/",
+    "url": "http://127.0.0.1:15173/?pre=w156-08-1797844573567#/",
+    "body": "首页\n快捷入口\n找好店\n红黑榜\n我的\n助手\n商品与秒杀\n商品详情暂未开放\n秒杀会场\n为你推荐\n通用推荐\n恒温鲜鸡蛋 30 枚\n演示数据\n¥35.80 · 信用分 91 · 溯源完整 · 好评率 93%\n品类：食材\n供应商信用分 91，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（35.8 元，较最贵的同类低 59%）\n好评率 93%\n酿造生抽 1.8L\n演示数据\n¥26.90 · 信用分 84 · 溯源完整 · 好评率 91%\n品类：食材\n供应商信用分 84，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格为同类最低（26.9 元）\n好评率 91%\n原味挂面 5kg\n演示数据\n¥32.00 · 信用分 87 · 溯源完整 · 好评率 89%\n品类：食材\n供应商信用分 87，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（32 元，较最贵的同类低 64%）\n好评率 89%\n干香菇 500g\n演示数据\n¥42.50 · 信用分 90 · 溯源完整 · 好评率 95%\n品类：食材\n供应商信用分 90，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（42.5 元，较最贵的同类低 52%）\n好评率 95%\n干黄豆 2.5kg\n演示数据\n¥38.00 · 信用分 83 · 溯源完整 · 好评率 87%\n品类：食材\n供应商信用分 83，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（38 元，较最贵的同类低 57%）\n好评率 87%\n高筋面粉 10kg\n演示数据\n¥45.00 · 信用分 85 · 溯源完整 · 好评率 90%\n品类：食材\n供应商信用分 85，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（45 元，较最贵的同类低 49%）\n好评率 90%\n五常大米 5kg\n演示数",
+    "ls": [
+      "msz.miniprogram.session.access-expires-at",
+      "msz.miniprogram.session.refresh-expires-at",
+      "msz.miniprogram.session.refresh-token",
+      "msz.miniprogram.session.access-token"
+    ]
+  }
+}

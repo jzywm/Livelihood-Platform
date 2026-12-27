@@ -1,0 +1,33 @@
+{
+  "at": "2026-12-22T14:05:28.136Z",
+  "endpoint": "http://127.0.0.1:8081/api/v1/acc/auth/demo-login",
+  "note": "W185 阶段 B 宿主栈 demo-login 探测（只读探针）；演示码来自交付物 compose 文件，不落盘；手机号已掩码；失败不生成会话。",
+  "attempts": [
+    {
+      "at": "2026-12-22T14:05:28.735Z",
+      "mobileMasked": "138****1111",
+      "status": 404,
+      "ms": 596,
+      "code": 3006,
+      "message": "对象不存在",
+      "dataKeys": [],
+      "accessTokenPresent": false,
+      "accessTokenLength": 0,
+      "role": null,
+      "accountId": null
+    },
+    {
+      "at": "2026-12-22T14:05:28.828Z",
+      "mobileMasked": "138****2222",
+      "status": 404,
+      "ms": 93,
+      "code": 3006,
+      "message": "对象不存在",
+      "dataKeys": [],
+      "accessTokenPresent": false,
+      "accessTokenLength": 0,
+      "role": null,
+      "accountId": null
+    }
+  ]
+}

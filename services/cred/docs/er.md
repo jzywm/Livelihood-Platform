@@ -289,6 +289,9 @@ erDiagram
 | created_at | datetime(3) | NO | — | CURRENT_TIMESTAMP(3) | 建档时间 |
 | updated_at | datetime(3) | NO | — | CURRENT_TIMESTAMP(3) | 更新时间（留痕） |
 
+> **核验状态与证照有效性分属两域（2026-12-21 契约同步）**：`merchant.audit_status` 是商户入驻/证照**核验状态**（`PENDING` 待核验 → `APPROVED` / `REJECTED`，3 值，对应 openapi `AuditStatus`），**不是**证照有效性。`certificate.cert_status`（`VALID` / `EXPIRING` / `EXPIRED` / `UNDER_REVIEW`，对应 openapi `CertStatus`）表示证照有效性；`certificate.audit_status` 另有 `EXPIRED`（仅健康证到期自动态，不属于 `merchant.audit_status`）。两列分属不同域，`certStatus` 与 `auditStatus` 禁止互相映射或推导，`merchant.audit_status` 不扩 `EXPIRED`。
+> `idx_audit (audit_status, created_at)` 支撑 `GET /cred/merchants/audit?auditStatus=<状态>` 按核验状态过滤并按 `created_at` 分页（`auditStatus` 存在时走 `merchant` 表；缺省时仍走 `merchant_archive` 原查询路径）。本批仅同步文档与契约，服务端实现属后续批次。
+
 ### 6.2 merchant_archive（一店一档档案聚合，不分片，1:1）
 
 | 字段 | 类型 | 空 | 键 | 默认 | 说明 |
@@ -405,11 +408,11 @@ erDiagram
 
 - **用途**：商户入驻核验建档（A-01）与档案维护（A-03）主数据；承载一店一档身份底座与 A-09 未成年禁购标记。
 - **主键（策略）**：`merchant_id` bigint 雪花 ID（`infra-idgen`），API 输出 `m_` 前缀字符串。
-- **索引**：PRIMARY KEY(`merchant_id`)；UNIQUE KEY `uk_account`(`account_id`)——一账户一商户；UNIQUE KEY `uk_license_no`(`license_no_hash`)——**幂等键**（HMAC 指纹，防重复入驻，接口不暴露）；KEY `idx_category`(`category`)——找好店按品类筛选；KEY `idx_audit`(`audit_status`, `created_at`)——监管核验队列。
+- **索引**：PRIMARY KEY(`merchant_id`)；UNIQUE KEY `uk_account`(`account_id`)——一账户一商户；UNIQUE KEY `uk_license_no`(`license_no_hash`)——**幂等键**（HMAC 指纹，防重复入驻，接口不暴露）；KEY `idx_category`(`category`)——找好店按品类筛选；KEY `idx_audit`(`audit_status`, `created_at`)——支撑 `GET /cred/merchants/audit?auditStatus=...` 按核验状态过滤并按 `created_at` 分页（监管核验队列）。
 - **约束**：核验状态机 PENDING→APPROVED/REJECTED；`license_no` 唯一（经 hash）；注销=软关闭（不物理删除）；商户档案仅本人可改（2002 越权）。
 - **安全**：`name`/`legal_person`（L1）、`license_no`/`contact`（L2）AES-256-GCM 密文 + 脱敏输出；`license_no_hash` HMAC 辅助列接口不暴露。
 - **生命周期**：不归档、不删除；随商户全生命周期存续。
-- **接口映射**：POST /cred/merchant（入驻建档）、GET /cred/merchants（找好店列表）、GET /cred/merchants/audit（监管核验列表）、GET /cred/merchants/{merchantId}（一店一档聚合）、PUT /cred/merchants/{merchantId}（档案维护）、PUT /cred/merchants/{merchantId}/age-gate（A-09 禁购标记，M2）。
+- **接口映射**：POST /cred/merchant（入驻建档）、GET /cred/merchants（找好店列表）、GET /cred/merchants/audit（监管核验列表）、POST /cred/merchants/{merchantId}/review（证照核验动作，仅 PENDING → APPROVED/REJECTED）、GET /cred/merchants/{merchantId}（一店一档聚合）、PUT /cred/merchants/{merchantId}（档案维护）、PUT /cred/merchants/{merchantId}/age-gate（A-09 禁购标记，M2）。
 
 ### 7.2 merchant_archive（一店一档档案聚合，1:1）
 

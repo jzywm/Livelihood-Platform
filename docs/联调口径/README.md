@@ -49,7 +49,7 @@
 | 编号 | 一句话 | 状态 | 影响面 | 更新 |
 |---|---|---|---|---|
 | P-01 | 前端 API base 是否含 `/v1`:`.env.example` 写 `/api`,网关谓词要 `/api/v1/**` | 待定 ★ | root `.env.example`、apps/pc 全部请求、ACC 刷新 Cookie | 2026-11-11 |
-| P-02 | 金额字段类型:`openapi` 写 `number`,`er.md` 写「字符串小数」 | 待定（delivery 半条随 `/delivery/quote` 裁剪作废；本期不涉及金额字段） | delivery openapi、前端类型、结算金额 | 2026-11-11 |
+| P-02 | 金额字段类型:CRED 价目表 `price` 已统一为 string 小数;TRADE/SETTLE 仍待定 | 已裁决/生效（CRED 价目表 `price` = string 小数,2026-12-17;TRADE/SETTLE 仍待定） | `services/cred/docs/openapi.yaml`、`packages/api-client/src/generated/cred.d.ts`、CRED 价目接口、前端金额组件、TRADE/SETTLE 对账（delivery 半条随 `/delivery/quote` 裁剪作废） | 2026-12-17 |
 | P-03 | AICORE OCR 成功码:`202`(openapi 权威) vs `200`(Apifox 产物) | 待定 ★ | aicore openapi、前端 OCR 分支 | 2026-11-11 |
 | P-04 | 习惯因素码:PROFILE 与 AICORE 各 10 值,3 个码不一致 | 已定 | profile/aicore openapi、画像页 | 2026-11-11 |
 | P-05 | 网关未启用 delivery 路由(前端调报价会 404/502) | 已收口 | gateway 配置、apps/pc 报价入口 | 2026-11-11 |
@@ -159,7 +159,7 @@
 | P-37 | 卖家列表无分片键可用：只能按 `created_at` 逐月扫描、内存合并分页（design D3） | 待定 ★ | services/trade、`er.md`、PC 商户订单页 | 2026-11-29 |
 | P-38 | TRADE → CRED 互评评分事件 `points` 量纲：`rating>=4 → +5`、`=3 → 0`、`<=2 → -5`，待 CRED 定档（同 P-25③ ±5） | 待定 ★ | services/trade、services/cred、C-13、P-25 | 2026-11-29 |
 | P-39 | 卖家账户映射缺口：PROD `supplierId`(`s_` 前缀）→ `order.seller_id`(bigint ACC 账户号) 无权威映射，临时取尾部数字、解析失败下单 `504 + 5002` | 待定 ★ | services/trade、services/prod、services/acc、P-34 | 2026-11-29 |
-| P-40 | ACC `CaptchaChallenge` 补**可选** `image`（仅 `IMAGE`，与 `backgroundImage` 按 `type` 互斥）；端侧优先读 `image`，缺省回退 `backgroundImage` | 已定（契约已改，后端实现待排期） | acc openapi、小程序登录页 | 2026-11-30 |
+| P-40 | ACC `CaptchaChallenge` 补**可选** `image`（仅 `IMAGE`，与 `backgroundImage` 按 `type` 互斥）；端侧优先读 `image`，缺省回退 `backgroundImage`；**2026-12-20 W140 已实现出图、W141 复走 01 功能通过**：IMAGE 下发 120×44 PNG base64，SLIDER 下发 320×160 背景 + 50×50 拼块，真人手动登录可用；两条限制：读图为执行 Bot 转写非自然人目视、SLIDER 仅接口与解码未测拖动 | 已落地（W140 修复、W141 复走 01 功能通过，附两条限制） | acc openapi、小程序登录页 | 2026-11-30（2026-12-20 复走） |
 | P-41 | CRED `MerchantArchive` / `MerchantDetail` 各补**可选** `realNameStatus`（`UNREALNAMED` / `REALNAMING` / `REALNAMED`）与 `desensitized`（boolean，脱敏由服务端完成、端侧只读标记） | 已定（契约已改，后端实现待排期） | cred openapi、小程序一店一档 | 2026-11-30 |
 | P-42 | AICORE OCR 补 `POST /aicore/ocr/uploads` 与 `POST /aicore/ocr/tasks/{taskId}/adopt`；`TaskResult` 补**可选** `adopted` / `adoptedAt` 只读面（持久化模型见 P-48） | 已落地（全链路受 **M1 图像源替身** 限制，SUCCEEDED 段为夹具验证；真实提交仍 `4003`） | aicore openapi、小程序证照页、PC M-04 | 2026-12-07 |
 | P-43 | TRADE `review` / `cancel` / `accept` 声明**必填** `Idempotency-Key`（`$ref` 到 `_common`）；服务端去重由 `trade_write_idempotency` 承载，无 Redis 也成立 | 已落地 | trade openapi、小程序评价页与订单页 | 2026-11-30 |
@@ -202,13 +202,16 @@
 | E-62 | `PROD_TRADE_BASE_URL`（PROD → TRADE 只读聚合直连地址，缺省 `http://127.0.0.1:8087`，服务间直连不经网关） | 已落地 | services/prod、P-53、E-09 / E-43 | 2026-12-07 |
 | E-63 | `PROD_TRADE_READ_TIMEOUT_MS`（读超时 `800`ms，在网关 `prod` 路由 1000ms 之下留 200ms 余量） | 已落地 | services/prod、P-53、E-21 | 2026-12-07 |
 | P-66 | PROD 如何权威取得 CRED 信用主体号：`"m_" + accountId` 的拼接规则**未被证明**等于 CRED `merchant_id`（后者是入驻时 `infra-idgen` 的雪花号，`account_id` 只是 `uk_account`），三条候选（CRED 反查 / `supplier_binding` 增列 / 入驻缓存）**待定**；`SUPPLIER` 主体类型是否才是 PROD 的取值类型**并入本条**；默认 ★ **未取证前一律 fail-closed**，不原样送供应商号、不用推断拼接，降级为「无信用分」+ 含供应商号 WARN | 待定 | `services/prod`（`ItemDetailQuery.toCredSubjectId` 唯一换算点 + 六个调用面、`supplier_binding`）、`services/cred`（反查契约 / `SUPPLIER` 受理口径）、C-10、小程序 P-11 / P-12、BUG-022、P-65 | 2026-12-13 |
+| P-67 | 小程序 AI 助手**对话内推荐卡未使用服务端 `ChatReply.recommendations`**（服务端 `/assist/chat` 已回 5 条候选、契约 `services/assist/docs/openapi.yaml:463` 已声明；H5 `recommendCards=0`、MP `recommendCardCount=0`）；原「差异 D-1」改判为功能缺陷，修复归前端 | 待定（缺陷已判定，修复单待排期） | `apps/miniprogram/src/pages/assistant/assistant-chat.ts`、`action-frame.ts`、`成果/06-启动包/h5/index.html`、`services/assist/docs/openapi.yaml`、小程序消费者 spec、4.2 的 07 组 | 2026-12-20 |
+| P-68 | 商户 OCR 演示链路 **mock 上传 → `/aicore/ocr` → 识别结果闭环缺口**（两端 uploads 均 200，随后 `oss.example.com` DNS 失败、`/aicore/ocr` 0 次；aicore `InMemoryImageSource` 注册表为空、`PLACEHOLDER_OSS_BASE` 不可达；同源 P-42） | 待定（硬性阻断，方案未出；是否把 OCR 列为受限须用户同意） | `services/aicore`（uploads / mock 通道 / 图像源装配）、`apps/miniprogram` 商户 OCR 页、`成果/06-启动包/`、P-42、4.2 的 08 组 | 2026-12-20 |
+| P-69 | 「钱包流水 0 条」归因未确认（信用分 85 可见、流水 0 条；托管 FROZEN 且 `simulated=true`；不能区分「演示无资金事件」与「未落账 / 查询缺口」） | 待定（观察项） | `services/acc`（流水落账与查询）、`apps/miniprogram` 我的 / 钱包页、06 组证据、P-33 | 2026-12-20 |
 
 ## 6. 待确认队列(状态 `待定`,按影响面从大到小)
 
 1. **P-01** 前端 base 前缀 —— 不确认则所有前端请求可能 404,且刷新 Cookie 对不上。→ 待用户 / 前端会话拍板。
 2. **P-05** 网关 delivery 路由未启用 —— 不启用则报价链路整体不通,联调无从开始。→ 待网关会话。
 3. **P-06** 移动端/服务端缺 `.env.example` —— 不建模板,新变量就只能往 root 模板里塞,端边界立刻模糊。→ 待各端/各服务会话。
-4. **P-02** 金额类型 —— 不确认则金额精度在前后端交界处有丢精度风险。→ 待 DELIVERY + TRADE/SETTLE 口径负责人。
+4. **P-02** 金额类型 —— **CRED 价目表 `price` 已裁决/生效为 string 小数（2026-12-17）**；仅 TRADE/SETTLE 的金额类型仍待定（delivery 半条随 `/delivery/quote` 裁剪作废），不确认则剩余金额精度在前后端交界处仍有丢精度风险。→ 待 TRADE/SETTLE 口径负责人。
 5. **P-03** OCR 成功码 —— 不确认则前端只能双分支容错。→ 待 AICORE 会话。
 6. ~~**P-04** 因素码~~ —— **已定**：以 PROFILE `HabitFactorCode` 十码为唯一对外码表，AICORE 与 ASSIST 向它对齐（旧码保留兼容别名），见 `pending.md` P-04 与 §5 索引。
 7. ~~**P-08 / P-22** 网关 civic 路由未启用~~ —— **已废弃**：civic 随裁剪移除（服务与路由均已删除），P-08 / P-22 一并失效，见 `pending.md` P-08/P-22 与 §5 索引。

@@ -1,0 +1,144 @@
+{
+  "item": "MP-25~27",
+  "page": "商品详情",
+  "attempt": 1,
+  "at": "2026-12-22T10:43:32.911Z",
+  "route": {
+    "at": 1797936211923,
+    "route": "pages/item/detail",
+    "options": {
+      "itemId": "9001"
+    },
+    "stack": [
+      "pages/item/detail"
+    ]
+  },
+  "requests": [
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/prod/items/9001",
+      "data": null,
+      "startedAt": 1797936204387,
+      "status": 504,
+      "ok": false,
+      "resBody": {
+        "code": 5002,
+        "message": "依赖超时 / 熔断",
+        "data": null,
+        "traceId": "mxykslzz-xu5kav0u",
+        "timestamp": "2026-12-22T10:43:25.790913Z"
+      },
+      "fail": null,
+      "ms": 1498,
+      "phase": "MP-25-27",
+      "which": "success"
+    },
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/prod/items/9001/skus",
+      "data": null,
+      "startedAt": 1797936204391,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "itemId": "item_9001",
+          "skus": [
+            {
+              "skuId": "sku_97001",
+              "spec": "10kg/袋",
+              "price": "12.80",
+              "stock": 0,
+              "available": false
+            },
+            {
+              "skuId": "sku_97002",
+              "spec": "50kg/袋",
+              "price": "15.00",
+              "stock": 120,
+              "available": true
+            }
+          ]
+        },
+        "traceId": "mxykslzz-6y2rj2i0",
+        "timestamp": "2026-12-22T10:43:25.596463500Z"
+      },
+      "fail": null,
+      "ms": 1311,
+      "phase": "MP-25-27",
+      "which": "success"
+    },
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/prod/items/9001/reviews?page=1&pageSize=20",
+      "data": null,
+      "startedAt": 1797936204393,
+      "status": 504,
+      "ok": false,
+      "resBody": {
+        "code": 5002,
+        "message": "依赖超时 / 熔断",
+        "data": null,
+        "traceId": "mxyksm00-epug810r",
+        "timestamp": "2026-12-22T10:43:25.797079800Z"
+      },
+      "fail": null,
+      "ms": 1505,
+      "phase": "MP-25-27",
+      "which": "success"
+    }
+  ],
+  "consoleErrors": [],
+  "pageText": "!服务暂时不可用服务开小差了，请稍后重试重新加载依赖超时 / 熔断规格与库存10kg/袋¥12.80库存 0售罄50kg/袋¥15.00库存 120可售¥15.00库存 120 立即购买 评价!服务暂时不可用服务开小差了，请稍后重试重新加载依赖超时 / 熔断",
+  "dom": {
+    "[data-field]": [],
+    "[data-state]": [],
+    "[data-action]": [],
+    "[data-region]": [],
+    "[data-merchant-id]": [],
+    "[data-order-id]": [],
+    "[data-item-id]": [],
+    "[data-act-id]": [],
+    "[data-sku-id]": []
+  },
+  "requestSummary": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/prod/items/9001",
+      "status": 504,
+      "code": 5002,
+      "ms": 1498,
+      "fail": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/prod/items/9001/skus",
+      "status": 200,
+      "code": 0,
+      "ms": 1311,
+      "fail": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/prod/items/9001/reviews?page=1&pageSize=20",
+      "status": 504,
+      "code": 5002,
+      "ms": 1505,
+      "fail": null
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "shots/W185-MP-item-attempt1.png",
+      "bytes": 28399,
+      "at": "2026-12-22T10:43:34.802Z",
+      "inspectedByHuman": false,
+      "note": "未经人工目视核对"
+    }
+  ]
+}

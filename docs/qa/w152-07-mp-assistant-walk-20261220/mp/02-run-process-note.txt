@@ -1,0 +1,10 @@
+W152 02 运行过程记录（事后补记；不改写 02 的接口/DOM 证据）
+
+命令：node docs/qa/w152-07-mp-assistant-walk-20261220/mp/02-login-and-walk.mjs --answer=<图形验证码读数> > docs/qa/w152-07-mp-assistant-walk-20261220/mp/02-walk.log 2>&1
+运行窗口：2026-12-20T11:39:31.791Z -> 2026-12-20T11:39:54.882Z（脚本输出 endedAt）
+现象：02 成功路径末尾没有 mp.disconnect()/process.exit(0)，Node 子进程 PID 10596 在脚本写完后仍挂住；
+      shell 等待 180000ms 后超时，返回 [exit code: 124]，未取得 WALK_EXIT。
+已写出：02-walk.json（failure:null）、02-walk.txt（result: completed）、02-walk.log。
+处理：确认输出完整后手动终止 PID 10596；随后才在脚本末尾补上 mp.disconnect() + process.exit(0)（当前 mp/02-login-and-walk.mjs:401-403）。
+未重跑最终证据：上述补丁只修复脚本退出，不改变已采集的 01/02 请求、响应、DOM 和截图。
+说明：本记录是运行后的过程说明，不是新增的抓包数据；02 的证据仍以运行当时写出的 JSON/TXT/LOG 为准。

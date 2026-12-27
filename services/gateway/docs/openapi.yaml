@@ -7,12 +7,13 @@ info:
     网关服务 GATEWAY 的**运维接口**(健康检查 / 路由状态查询)。
 
     口径说明:
-    - GATEWAY 为接入层基础设施服务,**无前端业务接口、无业务数据库**,故不设业务 openapi
+    - GATEWAY 为接入层基础设施服务,**无前端业务接口、无业务数据库**;压测数据落独立库 `perf`
+      (design D4),仅供 `GET /gateway/perf/runs` 只读查询。故不设业务 openapi
       (业务接口 14 份以 `services/*/docs/openapi.yaml` 为唯一可手改源,SSOT C08 例外注);
       本文件即该例外接口的权威口径(任务 G-02 遗留项,M1 初期随交付补齐)。
     - 统一响应包络 Envelope、错误码引用 `services/_common/openapi.yaml`(权威源),勿复制内联。
     - 部署口径:`/gateway/**` 仅供内网健康探测与运维(对外入口 Nginx 不暴露该前缀);
-      health 供 LB 摘除实例,routes 供运维核对当前路由表(URI 已脱敏)。
+      health 供 LB 摘除实例,routes 供运维核对当前路由表(URI 已脱敏),perf/runs 供压测数据只读核对。
     - **访问控制**:来源网段白名单 `gateway.ops.allowed-networks`(默认回环 + 私有网段),
       非内网来源统一返回 **404**;运维接口不经网关过滤器链(不由网关路由转发),故不列入鉴权白名单。
     - 错误响应统一使用 `_common` 的 Envelope 结构(见下方 components)。
@@ -95,6 +96,55 @@ paths:
                         timeout: 1000
                         weight: 100
 
+  /gateway/perf/runs:
+    get:
+      tags: [ops]
+      summary: 压测轮次只读查询(perf_run 摘要)
+      description: |
+        返回 `perf_run` 中的压测轮次摘要(按 startedAt 倒序、runId 升序),字段与 PRD 34 §9.1 一致;
+        仅运维内网核对用,不含任何业务数据,也不提供写入/导入能力(写入由 `perf/scripts/load-perf-run.mjs`
+        生成幂等 SQL 后经 MySQL 客户端执行)。
+      operationId: gatewayPerfRuns
+      security: []
+      responses:
+        '200':
+          description: 压测轮次摘要
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PerfRunListResult'
+              examples:
+                empty:
+                  value: { runs: [] }
+        '404':
+          description: 非内网来源(不暴露接口存在性)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+              examples:
+                notIntranet:
+                  value:
+                    code: 3006
+                    message: 对象不存在
+                    data: null
+                    traceId: 3f2a1b9c8d7e6f50
+                    timestamp: '2026-12-17T13:12:44Z'
+        '503':
+          description: 网关暂不可用(perf 数据源未启用或数据库不可用,仅影响本接口)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+              examples:
+                perfUnavailable:
+                  value:
+                    code: 5003
+                    message: 网关暂不可用
+                    data: null
+                    traceId: 3f2a1b9c8d7e6f50
+                    timestamp: '2026-12-17T13:12:44Z'
+
 components:
   schemas:
     Envelope:
@@ -132,6 +182,59 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RouteSummary'
+
+    PerfRunListResult:
+      type: object
+      description: 压测轮次摘要列表(perf 库只读)
+      required: [runs]
+      properties:
+        runs:
+          type: array
+          items:
+            $ref: '#/components/schemas/PerfRunSummary'
+
+    PerfRunSummary:
+      type: object
+      description: 单个压测轮次摘要(perf_run,时间按 UTC 输出 ISO-8601)
+      required: [runId, scenarioName, startedAt, concurrency, durationSeconds, targetEnv, conclusion]
+      properties:
+        runId:
+          type: string
+          description: 压测轮次唯一标识(幂等键)
+          example: prd34-task5-compare-20261217
+        scenarioName:
+          type: string
+          description: 场景名
+          example: PRD34-tasks5-compare-local-stub
+        startedAt:
+          type: string
+          format: date-time
+          description: 开始时间(UTC)
+          example: '2026-12-17T13:12:30.501Z'
+        endedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: 结束时间(UTC;进行中可为 null)
+          example: '2026-12-17T13:12:44.306Z'
+        concurrency:
+          type: integer
+          format: int32
+          description: 并发数
+          example: 2
+        durationSeconds:
+          type: integer
+          format: int32
+          description: 持续时长(秒)
+          example: 14
+        targetEnv:
+          type: string
+          description: 目标环境
+          example: local
+        conclusion:
+          type: string
+          description: 结论码
+          example: LOCAL_VERIFY_ONLY
 
     RouteSummary:
       type: object

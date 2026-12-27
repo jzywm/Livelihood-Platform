@@ -1,0 +1,5 @@
+acc.account 1005 exists	1	1
+prod.supplier_binding (1002,s_0001,ACTIVE) exists	1	1
+existing supplier_binding rows (excl. added)	4	4
+existing cred.merchant rows	8	8
+acc.account password/password_hash columns	0	0

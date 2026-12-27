@@ -1,0 +1,100 @@
+{
+  "task": "W156 选项 A 真实上传探针（非 08 页面走查证据）",
+  "startedAt": "2026-12-21T08:01:31.905Z",
+  "steps": [
+    {
+      "label": "demo-login MERCHANT",
+      "at": "2026-12-21T08:01:32.415Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:18081/api/v1/acc/auth/demo-login",
+      "status": 200,
+      "ms": 504,
+      "code": 0,
+      "message": "成功",
+      "dataKeys": [
+        "accessToken",
+        "tokenType",
+        "expiresIn",
+        "accountId",
+        "role",
+        "mfa"
+      ],
+      "responseBytes": 559
+    },
+    {
+      "label": "uploads ticket",
+      "at": "2026-12-21T08:01:32.962Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:18081/api/v1/aicore/ocr/uploads",
+      "status": 200,
+      "ms": 547,
+      "code": 0,
+      "message": "成功",
+      "dataKeys": [
+        "imageKey",
+        "uploadUrl"
+      ],
+      "responseBytes": 403
+    },
+    {
+      "label": "same-origin mock upload",
+      "at": "2026-12-21T08:01:32.995Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:15173/aicore/mock-oss/cert/oss/2026/12/general/b281bc2c616c/8d996863c118431a.png?Expires=%5BREDACTED%5D&Signature=%5BREDACTED%5D",
+      "status": 200,
+      "ms": 30,
+      "code": 0,
+      "message": null,
+      "dataKeys": null,
+      "responseBytes": 10
+    },
+    {
+      "label": "ocr submit",
+      "at": "2026-12-21T08:01:33.168Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:18081/api/v1/aicore/ocr",
+      "status": 500,
+      "ms": 173,
+      "code": 5000,
+      "message": "服务内部错误",
+      "dataKeys": null,
+      "responseBytes": 135
+    }
+  ],
+  "serverLogsNote": "",
+  "demoCodeSource": {
+    "file": "成果/06-启动包/docker-compose.demo.yml",
+    "line": 29,
+    "valueLength": 14,
+    "valueSha256_16": "54c807ef4e247797"
+  },
+  "login": {
+    "mobile": "13800002222",
+    "status": 200,
+    "code": 0,
+    "role": "MERCHANT",
+    "accountId": "acc_1002",
+    "tokenLength": 324
+  },
+  "uploads": {
+    "status": 200,
+    "code": 0,
+    "imageKey": "cert/oss/2026/12/general/b281bc2c616c/8d996863c118431a.png",
+    "uploadUrlOrigin": "http://127.0.0.1:15173",
+    "uploadUrlPath": "http://127.0.0.1:15173/aicore/mock-oss/cert/oss/2026/12/general/b281bc2c616c/8d996863c118431a.png?Expires=%5BREDACTED%5D&Signature=%5BREDACTED%5D"
+  },
+  "upload": {
+    "status": 200,
+    "code": 0,
+    "bytes": 143,
+    "responseBody": "{\"code\":0}"
+  },
+  "ocr": {
+    "status": 500,
+    "code": 5000
+  },
+  "error": "ocr submit failed status=500 code=5000",
+  "conclusion": "probe-error",
+  "finishedAt": "2026-12-21T08:01:33.169Z",
+  "redaction": "令牌/Bearer 与上传 URL 的签名参数未写入本文件；脚本运行期才读取演示码与令牌。"
+}

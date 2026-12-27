@@ -1,0 +1,13 @@
+utc=2026-12-22T01:56:57.023Z
+stop-demo 输出仅列出 9 个服务；H5 未在 state.json 中，stop-demo 未回收 H5（下方为仍存活的 H5 进程与 5173 监听实测）。
+
+
+ProcessId       : 1436
+ParentProcessId : 13112
+Name            : node.exe
+CommandLine     : C:\Users\Administrator\AppData\Local\nodejs\node.exe �ɹ�/06-������/serve-h5.mjs
+
+
+
+--- 5173 listeners after stop-demo ---
+  TCP    127.0.0.1:5173         0.0.0.0:0              LISTENING       1436

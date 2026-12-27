@@ -1,0 +1,146 @@
+{
+  "task": "W141 MP 图形验证码：响应图片与页面实际渲染 PNG 的直接 SHA 比对",
+  "generatedAt": "2026-12-20T08:43:59.798Z",
+  "method": "对每个 phase 的 first/second 页面 PNG 重新计算 SHA-256，在该 phase 的全部请求中查找响应图片 SHA 与页面 PNG SHA 相同的 GET /acc/captcha?type=IMAGE 200 请求，并记录其 captchaId。未读取任何服务端日志或测试代码。",
+  "caveat": "阶段 JSON 的 first.imageFromResponseSame 为抓取脚本固定写入的 false，不是实测比较结果；本文件为独立重算。此外，W138 入口两轮的 first 记录取自最早的 GET captcha，但页面 first 截图保存前验证码已再次刷新，因此 first.captchaId 与页面 first 图不配对；页面实际渲染的图由其 SHA 与后续请求响应 SHA 的相等关系确定。",
+  "rounds": [
+    {
+      "round": "MP-direct",
+      "phase": "mp-captcha-phase.json",
+      "entry": "direct",
+      "items": [
+        {
+          "stage": "first",
+          "phaseRecordedCaptchaId": "cap_128048729587453952",
+          "pagePng": "mp-captcha-first.original.png",
+          "pagePngSha256": "bd4f573a7e090554f0961d03aaedc4700015952d68ce3b084b47200b90b42538",
+          "pagePngBytes": 3334,
+          "recordedCaptchaResponse": {
+            "requestIndex": 0,
+            "imageSha256": "bd4f573a7e090554f0961d03aaedc4700015952d68ce3b084b47200b90b42538",
+            "imageBytes": 3334,
+            "sameAsPagePng": true
+          },
+          "pageImageMatchedRequest": {
+            "requestIndex": 0,
+            "captchaId": "cap_128048729587453952",
+            "sameAsPagePng": true
+          },
+          "pageImageMatchesRecordedCaptcha": true,
+          "phaseImageFromResponseSame": false
+        },
+        {
+          "stage": "second",
+          "phaseRecordedCaptchaId": "cap_128048753306243072",
+          "pagePng": "mp-captcha-second.original.png",
+          "pagePngSha256": "39e4b2e761b8ae65f099d816ec13c3fe5ef570796f8e80f4d9d75c20e5140d15",
+          "pagePngBytes": 3347,
+          "recordedCaptchaResponse": {
+            "requestIndex": 1,
+            "imageSha256": "39e4b2e761b8ae65f099d816ec13c3fe5ef570796f8e80f4d9d75c20e5140d15",
+            "imageBytes": 3347,
+            "sameAsPagePng": true
+          },
+          "pageImageMatchedRequest": {
+            "requestIndex": 1,
+            "captchaId": "cap_128048753306243072",
+            "sameAsPagePng": true
+          },
+          "pageImageMatchesRecordedCaptcha": true
+        }
+      ]
+    },
+    {
+      "round": "MP-W138ENTRY-attempt2",
+      "phase": "mp-w138entry-captcha-phase.json",
+      "entry": "mine",
+      "items": [
+        {
+          "stage": "first",
+          "phaseRecordedCaptchaId": "cap_128050699660431360",
+          "pagePng": "mp-w138entry-captcha-first.original.png",
+          "pagePngSha256": "e136cde0e3126319c6df109fca5967906090507d3b49a4cdf3f5c4ccdaae34d6",
+          "pagePngBytes": 3711,
+          "recordedCaptchaResponse": {
+            "requestIndex": 3,
+            "imageSha256": "6019c26d0acc949af4d6a23170b245ec249991118c22838e2543fa2d538fe699",
+            "imageBytes": 3369,
+            "sameAsPagePng": false
+          },
+          "pageImageMatchedRequest": {
+            "requestIndex": 4,
+            "captchaId": "cap_128050722754269184",
+            "sameAsPagePng": true
+          },
+          "pageImageMatchesRecordedCaptcha": false,
+          "phaseImageFromResponseSame": false
+        },
+        {
+          "stage": "second",
+          "phaseRecordedCaptchaId": "cap_128050739535679488",
+          "pagePng": "mp-w138entry-captcha-second.original.png",
+          "pagePngSha256": "cfbd321b666b6e23a852ebf887a5ea0a5fea60e3f6988c3869653f6636574d63",
+          "pagePngBytes": 3130,
+          "recordedCaptchaResponse": {
+            "requestIndex": 5,
+            "imageSha256": "cfbd321b666b6e23a852ebf887a5ea0a5fea60e3f6988c3869653f6636574d63",
+            "imageBytes": 3130,
+            "sameAsPagePng": true
+          },
+          "pageImageMatchedRequest": {
+            "requestIndex": 5,
+            "captchaId": "cap_128050739535679488",
+            "sameAsPagePng": true
+          },
+          "pageImageMatchesRecordedCaptcha": true
+        }
+      ]
+    },
+    {
+      "round": "MP-W138ENTRY-attempt1-failed",
+      "phase": "w138entry-attempt1-failed/mp-w138entry-captcha-phase.json",
+      "entry": "mine",
+      "items": [
+        {
+          "stage": "first",
+          "phaseRecordedCaptchaId": "cap_128049851135954944",
+          "pagePng": "mp-w138entry-captcha-first.original.png",
+          "pagePngSha256": "8e03c07ab828f7d6f26b0b1d3734eaef94465f12ab0feb43eafb152820fec976",
+          "pagePngBytes": 3644,
+          "recordedCaptchaResponse": {
+            "requestIndex": 3,
+            "imageSha256": "a6ba1d1ad0036cd36cd9a9e381dac3b6fbda0e33a75a31312b74ca6fc88e7f05",
+            "imageBytes": 3544,
+            "sameAsPagePng": false
+          },
+          "pageImageMatchedRequest": {
+            "requestIndex": 4,
+            "captchaId": "cap_128049875903320064",
+            "sameAsPagePng": true
+          },
+          "pageImageMatchesRecordedCaptcha": false,
+          "phaseImageFromResponseSame": false
+        },
+        {
+          "stage": "second",
+          "phaseRecordedCaptchaId": "cap_128049892751839232",
+          "pagePng": "mp-w138entry-captcha-second.original.png",
+          "pagePngSha256": "d055611cfb9f8a1bc9a0a315db57889ffdc3411a979cd0999e7ead75be171dcb",
+          "pagePngBytes": 3814,
+          "recordedCaptchaResponse": {
+            "requestIndex": 5,
+            "imageSha256": "d055611cfb9f8a1bc9a0a315db57889ffdc3411a979cd0999e7ead75be171dcb",
+            "imageBytes": 3814,
+            "sameAsPagePng": true
+          },
+          "pageImageMatchedRequest": {
+            "requestIndex": 5,
+            "captchaId": "cap_128049892751839232",
+            "sameAsPagePng": true
+          },
+          "pageImageMatchesRecordedCaptcha": true
+        }
+      ]
+    }
+  ]
+}

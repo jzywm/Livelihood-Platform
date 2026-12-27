@@ -1,0 +1,27 @@
+# 镜像构建上下文裁剪：只保留各 Dockerfile 实际需要的 POM / 源码 / Python 项目文件。
+# .git、依赖缓存、测试产物、交付成果与文档不进入构建上下文。
+.git
+.github
+.dsh
+.tmp
+.tmp-*
+.pnpm-store
+.pytest_cache
+.coverage
+*.log
+node_modules
+**/node_modules
+**/.venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/target
+**/dist
+**/build
+AI_DEV_LOG
+成果
+apps
+docs
+perf
+scripts
+META-INF

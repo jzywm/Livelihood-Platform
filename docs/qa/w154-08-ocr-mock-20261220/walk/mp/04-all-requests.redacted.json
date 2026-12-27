@@ -1,0 +1,188 @@
+[
+  {
+    "kind": "request",
+    "method": "POST",
+    "url": "http://127.0.0.1:8081/api/v1/aicore/ocr/uploads",
+    "header": {
+      "Accept": "application/json",
+      "X-Request-Id": "mxw4kyku-bwdepmwv",
+      "Authorization": "[REDACTED]",
+      "Content-Type": "application/json",
+      "Idempotency-Key": "mxw4kyku-5tarn5f7"
+    },
+    "data": "{\"fileName\":\"aicore-declared-20x20.png\"}",
+    "startedAt": 1797788041234,
+    "status": 200,
+    "ok": true,
+    "resBody": {
+      "code": 0,
+      "message": "成功",
+      "traceId": "mxw4kyku-bwdepmwv",
+      "timestamp": "2026-12-20T17:34:01.811301Z",
+      "data": {
+        "imageKey": "cert/oss/2026/12/general/b281bc2c616c/f80b9aa6839342b5.png",
+        "uploadUrl": "http://127.0.0.1:8083/aicore/mock-oss/cert/oss/2026/12/general/b281bc2c616c/f80b9aa6839342b5.png?Expires=1797788641&Signature=[REDACTED]"
+      }
+    },
+    "fail": null,
+    "ms": 599,
+    "phase": "ocr-pick",
+    "which": "success",
+    "startedAtIso": "2026-12-20T17:34:01.234Z"
+  },
+  {
+    "kind": "uploadFile",
+    "method": "POST",
+    "url": "http://127.0.0.1:8083/aicore/mock-oss/cert/oss/2026/12/general/b281bc2c616c/f80b9aa6839342b5.png?Expires=1797788641&Signature=[REDACTED]",
+    "filePath": "http://usr/w155-aicore-declared-20x20.png",
+    "name": "file",
+    "formData": null,
+    "startedAt": 1797788041835,
+    "status": 200,
+    "ok": true,
+    "resBody": "{\"code\":0}",
+    "fail": null,
+    "ms": 1092,
+    "phase": "ocr-pick",
+    "which": "success",
+    "startedAtIso": "2026-12-20T17:34:01.835Z"
+  },
+  {
+    "kind": "request",
+    "method": "POST",
+    "url": "http://127.0.0.1:8081/api/v1/aicore/ocr",
+    "header": {
+      "Accept": "application/json",
+      "X-Request-Id": "mxw4l3zp-llvqb9if",
+      "Authorization": "[REDACTED]",
+      "Content-Type": "application/json",
+      "Idempotency-Key": "mxw4l3zp-gymfvg34"
+    },
+    "data": "{\"imageKey\":\"cert/oss/2026/12/general/b281bc2c616c/f80b9aa6839342b5.png\",\"docType\":\"BUSINESS_LICENSE\",\"scene\":\"MERCHANT_ONBOARDING\"}",
+    "startedAt": 1797788048246,
+    "status": 202,
+    "ok": true,
+    "resBody": {
+      "code": 0,
+      "message": "成功",
+      "traceId": "mxw4l3zp-llvqb9if",
+      "timestamp": "2026-12-20T17:34:08.811807Z",
+      "data": {
+        "taskId": "task_202612a5c94f1ff7f848c49ced4",
+        "status": "PROCESSING"
+      }
+    },
+    "fail": null,
+    "ms": 577,
+    "phase": "ocr-submit",
+    "which": "success",
+    "startedAtIso": "2026-12-20T17:34:08.246Z"
+  },
+  {
+    "kind": "request",
+    "method": "GET",
+    "url": "http://127.0.0.1:8081/api/v1/aicore/tasks/task_202612a5c94f1ff7f848c49ced4",
+    "header": {
+      "Accept": "application/json",
+      "X-Request-Id": "mxw4l5zi-j69q0n2i",
+      "Authorization": "[REDACTED]"
+    },
+    "data": null,
+    "startedAt": 1797788050831,
+    "status": 200,
+    "ok": true,
+    "resBody": {
+      "code": 0,
+      "message": "成功",
+      "traceId": "mxw4l5zi-j69q0n2i",
+      "timestamp": "2026-12-20T17:34:11.527935Z",
+      "data": {
+        "taskId": "task_202612a5c94f1ff7f848c49ced4",
+        "type": "OCR",
+        "status": "PROCESSING",
+        "progress": 1,
+        "result": null,
+        "errorCode": null,
+        "createdAt": "2026-12-20T17:34:08.439000Z",
+        "finishedAt": null
+      }
+    },
+    "fail": null,
+    "ms": 710,
+    "phase": "ocr-submit",
+    "which": "success",
+    "startedAtIso": "2026-12-20T17:34:10.831Z"
+  },
+  {
+    "kind": "request",
+    "method": "GET",
+    "url": "http://127.0.0.1:8081/api/v1/aicore/tasks/task_202612a5c94f1ff7f848c49ced4",
+    "header": {
+      "Accept": "application/json",
+      "X-Request-Id": "mxw4l851-ndzvkb9n",
+      "Authorization": "[REDACTED]"
+    },
+    "data": null,
+    "startedAt": 1797788053622,
+    "status": 200,
+    "ok": true,
+    "resBody": {
+      "code": 0,
+      "message": "成功",
+      "traceId": "mxw4l851-ndzvkb9n",
+      "timestamp": "2026-12-20T17:34:14.429499Z",
+      "data": {
+        "taskId": "task_202612a5c94f1ff7f848c49ced4",
+        "type": "OCR",
+        "status": "SUCCEEDED",
+        "progress": 100,
+        "result": {
+          "fields": [
+            {
+              "fieldName": "统一社会信用代码",
+              "value": "11010894******3663",
+              "confidence": 0.7973
+            },
+            {
+              "fieldName": "名称",
+              "value": "示例市示例商贸有限公司",
+              "confidence": 0.7681
+            },
+            {
+              "fieldName": "法定代表人",
+              "value": "张**",
+              "confidence": 0.7186
+            },
+            {
+              "fieldName": "有效期至",
+              "value": "2028-07-12",
+              "confidence": 0.7973
+            },
+            {
+              "fieldName": "经营范围",
+              "value": "日用百货零售；食品销售（依法须经批准的项目除外）",
+              "confidence": 0.7681
+            }
+          ],
+          "matchResult": {
+            "validity": "VALID",
+            "categoryMatch": false,
+            "summary": "证照在有效期内",
+            "suggestions": [
+              "缺少申报类目，类目比对已转人工"
+            ]
+          },
+          "needsManualReview": true
+        },
+        "errorCode": null,
+        "createdAt": "2026-12-20T17:34:08.439000Z",
+        "finishedAt": "2026-12-20T17:34:11.633000Z"
+      }
+    },
+    "fail": null,
+    "ms": 895,
+    "phase": "ocr-submit",
+    "which": "success",
+    "startedAtIso": "2026-12-20T17:34:13.622Z"
+  }
+]

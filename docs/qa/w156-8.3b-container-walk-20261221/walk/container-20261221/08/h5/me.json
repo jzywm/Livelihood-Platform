@@ -1,0 +1,24 @@
+{
+  "at": "2026-12-21T09:32:23.023Z",
+  "request": {
+    "method": "GET",
+    "url": "http://127.0.0.1:18081/api/v1/acc/me",
+    "auth": "Bearer [REDACTED]"
+  },
+  "status": 200,
+  "body": {
+    "code": 0,
+    "message": "成功",
+    "data": {
+      "accountId": "acc_1002",
+      "role": "MERCHANT",
+      "realNameStatus": "REALNAMED",
+      "walletStatus": "ACTIVE",
+      "mobile": "138****2222",
+      "realName": "演******端",
+      "createdAt": "2026-12-17T00:00:00Z"
+    },
+    "traceId": "778afe06-0c18-45ab-8b66-c370a0c5bb49",
+    "timestamp": "2026-12-21T09:32:22.993388157Z"
+  }
+}

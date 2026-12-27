@@ -1,0 +1,20 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { connectTarget, listTargets } from 'file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/cdp-lib.mjs';
+const OUT='C:/soft/progrom/Livelihood-Platform/docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221/08/h5/a-real-login';
+const answer=process.argv[2]; if(!/^[A-Z0-9]{4}$/.test(answer||''))throw new Error('bad answer');
+const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+const t=(await listTargets()).find(x=>x.id==='B4E8E804E82F704B5FF971A1C6594578'); if(!t)throw new Error('tab gone'); const c=await connectTarget(t);
+await c.send('Network.enable',{maxPostDataSize:1024*1024}); await c.send('Runtime.enable');
+const reqs=[]; const byId=new Map(); let seq=0;
+c.on(msg=>{const p=msg.params;if(msg.method==='Network.requestWillBeSent'){const r=p.request;if(!/\/api\/v1\//.test(r.url))return;const rec={seq:++seq,requestId:p.requestId,url:r.url,method:r.method,startedAt:new Date().toISOString(),postData:r.postData??null};reqs.push(rec);byId.set(p.requestId,rec);}else if(msg.method==='Network.responseReceived'){const rec=byId.get(p.requestId);if(rec){rec.status=p.response.status;}}});
+await c.evaluate(`(()=>{const ins=document.querySelectorAll('.login__input input'); ins[0].focus(); ins[0].select(); return true;})()`);
+await c.typeInto(`document.querySelectorAll('.login__input input')[0]`,'13800002222');
+await c.typeInto(`document.querySelectorAll('.login__input input')[1]`,answer);
+const filled=await c.evaluate(`[...document.querySelectorAll('.login__input input')].map(e=>e.value.length)`);
+if(filled[0]!==11||filled[1]!==4)throw new Error('filled mismatch '+JSON.stringify(filled));
+await c.clickElement('.login__submit');
+await sleep(3500);
+let state=null; try{state=await c.evaluate(`(()=>({hash:location.hash,url:location.href,body:document.body.innerText.slice(0,800),submit:document.querySelector('.login__submit')?.innerText,ls:[...Object.keys(localStorage)]}))()`);}catch(e){state={error:String(e.message||e)};}
+const out={at:new Date().toISOString(),answerLength:answer.length,filled,requests:reqs.map(({requestId,...r})=>({...r,postData:r.url.includes('captcha')?null:r.postData})),state}; fs.writeFileSync(path.join(OUT,'submit-result.json'),JSON.stringify(out,null,2)+'\n');
+console.log(JSON.stringify({at:out.at,filled,requests:reqs.map(r=>({seq:r.seq,m:r.method,url:r.url,status:r.status})),state},null,2)); c.close(); setTimeout(()=>process.exit(0),200);

@@ -1,0 +1,4 @@
+ Container minsheng-handover-redis-1 Starting 
+ Container minsheng-handover-mysql-1 Starting 
+ Container minsheng-handover-redis-1 Started 
+ Container minsheng-handover-mysql-1 Started 

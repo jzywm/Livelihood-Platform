@@ -1,0 +1,23 @@
+[
+  {
+    "seq": 1,
+    "method": "GET",
+    "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+    "status": 200,
+    "jsonLine": 96
+  },
+  {
+    "seq": 2,
+    "method": "OPTIONS",
+    "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+    "status": 200,
+    "jsonLine": 128
+  },
+  {
+    "seq": 3,
+    "method": "GET",
+    "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+    "status": 200,
+    "jsonLine": 157
+  }
+]

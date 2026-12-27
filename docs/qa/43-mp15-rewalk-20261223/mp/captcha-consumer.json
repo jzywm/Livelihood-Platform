@@ -1,0 +1,56 @@
+{
+  "task": "W188 MP-15 rewalk captcha capture",
+  "role": "consumer",
+  "maskedAccount": "138****1111",
+  "startedAt": "2026-12-23T11:15:06.742Z",
+  "readBy": "Bot bitmap transcription (read_image on saved PNG, not OCR, not human)",
+  "mode": "real graphical captcha login; captcha/auth not disabled",
+  "routeBefore": {
+    "at": 1798024506938,
+    "route": "pages/mine/index",
+    "stack": [
+      "pages/mine/index"
+    ]
+  },
+  "attempt1Error": "timeout captcha image ",
+  "captchaPng": "C:/soft/progrom/Livelihood-Platform/.tmp/w188/captcha-consumer.png",
+  "captchaFormat": "png",
+  "captchaBytes": 3277,
+  "captchaSha256": "b0f34c93666e1002c68c7653b914b70e14cafda6032f7d83f56d7b9b44eccead",
+  "routeAtCapture": {
+    "at": 1798024537339,
+    "route": "pages/login/index",
+    "stack": [
+      "pages/login/index"
+    ]
+  },
+  "inputCount": 2,
+  "screenshot": {
+    "file": "shots/W188-captcha-consumer.png",
+    "bytes": 27535,
+    "sha256": "cb73ff159678d94c073048340b6bd7e0cbc1cf65f985e1d198c0d7bdf0f24913",
+    "at": "2026-12-23T11:15:41.119Z",
+    "inspectedByHuman": false,
+    "note": "未经人工目视核对"
+  },
+  "requests": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+      "status": 504,
+      "code": 5002,
+      "ms": 2187,
+      "fail": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+      "status": 200,
+      "code": 0,
+      "ms": 320,
+      "fail": null
+    }
+  ],
+  "captchaGetCount": 0,
+  "finishedAt": "2026-12-23T11:15:41.133Z"
+}

@@ -1,0 +1,230 @@
+{
+  "line": "01-login",
+  "lineTitle": "01 登录",
+  "client": "wechat-devtools + miniprogram-automator",
+  "automatorEndpoint": "ws://127.0.0.1:9420",
+  "apiBaseExpected": "http://127.0.0.1:18081/api/v1",
+  "pages": [
+    {
+      "page": "login-submit",
+      "at": "2026-12-21T08:30:42.286Z",
+      "route": {
+        "route": "pages/mine/index",
+        "stack": [
+          "pages/mine/index"
+        ]
+      },
+      "requests": [
+        {
+          "kind": "request",
+          "method": "POST",
+          "url": "http://127.0.0.1:18081/api/v1/acc/captcha/verify",
+          "header": {
+            "Accept": "application/json",
+            "X-Request-Id": "mxx0lz5s-xqlnokx3",
+            "Content-Type": "application/json",
+            "Idempotency-Key": "mxx0lz5s-lfye38vt"
+          },
+          "data": "{\"captchaId\":\"cap_128412938561130496\",\"code\":\"MM8R\"}",
+          "startedAt": 1797841836353,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "success": true,
+              "verifyToken": "[REDACTED:length=21]"
+            },
+            "traceId": "mxx0lz5s-xqlnokx3",
+            "timestamp": "2026-12-21T08:30:36.456904599Z"
+          },
+          "fail": null,
+          "ms": 129,
+          "phase": "login-submit",
+          "which": "success",
+          "tokenMeta": [
+            {
+              "path": "data.verifyToken",
+              "type": "string",
+              "present": true,
+              "sanitizedValue": "[REDACTED:length=21]",
+              "length": 21
+            }
+          ]
+        },
+        {
+          "kind": "request",
+          "method": "POST",
+          "url": "http://127.0.0.1:18081/api/v1/acc/auth/miniprogram/login",
+          "header": {
+            "Accept": "application/json",
+            "X-Request-Id": "mxx0lz9i-eqcq9onz",
+            "Content-Type": "application/json",
+            "Idempotency-Key": "mxx0lz9i-q7936s3o"
+          },
+          "data": "{\"mobile\":\"13800001111\",\"captchaToken\":\"ct_128413803019767808\"}",
+          "startedAt": 1797841836487,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "accessToken": "[REDACTED:length=324]",
+              "tokenType": "Bearer",
+              "expiresIn": 900,
+              "accountId": "acc_1001",
+              "role": "CONSUMER",
+              "mfa": false,
+              "refreshToken": "[REDACTED:length=325]",
+              "refreshExpiresIn": 604800
+            },
+            "traceId": "mxx0lz9i-eqcq9onz",
+            "timestamp": "2026-12-21T08:30:36.569443626Z"
+          },
+          "fail": null,
+          "ms": 96,
+          "phase": "login-submit",
+          "which": "success",
+          "tokenMeta": [
+            {
+              "path": "data.accessToken",
+              "type": "string",
+              "present": true,
+              "sanitizedValue": "[REDACTED:length=324]",
+              "length": 324
+            },
+            {
+              "path": "data.tokenType",
+              "type": "string",
+              "present": true,
+              "sanitizedValue": "Bearer",
+              "length": 6
+            },
+            {
+              "path": "data.refreshToken",
+              "type": "string",
+              "present": true,
+              "sanitizedValue": "[REDACTED:length=325]",
+              "length": 325
+            }
+          ]
+        },
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:18081/api/v1/cred/score/mine",
+          "header": {
+            "Accept": "application/json",
+            "X-Request-Id": "mxx0lzyi-o0mog0rs",
+            "Authorization": "[REDACTED]"
+          },
+          "data": null,
+          "startedAt": 1797841837387,
+          "status": 500,
+          "ok": false,
+          "resBody": {
+            "code": 5001,
+            "message": "数据库错误",
+            "data": null,
+            "traceId": "mxx0lzyi-o0mog0rs",
+            "timestamp": "2026-12-21T08:30:38.042180392Z"
+          },
+          "fail": null,
+          "ms": 739,
+          "phase": "login-submit",
+          "which": "success",
+          "tokenMeta": []
+        },
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:18081/api/v1/acc/wallet/summary",
+          "header": {
+            "Accept": "application/json",
+            "X-Request-Id": "mxx0lzyi-07jihpbv",
+            "Authorization": "[REDACTED]"
+          },
+          "data": null,
+          "startedAt": 1797841837391,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "totalIn": "0",
+              "totalOut": "0",
+              "byType": []
+            },
+            "traceId": "mxx0lzyi-07jihpbv",
+            "timestamp": "2026-12-21T08:30:37.953855492Z"
+          },
+          "fail": null,
+          "ms": 581,
+          "phase": "login-submit",
+          "which": "success",
+          "tokenMeta": []
+        },
+        {
+          "kind": "request",
+          "method": "GET",
+          "url": "http://127.0.0.1:18081/api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-12-01&to=2026-12-31",
+          "header": {
+            "Accept": "application/json",
+            "X-Request-Id": "mxx0lzyi-k3iw84xm",
+            "Authorization": "[REDACTED]"
+          },
+          "data": null,
+          "startedAt": 1797841837394,
+          "status": 200,
+          "ok": true,
+          "resBody": {
+            "code": 0,
+            "message": "成功",
+            "data": {
+              "list": [],
+              "total": 0,
+              "page": 1,
+              "pageSize": 20
+            },
+            "traceId": "mxx0lzyi-k3iw84xm",
+            "timestamp": "2026-12-21T08:30:37.792006509Z"
+          },
+          "fail": null,
+          "ms": 461,
+          "phase": "login-submit",
+          "which": "success",
+          "tokenMeta": []
+        }
+      ],
+      "textFile": "dom-MP-login-success.txt",
+      "textExcerpt": "我的订单按状态筛选 · 取消订单 · 确认收货 · 查看物流›我的信用分仅本人可见!服务暂时不可用服务开小差了，请稍后重试重新加载数据库错误记账汇总累计入账0累计出账0分类合计暂无分类合计钱包流水按月查询 · 翻页加载2026年12月2026年11月2026年10月2026年9月2026年8月2026年7月空暂无记录2026-12 没有流水刷新看看",
+      "screenshot": "W156-MP-03-login-success.png",
+      "notes": "认证走真实页面：读页面图形验证码（Bot 转写答案，未调用 test-answer）-> 填手机号/验证码 -> 点 .login__submit -> 落到 pages/mine/index",
+      "extra": {
+        "account": "13800001111",
+        "captchaId": "cap_128412938561130496",
+        "captchaImageSha256": "58a3a7ec62bd25fc84697b5ef769dde8c186c1479805b87f44464bd49b8b8c15",
+        "imageMatchesCapture": true,
+        "testAnswerCallsInThisPhase": 0,
+        "captchaIdFromCapture": "cap_128412938561130496",
+        "storage": {
+          "keys": [
+            "msz.miniprogram.session.access-token",
+            "msz.miniprogram.session.refresh-token",
+            "msz.miniprogram.session.access-expires-at",
+            "msz.miniprogram.session.refresh-expires-at"
+          ],
+          "hasAccessToken": true,
+          "hasRefreshToken": true,
+          "storageAccessExpiresAt": 1797842736584,
+          "storageRefreshExpiresAt": 1798446636584,
+          "storageTtlSecondsRemaining": 897
+        },
+        "tokenTtlSecondsInMemory": 900
+      }
+    }
+  ]
+}

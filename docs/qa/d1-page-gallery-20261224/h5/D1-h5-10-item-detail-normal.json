@@ -1,0 +1,54 @@
+{
+  "page": "item-detail",
+  "route": "/pages/item/detail?itemId=item_9001",
+  "actualUrl": "http://127.0.0.1:5173/#/pages/item/detail?itemId=item_9001",
+  "hashRoute": "#/pages/item/detail?itemId=item_9001",
+  "title": "商品详情",
+  "state": "normal",
+  "httpStatus": [
+    {
+      "method": "GET",
+      "url": "/api/v1/prod/items/item_9001/skus",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/prod/items/item_9001",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/prod/items/item_9001/reviews?page=1&pageSize=20",
+      "status": 200
+    }
+  ],
+  "textDigest": "商品详情\n演示·有机小米\n零售\n在售\n单位 袋\n起售价 ¥12.80\n规格 50kg/袋\n供应商 供应商***0001\n信用分 0\n规格与库存\n10kg/袋\n¥12.80\n库存 0\n售罄\n50kg/袋\n¥15.00\n库存 120\n可售\n¥15.00\n库存 120\n立即购买\n评价\n100%\n好评率\n1 条评价\n用户***01\n5 分\nW190 MP-43 补证评价（API 级）\n2026-12-24 13:08",
+  "textLength": 206,
+  "capturedAt": "2026-12-24T11:14:54.134Z",
+  "screenshot": "D1-h5-10-item-detail-normal.png",
+  "screenshotBytes": 41037,
+  "screenshotSha256": "393dfe725c8c17b2c53df2245fd02bb0503ae42c3187305e84824e3b44b613cf",
+  "viewport": "375x812",
+  "evidence": {
+    "counts": {
+      "homeEntries": 0,
+      "shopCards": 0,
+      "rankingItems": 0,
+      "orderCards": 0,
+      "loginInputs": 0,
+      "ocrDocButtons": 0,
+      "confirmSubmit": 0,
+      "seckillCards": 0
+    },
+    "orderCards": [],
+    "beforeTextDigest": "商品详情\n演示·有机小米\n零售\n在售\n单位 袋\n起售价 ¥12.80\n规格 50kg/袋\n供应商 供应商***0001\n信用分 0\n规格与库存\n10kg/袋\n¥12.80\n库存 0\n售罄\n50kg/袋\n¥15.00\n库存 120\n可售\n¥1",
+    "sessionKeysPresent": [
+      "msz.miniprogram.session.access-expires-at",
+      "msz.miniprogram.session.refresh-expires-at",
+      "msz.miniprogram.session.refresh-token",
+      "msz.miniprogram.session.access-token"
+    ]
+  },
+  "notes": "GET /prod/items/item_9001/skus、/item_9001、/reviews 均 200。",
+  "captureMethod": "既有 headless Chrome（--remote-debugging-port=14615）经 CDP；Page.captureScreenshot；视口 375x812；页面先 Page.navigate 再 Page.reload。"
+}

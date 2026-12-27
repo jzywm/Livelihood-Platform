@@ -1,0 +1,127 @@
+{
+  "at": "2026-12-22T03:41:03.028Z",
+  "node": "v24.8.0",
+  "freemem": 2900561920,
+  "freememGiB": 2.7014,
+  "totalGiB": 15.9995,
+  "processes": {
+    "psRaw": "66 0 0",
+    "dsh": "66",
+    "devtools": "0",
+    "wechat": "0"
+  },
+  "ports": {
+    "5173": [
+      "TCP    127.0.0.1:5173         0.0.0.0:0              LISTENING       3456"
+    ],
+    "8080": [
+      "TCP    0.0.0.0:8080           0.0.0.0:0              LISTENING       22880",
+      "TCP    [::]:8080              [::]:0                 LISTENING       22880"
+    ],
+    "8081": [
+      "TCP    0.0.0.0:8081           0.0.0.0:0              LISTENING       25484",
+      "TCP    [::]:8081              [::]:0                 LISTENING       25484"
+    ],
+    "8082": [
+      "TCP    127.0.0.1:8082         0.0.0.0:0              LISTENING       14184"
+    ],
+    "8083": [
+      "TCP    127.0.0.1:8083         0.0.0.0:0              LISTENING       22516"
+    ],
+    "8084": [
+      "TCP    0.0.0.0:8084           0.0.0.0:0              LISTENING       5296",
+      "TCP    [::]:8084              [::]:0                 LISTENING       5296"
+    ],
+    "8085": [
+      "TCP    0.0.0.0:8085           0.0.0.0:0              LISTENING       21396",
+      "TCP    [::]:8085              [::]:0                 LISTENING       21396"
+    ],
+    "8086": [
+      "TCP    0.0.0.0:8086           0.0.0.0:0              LISTENING       23064",
+      "TCP    [::]:8086              [::]:0                 LISTENING       23064"
+    ],
+    "8087": [
+      "TCP    0.0.0.0:8087           0.0.0.0:0              LISTENING       12784",
+      "TCP    [::]:8087              [::]:0                 LISTENING       12784"
+    ],
+    "8088": [
+      "TCP    0.0.0.0:8088           0.0.0.0:0              LISTENING       22288",
+      "TCP    [::]:8088              [::]:0                 LISTENING       22288"
+    ],
+    "9420": [],
+    "15173": [],
+    "18081": [],
+    "18888": []
+  },
+  "portsListening": {
+    "9420": false,
+    "15173": false,
+    "18081": false,
+    "18888": false
+  },
+  "docker": "minsheng-redis|Up 25 hours (healthy)|0.0.0.0:6379->6379/tcp, [::]:6379->6379/tcp\nminsheng-mysql|Up 25 hours (healthy)|0.0.0.0:3307->3306/tcp, [::]:3307->3306/tcp",
+  "head": "97898e3847866a02b0d3211f9ff63089e9fba41f",
+  "gitStatusLines": 273,
+  "inventory": {
+    "sha256": "ef66f19cc2d80a98f9f944057926b782eea959dfde1b73874a42e6612563aefa",
+    "bytes": 29377,
+    "mtime": "2026-12-22T02:55:40.625Z"
+  },
+  "inventoryResults": {
+    "sha256": "476f277f86b9c3f449a967e84ea6d12ad19b3448fa280c7ced9b15af8c1d8aa7",
+    "bytes": 56006,
+    "mtime": "2026-12-22T02:55:40.133Z"
+  },
+  "dist": {
+    "dir": "C:/soft/progrom/Livelihood-Platform/apps/miniprogram/dist/build/mp-weixin",
+    "files": 194,
+    "bytes": 436853,
+    "appJs": {
+      "sha256": "0a04826c2f98f84a60ed9102bf36748fd48c29852011965324e31556e74e58e3",
+      "bytes": 583,
+      "mtime": "2026-12-20T11:16:16.334Z"
+    },
+    "projectConfig": {
+      "sha256": "7e727733b28d4fe959b9ddb429ccd9f6d5b4515ed9cef6d106e868da2ff73af4",
+      "bytes": 640,
+      "mtime": "2026-12-20T11:16:16.374Z"
+    }
+  },
+  "oldEvidenceDirs": [
+    {
+      "name": "w152-07-mp-assistant-walk-20261220",
+      "exists": true,
+      "mtime": "2026-12-20T12:07:41.100Z",
+      "files": "85"
+    },
+    {
+      "name": "w157-4.3-inventory-walk-20261221",
+      "exists": true,
+      "mtime": "2026-12-21T14:19:59.938Z",
+      "files": "99"
+    },
+    {
+      "name": "w175",
+      "exists": false
+    },
+    {
+      "name": "w180",
+      "exists": false
+    }
+  ],
+  "servicesPids": {
+    "5173": "3456",
+    "8080": "22880",
+    "8081": "25484",
+    "8082": "14184",
+    "8083": "22516",
+    "8084": "5296",
+    "8085": "21396",
+    "8086": "23064",
+    "8087": "12784",
+    "8088": "22288"
+  },
+  "devtoolsPathExists": true,
+  "automatorModule": true,
+  "mpDistBaseLookup": "C:/soft/progrom/Livelihood-Platform/apps/miniprogram/dist/build/mp-weixin/common/vendor.js:8:http://127.0.0.1:8081/api/v1\nC:/soft/progrom/Livelihood-Platform/apps/miniprogram/dist/build/mp-weixin/demo/switch.js:1:http://127.0.0.1:8081/api/v1"
+}

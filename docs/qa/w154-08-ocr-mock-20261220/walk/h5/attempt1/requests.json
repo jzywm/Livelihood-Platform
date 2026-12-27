@@ -1,0 +1,65 @@
+[
+  {
+    "seq": 1,
+    "requestId": "9ED72CE07D2350104358F57ABDC06779",
+    "url": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+    "rawUrlForMatch": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+    "method": "OPTIONS",
+    "headers": {
+      "Accept": "*/*",
+      "Access-Control-Request-Headers": "content-type,idempotency-key,x-request-id",
+      "Access-Control-Request-Method": "POST",
+      "Origin": "http://127.0.0.1:5173",
+      "Sec-Fetch-Mode": "cors",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    },
+    "postData": null,
+    "startedAt": "2026-12-20T15:51:16.723Z",
+    "status": 200,
+    "mimeType": "",
+    "responseHeaders": {
+      "Access-Control-Allow-Credentials": "true",
+      "Access-Control-Allow-Headers": "content-type, idempotency-key, x-request-id",
+      "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+      "Access-Control-Allow-Origin": "http://127.0.0.1:5173",
+      "Access-Control-Expose-Headers": "X-Request-Id",
+      "Access-Control-Max-Age": "3600",
+      "Vary": "Origin\nAccess-Control-Request-Method\nAccess-Control-Request-Headers",
+      "content-length": "0"
+    }
+  },
+  {
+    "seq": 2,
+    "requestId": "2900.159",
+    "url": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+    "rawUrlForMatch": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+    "method": "POST",
+    "headers": {
+      "X-Request-Id": "b6f8826f-d0f2-4468-be63-878a7e34c25d",
+      "sec-ch-ua-platform": "\"Windows\"",
+      "Referer": "http://127.0.0.1:5173/",
+      "Idempotency-Key": "619cfae6-e169-4115-9f5c-1e9637b940ec",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-mobile": "?0",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "Accept": "application/json",
+      "Content-Type": "application/json"
+    },
+    "postData": "{\"captchaId\":\"cap_128160404072304640\",\"code\":\"89MQ\"}",
+    "startedAt": "2026-12-20T15:51:16.731Z",
+    "status": 200,
+    "mimeType": "application/json",
+    "responseHeaders": {
+      "transfer-encoding": "chunked",
+      "X-Request-Id": "b6f8826f-d0f2-4468-be63-878a7e34c25d",
+      "Access-Control-Expose-Headers": "X-Request-Id",
+      "Access-Control-Allow-Credentials": "true",
+      "Access-Control-Allow-Origin": "http://127.0.0.1:5173",
+      "Date": "Sun, 20 Dec 2026 15:51:17 GMT",
+      "Content-Type": "application/json",
+      "Vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers"
+    },
+    "responseBodyRaw": "{\"code\":0,\"message\":\"成功\",\"data\":{\"success\":false,\"verifyToken\":null},\"traceId\":\"b6f8826f-d0f2-4468-be63-878a7e34c25d\",\"timestamp\":\"2026-12-20T15:51:17.224924100Z\"}",
+    "responseBody": "{\"code\":0,\"message\":\"成功\",\"data\":{\"success\":false,\"verifyToken\":null},\"traceId\":\"b6f8826f-d0f2-4468-be63-878a7e34c25d\",\"timestamp\":\"2026-12-20T15:51:17.224924100Z\"}"
+  }
+]

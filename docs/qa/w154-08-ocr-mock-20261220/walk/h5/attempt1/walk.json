@@ -1,0 +1,86 @@
+{
+  "task": "W155 H5 08 商户 OCR mock 闭环页面级复走",
+  "startedAt": "2026-12-20T15:51:14.812Z",
+  "account": "13800002222",
+  "testInput": {
+    "file": "test-input/aicore-declared-20x20.png",
+    "size": 143,
+    "sha256": "6f97e14978b454d0f4ded5372d261fbd6a9e6eb03d0b24ba679f459d095bf720"
+  },
+  "captchaRead": {
+    "value": "89MQ",
+    "sourceImageSha256": "56effecc72091fa7c6e8505f815ff51f865c461740090610ea1024273f6708d7",
+    "captchaId": "cap_128160404072304640",
+    "source": "页面实际渲染的图形验证码（Bot 将 PNG 主色分离为 ASCII 位图后转写）",
+    "methodNote": "非 OCR；执行模型不支持图像输入；未调用 test-answer、未读取服务端日志。"
+  },
+  "login": {
+    "captcha": {
+      "requestSeq": 1,
+      "status": 200,
+      "captchaId": "cap_128160404072304640",
+      "testAnswerCalls": 0
+    },
+    "filledValues": [
+      "13800002222",
+      "89MQ"
+    ],
+    "verify": {
+      "seq": 2,
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "success": false,
+          "verifyToken": null
+        },
+        "traceId": "b6f8826f-d0f2-4468-be63-878a7e34c25d",
+        "timestamp": "2026-12-20T15:51:17.224924100Z"
+      }
+    },
+    "login": null,
+    "testAnswerCallsThisPhase": 0,
+    "note": "验证码为 Bot 颜色分离 ASCII 位图转写后输入，非真人手工读图、非 OCR。"
+  },
+  "home": null,
+  "ocr": {
+    "entered": false
+  },
+  "failure": {
+    "at": "2026-12-20T15:51:42.416Z",
+    "message": "Error: 未捕获 login 请求（verify 响应已保存）\n    at file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w154-08-ocr-mock-20261220/walk/h5/02-walk.mjs:169:24"
+  },
+  "network": {
+    "requestCount": 2,
+    "rows": [
+      {
+        "seq": 1,
+        "method": "OPTIONS",
+        "url": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+        "status": 200,
+        "failed": null
+      },
+      {
+        "seq": 2,
+        "method": "POST",
+        "url": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+        "status": 200,
+        "failed": null
+      }
+    ],
+    "uploadsCalls": 0,
+    "mockOssCalls": 0,
+    "exactOcrPostCalls": 0,
+    "ossExampleComCalls": 0,
+    "ossExampleComFailures": 0,
+    "testAnswerCalls": 0
+  },
+  "console": {
+    "errorOrWarn": [],
+    "exceptionCount": 0,
+    "exceptions": []
+  }
+}

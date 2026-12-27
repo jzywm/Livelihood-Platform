@@ -1,0 +1,454 @@
+{
+  "item": "MP-14",
+  "page": "助手·对话推荐",
+  "phase": "assistant-chat",
+  "chatResponse": {
+    "code": 0,
+    "message": "ok",
+    "data": {
+      "messageId": "msg_2af73c0b9919481093714bc611b50562",
+      "sessionId": "sess_04d61fdb5c634cccbab1063c732ff6a3",
+      "reply": "品类：食材；供应商信用分 84，满足放心候选阈值（≥80）；溯源完整，可扫码验真；价格为同类最低（26.9 元）；好评率 91%",
+      "intent": "recommend",
+      "intentType": "RECOMMEND",
+      "citations": [],
+      "suggestions": null,
+      "actions": [
+        {
+          "type": "RECOMMEND",
+          "title": "为您找到符合条件的推荐，可在页面查看详情"
+        }
+      ],
+      "disclaimer": "平台助手生成，请以页面信息为准",
+      "recommendations": [
+        {
+          "itemId": "item_food_soy_010",
+          "name": "酿造生抽 1.8L",
+          "category": "食材",
+          "price": 26.9,
+          "creditScore": 84,
+          "traceComplete": true,
+          "reviewRate": 0.91,
+          "reasons": [
+            "品类：食材",
+            "供应商信用分 84，满足放心候选阈值（≥80）",
+            "溯源完整，可扫码验真",
+            "价格为同类最低（26.9 元）",
+            "好评率 91%"
+          ],
+          "reasonTraceIds": [
+            "rt-8f348905d63b32f3",
+            "rt-6f2f0650714d5a68",
+            "rt-7d7f5380a12e313b",
+            "rt-9da183e342a99380",
+            "rt-414488215fea98a9"
+          ]
+        },
+        {
+          "itemId": "item_food_noodle_009",
+          "name": "原味挂面 5kg",
+          "category": "食材",
+          "price": 32,
+          "creditScore": 87,
+          "traceComplete": true,
+          "reviewRate": 0.89,
+          "reasons": [
+            "品类：食材",
+            "供应商信用分 87，满足放心候选阈值（≥80）",
+            "溯源完整，可扫码验真",
+            "价格处于同类中位（32 元，较最贵的同类低 29%）",
+            "好评率 89%"
+          ],
+          "reasonTraceIds": [
+            "rt-eed259e220b61a6a",
+            "rt-ebe108d75430c919",
+            "rt-56677a81a7dd35e4",
+            "rt-51949f6a0688a848",
+            "rt-2c80ba61361d0c7c"
+          ]
+        },
+        {
+          "itemId": "item_food_egg_008",
+          "name": "恒温鲜鸡蛋 30 枚",
+          "category": "食材",
+          "price": 35.8,
+          "creditScore": 91,
+          "traceComplete": true,
+          "reviewRate": 0.93,
+          "reasons": [
+            "品类：食材",
+            "供应商信用分 91，满足放心候选阈值（≥80）",
+            "溯源完整，可扫码验真",
+            "价格处于同类中位（35.8 元，较最贵的同类低 20%）",
+            "好评率 93%"
+          ],
+          "reasonTraceIds": [
+            "rt-b634913e579a1755",
+            "rt-e4107a28b8271b58",
+            "rt-7352d4151af8a14f",
+            "rt-edfb5aefbeb81073",
+            "rt-d4a0031ca3720601"
+          ]
+        },
+        {
+          "itemId": "item_food_beans_014",
+          "name": "干黄豆 2.5kg",
+          "category": "食材",
+          "price": 38,
+          "creditScore": 83,
+          "traceComplete": true,
+          "reviewRate": 0.87,
+          "reasons": [
+            "品类：食材",
+            "供应商信用分 83，满足放心候选阈值（≥80）",
+            "溯源完整，可扫码验真",
+            "价格处于同类中位（38 元，较最贵的同类低 16%）",
+            "好评率 87%"
+          ],
+          "reasonTraceIds": [
+            "rt-dade54025edd6820",
+            "rt-d5b36879a8387f4d",
+            "rt-89afc74feddf873c",
+            "rt-b0f1146fb64029d3",
+            "rt-cf03c1b7e168d43e"
+          ]
+        },
+        {
+          "itemId": "item_food_mushroom_011",
+          "name": "干香菇 500g",
+          "category": "食材",
+          "price": 42.5,
+          "creditScore": 90,
+          "traceComplete": true,
+          "reviewRate": 0.95,
+          "reasons": [
+            "品类：食材",
+            "供应商信用分 90，满足放心候选阈值（≥80）",
+            "溯源完整，可扫码验真",
+            "价格处于同类中位（42.5 元，较最贵的同类低 6%）",
+            "好评率 95%"
+          ],
+          "reasonTraceIds": [
+            "rt-7552ddd930262332",
+            "rt-aaf4c13978a3c912",
+            "rt-c954d89bf826c860",
+            "rt-37428033bd0cb7e5",
+            "rt-3fed9f8bec739721"
+          ]
+        }
+      ]
+    },
+    "traceId": "5266f90f97e649e7",
+    "timestamp": "2026-12-22T10:22:50Z"
+  },
+  "cardCount": 5,
+  "cards": [
+    {
+      "name": "酿造生抽 1.8L",
+      "price": "¥26.9",
+      "reasons": [
+        "品类：食材",
+        "供应商信用分 84，满足放心候选阈值（≥80）",
+        "溯源完整，可扫码验真",
+        "价格为同类最低（26.9 元）",
+        "好评率 91%"
+      ]
+    },
+    {
+      "name": "原味挂面 5kg",
+      "price": "¥32",
+      "reasons": [
+        "品类：食材",
+        "供应商信用分 87，满足放心候选阈值（≥80）",
+        "溯源完整，可扫码验真",
+        "价格处于同类中位（32 元，较最贵的同类低 29%）",
+        "好评率 89%"
+      ]
+    },
+    {
+      "name": "恒温鲜鸡蛋 30 枚",
+      "price": "¥35.8",
+      "reasons": [
+        "品类：食材",
+        "供应商信用分 91，满足放心候选阈值（≥80）",
+        "溯源完整，可扫码验真",
+        "价格处于同类中位（35.8 元，较最贵的同类低 20%）",
+        "好评率 93%"
+      ]
+    },
+    {
+      "name": "干黄豆 2.5kg",
+      "price": "¥38",
+      "reasons": [
+        "品类：食材",
+        "供应商信用分 83，满足放心候选阈值（≥80）",
+        "溯源完整，可扫码验真",
+        "价格处于同类中位（38 元，较最贵的同类低 16%）",
+        "好评率 87%"
+      ]
+    },
+    {
+      "name": "干香菇 500g",
+      "price": "¥42.5",
+      "reasons": [
+        "品类：食材",
+        "供应商信用分 90，满足放心候选阈值（≥80）",
+        "溯源完整，可扫码验真",
+        "价格处于同类中位（42.5 元，较最贵的同类低 6%）",
+        "好评率 95%"
+      ]
+    }
+  ],
+  "allReasonsCount": 25,
+  "domRecommendCount": 5,
+  "at": "2026-12-22T10:22:57.498Z",
+  "route": {
+    "at": 1797934976482,
+    "route": "pages/assistant/index",
+    "options": {},
+    "stack": [
+      "pages/assistant/index"
+    ]
+  },
+  "requests": [
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/assist/quick-actions",
+      "data": null,
+      "startedAt": 1797934960084,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "actions": [
+            {
+              "key": "nearby_store",
+              "label": "帮我找附近的店",
+              "intent": "recommend",
+              "icon": "store"
+            },
+            {
+              "key": "complaint_quick",
+              "label": "我要投诉",
+              "intent": "complaint",
+              "icon": "report"
+            },
+            {
+              "key": "credit_quick",
+              "label": "看看我的信用分",
+              "intent": "credit_check",
+              "icon": "credit"
+            },
+            {
+              "key": "trace_scan",
+              "label": "扫码验真",
+              "intent": "trace_check",
+              "icon": "scan"
+            }
+          ]
+        },
+        "traceId": "8f3f717097d44f67",
+        "timestamp": "2026-12-22T10:22:41Z"
+      },
+      "fail": null,
+      "ms": 1397,
+      "phase": "MP-14-17",
+      "which": "success"
+    },
+    {
+      "kind": "request",
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/assist/chat",
+      "data": "{\"message\":\"推荐大米，预算50元以内\",\"stream\":false}",
+      "startedAt": 1797934969278,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "messageId": "msg_2af73c0b9919481093714bc611b50562",
+          "sessionId": "sess_04d61fdb5c634cccbab1063c732ff6a3",
+          "reply": "品类：食材；供应商信用分 84，满足放心候选阈值（≥80）；溯源完整，可扫码验真；价格为同类最低（26.9 元）；好评率 91%",
+          "intent": "recommend",
+          "intentType": "RECOMMEND",
+          "citations": [],
+          "suggestions": null,
+          "actions": [
+            {
+              "type": "RECOMMEND",
+              "title": "为您找到符合条件的推荐，可在页面查看详情"
+            }
+          ],
+          "disclaimer": "平台助手生成，请以页面信息为准",
+          "recommendations": [
+            {
+              "itemId": "item_food_soy_010",
+              "name": "酿造生抽 1.8L",
+              "category": "食材",
+              "price": 26.9,
+              "creditScore": 84,
+              "traceComplete": true,
+              "reviewRate": 0.91,
+              "reasons": [
+                "品类：食材",
+                "供应商信用分 84，满足放心候选阈值（≥80）",
+                "溯源完整，可扫码验真",
+                "价格为同类最低（26.9 元）",
+                "好评率 91%"
+              ],
+              "reasonTraceIds": [
+                "rt-8f348905d63b32f3",
+                "rt-6f2f0650714d5a68",
+                "rt-7d7f5380a12e313b",
+                "rt-9da183e342a99380",
+                "rt-414488215fea98a9"
+              ]
+            },
+            {
+              "itemId": "item_food_noodle_009",
+              "name": "原味挂面 5kg",
+              "category": "食材",
+              "price": 32,
+              "creditScore": 87,
+              "traceComplete": true,
+              "reviewRate": 0.89,
+              "reasons": [
+                "品类：食材",
+                "供应商信用分 87，满足放心候选阈值（≥80）",
+                "溯源完整，可扫码验真",
+                "价格处于同类中位（32 元，较最贵的同类低 29%）",
+                "好评率 89%"
+              ],
+              "reasonTraceIds": [
+                "rt-eed259e220b61a6a",
+                "rt-ebe108d75430c919",
+                "rt-56677a81a7dd35e4",
+                "rt-51949f6a0688a848",
+                "rt-2c80ba61361d0c7c"
+              ]
+            },
+            {
+              "itemId": "item_food_egg_008",
+              "name": "恒温鲜鸡蛋 30 枚",
+              "category": "食材",
+              "price": 35.8,
+              "creditScore": 91,
+              "traceComplete": true,
+              "reviewRate": 0.93,
+              "reasons": [
+                "品类：食材",
+                "供应商信用分 91，满足放心候选阈值（≥80）",
+                "溯源完整，可扫码验真",
+                "价格处于同类中位（35.8 元，较最贵的同类低 20%）",
+                "好评率 93%"
+              ],
+              "reasonTraceIds": [
+                "rt-b634913e579a1755",
+                "rt-e4107a28b8271b58",
+                "rt-7352d4151af8a14f",
+                "rt-edfb5aefbeb81073",
+                "rt-d4a0031ca3720601"
+              ]
+            },
+            {
+              "itemId": "item_food_beans_014",
+              "name": "干黄豆 2.5kg",
+              "category": "食材",
+              "price": 38,
+              "creditScore": 83,
+              "traceComplete": true,
+              "reviewRate": 0.87,
+              "reasons": [
+                "品类：食材",
+                "供应商信用分 83，满足放心候选阈值（≥80）",
+                "溯源完整，可扫码验真",
+                "价格处于同类中位（38 元，较最贵的同类低 16%）",
+                "好评率 87%"
+              ],
+              "reasonTraceIds": [
+                "rt-dade54025edd6820",
+                "rt-d5b36879a8387f4d",
+                "rt-89afc74feddf873c",
+                "rt-b0f1146fb64029d3",
+                "rt-cf03c1b7e168d43e"
+              ]
+            },
+            {
+              "itemId": "item_food_mushroom_011",
+              "name": "干香菇 500g",
+              "category": "食材",
+              "price": 42.5,
+              "creditScore": 90,
+              "traceComplete": true,
+              "reviewRate": 0.95,
+              "reasons": [
+                "品类：食材",
+                "供应商信用分 90，满足放心候选阈值（≥80）",
+                "溯源完整，可扫码验真",
+                "价格处于同类中位（42.5 元，较最贵的同类低 6%）",
+                "好评率 95%"
+              ],
+              "reasonTraceIds": [
+                "rt-7552ddd930262332",
+                "rt-aaf4c13978a3c912",
+                "rt-c954d89bf826c860",
+                "rt-37428033bd0cb7e5",
+                "rt-3fed9f8bec739721"
+              ]
+            }
+          ]
+        },
+        "traceId": "5266f90f97e649e7",
+        "timestamp": "2026-12-22T10:22:50Z"
+      },
+      "fail": null,
+      "ms": 1506,
+      "phase": "MP-14-17",
+      "which": "success"
+    }
+  ],
+  "consoleErrors": [],
+  "pageText": "助手只帮你找页面、给推荐；去不去、信不信由你决定。帮我找附近的店我要投诉看看我的信用分扫码验真推荐大米，预算50元以内品类：食材；供应商信用分 84，满足放心候选阈值（≥80）；溯源完整，可扫码验真；价格为同类最低（26.9 元）；好评率 91%为您找到符合条件的推荐，可在页面查看详情酿造生抽 1.8L¥26.9品类：食材供应商信用分 84，满足放心候选阈值（≥80）溯源完整，可扫码验真价格为同类最低（26.9 元）好评率 91%原味挂面 5kg¥32品类：食材供应商信用分 87，满足放心候选阈值（≥80）溯源完整，可扫码验真价格处于同类中位（32 元，较最贵的同类低 29%）好评率 89%恒温鲜鸡蛋 30 枚¥35.8品类：食材供应商信用分 91，满足放心候选阈值（≥80）溯源完整，可扫码验真价格处于同类中位（35.8 元，较最贵的同类低 20%）好评率 93%干黄豆 2.5kg¥38品类：食材供应商信用分 83，满足放心候选阈值（≥80）溯源完整，可扫码验真价格处于同类中位（38 元，较最贵的同类低 16%）好评率 87%干香菇 500g¥42.5品类：食材供应商信用分 90，满足放心候选阈值（≥80）溯源完整，可扫码验真价格处于同类中位（42.5 元，较最贵的同类低 6%）好评率 95%平台助手生成，请以页面信息为准发送",
+  "dom": {
+    "[data-field]": [],
+    "[data-state]": [],
+    "[data-action]": [],
+    "[data-region]": [],
+    "[data-merchant-id]": [],
+    "[data-order-id]": [],
+    "[data-item-id]": [],
+    "[data-act-id]": [],
+    "[data-sku-id]": []
+  },
+  "requestSummary": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/assist/quick-actions",
+      "status": 200,
+      "code": 0,
+      "ms": 1397,
+      "fail": null
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/assist/chat",
+      "status": 200,
+      "code": 0,
+      "ms": 1506,
+      "fail": null
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "shots/W185-MP-assistant-chat.png",
+      "bytes": 53510,
+      "at": "2026-12-22T10:22:59.464Z",
+      "inspectedByHuman": false,
+      "note": "未经人工目视核对"
+    }
+  ]
+}

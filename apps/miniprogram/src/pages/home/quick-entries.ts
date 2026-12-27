@@ -21,6 +21,7 @@
  */
 
 import { PAGE_PATHS, isRegisteredRoute, isTabRoute } from '../../router'
+import { tryRuntime } from '../../runtime/uni'
 
 /** 一个入口:标题 + 已注册路径 + 是否可进入(纯导航,无接口依赖) */
 export interface QuickEntry {
@@ -117,7 +118,7 @@ interface NavigationRuntime {
 
 /** 读小程序运行时的导航能力;读不到时静默不跳(单测/jsdom 环境) */
 const readNavigationRuntime = (): NavigationRuntime | null =>
-  (globalThis as unknown as { uni?: NavigationRuntime }).uni ?? null
+  tryRuntime<NavigationRuntime>('pages/home/quick-entries')
 
 /**
  * 打开一个首页入口(4 个快捷入口与「商品与秒杀」两项共用同一实现)。
@@ -140,3 +141,10 @@ export const openQuickEntry = (entry: QuickEntry): void => {
 
 /** 首页红榜空态的「去红黑榜看看」:与快捷入口走同一条纯导航(红黑榜是 tab 页) */
 export const openRankingsBoard = (): void => openQuickEntry(RANKINGS_ENTRY)
+
+/**
+ * 「为你推荐」区未登录 / 画像缺失时的「完善画像」引导:
+ * 当前小程序没有独立的画像编辑页(未注册 P-xx 画像路由),按已注册路由落到「我的」(tab 页),
+ * 由「我的」承接登录与后续画像入口;不编造不存在的路由(候选任务 8.2,路由缺口已回报)。
+ */
+export const openProfileGuide = (): void => openQuickEntry(MINE_ENTRY)

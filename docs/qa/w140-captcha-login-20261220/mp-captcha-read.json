@@ -1,0 +1,31 @@
+{
+  "task": "W141 微信开发者工具 01 登录：人工读数记录（直登登录页/无来路→首页主轮）",
+  "recordedAt": "2026-12-20T08:23:30Z",
+  "readWindow": "2026-12-20T08:20:04Z ~ 2026-12-20T08:22:39Z",
+  "model": "deepseek-v4.1-flash-1214",
+  "modelVisionInput": false,
+  "readBy": "执行 Bot（模型无图像输入，使用 Pillow 颜色分离 ASCII 位图辅助转写）",
+  "isHumanVisualInspection": false,
+  "isOcr": false,
+  "readSource": {
+    "file": "mp-captcha-second.original.png",
+    "source": "登录页 .login__captcha-image 的当前 src 解码（页面实际渲染的同一张 PNG，120x44），并同时留有整页截图 W140-CAPTCHA-MP-01/03/05/07-login*.png",
+    "sha256": "39e4b2e761b8ae65f099d816ec13c3fe5ef570796f8e80f4d9d75c20e5140d15",
+    "bytes": 3347,
+    "captchaId": "cap_128048753306243072"
+  },
+  "method": "按主色把四个字符分成四组，逐组打印 ASCII 位图；由执行 Bot 目视转写。未调用 OCR、未调用 /acc/captcha/test-answer、未读取服务端日志/测试代码/其他 Bot。",
+  "asciiEvidence": "mp-captcha-ascii.txt",
+  "glyphs": [
+    { "order": 1, "color": [26, 62, 91], "bbox": [14, 7, 28, 28], "pixels": 114, "read": "2" },
+    { "order": 2, "color": [55, 61, 58], "bbox": [39, 11, 53, 32], "pixels": 113, "read": "2" },
+    { "order": 3, "color": [73, 67, 107], "bbox": [67, 12, 84, 32], "pixels": 203, "read": "B" },
+    { "order": 4, "color": [49, 46, 101], "bbox": [95, 12, 108, 32], "pixels": 120, "read": "F" }
+  ],
+  "answerRead": "22BF",
+  "answerFromTestAnswer": false,
+  "answerFromServerLogOrCodeOrOtherBot": false,
+  "answerEntered": "22BF",
+  "verifyAccepted": true,
+  "note": "本记录表明验证码由执行 Bot 读出后手工输入；不是真人目视，不应在对外材料中写成真人目视。"
+}

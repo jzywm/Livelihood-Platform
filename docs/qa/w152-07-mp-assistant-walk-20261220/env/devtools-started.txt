@@ -1,0 +1,178 @@
+at 2026-12-20T19:21:08+08:00
+---ports---
+  TCP    127.0.0.1:5415         0.0.0.0:0              LISTENING       10444
+  TCP    127.0.0.1:9420         0.0.0.0:0              LISTENING       12720
+  TCP    127.0.0.1:18888        0.0.0.0:0              LISTENING       916
+---devtools processes---
+
+
+ProcessId   : 916
+Name        : 微信开发者工具.exe
+CommandLine : C:\soft\微信web开发者工具\微信开发者工具.exe --cli --remote-port 3799
+
+ProcessId   : 6708
+Name        : 微信开发者工具.exe
+CommandLine : C:\soft\微信web开发者工具\微信开发者工具.exe --type=crashpad-handler --user-data-dir=C:\Users\Administrator\AppData\Roa
+              ming\微信开发者工具 /prefetch:4 --no-rate-limit --no-upload-gzip --monitor-self-annotation=ptype=crashpad-handle
+              r "--database=C:\Users\Administrator\AppData\Local\微信开发者工具\User Data\0304f7d7552a099b004d72ac143037cf\Cra
+              shpad" "--url=https://galileotelemetry.tencent.com/crashReport?aegis={\"topic\":\"SDK-c81600ac3b6143b4a29
+              c\",\"bean\":{\"uid\":\"undefined\",\"aid\":\"594d92bd-5cb8-42d1-a40d-f6eccdf6feb3\",\"env\":\"production
+              \",\"platform\":\"windows_x64\"},\"ext\":{\"node\":\"22.16.0\",\"electron\":\"36.6.0\",\"chrome\":\"136.0
+              .7103.177\",\"browser\":\"Chrome\",\"process\":\"browser\",\"os\":\"windows 10.0.19045\",\"appName\":\"微信
+              开发者工具\",\"appVersion\":\"2.02.2612010\",\"appStartAt\":1797765633598,\"device\":\"Desktop\",\"bootTime\":
+              1797727045357,\"cpu\":\"Intel Xeon Processor (Skylake, IBRS)\",\"arch\":\"x64\",\"cpuCore\":8,\"cpuFreq\"
+              :2993,\"memorySize\":\"16 GB\",\"online\":true,\"uuidDuration\":0,\"type\":\"crash\",\"level\":\"error\",
+              \"plugin\":\"crash\",\"processType\":\"electron\",\"crashReporterStartAt\":1797765634561},\"scheme\":\"v2
+              \",\"d2\":[],\"v\":\"2.6.23\"}&waitUploadFilesMap={\"01932f1d-855b-4a92-937a-b836f14c4d9c.dmp\":179757187
+              1129,\"1220f43b-2cf4-4814-a504-0f8dac49e5aa.dmp\":1797572326909,\"3f0043c4-8014-4f13-b50c-405a5b90fed8.dm
+              p\":1797571862757,\"5b9deb7e-2d6c-480a-a9ea-3d66c8a57f32.dmp\":1797602144398,\"7bf973b3-62ae-4ec7-b58c-27
+              6d707962e9.dmp\":1797571861907,\"c3ed9ad5-6102-4c01-8c0c-d7dcca219b6f.dmp\":1797602122179,\"de349ca1-116d
+              -4e91-99b7-1e1293a9acf7.dmp\":1797572326527}" --annotation=_productName=微信开发者工具 --annotation=_version=2.0
+              2.2612010 --annotation=plat=Win64 --annotation=prod=Electron --annotation=ver=36.6.0 --initial-client-dat
+              a=0x498,0x4ac,0x4fc,0x494,0x500,0x7ff7112f99a4,0x7ff7112f99b0,0x7ff7112f99c0
+
+ProcessId   : 1600
+Name        : 微信开发者工具.exe
+CommandLine : "C:\soft\微信web开发者工具\微信开发者工具.exe" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=zh
+              -CN --service-sandbox-type=none --user-data-dir="C:\Users\Administrator\AppData\Roaming\微信开发者工具" --standa
+              rd-schemes=wechatide --secure-schemes=wechatide --cors-schemes=wechatide --fetch-schemes=wechatide --serv
+              ice-worker-schemes=wechatide --field-trial-handle=1872,i,13115118757427591786,17229056461275675442,262144
+               --enable-features=PdfUseShowSaveFilePicker --disable-features=SpareRendererForSitePerProcess,WinDelaySpe
+              llcheckServiceInit --variations-seed-version --mojo-platform-channel-handle=1920 /prefetch:3
+
+ProcessId   : 14432
+Name        : 微信开发者工具.exe
+CommandLine : "C:\soft\微信web开发者工具\微信开发者工具.exe" --type=renderer --user-data-dir="C:\Users\Administrator\AppData\Roaming\
+              微信开发者工具" --standard-schemes=wechatide --secure-schemes=wechatide --cors-schemes=wechatide --fetch-schemes
+              =wechatide --service-worker-schemes=wechatide --app-path="C:\soft\微信web开发者工具\resources\app.asar" --no-san
+              dbox --no-zygote --enable-blink-features=SharedArrayBuffer --video-capture-use-gpu-memory-buffer --lang=z
+              h-CN --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-clie
+              nt-id=7 --time-ticks-at-unix-epoch=-1797727045335793 --launch-time-ticks=38591815104 --field-trial-handle
+              =1872,i,13115118757427591786,17229056461275675442,262144 --enable-features=PdfUseShowSaveFilePicker --dis
+              able-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit --variations-seed-version --mo
+              jo-platform-channel-handle=3288 /prefetch:1
+
+ProcessId   : 11764
+Name        : 微信开发者工具.exe
+CommandLine : "C:\soft\微信web开发者工具\微信开发者工具.exe" --type=gpu-process --user-data-dir="C:\Users\Administrator\AppData\Roami
+              ng\微信开发者工具" --gpu-preferences=UAAAAAAAAADgAAAEAAAAAAAAAAAAAAAAAABgAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAA
+              AAAAAAAAAABAAAAAAAAAAEAAAAAAAAAAIAAAAAAAAAAgAAAAAAAAA --use-gl=disabled --field-trial-handle=1872,i,13115
+              118757427591786,17229056461275675442,262144 --enable-features=PdfUseShowSaveFilePicker --disable-features
+              =SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit --variations-seed-version --mojo-platform-c
+              hannel-handle=4048 /prefetch:2
+
+ProcessId   : 15184
+Name        : 微信开发者工具.exe
+CommandLine : "C:\soft\微信web开发者工具\微信开发者工具.exe" --type=renderer --user-data-dir="C:\Users\Administrator\AppData\Roaming\
+              微信开发者工具" --standard-schemes=wechatide --secure-schemes=wechatide --cors-schemes=wechatide --fetch-schemes
+              =wechatide --service-worker-schemes=wechatide --app-path="C:\soft\微信web开发者工具\resources\app.asar" --no-san
+              dbox --no-zygote --enable-blink-features=SharedArrayBuffer --disable-gpu-compositing --video-capture-use-
+              gpu-memory-buffer --lang=zh-CN --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-
+              activation --renderer-client-id=12 --time-ticks-at-unix-epoch=-1797727045335793 --launch-time-ticks=38596
+              120244 --field-trial-handle=1872,i,13115118757427591786,17229056461275675442,262144 --enable-features=Pdf
+              UseShowSaveFilePicker --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit --v
+              ariations-seed-version --mojo-platform-channel-handle=4284 /prefetch:1
+
+ProcessId   : 12720
+Name        : 微信开发者工具.exe
+CommandLine : "C:\soft\微信web开发者工具\微信开发者工具.exe" --type=utility --utility-sub-type=node.mojom.NodeService --lang=zh-CN --
+              service-sandbox-type=none --user-data-dir="C:\Users\Administrator\AppData\Roaming\微信开发者工具" --standard-sch
+              emes=wechatide --secure-schemes=wechatide --cors-schemes=wechatide --fetch-schemes=wechatide --service-wo
+              rker-schemes=wechatide --field-trial-handle=1872,i,13115118757427591786,17229056461275675442,262144 --ena
+              ble-features=PdfUseShowSaveFilePicker --disable-features=SpareRendererForSitePerProcess,WinDelaySpellchec
+              kServiceInit --variations-seed-version --mojo-platform-channel-handle=4260 /prefetch:8
+
+ProcessId   : 15300
+Name        : wxfilewatcher_x64.exe
+CommandLine : C:\soft\微信web开发者工具\wxfilewatcher_x64.exe C:\soft\progrom\Livelihood-Platform\apps\miniprogram\dist\build\
+              mp-weixin
+
+ProcessId   : 2992
+Name        : 微信开发者工具.exe
+CommandLine : C:\soft\微信web开发者工具\微信开发者工具.exe C:\soft\微信web开发者工具\resources\app.asar\js\common\miniprogram-builder\module
+              s\corecompiler/summerEntryProcess.js --expose-gc
+
+ProcessId   : 6924
+Name        : 微信开发者工具.exe
+CommandLine : "C:\soft\微信web开发者工具\微信开发者工具.exe" --type=renderer --user-data-dir="C:\Users\Administrator\AppData\Roaming\
+              微信开发者工具" --standard-schemes=wechatide --secure-schemes=wechatide --cors-schemes=wechatide --fetch-schemes
+              =wechatide --service-worker-schemes=wechatide --app-path="C:\soft\微信web开发者工具\resources\app.asar" --enable
+              -sandbox --enable-blink-features --disable-blink-features --shared-array-buffer-unrestricted-access-allow
+              ed --disable-gpu-compositing --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=1 -
+              -num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=17 --time-ticks-at-unix-
+              epoch=-1797727045335793 --launch-time-ticks=38611831960 --field-trial-handle=1872,i,13115118757427591786,
+              17229056461275675442,262144 --enable-features=PdfUseShowSaveFilePicker --disable-features=SpareRendererFo
+              rSitePerProcess,WinDelaySpellcheckServiceInit --variations-seed-version --mojo-platform-channel-handle=49
+              48 /prefetch:1
+
+ProcessId   : 12076
+Name        : 微信开发者工具.exe
+CommandLine : "C:\soft\微信web开发者工具\微信开发者工具.exe" --type=renderer --user-data-dir="C:\Users\Administrator\AppData\Roaming\
+              微信开发者工具" --standard-schemes=wechatide --secure-schemes=wechatide --cors-schemes=wechatide --fetch-schemes
+              =wechatide --service-worker-schemes=wechatide --app-path="C:\soft\微信web开发者工具\resources\app.asar" --enable
+              -sandbox --enable-blink-features=SharedArrayBuffer --disable-blink-features --disable-gpu-compositing --v
+              ideo-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=1 --num-raster-threads=4 --enable-m
+              ain-frame-before-activation --renderer-client-id=20 --time-ticks-at-unix-epoch=-1797727045335793 --launch
+              -time-ticks=38613885610 --field-trial-handle=1872,i,13115118757427591786,17229056461275675442,262144 --en
+              able-features=PdfUseShowSaveFilePicker --disable-features=SpareRendererForSitePerProcess,WinDelaySpellche
+              ckServiceInit --variations-seed-version --mojo-platform-channel-handle=5280 /prefetch:1
+
+ProcessId   : 9796
+Name        : 微信开发者工具.exe
+CommandLine : C:\soft\微信web开发者工具\微信开发者工具.exe C:\soft\微信web开发者工具\resources\app.asar\js\common\miniprogram-builder\module
+              s\corecompiler\original\workerThread/fork.js ""
+
+ProcessId   : 11012
+Name        : 微信开发者工具.exe
+CommandLine : C:\soft\微信web开发者工具\微信开发者工具.exe C:\soft\微信web开发者工具\resources\app.asar\js\common\miniprogram-builder\module
+              s\corecompiler\original\workerThread/fork.js ""
+
+ProcessId   : 11740
+Name        : 微信开发者工具.exe
+CommandLine : C:\soft\微信web开发者工具\微信开发者工具.exe C:\soft\微信web开发者工具\resources\app.asar\js\common\miniprogram-builder\module
+              s\corecompiler\original\workerThread/fork.js ""
+
+ProcessId   : 11628
+Name        : 微信开发者工具.exe
+CommandLine : C:\soft\微信web开发者工具\微信开发者工具.exe C:\soft\微信web开发者工具\resources\app.asar\js\common\miniprogram-builder\module
+              s\corecompiler\original\workerThread/fork.js ""
+
+ProcessId   : 8264
+Name        : 微信开发者工具.exe
+CommandLine : C:\soft\微信web开发者工具\微信开发者工具.exe C:\soft\微信web开发者工具\resources\app.asar\js\common\miniprogram-builder\module
+              s\corecompiler\original\workerThread/fork.js ""
+
+ProcessId   : 14740
+Name        : 微信开发者工具.exe
+CommandLine : C:\soft\微信web开发者工具\微信开发者工具.exe C:\soft\微信web开发者工具\resources\app.asar\js\common\miniprogram-builder\module
+              s\corecompiler\original\workerThread/fork.js ""
+
+ProcessId   : 5656
+Name        : 微信开发者工具.exe
+CommandLine : C:\soft\微信web开发者工具\微信开发者工具.exe C:\soft\微信web开发者工具\resources\app.asar\js\common\miniprogram-builder\module
+              s\corecompiler\original\workerThread/fork.js ""
+
+ProcessId   : 15188
+Name        : 微信开发者工具.exe
+CommandLine : C:\soft\微信web开发者工具\微信开发者工具.exe C:\soft\微信web开发者工具\resources\app.asar\js\common\miniprogram-builder\module
+              s\corecompiler\original\workerThread/fork.js ""
+
+ProcessId   : 2460
+Name        : 微信开发者工具.exe
+CommandLine : "C:\soft\微信web开发者工具\微信开发者工具.exe" --type=renderer --user-data-dir="C:\Users\Administrator\AppData\Roaming\
+              微信开发者工具" --standard-schemes=wechatide --secure-schemes=wechatide --cors-schemes=wechatide --fetch-schemes
+              =wechatide --service-worker-schemes=wechatide --app-path="C:\soft\微信web开发者工具\resources\app.asar" --enable
+              -sandbox --enable-blink-features=SharedArrayBuffer --disable-blink-features --disable-gpu-compositing --v
+              ideo-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=1 --num-raster-threads=4 --enable-m
+              ain-frame-before-activation --renderer-client-id=23 --time-ticks-at-unix-epoch=-1797727045335793 --launch
+              -time-ticks=38623154994 --field-trial-handle=1872,i,13115118757427591786,17229056461275675442,262144 --en
+              able-features=PdfUseShowSaveFilePicker --disable-features=SpareRendererForSitePerProcess,WinDelaySpellche
+              ckServiceInit --variations-seed-version --mojo-platform-channel-handle=4576 /prefetch:1
+
+ProcessId   : 2484
+Name        : 微信开发者工具.exe
+CommandLine : C:\soft\微信web开发者工具\微信开发者工具.exe C:\soft\微信web开发者工具\resources\app.asar\js\unpack\cluster-server.js --expose
+              -gc
+
+
+

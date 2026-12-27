@@ -1,0 +1,365 @@
+{
+  "task": "W156 8.3b 容器内演示登录（经网关 API）",
+  "api": "http://127.0.0.1:18081/api/v1",
+  "entry": "无页面入口，经网关 API（前端源码检索未发现 demo-login 调用入口，见 frontend-entry-scan.json）",
+  "demoCodeSource": {
+    "file": "成果/06-启动包/docker-compose.demo.yml",
+    "line": 29,
+    "key": "DEMO_LOGIN_CODE",
+    "valueLength": 14,
+    "valueSha256": "54c807ef4e247797",
+    "enabledLine": 27,
+    "mobilesLine": 32
+  },
+  "startedAt": "2026-12-21T08:54:54.643Z",
+  "accounts": [
+    {
+      "mobile": "13800001111",
+      "attemptsCount": 1,
+      "succeededOnAttempt": 1,
+      "attempts": [
+        {
+          "attempt": 1,
+          "at": "2026-12-21T08:54:54.869Z",
+          "status": 200,
+          "ms": 224,
+          "code": 0,
+          "message": "成功",
+          "traceId": "present",
+          "accessToken": "[REDACTED:length=324]",
+          "tokenType": "Bearer",
+          "expiresIn": 900,
+          "accountId": "acc_1001",
+          "role": "CONSUMER",
+          "mfa": false,
+          "refreshInBody": false,
+          "setCookie": [
+            "refresh_token"
+          ]
+        }
+      ],
+      "status": 200,
+      "ms": 224,
+      "ok": true,
+      "code": 0,
+      "message": "成功",
+      "traceId": "present",
+      "session": {
+        "accessToken": "[REDACTED:length=324]",
+        "tokenType": "Bearer",
+        "expiresIn": 900,
+        "accountId": "acc_1001",
+        "role": "CONSUMER",
+        "mfa": false,
+        "refreshInBody": false
+      },
+      "setCookie": [
+        "refresh_token"
+      ]
+    },
+    {
+      "mobile": "13800002222",
+      "attemptsCount": 1,
+      "succeededOnAttempt": 1,
+      "attempts": [
+        {
+          "attempt": 1,
+          "at": "2026-12-21T08:54:55.349Z",
+          "status": 200,
+          "ms": 52,
+          "code": 0,
+          "message": "成功",
+          "traceId": "present",
+          "accessToken": "[REDACTED:length=324]",
+          "tokenType": "Bearer",
+          "expiresIn": 900,
+          "accountId": "acc_1002",
+          "role": "MERCHANT",
+          "mfa": false,
+          "refreshInBody": false,
+          "setCookie": [
+            "refresh_token"
+          ]
+        }
+      ],
+      "status": 200,
+      "ms": 52,
+      "ok": true,
+      "code": 0,
+      "message": "成功",
+      "traceId": "present",
+      "session": {
+        "accessToken": "[REDACTED:length=324]",
+        "tokenType": "Bearer",
+        "expiresIn": 900,
+        "accountId": "acc_1002",
+        "role": "MERCHANT",
+        "mfa": false,
+        "refreshInBody": false
+      },
+      "setCookie": [
+        "refresh_token"
+      ]
+    },
+    {
+      "mobile": "13800003333",
+      "attemptsCount": 1,
+      "succeededOnAttempt": 1,
+      "attempts": [
+        {
+          "attempt": 1,
+          "at": "2026-12-21T08:54:55.894Z",
+          "status": 200,
+          "ms": 115,
+          "code": 0,
+          "message": "成功",
+          "traceId": "present",
+          "accessToken": "[REDACTED:length=325]",
+          "tokenType": "Bearer",
+          "expiresIn": 900,
+          "accountId": "acc_1003",
+          "role": "REGULATOR",
+          "mfa": false,
+          "refreshInBody": false,
+          "setCookie": [
+            "refresh_token"
+          ]
+        }
+      ],
+      "status": 200,
+      "ms": 115,
+      "ok": true,
+      "code": 0,
+      "message": "成功",
+      "traceId": "present",
+      "session": {
+        "accessToken": "[REDACTED:length=325]",
+        "tokenType": "Bearer",
+        "expiresIn": 900,
+        "accountId": "acc_1003",
+        "role": "REGULATOR",
+        "mfa": false,
+        "refreshInBody": false
+      },
+      "setCookie": [
+        "refresh_token"
+      ]
+    }
+  ],
+  "sessionChecks": [
+    {
+      "mobile": "13800001111",
+      "accountId": "acc_1001",
+      "role": "CONSUMER",
+      "me": {
+        "status": 200,
+        "ms": 49,
+        "code": 0,
+        "ok": true,
+        "fields": [
+          "accountId",
+          "role",
+          "realNameStatus",
+          "walletStatus",
+          "mobile",
+          "realName",
+          "createdAt"
+        ],
+        "accountId": "acc_1001",
+        "role": "CONSUMER",
+        "mobileMasked": "138****1111"
+      },
+      "business": {
+        "name": "GET /cred/redblack?type=MERCHANT&listType=RED&pageSize=5",
+        "status": 200,
+        "ms": 67,
+        "code": 0,
+        "ok": true,
+        "listCount": 2,
+        "total": 2
+      }
+    },
+    {
+      "mobile": "13800002222",
+      "accountId": "acc_1002",
+      "role": "MERCHANT",
+      "me": {
+        "status": 200,
+        "ms": 39,
+        "code": 0,
+        "ok": true,
+        "fields": [
+          "accountId",
+          "role",
+          "realNameStatus",
+          "walletStatus",
+          "mobile",
+          "realName",
+          "createdAt"
+        ],
+        "accountId": "acc_1002",
+        "role": "MERCHANT",
+        "mobileMasked": "138****2222"
+      },
+      "business": {
+        "name": "GET /cred/redblack?type=MERCHANT&listType=RED&pageSize=5",
+        "status": 200,
+        "ms": 81,
+        "code": 0,
+        "ok": true,
+        "listCount": 2,
+        "total": 2
+      }
+    },
+    {
+      "mobile": "13800003333",
+      "accountId": "acc_1003",
+      "role": "REGULATOR",
+      "me": {
+        "status": 200,
+        "ms": 70,
+        "code": 0,
+        "ok": true,
+        "fields": [
+          "accountId",
+          "role",
+          "realNameStatus",
+          "walletStatus",
+          "mobile",
+          "realName",
+          "createdAt"
+        ],
+        "accountId": "acc_1003",
+        "role": "REGULATOR",
+        "mobileMasked": "138****3333"
+      },
+      "business": {
+        "name": "GET /cred/redblack?type=MERCHANT&listType=RED&pageSize=5",
+        "status": 200,
+        "ms": 73,
+        "code": 0,
+        "ok": true,
+        "listCount": 2,
+        "total": 2
+      }
+    }
+  ],
+  "note": "本脚本经网关 18081 调用 API（非页面级）；页面级 01 常规验证码登录见 walk/01-login 与 h5/mp-walk.json。",
+  "requests": [
+    {
+      "label": "demo-login 13800001111 #1",
+      "method": "POST",
+      "url": "http://127.0.0.1:18081/api/v1/acc/auth/demo-login",
+      "status": 200,
+      "ms": 224,
+      "requestBodyKeys": [
+        "mobile",
+        "code"
+      ],
+      "setCookieCount": 1,
+      "setCookieNames": [
+        "refresh_token"
+      ],
+      "responseBytes": 559
+    },
+    {
+      "label": "acc/me 13800001111",
+      "method": "GET",
+      "url": "http://127.0.0.1:18081/api/v1/acc/me",
+      "status": 200,
+      "ms": 49,
+      "requestBodyKeys": null,
+      "setCookieCount": 0,
+      "setCookieNames": [],
+      "responseBytes": 302
+    },
+    {
+      "label": "cred/redblack 13800001111",
+      "method": "GET",
+      "url": "http://127.0.0.1:18081/api/v1/cred/redblack?type=MERCHANT&listType=RED&pageSize=5",
+      "status": 200,
+      "ms": 67,
+      "requestBodyKeys": null,
+      "setCookieCount": 0,
+      "setCookieNames": [],
+      "responseBytes": 477
+    },
+    {
+      "label": "demo-login 13800002222 #1",
+      "method": "POST",
+      "url": "http://127.0.0.1:18081/api/v1/acc/auth/demo-login",
+      "status": 200,
+      "ms": 52,
+      "requestBodyKeys": [
+        "mobile",
+        "code"
+      ],
+      "setCookieCount": 1,
+      "setCookieNames": [
+        "refresh_token"
+      ],
+      "responseBytes": 559
+    },
+    {
+      "label": "acc/me 13800002222",
+      "method": "GET",
+      "url": "http://127.0.0.1:18081/api/v1/acc/me",
+      "status": 200,
+      "ms": 39,
+      "requestBodyKeys": null,
+      "setCookieCount": 0,
+      "setCookieNames": [],
+      "responseBytes": 302
+    },
+    {
+      "label": "cred/redblack 13800002222",
+      "method": "GET",
+      "url": "http://127.0.0.1:18081/api/v1/cred/redblack?type=MERCHANT&listType=RED&pageSize=5",
+      "status": 200,
+      "ms": 81,
+      "requestBodyKeys": null,
+      "setCookieCount": 0,
+      "setCookieNames": [],
+      "responseBytes": 477
+    },
+    {
+      "label": "demo-login 13800003333 #1",
+      "method": "POST",
+      "url": "http://127.0.0.1:18081/api/v1/acc/auth/demo-login",
+      "status": 200,
+      "ms": 115,
+      "requestBodyKeys": [
+        "mobile",
+        "code"
+      ],
+      "setCookieCount": 1,
+      "setCookieNames": [
+        "refresh_token"
+      ],
+      "responseBytes": 561
+    },
+    {
+      "label": "acc/me 13800003333",
+      "method": "GET",
+      "url": "http://127.0.0.1:18081/api/v1/acc/me",
+      "status": 200,
+      "ms": 70,
+      "requestBodyKeys": null,
+      "setCookieCount": 0,
+      "setCookieNames": [],
+      "responseBytes": 303
+    },
+    {
+      "label": "cred/redblack 13800003333",
+      "method": "GET",
+      "url": "http://127.0.0.1:18081/api/v1/cred/redblack?type=MERCHANT&listType=RED&pageSize=5",
+      "status": 200,
+      "ms": 73,
+      "requestBodyKeys": null,
+      "setCookieCount": 0,
+      "setCookieNames": [],
+      "responseBytes": 477
+    }
+  ],
+  "finishedAt": "2026-12-21T08:54:56.548Z"
+}

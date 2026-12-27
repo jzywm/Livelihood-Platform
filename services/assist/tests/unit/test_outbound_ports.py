@@ -282,6 +282,19 @@ async def test_http_profile_empty_weights_when_missing() -> None:
     assert await HttpProfile(_client(recorder), "/internal/profile/minor").recommend_weights("a_1") == []
 
 
+async def test_http_profile_ignores_weights_when_personalized_marker_is_false() -> None:
+    """AC-15：PROFILE 对已删除/关闭个性化返回 personalized=false，即使带权重也不得使用。"""
+    recorder = _Recorder(
+        _ok(
+            {
+                "personalized": False,
+                "weights": [{"factorCode": "CREDIT", "weight": 1.5, "source": "PROFILE_TAG"}],
+            }
+        )
+    )
+    assert await HttpProfile(_client(recorder), "/internal/profile/minor").recommend_weights("a_1") == []
+
+
 # ---------------------------------------------------------------------------
 # 结构断言：路径不得写死在模块里（tasks 5.1「路径一律由构造函数传入」）
 # ---------------------------------------------------------------------------

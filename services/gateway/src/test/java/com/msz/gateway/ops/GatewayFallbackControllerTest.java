@@ -4,6 +4,8 @@ import com.msz.gateway.filter.TraceIdFilter;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.cloud.gateway.support.ServerWebExchangeUtils;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;
@@ -33,6 +35,26 @@ class GatewayFallbackControllerTest {
                 .get("/gateway-fallback")
                 .header(TraceIdFilter.TRACE_ID_HEADER, traceId));
         exchange.getAttributes().put(CAUSE_ATTR, cause);
+        return exchange;
+    }
+
+    /** 按 HTTP 方法构造 fallback 端点请求；方法不影响降级语义，只用于验证映射不丢方法。 */
+    private MockServerWebExchange exchange(String method, String traceId, Throwable cause) {
+        MockServerHttpRequest.BaseBuilder<?> builder = switch (method) {
+            case "GET" -> MockServerHttpRequest.get("/gateway-fallback");
+            case "POST" -> MockServerHttpRequest.post("/gateway-fallback");
+            case "PUT" -> MockServerHttpRequest.put("/gateway-fallback");
+            case "DELETE" -> MockServerHttpRequest.delete("/gateway-fallback");
+            case "PATCH" -> MockServerHttpRequest.patch("/gateway-fallback");
+            default -> throw new IllegalArgumentException("unsupported method " + method);
+        };
+        if (traceId != null) {
+            builder.header(TraceIdFilter.TRACE_ID_HEADER, traceId);
+        }
+        MockServerWebExchange exchange = MockServerWebExchange.from(builder);
+        if (cause != null) {
+            exchange.getAttributes().put(CAUSE_ATTR, cause);
+        }
         return exchange;
     }
 
@@ -107,6 +129,54 @@ class GatewayFallbackControllerTest {
     void rejectsExternalDirectAccessSoClientsCannotFakeDegradation() {
         MockServerWebExchange exchange = MockServerWebExchange.from(
                 MockServerHttpRequest.get("/gateway-fallback"));
+
+        StepVerifier.create(controller.fallback(exchange))
+                .assertNext(response -> {
+                    assertThat(response.getStatusCode().value()).isEqualTo(404);
+                    assertThat(response.getBody().code()).isEqualTo(3006);
+                    assertThat(response.getHeaders().getFirst(GatewayFallbackController.FALLBACK_HEADER))
+                            .isNull();
+                })
+                .verifyComplete();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"GET", "POST", "PUT", "DELETE"})
+    void timeoutFallbackReturns504WithoutMarkerForEveryBusinessMethod(String method) {
+        MockServerWebExchange exchange = exchange(method, "t-" + method,
+                new TimeoutException("路由超时 1000ms"));
+
+        StepVerifier.create(controller.fallback(exchange))
+                .assertNext(response -> {
+                    assertThat(response.getStatusCode().value()).isEqualTo(504);
+                    assertThat(response.getBody().code()).isEqualTo(5002);
+                    assertThat(response.getHeaders().getFirst(GatewayFallbackController.FALLBACK_HEADER))
+                            .isNull();
+                })
+                .verifyComplete();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"GET", "POST", "PUT", "DELETE"})
+    void circuitOpenFallbackReturns503WithMarkerForEveryBusinessMethod(String method) {
+        Throwable circuitOpen = CallNotPermittedException
+                .createCallNotPermittedException(CircuitBreaker.ofDefaults("fallback-" + method));
+        MockServerWebExchange exchange = exchange(method, "t-open-" + method, circuitOpen);
+
+        StepVerifier.create(controller.fallback(exchange))
+                .assertNext(response -> {
+                    assertThat(response.getStatusCode().value()).isEqualTo(503);
+                    assertThat(response.getBody().code()).isEqualTo(5002);
+                    assertThat(response.getHeaders().getFirst(GatewayFallbackController.FALLBACK_HEADER))
+                            .isEqualTo("true");
+                })
+                .verifyComplete();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"GET", "POST", "PUT", "DELETE"})
+    void directAccessWithoutCauseReturns404ForEveryBusinessMethod(String method) {
+        MockServerWebExchange exchange = exchange(method, "t-direct-" + method, null);
 
         StepVerifier.create(controller.fallback(exchange))
                 .assertNext(response -> {

@@ -1,0 +1,205 @@
+{
+  "task": "W138 PRD34 4.2 微信开发者工具八条主线走查",
+  "client": "wechat-devtools + miniprogram-automator",
+  "automatorEndpoint": "ws://127.0.0.1:9420",
+  "startedAt": "2026-12-20T06:04:05.128Z",
+  "env": {
+    "account": {
+      "miniProgram": {
+        "appId": "wxf73b0025894fedb4",
+        "envVersion": "develop",
+        "version": ""
+      }
+    },
+    "SDKVersion": "3.18.2",
+    "platform": "devtools",
+    "model": "iPhone 12/13 (Pro)",
+    "version": "8.0.5",
+    "system": "iOS 10.0.1",
+    "windowWidth": 390,
+    "windowHeight": 753,
+    "route": "pages/merchant/ocr/index",
+    "stack": [
+      "pages/mine/index",
+      "pages/merchant/ocr/index"
+    ]
+  },
+  "token": {
+    "issuedAt": "2026-12-20T06:04:29.024Z",
+    "account": "13800001111",
+    "ttlSecondsInMemory": 900,
+    "storageTtlSecondsRemaining": 898,
+    "storageKeys": [
+      "msz.miniprogram.session.access-token",
+      "msz.miniprogram.session.refresh-token",
+      "msz.miniprogram.session.access-expires-at",
+      "msz.miniprogram.session.refresh-expires-at"
+    ],
+    "hasAccessToken": true,
+    "hasRefreshToken": true,
+    "storageAccessExpiresAt": 1797747566720,
+    "storageRefreshExpiresAt": 1798351466720
+  },
+  "lines": {
+    "01-login": {
+      "status": "done",
+      "at": "2026-12-20T06:04:39.082Z"
+    },
+    "02-home": {
+      "status": "done",
+      "at": "2026-12-20T06:04:54.577Z"
+    },
+    "03-shop-profile": {
+      "status": "done",
+      "at": "2026-12-20T06:05:33.197Z"
+    },
+    "04-order": {
+      "status": "done",
+      "at": "2026-12-20T06:06:52.519Z"
+    },
+    "05-orders-rankings": {
+      "status": "done",
+      "at": "2026-12-20T06:08:14.883Z"
+    },
+    "06-mine": {
+      "status": "done",
+      "at": "2026-12-20T06:08:31.114Z"
+    },
+    "07-assistant": {
+      "status": "done",
+      "at": "2026-12-20T06:09:15.140Z"
+    },
+    "08-merchant-ocr": {
+      "status": "done",
+      "at": "2026-12-20T06:10:07.666Z"
+    }
+  },
+  "screenshots": [
+    {
+      "file": "PRD34-4.2-01-login-MP.png",
+      "bytes": 13527,
+      "at": "2026-12-20T06:04:25.802Z",
+      "attempt": 1
+    },
+    {
+      "file": "PRD34-4.2-01-login-success-MP.png",
+      "bytes": 19421,
+      "at": "2026-12-20T06:04:38.996Z",
+      "attempt": 1
+    },
+    {
+      "file": "PRD34-4.2-02-home-MP.png",
+      "bytes": 26210,
+      "at": "2026-12-20T06:04:54.498Z",
+      "attempt": 1
+    },
+    {
+      "file": "PRD34-4.2-03-shops-list-MP.png",
+      "bytes": 17714,
+      "at": "2026-12-20T06:05:07.708Z",
+      "attempt": 1
+    },
+    {
+      "file": "PRD34-4.2-03-shop-profile-MP.png",
+      "bytes": 24217,
+      "at": "2026-12-20T06:05:33.125Z",
+      "attempt": 2
+    },
+    {
+      "file": "PRD34-4.2-04-item-detail-MP.png",
+      "bytes": 19305,
+      "at": "2026-12-20T06:05:50.343Z",
+      "attempt": 1
+    },
+    {
+      "file": "PRD34-4.2-04-order-confirm-empty-MP.png",
+      "bytes": 21155,
+      "at": "2026-12-20T06:06:16.754Z",
+      "attempt": 2
+    },
+    {
+      "file": "PRD34-4.2-04-order-confirm-filled-MP.png",
+      "bytes": 22004,
+      "at": "2026-12-20T06:06:27.985Z",
+      "attempt": 1
+    },
+    {
+      "file": "PRD34-4.2-04-order-created-MP.png",
+      "bytes": 20501,
+      "at": "2026-12-20T06:06:40.203Z",
+      "attempt": 1
+    },
+    {
+      "file": "PRD34-4.2-04-order-paid-MP.png",
+      "bytes": 20384,
+      "at": "2026-12-20T06:06:52.439Z",
+      "attempt": 1
+    },
+    {
+      "file": "PRD34-4.2-05-orders-list-MP.png",
+      "bytes": 25923,
+      "at": "2026-12-20T06:07:09.697Z",
+      "attempt": 1
+    },
+    {
+      "file": "PRD34-4.2-05-order-detail-MP.png",
+      "bytes": 28374,
+      "at": "2026-12-20T06:07:35.193Z",
+      "attempt": 2
+    },
+    {
+      "file": "PRD34-4.2-05-order-detail-escrow-MP.png",
+      "bytes": 25566,
+      "at": "2026-12-20T06:07:46.388Z",
+      "attempt": 1
+    },
+    {
+      "file": "PRD34-4.2-05-rankings-MP.png",
+      "bytes": 21121,
+      "at": "2026-12-20T06:08:14.809Z",
+      "attempt": 2
+    },
+    {
+      "file": "PRD34-4.2-06-mine-MP.png",
+      "bytes": 19457,
+      "at": "2026-12-20T06:08:30.981Z",
+      "attempt": 1
+    },
+    {
+      "file": "PRD34-4.2-07-assistant-welcome-MP.png",
+      "bytes": 14080,
+      "at": "2026-12-20T06:09:01.749Z",
+      "attempt": 2
+    },
+    {
+      "file": "PRD34-4.2-07-assistant-reply-MP.png",
+      "bytes": 22732,
+      "at": "2026-12-20T06:09:14.960Z",
+      "attempt": 1
+    },
+    {
+      "file": "PRD34-4.2-08-merchant-mine-MP.png",
+      "bytes": 19514,
+      "at": "2026-12-20T06:09:42.187Z",
+      "attempt": 1
+    },
+    {
+      "file": "PRD34-4.2-08-ocr-upload-idle-MP.png",
+      "bytes": 16365,
+      "at": "2026-12-20T06:10:07.587Z",
+      "attempt": 2
+    }
+  ],
+  "errors": [],
+  "currentGroup": "08-merchant-ocr",
+  "orderId": "O-128015142347608064",
+  "ocrIdleAt": "2026-12-20T06:10:07.665Z",
+  "finishedAt": "2026-12-20T06:10:07.666Z",
+  "finalRoute": {
+    "route": "pages/merchant/ocr/index",
+    "stack": [
+      "pages/mine/index",
+      "pages/merchant/ocr/index"
+    ]
+  }
+}

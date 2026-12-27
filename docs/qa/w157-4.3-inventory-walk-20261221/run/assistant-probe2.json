@@ -1,0 +1,56 @@
+{
+  "name": "assistant-probe2",
+  "at": "2026-12-21T12:20:40.410Z",
+  "steps": [
+    {
+      "id": "assistant-quick-complaint",
+      "label": "助手 快捷卡「我要投诉」→chat 应答与动作卡",
+      "markerLine": 172,
+      "requests": [
+        {
+          "line": 173,
+          "method": "GET",
+          "path": "/api/v1/assist/quick-actions",
+          "status": 200,
+          "code": 0,
+          "message": "ok",
+          "failed": null
+        },
+        {
+          "line": 174,
+          "method": "OPTIONS",
+          "path": "/api/v1/assist/quick-actions",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 175,
+          "method": "POST",
+          "path": "/api/v1/assist/chat",
+          "status": 200,
+          "code": 0,
+          "message": "ok",
+          "failed": null
+        },
+        {
+          "line": 176,
+          "method": "OPTIONS",
+          "path": "/api/v1/assist/chat",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:20:34.018Z",
+      "endedAt": "2026-12-21T12:20:40.410Z",
+      "result": {
+        "actions": [],
+        "actionLabels": [],
+        "text": "助手 | 助手 | 只帮你找页面、给推荐；去不去、信不信由你决定。 | 帮我找附近的店 | 我要投诉 | 看看我的信用分 | 扫码验真 | 我要投诉 | 平台助手生成，请以页面信息为准 | 输入你的问题 | 发送"
+      }
+    }
+  ]
+}

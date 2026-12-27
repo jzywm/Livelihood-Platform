@@ -19,6 +19,7 @@ import {
   createDemoSession,
   shouldRenderDemoLoginButton,
 } from './demo-session'
+import { resetRuntimeForTest, setRuntimeForTest } from '../../runtime/uni'
 
 interface FakeRuntime {
   readonly storage: Map<string, unknown>
@@ -41,12 +42,12 @@ const installRuntime = (): FakeRuntime => {
       relaunches.push(options.url)
     },
   }
-  ;(globalThis as unknown as { uni?: unknown }).uni = runtime
+  setRuntimeForTest(runtime)
   return { storage, relaunches }
 }
 
 afterEach(() => {
-  delete (globalThis as unknown as { uni?: unknown }).uni
+  resetRuntimeForTest()
 })
 
 describe('演示会话(登录页占位壳)', () => {

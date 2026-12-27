@@ -1,0 +1,46 @@
+{
+  "phase": "before",
+  "at": "2026-12-20T05:02:49.045Z",
+  "backend": [
+    "acc:8812:2026-12-20T11:57:21.704",
+    "gateway:11220:2026-12-20T11:42:01.513",
+    "cred:6700:2026-12-20T11:06:28.775",
+    "prod:14120:2026-12-20T09:56:53.852",
+    "profile:8520:2026-12-20T09:57:58.037",
+    "aicore:4072:2026-12-20T09:59:17.248",
+    "assist:8760:2026-12-20T09:59:30.822",
+    "trade:11608:2026-12-20T09:59:41.142",
+    "delivery:11852:2026-12-20T10:00:46.648"
+  ],
+  "h5": {
+    "url": "http://127.0.0.1:5173/",
+    "status": 200,
+    "size": 577772,
+    "sha256": "0ee9b5fc88431e0c7092c471d5e9059d068af0660d92e02ed5767fda3c973998"
+  },
+  "routes": {
+    "count": 8,
+    "allReady": true,
+    "timeouts": {
+      "acc": 1000,
+      "assist": 5000,
+      "aicore": 5000,
+      "cred": 1000,
+      "delivery": 1000,
+      "prod": 1000,
+      "trade": 3000,
+      "profile": 1000
+    }
+  },
+  "devtools": {
+    "count": 0,
+    "pids": []
+  },
+  "port9420": [],
+  "port18888": [],
+  "repo": {
+    "head": "97898e3847866a02b0d3211f9ff63089e9fba41f",
+    "porcelainLines": 222
+  }
+}
+written C:\soft\progrom\Livelihood-Platform\docs\qa\prd34-4.2-eight-mainlines-20261220\env-before.json

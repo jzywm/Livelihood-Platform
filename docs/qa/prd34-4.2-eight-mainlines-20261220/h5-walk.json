@@ -1,0 +1,467 @@
+{
+  "generatedAt": "2026-12-20T05:17:03.251Z",
+  "orderId": "O-128002603958145024",
+  "findings": {
+    "generatedAt": "2026-12-20T05:16:15.753Z",
+    "steps": [
+      {
+        "at": "2026-12-20T05:16:17.274Z",
+        "step": "captcha",
+        "phone": "13800001111",
+        "group": "01-login",
+        "captchaRequestStatus": 200,
+        "captchaId": "cap_128002511863812096",
+        "testAnswerEndpointUsed": true,
+        "answerLength": 4
+      },
+      {
+        "at": "2026-12-20T05:16:19.991Z",
+        "step": "login-success",
+        "phone": "13800001111",
+        "group": "01-login",
+        "hash": "#/",
+        "screenshot": "成果\\03-测试截图\\PRD34-4.2-01-login-consumer-H5.png",
+        "storageKeys": [
+          "__DC_STAT_UUID",
+          "msz.miniprogram.session.access-expires-at",
+          "msz.miniprogram.session.refresh-expires-at",
+          "msz.miniprogram.session.refresh-token",
+          "msz.miniprogram.session.access-token"
+        ]
+      },
+      {
+        "at": "2026-12-20T05:16:19.993Z",
+        "step": "login-requests",
+        "count": 8,
+        "urls": [
+          "GET /api/v1/acc/captcha?type=IMAGE undefined",
+          "GET /api/v1/acc/captcha?type=IMAGE 200",
+          "GET /api/v1/acc/captcha?type=IMAGE 200",
+          "POST /api/v1/acc/captcha/verify 200",
+          "POST /api/v1/acc/auth/miniprogram/login 200",
+          "GET /api/v1/acc/me 200",
+          "GET /api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT 200",
+          "POST /api/v1/assist/recommend 200"
+        ]
+      },
+      {
+        "at": "2026-12-20T05:16:23.478Z",
+        "step": "home",
+        "screenshot": "成果\\03-测试截图\\PRD34-4.2-02-home-H5.png",
+        "requests": [
+          "GET /api/v1/acc/me 200",
+          "GET /api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT 200",
+          "POST /api/v1/assist/recommend 200"
+        ],
+        "entries": [
+          "shops",
+          "rankings",
+          "mine",
+          "assistant",
+          "itemDetail",
+          "seckill"
+        ],
+        "recommendCards": 10
+      },
+      {
+        "at": "2026-12-20T05:16:28.122Z",
+        "step": "shop-profile",
+        "shopsShot": "成果\\03-测试截图\\PRD34-4.2-03-shops-list-H5.png",
+        "detailShot": "成果\\03-测试截图\\PRD34-4.2-03-shop-profile-H5.png",
+        "shopIdsTop": [
+          "m_2007",
+          "m_2001",
+          "m_2004",
+          "m_2002",
+          "m_2005",
+          "m_2006",
+          "m_2008",
+          "m_2003"
+        ],
+        "excerpt": "一店一档\n店\n演示·安康面馆\n餐饮 · 信用分 92.5\n店铺编号 m_2001\n契约未返回实名状态与脱敏标记，脱敏状态未经判定；以下字段按服务端返回值原样展示\n证照\n营业执照：DEMO-LIC-2026-****\n有效期至：2028-12-31\n50.00%\n投诉率\n98.00%\n好评率\n92.5\n信用分\n处罚记录\n演示数据：无行政处罚记录\n抽检结果\n演示数据：2026 年季度检查合格\n演示数据：暂无异常\n未成年人禁入承诺：已签署\n未成年人禁购标记：未开启\n价目表\n演示招牌牛肉面\n大碗\n¥28.00\n演示番茄鸡蛋面\n小碗\n¥18.00\n演示凉拌黄瓜\n常规\n¥12.00\n版本 v1 · 更新于 2026-12-17",
+        "requests": [
+          "GET /api/v1/cred/merchants?page=1&pageSize=20 200",
+          "GET /api/v1/cred/merchants/m_2001 200",
+          "GET /api/v1/cred/merchants/m_2001/price 200"
+        ]
+      },
+      {
+        "at": "2026-12-20T05:16:31.047Z",
+        "step": "rankings",
+        "rankShot": "成果\\03-测试截图\\PRD34-4.2-05-rankings-H5.png",
+        "total": "共 5 条",
+        "items": [
+          {
+            "id": "m_2005",
+            "clickable": "true",
+            "text": "演*****鲜 | 红榜 | 商户 | 86 分 | 信用分≥85 入红榜 | 更新于 2026-12-20"
+          },
+          {
+            "id": "m_2004",
+            "clickable": "true",
+            "text": "演*****馆 | 红榜 | 商户 | 90.5 分 | 信用分≥85 入红榜 | 更新于 2026-12-20"
+          },
+          {
+            "id": "m_2002",
+            "clickable": "true",
+            "text": "演******店 | 红榜 | 商户 | 88 分 | 信用分≥85 入红榜 | 更新于 2026-12-20"
+          },
+          {
+            "id": "m_2007",
+            "clickable": "true",
+            "text": "演*****油 | 红榜 | 商户 | 94 分 | 信用分≥85 入红榜 | 更新于 2026-12-20"
+          },
+          {
+            "id": "m_2001",
+            "clickable": "true",
+            "text": "演*****馆 | 红榜 | 商户 | 92.5 分 | 信用分≥85 入红榜 | 更新于 2026-12-20"
+          }
+        ],
+        "requests": [
+          "GET /api/v1/cred/redblack?page=1&pageSize=20&type=MERCHANT&listType=RED 200"
+        ]
+      },
+      {
+        "at": "2026-12-20T05:16:34.246Z",
+        "step": "item-detail",
+        "itemShot": "成果\\03-测试截图\\PRD34-4.2-04-item-detail-H5.png",
+        "excerpt": "商品详情\n演示·有机小米\n零售\n在售\n单位 袋\n起售价 ¥12.80\n规格 50kg/袋\n供应商 供应商***0001\n信用分 0\n规格与库存\n10kg/袋\n¥12.80\n库存 0\n售罄\n50kg/袋\n¥15.00\n库存 120\n可售\n¥15.00\n库存 120\n立即购买\n评价\n0%\n好评率\n0 条评价\n空\n暂无内容\n换个筛选条件或稍后再试\n刷新评价"
+      },
+      {
+        "at": "2026-12-20T05:16:37.235Z",
+        "step": "confirm-filled",
+        "confirmShot1": "成果\\03-测试截图\\PRD34-4.2-04-order-confirm-empty-H5.png",
+        "confirmShot2": "成果\\03-测试截图\\PRD34-4.2-04-order-confirm-filled-H5.png",
+        "inputs": [
+          {
+            "v": "测试收货人",
+            "ph": ""
+          },
+          {
+            "v": "13900001111",
+            "ph": ""
+          },
+          {
+            "v": "北京市海淀区中关村大街1号测试大厦101室",
+            "ph": ""
+          }
+        ]
+      },
+      {
+        "at": "2026-12-20T05:16:42.129Z",
+        "step": "order-created",
+        "orderId": "O-128002603958145024",
+        "escrowText": "货款托管：FROZEN",
+        "createdShot": "成果\\03-测试截图\\PRD34-4.2-04-order-created-H5.png",
+        "submitError": null
+      },
+      {
+        "at": "2026-12-20T05:16:43.802Z",
+        "step": "order-paid",
+        "payResult": "模拟支付成功：2026-12-20 13:16（simulated=true，无真实资金流转）",
+        "payError": null,
+        "paidShot": "成果\\03-测试截图\\PRD34-4.2-04-order-paid-H5.png",
+        "requests": [
+          "GET /api/v1/prod/items/item_9001 200",
+          "GET /api/v1/prod/items/item_9001/skus 200",
+          "GET /api/v1/prod/items/item_9001/reviews?page=1&pageSize=20 200",
+          "GET /api/v1/prod/items/item_9001 200",
+          "GET /api/v1/prod/items/item_9001/skus 200",
+          "POST /api/v1/trade/orders 200",
+          "OPTIONS /api/v1/trade/orders 200",
+          "GET /api/v1/trade/orders/O-128002603958145024 200",
+          "OPTIONS /api/v1/trade/orders/O-128002603958145024 200",
+          "POST /api/v1/trade/orders/O-128002603958145024/pay 200",
+          "OPTIONS /api/v1/trade/orders/O-128002603958145024/pay 200"
+        ]
+      },
+      {
+        "at": "2026-12-20T05:16:50.454Z",
+        "step": "orders-list",
+        "listShot": "成果\\03-测试截图\\PRD34-4.2-05-orders-list-H5.png",
+        "cardCount": 1,
+        "hasOrder": true,
+        "orderDetailShot": "成果\\03-测试截图\\PRD34-4.2-05-order-detail-H5.png",
+        "hasNewOrderInList": true,
+        "escrowRegion": "货款托管\n托管单号\nesc_128002603958145025\n托管状态\n冻结中\n托管金额\n¥12.80",
+        "timelineRegion": "状态时间轴\n待付款\n2026-12-20 13:16\n消费者\n已付款\n2026-12-20 13:16\n消费者",
+        "detailExcerpt": "商品\n演示·有机小米\n买方\n买方名称未提供\n卖方\n卖方名称未提供\n数量\n1\n金额\n¥12.80\n费用\n服务费率 1.00%\n状态\n已付款\n下单时间\n2026-12-20 13:16\n查看物流\n仅已发货或待验收订单可查看物流\n货款托管\n托管单号\nesc_128002603958145025\n托管状态\n冻结中\n托管金额\n¥12.80\n分账\n分账单号\n—\n卖方货款\n¥12.67\n服务费\n¥0.13\n分账状态\n待分账\n状态时间轴\n待付款\n2026-12-20 13:16\n消费者\n已付款\n2026-12-20 13:16\n消费者",
+        "requests": [
+          "GET /api/v1/trade/orders?page=1&pageSize=20 200",
+          "OPTIONS /api/v1/trade/orders?page=1&pageSize=20 200",
+          "GET /api/v1/trade/orders/O-128002603958145024 200",
+          "GET /api/v1/trade/orders/O-128002603958145024/events 200",
+          "OPTIONS /api/v1/trade/orders/O-128002603958145024/events 200"
+        ]
+      },
+      {
+        "at": "2026-12-20T05:16:54.517Z",
+        "step": "mine",
+        "mineShot": "成果\\03-测试截图\\PRD34-4.2-06-mine-H5.png",
+        "flowCount": 0,
+        "flowIdsSample": [],
+        "hasMerchantEntry": false,
+        "textExcerpt": "我的\n我的订单\n按状态筛选 · 取消订单 · 确认收货 · 查看物流\n›\n我的信用分\n仅本人可见\n85\n人员 · 更新于 2026-12-17 00:00\n得分构成\n基础合规\n60%\n88\n经营行为\n40%\n80.5\n扣分明细\n演示数据：一次超时未履约\n3\n2026-11-20 18:00 · 可申诉\n记账汇总\n累计入账\n0\n累计出账\n0\n分类合计\n暂无分类合计\n钱包流水\n按月查询 · 翻页加载\n2026年12月\n2026年11月\n2026年10月\n2026年9月\n2026年8月\n2026年7月\n空\n暂无记录\n2026-12 没有流水\n刷新看看\n首页\n找好店\n红黑榜\n我的",
+        "requests": [
+          "GET /api/v1/cred/score/mine 200",
+          "GET /api/v1/acc/wallet/summary 200",
+          "GET /api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-12-01&to=2026-12-31 200",
+          "OPTIONS /api/v1/cred/score/mine 200",
+          "OPTIONS /api/v1/acc/wallet/summary 200",
+          "OPTIONS /api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-12-01&to=2026-12-31 200"
+        ]
+      },
+      {
+        "at": "2026-12-20T05:17:03.251Z",
+        "step": "assistant",
+        "assistantWelcome": "成果\\03-测试截图\\PRD34-4.2-07-assistant-welcome-H5.png",
+        "assistantReply": "成果\\03-测试截图\\PRD34-4.2-07-assistant-reply-H5.png",
+        "quickCount": 4,
+        "replyActions": [
+          "为您找到符合条件的推荐，可在页面查看详情"
+        ],
+        "recommendCards": 0,
+        "chat": [
+          {
+            "method": "POST",
+            "url": "/api/v1/assist/chat",
+            "status": 200,
+            "body": "{\"code\":0,\"message\":\"ok\",\"data\":{\"messageId\":\"msg_676be5639cf040a9812c00fea6e1bed2\",\"sessionId\":\"sess_737a601e77f44a0ca80c53e22bfc7b11\",\"reply\":\"品类：食材；供应商信用分 84，满足放心候选阈值（≥80）；溯源完整，可扫码验真；价格为同类最低（26.9 元）；好评率 91%\",\"intent\":\"recommend\",\"intentType\":\"RECOMMEND\",\"citations\":[],\"suggestions\":null,\"actions\":[{\"type\":\"RECOMMEND\",\"title\":\"为您找到符合条件的推荐，可在页面查看详情\"}],\"disclaimer\":\"平台助手生成，请以页面信息为准\",\"recommendations\":[{\"itemId\":\"item_food_soy_010\",\"name\":\"酿造生抽 1.8L\",\"category\":\"食材\",\"price\":26.9,\"creditScore\":84.0,\"traceComplete\":true,\"reviewRate\":0.91,\"reasons\":[\"品类：食材\",\"供应商信用分 84，满足放心候选阈值（≥80）\",\"溯源完整，可扫码验真\",\"价格为同类最低（26.9 元）\",\"好评率 91%\"],\"reasonTraceIds\":[\"rt-8f348905d63b32f3\",\"rt-6f2f0650714d5a68\",\"rt-7d7f5380a12e313b\",\"rt-9da183e342a99380\",\"rt-414488215fea98a9\"]},{\"itemId\":\"item_food_noodle_009\",\"name\":\"原味挂面 5kg\",\"category\":\"食材\",\"price\":32.0,\"creditScore\":87.0,\"traceComplete\":true,\"reviewRate\":0.89,\"reasons\":[\"品类：食材\",\"供应商信用分 87，满足放心候选阈值（≥80）\",\"溯源完整，可扫码验真\",\"价格处于同类中位（32 元，较最贵的同类低 29%）\",\"好评率 89%\"],\"reasonTraceIds\":[\"rt-eed259e220b61a6a\",\"rt-ebe108d75430c919\",\"rt-56677a81a7dd35e4\",\"rt-51949f6a0688a848\",\"rt-2c80ba61361d0c7c\"]},{\"itemId\":\"item_food_egg_008\",\"name\":\"恒温鲜鸡蛋 30 枚\",\"category\":\"食材\",\"price\":35.8,\"creditScore\":91.0,\"traceComplete\":true,\"reviewRate\":0.93,\"reasons\":[\"品类：食材\",\"供应商信用分 91，满足放心候选阈值（≥80）\",\"溯源完整，可扫码验真\",\"价格处于同类中位（35.8 元，较最贵的同类低 20%）\",\"好评率 93%\"],\"reasonTraceIds\":[\"rt-b634913e579a1755\",\"rt-e4107a28b8271b58\",\"rt-7352d4151af8a14f\",\"rt-edfb5aefbeb81073\",\"rt-d4a0031ca3720601\"]},{\"itemId\""
+          },
+          {
+            "method": "OPTIONS",
+            "url": "/api/v1/assist/chat",
+            "status": 200
+          }
+        ],
+        "recommendTotal": [
+          {
+            "method": "POST",
+            "url": "/api/v1/assist/recommend",
+            "status": 200,
+            "group": "01-login"
+          },
+          {
+            "method": "POST",
+            "url": "/api/v1/assist/recommend",
+            "status": 200,
+            "group": "02-home"
+          },
+          {
+            "method": "POST",
+            "url": "/api/v1/assist/recommend",
+            "status": 200,
+            "group": "07-assistant"
+          }
+        ],
+        "excerpt": "助手\n助手\n只帮你找页面、给推荐；去不去、信不信由你决定。\n帮我找附近的店\n我要投诉\n看看我的信用分\n扫码验真\n推荐大米，预算50元以内\n品类：食材；供应商信用分 84，满足放心候选阈值（≥80）；溯源完整，可扫码验真；价格为同类最低（26.9 元）；好评率 91%\n为您找到符合条件的推荐，可在页面查看详情\n平台助手生成，请以页面信息为准\n输入你的问题\n发送",
+        "requests": [
+          "GET /api/v1/acc/me 200",
+          "GET /api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT 200",
+          "POST /api/v1/assist/recommend 200",
+          "GET /api/v1/assist/quick-actions 200",
+          "OPTIONS /api/v1/assist/quick-actions 200",
+          "POST /api/v1/assist/chat 200",
+          "OPTIONS /api/v1/assist/chat 200"
+        ]
+      }
+    ]
+  },
+  "console": [
+    {
+      "at": "2026-12-20T05:16:15.905Z",
+      "type": "warning",
+      "text": "[vue-router]: importing from 'vue-router/dist/vue-router.esm-bundler.js' is deprecated. Use 'vue-router' directly."
+    },
+    {
+      "at": "2026-12-20T05:16:15.929Z",
+      "type": "log",
+      "text": "App Launch"
+    },
+    {
+      "at": "2026-12-20T05:16:15.929Z",
+      "type": "log",
+      "text": "App Show"
+    },
+    {
+      "at": "2026-12-20T05:16:15.983Z",
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/acc/captcha 200 daa5a6d0-8179-447f-9109-243e6989ff54"
+    },
+    {
+      "at": "2026-12-20T05:16:17.025Z",
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/acc/captcha 200 c317098c-654f-4934-b2df-6e1e2973bd2b"
+    },
+    {
+      "at": "2026-12-20T05:16:17.751Z",
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/acc/captcha/verify 200 8a9b2652-aa98-4328-a187-81cd47c3a69d"
+    },
+    {
+      "at": "2026-12-20T05:16:17.835Z",
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/acc/auth/miniprogram/login 200 7aa28650-f2fb-41b7-bc1e-e43ef39847e9"
+    },
+    {
+      "at": "2026-12-20T05:16:17.916Z",
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/cred/redblack 200 3af35598-d4af-466f-a29c-7cd765d874dc"
+    },
+    {
+      "at": "2026-12-20T05:16:17.923Z",
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/assist/recommend 200 df2e57e96afa449d"
+    },
+    {
+      "at": "2026-12-20T05:16:17.945Z",
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/acc/me 200 e9a40a26-e266-4b21-bf54-a4870aaeb3c2"
+    },
+    {
+      "at": "2026-12-20T05:16:20.086Z",
+      "type": "warning",
+      "text": "[vue-router]: importing from 'vue-router/dist/vue-router.esm-bundler.js' is deprecated. Use 'vue-router' directly."
+    },
+    {
+      "at": "2026-12-20T05:16:20.113Z",
+      "type": "log",
+      "text": "App Launch"
+    },
+    {
+      "at": "2026-12-20T05:16:20.114Z",
+      "type": "log",
+      "text": "App Show"
+    },
+    {
+      "at": "2026-12-20T05:16:20.205Z",
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/assist/recommend 200 0b809bef6fc24758"
+    },
+    {
+      "at": "2026-12-20T05:16:20.220Z",
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/cred/redblack 200 ab655265-c659-49aa-9323-881350a00190"
+    },
+    {
+      "at": "2026-12-20T05:16:20.236Z",
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/acc/me 200 e5cd511e-49a9-47bf-bd0c-cbfb8a0e8da5"
+    },
+    {
+      "at": "2026-12-20T05:16:23.542Z",
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/cred/merchants 200 b520772e-8175-46f7-ac62-9809ec171047"
+    },
+    {
+      "at": "2026-12-20T05:16:25.860Z",
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/cred/merchants/m_2001 200 b46bec46-c36d-44aa-b79a-7a40bb74c3f0"
+    },
+    {
+      "at": "2026-12-20T05:16:25.926Z",
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/cred/merchants/m_2001/price 200 1677f70b-d4ff-43e0-831f-748a1b3ab13d"
+    },
+    {
+      "at": "2026-12-20T05:16:28.192Z",
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/cred/redblack 200 bb10586c-3187-4f51-9a41-fb371b19c359"
+    },
+    {
+      "at": "2026-12-20T05:16:31.156Z",
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/prod/items/item_9001/skus 200 4fd44608-9f92-49ac-93ab-ed5170b5a2df"
+    },
+    {
+      "at": "2026-12-20T05:16:31.194Z",
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/prod/items/item_9001/reviews 200 40f6013d-7c9d-4e33-8ad9-003ed744e998"
+    },
+    {
+      "at": "2026-12-20T05:16:31.203Z",
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/prod/items/item_9001 200 10b58bd7-60a7-4923-a09a-e5af3f273fa6"
+    },
+    {
+      "at": "2026-12-20T05:16:34.363Z",
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/prod/items/item_9001 200 8f2739ea-c43f-4263-acdb-85af25395fd2"
+    },
+    {
+      "at": "2026-12-20T05:16:34.422Z",
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/prod/items/item_9001/skus 200 cf062871-3976-495c-8965-3c847a0d8943"
+    },
+    {
+      "at": "2026-12-20T05:16:39.253Z",
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/trade/orders 200 0c67b930-e520-4259-9ba1-e34bd90f5afa"
+    },
+    {
+      "at": "2026-12-20T05:16:39.371Z",
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/trade/orders/O-128002603958145024 200 afc0bd7a-2d59-424d-90dd-846e1603801b"
+    },
+    {
+      "at": "2026-12-20T05:16:42.387Z",
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/trade/orders/O-128002603958145024/pay 200 17b2a445-1066-4c15-96fa-06a7e3e7a20d"
+    },
+    {
+      "at": "2026-12-20T05:16:44.039Z",
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/trade/orders 200 07d3ae0d-8868-425b-bd63-4430de59f9e9"
+    },
+    {
+      "at": "2026-12-20T05:16:47.562Z",
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/trade/orders/O-128002603958145024 200 281d88f4-a39c-4f5d-8a3b-58f3d671f09c"
+    },
+    {
+      "at": "2026-12-20T05:16:47.572Z",
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/trade/orders/O-128002603958145024/events 200 8a2b2111-355c-4eb0-9535-799ec810254a"
+    },
+    {
+      "at": "2026-12-20T05:16:50.579Z",
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/cred/score/mine 200 aa28ccd3-2b44-4e88-a460-1f27a3946a48"
+    },
+    {
+      "at": "2026-12-20T05:16:50.596Z",
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/acc/wallet/flows 200 be18821b-7d8c-4f03-a3b5-85ee95dbaa71"
+    },
+    {
+      "at": "2026-12-20T05:16:50.604Z",
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/acc/wallet/summary 200 c1f0f9c0-b26b-4a74-991d-0f557222a176"
+    },
+    {
+      "at": "2026-12-20T05:16:54.592Z",
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/cred/redblack 200 de8c8edc-942a-4daa-899e-45a2ac1f7e94"
+    },
+    {
+      "at": "2026-12-20T05:16:54.604Z",
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/acc/me 200 12cea023-d8d6-4b6c-9d24-584a41a58550"
+    },
+    {
+      "at": "2026-12-20T05:16:54.607Z",
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/assist/recommend 200 2dce9c7c84a245a4"
+    },
+    {
+      "at": "2026-12-20T05:16:56.852Z",
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/assist/quick-actions 200 c1d109f1cf384a53"
+    },
+    {
+      "at": "2026-12-20T05:16:59.960Z",
+      "type": "info",
+      "text": "[miniprogram-request] /api/v1/assist/chat 200 d8fd80da35ec435f"
+    }
+  ]
+}

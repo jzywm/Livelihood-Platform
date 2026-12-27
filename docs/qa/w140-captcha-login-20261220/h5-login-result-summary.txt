@@ -1,0 +1,11 @@
+W141 H5 登录结果派生摘要
+source=h5-login-phase.json（原始捕获，未改动）；h5-login-phase-lines.json；token 长度取自 tokenMeta
+answerRead=TAVC captchaId=cap_128044160455282688 sourceImageSha256=901306f481118a0b78131c241d7f5378fcd951cb55890f70710b0585fb584ec9
+verify: seq=1 line=103 HTTP=200 code=0 data.success=true verifyTokenPresent=true verifyTokenLength=21 (redacted)
+login: seq=4 line=199 HTTP=200 code=0 data.success=absent（该接口响应 data 无 success 字段；判据为 HTTP 200、code 0 与 token 字段） tokenType=Bearer expiresIn=900 accountId=acc_1001 role=CONSUMER mfa=false accessTokenLength=324 refreshTokenLength=325
+finalPage=http://127.0.0.1:5173/#/ landedOnHome=true hasHomeShopEntry=true
+testAnswerCallsThisPhase=0 total=0
+
+说明：原始 h5-login-phase.txt 的 success=undefined 为脚本读取顶层 success 的展示缺陷；verify 实际为 data.success=true，login 响应 data 无 success 字段（HTTP 200、code 0、accessToken/refreshToken 长度 324/325）。原始 h5-login-phase.json 未改动（仅把明文 token 值替换为脱敏占位符），本摘要由脱敏后的 responseBodyRaw 与 tokenMeta 解析。
+
+结论：H5 登录通过：图形验证码可见并换图→手工输入 TAVC（执行 Bot 读图，非真人目视）→verify HTTP 200/code 0/data.success=true/verifyToken 长度 21→login HTTP 200/code 0/token 元数据完整→落到首页 http://127.0.0.1:5173/#/，test-answer 调用 0 次。

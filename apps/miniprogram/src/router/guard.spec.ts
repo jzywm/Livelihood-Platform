@@ -7,7 +7,7 @@
  * - 无有效来路时落首页:来路缺失 / 外链 / 未注册页 / 登录页自身 / 契约外参数名 → 首页。
  */
 
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { HOME_ROUTE, LOGIN_ROUTE, PAGE_PATHS } from './routes'
 import {
   LOGIN_REDIRECT_PARAM,
@@ -17,8 +17,13 @@ import {
   parseHref,
   readRecordedReturnTo,
   readReturnToFromQuery,
+  reLaunchTo,
+  redirectToLoginWithReturn,
   resolvePostLoginRoute,
 } from './guard'
+import { redirectToLogin } from '../session'
+import { resetNavigationStateForTest } from '../runtime/navigation'
+import { resetRuntimeForTest, setRuntimeForTest } from '../runtime/uni'
 
 const loggedOut = (): boolean => false
 const loggedIn = (): boolean => true
@@ -108,6 +113,50 @@ describe('登录后回到原目标', () => {
   })
 })
 
+describe('登录页 onLoad query 的 redirect 容错解码', () => {
+  it('外层编码的 redirect 解码一次后通过白名单并回到原目标', () => {
+    const decoded = readReturnToFromQuery({ redirect: '%2Fpages%2Fmine%2Findex' })
+
+    expect(decoded).toBe(PAGE_PATHS.mine)
+    expect(resolvePostLoginRoute(decoded)).toBe(PAGE_PATHS.mine)
+  })
+
+  it('带契约 query 的外层编码 redirect 解码后仍保留参数编码', () => {
+    const decoded = readReturnToFromQuery({
+      redirect: '%2Fpages%2Fshops%2Findex%3Fkeyword%3D%25E9%25A5%25AD%26page%3D2',
+    })
+
+    expect(decoded).toBe('/pages/shops/index?keyword=%E9%A5%AD&page=2')
+    expect(resolvePostLoginRoute(decoded)).toBe('/pages/shops/index?keyword=%E9%A5%AD&page=2')
+  })
+
+  it('已经解码的值保持原样,不再二次解码其 query 中的编码', () => {
+    const alreadyDecoded = '/pages/shops/index?keyword=%E9%A5%AD&page=2'
+
+    expect(readReturnToFromQuery({ redirect: alreadyDecoded })).toBe(alreadyDecoded)
+    expect(readReturnToFromQuery({ redirect: PAGE_PATHS.mine })).toBe(PAGE_PATHS.mine)
+    expect(resolvePostLoginRoute(readReturnToFromQuery({ redirect: alreadyDecoded }))).toBe(
+      alreadyDecoded,
+    )
+  })
+
+  it('非法百分号编码不抛异常并保留原值,白名单判无效回落首页', () => {
+    const malformed = '%E0%A4%A'
+
+    expect(() => readReturnToFromQuery({ redirect: malformed })).not.toThrow()
+    expect(readReturnToFromQuery({ redirect: malformed })).toBe(malformed)
+    expect(resolvePostLoginRoute(readReturnToFromQuery({ redirect: malformed }))).toBe(HOME_ROUTE)
+  })
+
+  it('双重编码只解一次,不把 %252F 解成 /pages/ 后误放行', () => {
+    const decodedOnce = readReturnToFromQuery({ redirect: '%252Fpages%252Fmine%252Findex' })
+
+    expect(decodedOnce).toBe('%2Fpages%2Fmine%2Findex')
+    expect(decodedOnce).not.toBe(PAGE_PATHS.mine)
+    expect(resolvePostLoginRoute(decodedOnce)).toBe(HOME_ROUTE)
+  })
+})
+
 describe('无有效来路时落首页', () => {
   it.each([
     ['缺省', undefined],
@@ -171,5 +220,50 @@ describe('来路规范化:校验与回跳用同一份去空白值', () => {
     expect(recorded).toBe('/pages/rankings/index?type=PERSON')
     expect(recorded).not.toMatch(/^\s|\s$/)
     expect(resolvePostLoginRoute(recorded)).toBe('/pages/rankings/index?type=PERSON')
+  })
+})
+
+describe('运行期登录跳转(W106)', () => {
+  let reLaunch: ReturnType<typeof vi.fn>
+
+  beforeEach(() => {
+    resetNavigationStateForTest()
+    reLaunch = vi.fn(() => Promise.resolve())
+    setRuntimeForTest({
+      reLaunch,
+      getCurrentPages: () => [{ route: 'pages/mine/index', options: {} }],
+    })
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    resetNavigationStateForTest()
+    resetRuntimeForTest()
+  })
+
+  it('reLaunchTo 的 Promise 拒绝被 catch 并记录失败,不外抛', async () => {
+    const failure = { errMsg: 'reLaunch:fail' }
+    reLaunch.mockReturnValue(Promise.reject(failure))
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    expect(() => reLaunchTo(LOGIN_ROUTE)).not.toThrow()
+    await Promise.resolve()
+    await Promise.resolve()
+
+    expect(reLaunch).toHaveBeenCalledWith({ url: LOGIN_ROUTE })
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(String(warn.mock.calls[0]?.[0])).toContain('[miniprogram-navigation]')
+    expect(warn.mock.calls[0]?.[1]).toBe(failure)
+  })
+
+  it('页面守卫与 session 失效处理并发引导登录时只发起一次跳转', () => {
+    // 守卫先带上来路,随后的会话失效引导应被同一登录去重时间窗拦下
+    redirectToLoginWithReturn()
+    redirectToLogin()
+
+    expect(reLaunch).toHaveBeenCalledTimes(1)
+    expect(reLaunch).toHaveBeenCalledWith({
+      url: buildLoginUrl(PAGE_PATHS.mine),
+    })
   })
 })

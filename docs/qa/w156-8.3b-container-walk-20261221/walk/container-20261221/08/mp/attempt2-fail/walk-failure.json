@@ -1,0 +1,77 @@
+{
+  "task": "W160 / W156 8.3b 容器内走查 · MP 08 商户 OCR（13800002222 一次性页面验证码登录，R6）",
+  "client": "wechat-devtools + miniprogram-automator",
+  "automatorEndpoint": "ws://127.0.0.1:9420",
+  "distUnderTest": ".tmp/w156/mp-18081",
+  "apiBaseExpected": "http://127.0.0.1:18081/api/v1",
+  "startedAt": "2026-12-21T09:51:27.185Z",
+  "capture": {
+    "captchaId": "cap_128433575124013056",
+    "imageSha256": "c815b10e7f9af4f96dce2b2fc28f8b8a7cdc2450a2f2186c5a02cabdbb54005d",
+    "at": "2026-12-21T09:49:13.303Z",
+    "expireAt": "2026-12-21T09:54:10.497003354Z"
+  },
+  "r6": "R6：本轮仅做一次页面验证码登录（账号 13800002222），登录后 OCR 选取/上传/提交/轮询复用同一会话，不重复解验证码；验证码为 Bot 主色分离 ASCII 位图目视转写（非 OCR、非真人目视），未调用 test-answer。",
+  "fileSelectionMock": {
+    "method": "运行时注入 wx.chooseImage 返回沙箱测试图路径；原生 API 在 3.18.2 为 undefined（W154 记录）；不 mock wx.request/wx.uploadFile 响应、不改前端、不改源码",
+    "inputFile": "test-input/aicore-declared-20x20.png",
+    "sha256": "6f97e14978b454d0f4ded5372d261fbd6a9e6eb03d0b24ba679f459d095bf720",
+    "bytes": 143
+  },
+  "testAnswerNote": "不调用 /acc/captcha/test-answer。",
+  "answerNotRecorded": true,
+  "env": {
+    "account": {
+      "miniProgram": {
+        "appId": "wxf73b0025894fedb4",
+        "envVersion": "develop",
+        "version": ""
+      }
+    },
+    "SDKVersion": "3.18.2",
+    "platform": "devtools",
+    "model": "iPhone 12/13 (Pro)",
+    "version": "8.0.5",
+    "system": "iOS 10.0.1"
+  },
+  "login": {
+    "at": "2026-12-21T09:51:27.440Z",
+    "routeBefore": {
+      "at": 1797846687339,
+      "route": "pages/login/index",
+      "stack": [
+        "pages/login/index"
+      ]
+    },
+    "captchaRenderedSha256": "c815b10e7f9af4f96dce2b2fc28f8b8a7cdc2450a2f2186c5a02cabdbb54005d",
+    "matchesCapture": true,
+    "captchaIdFromCapture": "cap_128433575124013056",
+    "phone": "13800002222",
+    "answerLength": 4,
+    "answerNotRecorded": true
+  },
+  "screenshots": [
+    {
+      "file": "shots/W160-MP-08-02-login-filled.png",
+      "bytes": 29609,
+      "at": "2026-12-21T09:51:29.429Z",
+      "attempt": 1
+    },
+    {
+      "file": "shots/W160-MP-90-walk-failed.png",
+      "bytes": 35496,
+      "at": "2026-12-21T09:51:56.221Z",
+      "attempt": 1
+    }
+  ],
+  "error": "Error: timeout: mine after login\n    at waitFor (file:///C:/soft/progrom/Livelihood-Platform/.tmp/w156/mp-08-walk.mjs:46:239)\n    at async file:///C:/soft/progrom/Livelihood-Platform/.tmp/w156/mp-08-walk.mjs:118:18",
+  "routeAtFailure": {
+    "at": 1797846714702,
+    "route": "pages/login/index",
+    "stack": [
+      "pages/login/index"
+    ]
+  },
+  "consoleErrors": [],
+  "finishedAt": "2026-12-21T09:51:56.232Z"
+}

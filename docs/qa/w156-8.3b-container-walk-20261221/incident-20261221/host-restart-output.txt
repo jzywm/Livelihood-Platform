@@ -1,0 +1,34 @@
+[start-demo] MySQL 3307 / Redis 6379 已监听，跳过 docker compose。
+[start-demo] 数据库检查完成（缺失库已创建）。
+[start-demo] 仓库根目录：C:\soft\progrom\Livelihood-Platform
+[start-demo] 启动顺序：acc → cred → prod → profile → aicore → assist → trade → delivery → gateway → h5
+[start-demo] acc 已在运行（本脚本 PID 13332），跳过。
+[start-demo] cred 已在运行（本脚本 PID 6700），跳过。
+[start-demo] prod 已在运行（本脚本 PID 14120），跳过。
+[start-demo] profile 已在运行（本脚本 PID 8520），跳过。
+[start-demo] 执行 aicore 数据库迁移（alembic upgrade head）...
+[start-demo] aicore 数据库迁移完成。
+[start-demo] 启动 aicore ...
+[start-demo] 等待 aicore 健康检查 /health ...
+[start-demo] aicore 已就绪（PID 2604）。
+[start-demo] 启动 assist ...
+[start-demo] 等待 assist 健康检查 /assist/health ...
+[start-demo] assist 已就绪（PID 3736）。
+[start-demo] trade 已在运行（本脚本 PID 11608），跳过。
+[start-demo] delivery 已在运行（本脚本 PID 11852），跳过。
+[start-demo] gateway 已在运行（本脚本 PID 11220），跳过。
+[start-demo] H5 产物缺失：06-启动包/h5/index.html 不存在，跳过 H5 静态站，不宣称可验收。
+
+[状态]
+  acc      8080  本脚本 PID 13332      健康
+  cred     8085  本脚本 PID 6700       健康
+  prod     8086  本脚本 PID 14120      健康
+  profile  8088  本脚本 PID 8520       健康
+  aicore   8083  本脚本 PID 2604       健康
+  assist   8082  本脚本 PID 3736       健康
+  trade    8087  本脚本 PID 11608      健康
+  delivery 8084  本脚本 PID 11852      健康
+  gateway  8081  本脚本 PID 11220      健康
+  h5       5173  未构建 未就绪
+[start-demo] 9 个后端服务已健康；H5 静态站未就绪或产物缺失，因此不打印“可以验收”。
+[start-demo] 停止请执行：node "成果/06-启动包/stop-demo.mjs"

@@ -1,0 +1,9 @@
+task: W152 07 AI 助手线 · 微信开发者工具 · 02 登录、首页与 AI 助手
+startedAt: 2026-12-20T11:22:44.269Z
+endedAt: 2026-12-20T11:22:49.228Z
+routeBefore: {"at":1797765764336,"route":"pages/login/index","stack":["pages/login/index"]}
+captchaCheck: {"currentSha256":"f179df18f94cde4a4ae0c98674ae685f9d55316f69cd22504e54f7cd182ed0dd","savedSha256":"f179df18f94cde4a4ae0c98674ae685f9d55316f69cd22504e54f7cd182ed0dd","matchesRenderedReadImage":true,"captchaId":"cap_128094456741105664","expireAt":"2026-12-20T11:26:38.389069600Z","get200Count":2}
+answerFromTestAnswer: false
+verify: {"at":"2026-12-20T11:22:46.400Z","method":"POST","url":"http://127.0.0.1:8081/api/v1/acc/captcha/verify","status":200,"ms":126,"code":0,"dataSuccess":false,"tokenMeta":[{"path":"data.verifyToken","type":"object","present":false,"length":null}]}
+consoleErrorsCount: 0
+failure: {"at":"2026-12-20T11:22:47.842Z","message":"verify 未通过: {\"at\":\"2026-12-20T11:22:46.400Z\",\"method\":\"POST\",\"url\":\"http://127.0.0.1:8081/api/v1/acc/captcha/verify\",\"status\":200,\"ms\":126,\"code\":0,\"dataSuccess\":false,\"tokenMeta\":[{\"path\":\"data.verifyToken\",\"type\":\"object\",\"present\":false,\"length\":null}]}","stack":"Error: verify 未通过: {\"at\":\"2026-12-20T11:22:46.400Z\",\"method\":\"POST\",\"url\":\"http://127.0.0.1:8081/api/v1/acc/captcha/verify\",\"status\":200,\"ms\":126,\"code\":0,\"dataSuccess\":false,\"tokenMeta\":[{\"path\":\"data.verifyToken\",\"type\":\"object\",\"present\":false,\"length\":null}]}\n    at file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w152-07-mp-assistant-walk-20261220/mp/02-login-and-walk.mjs:174:11"}

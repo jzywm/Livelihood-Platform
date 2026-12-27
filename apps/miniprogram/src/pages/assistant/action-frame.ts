@@ -13,8 +13,18 @@
  */
 
 import { ApiError } from '@minsheng/api-client'
-import { findRoute, isRegisteredRoute, normalizePath, parseHref } from '../../router'
+import { PAGE_PATHS, findRoute, isRegisteredRoute, normalizePath, parseHref } from '../../router'
 import { describeRequestError } from '../../request'
+
+/**
+ * 精确路径别名表:后端当前对所有端返回同一套语义路由,小程序没有对应页面时在此收敛。
+ * 只处理**不带 query 的精确路径**;带 query 的 `/wallet?x=1` 不命中别名,继续按 fail closed 拒绝,
+ * 不静默丢参数。未登记的路径不受影响,`isNavigableRoute` 的 `/pages/` 校验语义保持不变。
+ */
+const ROUTE_ALIASES: ReadonlyMap<string, string> = new Map([['/wallet', PAGE_PATHS.mine]])
+
+/** 精确路径别名解析:命中返回注册路径,否则原样返回 */
+const resolveRouteAlias = (route: string): string => ROUTE_ALIASES.get(route) ?? route
 
 /** 对话应答里的一个结构化动作帧(契约 `services/assist/docs/openapi.yaml#/components/schemas/ChatAction`) */
 export interface ChatActionFrame {
@@ -27,10 +37,13 @@ export interface ChatActionFrame {
   /** 跳转前是否需要二次确认(防误跳) */
   readonly needConfirm?: boolean
   /**
-   * 动作帧的附加入参(契约 `ChatAction` 目前未声明该字段,属契约缺口,已回报父 agent)。
+   * 动作帧的附加入参(契约 `ChatAction.params`,见
+   * `services/assist/docs/openapi.yaml#/components/schemas/ChatAction`)。
    *
-   * 本页只把它当作**推荐上下文**读:`type === 'RECOMMEND'` 且带契约 `RecommendRequest` 的字段时,
-   * 才去调 `POST /assist/recommend`;不带时按 design.md D6「无上下文不额外请求」处理。
+   * 对话内推荐候选已改由 `ChatReply.recommendations` 直接下发,动作帧只作追问/入口;
+   * 本页仅在应答**未携带** `recommendations` 的旧兼容路径下,才把 `type === 'RECOMMEND'`
+   * 且含契约 `RecommendRequest` 字段的 `params` 当作推荐上下文去调 `POST /assist/recommend`,
+   * 不带时按 design.md D6「无上下文不额外请求」处理。
    * 其它帧类型不读该字段(跳转目标仍只认 `route`,不从这里猜路径)。
    */
   readonly params?: Readonly<Record<string, unknown>>
@@ -171,7 +184,10 @@ export const executeActionFrame = async (
     return notFoundOutcome()
   }
 
-  if (!isNavigableRoute(target.route)) return notFoundOutcome()
+  // 先做精确路径别名解析,解析结果同时用于校验、跳转实参与 outcome.route;
+  // 原始别名(如 `/wallet`)绝不会传给 navigateTo。
+  const route = resolveRouteAlias(target.route)
+  if (!isNavigableRoute(route)) return notFoundOutcome()
 
   if (target.needConfirm) {
     const confirmed = await deps.confirm(target.confirmText)
@@ -181,9 +197,9 @@ export const executeActionFrame = async (
   }
 
   try {
-    deps.navigateTo(target.route)
+    deps.navigateTo(route)
   } catch (cause) {
     return { kind: 'failed', route: null, message: describeRequestError(cause).message }
   }
-  return { kind: 'navigated', route: target.route, message: null }
+  return { kind: 'navigated', route, message: null }
 }

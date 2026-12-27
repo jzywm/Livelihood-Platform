@@ -1,0 +1,140 @@
+{
+  "task": "W121 路径③④（v4）",
+  "operator": "软件公司-验收官",
+  "startedAt": "2026-12-18T21:41:06.739Z",
+  "paths": {
+    "path3": {
+      "items": [
+        {
+          "key": "shops",
+          "via": "host",
+          "homeEntryCount": "present",
+          "navMs": 613,
+          "route": {
+            "route": "pages/shops/index",
+            "options": {},
+            "stack": [
+              "pages/shops/index"
+            ]
+          },
+          "text": "找好店 按信用分从高到低 筛选 依赖超时 / 熔断 ! 服务暂时不可用 服务开小差了，请稍后重试 重新加载",
+          "net": [],
+          "shot": "w121-path3-shops.png",
+          "pass": true
+        },
+        {
+          "key": "rankings",
+          "via": "host",
+          "homeEntryCount": "present",
+          "navMs": 3014,
+          "route": {
+            "route": "pages/rankings/index",
+            "options": {},
+            "stack": [
+              "pages/rankings/index"
+            ]
+          },
+          "text": "红黑榜 按主体类型与红黑分类公示，榜单每日定时刷新 榜单 红榜 黑榜 主体类型 商户 人员 供应商 品类",
+          "net": [
+            {
+              "method": "GET",
+              "url": "/api/v1/cred/redblack?page=1&pageSize=20&type=MERCHANT&listType=RED"
+            }
+          ],
+          "shot": "w121-path3-rankings.png",
+          "pass": true
+        },
+        {
+          "key": "mine",
+          "via": "host",
+          "homeEntryCount": "present",
+          "navMs": 692,
+          "route": {
+            "route": "pages/mine/index",
+            "options": {},
+            "stack": [
+              "pages/mine/index"
+            ]
+          },
+          "text": "我的订单 按状态筛选 · 取消订单 · 确认收货 · 查看物流 › 我的信用分 仅本人可见 85 人员 · 更新于 2026-12-17 00:00 得分构成 基础合规 60% 88 经营行为 40% 80.5 扣分明细 演示数据：一次超时未履约 3 2026-11-20 18:00 · 可申诉 记账汇总 ! 服务暂时不可用 服务开小差了，请稍后重试 重新加载 依赖超时 / 熔断 钱包流水 按月查询 · 翻页加载 2026年12月 2026年11月 2026年10月 2026",
+          "net": [],
+          "shot": "w121-path3-mine.png",
+          "pass": true
+        },
+        {
+          "key": "assistant",
+          "via": "host",
+          "homeEntryCount": "present",
+          "navMs": 2982,
+          "route": {
+            "route": "pages/assistant/index",
+            "options": {},
+            "stack": [
+              "pages/home/index",
+              "pages/assistant/index"
+            ]
+          },
+          "text": "助手 只帮你找页面、给推荐；去不去、信不信由你决定。 可以问我「怎么投诉一家店」，或者「哪里看红黑榜」。 发送",
+          "net": [
+            {
+              "method": "GET",
+              "url": "/api/v1/assist/quick-actions"
+            }
+          ],
+          "shot": "w121-path3-assistant.png",
+          "pass": true
+        }
+      ],
+      "home": {
+        "route": "pages/home/index",
+        "options": {},
+        "stack": [
+          "pages/home/index"
+        ]
+      },
+      "pass": true
+    },
+    "path4": {
+      "visits": [
+        {
+          "label": "first",
+          "at": "2026-12-18T21:42:09.133Z",
+          "fromRoute": "pages/home/index",
+          "route": {
+            "route": "pages/shops/index",
+            "options": {},
+            "stack": [
+              "pages/shops/index"
+            ]
+          },
+          "cardIds": [],
+          "cardCount": 0,
+          "text": "找好店 按信用分从高到低 筛选 依赖超时 / 熔断 ! 服务暂时不可用 服务开小差了，请稍后重试 重新加载",
+          "net": [],
+          "shot": "w121-path4-first-shops.png"
+        },
+        {
+          "label": "second-supplement",
+          "at": "2026-12-18T21:42:44.412Z",
+          "fromRoute": "pages/home/index",
+          "route": {
+            "route": "pages/shops/index",
+            "options": {},
+            "stack": [
+              "pages/shops/index"
+            ]
+          },
+          "cardIds": [],
+          "cardCount": 0,
+          "text": "找好店 按信用分从高到低 筛选 依赖超时 / 熔断 ! 服务暂时不可用 服务开小差了，请稍后重试 重新加载",
+          "net": [],
+          "shot": "w121-path4-second-supplement-shops.png"
+        }
+      ],
+      "firstVisitFailed": true,
+      "detail": null,
+      "strictPass": false
+    }
+  },
+  "finishedAt": "2026-12-18T21:43:20.128Z"
+}

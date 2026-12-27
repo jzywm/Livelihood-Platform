@@ -1,0 +1,242 @@
+bash.exe: warning: could not find /tmp, please create!
+ Image nginx:1.27-alpine Pulling 
+ 39c2ddfd6010 Pulling fs layer 0B
+ 197eb75867ef Pulling fs layer 0B
+ d7e507024086 Pulling fs layer 0B
+ b464cfdf2a63 Pulling fs layer 0B
+ 34a64644b756 Pulling fs layer 0B
+ f18232174bc9 Pulling fs layer 0B
+ 61ca4f733c80 Pulling fs layer 0B
+ 81bd8ed7ec67 Pulling fs layer 0B
+ 2a84448aca9c Download complete 0B
+ 9261b9aff737 Download complete 0B
+ f18232174bc9 Downloading 1.049MB
+ f18232174bc9 Downloading 1.049MB
+ f18232174bc9 Downloading 1.049MB
+ f18232174bc9 Downloading 1.049MB
+ d7e507024086 Download complete 0B
+ f18232174bc9 Downloading 1.049MB
+ f18232174bc9 Downloading 1.049MB
+ f18232174bc9 Downloading 1.049MB
+ f18232174bc9 Downloading 1.049MB
+ f18232174bc9 Downloading 1.049MB
+ f18232174bc9 Downloading 1.049MB
+ f18232174bc9 Downloading 1.049MB
+ f18232174bc9 Downloading 1.049MB
+ 39c2ddfd6010 Downloading 1.049MB
+ 39c2ddfd6010 Downloading 1.049MB
+ f18232174bc9 Downloading 1.049MB
+ 39c2ddfd6010 Downloading 1.049MB
+ f18232174bc9 Downloading 2.097MB
+ 39c2ddfd6010 Downloading 1.049MB
+ f18232174bc9 Downloading 2.097MB
+ 197eb75867ef Download complete 0B
+ 39c2ddfd6010 Downloading 1.049MB
+ f18232174bc9 Downloading 2.097MB
+ 39c2ddfd6010 Downloading 2.097MB
+ f18232174bc9 Downloading 2.097MB
+ 39c2ddfd6010 Downloading 2.097MB
+ f18232174bc9 Downloading 2.097MB
+ 39c2ddfd6010 Downloading 2.097MB
+ f18232174bc9 Downloading 2.097MB
+ 39c2ddfd6010 Downloading 2.097MB
+ f18232174bc9 Downloading 3.146MB
+ 39c2ddfd6010 Downloading 2.097MB
+ f18232174bc9 Downloading 3.146MB
+ 39c2ddfd6010 Downloading 3.146MB
+ f18232174bc9 Downloading 3.146MB
+ 39c2ddfd6010 Downloading 3.146MB
+ f18232174bc9 Downloading 3.146MB
+ b464cfdf2a63 Downloading 629B
+ 39c2ddfd6010 Downloading 3.146MB
+ f18232174bc9 Downloading 3.146MB
+ b464cfdf2a63 Download complete 0B
+ 39c2ddfd6010 Downloading 3.146MB
+ f18232174bc9 Downloading 3.146MB
+ f18232174bc9 Downloading 3.642MB
+ 39c2ddfd6010 Downloading 3.146MB
+ 39c2ddfd6010 Downloading 3.146MB
+ 39c2ddfd6010 Downloading 4.194MB
+ f18232174bc9 Download complete 0B
+ f18232174bc9 Extracting 1B
+ 39c2ddfd6010 Downloading 4.194MB
+ f18232174bc9 Extracting 1B
+ 39c2ddfd6010 Downloading 4.194MB
+ f18232174bc9 Extracting 1B
+ 39c2ddfd6010 Downloading 4.194MB
+ f18232174bc9 Extracting 1B
+ 39c2ddfd6010 Downloading 4.194MB
+ f18232174bc9 Extracting 1B
+ 39c2ddfd6010 Downloading 5.243MB
+ f18232174bc9 Extracting 1B
+ 34a64644b756 Downloading 1.397kB
+ 39c2ddfd6010 Downloading 5.243MB
+ f18232174bc9 Extracting 1B
+ 34a64644b756 Download complete 0B
+ 39c2ddfd6010 Downloading 5.243MB
+ f18232174bc9 Extracting 1B
+ 39c2ddfd6010 Downloading 5.243MB
+ f18232174bc9 Extracting 1B
+ 81bd8ed7ec67 Download complete 0B
+ 39c2ddfd6010 Downloading 5.243MB
+ f18232174bc9 Extracting 1B
+ 39c2ddfd6010 Downloading 5.243MB
+ 39c2ddfd6010 Downloading 5.243MB
+ f18232174bc9 Pull complete 0B
+ 39c2ddfd6010 Downloading 5.243MB
+ 39c2ddfd6010 Downloading 5.243MB
+ 39c2ddfd6010 Downloading 5.243MB
+ 39c2ddfd6010 Downloading 6.291MB
+ 39c2ddfd6010 Downloading 6.291MB
+ 39c2ddfd6010 Downloading 6.291MB
+ 39c2ddfd6010 Downloading 6.291MB
+ 39c2ddfd6010 Downloading 7.34MB
+ 39c2ddfd6010 Downloading 7.34MB
+ 39c2ddfd6010 Downloading 7.34MB
+ 39c2ddfd6010 Downloading 7.34MB
+ 39c2ddfd6010 Downloading 7.34MB
+ 39c2ddfd6010 Downloading 7.34MB
+ 39c2ddfd6010 Downloading 7.34MB
+ 39c2ddfd6010 Downloading 7.34MB
+ 39c2ddfd6010 Downloading 7.34MB
+ 39c2ddfd6010 Downloading 7.34MB
+ 39c2ddfd6010 Downloading 7.34MB
+ 39c2ddfd6010 Downloading 7.34MB
+ 39c2ddfd6010 Downloading 8.389MB
+ 39c2ddfd6010 Downloading 8.389MB
+ 39c2ddfd6010 Downloading 8.389MB
+ 61ca4f733c80 Downloading 1.049MB
+ 39c2ddfd6010 Downloading 8.389MB
+ 61ca4f733c80 Downloading 1.049MB
+ 39c2ddfd6010 Downloading 8.389MB
+ 61ca4f733c80 Downloading 1.049MB
+ 39c2ddfd6010 Downloading 8.389MB
+ 39c2ddfd6010 Downloading 8.389MB
+ 61ca4f733c80 Downloading 1.049MB
+ 61ca4f733c80 Downloading 1.049MB
+ 39c2ddfd6010 Downloading 8.389MB
+ 39c2ddfd6010 Downloading 8.389MB
+ 61ca4f733c80 Downloading 1.049MB
+ 39c2ddfd6010 Downloading 8.389MB
+ 61ca4f733c80 Downloading 1.049MB
+ 61ca4f733c80 Downloading 1.049MB
+ 39c2ddfd6010 Downloading 9.437MB
+ 39c2ddfd6010 Downloading 9.437MB
+ 61ca4f733c80 Download complete 0B
+ 61ca4f733c80 Extracting 1B
+ 39c2ddfd6010 Downloading 9.437MB
+ 61ca4f733c80 Extracting 1B
+ 39c2ddfd6010 Downloading 9.437MB
+ 61ca4f733c80 Extracting 1B
+ 39c2ddfd6010 Downloading 9.437MB
+ 61ca4f733c80 Extracting 1B
+ 39c2ddfd6010 Downloading 9.437MB
+ 61ca4f733c80 Extracting 1B
+ 39c2ddfd6010 Downloading 10.49MB
+ 61ca4f733c80 Extracting 1B
+ 39c2ddfd6010 Downloading 10.49MB
+ 61ca4f733c80 Extracting 1B
+ 39c2ddfd6010 Downloading 10.49MB
+ 61ca4f733c80 Extracting 1B
+ 39c2ddfd6010 Downloading 10.49MB
+ 61ca4f733c80 Extracting 1B
+ 39c2ddfd6010 Downloading 10.49MB
+ 61ca4f733c80 Pull complete 0B
+ 39c2ddfd6010 Downloading 10.49MB
+ 39c2ddfd6010 Downloading 10.49MB
+ b464cfdf2a63 Extracting 1B
+ 39c2ddfd6010 Downloading 10.49MB
+ b464cfdf2a63 Pull complete 0B
+ 39c2ddfd6010 Downloading 11.53MB
+ 39c2ddfd6010 Downloading 11.53MB
+ d7e507024086 Extracting 1B
+ 39c2ddfd6010 Downloading 11.53MB
+ d7e507024086 Pull complete 0B
+ 39c2ddfd6010 Downloading 12.58MB
+ 81bd8ed7ec67 Extracting 1B
+ 39c2ddfd6010 Downloading 12.58MB
+ 81bd8ed7ec67 Pull complete 0B
+ 39c2ddfd6010 Downloading 12.58MB
+ 39c2ddfd6010 Downloading 12.58MB
+ 39c2ddfd6010 Downloading 13.63MB
+ 197eb75867ef Pull complete 0B
+ 39c2ddfd6010 Downloading 13.63MB
+ 34a64644b756 Extracting 1B
+ 39c2ddfd6010 Downloading 13.63MB
+ 34a64644b756 Pull complete 0B
+ 39c2ddfd6010 Downloading 13.63MB
+ 39c2ddfd6010 Downloading 13.63MB
+ 39c2ddfd6010 Downloading 14.68MB
+ 39c2ddfd6010 Downloading 14.68MB
+ 39c2ddfd6010 Downloading 14.68MB
+ 39c2ddfd6010 Downloading 14.68MB
+ 39c2ddfd6010 Downloading 15.52MB
+ 39c2ddfd6010 Download complete 0B
+ 39c2ddfd6010 Extracting 1B
+ 39c2ddfd6010 Extracting 1B
+ 39c2ddfd6010 Extracting 1B
+ 39c2ddfd6010 Extracting 1B
+ 39c2ddfd6010 Extracting 1B
+ 39c2ddfd6010 Extracting 1B
+ 39c2ddfd6010 Extracting 1B
+ 39c2ddfd6010 Extracting 1B
+ 39c2ddfd6010 Extracting 1B
+ 39c2ddfd6010 Extracting 1B
+ 39c2ddfd6010 Extracting 1B
+ 39c2ddfd6010 Extracting 2B
+ 39c2ddfd6010 Extracting 2B
+ 39c2ddfd6010 Extracting 2B
+ 39c2ddfd6010 Extracting 2B
+ 39c2ddfd6010 Extracting 2B
+ 39c2ddfd6010 Extracting 2B
+ 39c2ddfd6010 Extracting 2B
+ 39c2ddfd6010 Extracting 2B
+ 39c2ddfd6010 Extracting 2B
+ 39c2ddfd6010 Extracting 3B
+ 39c2ddfd6010 Extracting 3B
+ 39c2ddfd6010 Extracting 3B
+ 39c2ddfd6010 Extracting 3B
+ 39c2ddfd6010 Extracting 3B
+ 39c2ddfd6010 Extracting 3B
+ 39c2ddfd6010 Extracting 3B
+ 39c2ddfd6010 Extracting 4B
+ 39c2ddfd6010 Pull complete 0B
+ Image nginx:1.27-alpine Pulled 
+ Container minsheng-handover-aicore-1 Running 
+ Container minsheng-handover-acc-1 Running 
+ Container minsheng-handover-cred-1 Running 
+ Container minsheng-handover-mysql-1 Running 
+ Container minsheng-handover-assist-1 Running 
+ Container minsheng-handover-gateway-1 Running 
+ Container minsheng-handover-trade-1 Running 
+ Container minsheng-handover-redis-1 Running 
+ Container minsheng-handover-delivery-1 Running 
+ Container minsheng-handover-profile-1 Running 
+ Container minsheng-handover-prod-1 Running 
+ Container minsheng-handover-h5-1 Creating 
+ Container minsheng-handover-h5-1 Created 
+ Container minsheng-handover-redis-1 Waiting 
+ Container minsheng-handover-mysql-1 Waiting 
+ Container minsheng-handover-mysql-1 Healthy 
+ Container minsheng-handover-redis-1 Healthy 
+ Container minsheng-handover-aicore-1 Waiting 
+ Container minsheng-handover-acc-1 Waiting 
+ Container minsheng-handover-aicore-1 Healthy 
+ Container minsheng-handover-acc-1 Healthy 
+ Container minsheng-handover-cred-1 Waiting 
+ Container minsheng-handover-cred-1 Healthy 
+ Container minsheng-handover-profile-1 Waiting 
+ Container minsheng-handover-prod-1 Waiting 
+ Container minsheng-handover-profile-1 Healthy 
+ Container minsheng-handover-assist-1 Waiting 
+ Container minsheng-handover-prod-1 Healthy 
+ Container minsheng-handover-trade-1 Waiting 
+ Container minsheng-handover-assist-1 Healthy 
+ Container minsheng-handover-trade-1 Healthy 
+ Container minsheng-handover-delivery-1 Waiting 
+ Container minsheng-handover-delivery-1 Healthy 
+ Container minsheng-handover-gateway-1 Waiting 
+ Container minsheng-handover-gateway-1 Healthy 
+ Container minsheng-handover-h5-1 Starting 
+ Container minsheng-handover-h5-1 Started 
+UP_EXIT=0

@@ -1,0 +1,180 @@
+{
+  "item": "MP-15",
+  "page": "助手·打开我的钱包",
+  "phase": "assistant-wallet",
+  "chatStatus": 200,
+  "chatMs": 1004,
+  "chatResponse": {
+    "code": 0,
+    "message": "ok",
+    "data": {
+      "messageId": "msg_81432f91db104d73a2340f8513e07cd8",
+      "sessionId": "sess_6f7b697666804eada416deb061d9094b",
+      "reply": "已为您找到「我的钱包」，点击直达",
+      "intent": "wallet",
+      "intentType": "NAVIGATE",
+      "citations": [],
+      "suggestions": null,
+      "actions": [
+        {
+          "type": "NAVIGATE",
+          "title": "已为您找到「我的钱包」，点击直达",
+          "route": "/wallet",
+          "needConfirm": true
+        }
+      ],
+      "disclaimer": "平台助手生成，请以页面信息为准"
+    },
+    "traceId": "064da942e836447e",
+    "timestamp": "2026-12-22T10:23:42Z"
+  },
+  "chatActions": [
+    {
+      "type": "NAVIGATE",
+      "title": "已为您找到「我的钱包」，点击直达",
+      "route": "/wallet",
+      "needConfirm": true
+    }
+  ],
+  "assistantActions": [
+    "已为您找到「我的钱包」，点击直达"
+  ],
+  "actionClicked": true,
+  "navBefore": 0,
+  "afterText": "助手只帮你找页面、给推荐；去不去、信不信由你决定。帮我找附近的店我要投诉看看我的信用分扫码验真打开我的钱包已为您找到「我的钱包」，点击直达已为您找到「我的钱包」，点击直达平台助手生成，请以页面信息为准没找到可跳转的页面，换个说法发送",
+  "at": "2026-12-22T10:23:47.076Z",
+  "route": {
+    "at": 1797935026081,
+    "route": "pages/assistant/index",
+    "options": {},
+    "stack": [
+      "pages/assistant/index"
+    ]
+  },
+  "requests": [
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/assist/quick-actions",
+      "data": null,
+      "startedAt": 1797935015579,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "actions": [
+            {
+              "key": "nearby_store",
+              "label": "帮我找附近的店",
+              "intent": "recommend",
+              "icon": "store"
+            },
+            {
+              "key": "complaint_quick",
+              "label": "我要投诉",
+              "intent": "complaint",
+              "icon": "report"
+            },
+            {
+              "key": "credit_quick",
+              "label": "看看我的信用分",
+              "intent": "credit_check",
+              "icon": "credit"
+            },
+            {
+              "key": "trace_scan",
+              "label": "扫码验真",
+              "intent": "trace_check",
+              "icon": "scan"
+            }
+          ]
+        },
+        "traceId": "0ac631928c6d493a",
+        "timestamp": "2026-12-22T10:23:36Z"
+      },
+      "fail": null,
+      "ms": 598,
+      "phase": "MP-15-wallet",
+      "which": "success"
+    },
+    {
+      "kind": "request",
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/assist/chat",
+      "data": "{\"message\":\"打开我的钱包\",\"stream\":false}",
+      "startedAt": 1797935021275,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "messageId": "msg_81432f91db104d73a2340f8513e07cd8",
+          "sessionId": "sess_6f7b697666804eada416deb061d9094b",
+          "reply": "已为您找到「我的钱包」，点击直达",
+          "intent": "wallet",
+          "intentType": "NAVIGATE",
+          "citations": [],
+          "suggestions": null,
+          "actions": [
+            {
+              "type": "NAVIGATE",
+              "title": "已为您找到「我的钱包」，点击直达",
+              "route": "/wallet",
+              "needConfirm": true
+            }
+          ],
+          "disclaimer": "平台助手生成，请以页面信息为准"
+        },
+        "traceId": "064da942e836447e",
+        "timestamp": "2026-12-22T10:23:42Z"
+      },
+      "fail": null,
+      "ms": 1004,
+      "phase": "MP-15-wallet",
+      "which": "success"
+    }
+  ],
+  "consoleErrors": [],
+  "pageText": "助手只帮你找页面、给推荐；去不去、信不信由你决定。帮我找附近的店我要投诉看看我的信用分扫码验真打开我的钱包已为您找到「我的钱包」，点击直达已为您找到「我的钱包」，点击直达平台助手生成，请以页面信息为准没找到可跳转的页面，换个说法发送",
+  "dom": {
+    "[data-field]": [],
+    "[data-state]": [],
+    "[data-action]": [],
+    "[data-region]": [],
+    "[data-merchant-id]": [],
+    "[data-order-id]": [],
+    "[data-item-id]": [],
+    "[data-act-id]": [],
+    "[data-sku-id]": []
+  },
+  "requestSummary": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/assist/quick-actions",
+      "status": 200,
+      "code": 0,
+      "ms": 598,
+      "fail": null
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/assist/chat",
+      "status": 200,
+      "code": 0,
+      "ms": 1004,
+      "fail": null
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "shots/W185-MP-assistant-wallet.png",
+      "bytes": 31109,
+      "at": "2026-12-22T10:23:48.978Z",
+      "inspectedByHuman": false,
+      "note": "未经人工目视核对"
+    }
+  ]
+}

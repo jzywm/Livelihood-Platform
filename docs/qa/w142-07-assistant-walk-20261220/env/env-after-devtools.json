@@ -1,0 +1,381 @@
+{
+  "task": "W146 07 AI 助手线复走（H5 + 微信开发者工具）",
+  "phase": "after-devtools",
+  "at": "2026-12-20T10:55:46.629Z",
+  "atLocal": "2026-12-20 18:55:57+08:00",
+  "backend": [
+    {
+      "svc": "acc",
+      "pid": 13332,
+      "port": 8080,
+      "present": true,
+      "processName": "java",
+      "startTime": "2026-12-20T15:40:17.743",
+      "listenerPids": [
+        13332
+      ],
+      "listenerProcesses": [
+        {
+          "pid": 13332,
+          "present": true,
+          "processName": "java",
+          "startTime": "2026-12-20T15:40:17.743"
+        }
+      ],
+      "listening": true
+    },
+    {
+      "svc": "gateway",
+      "pid": 11220,
+      "port": 8081,
+      "present": true,
+      "processName": "java",
+      "startTime": "2026-12-20T11:42:01.513",
+      "listenerPids": [
+        11220
+      ],
+      "listenerProcesses": [
+        {
+          "pid": 11220,
+          "present": true,
+          "processName": "java",
+          "startTime": "2026-12-20T11:42:01.513"
+        }
+      ],
+      "listening": true
+    },
+    {
+      "svc": "cred",
+      "pid": 6700,
+      "port": 8085,
+      "present": true,
+      "processName": "java",
+      "startTime": "2026-12-20T11:06:28.775",
+      "listenerPids": [
+        6700
+      ],
+      "listenerProcesses": [
+        {
+          "pid": 6700,
+          "present": true,
+          "processName": "java",
+          "startTime": "2026-12-20T11:06:28.775"
+        }
+      ],
+      "listening": true
+    },
+    {
+      "svc": "prod",
+      "pid": 14120,
+      "port": 8086,
+      "present": true,
+      "processName": "java",
+      "startTime": "2026-12-20T09:56:53.852",
+      "listenerPids": [
+        14120
+      ],
+      "listenerProcesses": [
+        {
+          "pid": 14120,
+          "present": true,
+          "processName": "java",
+          "startTime": "2026-12-20T09:56:53.852"
+        }
+      ],
+      "listening": true
+    },
+    {
+      "svc": "profile",
+      "pid": 8520,
+      "port": 8088,
+      "present": true,
+      "processName": "java",
+      "startTime": "2026-12-20T09:57:58.037",
+      "listenerPids": [
+        8520
+      ],
+      "listenerProcesses": [
+        {
+          "pid": 8520,
+          "present": true,
+          "processName": "java",
+          "startTime": "2026-12-20T09:57:58.037"
+        }
+      ],
+      "listening": true
+    },
+    {
+      "svc": "aicore",
+      "pid": 4072,
+      "port": 8083,
+      "present": true,
+      "processName": "python",
+      "startTime": "2026-12-20T09:59:17.248",
+      "listenerPids": [
+        1380
+      ],
+      "listenerProcesses": [
+        {
+          "pid": 1380,
+          "present": true,
+          "processName": "python",
+          "startTime": "2026-12-20T09:59:18.122"
+        }
+      ],
+      "listening": true
+    },
+    {
+      "svc": "assist",
+      "pid": 8760,
+      "port": 8082,
+      "present": true,
+      "processName": "python",
+      "startTime": "2026-12-20T09:59:30.822",
+      "listenerPids": [
+        14312
+      ],
+      "listenerProcesses": [
+        {
+          "pid": 14312,
+          "present": true,
+          "processName": "python",
+          "startTime": "2026-12-20T09:59:32.335"
+        }
+      ],
+      "listening": true
+    },
+    {
+      "svc": "trade",
+      "pid": 11608,
+      "port": 8087,
+      "present": true,
+      "processName": "java",
+      "startTime": "2026-12-20T09:59:41.142",
+      "listenerPids": [
+        11608
+      ],
+      "listenerProcesses": [
+        {
+          "pid": 11608,
+          "present": true,
+          "processName": "java",
+          "startTime": "2026-12-20T09:59:41.142"
+        }
+      ],
+      "listening": true
+    },
+    {
+      "svc": "delivery",
+      "pid": 11852,
+      "port": 8084,
+      "present": true,
+      "processName": "java",
+      "startTime": "2026-12-20T10:00:46.648",
+      "listenerPids": [
+        11852
+      ],
+      "listenerProcesses": [
+        {
+          "pid": 11852,
+          "present": true,
+          "processName": "java",
+          "startTime": "2026-12-20T10:00:46.648"
+        }
+      ],
+      "listening": true
+    }
+  ],
+  "h5Pid1436": {
+    "pid": 1436,
+    "name": "node",
+    "start": "2026-12-20T11:56:45.049"
+  },
+  "listeners": [
+    {
+      "addr": "0.0.0.0",
+      "port": 8080,
+      "pid": 13332
+    },
+    {
+      "addr": "0.0.0.0",
+      "port": 8081,
+      "pid": 11220
+    },
+    {
+      "addr": "0.0.0.0",
+      "port": 8084,
+      "pid": 11852
+    },
+    {
+      "addr": "0.0.0.0",
+      "port": 8085,
+      "pid": 6700
+    },
+    {
+      "addr": "0.0.0.0",
+      "port": 8086,
+      "pid": 14120
+    },
+    {
+      "addr": "0.0.0.0",
+      "port": 8087,
+      "pid": 11608
+    },
+    {
+      "addr": "0.0.0.0",
+      "port": 8088,
+      "pid": 8520
+    },
+    {
+      "addr": "127.0.0.1",
+      "port": 5173,
+      "pid": 1436
+    },
+    {
+      "addr": "127.0.0.1",
+      "port": 5415,
+      "pid": 10444
+    },
+    {
+      "addr": "127.0.0.1",
+      "port": 8082,
+      "pid": 14312
+    },
+    {
+      "addr": "127.0.0.1",
+      "port": 8083,
+      "pid": 1380
+    }
+  ],
+  "h5": {
+    "file": "成果/06-启动包/h5/index.html",
+    "size": 578426,
+    "sha256": "ab0372b853b94286d60579469aba3113649d1f9b4f5b0ee637e91bc9bcf06247",
+    "mtime": "2026-12-20T09:29:48.022Z",
+    "http": {
+      "url": "http://127.0.0.1:5173/",
+      "status": 200,
+      "size": 578426,
+      "sha256": "ab0372b853b94286d60579469aba3113649d1f9b4f5b0ee637e91bc9bcf06247"
+    }
+  },
+  "routes": {
+    "status": 200,
+    "count": 8,
+    "allReady": true,
+    "timeouts": {
+      "acc": 1000,
+      "assist": 5000,
+      "aicore": 5000,
+      "cred": 1000,
+      "delivery": 1000,
+      "prod": 1000,
+      "trade": 3000,
+      "profile": 1000
+    },
+    "raw": {
+      "routes": [
+        {
+          "id": "acc",
+          "order": 0,
+          "uri": "http://127.0.0.1:8080",
+          "predicates": [
+            "Path=/api/v1/acc/**"
+          ],
+          "ready": true,
+          "timeout": 1000,
+          "weight": 100
+        },
+        {
+          "id": "assist",
+          "order": 0,
+          "uri": "http://127.0.0.1:8082",
+          "predicates": [
+            "Path=/api/v1/assist/**"
+          ],
+          "ready": true,
+          "timeout": 5000,
+          "weight": 100
+        },
+        {
+          "id": "aicore",
+          "order": 0,
+          "uri": "http://127.0.0.1:8083",
+          "predicates": [
+            "Path=/api/v1/aicore/**"
+          ],
+          "ready": true,
+          "timeout": 5000,
+          "weight": 100
+        },
+        {
+          "id": "cred",
+          "order": 0,
+          "uri": "http://127.0.0.1:8085",
+          "predicates": [
+            "Path=/api/v1/cred/**"
+          ],
+          "ready": true,
+          "timeout": 1000,
+          "weight": 100
+        },
+        {
+          "id": "delivery",
+          "order": 0,
+          "uri": "http://127.0.0.1:8084",
+          "predicates": [
+            "Path=/api/v1/delivery/**"
+          ],
+          "ready": true,
+          "timeout": 1000,
+          "weight": 100
+        },
+        {
+          "id": "prod",
+          "order": 0,
+          "uri": "http://127.0.0.1:8086",
+          "predicates": [
+            "Path=/api/v1/prod/**"
+          ],
+          "ready": true,
+          "timeout": 1000,
+          "weight": 100
+        },
+        {
+          "id": "trade",
+          "order": 0,
+          "uri": "http://127.0.0.1:8087",
+          "predicates": [
+            "Path=/api/v1/trade/**"
+          ],
+          "ready": true,
+          "timeout": 3000,
+          "weight": 100
+        },
+        {
+          "id": "profile",
+          "order": 0,
+          "uri": "http://127.0.0.1:8088",
+          "predicates": [
+            "Path=/api/v1/profile/**"
+          ],
+          "ready": true,
+          "timeout": 1000,
+          "weight": 100
+        }
+      ]
+    }
+  },
+  "repo": {
+    "head": "97898e3847866a02b0d3211f9ff63089e9fba41f",
+    "porcelainLines": 232
+  },
+  "devtoolsProcesses": {
+    "count": 0,
+    "pids": [],
+    "names": []
+  },
+  "port9420": [],
+  "port18888": [],
+  "note": "只读快照；未启动/停止/修改任何后端。"
+}

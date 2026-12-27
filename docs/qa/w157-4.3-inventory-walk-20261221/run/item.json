@@ -1,0 +1,307 @@
+{
+  "name": "item",
+  "at": "2026-12-21T12:48:46.932Z",
+  "steps": [
+    {
+      "id": "item-load",
+      "label": "商品详情 item_9001 页面加载",
+      "markerLine": 209,
+      "requests": [
+        {
+          "line": 210,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/me",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 211,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 212,
+          "method": "GET",
+          "path": "/api/v1/acc/me",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 213,
+          "method": "GET",
+          "path": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 214,
+          "method": "POST",
+          "path": "/api/v1/assist/recommend",
+          "status": 200,
+          "code": 0,
+          "message": "ok",
+          "failed": null
+        },
+        {
+          "line": 215,
+          "method": "OPTIONS",
+          "path": "/api/v1/assist/recommend",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 216,
+          "method": "OPTIONS",
+          "path": "/api/v1/prod/items/item_9001",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 217,
+          "method": "GET",
+          "path": "/api/v1/prod/items/item_9001",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 218,
+          "method": "GET",
+          "path": "/api/v1/prod/items/item_9001/skus",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 219,
+          "method": "GET",
+          "path": "/api/v1/prod/items/item_9001/reviews?page=1&pageSize=20",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 220,
+          "method": "OPTIONS",
+          "path": "/api/v1/prod/items/item_9001/skus",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 221,
+          "method": "OPTIONS",
+          "path": "/api/v1/prod/items/item_9001/reviews?page=1&pageSize=20",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:48:10.781Z",
+      "endedAt": "2026-12-21T12:48:17.255Z",
+      "result": {
+        "text": "商品详情 | 演示·有机小米 | 零售 | 在售 | 单位 袋 | 起售价 ¥12.80 | 规格 50kg/袋 | 供应商 供应商***0001 | 信用分 0 | 规格与库存 | 10kg/袋 | ¥12.80 | 库存 0 | 售罄 | 50kg/袋 | ¥15.00 | 库存 120 | 可售 | ¥15.00 | 库存 120 | 立即购买 | 评价 | 0% | 好评率 | 0 条评价 | 空 | 暂无内容 | 换个筛选条件或稍后再试 | 刷新评价",
+        "states": [
+          "ready",
+          "ready",
+          "empty"
+        ]
+      }
+    },
+    {
+      "id": "item-main-error-retry",
+      "label": "商品主档请求失败→重试",
+      "markerLine": 222,
+      "requests": [
+        {
+          "line": 223,
+          "method": "GET",
+          "path": "/api/v1/prod/items/item_9001",
+          "status": null,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 224,
+          "method": "GET",
+          "path": "/api/v1/prod/items/item_9001/skus",
+          "status": null,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 225,
+          "method": "GET",
+          "path": "/api/v1/prod/items/item_9001/reviews?page=1&pageSize=20",
+          "status": null,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 226,
+          "method": "GET",
+          "path": "/api/v1/prod/items/item_9001",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 227,
+          "method": "OPTIONS",
+          "path": "/api/v1/prod/items/item_9001",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:48:17.257Z",
+      "endedAt": "2026-12-21T12:48:32.096Z",
+      "result": {
+        "before": {
+          "text": "商品详情 | ! | 网络连接失败 | 请检查网络连接后重试 | 重新加载 | 网络异常,请检查网络后重试 | 规格与库存 | ! | 网络连接失败 | 请检查网络连接后重试 | 重新加载 | 网络异常,请检查网络后重试 | 评价 | ! | 网络连接失败 | 请检查网络连接后重试 | 重新加载 | 网络异常,请检查网络后重试",
+          "states": [
+            "error",
+            "error",
+            "error"
+          ],
+          "buyDisabled": null
+        },
+        "clicked": true,
+        "after": {
+          "text": "商品详情 | 演示·有机小米 | 零售 | 在售 | 单位 袋 | 起售价 ¥12.80 | 规格 50kg/袋 | 供应商 供应商***0001 | 信用分 0 | 规格与库存 | ! | 网络连接失败 | 请检查网络连接后重试 | 重新加载 | 网络异常,请检查网络后重试 | 评价 | ! | 网络连接失败 | 请检查网络连接后重试 | 重新加载 | 网络异常,请检查网络后重试",
+          "states": [
+            "ready",
+            "error",
+            "error"
+          ],
+          "buyDisabled": null
+        }
+      }
+    },
+    {
+      "id": "item-sku-reviews-error-retry",
+      "label": "规格/评价请求失败→重试",
+      "markerLine": 228,
+      "requests": [
+        {
+          "line": 229,
+          "method": "GET",
+          "path": "/api/v1/prod/items/item_9001",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 230,
+          "method": "GET",
+          "path": "/api/v1/prod/items/item_9001/skus",
+          "status": null,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 231,
+          "method": "OPTIONS",
+          "path": "/api/v1/prod/items/item_9001",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 232,
+          "method": "GET",
+          "path": "/api/v1/prod/items/item_9001/reviews?page=1&pageSize=20",
+          "status": null,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 233,
+          "method": "GET",
+          "path": "/api/v1/prod/items/item_9001/skus",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 234,
+          "method": "GET",
+          "path": "/api/v1/prod/items/item_9001/reviews?page=1&pageSize=20",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 235,
+          "method": "OPTIONS",
+          "path": "/api/v1/prod/items/item_9001/skus",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 236,
+          "method": "OPTIONS",
+          "path": "/api/v1/prod/items/item_9001/reviews?page=1&pageSize=20",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:48:32.097Z",
+      "endedAt": "2026-12-21T12:48:46.932Z",
+      "result": {
+        "before": {
+          "text": "商品详情 | 演示·有机小米 | 零售 | 在售 | 单位 袋 | 起售价 ¥12.80 | 规格 50kg/袋 | 供应商 供应商***0001 | 信用分 0 | 规格与库存 | ! | 网络连接失败 | 请检查网络连接后重试 | 重新加载 | 网络异常,请检查网络后重试 | 评价 | ! | 网络连接失败 | 请检查网络连接后重试 | 重新加载 | 网络异常,请检查网络后重试",
+          "states": [
+            "ready",
+            "error",
+            "error"
+          ],
+          "buyDisabled": null
+        },
+        "clicked": 2,
+        "after": {
+          "text": "商品详情 | 演示·有机小米 | 零售 | 在售 | 单位 袋 | 起售价 ¥12.80 | 规格 50kg/袋 | 供应商 供应商***0001 | 信用分 0 | 规格与库存 | 10kg/袋 | ¥12.80 | 库存 0 | 售罄 | 50kg/袋 | ¥15.00 | 库存 120 | 可售 | ¥15.00 | 库存 120 | 立即购买 | 评价 | 0% | 好评率 | 0 条评价 | 空 | 暂无内容 | 换个筛选条件或稍后再试 | 刷新评价",
+          "states": [
+            "ready",
+            "ready",
+            "empty"
+          ]
+        }
+      }
+    }
+  ]
+}

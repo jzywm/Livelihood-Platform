@@ -1,6 +1,7 @@
 package com.msz.cred.repository;
 
 import com.msz.cred.pojo.entity.RedBlack;
+import com.msz.cred.pojo.bo.RedBlackPageRow;
 import java.util.List;
 import java.util.Objects;
 import org.apache.ibatis.session.SqlSession;
@@ -33,20 +34,29 @@ public class RedBlackDao {
      */
     public List<RedBlack> selectPage(String subjectType, String listType, String category,
                                      int offset, int limit) {
-        try (SqlSession session = sessionFactory.openSession()) {
+        try (SqlSession session = sessionFactory.openSession(true)) {
             List<RedBlack> rows = session.getMapper(RedBlackMapper.class)
                     .selectPage(subjectType, listType, category, offset, limit);
-            session.commit();
             return rows;
+        }
+    }
+
+    /**
+     * 红黑榜分页 + 总数（一次窗口函数查询；仅空页时回退 {@link #count}）。
+     */
+    public List<RedBlackPageRow> selectPageWithTotal(String subjectType, String listType, String category,
+                                                     int offset, int limit) {
+        try (SqlSession session = sessionFactory.openSession(true)) {
+            return session.getMapper(RedBlackMapper.class)
+                    .selectPageWithTotal(subjectType, listType, category, offset, limit);
         }
     }
 
     /** 与 {@link #selectPage} 同条件的总数。 */
     public long count(String subjectType, String listType, String category) {
-        try (SqlSession session = sessionFactory.openSession()) {
+        try (SqlSession session = sessionFactory.openSession(true)) {
             long total = session.getMapper(RedBlackMapper.class)
                     .count(subjectType, listType, category);
-            session.commit();
             return total;
         }
     }

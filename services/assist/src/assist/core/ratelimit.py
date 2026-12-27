@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import logging
+import threading
 import time
 from dataclasses import dataclass
 from typing import Any, Callable, Protocol
@@ -23,6 +24,9 @@ _LOGGER = logging.getLogger(__name__)
 
 #: Redis 键前缀：`ratelimit:{account_id}:{window_index}`（窗口按 epoch 对齐）
 REDIS_KEY_PREFIX = "ratelimit:"
+
+#: Redis 令牌桶缺省键前缀：`ratelimit:tb:{account_id}`；推荐读路径用独立前缀隔离计数
+TOKEN_BUCKET_KEY_PREFIX = "ratelimit:tb:"
 
 #: 单次 Redis 调用的超时上限（秒）：宁可快速降级，也不让 Redis 抖动把请求线程拖住
 REDIS_TIMEOUT_SECONDS = 0.5
@@ -64,21 +68,25 @@ class FixedWindowLimiter:
         self.window_seconds = window_seconds
         self._clock = clock or time.monotonic
         self._counters: dict[str, tuple[int, int]] = {}
+        # 推荐路由把限流判定放到线程池执行，固定窗口计数必须线程安全
+        self._lock = threading.Lock()
 
     def check(self, key: str) -> RateLimitDecision:
-        index = int(self._clock() // self.window_seconds)
-        window, count = self._counters.get(key, (index, 0))
-        if window != index:
-            count = 0
-        if count >= self.max_requests:
+        with self._lock:
+            index = int(self._clock() // self.window_seconds)
+            window, count = self._counters.get(key, (index, 0))
+            if window != index:
+                count = 0
+            if count >= self.max_requests:
+                self._counters[key] = (index, count)
+                return RateLimitDecision(allowed=False, remaining=0)
+            count += 1
             self._counters[key] = (index, count)
-            return RateLimitDecision(allowed=False, remaining=0)
-        count += 1
-        self._counters[key] = (index, count)
-        return RateLimitDecision(allowed=True, remaining=self.max_requests - count)
+            return RateLimitDecision(allowed=True, remaining=self.max_requests - count)
 
     def reset(self) -> None:
-        self._counters.clear()
+        with self._lock:
+            self._counters.clear()
 
 
 class RedisFixedWindowLimiter:
@@ -209,7 +217,8 @@ class RedisTokenBucketLimiter:
     """Redis 令牌桶：多实例共享容量，按 `max_requests / window_seconds` 匀速补充。
 
     Lua 原子完成「按时间差补桶 → 扣 1 → 写回 + TTL」，两个实例并发请求不会超发；
-    桶按账号建键（`ratelimit:tb:{account_id}`），与 er.md §5.5「令牌桶限流 key 按账号」一致。
+    桶按账号建键（缺省 `ratelimit:tb:{account_id}`，可用 `key_prefix` 给不同档位隔离），
+    与 er.md §5.5「令牌桶限流 key 按账号」一致。
 
     Redis 故障时与 `RedisFixedWindowLimiter` 同一取舍：告警后降级本地固定窗口，
     **不静默放行**、也不 fail-closed；降级期间多实例总配额最多放大到实例数倍。
@@ -224,6 +233,7 @@ class RedisTokenBucketLimiter:
         clock: Callable[[], float] | None = None,
         fallback: Limiter | None = None,
         client: Any | None = None,
+        key_prefix: str = TOKEN_BUCKET_KEY_PREFIX,
     ) -> None:
         if max_requests <= 0 or window_seconds <= 0:
             raise ValueError("max_requests 与 window_seconds 必须为正数")
@@ -233,6 +243,7 @@ class RedisTokenBucketLimiter:
         self.window_seconds = int(window_seconds)
         self.rate = self.max_requests / self.window_seconds
         self.url = url
+        self.key_prefix = key_prefix or TOKEN_BUCKET_KEY_PREFIX
         self._clock = clock or time.time
         self._client = client
         self._fallback: Limiter = fallback or FixedWindowLimiter(
@@ -252,7 +263,7 @@ class RedisTokenBucketLimiter:
         return self._client
 
     def check(self, key: str) -> RateLimitDecision:
-        redis_key = f"{REDIS_KEY_PREFIX}tb:{key}"
+        redis_key = f"{self.key_prefix}{key}"
         now = self._clock()
         try:
             allowed, remaining = self._redis().eval(

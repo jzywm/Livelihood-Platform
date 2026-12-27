@@ -1,0 +1,303 @@
+{
+  "name": "shops",
+  "at": "2026-12-21T12:14:08.978Z",
+  "steps": [
+    {
+      "id": "shops-load",
+      "label": "找好店 正常加载",
+      "markerLine": 35,
+      "requests": [
+        {
+          "line": 36,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/merchants?page=1&pageSize=20",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 37,
+          "method": "GET",
+          "path": "/api/v1/cred/merchants?page=1&pageSize=20",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 38,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/merchants?page=1&pageSize=20",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:13:29.417Z",
+      "endedAt": "2026-12-21T12:13:39.442Z",
+      "result": {
+        "cards": 8,
+        "text": "找好店 | 找好店 | 按信用分从高到低 | 商户名 / 商品关键词 | 品类（如：餐饮） | 最低信用分（0-100） | 筛选 | 演示·诚信粮油 | 信用分 94 | 零售 | 好评率 98% | 演示·安康面馆 | 信用分 92.5 | 餐饮 | 好评率 98% | 演示·明厨小馆 | 信用分 90.5 | 餐饮 | 好评率 98% | 演示·邻里便利店 | 信用分 88 | 零售 | 好"
+      }
+    },
+    {
+      "id": "shops-filter-keyword",
+      "label": "找好店 关键词筛选",
+      "markerLine": 39,
+      "requests": [
+        {
+          "line": 40,
+          "method": "GET",
+          "path": "/api/v1/cred/merchants?page=1&pageSize=20&keyword=%E9%9D%A2%E9%A6%86",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 41,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/merchants?page=1&pageSize=20&keyword=%E9%9D%A2%E9%A6%86",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:13:39.442Z",
+      "endedAt": "2026-12-21T12:13:42.061Z",
+      "result": {
+        "cards": 1,
+        "text": "找好店 | 找好店 | 按信用分从高到低 | 品类（如：餐饮） | 最低信用分（0-100） | 筛选 | 演示·安康面馆 | 信用分 92.5 | 餐饮 | 好评率 98% | 首页 | 找好店 | 红黑榜 | 我的"
+      }
+    },
+    {
+      "id": "shops-filter-category",
+      "label": "找好店 品类筛选",
+      "markerLine": 42,
+      "requests": [
+        {
+          "line": 43,
+          "method": "GET",
+          "path": "/api/v1/cred/merchants?page=1&pageSize=20&keyword=%E9%9D%A2%E9%A6%86&category=%E9%A4%90%E9%A5%AE",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 44,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/merchants?page=1&pageSize=20&keyword=%E9%9D%A2%E9%A6%86&category=%E9%A4%90%E9%A5%AE",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:13:42.061Z",
+      "endedAt": "2026-12-21T12:13:44.644Z",
+      "result": {
+        "cards": 1,
+        "text": "找好店 | 找好店 | 按信用分从高到低 | 最低信用分（0-100） | 筛选 | 演示·安康面馆 | 信用分 92.5 | 餐饮 | 好评率 98% | 首页 | 找好店 | 红黑榜 | 我的"
+      }
+    },
+    {
+      "id": "shops-filter-minscore",
+      "label": "找好店 最低信用分筛选",
+      "markerLine": 45,
+      "requests": [
+        {
+          "line": 46,
+          "method": "GET",
+          "path": "/api/v1/cred/merchants?page=1&pageSize=20&keyword=%E9%9D%A2%E9%A6%86&category=%E9%A4%90%E9%A5%AE&minScore=90",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 47,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/merchants?page=1&pageSize=20&keyword=%E9%9D%A2%E9%A6%86&category=%E9%A4%90%E9%A5%AE&minScore=90",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:13:44.644Z",
+      "endedAt": "2026-12-21T12:13:47.220Z",
+      "result": {
+        "cards": 1,
+        "text": "找好店 | 找好店 | 按信用分从高到低 | 筛选 | 演示·安康面馆 | 信用分 92.5 | 餐饮 | 好评率 98% | 首页 | 找好店 | 红黑榜 | 我的"
+      }
+    },
+    {
+      "id": "shops-minscore-invalid",
+      "label": "找好店 非法最低信用分（120）就地提示不请求",
+      "markerLine": 48,
+      "requests": [],
+      "startedAt": "2026-12-21T12:13:47.220Z",
+      "endedAt": "2026-12-21T12:13:49.278Z",
+      "result": {
+        "error": "请输入 0-100 的数字",
+        "cards": 1
+      }
+    },
+    {
+      "id": "shops-empty-clear",
+      "label": "找好店 空态→清除筛选",
+      "markerLine": 49,
+      "requests": [
+        {
+          "line": 50,
+          "method": "GET",
+          "path": "/api/v1/cred/merchants?page=1&pageSize=20&keyword=zzzz%E4%B8%8D%E5%AD%98%E5%9C%A8",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 51,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/merchants?page=1&pageSize=20&keyword=zzzz%E4%B8%8D%E5%AD%98%E5%9C%A8",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 52,
+          "method": "GET",
+          "path": "/api/v1/cred/merchants?page=1&pageSize=20",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 53,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/merchants?page=1&pageSize=20",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:13:49.279Z",
+      "endedAt": "2026-12-21T12:13:53.287Z",
+      "result": {
+        "empty": true,
+        "cards": 8,
+        "keyword": ""
+      }
+    },
+    {
+      "id": "shops-loadmore-unavailable",
+      "label": "找好店 加载更多：当前 total=8≤pageSize=20，hasMore=false，入口不渲染（受限）",
+      "markerLine": 54,
+      "requests": [],
+      "startedAt": "2026-12-21T12:13:53.287Z",
+      "endedAt": "2026-12-21T12:13:54.367Z",
+      "result": {
+        "hasMoreButton": false,
+        "cards": 8,
+        "text": "找好店 | 找好店 | 按信用分从高到低 | 商户名 / 商品关键词 | 品类（如：餐饮） | 最低信用分（0-100） | 筛选 | 演示·诚信粮油 | 信用分 94 | 零售 | 好评率 98% "
+      }
+    },
+    {
+      "id": "shops-main-error-retry",
+      "label": "找好店 主列表错误→重新加载",
+      "markerLine": 55,
+      "requests": [
+        {
+          "line": 56,
+          "method": "GET",
+          "path": "/api/v1/cred/merchants?page=1&pageSize=20",
+          "status": null,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 57,
+          "method": "GET",
+          "path": "/api/v1/cred/merchants?page=1&pageSize=20",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 58,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/merchants?page=1&pageSize=20",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:13:54.368Z",
+      "endedAt": "2026-12-21T12:14:06.172Z",
+      "result": {
+        "retry": true,
+        "cards": 8
+      }
+    },
+    {
+      "id": "shops-card-open-detail",
+      "label": "找好店 点击商户卡→一店一档",
+      "markerLine": 59,
+      "requests": [
+        {
+          "line": 60,
+          "method": "GET",
+          "path": "/api/v1/cred/merchants/m_2001",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 61,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/merchants/m_2001",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 62,
+          "method": "GET",
+          "path": "/api/v1/cred/merchants/m_2001/price",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 63,
+          "method": "OPTIONS",
+          "path": "/api/v1/cred/merchants/m_2001/price",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T12:14:06.173Z",
+      "endedAt": "2026-12-21T12:14:08.978Z",
+      "result": {
+        "url": "http://127.0.0.1:5173/#/pages/shop/detail?merchantId=m_2001",
+        "text": "一店一档 | 店 | 演示·安康面馆 | 餐饮 · 信用分 92.5 | 店铺编号 m_2001 | 契约未返回实名状态与脱敏标记，脱敏状态未经判定；以下字段按服务端返回值原样展示 | 证照 | 营业执照：DEMO-LIC-2026-**** | 有效期至：2028-12-31 | 50.00% | 投诉率 | 98."
+      }
+    }
+  ]
+}

@@ -1,0 +1,557 @@
+{
+  "task": "W152 07 AI 助手线 · 微信开发者工具 · 01 登录页与验证码抓取",
+  "entry": "mine",
+  "entryDescription": "W138 原入口：清 storage -> reLaunch /pages/home/index -> switchTab /pages/mine/index -> 登录页",
+  "client": "wechat-devtools + miniprogram-automator",
+  "automatorEndpoint": "ws://127.0.0.1:9420",
+  "startedAt": "2026-12-20T11:21:29.718Z",
+  "testAnswerNote": "本脚本不调用、不依赖 /acc/captcha/test-answer；答案不在本脚本内。",
+  "env": {
+    "account": {
+      "miniProgram": {
+        "appId": "wxf73b0025894fedb4",
+        "envVersion": "develop",
+        "version": ""
+      }
+    },
+    "SDKVersion": "3.18.2",
+    "platform": "devtools",
+    "model": "iPhone 12/13 (Pro)",
+    "version": "8.0.5",
+    "system": "iOS 10.0.1",
+    "windowWidth": 390,
+    "windowHeight": 671,
+    "pixelRatio": 3
+  },
+  "route": {
+    "at": 1797765701280,
+    "route": "pages/login/index",
+    "stack": [
+      "pages/login/index"
+    ]
+  },
+  "captcha": {
+    "at": "2026-12-20T11:21:41.285Z",
+    "request": {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+      "status": 200,
+      "startedAt": 1797765698337,
+      "startedAtIso": "2026-12-20T11:21:38.337Z",
+      "captchaId": "cap_128094456741105664",
+      "expireAt": "2026-12-20T11:26:38.389069600Z",
+      "type": "IMAGE",
+      "imageFromResponseMatchesRendered": true
+    },
+    "allCaptchaGet200": [
+      {
+        "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+        "status": 200,
+        "at": "2026-12-20T11:21:32.248Z",
+        "captchaId": "cap_128094431264903168",
+        "expireAt": "2026-12-20T11:26:32.317528400Z",
+        "imageSha256": "c554e9d9ea1c4e60c684179eaf7e1523c85db558016970f0e5365955d25744be"
+      },
+      {
+        "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+        "status": 200,
+        "at": "2026-12-20T11:21:38.337Z",
+        "captchaId": "cap_128094456741105664",
+        "expireAt": "2026-12-20T11:26:38.389069600Z",
+        "imageSha256": "f179df18f94cde4a4ae0c98674ae685f9d55316f69cd22504e54f7cd182ed0dd"
+      }
+    ],
+    "rendered": {
+      "source": "页面 .login__captcha-image 的 src data URL 解码",
+      "format": "png",
+      "bytes": 3206,
+      "sha256": "f179df18f94cde4a4ae0c98674ae685f9d55316f69cd22504e54f7cd182ed0dd",
+      "file": "mp/mp-captcha.original.png",
+      "srcStillSameAsSaved": true
+    },
+    "page": {
+      "route": "pages/login/index",
+      "stack": [
+        "pages/login/index"
+      ],
+      "textFile": "mp/mp-login-page.txt",
+      "selectorInfo": {
+        "inputs": 2,
+        "refreshButtonPresent": true,
+        "submitButtonPresent": true
+      }
+    }
+  },
+  "screenshots": [
+    {
+      "file": "shots/W152-07-MP-01-login-captcha.png",
+      "bytes": 32655,
+      "at": "2026-12-20T11:21:42.908Z",
+      "attempt": 1
+    }
+  ],
+  "captchaScreenshot": "C:/soft/progrom/Livelihood-Platform/docs/qa/w152-07-mp-assistant-walk-20261220/shots/W152-07-MP-01-login-captcha.png",
+  "loginPageTextLength": 42,
+  "consoleErrors": [],
+  "requests": [
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/acc/me",
+      "header": {
+        "Accept": "application/json",
+        "X-Request-Id": "mxvr9wmu-88rbcbhq",
+        "Authorization": "[REDACTED]"
+      },
+      "data": null,
+      "startedAt": 1797765690489,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "accountId": "acc_1001",
+          "role": "CONSUMER",
+          "realNameStatus": "REALNAMED",
+          "walletStatus": "ACTIVE",
+          "mobile": "138****1111",
+          "realName": "演******端",
+          "createdAt": "2026-12-16T23:34:38.209Z"
+        },
+        "traceId": "mxvr9wmu-88rbcbhq",
+        "timestamp": "2026-12-20T11:21:30.642329700Z"
+      },
+      "fail": null,
+      "ms": 221,
+      "phase": "prelogin-home",
+      "which": "success",
+      "tokenMeta": [],
+      "startedAtIso": "2026-12-20T11:21:30.489Z"
+    },
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+      "header": {
+        "Accept": "application/json",
+        "X-Request-Id": "mxvr9wmu-etqwhije",
+        "Authorization": "[REDACTED]"
+      },
+      "data": null,
+      "startedAt": 1797765690493,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "list": [
+            {
+              "subjectId": "m_2005",
+              "name": "演*****鲜",
+              "subjectType": "MERCHANT",
+              "score": 86,
+              "listType": "RED",
+              "reason": "信用分≥85 入红榜",
+              "updatedAt": "2026-12-19T18:00:02.225Z"
+            },
+            {
+              "subjectId": "m_2004",
+              "name": "演*****馆",
+              "subjectType": "MERCHANT",
+              "score": 90.5,
+              "listType": "RED",
+              "reason": "信用分≥85 入红榜",
+              "updatedAt": "2026-12-19T18:00:02.225Z"
+            },
+            {
+              "subjectId": "m_2002",
+              "name": "演******店",
+              "subjectType": "MERCHANT",
+              "score": 88,
+              "listType": "RED",
+              "reason": "信用分≥85 入红榜",
+              "updatedAt": "2026-12-19T18:00:02.225Z"
+            },
+            {
+              "subjectId": "m_2007",
+              "name": "演*****油",
+              "subjectType": "MERCHANT",
+              "score": 94,
+              "listType": "RED",
+              "reason": "信用分≥85 入红榜",
+              "updatedAt": "2026-12-19T18:00:02.225Z"
+            },
+            {
+              "subjectId": "m_2001",
+              "name": "演*****馆",
+              "subjectType": "MERCHANT",
+              "score": 92.5,
+              "listType": "RED",
+              "reason": "信用分≥85 入红榜",
+              "updatedAt": "2026-12-19T18:00:02.225Z"
+            }
+          ],
+          "total": 5,
+          "page": 1,
+          "pageSize": 5
+        },
+        "traceId": "mxvr9wmu-etqwhije",
+        "timestamp": "2026-12-20T11:21:30.580643800Z"
+      },
+      "fail": null,
+      "ms": 179,
+      "phase": "prelogin-home",
+      "which": "success",
+      "tokenMeta": [],
+      "startedAtIso": "2026-12-20T11:21:30.493Z"
+    },
+    {
+      "kind": "request",
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+      "header": {
+        "Accept": "application/json",
+        "X-Request-Id": "mxvr9wmu-2ll38xs5",
+        "Authorization": "[REDACTED]",
+        "Content-Type": "application/json",
+        "Idempotency-Key": "mxvr9wmu-rp6br00x"
+      },
+      "data": "{\"trustedOnly\":false}",
+      "startedAt": 1797765690496,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "candidates": [
+            {
+              "itemId": "item_food_egg_008",
+              "name": "恒温鲜鸡蛋 30 枚",
+              "category": "食材",
+              "price": 35.8,
+              "creditScore": 91,
+              "traceComplete": true,
+              "reviewRate": 0.93,
+              "reasons": [
+                "品类：食材",
+                "供应商信用分 91，满足放心候选阈值（≥80）",
+                "溯源完整，可扫码验真",
+                "价格处于同类中位（35.8 元，较最贵的同类低 59%）",
+                "好评率 93%"
+              ],
+              "reasonTraceIds": [
+                "rt-b634913e579a1755",
+                "rt-e4107a28b8271b58",
+                "rt-7352d4151af8a14f",
+                "rt-edfb5aefbeb81073",
+                "rt-d4a0031ca3720601"
+              ]
+            },
+            {
+              "itemId": "item_food_soy_010",
+              "name": "酿造生抽 1.8L",
+              "category": "食材",
+              "price": 26.9,
+              "creditScore": 84,
+              "traceComplete": true,
+              "reviewRate": 0.91,
+              "reasons": [
+                "品类：食材",
+                "供应商信用分 84，满足放心候选阈值（≥80）",
+                "溯源完整，可扫码验真",
+                "价格为同类最低（26.9 元）",
+                "好评率 91%"
+              ],
+              "reasonTraceIds": [
+                "rt-8f348905d63b32f3",
+                "rt-6f2f0650714d5a68",
+                "rt-7d7f5380a12e313b",
+                "rt-9da183e342a99380",
+                "rt-414488215fea98a9"
+              ]
+            },
+            {
+              "itemId": "item_food_noodle_009",
+              "name": "原味挂面 5kg",
+              "category": "食材",
+              "price": 32,
+              "creditScore": 87,
+              "traceComplete": true,
+              "reviewRate": 0.89,
+              "reasons": [
+                "品类：食材",
+                "供应商信用分 87，满足放心候选阈值（≥80）",
+                "溯源完整，可扫码验真",
+                "价格处于同类中位（32 元，较最贵的同类低 64%）",
+                "好评率 89%"
+              ],
+              "reasonTraceIds": [
+                "rt-eed259e220b61a6a",
+                "rt-ebe108d75430c919",
+                "rt-56677a81a7dd35e4",
+                "rt-51949f6a0688a848",
+                "rt-2c80ba61361d0c7c"
+              ]
+            },
+            {
+              "itemId": "item_food_mushroom_011",
+              "name": "干香菇 500g",
+              "category": "食材",
+              "price": 42.5,
+              "creditScore": 90,
+              "traceComplete": true,
+              "reviewRate": 0.95,
+              "reasons": [
+                "品类：食材",
+                "供应商信用分 90，满足放心候选阈值（≥80）",
+                "溯源完整，可扫码验真",
+                "价格处于同类中位（42.5 元，较最贵的同类低 52%）",
+                "好评率 95%"
+              ],
+              "reasonTraceIds": [
+                "rt-7552ddd930262332",
+                "rt-aaf4c13978a3c912",
+                "rt-c954d89bf826c860",
+                "rt-37428033bd0cb7e5",
+                "rt-3fed9f8bec739721"
+              ]
+            },
+            {
+              "itemId": "item_food_beans_014",
+              "name": "干黄豆 2.5kg",
+              "category": "食材",
+              "price": 38,
+              "creditScore": 83,
+              "traceComplete": true,
+              "reviewRate": 0.87,
+              "reasons": [
+                "品类：食材",
+                "供应商信用分 83，满足放心候选阈值（≥80）",
+                "溯源完整，可扫码验真",
+                "价格处于同类中位（38 元，较最贵的同类低 57%）",
+                "好评率 87%"
+              ],
+              "reasonTraceIds": [
+                "rt-dade54025edd6820",
+                "rt-d5b36879a8387f4d",
+                "rt-89afc74feddf873c",
+                "rt-b0f1146fb64029d3",
+                "rt-cf03c1b7e168d43e"
+              ]
+            },
+            {
+              "itemId": "item_flour_003",
+              "name": "高筋面粉 10kg",
+              "category": "食材",
+              "price": 45,
+              "creditScore": 85,
+              "traceComplete": true,
+              "reviewRate": 0.9,
+              "reasons": [
+                "品类：食材",
+                "供应商信用分 85，满足放心候选阈值（≥80）",
+                "溯源完整，可扫码验真",
+                "价格处于同类中位（45 元，较最贵的同类低 49%）",
+                "好评率 90%"
+              ],
+              "reasonTraceIds": [
+                "rt-12f0a8a5df87f93a",
+                "rt-47af32bfd83438f2",
+                "rt-ce4c6ba029b3668a",
+                "rt-8ae53b797b803da7",
+                "rt-90dbe63c2fde03fd"
+              ]
+            },
+            {
+              "itemId": "item_food_rice_001",
+              "name": "五常大米 5kg",
+              "category": "食材",
+              "price": 59.9,
+              "creditScore": 92,
+              "traceComplete": true,
+              "reviewRate": 0.96,
+              "reasons": [
+                "品类：食材",
+                "供应商信用分 92，满足放心候选阈值（≥80）",
+                "溯源完整，可扫码验真",
+                "价格处于同类中位（59.9 元，较最贵的同类低 32%）",
+                "好评率 96%"
+              ],
+              "reasonTraceIds": [
+                "rt-232fc9d80ff9fec0",
+                "rt-1fa29f8fe219b295",
+                "rt-3c93a2392ebc1ff6",
+                "rt-70aa76f907efee5e",
+                "rt-2850ca790854fe74"
+              ]
+            },
+            {
+              "itemId": "item_food_milk_012",
+              "name": "纯牛奶 250ml×24",
+              "category": "食材",
+              "price": 74.9,
+              "creditScore": 89,
+              "traceComplete": true,
+              "reviewRate": 0.93,
+              "reasons": [
+                "品类：食材",
+                "供应商信用分 89，满足放心候选阈值（≥80）",
+                "溯源完整，可扫码验真",
+                "价格处于同类中位（74.9 元，较最贵的同类低 15%）",
+                "好评率 93%"
+              ],
+              "reasonTraceIds": [
+                "rt-16482b9a6ce22a77",
+                "rt-f25a13896712cad6",
+                "rt-cfec130e737fa2fe",
+                "rt-c23740f167798593",
+                "rt-e651b38d36b74ea6"
+              ]
+            },
+            {
+              "itemId": "item_food_oil_002",
+              "name": "非转基因食用油 5L",
+              "category": "食材",
+              "price": 79,
+              "creditScore": 88,
+              "traceComplete": true,
+              "reviewRate": 0.94,
+              "reasons": [
+                "品类：食材",
+                "供应商信用分 88，满足放心候选阈值（≥80）",
+                "溯源完整，可扫码验真",
+                "价格处于同类中位（79 元，较最贵的同类低 10%）",
+                "好评率 94%"
+              ],
+              "reasonTraceIds": [
+                "rt-62f5c866dbf17bce",
+                "rt-c3901223152bcb1c",
+                "rt-33fe58b849935261",
+                "rt-c54001e0b78a9ff4",
+                "rt-2896a3283042d7f2"
+              ]
+            },
+            {
+              "itemId": "item_food_longrice_013",
+              "name": "东北长粒香米 10kg",
+              "category": "食材",
+              "price": 88,
+              "creditScore": 86,
+              "traceComplete": true,
+              "reviewRate": 0.92,
+              "reasons": [
+                "品类：食材",
+                "供应商信用分 86，满足放心候选阈值（≥80）",
+                "溯源完整，可扫码验真",
+                "价格为同类最高（88 元）",
+                "好评率 92%"
+              ],
+              "reasonTraceIds": [
+                "rt-9baee0ba168f30de",
+                "rt-5678d88c1317fce9",
+                "rt-95ca9206a9668053",
+                "rt-cbcbc51f4d42288d",
+                "rt-829ae4e5220a54f5"
+              ]
+            }
+          ],
+          "insufficient": false,
+          "notice": null,
+          "mode": "GENERAL",
+          "degraded": "personalization_off",
+          "demo": true,
+          "personalized": false
+        },
+        "traceId": "49745f689a8b41f5",
+        "timestamp": "2026-12-20T11:21:30Z"
+      },
+      "fail": null,
+      "ms": 123,
+      "phase": "prelogin-home",
+      "which": "success",
+      "tokenMeta": [],
+      "startedAtIso": "2026-12-20T11:21:30.496Z"
+    },
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+      "header": {
+        "Accept": "application/json",
+        "X-Request-Id": "mxvr9xzn-pjx7ba9f",
+        "Authorization": "[REDACTED]"
+      },
+      "data": null,
+      "startedAt": 1797765692248,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "captchaId": "cap_128094431264903168",
+          "type": "IMAGE",
+          "expireAt": "2026-12-20T11:26:32.317528400Z",
+          "image": "data:image/png;base64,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"
+        },
+        "traceId": "mxvr9xzn-pjx7ba9f",
+        "timestamp": "2026-12-20T11:21:32.317528400Z"
+      },
+      "fail": null,
+      "ms": 83,
+      "phase": "prelogin-home",
+      "which": "success",
+      "tokenMeta": [],
+      "startedAtIso": "2026-12-20T11:21:32.248Z"
+    },
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+      "header": {
+        "Accept": "application/json",
+        "X-Request-Id": "mxvra2ot-u8onb7n3",
+        "Authorization": "[REDACTED]"
+      },
+      "data": null,
+      "startedAt": 1797765698337,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "captchaId": "cap_128094456741105664",
+          "type": "IMAGE",
+          "expireAt": "2026-12-20T11:26:38.389069600Z",
+          "image": "data:image/png;base64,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"
+        },
+        "traceId": "mxvra2ot-u8onb7n3",
+        "timestamp": "2026-12-20T11:21:38.389069600Z"
+      },
+      "fail": null,
+      "ms": 71,
+      "phase": "captcha-first",
+      "which": "success",
+      "tokenMeta": [],
+      "startedAtIso": "2026-12-20T11:21:38.337Z"
+    }
+  ],
+  "testAnswerCalls": 0,
+  "testAnswerCallRecords": [],
+  "phaseCounts": {
+    "preloginHome": [
+      "GET http://127.0.0.1:8081/api/v1/acc/me 200",
+      "GET http://127.0.0.1:8081/api/v1/cred/redblack 200",
+      "POST http://127.0.0.1:8081/api/v1/assist/recommend 200",
+      "GET http://127.0.0.1:8081/api/v1/acc/captcha 200"
+    ],
+    "captchaFirst": [
+      "GET http://127.0.0.1:8081/api/v1/acc/captcha 200"
+    ]
+  },
+  "finishedAt": "2026-12-20T11:21:42.939Z"
+}

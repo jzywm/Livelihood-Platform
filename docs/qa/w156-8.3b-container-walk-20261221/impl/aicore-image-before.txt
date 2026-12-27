@@ -1,0 +1,5 @@
+=== build start 2026-12-21T05:14:45+08:00 ===
+command: docker build --progress=plain -f services/aicore/deploy/Dockerfile -t msz/aicore:0.1.0-SNAPSHOT .
+old_image: 4f532e05bf9b 2026-12-20 18:29:46 +0800 CST (368MB)
+exit_code=0 seconds=477
+new_image: sha256:fbb66c083248cdb72bca5c381b311fd7a6bfa98b59d7a6869faea0d75a55a31c 2026-12-20T21:12:21.302603177Z 369017460

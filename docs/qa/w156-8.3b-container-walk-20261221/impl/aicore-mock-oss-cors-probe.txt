@@ -1,0 +1,26 @@
+W156 08 预检发现：容器 aicore mock-oss scoped CORS 不含 15173（总经理只读探测，非走查流量）
+
+时间：2026-12-21T05:13:35Z（13:13:35 +08）
+对象：容器内 aicore，宿主发布端口 127.0.0.1:18083
+来源代码：services/aicore/src/aicore/api/mock_oss.py:58-60
+  ALLOWED_ORIGINS = {"http://127.0.0.1:5173", "http://localhost:5173"}
+  （写死，无环境变量；中间件见 :179-226，非白名单预检一律 400 且不带 ACAO）
+
+命令：
+curl -sS -i -X OPTIONS 'http://127.0.0.1:18083/aicore/mock-oss/cert/oss/2026/12/general/0123456789ab/0123456789abcdef.png' \
+  -H 'Origin: http://127.0.0.1:15173' \
+  -H 'Access-Control-Request-Method: POST' \
+  -H 'Access-Control-Request-Headers: content-type' --max-time 10
+
+实际响应（原文）：
+HTTP/1.1 400 Bad Request
+date: Mon, 21 Dec 2026 05:13:35 GMT
+server: uvicorn
+content-length: 0
+x-request-id: 8fb4d9061e9ee247
+
+说明：
+- 响应为 400，且没有 Access-Control-Allow-Origin；即从 http://127.0.0.1:15173 发起的浏览器预检会被拒绝。
+- 实际 POST 仍进入 aicore（中间件不对实际请求按 Origin 拒绝，只是不加 ACAO）；H5 使用 uni-app uploadFile（XMLHttpRequest）读响应，缺少 ACAO 会在浏览器侧失败。
+- 对照：Host 5173 在 W154/W155 已走通；容器 H5 Origin 是 15173，容器 aicore 白名单未包含它。
+- 本探测只读、未上传图片、未改代码、未改 CORS。

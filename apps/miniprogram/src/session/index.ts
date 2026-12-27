@@ -29,6 +29,8 @@ import {
 } from '@minsheng/shared'
 import { configureSessionHooks, request } from '../request'
 import type { RefreshAccessToken, UnauthorizedHandler } from '../request'
+import { relaunchPage } from '../runtime/navigation'
+import { tryRuntime } from '../runtime/uni'
 
 /** 登录成功响应体(口径 P-32:access 900 秒、refresh 7 天,刷新令牌经响应体下发) */
 export type ClientSessionView = acc.components['schemas']['ClientSessionView']
@@ -72,12 +74,10 @@ interface MiniProgramSessionRuntime {
   readonly setStorageSync?: (key: string, data: unknown) => void
   readonly getStorageSync?: (key: string) => unknown
   readonly removeStorageSync?: (key: string) => void
-  readonly reLaunch?: (options: { url: string }) => void
 }
 
 const readRuntime = (): MiniProgramSessionRuntime | null => {
-  const runtime = (globalThis as unknown as { uni?: MiniProgramSessionRuntime }).uni
-  return runtime ?? null
+  return tryRuntime<MiniProgramSessionRuntime>('session')
 }
 
 const writeStorage = (key: string, value: unknown): void => {
@@ -229,13 +229,8 @@ export const clearSession = (): void => {
 
 /** 跳转登录页:用 `reLaunch` 清空页面栈,避免用户返回已失效的受保护页 */
 export const redirectToLogin = (): void => {
-  const relaunch = readRuntime()?.reLaunch
-  if (relaunch === undefined) return
-  try {
-    relaunch({ url: LOGIN_ROUTE })
-  } catch {
-    // 跳转失败仍已完成会话清理;守卫会在下次进入受保护页时再次引导
-  }
+  // 并发 401 的重复跳转由导航出口去重;拒绝已 catch 并记录,失败仍已完成会话清理
+  relaunchPage(LOGIN_ROUTE)
 }
 
 /** 换发被拒的判据:业务码 2001 / HTTP 401 / 未认证语义,三者任一即视为刷新令牌失效 */

@@ -9,6 +9,7 @@ from fastapi import APIRouter
 from fastapi.responses import PlainTextResponse
 
 from assist.core.metrics import counters
+from assist.service.metrics_job import llm_calls_per_request
 
 router = APIRouter(tags=["ops"])
 
@@ -20,4 +21,7 @@ async def prometheus_metrics() -> PlainTextResponse:
         metric = "assist_" + name.replace(".", "_").replace("-", "_")
         lines.append(f"# TYPE {metric} counter")
         lines.append(f"{metric} {value}")
+    ratio = llm_calls_per_request()
+    lines.append("# TYPE assist_llm_calls_per_request gauge")
+    lines.append(f"assist_llm_calls_per_request {ratio}")
     return PlainTextResponse("\n".join(lines) + "\n")

@@ -1,0 +1,35 @@
+at=2026-12-21T08:06:37Z
+[container aicore cmd]
+["sh","-c","python -m alembic -c alembic.ini upgrade head && exec python -m uvicorn aicore.main:app --host 0.0.0.0 --port 8083"]
+[container aicore image]
+msz/aicore:0.1.0-SNAPSHOT sha256:fbb66c083248cdb72bca5c381b311fd7a6bfa98b59d7a6869faea0d75a55a31c
+[python-multipart in image]
+python-multipart 0.0.37
+[container aicore ai_task physical tables]
+[container aicore all tables]
+alembic_version
+kitchen_anomaly
+review_verdict
+risk_predict_result
+vision_marker
+vision_qa_log
+vision_review
+[container alembic_version]
+b7d1e4c9a2f3
+[host mysql 3307 ai_task physical tables]
+ai_task_202612
+[Dockerfile CMD line]
+36:CMD ["sh", "-c", "python -m alembic -c alembic.ini upgrade head && exec python -m uvicorn aicore.main:app --host 0.0.0.0 --port 8083"]
+[migration README shard lines]
+20:    .venv\Scripts\python.exe -m alembic -c alembic.ini -x shard_month=202607 upgrade head
+43:分片表由运行时创建（不在迁移里）
+47:**分片表由运行时创建**——`repository/sharding.py` 的 `ensure_month_tables()`，
+57:CLI 侧由 `-x shard_month=YYYYMM` 在 upgrade 结束后自动调用。
+[README start-demo migration line]
+488:  appendLog(logFile, `\n--- ${new Date().toISOString()} alembic upgrade head ---\n`)
+489:  log('执行 aicore 数据库迁移（alembic upgrade head）...')
+490:  const result = spawnSync(python, ['-m', 'alembic', '-c', 'alembic.ini', 'upgrade', 'head'], {
+[container aicore existing missing-table errors]
+29
+[host counts mock-oss/ocr]
+mock-oss=3 ocr=9

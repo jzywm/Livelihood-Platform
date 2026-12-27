@@ -1,0 +1,25 @@
+契约漂移检查:services/<svc>/docs/openapi.yaml ↔ openapi.apifox.json
+  仓库根:C:\soft\progrom\Livelihood-Platform
+  模式:只报告(--report,差异也 exit 0)
+  比对键:<METHOD> <path>;两侧都有 operationId 时一并比对,任一侧缺失则降级并告警
+  服务 9 个:acc、aicore、assist、cred、delivery、gateway、prod、profile、trade
+acc OK 21 个 operation(yaml 21 / apifox 21)
+aicore OK 13 个 operation(yaml 13 / apifox 13)
+assist OK 8 个 operation(yaml 8 / apifox 8)
+cred OK 14 个 operation(yaml 14 / apifox 14)
+delivery OK 38 个 operation(yaml 38 / apifox 38)
+SKIP gateway 无 apifox 产物
+prod OK 18 个 operation(yaml 18 / apifox 18)
+profile OK 11 个 operation(yaml 11 / apifox 11)
+trade OK 19 个 operation(yaml 19 / apifox 19)
+
+WARN 无 operationId(acc) 21/21 个 operation 至少一侧没有 operationId,已降级为只比 method+path
+WARN 无 operationId(aicore) 13/13 个 operation 至少一侧没有 operationId,已降级为只比 method+path
+WARN 无 operationId(assist) 8/8 个 operation 至少一侧没有 operationId,已降级为只比 method+path
+WARN 无 operationId(cred) 14/14 个 operation 至少一侧没有 operationId,已降级为只比 method+path
+WARN 无 operationId(delivery) 38/38 个 operation 至少一侧没有 operationId,已降级为只比 method+path
+WARN 无 operationId(prod) 18/18 个 operation 至少一侧没有 operationId,已降级为只比 method+path
+WARN 无 operationId(profile) 11/11 个 operation 至少一侧没有 operationId,已降级为只比 method+path
+WARN 无 operationId(trade) 19/19 个 operation 至少一侧没有 operationId,已降级为只比 method+path
+
+PASS 8 / FAIL 0 / SKIP 1

@@ -18,15 +18,15 @@
 | 本手册的路径/命令存在性 | **已静态核对** | §9.2，逐条 `Test-Path` 全部命中 |
 | JMeter 属性名 ↔ JMX `${__P(...)}` | **已静态核对** | §9.3，差异 0 |
 | 结果后处理（摘要 / 速率曲线） | **已在合成 JTL 上跑通** | §9.4，产物文件名与 §5 一致 |
-| **按本手册在干净环境从零跑通一轮** | **未执行（待环境补跑）** | 本机无 JMeter、无运行中的 MySQL/Redis/WireMock/ACC/网关；补跑清单见 §8 |
+| **按本手册在干净环境从零跑通一轮** | **未执行（待环境补跑）** | 本机已有 JMeter 5.6 解压包，但未按本手册从零跑通一轮；补跑清单见 §8 |
 
 **因此：本手册的验证项「按手册在干净环境从零跑通一轮」当前是 BLOCKED，不得写「已验证跑通」。**
 在 §8 全绿并附上一份归档目录之前，任何文档、日报、报告都**不得**引用本手册声称「已跑通」。
 
-补跑需要的三样东西（本机当前都没有）：
+补跑需要的三样东西（JMeter 已解压但未加入 PATH，JMETER_HOME 与运行依赖见下）：
 
 ```powershell
-# ① JMeter 命令是否存在（本机为空 → 未安装）
+# ① JMeter 命令是否在 PATH（为空 → 用 §1.2 的绝对路径）
 (Get-Command jmeter -ErrorAction SilentlyContinue).Source
 # ② JMETER_HOME 是否设置（本机为空）
 $env:JMETER_HOME
@@ -48,9 +48,9 @@ Get-NetTCPConnection -State Listen -LocalPort 3307,6379,9999,8080,8081 -ErrorAct
 | Node.js | **24.8.x**（`>=24.8 <25`） | `run-load.ps1` 用 node 跑 `summarize-jtl.mjs` / `rate-curve.mjs`；`engine-strict` | v24.8.0 ✅ |
 | MySQL | **8**（实测口径 8.0.35），宿主 **3307**，库 **`acc`** | 流水按月分表；`infra/docker-compose.yml` 映射 3307 避开本机 3306 | compose 用 `mysql:8.0.35` |
 | Redis | **7**（`redis:7-alpine`），6379 | ACC 会话族 / 验证码挑战 / 吊销名单；网关限流与吊销**同实例** | compose 已定义 |
-| JMeter | **5.6** | design D2（与 `test-plan.md` §3.3 既定口径一致） | ⛔ 未安装 |
-| JMeter 插件 | **jpgc-casutg**（提供 `PreciseThroughputTimer`） | JMX 里 `PTT-10000次-600秒-16.67旅程每秒` 用的就是它，**JMeter 5.6 核心包没有这个类** | ⛔ 未安装 |
-| MySQL Connector/J | 版本由根 `pom.xml` 的 Spring Boot BOM 决定（**不要手写版本号**） | JMX 的 JDBC 连接池写死驱动 `com.mysql.cj.jdbc.Driver` | ⛔ 未安装 |
+| JMeter | **5.6** | design D2（与 `test-plan.md` §3.3 既定口径一致） | ✅ `.tmp/tools/jmeter/apache-jmeter-5.6` 已解压，冒烟 EXIT=0（未加入 PATH） |
+| `PreciseThroughputTimer` | **JMeter 5.6 核心自带** | 位于 `lib\ext\ApacheJMeter_components.jar` 的 `org/apache/jmeter/timers/poissonarrivals/`；**不需要任何插件** | ✅ 冒烟 EXIT=0，`jmeter.log` 无 `CannotResolveClassException` |
+| MySQL Connector/J | 版本由根 `pom.xml` 的 Spring Boot BOM 决定（**不要手写版本号**） | JMX 的 JDBC 连接池写死驱动 `com.mysql.cj.jdbc.Driver` | ✅ 本机为 9.2.0，已放入 `.tmp/tools/jmeter/apache-jmeter-5.6/lib/` |
 | WireMock | **3.9.1 standalone** | design D3；`testdata/fixtures/wiremock/mappings` 是官方 stub 格式 | ✅ `%USERPROFILE%\.m2\repository\org\wiremock\wiremock-standalone\3.9.1\wiremock-standalone-3.9.1.jar`（17,138,851 B） |
 
 ### 1.2 JMeter 5.6（用户自行下载；仓库不 vendor）
@@ -71,17 +71,12 @@ $env:PATH = "$env:JMETER_HOME\bin;$env:PATH"
 pwsh -File perf/scripts/run-load.ps1 -JmeterBin "$env:JMETER_HOME\bin\jmeter.bat"
 ```
 
-4. **装 PTT 插件**（不做这步，JMeter 起计划时会报 `CannotResolveClassException: kg.apc.jmeter.timers.PreciseThroughputTimer`，节拍器失效，10,000 次会在两分钟内冲刺完）：
+4. **不需要安装 `PreciseThroughputTimer`（PTT）插件。** 该类属 JMeter 5.6 核心：`%JMETER_HOME%\lib\ext\ApacheJMeter_components.jar` 内 `org/apache/jmeter/timers/poissonarrivals/PreciseThroughputTimer.class`，同包还有 `BeanInfo` 与资源文件。
+   - 本机实测：`jmeter-plugins.org/repo/` 全文（514,854 字节）**无 `Precise`**；已放入 `lib\ext` 的第三方插件 jar 也不含该类。
+   - **插件管理器 CLI 在本机不可用**：三个 jar 虽下载成功，但卡在 `Starting JMeter Plugins modifications` 后 `exit 1`，伴生 `Windows RegCreateKeyEx(...) error code 5`。确需其它插件时只能手工放入 `lib\ext`；PTT 不需要此步骤。
+   - 本机冒烟（Git Bash）：在 JMeter 目录执行 `bin/jmeter -n -t ../../ptt-smoke.jmx`（目标为 `.tmp/tools/ptt-smoke.jmx`）退出码 0；Windows PowerShell 对应 `& .\bin\jmeter.bat -n -t ..\..\ptt-smoke.jmx`。`jmeter.log` 中 `CannotResolveClassException` 计数为 0。
 
-```powershell
-# 方式一（推荐）：JMeter Plugins Manager
-#   把 jmeter-plugins-manager-*.jar 放进 %JMETER_HOME%\lib\ext\，重启 GUI，
-#   Options → Plugins Manager → Available Plugins → 勾 "jpgc-casutg" → Apply Changes。
-# 方式二：手工把 jmeter-plugins-casutg-*.jar 放进 %JMETER_HOME%\lib\ext\
-#   本仓**不锁定插件版本**，以 Plugins Manager 提供的当前版本为准。
-```
-
-装完在 `%JMETER_HOME%\lib\ext\` 里应能看到 `jmeter-plugins-casutg-*.jar` 与它依赖的 `jmeter-plugins-manager-*.jar`。**`run-load.ps1` 会先替你查一遍**（`-SkipPluginCheck` 可跳过）：解析 `JMETER_HOME` → 在 `lib\ext` 里找 `jpgc-casutg-*.jar`，找不到就以退出码 2 停下并打印安装方式；解析不到 `JMETER_HOME` 同样退出码 2。手工校验也可以跑一次 §4.1，然后在 `jmeter.log` 里 `Select-String -Pattern 'CannotResolveClassException'`，**没有命中**才算装好。
+   `run-load.ps1` 目前仍保留一项与本压测无关的遗留插件预检（缺件时退出码 2）；未装该非必需插件时可加 `-SkipPluginCheck`，这不会影响 PTT。PTT 是否可用以 `jmeter.log` 无 `CannotResolveClassException` 和 §4.1 冒烟为准。（注意：`run-load.ps1` 的旧报错文字仍沿用「缺少 Precise Throughput Timer 插件」口径，极易误判；该检查与 PTT 无关，按上句跳过即可。）
 
 5. **把 MySQL Connector/J 放进 `%JMETER_HOME%\lib\`**（不是 `lib\ext\`；JDBC 驱动由 JMeter 的类加载器从 `lib` 加载）：
 
@@ -92,7 +87,7 @@ mvn -q -f services/cred/pom.xml dependency:copy-dependencies `
 Copy-Item .tmp\tools\mysql-connector-j-*.jar "$env:JMETER_HOME\lib\"
 ```
 
-> 两条获取命令（插件、驱动）本轮**未在装好 JMeter 的机器上复核**，属 §8 补跑项；参数是 `maven-dependency-plugin` 的公开参数，输出以实际执行为准。
+> 驱动获取命令本轮**未在装好 JMeter 的机器上复核**，属 §8 补跑项；参数是 `maven-dependency-plugin` 的公开参数，输出以实际执行为准。
 
 ### 1.3 依赖件（MySQL / Redis）
 
@@ -145,6 +140,8 @@ ACC 的迁移 `V1__acc_schema.sql` → `V4__acc_realname_mobile_hash.sql` 由启
 默认值来源：`services/acc/src/main/resources/application.yml` 与 `services/acc/src/main/java/com/msz/acc/config/AccProperties.java`。
 
 > **不要把 `ACC_DB_URL` 写成 `jdbc:mysql://`**：ACC 只依赖 `mariadb-java-client`（`pom.xml` 明确钉死驱动 `org.mariadb.jdbc.Driver`），写 MySQL 前缀会因找不到 `com.mysql.cj.jdbc.Driver` 启动失败。反过来，**JMeter 侧的 `-JaccJdbcUrl` 必须是 `jdbc:mysql://`**（JMeter 用 Connector/J）。两处前缀不同是刻意的，不是笔误。
+
+> **端口口径（2026-12-17 实测）**：ACC 服务端口是 **8080**；`3307` 是 ACC 所用 MySQL 的宿主端口，不是 ACC 的监听端口。`ACC_DB_URL` 与 JMeter 的 `-JaccJdbcUrl` 写 `127.0.0.1:3307` 指的是数据库；本机既有的 `3306` 不是本压测口径。`services/acc/.env.example`、`infra/docker-compose.yml` 与 `docs/standards/06-环境搭建与本地运行.md` 均为 3307。
 
 ### 2.2 网关（走网关的三跳与冒烟组需要）
 
@@ -211,7 +208,7 @@ ACC 的迁移 `V1__acc_schema.sql` → `V4__acc_realname_mobile_hash.sql` 由启
 | `-ResultDir` | 空 → `perf\results\acc-load-<yyyyMMdd-HHmmss>` | 不落属性，决定 `-l/-j/-o` 三个路径 |
 | `-ExpectedSeconds` | `600` | 传给 `summarize-jtl.mjs` / `rate-curve.mjs` 做墙钟判定 |
 | `-SkipVersionCheck` | 关 | 跳过 JMeter 5.6 版本校验（**结果口径不再保证**） |
-| `-SkipPluginCheck` | 关 | 跳过 jpgc-casutg 插件校验。**正常别用**：插件缺失时脚本会以退出码 2 提前拦下，绕过它只会在 JMeter 启动阶段才炸（`CannotResolveClassException`），10,000 次会退化成无节流的冲刺 |
+| `-SkipPluginCheck` | 关 | 跳过 `run-load.ps1` 中与本压测无关的遗留插件预检（缺件时脚本以退出码 2 提前拦下）。PTT 属 JMeter 核心，不依赖该插件，跳过不会导致 PTT 缺失 |
 | `-NoDashboard` | 关 | 追加 `-e -o` 之外的跳过：不生成 `html/` |
 | `-CheckWallClock` | 关 | 给两个 node 脚本加 `--check`：失败率>1%、JDBC 断言失败、墙钟超差都会以退出码 1 结束 |
 
@@ -539,7 +536,7 @@ node perf/scripts/verify-plan.mjs | Tee-Object -FilePath perf/results/<轮次目
 | 文件 | 生成者 | 什么时候看 |
 |---|---|---|
 | `acc-load.jtl` | JMeter（`-l`） | 要按采样器标签自己算成功率、查失败消息时 |
-| `jmeter.log` | JMeter（`-j`） | 账户增量、基线数、三块口径汇总；`CannotResolveClassException` 查插件 |
+| `jmeter.log` | JMeter（`-j`） | 账户增量、基线数、三块口径汇总；类缺失排查（PTT 正常时不应出现 `CannotResolveClassException`） |
 | `html/index.html` + `summary.html` | JMeter Dashboard + `summarize-jtl.mjs` 注入 | 给人看的图表；三块口径以注入区块为准 |
 | `summary.json` / `summary.md` | `summarize-jtl.mjs` | **报告的主数据源** |
 | `coverage-runtime.md` / `coverage-runtime.csv` | `summarize-jtl.mjs`（读 `--coverage perf/COVERAGE.md` 做静态对齐） | **报告 §4 运行期覆盖与「本轮未覆盖/未执行」列的唯一取数源** |
@@ -575,8 +572,7 @@ node perf/scripts/verify-plan.mjs | Tee-Object -FilePath perf/results/<轮次目
 | **captcha 测试模式未开**（第 4 跳 `JOURNEY-04-读测试答案` 恒 `404`） | `ACC_CAPTCHA_TEST_MODE` 未设或为 `false`。注意：挑战过期/不存在**也**是 404，所以要用刚取的 `captchaId` 复验（§3.5） | 设 `ACC_CAPTCHA_TEST_MODE=true` 重启 ACC，确认启动日志有那条 WARN |
 | **登录 `401 + 2001`**（`ASSERT-登录不得返回2001` 的失败消息 `LOGIN_2001`） | `SessionFlow#login` 按 `mobile_hash` 查户，而这个指纹要「注册写入 `realname_record.mobile_hash` → 回调回填 `account.mobile_hash`」两跳都落库才有。D12 修复已在仓内，出现 2001 说明 **V4 未应用**或**回填未生效**（§7.1） | 按 §7.1 的两条确认：`flyway_schema_history` 有 V4、`account.mobile_hash` 非空。**不要**用 JDBC 回填 `mobile_hash` 绕过（那会让报告里的登录成功率不再代表真实链路，D12 明确否决） |
 | **账户增量 0（或远小于期望）**（`PERF-ACCOUNT-DELTA delta=0 expected=10000`，`ASSERT-JDBC-账户增量等于旅程数` 红） | 上一轮数据没清：注册按 `mobile_hash` 幂等命中、回调按 `openId` 幂等返回原账户 ⇒ 一个账户都没新建 | 跑 §3.6 ①重置（连跑两次，第二次必须全 0），再跑。判据：`test_accounts_selected` 第二次为 0 |
-| **`run-load` 退出码 2 且打印「缺少 Precise Throughput Timer 插件（jpgc-casutg）」** | 脚本的插件前置检查没过（`%JMETER_HOME%\lib\ext` 里没有 `jpgc-casutg-*.jar`）；或「无法解析 JMETER_HOME」——`JmeterBin` 不在 `bin` 目录下且 `JMETER_HOME` 为空 | 按 §1.2 第 4 步装插件：① 放 `jmeter-plugins-manager-*.jar` 到 `lib\ext` → GUI 的 Plugins Manager 装 `jpgc-casutg`；或 ② 直接把 `jmeter-plugins-casutg-*.jar` 丢进 `%JMETER_HOME%\lib\ext`。装完重跑（不要用 `-SkipPluginCheck` 绕过，绕过只会在 JMeter 启动时才报错） |
-| **`CannotResolveClassException: kg.apc.jmeter.timers.PreciseThroughputTimer`**（`jmeter.log`，多在绕过插件检查后出现） | PTT 插件没装；节拍器失效 ⇒ 10,000 次无节流冲刺 | 补 §1.2 第 4 步，然后重跑；已有 JTL 作废（墙钟与速率曲线都不代表 600 秒铺满） |
+| **`run-load` 退出码 2 且提示缺少某个插件**（旧报错可能写「Precise Throughput Timer」，是遗留预检口径，不是 PTT 缺失） | `run-load.ps1` 仍保留与本压测无关的遗留插件预检（不是 PTT：PTT 属 JMeter 5.6 核心、无需插件）；或「无法解析 JMETER_HOME」——`JmeterBin` 不在 `bin` 目录下且 `JMETER_HOME` 为空 | 未装该非必需插件时加 `-SkipPluginCheck`；或确认 `JmeterBin`/`JMETER_HOME` 指向 JMeter 5.6。PTT 是否可用再看 `jmeter.log` 无 `CannotResolveClassException`、§4.1 单次旅程通过 |
 | **`No suitable driver` / `ClassNotFoundException: com.mysql.cj.jdbc.Driver`** | Connector/J 不在 `%JMETER_HOME%\lib\` | 补 §1.2 第 5 步 |
 | **ACC 启动失败：`acc.redis.host 已配置但 acc.session.store=memory`** | C1/R-A11 双向校验生效 | 两个变量同设（`ACC_REDIS_HOST` + `ACC_SESSION_STORE=redis`），或两个都不设 |
 | **网关 `503 + 5003`** | 网关依赖 Redis 不可用（fail-closed） | 起 Redis；确认 `GATEWAY_REDIS_HOST` 与 `ACC_REDIS_HOST` 是同一实例 |

@@ -13,18 +13,23 @@ import org.springframework.core.io.buffer.DataBuffer;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import org.springframework.web.server.WebHandler;
+import reactor.core.scheduler.Schedulers;
 import reactor.core.publisher.Mono;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 任务 5.2/5.3 验证:RateLimitFilter——分级(读/写/AI/资金)与 IP/账号/接口三级桶、
+ * 任务 5.2/5.3/6.1 验证:RateLimitFilter——分级(读/写/AI/推荐/资金)与 IP/账号/接口三级桶、
  * 超限 429+2004、无身份时仅 IP 级、Redis 故障 fail-closed 503+5003。
  */
 class RateLimitFilterTest {
@@ -33,8 +38,33 @@ class RateLimitFilterTest {
             new GatewayErrorWebExceptionHandler(new ObjectMapper());
     private final EnvelopeResponses responses = new EnvelopeResponses(new ObjectMapper());
 
+    /**
+     * W119:IP / 账号 / 接口三只桶必须并行发起。三只桶各自 countDown 后共同等待计数归零:
+     * 若仍用串行 concat,第一只桶会先等满 2s 返回 false → 429;并行时三只桶都完成 → 200。
+     */
+    @Test
+    void threeBucketChecksAreIssuedInParallel() {
+        AtomicInteger calls = new AtomicInteger();
+        CountDownLatch allStarted = new CountDownLatch(3);
+        RateLimiter limiter = (key, capacity, windowSeconds) -> Mono.fromCallable(() -> {
+            calls.incrementAndGet();
+            allStarted.countDown();
+            return allStarted.await(2, TimeUnit.SECONDS);
+        }).subscribeOn(Schedulers.boundedElastic());
+
+        WebTestClient c = client(limiter, props(1000, 1000, 1000, 1000, 1000));
+
+        get(c, "/api/v1/acc/me", "u1", "10.0.0.1").exchange().expectStatus().isOk();
+        assertThat(calls).hasValue(3);
+    }
+
     private GatewayProperties props(int ipCapacity, int readCapacity, int writeCapacity,
                                     int aiCapacity, int fundsCapacity) {
+        return props(ipCapacity, readCapacity, writeCapacity, aiCapacity, fundsCapacity, 60);
+    }
+
+    private GatewayProperties props(int ipCapacity, int readCapacity, int writeCapacity,
+                                    int aiCapacity, int fundsCapacity, int recommendCapacity) {
         return new GatewayProperties(
                 GatewayProperties.Auth.of(List.of(), ""),
                 new GatewayProperties.RateLimit(
@@ -42,6 +72,7 @@ class RateLimitFilterTest {
                         new GatewayProperties.Limit(readCapacity, 1),
                         new GatewayProperties.Limit(writeCapacity, 1),
                         new GatewayProperties.Limit(aiCapacity, 60),
+                        new GatewayProperties.Limit(recommendCapacity, 60),
                         new GatewayProperties.Limit(fundsCapacity, 1)),
                 GatewayProperties.Store.MEMORY,
                 List.of());
@@ -150,6 +181,50 @@ class RateLimitFilterTest {
 
         get(c, "/api/v1/assist/chat", "u1", "10.0.0.1").exchange().expectStatus().isOk();
         get(c, "/api/v1/assist/chat", "u1", "10.0.0.2").exchange()
+                .expectStatus().isEqualTo(429)
+                .expectBody().jsonPath("$.code").isEqualTo(2004);
+    }
+
+    @Test
+    void recommendTierIsIndependentFromAiTier() {
+        // AI=1 次/60s、推荐=2 次/60s：两档各自账号桶，耗尽一档不影响另一档
+        WebTestClient c = client(new InMemoryRateLimiter(), props(1000, 1000, 1000, 1, 1000, 2));
+
+        get(c, "/api/v1/assist/recommend", "u1", "10.0.0.1").exchange().expectStatus().isOk();
+        get(c, "/api/v1/assist/chat", "u1", "10.0.0.1").exchange().expectStatus().isOk();
+        // 第 2 次 AI 对话触发 AI 档 1 次上限
+        get(c, "/api/v1/assist/chat", "u1", "10.0.0.2").exchange()
+                .expectStatus().isEqualTo(429)
+                .expectBody().jsonPath("$.code").isEqualTo(2004);
+        // 推荐档不受 AI 档影响，第 2 次推荐仍放行（若误落 AI 档此处已 429）
+        get(c, "/api/v1/assist/recommend", "u1", "10.0.0.2").exchange().expectStatus().isOk();
+        // 第 3 次推荐触发推荐档自己的 2 次上限
+        get(c, "/api/v1/assist/recommend", "u1", "10.0.0.3").exchange()
+                .expectStatus().isEqualTo(429)
+                .expectBody().jsonPath("$.code").isEqualTo(2004);
+    }
+
+    @Test
+    void recommendTierLimitsPerAccountWithoutGlobalApiBucket() {
+        // 推荐档 1 次/60s：u1 用尽后 u2 仍可请求，证明没有全平台共享的接口级桶
+        WebTestClient c = client(new InMemoryRateLimiter(), props(1000, 1000, 1000, 1, 1000, 1));
+
+        get(c, "/api/v1/assist/recommend", "u1", "10.0.0.1").exchange().expectStatus().isOk();
+        get(c, "/api/v1/assist/recommend", "u2", "10.0.0.1").exchange().expectStatus().isOk();
+        get(c, "/api/v1/assist/recommend", "u1", "10.0.0.2").exchange()
+                .expectStatus().isEqualTo(429)
+                .expectBody().jsonPath("$.code").isEqualTo(2004);
+    }
+
+    @Test
+    void recommendTierUsesOriginalPathWhenRouteRewriteAlreadyApplied() {
+        // 路由 RewritePath 已改写为 /assist/recommend；原始路径仍应命中推荐档而非 AI 档
+        WebTestClient c = client(new InMemoryRateLimiter(), props(1000, 1000, 1000, 1, 1000, 2),
+                "/api/v1/assist/recommend");
+
+        get(c, "/assist/recommend", "u1", "10.0.0.1").exchange().expectStatus().isOk();
+        get(c, "/assist/recommend", "u1", "10.0.0.2").exchange().expectStatus().isOk();
+        get(c, "/assist/recommend", "u1", "10.0.0.3").exchange()
                 .expectStatus().isEqualTo(429)
                 .expectBody().jsonPath("$.code").isEqualTo(2004);
     }

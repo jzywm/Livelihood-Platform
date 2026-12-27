@@ -1,0 +1,56 @@
+{
+  "task": "W185 MP real captcha login",
+  "role": "consumer",
+  "account": "138****1111",
+  "maskedAccount": "138****1111",
+  "startedAt": "2026-12-22T11:59:43.216Z",
+  "answerRedacted": "[REDACTED:captcha-answer]",
+  "readBy": "Bot bitmap transcription (ASCII + local font template cross-check, not OCR, not human visual inspection)",
+  "mode": "real graphical captcha login on MP login page; answer passed via command line; not test-answer; captcha/auth not disabled",
+  "loginRouteAtSubmit": {
+    "at": 1797940785137,
+    "route": "pages/login/index",
+    "stack": [
+      "pages/login/index"
+    ]
+  },
+  "inputCount": 2,
+  "imageMatchesSavedPng": true,
+  "submitDisabledBefore": "false",
+  "error": "Error: timeout login response \n    at waitFor (file:///C:/soft/progrom/Livelihood-Platform/.tmp/w185/login-submit2.mjs:35:185)\n    at async file:///C:/soft/progrom/Livelihood-Platform/.tmp/w185/login-submit2.mjs:90:3",
+  "requests": [
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+      "status": 200,
+      "ms": 607,
+      "phase": "login-submit",
+      "fail": null
+    }
+  ],
+  "verify": {
+    "kind": "request",
+    "method": "POST",
+    "url": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+    "data": "{\"captchaId\":\"cap_128827775669768192\",\"code\":\"[REDACTED:captcha-answer]\"}",
+    "startedAt": 1797940786024,
+    "status": 200,
+    "ok": true,
+    "resBody": {
+      "code": 0,
+      "message": "成功",
+      "data": {
+        "success": false,
+        "verifyToken": null
+      },
+      "traceId": "mxynit7r-o4nvafne",
+      "timestamp": "2026-12-22T11:59:46.609290900Z"
+    },
+    "fail": null,
+    "ms": 607,
+    "phase": "login-submit",
+    "which": "success"
+  },
+  "login": null,
+  "consoleErrors": []
+}

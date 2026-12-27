@@ -1,0 +1,9 @@
+W152 old evidence directories latest mtime (local +08:00), generated 2026-12-20T20:00:56.181+08:00
+W152 started: 2026-12-20T19:18:00+08:00 (approx, based on evidence dir creation)
+docs/qa/w142-07-assistant-walk-20261220 latest 2026-12-20T19:11:58.456+08:00 docs/qa/w142-07-assistant-walk-20261220\SHA256SUMS.txt
+docs/qa/prd34-4.2-eight-mainlines-20261220 latest 2026-12-20T14:42:56.581+08:00 docs/qa/prd34-4.2-eight-mainlines-20261220\SHA256SUMS-evidence.txt
+docs/qa/8.1-devtools-smoke-20261220-final latest 2026-12-20T12:21:58.064+08:00 docs/qa/8.1-devtools-smoke-20261220-final\sha256sums.txt
+docs/qa/w140-captcha-login-20261220 latest 2026-12-20T16:54:54.533+08:00 docs/qa/w140-captcha-login-20261220\SHA256SUMS.txt
+docs/qa/w148-8.3a-container-20261220 latest 2026-12-20T19:05:42.886+08:00 docs/qa/w148-8.3a-container-20261220\evidence-manifest.txt
+docs/qa/w136-client-close-20261220 latest 2026-12-20T12:34:42.041+08:00 docs/qa/w136-client-close-20261220\final-check.txt
+note: docs/qa/w141-captcha-login-20261220/ does not exist; existing W141-era directory is docs/qa/w140-captcha-login-20261220/.

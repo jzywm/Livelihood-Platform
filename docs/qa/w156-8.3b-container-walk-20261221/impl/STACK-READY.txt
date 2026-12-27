@@ -1,0 +1,71 @@
+# W156 8.3b container stack READY at 2026-12-21T03:52:01Z (local 2026-12-21 11:52:01 +0800)
+project=minsheng-handover
+compose files: infra/docker-compose.handover.yml + 成果/06-启动包/docker-compose.demo.yml + docs/qa/w156-8.3b-container-walk-20261221/impl/docker-compose.w156-override.yml; env-file outside repo (deleted at close)
+
+== docker ps (12 containers) ==
+minsheng-handover-gateway-1	Up 38 minutes (healthy)	0.0.0.0:18081->8081/tcp, [::]:18081->8081/tcp
+minsheng-handover-delivery-1	Up 43 minutes (healthy)	8084/tcp
+minsheng-handover-trade-1	Up 49 minutes (healthy)	8087/tcp
+minsheng-handover-assist-1	Up 49 minutes (healthy)	8082/tcp
+minsheng-handover-profile-1	Up 57 minutes (healthy)	8088/tcp
+minsheng-handover-prod-1	Up 57 minutes (healthy)	8086/tcp
+minsheng-handover-aicore-1	Up About an hour (healthy)	127.0.0.1:18083->8083/tcp
+minsheng-handover-cred-1	Up About an hour (healthy)	8085/tcp
+minsheng-handover-acc-1	Up About an hour (healthy)	8080/tcp
+minsheng-handover-h5-1	Up 30 minutes (healthy)	0.0.0.0:15173->80/tcp, [::]:15173->80/tcp
+minsheng-handover-redis-1	Up About an hour (healthy)	6379/tcp
+minsheng-handover-mysql-1	Up About an hour (healthy)	3306/tcp, 33060/tcp
+
+== 9 services health ==
+acc	running health=healthy image=sha256:2217897633be9cfe1c765568be252a6db9185365d4ca68419a9ea3d56fbd7708
+cred	running health=healthy image=sha256:777f2dec7f8f996ce8c153b31c8c896a8d807cb7fb225773c0ad2d71ee7bbc55
+prod	running health=healthy image=sha256:88d9df5e97b01e248ec33debb2755ed1071abc0f415534540ed455ec731c36ba
+profile	running health=healthy image=sha256:ddd6f0df4504a46d7f4f076222f92d97f432e93d8d3dd3546a51336aee40c325
+aicore	running health=healthy image=sha256:fbb66c083248cdb72bca5c381b311fd7a6bfa98b59d7a6869faea0d75a55a31c
+assist	running health=healthy image=sha256:ffe7526c4babbcd8fcd218453f85fd609e8fa6d11f40b76f7b2b17fd4aa047f3
+trade	running health=healthy image=sha256:22ae79d137658ac98f6106e9e7e4f706a87a6508649b51a137a1bccf64ae3096
+delivery	running health=healthy image=sha256:0debd8a6431bb888a94706dbc0d0e2c45d186eaf4164f8beb396e3e95f6197ea
+gateway	running health=healthy image=sha256:068fb283e89214b062e14aea977b43ab5f7453d6ee54528d6955592f54b4aa64
+
+== 9 service images (repo:tag id) ==
+msz/acc:0.1.0-SNAPSHOT sha256:2217897633be9cfe1c765568be252a6db9185365d4ca68419a9ea3d56fbd7708
+msz/cred:0.1.0-SNAPSHOT sha256:777f2dec7f8f996ce8c153b31c8c896a8d807cb7fb225773c0ad2d71ee7bbc55
+msz/prod:0.1.0-SNAPSHOT sha256:88d9df5e97b01e248ec33debb2755ed1071abc0f415534540ed455ec731c36ba
+msz/profile:0.1.0-SNAPSHOT sha256:ddd6f0df4504a46d7f4f076222f92d97f432e93d8d3dd3546a51336aee40c325
+msz/aicore:0.1.0-SNAPSHOT sha256:fbb66c083248cdb72bca5c381b311fd7a6bfa98b59d7a6869faea0d75a55a31c
+msz/assist:0.1.0-SNAPSHOT sha256:ffe7526c4babbcd8fcd218453f85fd609e8fa6d11f40b76f7b2b17fd4aa047f3
+-- remaining images --
+msz/trade:0.1.0-SNAPSHOT sha256:22ae79d137658ac98f6106e9e7e4f706a87a6508649b51a137a1bccf64ae3096
+msz/delivery:0.1.0-SNAPSHOT sha256:0debd8a6431bb888a94706dbc0d0e2c45d186eaf4164f8beb396e3e95f6197ea
+msz/gateway:0.1.0-SNAPSHOT sha256:068fb283e89214b062e14aea977b43ab5f7453d6ee54528d6955592f54b4aa64
+
+== published ports 18081/15173/18083 ==
+minsheng-handover-gateway-1	0.0.0.0:18081->8081/tcp, [::]:18081->8081/tcp
+minsheng-handover-aicore-1	127.0.0.1:18083->8083/tcp
+minsheng-handover-h5-1	0.0.0.0:15173->80/tcp, [::]:15173->80/tcp
+
+== host listeners ==
+  TCP    0.0.0.0:15173          0.0.0.0:0              LISTENING       5532
+  TCP    0.0.0.0:18081          0.0.0.0:0              LISTENING       5532
+  TCP    127.0.0.1:18083        0.0.0.0:0              LISTENING       5532
+  TCP    [::]:15173             [::]:0                 LISTENING       5532
+  TCP    [::]:18081             [::]:0                 LISTENING       5532
+  TCP    [::1]:15173            [::]:0                 LISTENING       21952
+  TCP    [::1]:18081            [::]:0                 LISTENING       21952
+
+== aicore mock env (non-secret) ==
+AICORE_ENV=dev
+AICORE_MOCK_OBJECT_STORE_BASE_URL=http://127.0.0.1:18083
+python-multipart: 0.0.37
+
+== container forwarder ==
+PID                 COMMAND
+29246               sh -c python -u /tmp/w156-fwd.py >/tmp/w156-fwd.log 2>&1
+29350               python -u /tmp/w156-fwd.py
+w156 forwarder 127.0.0.1:18083 -> 127.0.0.1:8083
+in-container probe via 18083: HTTP 200 (python urllib, run with MSYS_NO_PATHCONV=1)
+
+== HTTP probes from host ==
+18081/gateway/health=200 0.120585s
+15173/=200 0.813380s
+18083/health=200 0.305532s

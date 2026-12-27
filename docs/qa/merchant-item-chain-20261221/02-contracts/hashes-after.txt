@@ -1,0 +1,6 @@
+# 改后 5 个授权文件 sha256 / 字节数（node:crypto）
+b0b229928f5cde7c579356fd841c52de89a8da0164804bfbebbb17172c74bc50  54349  services/cred/docs/openapi.yaml
+d4b0ed0e956b36f7f37f2bf5dfbb032370659914eefd743f0b20c405da5f21f3  94393  services/prod/docs/openapi.yaml
+530faafc19a9b8b37a7530d78c29dde4ee53ed6d66455a047e4aac399c332f29  46588  services/cred/docs/er.md
+0362222cea40cd3306b803ea20a4f7d054b9b0cc17114912d09e117016c3cea8  7270  services/cred/docs/README.md
+2259a5197164a313433ffb85712b1f7ad88707187bab5fb7d9495837d9298ca1  7993  services/prod/docs/README.md

@@ -1,0 +1,72 @@
+{
+  "at": "2026-12-21T03:50:58.312Z",
+  "api": "http://127.0.0.1:18081/api/v1 (容器网关)",
+  "accounts": [
+    {
+      "mobile": "13800001111",
+      "attempts": [
+        {
+          "try": 1,
+          "http": 504,
+          "ms": 3016,
+          "code": 5002,
+          "message": "依赖超时 / 熔断",
+          "role": null,
+          "expiresIn": null,
+          "accountId": null,
+          "accessTokenLen": null,
+          "refreshInBody": false
+        },
+        {
+          "try": 2,
+          "http": 200,
+          "ms": 1201,
+          "code": 0,
+          "message": "成功",
+          "role": "CONSUMER",
+          "expiresIn": 900,
+          "accountId": "acc_1001",
+          "accessTokenLen": 324,
+          "refreshInBody": false
+        }
+      ],
+      "meStatus": 200
+    },
+    {
+      "mobile": "13800002222",
+      "attempts": [
+        {
+          "try": 1,
+          "http": 200,
+          "ms": 525,
+          "code": 0,
+          "message": "成功",
+          "role": "MERCHANT",
+          "expiresIn": 900,
+          "accountId": "acc_1002",
+          "accessTokenLen": 324,
+          "refreshInBody": false
+        }
+      ],
+      "meStatus": 200
+    },
+    {
+      "mobile": "13800003333",
+      "attempts": [
+        {
+          "try": 1,
+          "http": 200,
+          "ms": 1095,
+          "code": 0,
+          "message": "成功",
+          "role": "REGULATOR",
+          "expiresIn": 900,
+          "accountId": "acc_1003",
+          "accessTokenLen": 325,
+          "refreshInBody": false
+        }
+      ],
+      "meStatus": 200
+    }
+  ]
+}

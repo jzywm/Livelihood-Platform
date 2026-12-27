@@ -1,0 +1,72 @@
+[
+  {
+    "seq": 1,
+    "method": "POST",
+    "url": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+    "status": 200,
+    "jsonLine": 103
+  },
+  {
+    "seq": 2,
+    "method": "OPTIONS",
+    "url": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+    "status": 200,
+    "jsonLine": 143
+  },
+  {
+    "seq": 3,
+    "method": "OPTIONS",
+    "url": "http://127.0.0.1:8081/api/v1/acc/auth/miniprogram/login",
+    "status": 200,
+    "jsonLine": 171
+  },
+  {
+    "seq": 4,
+    "method": "POST",
+    "url": "http://127.0.0.1:8081/api/v1/acc/auth/miniprogram/login",
+    "status": 200,
+    "jsonLine": 199
+  },
+  {
+    "seq": 5,
+    "method": "GET",
+    "url": "http://127.0.0.1:8081/api/v1/acc/me",
+    "status": 200,
+    "jsonLine": 251
+  },
+  {
+    "seq": 6,
+    "method": "GET",
+    "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+    "status": 200,
+    "jsonLine": 283
+  },
+  {
+    "seq": 7,
+    "method": "POST",
+    "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+    "status": 200,
+    "jsonLine": 315
+  },
+  {
+    "seq": 8,
+    "method": "OPTIONS",
+    "url": "http://127.0.0.1:8081/api/v1/acc/me",
+    "status": 200,
+    "jsonLine": 351
+  },
+  {
+    "seq": 9,
+    "method": "OPTIONS",
+    "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+    "status": 200,
+    "jsonLine": 379
+  },
+  {
+    "seq": 10,
+    "method": "OPTIONS",
+    "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+    "status": 200,
+    "jsonLine": 407
+  }
+]

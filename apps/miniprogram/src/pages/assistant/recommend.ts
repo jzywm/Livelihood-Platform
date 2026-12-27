@@ -1,15 +1,16 @@
 /**
  * P-07 对话内推荐取数与状态（任务 3.2；design.md D6）。
  *
- * 只有两条同时成立才请求 AS-4：
+ * 主路径（契约 v1.3.0）：服务端 `ChatReply.recommendations` 直接下发对话内推荐的完整候选，
+ * 页面直接渲染候选与理由，不再发 `POST /assist/recommend`；空数组表示推荐分支无候选。
+ *
+ * 兼容回退路径（仅当应答**未携带** `recommendations` 键时生效）：以下两条同时成立才请求 AS-4：
  * 1. 应答动作帧 `type === 'RECOMMEND'`；
  * 2. 该帧带**可执行的推荐上下文**（`params`：契约 `RecommendRequest` 的 `category` / `keyword` /
- *    `budgetMin` / `budgetMax` / `trustedOnly`）。
+ *    `budgetMin` / `budgetMax` / `trustedOnly`；`ChatAction.params` 已由契约声明）。
  *
- * 缺上下文时不额外请求，也不拿用户这句话去猜品类：契约 `ChatAction` 目前只有
- * `type` / `title` / `route` / `needConfirm`，没有上下文载体（契约缺口，已回报父 agent）；
- * 服务端 `assist.service.chat.build_actions` 现为 title-only 下发，故今日真实应答不会命中 AS-4——
- * 端侧按「无上下文不额外请求」如实处理，等到服务端补上上下文载体后本路径自动生效。
+ * 缺上下文时不额外请求，也不拿用户这句话去猜品类；应答带 `recommendations`（含空数组）时
+ * 一定不发 AS-4。
  *
  * 渲染口径：
  * - 理由透明：`candidates[].reasons` 原样上屏，端侧不生成、不改写理由；
@@ -132,6 +133,8 @@ export const useAssistantRecommend = (
   }
 
   const load = async (message: AssistantMessage): Promise<void> => {
+    // 应答已携带服务端推荐候选(含空数组):由页面直接渲染,不再发 AS-4
+    if (message.recommendations !== undefined) return
     const context = firstRecommendContext(message.actions)
     // 不带上下文：不额外请求，也不留一个空推荐区
     if (context === null) return

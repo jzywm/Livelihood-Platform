@@ -16,6 +16,7 @@
  */
 import { onLoad } from '@dcloudio/uni-app'
 import { PAGE_PATHS } from '../../router'
+import { tryRuntime } from '../../runtime/uni'
 import { usePageGuard } from '../_shell/use-page-guard'
 import ReviewView from './ReviewView.vue'
 import { createReviewController } from './use-review'
@@ -35,7 +36,7 @@ interface MiniProgramRuntime {
 
 /** 拒绝态的返回动作:页面栈为空时留在原页,不跳错页 */
 const goBack = (): void => {
-  const navigateBack = (globalThis as { uni?: MiniProgramRuntime }).uni?.navigateBack
+  const navigateBack = tryRuntime<MiniProgramRuntime>('pages/review/index.vue')?.navigateBack
   if (navigateBack === undefined) return
   try {
     navigateBack({ delta: 1 })

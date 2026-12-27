@@ -25,9 +25,12 @@ import {
   setRequestLogger,
 } from '../../request'
 import { installFakeUni, uninstallFakeUni } from '../../request/test-utils/fake-uni'
+import { setRuntimeForTest, tryRuntime } from '../../runtime/uni'
 import type {
   AccountSummary,
   HomeSectionView,
+  RecommendResult,
+  RecommendSectionView,
   RedBlackSummary,
 } from './home-data'
 import {
@@ -38,6 +41,7 @@ import {
 import {
   PRODUCT_ENTRIES,
   QUICK_ENTRIES,
+  openProfileGuide,
   openQuickEntry,
   openRankingsBoard,
 } from './quick-entries'
@@ -68,6 +72,59 @@ const RED_BLACK_READY: HomeSectionView<readonly RedBlackSummary[]> = {
   errorMessage: null,
 }
 
+/** 「为你推荐」契约候选(顺序故意不是按价格/名称排,用于断言渲染顺序 == 入参顺序) */
+const RECOMMEND_CANDIDATES: RecommendResult['candidates'] = [
+  {
+    itemId: 'item_food_rice_001',
+    name: '五常大米 5kg',
+    category: '食材',
+    price: 59.9,
+    creditScore: 92,
+    traceComplete: true,
+    reviewRate: 0.96,
+    reasons: ['供应商信用分 92,高于放心线 90', '溯源信息完整', '价格低于同类均价 8%', '好评率 96%'],
+  },
+  {
+    itemId: 'item_food_oil_002',
+    name: '非转基因食用油 5L',
+    category: '食材',
+    price: 79,
+    creditScore: 88,
+    traceComplete: true,
+    reasons: ['供应商信用分 88', '溯源信息完整', '价格低于同类均价 5%'],
+  },
+  {
+    itemId: 'item_flour_003',
+    name: '高筋面粉 10kg',
+    category: '食材',
+    price: 45,
+    creditScore: 85,
+    traceComplete: false,
+    reviewRate: 0.91,
+    reasons: ['供应商信用分 85', '溯源信息不完整,已如实标注'],
+  },
+]
+
+/** 「为你推荐」就绪快照(GENERAL + 演示数据标关闭) */
+const RECOMMEND_DATA: RecommendResult = {
+  candidates: RECOMMEND_CANDIDATES,
+  insufficient: false,
+  notice: null,
+  mode: 'GENERAL',
+  degraded: 'profile_missing',
+  demo: false,
+  personalized: false,
+}
+
+const RECOMMEND_READY: RecommendSectionView = {
+  state: 'ready',
+  data: RECOMMEND_DATA,
+  errorKind: null,
+  errorMessage: null,
+  loggedIn: true,
+  showProfileGuide: false,
+}
+
 /** 契约成功信封 */
 const successEnvelope = (data: unknown) => ({
   statusCode: 200,
@@ -81,23 +138,29 @@ const queryByText = (wrapper: VueWrapper, text: string) =>
 interface MountHandlers {
   readonly onRetryAccount?: () => void
   readonly onRetryRedBlack?: () => void
+  readonly onRetryRecommend?: () => void
+  readonly onCompleteProfile?: () => void
   readonly onOpenRankings?: () => void
 }
 
-/** 装配 HomeBoard:入口常量与两区快照都由页面注入,这里只替换回调 */
+/** 装配 HomeBoard:入口常量与三区快照都由页面注入,这里只替换回调 */
 const mountBoard = (
   account: HomeSectionView<AccountSummary>,
   redBlack: HomeSectionView<readonly RedBlackSummary[]>,
   handlers: MountHandlers = {},
+  recommend: RecommendSectionView = RECOMMEND_READY,
 ) =>
   mount(HomeBoard, {
     props: {
       account,
       redBlack,
+      recommend,
       entries: QUICK_ENTRIES,
       goodsEntries: PRODUCT_ENTRIES,
       onRetryAccount: handlers.onRetryAccount ?? (() => {}),
       onRetryRedBlack: handlers.onRetryRedBlack ?? (() => {}),
+      onRetryRecommend: handlers.onRetryRecommend ?? (() => {}),
+      onCompleteProfile: handlers.onCompleteProfile ?? openProfileGuide,
       // 页面装配的顺序:入口点击 → openQuickEntry(纯导航逻辑);摘要条目 → openMerchantDetail;
       // 红榜空态 → openRankingsBoard(与快捷入口同一条 P-05 纯导航)
       onOpenRankings: handlers.onOpenRankings ?? openRankingsBoard,
@@ -122,10 +185,13 @@ afterEach(() => {
 const installNavigation = () => {
   const navigateTo = vi.fn((options: { url: string }) => options.url)
   const switchTab = vi.fn((options: { url: string }) => options.url)
-  const globals = globalThis as unknown as { uni?: Record<string, unknown> }
-  if (globals.uni === undefined) globals.uni = {}
-  globals.uni.navigateTo = navigateTo
-  globals.uni.switchTab = switchTab
+  let runtime = tryRuntime<Record<string, unknown>>('pages/home/home-board.spec')
+  if (runtime === null) {
+    runtime = {}
+    setRuntimeForTest(runtime)
+  }
+  runtime.navigateTo = navigateTo
+  runtime.switchTab = switchTab
   return { navigateTo, switchTab }
 }
 
@@ -355,5 +421,243 @@ describe('巡页回归:已知页面缺陷（docs/qa/MP-缺陷台账.md）', () =
     expect(wrapper.find('.home-section--redblack .data-state__empty-action').text()).toContain(
       '去红黑榜看看',
     )
+  })
+})
+
+describe('首页「为你推荐」:候选 / 理由 / 演示标 / mode 原样渲染(任务 8.1、8.2)', () => {
+  it('候选按入参顺序逐条渲染,每条理由原样可见,价格 / 信用分 / 溯源 / 好评率齐全', () => {
+    const wrapper = mountBoard(ACCOUNT_READY, RED_BLACK_READY)
+
+    expect(wrapper.get('.home-section--recommend').attributes('data-recommend-state')).toBe(
+      'ready',
+    )
+    const items = wrapper.findAll('[data-recommend-item]')
+    expect(items).toHaveLength(3)
+    expect(items.map((item) => item.find('.recommend-item__name').text())).toEqual([
+      '五常大米 5kg',
+      '非转基因食用油 5L',
+      '高筋面粉 10kg',
+    ])
+    expect(items.map((item) => item.attributes('data-item-id'))).toEqual([
+      'item_food_rice_001',
+      'item_food_oil_002',
+      'item_flour_003',
+    ])
+
+    // 结构化理由逐条原样:第一条 4 条,第二条 3 条,第三条 2 条
+    expect(items[0]?.findAll('.recommend-item__reason').map((node) => node.text())).toEqual(
+      RECOMMEND_CANDIDATES[0]?.reasons,
+    )
+    expect(items[1]?.findAll('.recommend-item__reason').map((node) => node.text())).toEqual(
+      RECOMMEND_CANDIDATES[1]?.reasons,
+    )
+    expect(items[2]?.findAll('.recommend-item__reason').map((node) => node.text())).toEqual(
+      RECOMMEND_CANDIDATES[2]?.reasons,
+    )
+
+    const firstMeta = items[0]?.find('.recommend-item__meta').text() ?? ''
+    expect(firstMeta).toContain('¥59.90')
+    expect(firstMeta).toContain('信用分 92')
+    expect(firstMeta).toContain('溯源完整')
+    expect(firstMeta).toContain('好评率 96%')
+    const thirdMeta = items[2]?.find('.recommend-item__meta').text() ?? ''
+    expect(thirdMeta).toContain('溯源不完整')
+  })
+
+  it('demo=true 时每张候选卡各带一枚「演示数据」标;demo=false 时不显示', () => {
+    const withDemo = mountBoard(ACCOUNT_READY, RED_BLACK_READY, {}, {
+      ...RECOMMEND_READY,
+      data: { ...RECOMMEND_DATA, demo: true },
+    })
+    const badges = withDemo.findAll('[data-demo-badge]')
+    expect(badges).toHaveLength(3)
+    expect(badges.every((badge) => badge.text() === '演示数据')).toBe(true)
+
+    const withoutDemo = mountBoard(ACCOUNT_READY, RED_BLACK_READY)
+    expect(withoutDemo.findAll('[data-demo-badge]')).toHaveLength(0)
+  })
+
+  it('mode 展示:data-mode 与文案随结果变化(GENERAL=通用推荐,PERSONALIZED=个性化推荐)', () => {
+    const general = mountBoard(ACCOUNT_READY, RED_BLACK_READY)
+    const generalMode = general.get('[data-recommend-mode]')
+    expect(generalMode.attributes('data-mode')).toBe('GENERAL')
+    expect(generalMode.text()).toBe('通用推荐')
+
+    const personalized = mountBoard(ACCOUNT_READY, RED_BLACK_READY, {}, {
+      ...RECOMMEND_READY,
+      data: { ...RECOMMEND_DATA, mode: 'PERSONALIZED', degraded: null, personalized: true },
+    })
+    const personalizedMode = personalized.get('[data-recommend-mode]')
+    expect(personalizedMode.attributes('data-mode')).toBe('PERSONALIZED')
+    expect(personalizedMode.text()).toBe('个性化推荐')
+  })
+})
+
+describe('首页「为你推荐」:加载 / 空 / 候选不足 / 错误四态(任务 8.1)', () => {
+  it('加载态:显示「正在加载推荐」,不渲染候选与 mode 标', () => {
+    const wrapper = mountBoard(ACCOUNT_READY, RED_BLACK_READY, {}, {
+      ...RECOMMEND_READY,
+      state: 'loading',
+      data: null,
+    })
+
+    expect(wrapper.find('[data-recommend-panel="loading"]').text()).toContain('正在加载推荐')
+    expect(wrapper.findAll('[data-recommend-item]')).toHaveLength(0)
+    expect(wrapper.find('[data-recommend-mode]').exists()).toBe(false)
+  })
+
+  it('空态:显示「暂无推荐内容」,不显示候选', () => {
+    const wrapper = mountBoard(ACCOUNT_READY, RED_BLACK_READY, {}, {
+      ...RECOMMEND_READY,
+      state: 'empty',
+      data: { ...RECOMMEND_DATA, candidates: [], notice: null, degraded: null },
+    })
+
+    expect(wrapper.find('[data-recommend-panel="empty"]').text()).toContain('暂无推荐内容')
+    expect(wrapper.findAll('[data-recommend-item]')).toHaveLength(0)
+    expect(wrapper.find('[data-recommend-notice]').exists()).toBe(false)
+  })
+
+  it('候选不足态:显示契约 notice 并保留候选;notice 缺省时用「当前没有符合条件的推荐」', () => {
+    const firstCandidate = RECOMMEND_CANDIDATES[0]
+    const withNotice = mountBoard(ACCOUNT_READY, RED_BLACK_READY, {}, {
+      ...RECOMMEND_READY,
+      state: 'insufficient',
+      data: {
+        ...RECOMMEND_DATA,
+        candidates: firstCandidate === undefined ? [] : [firstCandidate],
+        insufficient: true,
+        degraded: 'insufficient',
+        notice: '当前品类符合「放心」标准的在售商品较少,已为您展示最接近的选项',
+      },
+    })
+    expect(withNotice.get('[data-recommend-notice]').text()).toContain(
+      '当前品类符合「放心」标准的在售商品较少,已为您展示最接近的选项',
+    )
+    expect(withNotice.findAll('[data-recommend-item]')).toHaveLength(1)
+
+    const fallback = mountBoard(ACCOUNT_READY, RED_BLACK_READY, {}, {
+      ...RECOMMEND_READY,
+      state: 'insufficient',
+      data: {
+        ...RECOMMEND_DATA,
+        candidates: firstCandidate === undefined ? [] : [firstCandidate],
+        insufficient: true,
+        degraded: 'insufficient',
+        notice: null,
+      },
+    })
+    expect(fallback.get('[data-recommend-notice]').text()).toContain('当前没有符合条件的推荐')
+    expect(fallback.findAll('[data-recommend-item]')).toHaveLength(1)
+  })
+
+  it('错误态:显示「推荐加载失败」与错误文案、重试按钮;账户区与红黑榜区仍正常渲染', async () => {
+    const onRetryRecommend = vi.fn()
+    const onRetryAccount = vi.fn()
+    const onRetryRedBlack = vi.fn()
+    const wrapper = mountBoard(ACCOUNT_READY, RED_BLACK_READY, {
+      onRetryRecommend,
+      onRetryAccount,
+      onRetryRedBlack,
+    }, {
+      ...RECOMMEND_READY,
+      state: 'error',
+      data: null,
+      errorKind: 'service',
+      errorMessage: '请求失败(HTTP 500)',
+    })
+
+    const errorPanel = wrapper.get('[data-recommend-panel="error"]')
+    expect(errorPanel.text()).toContain('推荐加载失败')
+    expect(errorPanel.text()).toContain('请求失败(HTTP 500)')
+    // 错误态不渲染候选与 mode 标
+    expect(wrapper.findAll('[data-recommend-item]')).toHaveLength(0)
+    expect(wrapper.find('[data-recommend-mode]').exists()).toBe(false)
+    // 其余区块不受影响
+    expect(wrapper.find('.home-section--account').text()).toContain('138****8000')
+    expect(wrapper.find('.home-section--redblack').text()).toContain('张*饭馆')
+    // 重试只触发推荐区回调
+    await wrapper.get('[data-recommend-retry]').trigger('click')
+    expect(onRetryRecommend).toHaveBeenCalledTimes(1)
+    expect(onRetryAccount).not.toHaveBeenCalled()
+    expect(onRetryRedBlack).not.toHaveBeenCalled()
+  })
+
+  it('错误态(超时):展示「请求超时,请稍后重试」,账户区与红黑榜区照常 ready', () => {
+    const wrapper = mountBoard(ACCOUNT_READY, RED_BLACK_READY, {}, {
+      ...RECOMMEND_READY,
+      state: 'error',
+      data: null,
+      errorKind: 'network',
+      errorMessage: '请求超时,请稍后重试',
+    })
+
+    expect(wrapper.get('[data-recommend-panel="error"]').text()).toContain(
+      '请求超时,请稍后重试',
+    )
+    expect(wrapper.find('.home-section--account').text()).toContain('138****8000')
+    expect(wrapper.find('.home-section--redblack').text()).toContain('张*饭馆')
+  })
+})
+
+describe('首页「为你推荐」:「完善画像」引导(任务 8.2)', () => {
+  it('未登录通用结果:显示「登录并完善画像后…」与「完善画像」按钮,点击走纯导航到「我的」', async () => {
+    const { switchTab, navigateTo } = installNavigation()
+    const wrapper = mountBoard(ACCOUNT_READY, RED_BLACK_READY, {}, {
+      ...RECOMMEND_READY,
+      loggedIn: false,
+      showProfileGuide: true,
+    })
+
+    const guide = wrapper.get('[data-recommend-guide]')
+    expect(guide.text()).toContain('登录并完善画像后，推荐会更贴合你的需求')
+    const action = guide.get('[data-complete-profile]')
+    expect(action.text()).toBe('完善画像')
+
+    await action.trigger('click')
+    // 当前没有独立画像页:落到已注册的「我的」tab 页
+    expect(switchTab).toHaveBeenCalledWith({ url: PAGE_PATHS.mine })
+    expect(navigateTo).not.toHaveBeenCalled()
+    expect(isRegisteredRoute(PAGE_PATHS.mine)).toBe(true)
+  })
+
+  it('已登录但画像缺失的通用结果:显示「完善画像后…」引导', () => {
+    const wrapper = mountBoard(ACCOUNT_READY, RED_BLACK_READY, {}, {
+      ...RECOMMEND_READY,
+      loggedIn: true,
+      showProfileGuide: true,
+    })
+
+    expect(wrapper.get('[data-recommend-guide]').text()).toContain(
+      '完善画像后，推荐会更贴合你的需求',
+    )
+  })
+
+  it('个性化结果 / 非缺画像降级:不显示引导', () => {
+    const personalized = mountBoard(ACCOUNT_READY, RED_BLACK_READY, {}, {
+      ...RECOMMEND_READY,
+      data: { ...RECOMMEND_DATA, mode: 'PERSONALIZED', degraded: null, personalized: true },
+      showProfileGuide: false,
+    })
+    expect(personalized.find('[data-recommend-guide]').exists()).toBe(false)
+
+    const llmDegraded = mountBoard(ACCOUNT_READY, RED_BLACK_READY, {}, {
+      ...RECOMMEND_READY,
+      data: { ...RECOMMEND_DATA, degraded: 'llm' },
+      showProfileGuide: false,
+    })
+    expect(llmDegraded.find('[data-recommend-guide]').exists()).toBe(false)
+  })
+
+  it('页面装配的 onCompleteProfile 回调确实触发', async () => {
+    const onCompleteProfile = vi.fn()
+    const wrapper = mountBoard(ACCOUNT_READY, RED_BLACK_READY, { onCompleteProfile }, {
+      ...RECOMMEND_READY,
+      loggedIn: false,
+      showProfileGuide: true,
+    })
+
+    await wrapper.get('[data-complete-profile]').trigger('click')
+    expect(onCompleteProfile).toHaveBeenCalledTimes(1)
   })
 })

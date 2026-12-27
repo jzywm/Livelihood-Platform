@@ -1,0 +1,6 @@
+utc=2026-12-22T02:13:02.525Z
+NAMES            STATUS                    PORTS
+msz-mariadb      Exited (128) 4 days ago   
+msz-redis        Exited (0) 4 days ago     
+minsheng-redis   Up 24 hours (healthy)     0.0.0.0:6379->6379/tcp, [::]:6379->6379/tcp
+minsheng-mysql   Up 24 hours (healthy)     0.0.0.0:3307->3306/tcp, [::]:3307->3306/tcp

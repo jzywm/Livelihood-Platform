@@ -1,0 +1,56 @@
+{
+  "name": "logistics-isolate",
+  "at": "2026-12-21T13:58:50.359Z",
+  "steps": [
+    {
+      "id": "logistics-missing-isolated",
+      "label": "实时物流缺参：整页导航+reload 后隔离复核",
+      "markerLine": 566,
+      "requests": [
+        {
+          "line": 567,
+          "method": "GET",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 568,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        },
+        {
+          "line": 569,
+          "method": "GET",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": 0,
+          "message": "成功",
+          "failed": null
+        },
+        {
+          "line": 570,
+          "method": "OPTIONS",
+          "path": "/api/v1/acc/captcha?type=IMAGE",
+          "status": 200,
+          "code": null,
+          "message": null,
+          "failed": null
+        }
+      ],
+      "startedAt": "2026-12-21T13:58:44.207Z",
+      "endedAt": "2026-12-21T13:58:50.359Z",
+      "result": {
+        "url": "http://127.0.0.1:5173/#/pages/login/index?redirect=%252Fpages%252Flogistics%252Findex",
+        "text": "登录 | 登录 | 登录成功后将返回来路：/pages/logistics/index | 手机号 | 请输入 11 位手机号 | 人机验证 | 换一张 | 请输入图形验证码 | 登录",
+        "missing": false
+      }
+    }
+  ]
+}

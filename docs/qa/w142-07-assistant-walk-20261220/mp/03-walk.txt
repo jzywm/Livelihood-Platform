@@ -1,0 +1,43 @@
+W146 07 AI 助手线 · 微信开发者工具 · 03 首页到 AI 助手（人工派生摘要）
+生成时间：2026-12-20T10:50Z 左右（本文件由 JSON/日志事后整理，非脚本自动产出）
+来源：mp/01-capture.json/.txt、mp/02-walk.json/.txt、mp/03-walk.json/.log、mp/03-dom-observation.json、mp/03-chat.redacted.json、mp/02-home-recommend.redacted.json、mp/03-build-evidence.txt
+
+一、登录与入口
+- 复用 02 已完成的真实登录：POST /acc/captcha/verify 200 code=0 success=true（verifyToken 长度 21）；POST /acc/auth/miniprogram/login 200 code=0；落地 pages/mine/index，写入四个 storage key。
+- 入口：W138 原入口「清 storage -> reLaunch /pages/home/index -> switchTab /pages/mine/index -> 登录页」，登录后 switchTab 回首页。
+- 验证码答案来自页面实际渲染 PNG 主色分离 ASCII 位图转写（RLQF），answerFromTestAnswer=false；全程 test-answer 调用 0 次。
+
+二、首页加载的 POST /assist/recommend（真实请求，共 2 次，均为首页加载，非聊天触发）
+1) mp/01-capture.txt 第 15 行：#3 [prelogin-home] POST http://127.0.0.1:8081/api/v1/assist/recommend 200 219ms。
+2) mp/02-walk.txt 第 11 行 / mp/02-walk.json home：phase=home-after-login-switchtab，POST /assist/recommend 200 140ms，dataKeys=[candidates,insufficient,notice,mode,degraded,demo,personalized]；mp/02-home-recommend.redacted.json 的 resBody.data.candidates 长度=10，首条 itemId=item_food_egg_008 / name=恒温鲜鸡蛋 30 枚 / reasons=5。
+3) mp/03 续跑未重新登录、未主动触发 recommend；mp/03-walk.json assistant.allRecommendPosts 回读日志共 2 条：prelogin-home 200 219ms、home-after-login-switchtab 200 140ms。
+4) 更正说明：mp/03-walk.json 的 home 详情实际复用 01 的 prelogin-home 请求（phase=prelogin-home，at=1797762976671，219ms），其 note 写成「登录后进入首页触发（home-after-login-switchtab）」与 phase 字段不一致；本摘要以 phase/at 和 01/02 原始日志为准。home 响应 data.candidates=10，页面文本含 10 个候选名称与理由；03 的 .home-entry 查到 6 项，入口 data-entry 前 4 项为 shops/rankings/mine/assistant（后 2 项为 null，对应 itemDetail/seckill 未取到 data-entry）。.home-section--recommend data-recommend-state=ready。
+
+三、进入 AI 助手与真实聊天
+- 入口：首页 .home-entry[data-entry=assistant] -> pages/assistant/index（03 截图 W146-07-MP-05-assistant-welcome.png）。
+- GET /assist/quick-actions 200 code=0，actions 4 个 nearby_store/complaint_quick/credit_quick/trace_scan；页面 quick-action 4 个。
+- 输入「推荐大米，预算50元以内」，inputValue 回读一致；POST /assist/chat 200（316ms，code=0），intent=recommend、intentType=RECOMMEND。
+- 响应 data.recommendations=5 条；首条 itemId=item_food_soy_010、name=酿造生抽 1.8L、price=26.9、category=食材、creditScore=84、traceComplete=true、reviewRate=0.91、reasons=5 条、reasonTraceIds=5 个、候选对象 actions=null；顶层 actions=1 个 {type:RECOMMEND,title:为您找到符合条件的推荐，可在页面查看详情}。
+- 聊天阶段：POST /assist/chat=1、OPTIONS /assist/chat=1；POST /assist/recommend=0、OPTIONS /assist/recommend=0。
+- 响应与请求脱敏见 mp/03-chat.redacted.json。
+
+四、页面渲染结果（失败证据）
+- 发送后等待 .assistant__recommend-card 20s 超时：mp/03-walk.json failure.message="timeout: assistant recommend cards"，at=2026-12-20T10:45:21.539Z；失败截图 shots/W146-07-MP-90-resume-failed.png。
+- 独立只读观察（mp/03-dom-observation.json，10:46:50.730Z，route=pages/assistant/index）：quickActions=4、recommendRegions=0、recommendCards=0、actionLabels=1；actionLabels=["为您找到符合条件的推荐，可在页面查看详情"]。
+- 页面文本只有用户消息、reply 文本、action-label「为您找到符合条件的推荐，可在页面查看详情」、免责声明与输入区；无 5 个候选名称/价格/理由。
+- 对照：POST /assist/chat 已返回 recommendations=5，聊天阶段 /assist/recommend=0；页面 recommendation 区域 0。
+- 根因：当前工程目录 apps/miniprogram/dist/build/mp-weixin 为旧构建。
+  - dist/pages/assistant/index.js mtime=2026-12-18T20:33:35.933Z（=本地 2026-12-19 04:33:35），size 3342，sha256=0fc9ded0115d2d10137e57b493810b6048c88083f40eabe717dabd1f4e075be1；grep "recommendations" 0 次；grep "data-source"/"chat-reply" 0 次；只含 onReply:e=>{f(e)} 与 p.value.map(e=>({message:e,region:v.value[e.id]??null})) 回退路径。
+  - 源码 apps/miniprogram/src/pages/assistant/index.vue mtime=2026-12-20T09:21:43.702Z（=本地 17:21:43），size 18037，sha256=bb313e68f977fcfa0fd513888964194032a3f15dd477b7b01f1ded1f1418ec06；grep "recommendations" 8 次；含 data-source="view.direct ? 'chat-reply' : 'recommend-api'" 与直接渲染 message.recommendations 的代码（第 68、76、165、202、204、233、261-263 行附近）。
+  - 结论：构建产物滞后于 W143 源码修复，当前小程序运行包不具备对话内推荐卡渲染逻辑。本单不重建/不改源码，仅保留证据并回执。
+
+五、控制台与测试脚本
+- 03 记录 consoleErrors=0（mp/03-walk.json）。
+- 失败后写 TXT 时因 result.assistant.dom undefined 抛 TypeError（mp/03-walk.log 末尾）；03-walk.json 已在此之前写出。事后只在 03 脚本 TXT 段补了 if (result.assistant.dom) 保护，未重跑、未制造新请求；此系测试脚本健壮性问题，不是应用缺陷。
+
+六、截图（全部未经人工目视核对）
+- shots/W146-07-MP-04-home.png（100937B）
+- shots/W146-07-MP-05-assistant-welcome.png（31920B）
+- shots/W146-07-MP-06-assistant-input.png（33388B）
+- shots/W146-07-MP-90-resume-failed.png（53322B）
+- shots/W146-07-MP-07-assistant-reply.png（53440B，03-dom-observation 只读补采）

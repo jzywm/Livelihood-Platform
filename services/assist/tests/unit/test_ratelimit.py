@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from concurrent.futures import ThreadPoolExecutor
 
 from assist.core.errors import RateLimited
 from assist.core.ratelimit import (
@@ -10,6 +11,8 @@ from assist.core.ratelimit import (
     RateLimitDecision,
     RateLimiter,
     RedisFixedWindowLimiter,
+    RedisTokenBucketLimiter,
+    TOKEN_BUCKET_KEY_PREFIX,
 )
 
 
@@ -281,3 +284,49 @@ def test_rate_limiter_accepts_redis_backend_and_keeps_429_2004() -> None:
     assert error.code == 2004
     assert error.http_status == 429
     assert error.layer == "service"
+
+
+class RecordingEval:
+    """记录令牌桶 Lua 调用的 Redis 替身（只校验键名，不做真实计数）。"""
+
+    def __init__(self) -> None:
+        self.keys: list[str] = []
+
+    def eval(self, script, numkeys, key, *args):  # noqa: ANN001, ANN002, ANN003
+        self.keys.append(key)
+        return (1, 59)
+
+
+def test_token_bucket_default_key_prefix_is_unchanged() -> None:
+    redis = RecordingEval()
+    limiter = RedisTokenBucketLimiter(60, 60, client=redis)
+    limiter.check("acc_1")
+    assert redis.keys == [f"{TOKEN_BUCKET_KEY_PREFIX}acc_1"]
+    assert redis.keys == ["ratelimit:tb:acc_1"]
+
+
+def test_token_bucket_key_prefix_isolates_recommend_bucket() -> None:
+    """推荐档使用独立 Redis 键空间，不能与通用 AI 档共享同一账号桶。"""
+    general_redis = RecordingEval()
+    recommend_redis = RecordingEval()
+    general = RedisTokenBucketLimiter(10, 60, client=general_redis)
+    recommend = RedisTokenBucketLimiter(
+        60, 60, client=recommend_redis, key_prefix="ratelimit:recommend:tb:"
+    )
+    general.check("acc_1")
+    recommend.check("acc_1")
+    assert general_redis.keys == ["ratelimit:tb:acc_1"]
+    assert recommend_redis.keys == ["ratelimit:recommend:tb:acc_1"]
+    assert general_redis.keys != recommend_redis.keys
+
+
+def test_fixed_window_check_is_thread_safe() -> None:
+    """W124：推荐路由把限流放到线程池执行后，固定窗口计数不得超发或漏计。"""
+    limiter = FixedWindowLimiter(max_requests=1000, window_seconds=60, clock=FakeClock())
+
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        decisions = list(pool.map(lambda _: limiter.check("acc_1001"), range(1000)))
+
+    assert all(decision.allowed for decision in decisions)
+    assert sum(1 for decision in decisions if not decision.allowed) == 0
+    assert limiter.check("acc_1001").allowed is False, "第 1001 次必须被拒"

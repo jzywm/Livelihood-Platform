@@ -1,0 +1,103 @@
+{
+  "task": "W212-delivery-retry",
+  "startedAt": "2026-12-24T13:19:57.632+08:00",
+  "tokenExpLocal": "2026-12-24T05:23:02.000Z",
+  "requests": [
+    {
+      "name": "mp24-riderloc-D301",
+      "orderId": "D-W190-2026122301",
+      "urlPath": "/delivery/orders/D-W190-2026122301/rider-location",
+      "attempts": [
+        {
+          "capturedAt": "2026-12-24T13:19:57.636+08:00",
+          "httpStatus": 200,
+          "code": 0,
+          "message": "位置暂不可用",
+          "traceId": "b89aef0e-a8a9-4ddc-8145-e6336c4922cd",
+          "durationMs": 1685
+        }
+      ],
+      "finalHttpStatus": 200,
+      "finalCode": 0,
+      "finalMessage": "位置暂不可用",
+      "traceId": "b89aef0e-a8a9-4ddc-8145-e6336c4922cd",
+      "capturedAt": "2026-12-24T13:19:57.636+08:00",
+      "rawFile": ".tmp/w190/logs/w212-retry-mp24-riderloc-D301.json",
+      "rawAttemptFiles": [],
+      "finalData": null
+    },
+    {
+      "name": "mp24-riderloc-D302",
+      "orderId": "D-W190-2026122302",
+      "urlPath": "/delivery/orders/D-W190-2026122302/rider-location",
+      "attempts": [
+        {
+          "capturedAt": "2026-12-24T13:20:03.338+08:00",
+          "httpStatus": 422,
+          "code": 3007,
+          "message": "状态不允许该操作",
+          "traceId": "7b1b96c3-870b-4b2b-98c2-431ea476e284",
+          "durationMs": 497
+        }
+      ],
+      "finalHttpStatus": 422,
+      "finalCode": 3007,
+      "finalMessage": "状态不允许该操作",
+      "traceId": "7b1b96c3-870b-4b2b-98c2-431ea476e284",
+      "capturedAt": "2026-12-24T13:20:03.338+08:00",
+      "rawFile": ".tmp/w190/logs/w212-retry-mp24-riderloc-D302.json",
+      "rawAttemptFiles": [],
+      "finalData": {
+        "reason": "LOCATION_NOT_VISIBLE"
+      }
+    },
+    {
+      "name": "mp24-riderloc-O301",
+      "orderId": "O-W190-2026122301",
+      "urlPath": "/delivery/orders/O-W190-2026122301/rider-location",
+      "attempts": [
+        {
+          "capturedAt": "2026-12-24T13:20:07.919+08:00",
+          "httpStatus": 404,
+          "code": 3006,
+          "message": "对象不存在",
+          "traceId": "7a772acb-211a-4a63-bfe7-1e0146bd303e",
+          "durationMs": 704
+        }
+      ],
+      "finalHttpStatus": 404,
+      "finalCode": 3006,
+      "finalMessage": "对象不存在",
+      "traceId": "7a772acb-211a-4a63-bfe7-1e0146bd303e",
+      "capturedAt": "2026-12-24T13:20:07.919+08:00",
+      "rawFile": ".tmp/w190/logs/w212-retry-mp24-riderloc-O301.json",
+      "rawAttemptFiles": [],
+      "finalData": null
+    },
+    {
+      "name": "mp23-track-O301",
+      "orderId": "O-W190-2026122301",
+      "urlPath": "/delivery/orders/O-W190-2026122301/track",
+      "attempts": [
+        {
+          "capturedAt": "2026-12-24T13:20:12.625+08:00",
+          "httpStatus": 404,
+          "code": 3006,
+          "message": "对象不存在",
+          "traceId": "287901e1-b99d-4e08-9334-bbcca1c2864d",
+          "durationMs": 302
+        }
+      ],
+      "finalHttpStatus": 404,
+      "finalCode": 3006,
+      "finalMessage": "对象不存在",
+      "traceId": "287901e1-b99d-4e08-9334-bbcca1c2864d",
+      "capturedAt": "2026-12-24T13:20:12.625+08:00",
+      "rawFile": ".tmp/w190/logs/w212-retry-mp23-track-O301.json",
+      "rawAttemptFiles": [],
+      "finalData": null
+    }
+  ],
+  "readings": [],
+  "finishedAt": "2026-12-24T13:20:16.940+08:00"
+}

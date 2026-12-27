@@ -40,6 +40,7 @@ class CreditScoreDaoTest {
         scoreMapper = mock(CreditScoreMapper.class);
         archiveMapper = mock(MerchantArchiveMapper.class);
         when(sessionFactory.openSession()).thenReturn(session);
+        when(sessionFactory.openSession(true)).thenReturn(session);
         when(session.getMapper(CreditScoreMapper.class)).thenReturn(scoreMapper);
         when(session.getMapper(MerchantArchiveMapper.class)).thenReturn(archiveMapper);
     }
@@ -122,8 +123,8 @@ class CreditScoreDaoTest {
         assertThat(dao.selectByScoreBands(new BigDecimal("85"), new BigDecimal("60")))
                 .containsExactly(expected);
 
-        verify(sessionFactory, times(2)).openSession();
-        verify(session, times(2)).commit();
+        verify(sessionFactory, times(2)).openSession(true);
+        verify(session, never()).commit();
     }
 
     private static CreditScore score(String subjectType, int value) {

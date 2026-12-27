@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from assist.api.deps import AppContext, build_context
-from assist.core.config import build_config_store
+from assist.core.config import build_config_store, resolve_recommend_rate_limit
 from assist.core.config_source import ConfigWatcher
 from assist.core.content_safety import ContentSafety
 from assist.core.desensitize import Desensitizer
@@ -22,6 +22,7 @@ from assist.service.faq import FaqLibrary
 from assist.service.feedback import FeedbackService
 from assist.service.guide import Guide
 from assist.service.intent import IntentClassifier
+from assist.service.llm_guard import LlmCostGuard
 from assist.service.navigate import Navigator
 from assist.service.operate import Operator
 from assist.service.quick_actions import QuickActionCatalog
@@ -40,21 +41,39 @@ def build_ctx(
     profile=None,
     catalog=None,
     rate_limit_max: int = 10,
+    recommend_rate_limit_max: int = 60,
+    recommend_rate_limit_window_seconds: int = 60,
+    recommend_clock=None,
     heartbeat_seconds: float = 0.01,
     config_source=None,
     internal_token: str = "test-internal-token",
+    llm_guard=None,
 ) -> AppContext:
     base = build_context(
         {"ASSIST_LLM_TIMEOUT_SECONDS": "1", "ASSIST_INTERNAL_TOKEN": internal_token},
         config_source=config_source,
     )
     config = build_config_store(base.settings)
+    switches = config.get("assist.switches", {}) or {}
+    switches["recommend_rate_limit_max"] = recommend_rate_limit_max
+    switches["recommend_rate_limit_window_seconds"] = recommend_rate_limit_window_seconds
+    config.reload({"assist.switches": switches})
+    recommend_max, recommend_window, _ = resolve_recommend_rate_limit(
+        config.get("assist.switches", {}) or {}
+    )
     faq = FaqLibrary.from_config(config)
     llm_impl = llm if llm is not None else MockLlm(reply=LlmReply(text="这是来自模型的回答。", intent_type="CLARIFY"))
     profile_impl = profile if profile is not None else MockProfile()
     catalog_impl = catalog if catalog is not None else MockCatalog()
     navigator = Navigator(config)
-    recommender = Recommender(catalog_impl, profile=profile_impl, config=config)
+    guard = llm_guard if llm_guard is not None else LlmCostGuard(config=config)
+    recommender = Recommender(
+        catalog_impl,
+        profile=profile_impl,
+        config=config,
+        llm=llm_impl,
+        llm_guard=guard,
+    )
     quick_actions = QuickActionCatalog(
         config,
         resolvers={
@@ -68,6 +87,13 @@ def build_ctx(
         config=config,
         sessions=MemorySessionStore(),
         limiter=RateLimiter(FixedWindowLimiter(rate_limit_max, 60)),
+        recommend_limiter=RateLimiter(
+            FixedWindowLimiter(
+                recommend_rate_limit_max,
+                recommend_rate_limit_window_seconds,
+                clock=recommend_clock,
+            )
+        ),
         desensitizer=Desensitizer(),
         faq=faq,
         intent=IntentClassifier(faq, llm_impl),
@@ -83,6 +109,11 @@ def build_ctx(
         guide_service=Guide(recommender),
         metrics_store=MetricsStore(),
         heartbeat_seconds=heartbeat_seconds,
+        llm_guard=guard,
+        recommend_limiter_factory=lambda max_requests, window_seconds: RateLimiter(
+            FixedWindowLimiter(max_requests, window_seconds, clock=recommend_clock)
+        ),
+        recommend_rate_limits=(recommend_max, recommend_window),
     )
     if config_source is not None:
         ctx.watcher = ConfigWatcher(store=ctx.config, source=config_source, context=ctx)

@@ -111,8 +111,18 @@ class RedBlackQueryServiceTest {
         assertThat(page.total()).isEqualTo(4L);
         assertThat(page.page()).isEqualTo(Integer.MAX_VALUE);
         assertThat(page.pageSize()).isEqualTo(100);
-        verify(dao, never()).selectPage(any(), any(), any(), anyInt(), anyInt());
+        verify(dao, never()).selectPageWithTotal(any(), any(), any(), anyInt(), anyInt());
         verify(dao).count(null, null, null);
+    }
+
+    @Test
+    @DisplayName("非首页且空页：窗口函数无行，回退 count 取正确 total")
+    void pageBeyondEndFallsBackToCount() {
+        RedBlackPageSummary page = service.page(null, null, null, 3, 2);
+
+        assertThat(page.list()).isEmpty();
+        assertThat(page.total()).isEqualTo(4L);
+        assertThat(page.page()).isEqualTo(3);
     }
 
     @Test

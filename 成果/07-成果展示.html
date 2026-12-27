@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>民生甄选 · 成果展示（一页纸）</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --surface:#ffffff; --ink:#1b1f24; --ink-2:#4a5560; --ink-3:#7a8694;
+    --line:#e2e6ea; --line-2:#eef1f4;
+    --accent:#1f6feb; --accent-soft:#eaf2ff;
+    --ok:#0f7b3f; --ok-soft:#e7f6ec;
+    --warn:#8a5a00; --warn-soft:#fdf3e0;
+    --bad:#a51d2d; --bad-soft:#fdecee;
+    --pending:#5b6470; --pending-soft:#eef1f4;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#12161b; --surface:#191e25; --ink:#e8edf2; --ink-2:#a9b4c0; --ink-3:#7d8894;
+      --line:#2a323c; --line-2:#222a33;
+      --accent:#6ba4ff; --accent-soft:#1b2a44;
+      --ok:#5fd08a; --ok-soft:#13291d;
+      --warn:#f0c069; --warn-soft:#2b2416;
+      --bad:#ff8b98; --bad-soft:#2e1619;
+      --pending:#9aa6b3; --pending-soft:#20262e;
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; padding:0 0 64px;
+    background:var(--bg); color:var(--ink);
+    font:15px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1080px; margin:0 auto; padding:0 24px}
+  header.top{
+    background:var(--surface); border-bottom:1px solid var(--line);
+    padding:36px 0 28px; margin-bottom:28px;
+  }
+  h1{font-size:27px; line-height:1.35; margin:0 0 8px; letter-spacing:-.2px}
+  .sub{color:var(--ink-2); font-size:15px; margin:0 0 18px}
+  .meta{
+    display:flex; flex-wrap:wrap; gap:8px 10px; font-size:12.5px; color:var(--ink-2);
+  }
+  .chip{
+    display:inline-block; padding:3px 10px; border-radius:999px;
+    background:var(--pending-soft); border:1px solid var(--line); white-space:nowrap;
+  }
+  nav.toc{
+    background:var(--surface); border:1px solid var(--line); border-radius:10px;
+    padding:14px 18px; margin-bottom:28px; font-size:14px;
+  }
+  nav.toc b{font-size:13px; color:var(--ink-3); font-weight:600; display:block; margin-bottom:6px; letter-spacing:.04em}
+  nav.toc a{color:var(--accent); text-decoration:none; margin-right:16px; white-space:nowrap; display:inline-block}
+  nav.toc a:hover{text-decoration:underline}
+  section{margin-bottom:36px}
+  h2{
+    font-size:19px; margin:0 0 6px; padding-bottom:8px;
+    border-bottom:2px solid var(--line); letter-spacing:-.1px;
+  }
+  h2 .num{color:var(--ink-3); font-weight:600; margin-right:8px; font-variant-numeric:tabular-nums}
+  .lead{color:var(--ink-2); font-size:13.5px; margin:10px 0 16px}
+  .card{
+    background:var(--surface); border:1px solid var(--line); border-radius:10px;
+    padding:18px 20px; margin-bottom:14px;
+  }
+  table{width:100%; border-collapse:collapse; font-size:13.5px; background:var(--surface)}
+  th,td{text-align:left; padding:9px 12px; border-bottom:1px solid var(--line-2); vertical-align:top}
+  th{background:var(--pending-soft); font-weight:600; font-size:12.5px; color:var(--ink-2); white-space:nowrap; border-bottom:1px solid var(--line)}
+  tbody tr:last-child td{border-bottom:none}
+  td.num{font-variant-numeric:tabular-nums; white-space:nowrap}
+  code{
+    font:12.5px/1.5 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+    background:var(--line-2); padding:1px 5px; border-radius:4px; word-break:break-all;
+  }
+  .tag{
+    display:inline-block; padding:1px 8px; border-radius:999px;
+    font-size:12px; font-weight:600; white-space:nowrap; border:1px solid transparent;
+  }
+  .t-ok{background:var(--ok-soft); color:var(--ok); border-color:var(--ok)}
+  .t-warn{background:var(--warn-soft); color:var(--warn); border-color:var(--warn)}
+  .t-bad{background:var(--bad-soft); color:var(--bad); border-color:var(--bad)}
+  .t-pending{background:var(--pending-soft); color:var(--pending); border-color:var(--line)}
+  .t-info{background:var(--accent-soft); color:var(--accent); border-color:var(--accent)}
+  .notice{
+    border-left:4px solid var(--accent); background:var(--accent-soft);
+    border-radius:0 8px 8px 0; padding:12px 16px; margin:14px 0; font-size:13.5px;
+  }
+  .notice.warn{border-left-color:var(--warn); background:var(--warn-soft)}
+  .notice.bad{border-left-color:var(--bad); background:var(--bad-soft)}
+  .notice b{display:block; margin-bottom:4px}
+  .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px}
+  .kpi{
+    background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:16px 18px;
+  }
+  .kpi .k{font-size:12.5px; color:var(--ink-3); margin-bottom:6px}
+  .kpi .v{font-size:24px; font-weight:650; font-variant-numeric:tabular-nums; letter-spacing:-.5px; line-height:1.2}
+  .kpi .n{font-size:12px; color:var(--ink-3); margin-top:6px}
+  ul.plain{margin:8px 0 0; padding-left:20px}
+  ul.plain li{margin-bottom:7px}
+  .todo{
+    color:var(--warn); font-weight:600;
+    background:var(--warn-soft); border:1px dashed var(--warn);
+    border-radius:4px; padding:0 6px; font-size:12.5px; white-space:nowrap;
+  }
+  footer{
+    margin-top:44px; padding-top:18px; border-top:1px solid var(--line);
+    font-size:12.5px; color:var(--ink-3); line-height:1.8;
+  }
+  a{color:var(--accent)}
+  @media print{
+    body{background:#fff} nav.toc{display:none} section{break-inside:avoid}
+    .card,.kpi,table{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<!--
+  ============================================================================
+  给「08-设计图集/index.html」构建者的锚点契约（本页已按这些 id 做了链接，勿改名）
+  ============================================================================
+  ①  seq-login            登录鉴权时序图
+  ②  use-case             用例图
+  ③  components           组件图
+  ④  seq-order-pay        下单支付时序图
+  ⑤  state-order          订单状态机图
+  ⑥  er-cred              红黑榜 / 信用 ER 数据模型图
+  ⑦  deploy               部署图
+  ⑧  seq-assist           AI 助手动作帧时序图
+  ⑨  seq-merchant-audit   商户 / 证照审核时序图
+  另：08 的 index.html 还必须按 AC-5.2 补「类图」「活动图」两张，id 建议 class-domain、activity-order，
+  并同步在本页 ① 的主线能力矩阵里补上对应关系。
+  要求：08 目录内不得出现外部 CDN 或 http(s):// 外链资源（AC-5.1）。
+  ============================================================================
+-->
+
+<header class="top">
+  <div class="wrap">
+    <h1>民生甄选 · 成果展示（一页纸）</h1>
+    <p class="sub">一份可执行的软件 + 一份表现它功能与性能的文件夹。本页是后者的总入口。</p>
+    <div class="meta">
+      <span class="chip">文档状态：骨架（数据待 P2 压测后填入）</span>
+      <span class="chip">单文件 · 离线可双击打开 · 零外部资源</span>
+      <span class="chip">口径：只写实测，未实测项照样写未实测</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<nav class="toc">
+  <b>本页内容</b>
+  <a href="#matrix">① 主线能力矩阵</a>
+  <a href="#gallery">② 页面图册</a>
+  <a href="#diagrams">③ 设计图集</a>
+  <a href="#perf">④ 压测关键数字</a>
+  <a href="#ac43">⑤ 4.3 清单真实状态</a>
+  <a href="#limits">⑥ 限制与未实测披露</a>
+</nav>
+
+<div class="notice warn">
+  <b>本页当前是骨架，不是结论</b>
+  ① 的 9 行「图册证据」已于 2026-12-24 用实测结果填入：每张图 `self_check.py` 与 `verify_geometry.py` 实跑 exit 0、0 finding，原始输出见 <a href="../docs/qa/d5-design-atlas-20261224/SELF-CHECK.md">SELF-CHECK.md</a>、逐条判定见 <a href="../docs/qa/d5-design-atlas-20261224/VERIFY.md">VERIFY.md</a>。
+  本页已无待填格。未取得项说明：① A 轮压测 12-26 14:00–19:00 执行时，起栈后两次实测可用 3.60 / 3.42 GiB，低于 4.00 GiB 纪律门槛，按纪律未启动压测，4 个 KPI 记「未取得（内存不足）」。② MP 图册已试拍失败：12-26 11:34 起栈后可用 3.02 GiB，11:35 打开微信开发者工具后跌到 0.76 GiB（低于 2.5 GiB 硬停线），按纪律停手，0 张截图，记「未取得（内存不足）」。关键路径截图依赖 MP 图册，同记未取得。在此之前不许把本页当作交付结论引用。
+</div>
+
+<!-- ============ ① ============ -->
+<section id="matrix">
+  <h2><span class="num">①</span>主线能力矩阵（9 个环节）</h2>
+  <p class="lead">
+    需求文档自称「八条主线」，实际列出的是 9 个环节（`docs/requirements/34-交付打包与压测可视化需求.md:109` 与 `AC-06`（`:178`））。
+    本页按 9 个如实列，不擅自合并成 8。
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>#</th><th>环节</th><th>页面路由</th><th>对应设计图（AC-5.5）</th><th>图册证据</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td class="num">1</td><td>登录</td><td><code>pages/login/index</code></td><td><a href="08-设计图集/index.html#seq-login">登录鉴权时序图</a></td><td>已收 SVG+HTML · 自检 exit 0 / 0 finding</td></tr>
+      <tr><td class="num">2</td><td>首页</td><td><code>pages/home/index</code></td><td><a href="08-设计图集/index.html#use-case">用例图</a></td><td>已收 SVG+HTML · 自检 exit 0 / 0 finding</td></tr>
+      <tr><td class="num">3</td><td>一店一档</td><td><code>pages/shop/detail</code></td><td><a href="08-设计图集/index.html#components">组件图</a></td><td>已收 SVG+HTML · 自检 exit 0 / 0 finding</td></tr>
+      <tr><td class="num">4</td><td>下单</td><td><code>pages/order/confirm</code></td><td><a href="08-设计图集/index.html#seq-order-pay">下单支付时序图</a></td><td>已收 SVG+HTML · 自检 exit 0 / 0 finding</td></tr>
+      <tr><td class="num">5</td><td>订单列表 / 详情</td><td><code>pages/order/list</code>（无独立详情页）</td><td><a href="08-设计图集/index.html#state-order">订单状态机图</a></td><td>已收 SVG+HTML · 自检 exit 0 / 0 finding</td></tr>
+      <tr><td class="num">6</td><td>红黑榜</td><td><code>pages/rankings/index</code></td><td><a href="08-设计图集/index.html#er-cred">ER 数据模型图</a></td><td>已收 SVG+HTML · 自检 exit 0 / 0 finding</td></tr>
+      <tr><td class="num">7</td><td>我的</td><td><code>pages/mine/index</code></td><td><a href="08-设计图集/index.html#deploy">部署图</a></td><td>已收 SVG+HTML · 自检 exit 0 / 0 finding</td></tr>
+      <tr><td class="num">8</td><td>AI 助手</td><td><code>pages/assistant/index</code></td><td><a href="08-设计图集/index.html#seq-assist">AI 助手动作帧时序图</a></td><td>已收 SVG+HTML · 自检 exit 0 / 0 finding</td></tr>
+      <tr><td class="num">9</td><td>商户 OCR</td><td><code>pages/merchant/ocr/index</code></td><td><a href="08-设计图集/index.html#seq-merchant-audit">商户 / 证照审核时序图</a></td><td>已收 SVG+HTML · 自检 exit 0 / 0 finding</td></tr>
+    </tbody>
+  </table>
+
+  <p class="lead" style="margin-top:16px">
+    不在上述 9 个环节内、但小程序里真实存在的页面（共 15 条路由，逐条见 <code>apps/miniprogram/src/pages.json</code>）：
+    <code>pages/shops/index</code>（找好店）、<code>pages/item/detail</code>（商品详情）、
+    <code>pages/seckill/index</code>（秒杀会场）、<code>pages/logistics/index</code>（实时物流）、
+    <code>pages/review/index</code>（评价）、<code>pages/dev/states/index</code>（数据区四态示例，开发态页面，不参与业务验收）。
+    其中 <code>pages/shops/index</code>、<code>pages/rankings/index</code>、<code>pages/home/index</code>、<code>pages/mine/index</code> 是 tabBar 四个入口。
+  </p>
+</section>
+
+<!-- ============ ② ============ -->
+<section id="gallery">
+  <h2><span class="num">②</span>页面图册</h2>
+  <p class="lead">14 个业务页面的逐页截图与说明（开发态示例页不画）。H5 图册本体在 <code>docs/qa/d1-page-gallery-20261224/</code>，正文截图在 <code>03-测试截图/</code>，MP 页面图册 12-26 试拍因内存不足未取得（详见下方状态与限制披露）。</p>
+  <div class="card">
+    <table>
+      <thead><tr><th>图册</th><th>覆盖</th><th>状态</th><th>入口</th></tr></thead>
+      <tbody>
+        <tr><td>H5 图册</td><td>14 个业务页面</td><td>已产出 14 页：14/14 PNG（375×812）+ 14/14 JSON 断言，2026-12-24 19:46 实测；其中 09 物流为降级态（404/3006 已如实标注）</td><td><a href="../docs/qa/d1-page-gallery-20261224/index.html">d1-page-gallery-20261224/index.html</a>（清单 <a href="../docs/qa/d1-page-gallery-20261224/INDEX.md">INDEX.md</a>）</td></tr>
+        <tr><td>小程序（MP）图册</td><td>14 个业务页面</td><td><span class="todo">未取得（内存不足：12-26 11:34 起栈后 3.02 GiB，11:35 打开微信开发者工具后 0.76 GiB，低于 2.5 GiB 硬停线）</span></td><td><span class="todo">未取得</span></td></tr>
+        <tr><td>关键路径测试截图</td><td><code>03-测试截图/</code></td><td><span class="todo">未取得（依赖 MP 图册；MP 试拍内存不足失败）</span></td><td><a href="03-测试截图/">03-测试截图/</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ ③ ============ -->
+<section id="diagrams">
+  <h2><span class="num">③</span>设计图集</h2>
+  <p class="lead">
+    UML 8 类（用例、类、时序、活动、状态、组件、部署、ER 数据模型）每类至少 1 张，另加 4 张核心链路时序图（登录鉴权、下单支付、商户/证照审核、AI 助手动作帧）。
+    全部由 <code>diagram-design</code> skill 产出，离线可开，图内每个节点与连线都带 <code>data-source</code> 指到真实文件行号（源码 / <code>openapi.yaml</code> / <code>er.md</code> / PRD）。
+  </p>
+  <div class="card">
+    <p style="margin:0 0 10px">
+      <b>图集总入口：</b><a href="08-设计图集/index.html">08-设计图集/index.html</a>（<b>已产出</b>：13 张图各含 HTML + SVG，2026-12-26 复核图集清单 13 项、UML 8/8、核心链路时序 4/4、离线风险 0；逐图自检与几何校验输出见 <a href="../docs/qa/d5-design-atlas-20261224/SELF-CHECK.md">SELF-CHECK.md</a>（12-24 首批 11 张）及各批改造实跑记录）
+    </p>
+    <p style="margin:0; color:var(--ink-2); font-size:13.5px">
+      图的源文件与逐行登记在 <code>docs/diagrams/</code>，登记表为 <code>docs/diagrams/README.md</code>（「事实出处」列不许留空）。
+      出图判据是 <code>self_check.py</code> 与 <code>verify_geometry.py</code> 的实跑输出与事实出处可回溯，<b>不写「图已人工核对」「UML 已通过评审」</b>。
+    </p>
+  </div>
+</section>
+
+<!-- ============ ④ ============ -->
+<section id="perf">
+  <h2><span class="num">④</span>压测关键数字</h2>
+  <div class="notice warn">
+    <b>缩减规模（REDUCED SCOPE），非全域容量结论</b>
+    A 轮（缩减并发 4 / 6 / 8，60 / 90 / 120 秒）12-26 14:00–19:00 <b>未执行</b>：起栈后两次实测可用 3.60 / 3.42 GiB，低于 4.00 GiB 纪律门槛，未启动压测；PRD 的 20 分钟 / 170 req/s 剧本与 design D8 服务堆上限同样未执行。
+    本节无本轮压测数字（未取得），不得外推为全域容量结论，也不得宣称已达 D8 内存预算。
+  </div>
+  <div class="grid">
+    <div class="kpi"><div class="k">核心接口 TPS（A 轮峰值）</div><div class="v"><span class="todo">未取得</span></div><div class="n">12-26 14:43 起栈后 3.60 GiB &lt; 4.00 门槛，未启动压测</div></div>
+    <div class="kpi"><div class="k">P95 时延</div><div class="v"><span class="todo">未取得</span></div><div class="n">同上</div></div>
+    <div class="kpi"><div class="k">P99 时延</div><div class="v"><span class="todo">未取得</span></div><div class="n">同上</div></div>
+    <div class="kpi"><div class="k">错误率</div><div class="v"><span class="todo">未取得</span></div><div class="n">同上</div></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <table>
+      <thead><tr><th>产物</th><th>内容</th><th>状态</th><th>入口</th></tr></thead>
+      <tbody>
+        <tr><td><code>01-可视化看板.html</code></td><td>压测可视化看板（单文件）</td><td><span class="todo">保持 12-18 原版（A 轮未执行，未刷新）</span></td><td><a href="01-可视化看板.html">01-可视化看板.html</a></td></tr>
+        <tr><td><code>02-压测报告.md</code></td><td>结论 / 限制 / 原始数据与 SQL 附录</td><td><span class="todo">保持 12-18 原版（同上）</span></td><td><a href="02-压测报告.md">02-压测报告.md</a></td></tr>
+        <tr><td><code>02-原始数据/</code></td><td>压测原始数据</td><td><span class="todo">保持 12-18 原版（本轮无新批次）</span></td><td><a href="02-原始数据/">02-原始数据/</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ ⑤ ============ -->
+<section id="ac43">
+  <h2><span class="num">⑤</span>4.3 清单真实状态</h2>
+  <div class="notice bad">
+    <b>台账（W185）未修订，以下是当前真实状态，不是通过结论</b>
+    MP 端：通过 <b>18</b> / 受限 <b>25</b> / 未通过 <b>1</b>。H5 端：条目 <b>15</b> 未通过。<code>tasks.md</code> 第 63 行仍为 <code>- [ ]</code>。
+  </div>
+  <div class="card">
+    <table>
+      <thead><tr><th>项目</th><th>状态</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td>25 条受限项单独补证</td><td>API 级通过 <b>8</b> / 仍受限 <b>8</b><br>（G1+G2 共 16 项）</td><td>G1+G2 共 16 项：API 级补证通过 <b>8</b> 条（MP-04/05/06/08/23/24/37/43），仍受限 <b>8</b> 条（MP-11/13/35/36/38/39/40/41）；25 条合计 API 级通过 8 条 / 仍受限 17 条（另 9 条为 G3 3 + G4 6，未排期）。<b>页面级 0 条</b>——两次补证均未开开发者工具，证据为 HTTP 状态 + 响应体，不据此写页面级结论。</td></tr>
+        <tr><td>G3（3 项）</td><td><span class="tag t-warn">未做（缺陷阻塞）</span></td><td>MP-30 / MP-31 引 W180-T2；MP-34 引下单 504。已转缺陷池，本轮不排开发</td></tr>
+        <tr><td>G4（6 项）</td><td><span class="tag t-warn">未做</span></td><td>MP-17 无入口；MP-18~22 真实 OSS 未接入</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="lead">
+    <b>不得写</b>「受限清零」「4.3 通过」「测试全绿」。台账是全公司共享的口径基线，本页只做披露、不改台账；
+    补证成果通过独立目录（<code>docs/qa/w190-*</code>）与上表的 X / Y 计数同样可见。
+  </p>
+</section>
+
+<!-- ============ ⑥ ============ -->
+<section id="limits">
+  <h2><span class="num">⑥</span>限制与未实测披露</h2>
+  <p class="lead">以下全部是「未实测」或「受限」，一律不得改成通过。</p>
+  <div class="card">
+    <ul class="plain">
+      <li><b>缩减规模压测口径</b>：A 轮只按 4 / 6 / 8 并发、60 / 90 / 120 秒执行；PRD 的 20 分钟 / 170 req/s 剧本与 design D8 服务堆上限未执行。错误率、百分位、TPS 不得外推为全域容量结论。</li>
+      <li><b>真机未测</b>：微信小程序真机五项（软键盘、地图层级、tabBar、安全区、BUG-018）无真机环境，未验证。「微信开发者工具通过 ≠ 真机通过」。</li>
+      <li><b>容器包未实测</b>：<code>infra/docker-compose.handover.yml</code> + 8 份 Dockerfile 文件齐备；ACC 镜像已真实 <code>docker build</code> 成功，其余 7 个镜像未逐个构建，未执行 <code>docker compose up</code> 起栈，只做过 <code>docker compose config</code> 静态校验。</li>
+      <li><b>信用分区块降级态</b>：无档案空态已实现（<code>MineView.vue:43-53</code> 的 <code>data-region="score-empty"</code>，只给说明不给重试按钮）、判定分支 <code>use-mine.ts:287-292</code>、<code>DataState</code> 四态 <code>DataState.vue:5/30/40/48/55</code>；覆盖只有单测（<code>MineView.spec.ts:162-172</code>、<code>use-mine.spec.ts:353-368</code>）。<b>未做端到端实测</b>：MP-06 只走到 200/0 的有档案态，404+3006 拿到的只是接口层记录。</li>
+      <li><b>二次确认弹窗</b>：产品实现是<b>原生模态</b> <code>uni.showModal</code>（→ <code>wx.showModal</code>，<code>navigation-deps.ts:26-35</code>；取消/失败一律 fail closed 不跳），触发点在 <code>action-frame.ts:192-195</code>。所谓「替身」只出现在自动化走查里：<code>43-mp15-rewalk-20261223/INDEX.md:50</code> 用 <code>mockWxMethod("showModal",{confirm:true})</code> 自动确认，<b>没有点过真弹窗</b>。另：订单取消/确认收货没有二次确认（<code>list.vue:69-84</code> 直接提交）。</li>
+      <li><b>启动脚本健康检查的语义</b>：只证明进程 / 端口与服务探活可用，不等于所有业务链路已验收。</li>
+      <li><b>H5 图册</b>：已于 2026-12-24 19:46 产出 14 页（14/14 PNG + 14/14 JSON），逐页断言见 <code>docs/qa/d1-page-gallery-20261224/INDEX.md</code>。取证只到页面初始态：未提交登录、未选图提交 OCR、未发起助手对话、未下单、未提交评价；09 物流页对 SHIPPED 订单 <code>O-190000000000000003</code> 的 <code>/delivery/orders/{id}/track</code> 与 <code>/rider-location</code> 均 404（业务码 3006），页面显示降级态，属如实记录，不写成页面通过。</li>
+      <li><b>MP 图册</b>：未产出（未取得，内存不足）。12-25 09:00–15:00 窗口未开工（09:43 实测可用内存 2.66 GiB，低于 4 GiB 门槛），经用户决定顺延；12-26 11:30 实测可用 9.13 GiB 后起栈，11:34 起栈后 3.02 GiB，11:35 打开微信开发者工具（20 个进程、4,190 MB）后跌到 0.76 GiB，低于 2.5 GiB 硬停线，按纪律立即关工具、停服务、停容器、退 Docker，未运行采集，PNG 0 张、JSON 0 份。采集脚本保有 --mem-floor 参数（默认仍 4.0），本次授权参数 2.6 未派上用场。</li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  <div>
+    <b>本页口径</b>：单文件、零外部资源、离线可双击打开；只写实测与实查结果，未实测项照写未实测；
+    不写「真机通过」「性能已达标」「测试全绿」「4.3 通过」「UML 已通过评审」。
+  </div>
+  <div style="margin-top:8px">
+    <b>状态</b>：骨架，2026-12-24 生成。设计图集（M2 阶段）已于 12-24 就绪，13 张图 12-26 全部过了一轮可读性改造（含返工）；① 的 9 行图册证据已按实测填入；H5 图册已于 12-24 19:46 产出 14 页并填入 ②；压测数字：A 轮 12-26 14:00–19:00 未执行（起栈后 3.60 / 3.42 GiB < 4.00 门槛，未启动压测），记「未取得（内存不足）」，报告/看板保持 12-18 原版；MP 图册 12-26 11:35 试拍失败（打开微信开发者工具后可用内存 0.76 GiB，低于 2.5 GiB 硬停线，按纪律停手），记「未取得（内存不足）」。
+  </div>
+  <div style="margin-top:8px">
+    <b>同目录其他产物</b>：<a href="01-可视化看板.html">01-可视化看板.html</a> ·
+    <a href="02-压测报告.md">02-压测报告.md</a> ·
+    <a href="03-测试截图/">03-测试截图/</a> ·
+    <a href="04-演示录屏/">04-演示录屏/</a> ·
+    <a href="05-需求与设计文档/">05-需求与设计文档/</a> ·
+    <a href="06-启动包/README.md">06-启动包/README.md</a> ·
+    <a href="README.md">README.md</a>
+  </div>
+</footer>
+
+</div>
+</body>
+</html>

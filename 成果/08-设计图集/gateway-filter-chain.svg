@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1240" height="730" viewBox="0 0 1240 730" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="gateway-filter-chain-title gateway-filter-chain-desc" id="gateway-filter-chain-root">
+        <title id="gateway-filter-chain-title">网关过滤器链：顺序即语义</title>
+        <desc id="gateway-filter-chain-desc">一张图说明网关全局过滤器 -20 入口净化、-10 TraceId（不短路）、0 JWT 鉴权，路由级 1 PreserveHostHeader、2 RewritePath、3 CircuitBreaker（包住 5 InternalPathGuard、10 RateLimit、100 Timeout 与 Netty 转发）的层级与短路错误码，以及鉴权与限流对 Redis 的 fail-closed 依赖。</desc>
+        <defs>
+      <style>#gateway-filter-chain-root { --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace; }
+      #gateway-filter-chain-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #gateway-filter-chain-root .diagram-container { width: 100%; overflow-x: auto; }
+      #gateway-filter-chain-root .question { font-size: 15px;
+      font-weight: 500;
+      color: var(--color-ink);
+      margin-bottom: 1rem; }
+      #gateway-filter-chain-root .legend { display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1.5rem;
+      font-size: 13px;
+      color: var(--color-muted);
+      margin-top: 1rem; }
+      #gateway-filter-chain-root .legend-item { display: flex; align-items: center; gap: 0.5rem; }
+      #gateway-filter-chain-root .swatch { display: inline-block;
+      width: 26px;
+      height: 0;
+      border-top: 2px solid var(--color-ink); }
+      #gateway-filter-chain-root .swatch.dashed { border-top: 2px dashed var(--color-accent); }
+      #gateway-filter-chain-root .swatch.box { width: 22px;
+      height: 14px;
+      border: 1px solid var(--color-ink);
+      border-radius: 3px; }
+      #gateway-filter-chain-root .swatch.box.dashed { border: 1px dashed var(--color-muted); }
+      @media print {
+#gateway-filter-chain-root .diagram-container { overflow-x: visible; }
+}</style>
+          <marker id="gateway-filter-chain-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="gateway-filter-chain-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <!-- ── 标题与顶部一句话 ─────────────────────────────── -->
+        <text x="40" y="42" fill="#2d3142" font-size="20" font-weight="600" font-family="Geist, 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif">网关按什么顺序拦截请求，哪一级会短路？</text>
+        <text x="40" y="66" fill="#4f5d75" font-size="13" font-family="'Geist Mono', ui-monospace, monospace">全局 -20 → -10 → 0；路由级 1 → 2 → 3 包住 5 → 10 → 100 → MAX 转发</text>
+
+        <!-- ── 分区（先画） ─────────────────────────────────── -->
+        <g data-source="services/gateway/docs/tech.md:162-164,174-177,199-201; services/gateway/src/main/java/com/msz/gateway/filter/RequestSanitizerFilter.java:27; services/gateway/src/main/java/com/msz/gateway/filter/TraceIdFilter.java:25; services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:31">
+          <rect x="30" y="100" width="640" height="140" rx="8" fill="#2d3142" stroke="#2d3142" stroke-width="1" fill-opacity="0.02" stroke-opacity="0.35"/>
+          <text x="46" y="122" fill="#4f5d75" font-size="13" font-family="'Geist Mono', ui-monospace, monospace">全局过滤器 · 所有路由共享</text>
+        </g>
+        <g data-source="services/gateway/docs/tech.md:202-204,213,231-234; services/gateway/src/main/resources/application.yml:97-105,119-123,134-138,151-155,173-177,188-192,205-209,223-227">
+          <rect x="690" y="100" width="520" height="290" rx="8" fill="#2d3142" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5 4" fill-opacity="0.02"/>
+          <text x="706" y="122" fill="#4f5d75" font-size="13" font-family="'Geist Mono', ui-monospace, monospace">路由级 · 8 条路由共同配置（虚线框）</text>
+        </g>
+
+        <!-- ── 连线（节点下层） ─────────────────────────────── -->
+        <g data-source="services/gateway/docs/tech.md:104-105,124,162,171">
+          <line x1="132" y1="176" x2="196" y2="176" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#gateway-filter-chain-arrow)"/>
+          <rect x="142" y="157" width="44" height="18" rx="2" fill="#f5f5f5"/>
+          <text x="164" y="170" fill="#5a6580" font-size="13" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">HTTPS</text>
+        </g>
+        <g data-source="services/gateway/docs/tech.md:199-200,209">
+          <line x1="312" y1="176" x2="352" y2="176" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#gateway-filter-chain-arrow)"/>
+        </g>
+        <g data-source="services/gateway/docs/tech.md:200-201,209-210">
+          <line x1="468" y1="176" x2="508" y2="176" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#gateway-filter-chain-arrow)"/>
+        </g>
+        <g data-source="services/gateway/docs/tech.md:163,177-178,201-202; services/gateway/src/main/resources/application.yml:88-105">
+          <line x1="654" y1="176" x2="710" y2="176" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#gateway-filter-chain-arrow)"/>
+          <text x="682" y="166" fill="#5a6580" font-size="13" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">路由匹配</text>
+        </g>
+        <g data-source="services/gateway/docs/tech.md:202-203,231; services/gateway/src/main/resources/application.yml:101-102,119-120,134-135,151-152,173-174,188-189,205-206,223-224">
+          <line x1="860" y1="174" x2="890" y2="174" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#gateway-filter-chain-arrow)"/>
+        </g>
+        <g data-source="services/gateway/docs/tech.md:203-204,213,231; services/gateway/src/main/resources/application.yml:103-105,121-123,136-138,153-155,175-177,190-192,207-209,225-227">
+          <line x1="965" y1="206" x2="965" y2="228" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#gateway-filter-chain-arrow)"/>
+        </g>
+        <g data-source="services/gateway/docs/tech.md:205-206,210-211,213">
+          <line x1="820" y1="302" x2="842" y2="302" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#gateway-filter-chain-arrow)"/>
+        </g>
+        <g data-source="services/gateway/docs/tech.md:206-207,213">
+          <line x1="938" y1="302" x2="960" y2="302" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#gateway-filter-chain-arrow)"/>
+        </g>
+        <g data-source="services/gateway/docs/tech.md:207,213,270">
+          <line x1="1056" y1="302" x2="1078" y2="302" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#gateway-filter-chain-arrow)"/>
+        </g>
+        <g data-source="services/gateway/docs/tech.md:184,192,270">
+          <line x1="1118" y1="358" x2="1118" y2="430" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#gateway-filter-chain-arrow)"/>
+          <text x="1128" y="400" fill="#5a6580" font-size="13" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif">转发</text>
+        </g>
+
+        <!-- 鉴权 → Redis（虚线：依赖读，非主链路） -->
+        <g data-source="services/gateway/docs/tech.md:201,269; services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:109-121">
+          <path d="M 581,213 V 430" fill="none" stroke="#bf4520" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#gateway-filter-chain-arrow-accent)"/>
+          <text x="592" y="330" fill="#4f5d75" font-size="13" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif">查吊销</text>
+        </g>
+
+        <!-- 限流 → Redis（虚线） -->
+        <g data-source="services/gateway/docs/tech.md:206,269; services/gateway/src/main/java/com/msz/gateway/filter/RateLimitFilter.java:102-105">
+          <path d="M 890,338 V 405 H 760 V 472 H 710" fill="none" stroke="#bf4520" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#gateway-filter-chain-arrow-accent)"/>
+          <text x="770" y="452" fill="#4f5d75" font-size="13" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif">计数</text>
+        </g>
+
+        <!-- ── 节点 ─────────────────────────────────────────── -->
+        <!-- 客户端 -->
+        <g data-source="services/gateway/docs/tech.md:162,171">
+          <rect x="46" y="139" width="86" height="74" rx="6" fill="#ffffff" stroke="#5a6580" stroke-width="1"/>
+          <rect x="54" y="146" width="30" height="16" rx="2" fill="none" stroke="#5a6580" stroke-width="0.8" stroke-opacity="0.40"/>
+          <text x="69" y="158" fill="#5a6580" font-size="13" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" fill-opacity="0.9">REQ</text>
+          <text x="89" y="183" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">客户端</text>
+          <text x="89" y="201" fill="#4f5d75" font-size="13" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Bearer</text>
+        </g>
+
+        <!-- -20 入口净化 -->
+        <g data-source="services/gateway/docs/tech.md:175,199; services/gateway/src/main/java/com/msz/gateway/filter/RequestSanitizerFilter.java:27,36-51,55-56">
+          <rect x="196" y="139" width="116" height="74" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+          <rect x="204" y="146" width="30" height="16" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.40"/>
+          <text x="219" y="158" fill="#2d3142" font-size="13" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" fill-opacity="0.9">-20</text>
+          <text x="254" y="183" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">入口净化</text>
+          <text x="254" y="201" fill="#4f5d75" font-size="13" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">404 + 3006</text>
+        </g>
+
+        <!-- -10 TraceId（不短路） -->
+        <g data-source="services/gateway/docs/tech.md:176,200,246; services/gateway/src/main/java/com/msz/gateway/filter/TraceIdFilter.java:25,38-71,75-76">
+          <rect x="352" y="139" width="116" height="74" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+          <rect x="360" y="146" width="30" height="16" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.40"/>
+          <text x="375" y="158" fill="#2d3142" font-size="13" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" fill-opacity="0.9">-10</text>
+          <text x="410" y="183" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">TraceId</text>
+          <text x="410" y="201" fill="#4f5d75" font-size="13" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">不短路</text>
+        </g>
+
+        <!-- 0 JWT 鉴权 -->
+        <g data-source="services/gateway/docs/tech.md:177,201,269; services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:31,54-111,113,125-127">
+          <rect x="508" y="139" width="146" height="74" rx="6" fill="#bf4520" stroke="#bf4520" stroke-width="1.2" fill-opacity="0.06"/>
+          <rect x="516" y="146" width="30" height="16" rx="2" fill="none" stroke="#bf4520" stroke-width="0.8" stroke-opacity="0.40"/>
+          <text x="531" y="158" fill="#bf4520" font-size="13" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" fill-opacity="0.9">0</text>
+          <text x="581" y="183" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">JWT 鉴权</text>
+          <text x="581" y="201" fill="#4f5d75" font-size="13" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">401 + 2001</text>
+        </g>
+
+        <!-- 路由级 1 PreserveHostHeader -->
+        <g data-source="services/gateway/docs/tech.md:178,202,231; services/gateway/src/main/resources/application.yml:101,119,134,151,173,188,205,223">
+          <rect x="710" y="142" width="150" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+          <rect x="718" y="148" width="28" height="16" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.40"/>
+          <text x="732" y="160" fill="#2d3142" font-size="13" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" fill-opacity="0.9">1</text>
+          <text x="785" y="184" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">保留 Host</text>
+          <text x="785" y="200" fill="#4f5d75" font-size="13" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">PreserveHostHeader</text>
+        </g>
+
+        <!-- 路由级 2 RewritePath -->
+        <g data-source="services/gateway/docs/tech.md:179,203,242-244; services/gateway/src/main/resources/application.yml:102,120,135,152,174,189,206,224">
+          <rect x="890" y="142" width="150" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+          <rect x="898" y="148" width="28" height="16" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.40"/>
+          <text x="912" y="160" fill="#2d3142" font-size="13" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" fill-opacity="0.9">2</text>
+          <text x="965" y="184" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">路径重写</text>
+          <text x="965" y="200" fill="#4f5d75" font-size="13" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">RewritePath</text>
+        </g>
+
+        <!-- 路由级 3 CircuitBreaker 外框 -->
+        <g data-source="services/gateway/docs/tech.md:180,204,213,231-234; services/gateway/src/main/resources/application.yml:103-105,121-123,136-138,153-155,175-177,190-192,207-209,225-227">
+          <rect x="710" y="228" width="460" height="130" rx="6" fill="#2d3142" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5 4" fill-opacity="0.03"/>
+          <text x="724" y="250" fill="#4f5d75" font-size="13" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif">3 CircuitBreaker · 包住 5 / 10 / 100 与转发</text>
+        </g>
+
+        <!-- 5 内部守卫 -->
+        <g data-source="services/gateway/docs/tech.md:181,205,213,251-263; services/gateway/src/main/java/com/msz/gateway/filter/InternalPathGuardFilter.java:21,23,36-45,47-49">
+          <rect x="724" y="266" width="96" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+          <rect x="732" y="272" width="26" height="16" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.40"/>
+          <text x="745" y="284" fill="#2d3142" font-size="13" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" fill-opacity="0.9">5</text>
+          <text x="772" y="306" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">内部守卫</text>
+          <text x="772" y="323" fill="#4f5d75" font-size="13" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">404+3006</text>
+        </g>
+
+        <!-- 10 RateLimit -->
+        <g data-source="services/gateway/docs/tech.md:182,206,213; services/gateway/src/main/java/com/msz/gateway/filter/RateLimitFilter.java:30,34,38-40,64-109,163-165">
+          <rect x="842" y="266" width="96" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+          <rect x="850" y="272" width="28" height="16" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.40"/>
+          <text x="864" y="284" fill="#2d3142" font-size="13" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" fill-opacity="0.9">10</text>
+          <text x="890" y="306" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">限流</text>
+          <text x="890" y="323" fill="#4f5d75" font-size="13" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">429+2004</text>
+        </g>
+
+        <!-- 100 Timeout -->
+        <g data-source="services/gateway/docs/tech.md:183,207,213,232-233; services/gateway/src/main/java/com/msz/gateway/filter/TimeoutFilter.java:26,28,33-39,71-73">
+          <rect x="960" y="266" width="96" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+          <rect x="968" y="272" width="30" height="16" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.40"/>
+          <text x="983" y="284" fill="#2d3142" font-size="13" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" fill-opacity="0.9">100</text>
+          <text x="1008" y="306" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">超时</text>
+          <text x="1008" y="323" fill="#4f5d75" font-size="13" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">504+5002</text>
+        </g>
+
+        <!-- MAX Netty 转发 -->
+        <g data-source="services/gateway/docs/tech.md:163-164,184,213">
+          <rect x="1078" y="266" width="80" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+          <rect x="1086" y="272" width="32" height="16" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.40"/>
+          <text x="1102" y="284" fill="#2d3142" font-size="13" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" fill-opacity="0.9">MAX</text>
+          <text x="1118" y="306" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">转发</text>
+          <text x="1118" y="323" fill="#4f5d75" font-size="13" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Netty</text>
+        </g>
+
+        <!-- 下游 8 服务 -->
+        <g data-source="services/gateway/docs/tech.md:192,217-229,270">
+          <rect x="900" y="430" width="300" height="80" rx="6" fill="#2d3142" stroke="#2d3142" stroke-width="1" fill-opacity="0.03" stroke-opacity="0.40"/>
+          <rect x="912" y="438" width="26" height="16" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.30"/>
+          <text x="925" y="450" fill="#2d3142" font-size="13" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" fill-opacity="0.7">8</text>
+          <text x="1050" y="480" fill="#2d3142" font-size="15" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">下游 8 服务</text>
+          <text x="1050" y="500" fill="#4f5d75" font-size="13" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">8080–8088 · 8 个业务服务</text>
+        </g>
+
+        <!-- Redis -->
+        <g data-source="services/gateway/docs/tech.md:128,187,269; services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:109-121; services/gateway/src/main/java/com/msz/gateway/filter/RateLimitFilter.java:102-105">
+          <rect x="430" y="430" width="280" height="84" rx="6" fill="#bf4520" stroke="#bf4520" stroke-width="1.2" fill-opacity="0.06"/>
+          <rect x="440" y="438" width="42" height="16" rx="2" fill="none" stroke="#bf4520" stroke-width="0.8" stroke-opacity="0.40"/>
+          <text x="461" y="450" fill="#bf4520" font-size="13" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" fill-opacity="0.9">DEPS</text>
+          <text x="570" y="478" fill="#2d3142" font-size="15" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">Redis</text>
+          <text x="570" y="498" fill="#4f5d75" font-size="13" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">revoked:jti:* · rl:*</text>
+        </g>
+
+        <!-- ── 图例 ─────────────────────────────────────────── -->
+        <g class="legend" role="list" aria-label="图例">
+          <line x1="40" y1="556" x2="1200" y2="556" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.10"/>
+          <text x="40" y="580" fill="#4f5d75" font-size="13" font-family="'Geist Mono', ui-monospace, monospace">LEGEND · 图例</text>
+
+          <line x1="40" y1="604" x2="76" y2="604" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#gateway-filter-chain-arrow)"/>
+          <text x="86" y="608" fill="#4f5d75" font-size="13" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif">主链路（请求按 ORDER 顺序经过）</text>
+
+          <line x1="430" y1="604" x2="466" y2="604" stroke="#bf4520" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#gateway-filter-chain-arrow-accent)"/>
+          <text x="476" y="608" fill="#4f5d75" font-size="13" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif">Redis 依赖 · 不可用即 fail-closed 503+5003</text>
+
+          <rect x="40" y="630" width="26" height="16" rx="3" fill="none" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4 3"/>
+          <text x="76" y="643" fill="#4f5d75" font-size="13" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif">虚线框 = 路由级（8 条路由各自配置）</text>
+
+          <rect x="430" y="630" width="26" height="16" rx="3" fill="none" stroke="#2d3142" stroke-width="1"/>
+          <text x="466" y="643" fill="#4f5d75" font-size="13" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif">实线框 = 全局过滤器（所有路由共享）</text>
+
+          <rect x="40" y="666" width="32" height="18" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.40"/>
+          <text x="56" y="680" fill="#2d3142" font-size="13" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" fill-opacity="0.9">-20</text>
+          <text x="82" y="680" fill="#4f5d75" font-size="13" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif">ORDER：数字越小越先执行；-10 TraceId 不短路</text>
+
+          <text x="40" y="712" fill="#5a6580" font-size="13" font-family="'Geist Mono', ui-monospace, monospace">依据：services/gateway/docs/tech.md:174-184,195-213,269 与各 GlobalFilter 实现类、application.yml 路由段</text>
+        </g>
+      </svg>

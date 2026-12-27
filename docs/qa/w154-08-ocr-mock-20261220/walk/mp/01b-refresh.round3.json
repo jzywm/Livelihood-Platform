@@ -1,0 +1,89 @@
+{
+  "task": "W155 08 商户 OCR mock 闭环 · 微信开发者工具 · 01b 换一张验证码",
+  "startedAt": "2026-12-20T16:39:08.025Z",
+  "automatorEndpoint": "ws://127.0.0.1:9420",
+  "method": "在登录页点击 .login__ghost（换一张），等待新的 GET /api/v1/acc/captcha 200 且渲染图 sha 变化",
+  "route": {
+    "at": 1797784756134,
+    "route": "pages/login/index",
+    "stack": [
+      "pages/login/index"
+    ]
+  },
+  "screenshots": [
+    {
+      "file": "shots/W155-08-MP-01b-captcha-before-refresh.png",
+      "bytes": 33137,
+      "at": "2026-12-20T16:39:11.427Z"
+    },
+    {
+      "file": "shots/W155-08-MP-01c-login-captcha-refreshed.png",
+      "bytes": 33788,
+      "at": "2026-12-20T16:39:16.127Z"
+    }
+  ],
+  "before": {
+    "oldSha256": "d693a9461eb3c35d003adce35b630eef72ddc5062f6d5726a226db42666d008e",
+    "oldFileSha256": "d693a9461eb3c35d003adce35b630eef72ddc5062f6d5726a226db42666d008e",
+    "screenshot": "C:/soft/progrom/Livelihood-Platform/docs/qa/w154-08-ocr-mock-20261220/walk/shots/W155-08-MP-01b-captcha-before-refresh.png"
+  },
+  "refresh": {
+    "at": "2026-12-20T16:39:13.332Z",
+    "request": {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+      "status": 200,
+      "ms": 686,
+      "captchaId": "cap_128174374082580480",
+      "expireAt": "2026-12-20T16:44:12.243548900Z",
+      "imageSha256": "9f9fc7245a9425b11a28f5078ef1d0f2183e364feb55ed5c836d60f65cda7d5a",
+      "renderedImageMatchesResponse": true
+    },
+    "rendered": {
+      "format": "png",
+      "bytes": 3391,
+      "sha256": "9f9fc7245a9425b11a28f5078ef1d0f2183e364feb55ed5c836d60f65cda7d5a",
+      "file": "mp/mp-captcha.original.png"
+    },
+    "changed": {
+      "captchaImageShaChanged": true,
+      "captchaIdFromCapture01": "cap_128170834035478528"
+    },
+    "screenshot": "C:/soft/progrom/Livelihood-Platform/docs/qa/w154-08-ocr-mock-20261220/walk/shots/W155-08-MP-01c-login-captcha-refreshed.png"
+  },
+  "consoleErrors": [],
+  "testAnswerCalls": 0,
+  "requests": [
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+      "header": {
+        "Accept": "application/json",
+        "X-Request-Id": "mxw2mgdx-gx0784jj"
+      },
+      "data": null,
+      "startedAt": 1797784751734,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "captchaId": "cap_128174374082580480",
+          "type": "IMAGE",
+          "expireAt": "2026-12-20T16:44:12.243548900Z",
+          "image": "data:image/png;base64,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"
+        },
+        "traceId": "mxw2mgdx-gx0784jj",
+        "timestamp": "2026-12-20T16:39:12.244559400Z"
+      },
+      "fail": null,
+      "ms": 686,
+      "phase": "captcha-refresh",
+      "which": "success",
+      "startedAtIso": "2026-12-20T16:39:11.734Z"
+    }
+  ],
+  "finishedAt": "2026-12-20T16:39:16.318Z"
+}

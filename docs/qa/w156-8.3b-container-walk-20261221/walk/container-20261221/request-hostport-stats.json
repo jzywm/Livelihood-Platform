@@ -1,0 +1,133 @@
+{
+ "generatedAt": "2026-12-21T10:29Z",
+ "method": "递归扫描 C 下全部 JSON 中 \"url\" 与以 http 开头的 \"name\" 字段（含 h5/mp 走查轮、08、env demo-login；env 的 frontend-entry-scan 5173 为主机 H5 入口扫描，本统计中未计入 walk 请求）",
+ "byGroup": {
+  "env-demo-login": {
+   "15173": 2,
+   "18081": 20,
+   "5173": 2
+  },
+  "h5-01-07": {
+   "15173": 39,
+   "18081": 302
+  },
+  "h5-08": {
+   "18081": 106,
+   "15173": 20
+  },
+  "mp-01-07": {
+   "18081": 86
+  },
+  "mp-08": {
+   "18081": 16
+  }
+ },
+ "total": {
+  "15173": 61,
+  "18081": 530,
+  "5173": 2
+ },
+ "nonEvidenceHosts": {
+  "5173": 2
+ },
+ "walkNonContainerHosts": 0,
+ "note": "未出现 127.0.0.1:8081 / :8083 / :18083 的请求 URL；18083 仅作为说明字段文字（env 快照、forwarder、result.json env 描述）。",
+ "sourcesFiles": {
+  "env-demo-login": [
+   "env/demo-login/demo-login.json",
+   "env/demo-login/requests-redacted.json",
+   "env/env-after.json",
+   "env/env-before.json"
+  ],
+  "h5-01-07": [
+   "h5/attempt2/captcha-phase.json",
+   "h5/attempt6/01-login/requests-H5-captcha.json",
+   "h5/attempt6/01-login/requests-H5.json",
+   "h5/attempt6/captcha-phase.json",
+   "h5/attempt6/h5-requests-all.json",
+   "h5/attempt6/h5-walk.json",
+   "h5/attempt7/captcha-phase.json",
+   "h5/attempt7/h5-requests-all.json",
+   "h5/attempt7/h5-walk.json",
+   "h5/attempt8/01-login/requests-H5-captcha.json",
+   "h5/attempt8/01-login/requests-H5.json",
+   "h5/attempt8/02-home/requests-H5.json",
+   "h5/attempt8/05-orders-rankings/requests-H5.json",
+   "h5/attempt8/06-mine/requests-H5.json",
+   "h5/attempt8/07-assistant/requests-H5.json",
+   "h5/attempt8/captcha-phase.json",
+   "h5/attempt8/h5-requests-all.json",
+   "h5/attempt8/h5-walk.json",
+   "h5/attempt9/01-login/requests-H5-captcha.json",
+   "h5/attempt9/01-login/requests-H5.json",
+   "h5/attempt9/02-home/requests-H5.json",
+   "h5/attempt9/05-orders-rankings/requests-H5.json",
+   "h5/attempt9/06-mine/requests-H5.json",
+   "h5/attempt9/07-assistant/requests-H5.json",
+   "h5/attempt9/captcha-phase.json",
+   "h5/attempt9/h5-requests-all.json",
+   "h5/attempt9/h5-walk.json",
+   "resume-r1/h5-requests-all-resume-r1.json",
+   "resume-r1/h5-walk-resume-r1.json",
+   "resume-r2/02-home/requests-H5.json",
+   "resume-r2/05-orders-rankings/requests-H5.json",
+   "resume-r2/06-mine/requests-H5.json",
+   "resume-r2/07-assistant/requests-H5.json",
+   "resume-r2/h5-requests-all-resume-r2.json",
+   "resume-r2/h5-walk-resume-r2.json",
+   "resume-r3/02-home/requests-H5.json",
+   "resume-r3/05-orders-rankings/requests-H5.json",
+   "resume-r3/06-mine/requests-H5.json",
+   "resume-r3/07-assistant/requests-H5.json",
+   "resume-r3/h5-requests-all-resume-r3.json",
+   "resume-r3/h5-walk-resume-r3.json"
+  ],
+  "h5-08": [
+   "08/h5/a-real-login/capture-phase.json",
+   "08/h5/a-real-login/login-result.json",
+   "08/h5/a-real-login/refresh-capture.json",
+   "08/h5/a-real-login/submit-result.json",
+   "08/h5/attempt1-token-inject-role-missing/requests.json",
+   "08/h5/attempt1-token-inject-role-missing/result.json",
+   "08/h5/attempt2-wrong-captcha/requests.json",
+   "08/h5/attempt2-wrong-captcha/result.json",
+   "08/h5/login-ok/requests.json",
+   "08/h5/login-ok/result.json",
+   "08/h5/login-ok/summary.json",
+   "08/h5/me.json",
+   "08/h5/my-page.json",
+   "08/h5/ocr-result-9846.json",
+   "08/h5/ocr-task-9846.json",
+   "08/h5/requests.json",
+   "08/h5/result.json",
+   "08/h5/submit-round/requests.json",
+   "08/h5/submit-round/summary.json",
+   "08/h5/summary.json"
+  ],
+  "mp-01-07": [
+   "01-login/requests-MP-capture.json",
+   "01-login/requests-MP.json",
+   "02-home/requests-MP.json",
+   "03-shop-profile/requests-MP.json",
+   "04-order/requests-MP.json",
+   "05-orders-rankings/requests-MP.json",
+   "06-mine/requests-MP.json",
+   "07-assistant/requests-MP.json",
+   "mp/01-capture.json",
+   "mp/attempt0-fail/01-capture-failure.json",
+   "mp/attempt1/01-capture.json",
+   "mp/attempt2/01-capture.json",
+   "mp/attempt3-fail/02-home/requests-MP.json",
+   "mp/attempt3-fail/04-order/requests-MP.json",
+   "mp/attempt3-fail/05-orders-rankings/requests-MP.json",
+   "mp/attempt3-fail/06-mine/requests-MP.json",
+   "mp/attempt3-fail/mp-capture/01-capture.json",
+   "resume-mp-04/requests-MP-submit.json",
+   "resume-mp-04b/requests-04-submit.json"
+  ],
+  "mp-08": [
+   "08/mp/attempt1-fail/01-capture.json",
+   "08/mp/attempt2-fail/01-capture.json"
+  ]
+ }
+}

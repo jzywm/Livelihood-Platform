@@ -1,0 +1,84 @@
+{
+  "task": "W135 ④ 复核（W121 同口径，只读原始 JSON）",
+  "at": "2026-12-20T04:20:27.025Z",
+  "rawFile": "w122-path34.json",
+  "rawRecorded": {
+    "scriptStackAssertion": "stack.length===3 && stack[0]===\"pages/home/index\"（初版脚本，与 W121 口径不符）",
+    "recordedStackOk": false,
+    "recordedStrictPass": false,
+    "recordedShopsStackLen": 1,
+    "recordedHomeStackLen": 1
+  },
+  "recomputed": {
+    "homeInstanceNew": true,
+    "shopsInstanceStack": [
+      "pages/shops/index"
+    ],
+    "shopsIsNewPageNotHomeChild": true,
+    "detailStack": [
+      "pages/shops/index",
+      "pages/shop/detail"
+    ],
+    "stackOkByW121": true,
+    "stackOkByScriptAssertion": false,
+    "homeHadRequests": true,
+    "shopsHadRequests": true,
+    "detailHadRequests": true,
+    "firstVisitCards": 8,
+    "priceSeen": true,
+    "backOk": true,
+    "merchantFirstEntryOk": true,
+    "routeOk": true,
+    "optionsOk": true
+  },
+  "path3": {
+    "pass": true,
+    "items": [
+      {
+        "key": "shops",
+        "pass": true,
+        "route": "pages/shops/index",
+        "navMs": 1108,
+        "netCount": 1,
+        "net": [
+          "200/146 /api/v1/cred/merchants?page=1&pageSize=20"
+        ]
+      },
+      {
+        "key": "rankings",
+        "pass": true,
+        "route": "pages/rankings/index",
+        "navMs": 620,
+        "netCount": 1,
+        "net": [
+          "200/75 /api/v1/cred/redblack?page=1&pageSize=20&type=MERCHANT&listType=RED"
+        ]
+      },
+      {
+        "key": "mine",
+        "pass": true,
+        "route": "pages/mine/index",
+        "navMs": 538,
+        "netCount": 0,
+        "net": []
+      },
+      {
+        "key": "assistant",
+        "pass": true,
+        "route": "pages/assistant/index",
+        "navMs": 629,
+        "netCount": 1,
+        "net": [
+          "200/102 /api/v1/assist/quick-actions"
+        ]
+      }
+    ],
+    "note": "mine 页本体在点击后未发新请求（net=[]），其判定依据是路由跳转成功（W121 同口径），未把它当作接口证据。"
+  },
+  "verdict": {
+    "path3Pass": true,
+    "path4Pass": true,
+    "basis": "首次进入（reLaunch 产生新 home 实例、redirect 产生新 shops 实例）即出 8 张卡；点 m_2001 详情页首屏 GET /cred/merchants/m_2001 200/134ms、/price 200/147ms，价目 ¥28.00/¥18.00/¥12.00 均命中，栈 [pages/shops/index, pages/shop/detail]，返回栈 [pages/shops/index] 且返回后仍 8 卡；home/shops/detail 三个页面各自都有属于本实例的新接口记录。",
+    "scriptBugNote": "初版脚本 stackOk=false 属脚本断言错误（要求 3 段含 home），应用以 redirectTo 进入 shops 使 home 实例被替换；按 W121 口径复核栈为 2 段 [shops,detail]，与 W121 v4 的明细一致。未重跑，仅以原始记录复核。"
+  }
+}

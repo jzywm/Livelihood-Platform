@@ -150,6 +150,57 @@ class SessionFlowTest {
         org.mockito.Mockito.verify(accountMapper, org.mockito.Mockito.never()).selectByMobileHash(anyString());
     }
 
+    // ---------- 演示登录（PRD 34 R1）：复用会话族与吊销链路 ----------
+
+    @Test
+    @DisplayName("演示登录：不消费验证码，仍建立会话族并签发双 token")
+    void demoLoginIssuesBothTokensWithoutCaptcha() {
+        when(accountMapper.selectByMobileHash(anyString())).thenReturn(account("ACTIVE", null));
+
+        SessionFlow.LoginOutcome outcome = flow.demoLogin(MOBILE);
+
+        assertThat(outcome.accountId()).isEqualTo(1001L);
+        assertThat(outcome.role()).isEqualTo("CONSUMER");
+        assertThat(outcome.accessToken()).isNotBlank();
+        assertThat(outcome.refreshToken()).isNotBlank();
+        assertThat(outcome.familyId()).startsWith("fam_");
+        assertThat(store.find(outcome.familyId())).isNotNull();
+        org.mockito.Mockito.verifyNoInteractions(captchaPort);
+    }
+
+    @Test
+    @DisplayName("演示登录：号码格式非法/账户不存在/已注销/已冻结 → 401，且不建族")
+    void demoLoginFailuresAreUniformlyUnauthorized() {
+        assertThatThrownBy(() -> flow.demoLogin("12345")).isInstanceOf(AuthException.class);
+        assertThatThrownBy(() -> flow.demoLogin(null)).isInstanceOf(AuthException.class);
+
+        when(accountMapper.selectByMobileHash(anyString())).thenReturn(null);
+        assertThatThrownBy(() -> flow.demoLogin(MOBILE)).isInstanceOf(AuthException.class);
+
+        when(accountMapper.selectByMobileHash(anyString()))
+                .thenReturn(account("ACTIVE", Instant.ofEpochMilli(FIXED_EPOCH_MILLIS)));
+        assertThatThrownBy(() -> flow.demoLogin(MOBILE)).isInstanceOf(AuthException.class);
+
+        when(accountMapper.selectByMobileHash(anyString())).thenReturn(account("FROZEN", null));
+        assertThatThrownBy(() -> flow.demoLogin(MOBILE)).isInstanceOf(AuthException.class);
+        assertThat(store.find("fam_" + 1001L)).isNull();
+    }
+
+    @Test
+    @DisplayName("演示登录签发的会话与正常登录同族：登出后整族吊销（复用吊销链路）")
+    void demoLoginSessionCanBeRevoked() {
+        when(accountMapper.selectByMobileHash(anyString())).thenReturn(account("ACTIVE", null));
+        SessionFlow.LoginOutcome login = flow.demoLogin(MOBILE);
+        String jti = store.find(login.familyId()).accessJtis().keySet().iterator().next();
+
+        SessionFlow.LogoutOutcome outcome = flow.logout(jti, login.familyId(), 880L, null);
+
+        assertThat(outcome.revoked()).isTrue();
+        assertThat(store.find(login.familyId()).revoked()).isTrue();
+        assertThat(store.rawValue("revoked:jti:" + jti)).isEqualTo("1");
+        assertThat(auditLog.messages()).anyMatch(m -> m.contains(SessionFlow.AUDIT_LOGOUT));
+    }
+
     // ---------- 3.2 换发轮换 ----------
 
     @Test

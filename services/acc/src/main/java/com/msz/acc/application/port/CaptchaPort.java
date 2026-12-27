@@ -9,6 +9,14 @@ public interface CaptchaPort {
     /** 下发挑战：type 为空时缺省 SLIDER；返回挑战号（cap_ 前缀）。 */
     String createChallenge(String type);
 
+    /**
+     * 下发挑战并返回该挑战所需的真实图片（openapi {@code CaptchaChallenge} 的可选图片字段）：
+     * IMAGE 返回 {@code image}，SLIDER 返回 {@code backgroundImage} + {@code sliderImage}。
+     * 图片按服务端保存的答案渲染、不包含答案本身；校验与一次性消费语义与
+     * {@link #createChallenge(String)} 完全一致。
+     */
+    CaptchaChallenge createDetailedChallenge(String type);
+
     /** 校验挑战，成功后返回一次性凭证 verifyToken。 */
     CaptchaVerificationResult verify(String captchaId, Integer offsetX, String code);
 

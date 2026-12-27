@@ -1,0 +1,2 @@
+SELECT 'acc.account 1005' AS target, account_id, mobile, role, real_name_status, wallet_status, real_name = (SELECT real_name FROM acc.account WHERE account_id = 1002) AS real_name_same_as_1002, id_no = (SELECT id_no FROM acc.account WHERE account_id = 1002) AS id_no_same_as_1002, mobile_hash, created_at, closed_at FROM acc.account WHERE account_id = 1005;
+SELECT 'prod.supplier_binding (1002,s_0001)' AS target, account_id, supplier_id, status, created_at, updated_at FROM prod.supplier_binding WHERE account_id = 1002 AND supplier_id = 's_0001';

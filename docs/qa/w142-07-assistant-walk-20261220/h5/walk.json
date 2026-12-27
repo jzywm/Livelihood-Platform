@@ -1,0 +1,448 @@
+{
+  "task": "W146 H5 07 AI 助手线复走",
+  "startedAt": "2026-12-20T10:14:01.707Z",
+  "account": "13800001111",
+  "message": "推荐大米，预算50元以内",
+  "captchaRead": {
+    "value": "S5BE",
+    "sourceImageSha256": "df63f1441a72904b730696f4075317c8ac71cb6a691389996eb582059ea5b649",
+    "captchaId": "cap_128077186979598336",
+    "source": "页面实际渲染的图形验证码（Bot 将 PNG 主色分离为 ASCII 位图后转写）",
+    "methodNote": "非 OCR；执行模型不支持图像输入；未调用 test-answer、未读取服务端日志。"
+  },
+  "login": {
+    "captcha": {
+      "requestSeq": 1,
+      "status": 200,
+      "captchaId": "cap_128077186979598336",
+      "testAnswerCalls": 0
+    },
+    "filledValues": [
+      "13800001111",
+      "S5BE"
+    ],
+    "verify": {
+      "seq": 1,
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "success": true,
+          "verifyToken": "[REDACTED:length=21]"
+        },
+        "traceId": "4da587be-a8c9-430a-849f-05510890aeac",
+        "timestamp": "2026-12-20T10:14:01.949788500Z"
+      }
+    },
+    "login": {
+      "seq": 2,
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/acc/auth/miniprogram/login",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "accessToken": "[REDACTED:length=324]",
+          "tokenType": "Bearer",
+          "expiresIn": 900,
+          "accountId": "acc_1001",
+          "role": "CONSUMER",
+          "mfa": false,
+          "refreshToken": "[REDACTED:length=325]",
+          "refreshExpiresIn": 604800
+        },
+        "traceId": "fc0d7e0a-33b6-4cdc-adb7-706666409103",
+        "timestamp": "2026-12-20T10:14:02.059197300Z"
+      }
+    },
+    "testAnswerCallsThisPhase": 0
+  },
+  "home": {
+    "landedOnHome": true,
+    "hash": "#/",
+    "url": "http://127.0.0.1:5173/?_w146=1797761580532#/",
+    "entries": [
+      "shops",
+      "rankings",
+      "mine",
+      "assistant",
+      "itemDetail",
+      "seckill"
+    ],
+    "bodyText": "首页\n快捷入口\n找好店\n红黑榜\n我的\n助手\n商品与秒杀\n商品详情暂未开放\n秒杀会场\n为你推荐\n通用推荐\n恒温鲜鸡蛋 30 枚\n演示数据\n¥35.80 · 信用分 91 · 溯源完整 · 好评率 93%\n品类：食材\n供应商信用分 91，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（35.8 元，较最贵的同类低 59%）\n好评率 93%\n酿造生抽 1.8L\n演示数据\n¥26.90 · 信用分 84 · 溯源完整 · 好评率 91%\n品类：食材\n供应商信用分 84，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格为同类最低（26.9 元）\n好评率 91%\n原味挂面 5kg\n演示数据\n¥32.00 · 信用分 87 · 溯源完整 · 好评率 89%\n品类：食材\n供应商信用分 87，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（32 元，较最贵的同类低 64%）\n好评率 89%\n干香菇 500g\n演示数据\n¥42.50 · 信用分 90 · 溯源完整 · 好评率 95%\n品类：食材\n供应商信用分 90，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（42.5 元，较最贵的同类低 52%）\n好评率 95%\n干黄豆 2.5kg\n演示数据\n¥38.00 · 信用分 83 · 溯源完整 · 好评率 87%\n品类：食材\n供应商信用分 83，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（38 元，较最贵的同类低 57%）\n好评率 87%\n高筋面粉 10kg\n演示数据\n¥45.00 · 信用分 85 · 溯源完整 · 好评率 90%\n品类：食材\n供应商信用分 85，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（45 元，较最贵的同类低 49%）\n好评率 90%\n五常大米 5kg\n演示数据\n¥59.90 · 信用分 92 · 溯源完整 · 好评率 96%\n品类：食材\n供应商信用分 92，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（59.9 元，较最贵的同类低 32%）\n好评率 96%\n纯牛奶 250ml×24\n演示数据\n¥74.90 · 信用分 89 · 溯源完整 · 好评率 93%\n品类：食材\n供应商信用分 89，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（74.9 元，较最贵的同类低 15%）\n好评率 93%\n非转基因食用油 5L\n演示数据\n¥79.00 · 信用分 88 · 溯源完整 · 好评率 94%\n品类：食材\n供应商信用分 88，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（79 元，较最贵的同类低 10%）\n好评率 94%\n东北长粒香米 10kg\n演示数据\n¥88.00 · 信用分 86 · 溯源完整 · 好评率 92%\n品类：食材\n供应商信用分 86，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格为同类最高（88 元）\n好评率 92%\n红黑榜摘要\n演*****鲜\n红榜\n商户 · 信用分 86信用分≥85 入红榜\n演*****馆\n红榜\n商户 · 信用分 90.5信用分≥85 入红榜\n演******店\n红榜\n商户 · 信用分 88信用分≥85 入红榜\n演*****油\n红榜\n商户 · 信用分 94信用分≥85 入红榜\n演*****馆\n红榜\n商户 · 信用分 92.5信用分≥85 入红榜\n账户信息\n手机号\n138****1111\n角色\n消费者\n实名状态\n已实名\n首页\n找好店\n红黑榜\n我的",
+    "recommendNodes": 10,
+    "screenshot": "C:\\soft\\progrom\\Livelihood-Platform\\docs\\qa\\w142-07-assistant-walk-20261220\\shots\\W146-07-H5-04-home.png",
+    "recommendRequests": [
+      {
+        "seq": 6,
+        "method": "POST",
+        "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+        "status": 200,
+        "postData": "{\"trustedOnly\":false}"
+      },
+      {
+        "seq": 9,
+        "method": "OPTIONS",
+        "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+        "status": 200,
+        "postData": null
+      }
+    ],
+    "recommendCount": 2,
+    "note": "首页加载阶段触发；本阶段请求均来自页面，未用 curl 或手工调用接口制造。"
+  },
+  "assistant": {
+    "entered": true,
+    "welcome": {
+      "hash": "#/pages/assistant/index",
+      "quickActions": [
+        {
+          "key": "nearby_store",
+          "text": "帮我找附近的店"
+        },
+        {
+          "key": "complaint_quick",
+          "text": "我要投诉"
+        },
+        {
+          "key": "credit_quick",
+          "text": "看看我的信用分"
+        },
+        {
+          "key": "trace_scan",
+          "text": "扫码验真"
+        }
+      ],
+      "messageCount": 0,
+      "welcomeText": "可以问我「怎么投诉一家店」，或者「哪里看红黑榜」。",
+      "inputValue": null,
+      "bodyText": "助手\n助手\n只帮你找页面、给推荐；去不去、信不信由你决定。\n帮我找附近的店\n我要投诉\n看看我的信用分\n扫码验真\n可以问我「怎么投诉一家店」，或者「哪里看红黑榜」。\n输入你的问题\n发送",
+      "screenshot": "C:\\soft\\progrom\\Livelihood-Platform\\docs\\qa\\w142-07-assistant-walk-20261220\\shots\\W146-07-H5-05-assistant-welcome.png"
+    },
+    "message": "推荐大米，预算50元以内",
+    "inputValueBeforeSend": null,
+    "chatStartSeq": 11,
+    "response": {
+      "seq": 13,
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/assist/chat",
+      "status": 200,
+      "body": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "messageId": "msg_663e116b2c2e4518a4915670fe87f89d",
+          "sessionId": "sess_e736f4dea6b649ffb11c9f5f6840e5f8",
+          "reply": "品类：食材；供应商信用分 84，满足放心候选阈值（≥80）；溯源完整，可扫码验真；价格为同类最低（26.9 元）；好评率 91%",
+          "intent": "recommend",
+          "intentType": "RECOMMEND",
+          "citations": [],
+          "suggestions": null,
+          "actions": [
+            {
+              "type": "RECOMMEND",
+              "title": "为您找到符合条件的推荐，可在页面查看详情"
+            }
+          ],
+          "disclaimer": "平台助手生成，请以页面信息为准",
+          "recommendations": [
+            {
+              "itemId": "item_food_soy_010",
+              "name": "酿造生抽 1.8L",
+              "category": "食材",
+              "price": 26.9,
+              "creditScore": 84,
+              "traceComplete": true,
+              "reviewRate": 0.91,
+              "reasons": [
+                "品类：食材",
+                "供应商信用分 84，满足放心候选阈值（≥80）",
+                "溯源完整，可扫码验真",
+                "价格为同类最低（26.9 元）",
+                "好评率 91%"
+              ],
+              "reasonTraceIds": [
+                "rt-8f348905d63b32f3",
+                "rt-6f2f0650714d5a68",
+                "rt-7d7f5380a12e313b",
+                "rt-9da183e342a99380",
+                "rt-414488215fea98a9"
+              ]
+            },
+            {
+              "itemId": "item_food_noodle_009",
+              "name": "原味挂面 5kg",
+              "category": "食材",
+              "price": 32,
+              "creditScore": 87,
+              "traceComplete": true,
+              "reviewRate": 0.89,
+              "reasons": [
+                "品类：食材",
+                "供应商信用分 87，满足放心候选阈值（≥80）",
+                "溯源完整，可扫码验真",
+                "价格处于同类中位（32 元，较最贵的同类低 29%）",
+                "好评率 89%"
+              ],
+              "reasonTraceIds": [
+                "rt-eed259e220b61a6a",
+                "rt-ebe108d75430c919",
+                "rt-56677a81a7dd35e4",
+                "rt-51949f6a0688a848",
+                "rt-2c80ba61361d0c7c"
+              ]
+            },
+            {
+              "itemId": "item_food_egg_008",
+              "name": "恒温鲜鸡蛋 30 枚",
+              "category": "食材",
+              "price": 35.8,
+              "creditScore": 91,
+              "traceComplete": true,
+              "reviewRate": 0.93,
+              "reasons": [
+                "品类：食材",
+                "供应商信用分 91，满足放心候选阈值（≥80）",
+                "溯源完整，可扫码验真",
+                "价格处于同类中位（35.8 元，较最贵的同类低 20%）",
+                "好评率 93%"
+              ],
+              "reasonTraceIds": [
+                "rt-b634913e579a1755",
+                "rt-e4107a28b8271b58",
+                "rt-7352d4151af8a14f",
+                "rt-edfb5aefbeb81073",
+                "rt-d4a0031ca3720601"
+              ]
+            },
+            {
+              "itemId": "item_food_beans_014",
+              "name": "干黄豆 2.5kg",
+              "category": "食材",
+              "price": 38,
+              "creditScore": 83,
+              "traceComplete": true,
+              "reviewRate": 0.87,
+              "reasons": [
+                "品类：食材",
+                "供应商信用分 83，满足放心候选阈值（≥80）",
+                "溯源完整，可扫码验真",
+                "价格处于同类中位（38 元，较最贵的同类低 16%）",
+                "好评率 87%"
+              ],
+              "reasonTraceIds": [
+                "rt-dade54025edd6820",
+                "rt-d5b36879a8387f4d",
+                "rt-89afc74feddf873c",
+                "rt-b0f1146fb64029d3",
+                "rt-cf03c1b7e168d43e"
+              ]
+            },
+            {
+              "itemId": "item_food_mushroom_011",
+              "name": "干香菇 500g",
+              "category": "食材",
+              "price": 42.5,
+              "creditScore": 90,
+              "traceComplete": true,
+              "reviewRate": 0.95,
+              "reasons": [
+                "品类：食材",
+                "供应商信用分 90，满足放心候选阈值（≥80）",
+                "溯源完整，可扫码验真",
+                "价格处于同类中位（42.5 元，较最贵的同类低 6%）",
+                "好评率 95%"
+              ],
+              "reasonTraceIds": [
+                "rt-7552ddd930262332",
+                "rt-aaf4c13978a3c912",
+                "rt-c954d89bf826c860",
+                "rt-37428033bd0cb7e5",
+                "rt-3fed9f8bec739721"
+              ]
+            }
+          ]
+        },
+        "traceId": "70ddcb59557348f4",
+        "timestamp": "2026-12-20T10:14:09Z"
+      },
+      "rawBodyBytes": 2292
+    },
+    "chat": {
+      "requestCountInAssistantStage": 2,
+      "requestSeqs": [
+        12,
+        13
+      ],
+      "responseRecommendationsCount": 5,
+      "firstRecommendation": {
+        "itemId": "item_food_soy_010",
+        "name": "酿造生抽 1.8L",
+        "price": 26.9,
+        "actions": null,
+        "reasons": [
+          "品类：食材",
+          "供应商信用分 84，满足放心候选阈值（≥80）",
+          "溯源完整，可扫码验真",
+          "价格为同类最低（26.9 元）",
+          "好评率 91%"
+        ],
+        "reasonCount": 5,
+        "keys": [
+          "itemId",
+          "name",
+          "category",
+          "price",
+          "creditScore",
+          "traceComplete",
+          "reviewRate",
+          "reasons",
+          "reasonTraceIds"
+        ]
+      },
+      "actions": [
+        {
+          "type": "RECOMMEND",
+          "title": "为您找到符合条件的推荐，可在页面查看详情"
+        }
+      ],
+      "recommendationsFieldPresent": true,
+      "recommendationsShapeNote": "data.recommendations 为数组时按数组计数；null 表示响应未返回该字段或字段不是数组。"
+    },
+    "recommendInAssistantStage": {
+      "count": 0,
+      "requests": [],
+      "note": "进入助手后的聊天阶段；预期为 0。首页阶段 recommend 见 home.recommendRequests。"
+    },
+    "dom": {
+      "screenshot": "C:\\soft\\progrom\\Livelihood-Platform\\docs\\qa\\w142-07-assistant-walk-20261220\\shots\\W146-07-H5-07-assistant-reply.png",
+      "areaScreenshot": {
+        "error": "{\"code\":-32602,\"message\":\"Invalid parameters\",\"data\":\"Failed to deserialize params.clip.scale - BINDINGS: mandatory field missing at position 85\"}"
+      },
+      "cardCount": 5,
+      "cards": [
+        {
+          "name": "酿造生抽 1.8L",
+          "price": "¥26.9",
+          "reasonCount": 5,
+          "reasons": [
+            "品类：食材",
+            "供应商信用分 84，满足放心候选阈值（≥80）",
+            "溯源完整，可扫码验真",
+            "价格为同类最低（26.9 元）",
+            "好评率 91%"
+          ],
+          "notice": null,
+          "text": "酿造生抽 1.8L\n¥26.9\n品类：食材\n供应商信用分 84，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格为同类最低（26.9 元）\n好评率 91%"
+        },
+        {
+          "name": "原味挂面 5kg",
+          "price": "¥32",
+          "reasonCount": 5,
+          "reasons": [
+            "品类：食材",
+            "供应商信用分 87，满足放心候选阈值（≥80）",
+            "溯源完整，可扫码验真",
+            "价格处于同类中位（32 元，较最贵的同类低 29%）",
+            "好评率 89%"
+          ],
+          "notice": null,
+          "text": "原味挂面 5kg\n¥32\n品类：食材\n供应商信用分 87，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（32 元，较最贵的同类低 29%）\n好评率 89%"
+        },
+        {
+          "name": "恒温鲜鸡蛋 30 枚",
+          "price": "¥35.8",
+          "reasonCount": 5,
+          "reasons": [
+            "品类：食材",
+            "供应商信用分 91，满足放心候选阈值（≥80）",
+            "溯源完整，可扫码验真",
+            "价格处于同类中位（35.8 元，较最贵的同类低 20%）",
+            "好评率 93%"
+          ],
+          "notice": null,
+          "text": "恒温鲜鸡蛋 30 枚\n¥35.8\n品类：食材\n供应商信用分 91，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（35.8 元，较最贵的同类低 20%）\n好评率 93%"
+        },
+        {
+          "name": "干黄豆 2.5kg",
+          "price": "¥38",
+          "reasonCount": 5,
+          "reasons": [
+            "品类：食材",
+            "供应商信用分 83，满足放心候选阈值（≥80）",
+            "溯源完整，可扫码验真",
+            "价格处于同类中位（38 元，较最贵的同类低 16%）",
+            "好评率 87%"
+          ],
+          "notice": null,
+          "text": "干黄豆 2.5kg\n¥38\n品类：食材\n供应商信用分 83，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（38 元，较最贵的同类低 16%）\n好评率 87%"
+        },
+        {
+          "name": "干香菇 500g",
+          "price": "¥42.5",
+          "reasonCount": 5,
+          "reasons": [
+            "品类：食材",
+            "供应商信用分 90，满足放心候选阈值（≥80）",
+            "溯源完整，可扫码验真",
+            "价格处于同类中位（42.5 元，较最贵的同类低 6%）",
+            "好评率 95%"
+          ],
+          "notice": null,
+          "text": "干香菇 500g\n¥42.5\n品类：食材\n供应商信用分 90，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（42.5 元，较最贵的同类低 6%）\n好评率 95%"
+        }
+      ],
+      "regions": [
+        {
+          "state": "ready",
+          "source": "chat-reply",
+          "className": "assistant__recommend"
+        }
+      ],
+      "actionLabels": [
+        "为您找到符合条件的推荐，可在页面查看详情"
+      ],
+      "navigationActions": [],
+      "messages": [
+        {
+          "className": "assistant__message assistant__message--user",
+          "text": "推荐大米，预算50元以内"
+        },
+        {
+          "className": "assistant__message assistant__message--assistant",
+          "text": "品类：食材；供应商信用分 84，满足放心候选阈值（≥80）；溯源完整，可扫码验真；价格为同类最低（26.9 元）；好评率 91%"
+        }
+      ],
+      "hasTyping": false,
+      "recommendedAreaText": "酿造生抽 1.8L\n¥26.9\n品类：食材\n供应商信用分 84，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格为同类最低（26.9 元）\n好评率 91%\n原味挂面 5kg\n¥32\n品类：食材\n供应商信用分 87，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（32 元，较最贵的同类低 29%）\n好评率 89%\n恒温鲜鸡蛋 30 枚\n¥35.8\n品类：食材\n供应商信用分 91，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（35.8 元，较最贵的同类低 20%）\n好评率 93%\n干黄豆 2.5kg\n¥38\n品类：食材\n供应商信用分 83，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（38 元，较最贵的同类低 16%）\n好评率 87%\n干香菇 500g\n¥42.5\n品类：食材\n供应商信用分 90，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（42.5 元，较最贵的同类低 6%）\n好评率 95%",
+      "sourceDomExpected": "data-state=\"ready\" / data-source=\"chat-reply\""
+    },
+    "bodyText": "助手\n助手\n只帮你找页面、给推荐；去不去、信不信由你决定。\n帮我找附近的店\n我要投诉\n看看我的信用分\n扫码验真\n推荐大米，预算50元以内\n品类：食材；供应商信用分 84，满足放心候选阈值（≥80）；溯源完整，可扫码验真；价格为同类最低（26.9 元）；好评率 91%\n为您找到符合条件的推荐，可在页面查看详情\n酿造生抽 1.8L\n¥26.9\n品类：食材\n供应商信用分 84，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格为同类最低（26.9 元）\n好评率 91%\n原味挂面 5kg\n¥32\n品类：食材\n供应商信用分 87，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（32 元，较最贵的同类低 29%）\n好评率 89%\n恒温鲜鸡蛋 30 枚\n¥35.8\n品类：食材\n供应商信用分 91，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（35.8 元，较最贵的同类低 20%）\n好评率 93%\n干黄豆 2.5kg\n¥38\n品类：食材\n供应商信用分 83，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（38 元，较最贵的同类低 16%）\n好评率 87%\n干香菇 500g\n¥42.5\n品类：食材\n供应商信用分 90，满足放心候选阈值（≥80）\n溯源完整，可扫码验真\n价格处于同类中位（42.5 元，较最贵的同类低 6%）\n好评率 95%\n平台助手生成，请以页面信息为准\n输入你的问题\n发送"
+  },
+  "network": {
+    "assistantEntrySeq": 9,
+    "chatStartSeq": 11,
+    "totalRequests": 13,
+    "byStage": {
+      "login": 2,
+      "home": 7,
+      "assistant": 4
+    },
+    "homeRecommendCount": 2,
+    "assistantRecommendCount": 0,
+    "assistantChatCount": 2,
+    "testAnswerCallsTotal": 0,
+    "files": {
+      "requests": "requests.json",
+      "summary": "requests-summary.txt"
+    }
+  },
+  "console": {
+    "errorsAndWarnings": [],
+    "exceptions": []
+  }
+}

@@ -1,0 +1,5 @@
+22	0	services/aicore/docs/openapi.apifox.json
+244	14	services/assist/docs/openapi.apifox.json
+754	38	services/cred/docs/openapi.apifox.json
+799	13	services/prod/docs/openapi.apifox.json
+262	4	services/profile/docs/openapi.apifox.json

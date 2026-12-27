@@ -1,0 +1,8 @@
+[
+  {
+    "attempt": 1,
+    "ms": 578,
+    "http": 404,
+    "body": "{\"code\":3006,\"message\":\"对象不存在\",\"data\":null,\"traceId\":\"aa17a767-6af2-4095-b34c-ca54ee475aff\",\"timestamp\":\"2026-12-24T04:26:57.016530400Z\"}"
+  }
+]

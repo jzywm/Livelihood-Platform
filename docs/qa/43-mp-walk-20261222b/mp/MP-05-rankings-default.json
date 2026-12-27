@@ -1,0 +1,120 @@
+{
+  "item": "MP-05",
+  "page": "红黑榜",
+  "phase": "MP-05-red-merchant",
+  "query": "",
+  "at": "2026-12-22T10:03:38.549Z",
+  "route": {
+    "at": 1797933817144,
+    "route": "pages/rankings/index",
+    "options": {},
+    "stack": [
+      "pages/rankings/index"
+    ]
+  },
+  "requests": [
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=20&type=MERCHANT&listType=RED",
+      "data": null,
+      "startedAt": 1797933812057,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "list": [
+            {
+              "subjectId": "m_2005",
+              "name": "演*****鲜",
+              "subjectType": "MERCHANT",
+              "score": 86,
+              "listType": "RED",
+              "reason": "信用分≥85 入红榜",
+              "updatedAt": "2026-12-21T18:00:00.410Z"
+            },
+            {
+              "subjectId": "m_2004",
+              "name": "演*****馆",
+              "subjectType": "MERCHANT",
+              "score": 90.5,
+              "listType": "RED",
+              "reason": "信用分≥85 入红榜",
+              "updatedAt": "2026-12-21T18:00:00.410Z"
+            },
+            {
+              "subjectId": "m_2002",
+              "name": "演******店",
+              "subjectType": "MERCHANT",
+              "score": 88,
+              "listType": "RED",
+              "reason": "信用分≥85 入红榜",
+              "updatedAt": "2026-12-21T18:00:00.410Z"
+            },
+            {
+              "subjectId": "m_2007",
+              "name": "演*****油",
+              "subjectType": "MERCHANT",
+              "score": 94,
+              "listType": "RED",
+              "reason": "信用分≥85 入红榜",
+              "updatedAt": "2026-12-21T18:00:00.410Z"
+            },
+            {
+              "subjectId": "m_2001",
+              "name": "演*****馆",
+              "subjectType": "MERCHANT",
+              "score": 92.5,
+              "listType": "RED",
+              "reason": "信用分≥85 入红榜",
+              "updatedAt": "2026-12-21T18:00:00.410Z"
+            }
+          ],
+          "total": 5,
+          "page": 1,
+          "pageSize": 20
+        },
+        "traceId": "mxyjdc28-wwolp5ub",
+        "timestamp": "2026-12-22T10:03:33.063544700Z"
+      },
+      "fail": null,
+      "ms": 1178,
+      "phase": "MP-05-red-merchant",
+      "which": "success"
+    }
+  ],
+  "consoleErrors": [],
+  "pageText": "红黑榜按主体类型与红黑分类公示，榜单每日定时刷新榜单红榜黑榜主体类型商户人员供应商品类共 5 条演*****鲜红榜商户86 分信用分≥85 入红榜 更新于 2026-12-22演*****馆红榜商户90.5 分信用分≥85 入红榜 更新于 2026-12-22演******店红榜商户88 分信用分≥85 入红榜 更新于 2026-12-22演*****油红榜商户94 分信用分≥85 入红榜 更新于 2026-12-22演*****馆红榜商户92.5 分信用分≥85 入红榜 更新于 2026-12-22 上一页 1 / 1 下一页 ",
+  "dom": {
+    "[data-field]": [],
+    "[data-state]": [],
+    "[data-action]": [],
+    "[data-region]": [],
+    "[data-merchant-id]": [],
+    "[data-order-id]": [],
+    "[data-item-id]": [],
+    "[data-act-id]": [],
+    "[data-sku-id]": []
+  },
+  "requestSummary": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=20&type=MERCHANT&listType=RED",
+      "status": 200,
+      "code": 0,
+      "ms": 1178,
+      "fail": null
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "shots/W185-MP-rankings-default.png",
+      "bytes": 34174,
+      "at": "2026-12-22T10:03:40.451Z",
+      "inspectedByHuman": false,
+      "note": "未经人工目视核对"
+    }
+  ]
+}

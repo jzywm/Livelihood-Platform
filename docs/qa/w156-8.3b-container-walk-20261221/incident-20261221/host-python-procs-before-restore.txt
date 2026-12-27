@@ -1,0 +1,7 @@
+
+ProcessId CreationDate        Cmd                                                                                                                                         
+--------- ------------        ---                                                                                                                                         
+     3944 2026/12/21 10:16:02 C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine
+
+
+

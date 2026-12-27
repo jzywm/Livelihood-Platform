@@ -1,0 +1,21 @@
+W141 收尾只读状态检查
+at=2026-12-20T08:48:35.711Z (2026-12-20 16:48:35 Asia/Shanghai)
+allServicesPidStartSame=true
+  acc: pid=13332 start=2026-12-20T15:40:17.743 port=8080 same=true
+  gateway: pid=11220 start=2026-12-20T11:42:01.513 port=8081 same=true
+  cred: pid=6700 start=2026-12-20T11:06:28.775 port=8085 same=true
+  prod: pid=14120 start=2026-12-20T09:56:53.852 port=8086 same=true
+  profile: pid=8520 start=2026-12-20T09:57:58.037 port=8088 same=true
+  aicore: pid=4072 start=2026-12-20T09:59:17.248 port=8083 same=true
+  assist: pid=8760 start=2026-12-20T09:59:30.822 port=8082 same=true
+  trade: pid=11608 start=2026-12-20T09:59:41.142 port=8087 same=true
+  delivery: pid=11852 start=2026-12-20T10:00:46.648 port=8084 same=true
+  h5: pid=1436 start=2026-12-20T11:56:45.049 port=5173 same=true
+listeners=0.0.0.0:8080#13332, 0.0.0.0:8081#11220, 0.0.0.0:8084#11852, 0.0.0.0:8085#6700, 0.0.0.0:8086#14120, 0.0.0.0:8087#11608, 0.0.0.0:8088#8520, 127.0.0.1:5173#1436, 127.0.0.1:8082#14312, 127.0.0.1:8083#1380
+listener9420=[]
+listener18888=[]
+devtoolsProcesses=0
+h5: bytes=577772 sha256=0ee9b5fc88431e0c7092c471d5e9059d068af0660d92e02ed5767fda3c973998 mtime=2026-12-18T13:19:59.524Z http={"status":200,"ok":true}
+HEAD=97898e3847866a02b0d3211f9ff63089e9fba41f
+tasks.md:41=- [ ] 4.2 八条主线逐条走查（登录、首页、一店一档、下单、订单与红黑榜、我的、AI 助手对话+推荐卡、商户 OCR 上传+识别结果），每条留截图与接口日…
+tasks42Unchecked=true

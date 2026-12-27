@@ -1,0 +1,111 @@
+{
+  "task": "W155 08 商户 OCR mock 闭环 · 微信开发者工具 · 02 登录并走查商户 OCR 页",
+  "entry": "mine",
+  "entryDescription": "沿用 W152 登录入口（当前已在 pages/login/index，来自 01b 刷新验证码）；验证码由执行 Bot 从落盘 PNG 主色分离 ASCII 位图读出，命令行传入；不调用 /acc/captcha/test-answer",
+  "client": "wechat-devtools + miniprogram-automator",
+  "automatorEndpoint": "ws://127.0.0.1:9420",
+  "startedAt": "2026-12-20T16:55:27.917Z",
+  "testAnswerNote": "本脚本不调用、不依赖 /acc/captcha/test-answer；答案不在本脚本内。",
+  "loginNote": "Bot 读图口径，不是真人手工读图；验证码答案见 mp/mp-captcha-read.json；截图均未经人工目视核对。",
+  "testInput": {
+    "file": "walk/test-input/aicore-declared-20x20.png",
+    "sha256": "6f97e14978b454d0f4ded5372d261fbd6a9e6eb03d0b24ba679f459d095bf720",
+    "bytes": 143,
+    "note": "带 aicore_redactions 声明的专用测试输入；不是识别结果夹具"
+  },
+  "fileSelectionMock": {
+    "method": "miniprogram-automator MiniProgram.mockWxMethod(\"chooseImage\", function (options) { options.success({ tempFiles: [...] }) })",
+    "path": "C:/soft/progrom/Livelihood-Platform/docs/qa/w154-08-ocr-mock-20261220/walk/test-input/aicore-declared-20x20.png",
+    "mocked": "仅模拟点击「选择证照图片」后原生文件选择器返回该本地文件（tempFiles[0]）；不 mock 任何 wx.request / wx.uploadFile 响应，不 mock 接口数据",
+    "restored": false
+  },
+  "env": {
+    "account": {
+      "miniProgram": {
+        "appId": "wxf73b0025894fedb4",
+        "envVersion": "develop",
+        "version": ""
+      }
+    },
+    "SDKVersion": "3.18.2",
+    "platform": "devtools",
+    "model": "iPhone 12/13 (Pro)",
+    "windowWidth": 390,
+    "windowHeight": 753,
+    "pixelRatio": 3
+  },
+  "routeBefore": {
+    "at": 1797785728036,
+    "route": "pages/login/index",
+    "stack": [
+      "pages/login/index"
+    ]
+  },
+  "captchaCheck": {
+    "currentSha256": "59b3e94d59d70cbc919be7d4fd4e3aed460806aff9a0138f6ac2f943fd2acd9b",
+    "savedSha256": "59b3e94d59d70cbc919be7d4fd4e3aed460806aff9a0138f6ac2f943fd2acd9b",
+    "matchesRenderedReadImage": true,
+    "readFile": "mp/mp-captcha-read.json",
+    "readAt": "2026-12-20T16:55:20.826Z",
+    "captchaIdFromRead": "cap_128177718108884992",
+    "expireAtFrom01b": "2026-12-20T16:57:29.513938Z"
+  },
+  "manualInput": {
+    "at": "2026-12-20T16:55:29.323Z",
+    "account": "13800002222",
+    "codeLength": 4,
+    "filledValuesMask": [
+      "13800002222",
+      "matched-read-answer"
+    ],
+    "readEvidence": "mp/mp-captcha-read.json",
+    "testAnswerUsed": false,
+    "note": "执行 Bot 读出后通过命令行参数传入；脚本只执行输入动作，不自动推断答案。"
+  },
+  "screenshots": [
+    {
+      "file": "shots/W155-08-MP-02-login-filled.png",
+      "bytes": 30374,
+      "at": "2026-12-20T16:55:32.358Z",
+      "attempt": 1
+    },
+    {
+      "file": "shots/W155-08-MP-90-login-verify-failed.png",
+      "bytes": 36263,
+      "at": "2026-12-20T16:55:36.124Z",
+      "attempt": 1
+    },
+    {
+      "file": "shots/W155-08-MP-99-failure.png",
+      "bytes": 36263,
+      "at": "2026-12-20T16:55:39.129Z",
+      "attempt": 1
+    }
+  ],
+  "filledScreenshot": "C:/soft/progrom/Livelihood-Platform/docs/qa/w154-08-ocr-mock-20261220/walk/shots/W155-08-MP-02-login-filled.png",
+  "verify": {
+    "at": "2026-12-20T16:55:33.458Z",
+    "method": "POST",
+    "url": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+    "status": 200,
+    "ms": 503,
+    "code": 0,
+    "dataSuccess": false,
+    "tokenMeta": [
+      {
+        "path": "data.verifyToken",
+        "type": "object",
+        "present": false,
+        "length": null
+      }
+    ]
+  },
+  "error": "Error: verify 未通过: {\"at\":\"2026-12-20T16:55:33.458Z\",\"method\":\"POST\",\"url\":\"http://127.0.0.1:8081/api/v1/acc/captcha/verify\",\"status\":200,\"ms\":503,\"code\":0,\"dataSuccess\":false,\"tokenMeta\":[{\"path\":\"data.verifyToken\",\"type\":\"object\",\"present\":false,\"length\":null}]}\n    at file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w154-08-ocr-mock-20261220/walk/mp/02-walk.mjs:298:11",
+  "routeAtFailure": {
+    "at": 1797785736134,
+    "route": "pages/login/index",
+    "stack": [
+      "pages/login/index"
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "kind": "request",
+  "method": "POST",
+  "url": "http://127.0.0.1:8081/api/v1/acc/auth/miniprogram/login",
+  "header": {
+    "Accept": "application/json",
+    "X-Request-Id": "mxw3ru1d-6b0yqdu4",
+    "Content-Type": "application/json",
+    "Idempotency-Key": "mxw3ru1d-4qx5j65l"
+  },
+  "data": "{\"mobile\":\"13800002222\",\"captchaToken\":\"[REDACTED]\"}",
+  "startedAt": 1797786682322,
+  "status": 200,
+  "ok": true,
+  "resBody": {
+    "code": 0,
+    "message": "成功",
+    "data": {
+      "accessToken": "[REDACTED:length=324]",
+      "tokenType": "Bearer",
+      "expiresIn": 900,
+      "accountId": "acc_1002",
+      "role": "MERCHANT",
+      "mfa": false,
+      "refreshToken": "[REDACTED:length=325]",
+      "refreshExpiresIn": 604800
+    },
+    "traceId": "mxw3ru1d-6b0yqdu4",
+    "timestamp": "2026-12-20T17:11:22.735353700Z"
+  },
+  "fail": null,
+  "ms": 502,
+  "phase": "login-submit",
+  "which": "success"
+}

@@ -1,0 +1,50 @@
+{
+  "stage": "A (cold-start host stack, before mini-program devtools)",
+  "capturedAt": "2026-12-22T08:48:43.089Z",
+  "host": {
+    "totalmem_GiB": 16,
+    "freemem_GiB": 5.7957,
+    "uptime_s": 3525
+  },
+  "dockerContainers": [
+    "minsheng-redis|Up 17 minutes (healthy)",
+    "minsheng-mysql|Up 17 minutes (healthy)"
+  ],
+  "ports": {
+    "5173": "11032",
+    "8080": "9580",
+    "8081": "11948",
+    "8082": "5260",
+    "8083": "2508",
+    "8084": "13336",
+    "8085": "3140",
+    "8086": "9648",
+    "8087": "6908",
+    "8088": "9388",
+    "9420": null,
+    "15173": null,
+    "18081": null,
+    "18888": null
+  },
+  "gateSamples": [
+    {
+      "sample": 1,
+      "utc": "2026-12-22T08:45:52.366Z",
+      "freemem_GiB": 5.3239
+    },
+    {
+      "sample": 2,
+      "utc": "2026-12-22T08:47:57.289Z",
+      "freemem_GiB": 5.9561
+    }
+  ],
+  "gateIntervalSeconds": 125,
+  "gatePassed": true,
+  "startDemo": {
+    "startedAt": "2026-12-22T08:34:25.763Z",
+    "exit": 0,
+    "servicesHealthy": 9,
+    "h5": "started manually from 成果/06-启动包/serve-h5.mjs (scripts/handover/start-demo.mjs resolves h5 path relative to scripts/handover, artifacts live in 成果/06-启动包/h5)"
+  },
+  "note": "stage A executed by GM; MYSQL_PWD sourced from minsheng-mysql env, never printed or persisted"
+}

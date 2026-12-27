@@ -1,0 +1,45 @@
+{
+  "page": "logistics",
+  "route": "/pages/logistics/index?orderId=O-190000000000000003",
+  "actualUrl": "http://127.0.0.1:5173/#/pages/logistics/index?orderId=O-190000000000000003",
+  "hashRoute": "#/pages/logistics/index?orderId=O-190000000000000003",
+  "title": "实时物流",
+  "state": "degraded",
+  "httpStatus": [
+    {
+      "method": "GET",
+      "url": "/api/v1/delivery/orders/O-190000000000000003/track",
+      "status": 404
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/delivery/orders/O-190000000000000003/rider-location",
+      "status": 404
+    }
+  ],
+  "textDigest": "实时物流\n实时物流\n!\n服务暂时不可用\n服务开小差了，请稍后重试\n重新加载\n对象不存在",
+  "textLength": 43,
+  "capturedAt": "2026-12-24T11:25:03.890Z",
+  "screenshot": "D1-h5-09-logistics-degraded.png",
+  "screenshotBytes": 18102,
+  "screenshotSha256": "046766a0061f80410236c9c6f5a21b266773d13700f38aabc23ba1e6d319f49d",
+  "viewport": "375x812",
+  "degradedReason": "对 SHIPPED 订单 O-190000000000000003，GET /api/v1/delivery/orders/{id}/track 与 /rider-location 均返回 404（代码 3006，对象不存在）。",
+  "evidence": {
+    "counts": {
+      "retryButtons": 1,
+      "errorState": 0
+    },
+    "capturedOrderId": "O-190000000000000003",
+    "orderStatus": "SHIPPED",
+    "beforeTextDigest": "",
+    "sessionKeysPresent": [
+      "msz.miniprogram.session.access-expires-at",
+      "msz.miniprogram.session.refresh-expires-at",
+      "msz.miniprogram.session.refresh-token",
+      "msz.miniprogram.session.access-token"
+    ]
+  },
+  "notes": "对 SHIPPED 订单 O-190000000000000003，GET /delivery/orders/{id}/track 与 /rider-location 均 404（业务码 3006，对象不存在）；页面显示“服务暂时不可用”。",
+  "captureMethod": "既有 headless Chrome（--remote-debugging-port=14615）经 CDP；Page.captureScreenshot；视口 375x812；页面先 Page.navigate 再 Page.reload。"
+}

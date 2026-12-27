@@ -1,0 +1,23 @@
+=== 2026-12-21T10:17Z taskkill leftover wechat devtools tree 1856 ===
+SUCCESS: The process with PID 18080 (child process of PID 15752) has been terminated.
+SUCCESS: The process with PID 18568 (child process of PID 23984) has been terminated.
+SUCCESS: The process with PID 20796 (child process of PID 23984) has been terminated.
+SUCCESS: The process with PID 17740 (child process of PID 23984) has been terminated.
+SUCCESS: The process with PID 23924 (child process of PID 23984) has been terminated.
+SUCCESS: The process with PID 15484 (child process of PID 23984) has been terminated.
+SUCCESS: The process with PID 16088 (child process of PID 23984) has been terminated.
+SUCCESS: The process with PID 21716 (child process of PID 23984) has been terminated.
+SUCCESS: The process with PID 14700 (child process of PID 23984) has been terminated.
+SUCCESS: The process with PID 15752 (child process of PID 5844) has been terminated.
+SUCCESS: The process with PID 23984 (child process of PID 5844) has been terminated.
+SUCCESS: The process with PID 19576 (child process of PID 1856) has been terminated.
+SUCCESS: The process with PID 19044 (child process of PID 1856) has been terminated.
+SUCCESS: The process with PID 6068 (child process of PID 1856) has been terminated.
+SUCCESS: The process with PID 26380 (child process of PID 1856) has been terminated.
+SUCCESS: The process with PID 6828 (child process of PID 1856) has been terminated.
+SUCCESS: The process with PID 5844 (child process of PID 1856) has been terminated.
+SUCCESS: The process with PID 16912 (child process of PID 1856) has been terminated.
+SUCCESS: The process with PID 20100 (child process of PID 1856) has been terminated.
+SUCCESS: The process with PID 16920 (child process of PID 1856) has been terminated.
+SUCCESS: The process with PID 1856 (child process of PID 24924) has been terminated.
+exit=0

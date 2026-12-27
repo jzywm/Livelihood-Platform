@@ -1,0 +1,30 @@
+{
+  "kind": "request",
+  "method": "POST",
+  "url": "http://127.0.0.1:8081/api/v1/aicore/ocr",
+  "header": {
+    "Accept": "application/json",
+    "X-Request-Id": "mxw4l3zp-llvqb9if",
+    "Authorization": "[REDACTED]",
+    "Content-Type": "application/json",
+    "Idempotency-Key": "mxw4l3zp-gymfvg34"
+  },
+  "data": "{\"imageKey\":\"cert/oss/2026/12/general/b281bc2c616c/f80b9aa6839342b5.png\",\"docType\":\"BUSINESS_LICENSE\",\"scene\":\"MERCHANT_ONBOARDING\"}",
+  "startedAt": 1797788048246,
+  "status": 202,
+  "ok": true,
+  "resBody": {
+    "code": 0,
+    "message": "成功",
+    "traceId": "mxw4l3zp-llvqb9if",
+    "timestamp": "2026-12-20T17:34:08.811807Z",
+    "data": {
+      "taskId": "task_202612a5c94f1ff7f848c49ced4",
+      "status": "PROCESSING"
+    }
+  },
+  "fail": null,
+  "ms": 577,
+  "phase": "ocr-submit",
+  "which": "success"
+}

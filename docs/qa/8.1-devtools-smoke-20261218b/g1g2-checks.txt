@@ -1,0 +1,28 @@
+# G1/G2 等价检查复跑 2026-12-18 21:51:08 +0800
+HEAD=97898e3847866a02b0d3211f9ff63089e9fba41f
+dist=apps/miniprogram/dist/build/mp-weixin
+
+## G1 源码：fake-uni.ts 的 globalThis 计数
+grep -c globalThis src/request/test-utils/fake-uni.ts -> 0
+
+## G2 产物：globalThis.uni 读写计数（7.2 等价命令）
+grep -rEo "globalThis(\.uni|\[.uni.\]|\?\.uni)" dist | wc -l -> 0
+同上 + 赋值号 -> 0
+process.env 产物计数 -> 0
+
+## URLSearchParams 产物计数
+app.js 内 URLSearchParams -> 0
+整个 dist 内 URLSearchParams -> 2
+
+## 产物结构与 H5 插件是否影响小程序构建
+dist js 文件数=101
+dist 全部文件数=194
+dist 是否有 index.html=0
+dist 是否有 assets 目录=0
+app.json 存在=1, app.wxss=1
+app.js 大小与 mtime:
+-rw-r--r-- 1 Administrator 197121 583 2026-12-18 21:50:43.733822900 +0800 apps/miniprogram/dist/build/mp-weixin/app.js
+
+## 产物中是否出现 H5 内联标记（应为 0）
+data-offline 标记 -> 0
+disable-uni-shadow-preload -> 0

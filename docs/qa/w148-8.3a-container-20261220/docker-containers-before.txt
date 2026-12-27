@@ -1,0 +1,4 @@
+msz-mariadb	Exited (128) 3 days ago	
+msz-redis	Exited (0) 3 days ago	
+minsheng-redis	Up 9 hours (healthy)	0.0.0.0:6379->6379/tcp, [::]:6379->6379/tcp
+minsheng-mysql	Up 9 hours (healthy)	0.0.0.0:3307->3306/tcp, [::]:3307->3306/tcp

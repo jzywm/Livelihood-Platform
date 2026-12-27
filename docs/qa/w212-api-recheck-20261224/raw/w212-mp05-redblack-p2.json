@@ -1,0 +1,1 @@
+{"code":0,"message":"成功","data":{"list":[{"subjectId":"m_92101","name":"W190-演示商户01","subjectType":"MERCHANT","score":86.00,"listType":"RED","reason":"W190 演示数据：信用分达到红榜阈值","updatedAt":"2026-12-19T16:00:00Z"}],"total":21,"page":2,"pageSize":20},"traceId":"fdffa36b-c21f-45de-aabf-3393283224dc","timestamp":"2026-12-24T05:08:03.633236800Z"}

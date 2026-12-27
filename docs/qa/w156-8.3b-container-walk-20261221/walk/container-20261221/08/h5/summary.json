@@ -1,0 +1,108 @@
+{
+  "at": "2026-12-21T09:31:51.208Z",
+  "outcome": {
+    "uploadSucceeded": true,
+    "note": "H5 08 走查结果以页面实际表现为准：mock-oss scoped CORS 白名单仅 5173；若 18083 响应无 ACAO=15173 则 XHR 读不到响应 → 页面报上传失败。服务器是否命中以容器 aicore 日志为准。"
+  },
+  "login": {
+    "verifyStatus": 200,
+    "loginStatus": 200,
+    "verifyOk": true,
+    "role": "MERCHANT",
+    "accountId": "acc_1002",
+    "landsOn": "#/"
+  },
+  "home": true,
+  "mineEntries": [
+    "orders",
+    "merchant-ocr"
+  ],
+  "ocrEntered": true,
+  "uploadsCalls": 2,
+  "mockOssCalls": 1,
+  "exactOcrPostCalls": 0,
+  "hostPorts": {
+    "127.0.0.1:18081": 12,
+    "127.0.0.1:15173": 1
+  },
+  "preflights": [
+    {
+      "seq": 1,
+      "url": "http://127.0.0.1:18081/api/v1/acc/captcha/verify",
+      "status": 200,
+      "failed": null,
+      "origin": "http://127.0.0.1:15173",
+      "acao": "http://127.0.0.1:15173",
+      "allowMethods": null,
+      "allowHeaders": null,
+      "corsError": null,
+      "corsErrorReason": null
+    },
+    {
+      "seq": 4,
+      "url": "http://127.0.0.1:18081/api/v1/acc/auth/miniprogram/login",
+      "status": 200,
+      "failed": null,
+      "origin": "http://127.0.0.1:15173",
+      "acao": "http://127.0.0.1:15173",
+      "allowMethods": null,
+      "allowHeaders": null,
+      "corsError": null,
+      "corsErrorReason": null
+    },
+    {
+      "seq": 12,
+      "url": "http://127.0.0.1:18081/api/v1/aicore/ocr/uploads",
+      "status": 200,
+      "failed": null,
+      "origin": "http://127.0.0.1:15173",
+      "acao": "http://127.0.0.1:15173",
+      "allowMethods": null,
+      "allowHeaders": null,
+      "corsError": null,
+      "corsErrorReason": null
+    }
+  ],
+  "mockOssDetails": [
+    {
+      "seq": 13,
+      "method": "POST",
+      "url": "http://127.0.0.1:15173/aicore/mock-oss/cert/oss/2026/12/general/b281bc2c616c/ed196d8748314f4f.png?Expires=1797846108&Signature=[REDACTED]",
+      "status": 200,
+      "failed": null,
+      "acao": null,
+      "corsError": null,
+      "corsErrorReason": null,
+      "origin": null
+    }
+  ],
+  "uploads": [
+    {
+      "seq": 11,
+      "status": 200,
+      "failed": null,
+      "acao": "http://127.0.0.1:15173"
+    },
+    {
+      "seq": 12,
+      "status": 200,
+      "failed": null,
+      "acao": "http://127.0.0.1:15173"
+    }
+  ],
+  "afterUpload": {
+    "pickText": "aicore-declared-20x20.png",
+    "submitDisabled": null,
+    "hint": "确认证照类型后提交",
+    "errorText": []
+  },
+  "afterSubmitAttempted": false,
+  "consoleErrorCount": 1,
+  "consoleErrors": [
+    {
+      "at": "2026-12-21T09:31:45.961Z",
+      "type": "log.error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error) http://127.0.0.1:18081/api/v1/cred/score/mine"
+    }
+  ]
+}

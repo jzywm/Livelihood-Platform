@@ -64,19 +64,22 @@
         </view>
 
         <!--
-          对话内推荐卡（任务 3.2）：动作帧为 RECOMMEND 且带上下文时才请求 AS-4；
-          推荐区自持状态，失败只降级本区（spec「推荐失败不影响对话」）。
+          对话内推荐卡（任务 3.2 / 契约 v1.3.0）：优先直接渲染服务端
+          `ChatReply.recommendations` 的候选与理由，不再二次请求 AS-4；
+          仅当应答未携带该键时才回退到动作帧 RECOMMEND 的 params 取数（兼容路径），
+          回退区自持状态，失败只降级本区（spec「推荐失败不影响对话」）。
         -->
         <view
-          v-if="view.region !== null"
+          v-if="view.region !== null || view.direct"
           class="assistant__recommend"
-          :data-state="view.region.state"
+          :data-state="view.region?.state ?? 'ready'"
+          :data-source="view.direct ? 'chat-reply' : 'recommend-api'"
         >
-          <view v-if="view.region.state === 'loading'" class="assistant__recommend-loading">
+          <view v-if="view.region?.state === 'loading'" class="assistant__recommend-loading">
             <text class="assistant__recommend-loading-text">{{ RECOMMEND_LOADING_TEXT }}</text>
           </view>
 
-          <view v-else-if="view.region.state === 'error'" class="assistant__recommend-error">
+          <view v-else-if="view.region?.state === 'error'" class="assistant__recommend-error">
             <text class="assistant__region-error-text">{{ view.region.errorMessage }}</text>
             <button
               class="assistant__recommend-retry"
@@ -88,7 +91,7 @@
 
           <view v-else class="assistant__recommend-list">
             <view
-              v-for="candidate in candidatesOf(view.region)"
+              v-for="candidate in view.cards"
               :key="candidate.itemId"
               class="assistant__recommend-card"
             >
@@ -106,8 +109,8 @@
                 </text>
               </view>
             </view>
-            <text v-if="noticeOf(view.region) !== null" class="assistant__recommend-notice">
-              {{ noticeOf(view.region) }}
+            <text v-if="view.notice !== null" class="assistant__recommend-notice">
+              {{ view.notice }}
             </text>
           </view>
         </view>
@@ -159,15 +162,15 @@
  * 三处取数的隔离(design.md D6):
  * - 快捷卡:进入页面(`onMounted`)拉一次 `GET /assist/quick-actions`,失败只降级本区;
  * - 对话:`POST /assist/chat` 保持不变,失败仍由 `DataState` 接管;
- * - 推荐:应答动作帧为 `RECOMMEND` 且带上下文时才 `POST /assist/recommend`,
- *   无上下文不额外请求;推荐失败只写该消息的推荐区。
+ * - 推荐:优先直接渲染服务端 `ChatReply.recommendations`;仅当应答未携带该键时,
+ *   才在动作帧为 `RECOMMEND` 且带上下文时 `POST /assist/recommend`,回退取数失败只写该消息的推荐区。
  */
 
 import { computed, onMounted, ref } from 'vue'
 import DataState from '../../components/states/DataState.vue'
 import { PAGE_PATHS } from '../../router'
 import { usePageGuard } from '../_shell/use-page-guard'
-import type { AssistantMessage } from './assistant-chat'
+import type { AssistantMessage, ChatRecommendation } from './assistant-chat'
 import { TYPING_INDICATOR_TEXT, requestChat, useAssistantChat } from './assistant-chat'
 import type { ChatActionFrame } from './action-frame'
 import { executeActionFrame } from './action-frame'
@@ -196,9 +199,9 @@ const {
 const { regions: recommendRegions, load: loadRecommend } = useAssistantRecommend()
 
 const { messages, pending, error, send, retry } = useAssistantChat(requestChat, {
-  // 应答上屏后按动作帧触发对话内推荐(无上下文时 `loadRecommend` 自己不发请求)
+  // 应答未携带 recommendations 时才回退到动作帧取数(带该键时页面直接渲染,不再发 AS-4)
   onReply: (message: AssistantMessage) => {
-    void loadRecommend(message)
+    if (message.recommendations === undefined) void loadRecommend(message)
   },
 })
 
@@ -226,21 +229,59 @@ const errorKind = computed<'network' | 'service'>(() =>
 const permissionReason = computed(() => error.value?.message ?? '')
 
 /**
- * 消息 + 该消息的推荐区快照(推荐区按页面侧消息 id 存,一条应答最多一份)。
- * 模板据此在同一气泡内渲染「推荐卡 / 加载 / 可重试错误」。
+ * 一条消息在模板里的推荐视图:
+ * - `direct=true` 表示服务端 `ChatReply.recommendations` 直接下发,`region` 为 null;
+ * - 否则 `region` 是动作帧回退路径(AS-4)的区状态,`direct=false`。
+ * `cards` 统一成只读展示结构,模板只渲染一套卡片与理由。
  */
-const messageViews = computed<
-  ReadonlyArray<{ readonly message: AssistantMessage; readonly region: RecommendRegion | null }>
->(() =>
-  messages.value.map((message) => ({
-    message,
-    region: recommendRegions.value[message.id] ?? null,
-  })),
-)
+interface RecommendationCardView {
+  readonly itemId: string
+  readonly name: string
+  readonly price: number
+  readonly reasons: readonly string[]
+}
 
-/** 推荐卡:候选顺序保持服务端规则排序,端侧不重排、不截断 */
-const candidatesOf = (region: RecommendRegion): readonly RecommendCandidate[] =>
-  region.result?.candidates ?? []
+interface MessageView {
+  readonly message: AssistantMessage
+  readonly region: RecommendRegion | null
+  readonly direct: boolean
+  readonly cards: readonly RecommendationCardView[]
+  readonly notice: string | null
+}
+
+const toCardView = (candidate: ChatRecommendation | RecommendCandidate): RecommendationCardView => ({
+  itemId: candidate.itemId,
+  name: candidate.name,
+  price: candidate.price,
+  reasons: candidate.reasons,
+})
+
+const messageViews = computed<readonly MessageView[]>(() =>
+  messages.value.map((message): MessageView => {
+    // 主路径:ChatReply.recommendations 直接渲染(空数组表示推荐分支无候选)
+    if (message.recommendations !== undefined) {
+      const cards = message.recommendations.map(toCardView)
+      return {
+        message,
+        region: null,
+        direct: true,
+        cards,
+        notice: cards.length === 0 ? RECOMMEND_INSUFFICIENT_TEXT : null,
+      }
+    }
+    const region = recommendRegions.value[message.id] ?? null
+    if (region === null) {
+      return { message, region: null, direct: false, cards: [], notice: null }
+    }
+    return {
+      message,
+      region,
+      direct: false,
+      cards: region.result?.candidates.map(toCardView) ?? [],
+      notice: region.state === 'ready' ? noticeOf(region) : null,
+    }
+  }),
+)
 
 /** 候选不足的如实提示:优先用契约 `notice`,契约未给时用中性提示(不硬凑候选) */
 const noticeOf = (region: RecommendRegion): string | null => {

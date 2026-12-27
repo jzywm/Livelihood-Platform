@@ -1,0 +1,52 @@
+{
+  "kind": "request",
+  "method": "GET",
+  "url": "http://127.0.0.1:8081/api/v1/assist/quick-actions",
+  "header": {
+    "Accept": "application/json",
+    "X-Request-Id": "mxvrxde9-gfu831y3",
+    "Authorization": "[REDACTED]"
+  },
+  "data": null,
+  "startedAt": 1797766785298,
+  "status": 200,
+  "ok": true,
+  "resBody": {
+    "code": 0,
+    "message": "ok",
+    "data": {
+      "actions": [
+        {
+          "key": "nearby_store",
+          "label": "帮我找附近的店",
+          "intent": "recommend",
+          "icon": "store"
+        },
+        {
+          "key": "complaint_quick",
+          "label": "我要投诉",
+          "intent": "complaint",
+          "icon": "report"
+        },
+        {
+          "key": "credit_quick",
+          "label": "看看我的信用分",
+          "intent": "credit_check",
+          "icon": "credit"
+        },
+        {
+          "key": "trace_scan",
+          "label": "扫码验真",
+          "intent": "trace_check",
+          "icon": "scan"
+        }
+      ]
+    },
+    "traceId": "7788728d64254b14",
+    "timestamp": "2026-12-20T11:39:45Z"
+  },
+  "fail": null,
+  "ms": 62,
+  "phase": "assistant-welcome",
+  "which": "success"
+}

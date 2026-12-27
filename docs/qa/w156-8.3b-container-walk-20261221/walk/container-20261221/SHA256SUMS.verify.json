@@ -1,0 +1,15 @@
+{
+  "root": "docs/qa/w156-8.3b-container-walk-20261221/walk/container-20261221",
+  "entries": 489,
+  "mismatches": 0,
+  "missing": 0,
+  "unlisted": 0,
+  "totalFiles": 491,
+  "excluded": [
+    "SHA256SUMS.txt",
+    "SHA256SUMS.verify.json"
+  ],
+  "mismatchList": [],
+  "missingList": [],
+  "unlistedList": []
+}

@@ -1,0 +1,42 @@
+{
+  "task": "W160 / W156 8.3b 容器内走查 · MP 08 前置：13800002222 一次性页面登录取图（R6）",
+  "client": "wechat-devtools + miniprogram-automator",
+  "automatorEndpoint": "ws://127.0.0.1:9420",
+  "distUnderTest": ".tmp/w156/mp-18081",
+  "startedAt": "2026-12-21T10:09:18.880Z",
+  "testAnswerNote": "本脚本不调用、不依赖 /acc/captcha/test-answer；答案不在脚本内。",
+  "env": {
+    "account": {
+      "miniProgram": {
+        "appId": "wxf73b0025894fedb4",
+        "envVersion": "develop",
+        "version": ""
+      }
+    },
+    "SDKVersion": "3.18.2",
+    "platform": "devtools",
+    "model": "iPhone 12/13 (Pro)",
+    "version": "8.0.5",
+    "system": "iOS 10.0.1",
+    "windowWidth": 390,
+    "windowHeight": 753,
+    "pixelRatio": 3
+  },
+  "error": "Error: timeout: captcha image element\n    at waitFor (file:///C:/soft/progrom/Livelihood-Platform/.tmp/w156/mp-08-capture.mjs:41:239)\n    at async file:///C:/soft/progrom/Livelihood-Platform/.tmp/w156/mp-08-capture.mjs:84:3",
+  "routeAtFailure": {
+    "at": 1797847785035,
+    "route": "pages/login/index",
+    "stack": [
+      "pages/login/index"
+    ]
+  },
+  "screenshots": [
+    {
+      "file": "shots/W160-MP-90-capture-failed.png",
+      "bytes": 27121,
+      "at": "2026-12-21T10:09:46.610Z",
+      "attempt": 1
+    }
+  ],
+  "finishedAt": "2026-12-21T10:09:46.610Z"
+}

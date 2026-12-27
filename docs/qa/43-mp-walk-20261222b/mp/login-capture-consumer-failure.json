@@ -1,0 +1,51 @@
+{
+  "task": "W185 MP login captcha capture",
+  "role": "consumer",
+  "account": "138****1111",
+  "maskedAccount": "138****1111",
+  "startedAt": "2026-12-22T11:24:43.830Z",
+  "screenshots": [],
+  "env": {
+    "accountInfo": {
+      "miniProgram": {
+        "appId": "wxf73b0025894fedb4",
+        "envVersion": "develop",
+        "version": ""
+      }
+    },
+    "SDKVersion": "3.18.1",
+    "platform": "devtools",
+    "model": "iPhone 12/13 (Pro)",
+    "version": "8.0.5",
+    "windowWidth": 390,
+    "windowHeight": 753
+  },
+  "error": "Error: timeout captcha img \n    at waitFor (file:///C:/soft/progrom/Livelihood-Platform/.tmp/w185/login-capture-relogin.mjs:32:185)\n    at async file:///C:/soft/progrom/Livelihood-Platform/.tmp/w185/login-capture-relogin.mjs:66:3",
+  "requests": [
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+      "data": null,
+      "startedAt": 1797938686303,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "captchaId": "cap_128820022012284928",
+          "type": "IMAGE",
+          "expireAt": "2026-12-22T11:29:46.814485800Z",
+          "image": "data:image/png;base64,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"
+        },
+        "traceId": "mxym9t01-3e7nlnxk",
+        "timestamp": "2026-12-22T11:24:46.815569Z"
+      },
+      "fail": null,
+      "ms": 711,
+      "phase": "login-capture",
+      "which": "success"
+    }
+  ]
+}

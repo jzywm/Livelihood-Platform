@@ -1,0 +1,36 @@
+W110 copy consistency evidence
+==============================
+
+Copy command (executed in C:\soft\progrom\Livelihood-Platform):
+  rm -f '成果/06-启动包/h5/README.md'
+  cp -R apps/miniprogram/dist/build/h5/. '成果/06-启动包/h5/'
+  COPY_EXIT=0
+
+Placeholder README.md (375 bytes) was removed before copying.
+
+Source directory: apps/miniprogram/dist/build/h5
+Copy directory:   成果/06-启动包/h5
+
+File counts:
+  dist: 48 files
+  copy: 48 files
+
+Recursive byte comparison:
+  Command: diff -r apps/miniprogram/dist/build/h5 '成果/06-启动包/h5'
+  Result: DIFF_EXIT=0, output empty (copy-diff.txt is 0 bytes)
+  Re-check after the offline run: DIFF_AFTER_EXIT=0, output empty
+
+SHA-256 per-file lists:
+  Command: Node walk + SHA-256 over all files, sorted by relative path
+  Lists: sha256-dist.txt (48 lines), sha256-copy.txt (48 lines)
+  Command: diff -u docs/qa/prd34-3.2-offline-20261218/sha256-dist.txt docs/qa/prd34-3.2-offline-20261218/sha256-copy.txt
+  Result: SHA_DIFF_EXIT=0, output empty (sha256-diff.txt is 0 bytes)
+  Re-check after the offline run: SHA_DIFF_AFTER_EXIT=0, output empty
+
+index.html:
+  dist bytes=946
+  copy bytes=946
+  dist sha256=810a8d57db1ad99832007ee01b778fe5883d36bd8267793f7dd03c67e91fce02
+  copy sha256=810a8d57db1ad99832007ee01b778fe5883d36bd8267793f7dd03c67e91fce02
+
+Conclusion: copy and dist are byte-identical across all 48 files.

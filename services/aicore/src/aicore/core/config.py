@@ -71,6 +71,7 @@ import os
 from collections.abc import Mapping, Sequence
 from functools import lru_cache
 from typing import Any, Literal, Self
+from urllib.parse import urlsplit
 
 from pydantic import Field, ValidationError, field_validator, model_validator
 from pydantic.fields import FieldInfo
@@ -93,7 +94,12 @@ _RULE_BUDGET_ORDER = "budget-order"
 _RULE_READONLY_PAIR = "readonly-pair"
 #: Task 4.10 新增：置信度分级两条阈值的顺序（`medium > high` 即反序，拒绝启动）。
 _RULE_CONFIDENCE_ORDER = "confidence-order"
+#: W154 新增：mock 对象存储替身的启用条件（08 商户 OCR mock 闭环，默认关闭）。
+_RULE_MOCK_STORE = "mock-store"
 _WARNING_PROVIDER_KEY_UNCOVERED = "provider-key-uncovered"
+
+#: mock 对象存储替身允许绑定的回环主机（小写；严格集合，不做子域/后缀匹配）。
+_MOCK_STORE_LOOPBACK_HOSTS: frozenset[str] = frozenset({"127.0.0.1", "localhost", "::1"})
 
 # ---------------------------------------------------------------------------
 # 规则 2 的可扩展结构：真实通道 → 其密钥字段名。
@@ -345,6 +351,15 @@ class Settings(BaseSettings):
     # ---- 模型通道 ----
     provider: Literal["mock", "deepseek", "cloud_vision", "cloud_ocr"]
     deepseek_api_key: str | None = None
+
+    # ---- 本地 mock 对象存储替身（W154；默认关闭）----
+    #
+    # None = **未启用**（默认）：完全保持现状——uploadUrl 仍指向 https://oss.example.com 占位域名。
+    # 非 None = 启用本机 mock 对象存储替身（POST /aicore/mock-oss/{imageKey:path}）。
+    # 这是本机 mock 闭环，**不是真实 OSS**（F4 / G-1 仍开）。
+    # 显式设置时由 `_reject_invalid_startup_combination` 的 mock-store 规则 fail-closed：
+    # 仅非生产环境、仅 mock 通道、仅 http 回环基址（不带 path/query/fragment）。
+    mock_object_store_base_url: str | None = None
 
     # ---- 通道护栏（Task 4.3 的四项参数）----
     #
@@ -627,6 +642,33 @@ class Settings(BaseSettings):
                 f"且 {self.confidence_high} 以下的一段会被判成 HIGH——请让中档下界不大于高档下界"
             )
 
+        # W154：mock 对象存储替身的启用条件（默认 None 完全不触发，保持现状）。
+        # 三条逐条收集（不是遇到第一条就停）：运维一轮看到全部阻断项。
+        mock_base = self.mock_object_store_base_url
+        if mock_base is not None:
+            if self.env == "prod":
+                blockers.append(
+                    f"[跨字段：{_RULE_MOCK_STORE}] 生产环境不允许启用 mock 对象存储替身："
+                    f"env=prod 且配置了 {_env_var_name('mock_object_store_base_url')}；"
+                    f"这是本机 mock 闭环、不是真实 OSS，请在生产移除该配置"
+                )
+            if self.provider != _MOCK_PROVIDER:
+                blockers.append(
+                    f"[跨字段：{_RULE_MOCK_STORE}] 非 mock 通道不允许启用 mock 对象存储替身："
+                    f"provider={self.provider} 且配置了 "
+                    f"{_env_var_name('mock_object_store_base_url')}；"
+                    f"本地替身只与 provider=mock 搭配"
+                )
+            # 基址按 fail-closed 逐项校验：http、仅回环主机、不带 path/query/fragment、无用户信息。
+            reason = _mock_store_base_url_violation(mock_base)
+            if reason is not None:
+                blockers.append(
+                    f"[跨字段：{_RULE_MOCK_STORE}] mock 对象存储替身基址非法（{reason}）："
+                    f"{_env_var_name('mock_object_store_base_url')} 只能是 "
+                    f"http://127.0.0.1:<端口> / http://localhost:<端口> / http://[::1]:<端口>，"
+                    f"不得带 path/query/fragment/用户信息；这是一个**本机** mock 替身基址"
+                )
+
         if blockers:
             # 纯文本、无原始取值：消息由字段名、枚举值与阈值数字（非密钥）拼成。
             raise ValueError("\n".join(blockers))
@@ -689,3 +731,39 @@ def get_settings() -> Settings:
 def clear_settings_cache() -> None:
     """清空 `get_settings()` 的缓存（测试与配置重载路径用）。"""
     get_settings.cache_clear()
+
+
+def _mock_store_base_url_violation(base_url: str) -> str | None:
+    """校验 mock 对象存储替身基址；合规返回 None，否则返回**不含取值**的违规原因。
+
+    规则（W154 / PLAN A-1，fail-closed）：
+
+    1. 非空白、首尾不得带空白；
+    2. scheme 必须是 `http`（不接受 https：本机替身不走 TLS 终止）；
+    3. host 必须精确落在回环集合 `{127.0.0.1, localhost, ::1}`；
+    4. 不得带 path / query / fragment / params，也不得带用户信息（`user:pass@`）；
+    5. 端口若给出必须合法（交给 `urlsplit(...).port` 判定）。
+
+    返回的原因是固定短语，MUST NOT 回显基址原文——诊断信息里不放配置取值。
+    """
+    if not base_url.strip() or base_url != base_url.strip():
+        return "为空或含首尾空白"
+    try:
+        parts = urlsplit(base_url)
+        port = parts.port
+    except ValueError:
+        return "URL 解析失败或端口非法"
+    if parts.scheme.lower() != "http":
+        return "scheme 不是 http"
+    if parts.hostname is None or parts.hostname.lower() not in _MOCK_STORE_LOOPBACK_HOSTS:
+        return "host 不是回环地址"
+    if parts.username is not None or parts.password is not None:
+        return "带用户信息"
+    # `urlsplit` 不拆 `;params`（分号留在 path 里），故路径带 `;` 也会被这一条拒绝。
+    if parts.path not in ("", "/") or parts.query or parts.fragment:
+        # 末尾单个 `/` 视同空 path：规范化由使用方 `rstrip("/")` 承担
+        # （见 main.py / ocr_upload.py）。
+        return "带 path/query/fragment"
+    if port is not None and not (1 <= port <= 65535):
+        return "端口超出范围"
+    return None

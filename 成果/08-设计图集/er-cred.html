@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ER 数据模型图</title>
+<style>
+:root {
+  --ink: #22262b;
+  --muted: #6b6459;
+  --paper: #f5f1e8;
+  --paper-deep: #efe9dc;
+  --card: #fffdf8;
+  --line: #ddd4c2;
+  --accent: #a84c2a;
+  --accent-soft: #f3e4d9;
+  --key: #2f5d7c;
+  --ok: #3f6b4f;
+}
+* { box-sizing: border-box; }
+html { background: var(--paper-deep); }
+body {
+  margin: 0;
+  color: var(--ink);
+  background: linear-gradient(180deg, var(--paper) 0%, var(--paper-deep) 100%);
+  font-family: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif;
+  line-height: 1.75;
+  font-size: 14px;
+}
+.page { max-width: 1620px; margin: 0 auto; padding: 34px 28px 64px; }
+.eyebrow {
+  margin: 0 0 8px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+h1 { margin: 0; font-size: 30px; line-height: 1.25; letter-spacing: .01em; }
+.lede { max-width: 1120px; margin: 14px 0 18px; color: #4c4a43; font-size: 14px; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 3px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 253, 248, .72);
+  color: #4e493f;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.chip strong { color: var(--ink); }
+.figure-card {
+  margin: 0;
+  border: 1px solid #d8cebb;
+  border-radius: 16px;
+  background: #fffdf8;
+  box-shadow: 0 20px 55px rgba(71, 57, 35, .10);
+  overflow: hidden;
+}
+.fig-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 18px;
+  border-bottom: 1px solid #e7dfcf;
+  background: #faf5eb;
+  color: #675f52;
+  font-size: 13px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.fig-head .tag { color: var(--accent); font-weight: 700; }
+.figure-scroll { overflow-x: auto; background: var(--paper); }
+svg.diagram { display: block; width: 100%; height: auto; min-width: 1500px; }
+figcaption {
+  padding: 12px 18px 14px;
+  border-top: 1px solid #e7dfcf;
+  color: #6d665a;
+  font-size: 13px;
+}
+figcaption code { color: #4b4438; }
+section { margin-top: 34px; }
+h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #d8cebb;
+  font-size: 21px;
+  line-height: 1.4;
+}
+h2 .num {
+  color: var(--accent);
+  font-family: "Cascadia Mono", "Consolas", monospace;
+  font-size: 13px;
+  letter-spacing: .08em;
+}
+h3 { margin: 18px 0 8px; font-size: 15px; }
+p { margin: 9px 0; font-size: 14px; }
+ul, ol { margin: 8px 0 12px; padding-left: 24px; }
+li { margin: 5px 0; font-size: 14px; }
+code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #f1ebdf;
+  color: #3d362b;
+  font-family: "Cascadia Mono", "Consolas", monospace;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+.fact {
+  padding: 14px 16px;
+  border: 1px solid #ded4c2;
+  border-left: 4px solid var(--accent);
+  border-radius: 10px;
+  background: rgba(255, 253, 248, .82);
+}
+.fact h3 { margin: 0 0 5px; font-size: 15px; }
+.fact p { margin: 4px 0; font-size: 14px; color: #4d483e; }
+.fact .src { color: var(--muted); font-size: 13px; }
+.callout {
+  margin: 14px 0;
+  padding: 12px 15px;
+  border: 1px solid #e2d3bf;
+  border-radius: 10px;
+  background: #fbf4e8;
+  color: #504839;
+  font-size: 14px;
+}
+.table-wrap { overflow-x: auto; margin-top: 12px; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: rgba(255, 253, 248, .86);
+  font-size: 13px;
+}
+caption {
+  caption-side: top;
+  padding: 0 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: left;
+}
+th, td { padding: 9px 11px; border: 1px solid #e0d6c4; text-align: left; vertical-align: top; }
+th { background: #f1e8d8; color: #443d32; font-weight: 700; white-space: nowrap; }
+tbody tr:nth-child(even) td { background: rgba(246, 240, 229, .45); }
+td.narrow { white-space: nowrap; }
+.table-note { margin-top: 8px; color: var(--muted); font-size: 13px; }
+.note-cards { display: grid; gap: 12px; margin: 16px 0 4px; }
+.note-card {
+  padding: 14px 18px 12px;
+  border: 1px solid #ded4c2;
+  border-radius: 12px;
+  background: rgba(255, 253, 248, .86);
+}
+.note-card h3 { margin: 0 0 6px; font-size: 15px; }
+.note-card ul { margin: 4px 0 4px; padding-left: 20px; }
+.note-card li { margin: 5px 0; font-size: 14px; line-height: 1.7; color: #463f35; }
+.foot { margin: 18px 0 0; color: var(--muted); font-size: 13px; }
+@media (max-width: 760px) {
+  .page { padding: 22px 14px 44px; }
+  .facts { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <p class="eyebrow">民生甄选 · CRED 域 · D5 设计图集</p>
+  <h1 data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:23-43;services/cred/src/main/resources/db/migration/V1__cred_schema.sql:46-68;services/cred/src/main/resources/db/migration/V1__cred_schema.sql:126-147;services/cred/src/main/resources/db/migration/V1__cred_schema.sql:150-168;services/cred/src/main/resources/db/migration/V1__cred_schema.sql:171-189">ER 数据模型图</h1>
+  <p class="lede" data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:23-43;services/cred/src/main/resources/db/migration/V1__cred_schema.sql:46-68;services/cred/src/main/resources/db/migration/V1__cred_schema.sql:126-147;services/cred/src/main/resources/db/migration/V1__cred_schema.sql:150-168;services/cred/src/main/resources/db/migration/V1__cred_schema.sql:171-189">商户、档案、信用分、红黑榜等实体及其主外键与唯一约束。</p>
+
+  <figure class="figure-card">
+    <div class="fig-head">
+      <span class="tag">ER / cred</span>
+      <span>CRED 域 · 物理模型 · MySQL / InnoDB / utf8mb4</span>
+    </div>
+    <div class="figure-scroll">
+<svg class="diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1790" role="img" aria-labelledby="er-cred-title er-cred-desc" data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:23-43;services/cred/src/main/resources/db/migration/V1__cred_schema.sql:46-68;services/cred/src/main/resources/db/migration/V1__cred_schema.sql:126-147;services/cred/src/main/resources/db/migration/V1__cred_schema.sql:150-168;services/cred/src/main/resources/db/migration/V1__cred_schema.sql:171-189">
+  <title id="er-cred-title">ER 数据模型图</title>
+  <desc id="er-cred-desc">cred 域五张强制表的 ER 模型：merchant、merchant_archive、certificate、credit_score、redblack，展示列、主键、唯一键、索引、真实物理外键、逻辑关联与红黑榜刷新口径。</desc>
+  <rect x="0" y="0" width="1800" height="1790" fill="#f5f1e8"/>
+  <text x="40" y="44" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="24" fill="#2d3142" font-weight="700">ER 数据模型图 · cred 域</text>
+  <text x="40" y="78" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="15" fill="#5c6478" data-role="oneline">cred 域 5 张表的列、主外键、唯一键与逻辑关联。</text>
+<g data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:23-43">
+  <rect x="30" y="150" width="830" height="511" rx="10" fill="#fffdf8" stroke="#ded8cb" stroke-width="1.2"/>
+  <text x="50" y="182" font-family="'Cascadia Mono', Consolas, monospace" font-size="18" fill="#2d3142" font-weight="700">merchant</text>
+  <text x="50" y="204" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#5c6478">商户主数据 · 一个账户仅一个商户 · license_no_hash 为入驻幂等键</text>
+  <line x1="30" y1="214" x2="860" y2="214" stroke="#e8e1d3"/>
+  <text x="44" y="242" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#bf4520" font-weight="700">PK</text>
+  <text x="94" y="242" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">merchant_id</text>
+  <text x="280" y="242" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">BIGINT UNSIGNED</text>
+  <text x="44" y="264" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2e5aa8" font-weight="700">UK</text>
+  <text x="94" y="264" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">account_id</text>
+  <text x="280" y="264" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">BIGINT UNSIGNED</text>
+  <text x="94" y="286" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">name</text>
+  <text x="280" y="286" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">VARCHAR(128)</text>
+  <text x="94" y="308" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">category</text>
+  <text x="280" y="308" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">VARCHAR(50)</text>
+  <text x="94" y="330" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">license_no</text>
+  <text x="280" y="330" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">VARCHAR(255)</text>
+  <text x="44" y="352" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2e5aa8" font-weight="700">UK</text>
+  <text x="94" y="352" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142" font-weight="700">license_no_hash</text>
+  <text x="280" y="352" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">VARCHAR(64)</text>
+  <text x="94" y="374" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">legal_person</text>
+  <text x="280" y="374" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">VARCHAR(64)</text>
+  <text x="94" y="396" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">scope</text>
+  <text x="280" y="396" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">VARCHAR(2000)</text>
+  <text x="94" y="418" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">contact</text>
+  <text x="280" y="418" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">VARCHAR(100)</text>
+  <text x="94" y="440" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">audit_status</text>
+  <text x="280" y="440" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">ENUM(&#x27;PENDING&#x27;,&#x27;APPROVED&#x27;,&#x27;REJECTED&#x27;)</text>
+  <text x="94" y="462" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">age_gate_restricted</text>
+  <text x="280" y="462" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">TINYINT(1)</text>
+  <text x="94" y="484" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">age_gate_updated_at</text>
+  <text x="280" y="484" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">DATETIME(3)</text>
+  <text x="94" y="506" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">created_at</text>
+  <text x="280" y="506" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">DATETIME(3)</text>
+  <text x="94" y="528" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">updated_at</text>
+  <text x="280" y="528" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">DATETIME(3)</text>
+  <line x1="30" y1="546" x2="860" y2="546" stroke="#e8e1d3"/>
+  <text x="48" y="570" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#4e493f">· PK merchant_id · UK uk_account(account_id) · UK uk_license_no(license_no_hash)</text>
+  <text x="48" y="593" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#4e493f">· KEY idx_category(category) · KEY idx_audit(audit_status, created_at)</text>
+  <text x="48" y="616" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#4e493f">· account_id：只读引用 ACC，逻辑外键、DDL 无外键约束</text>
+  <text x="48" y="639" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#4e493f">· license_no：密文列；license_no_hash：HMAC-SHA256 指纹，接口不暴露</text>
+</g>
+<g data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:46-68">
+  <rect x="920" y="150" width="830" height="467" rx="10" fill="#fffdf8" stroke="#ded8cb" stroke-width="1.2"/>
+  <text x="940" y="182" font-family="'Cascadia Mono', Consolas, monospace" font-size="18" fill="#2d3142" font-weight="700">merchant_archive</text>
+  <text x="940" y="204" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#5c6478">一店一档 · 与 merchant 1:1 · PK 复用 merchant_id · 入驻即写</text>
+  <line x1="920" y1="214" x2="1750" y2="214" stroke="#e8e1d3"/>
+  <text x="934" y="242" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#bf4520" font-weight="700">PK/FK</text>
+  <text x="984" y="242" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">merchant_id</text>
+  <text x="1170" y="242" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">BIGINT UNSIGNED</text>
+  <text x="984" y="264" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">name</text>
+  <text x="1170" y="264" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">VARCHAR(128)</text>
+  <text x="984" y="286" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">category</text>
+  <text x="1170" y="286" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">VARCHAR(50)</text>
+  <text x="984" y="308" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">license_json</text>
+  <text x="1170" y="308" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">JSON</text>
+  <text x="984" y="330" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">punishments</text>
+  <text x="1170" y="330" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">JSON</text>
+  <text x="984" y="352" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">inspections</text>
+  <text x="1170" y="352" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">JSON</text>
+  <text x="984" y="374" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">complaint_rate</text>
+  <text x="1170" y="374" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">DECIMAL(3,2)</text>
+  <text x="984" y="396" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">review_rate</text>
+  <text x="1170" y="396" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">DECIMAL(3,2)</text>
+  <text x="984" y="418" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">credit_score</text>
+  <text x="1170" y="418" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">DECIMAL(5,2)</text>
+  <text x="984" y="440" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">anomaly_tags</text>
+  <text x="1170" y="440" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">JSON</text>
+  <text x="984" y="462" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">price_version</text>
+  <text x="1170" y="462" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">INT UNSIGNED</text>
+  <text x="984" y="484" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">updated_at</text>
+  <text x="1170" y="484" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">DATETIME(3)</text>
+  <line x1="920" y1="502" x2="1750" y2="502" stroke="#e8e1d3"/>
+  <text x="938" y="526" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#4e493f">· PK merchant_id · KEY idx_credit(credit_score) · KEY idx_complaint(complaint_rate)</text>
+  <text x="938" y="549" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#4e493f">· CONSTRAINT fk_merchant_archive_merchant FOREIGN KEY (merchant_id)</text>
+  <text x="938" y="572" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#4e493f">REFERENCES merchant (merchant_id) · 不写级联删除子句</text>
+  <text x="938" y="595" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#4e493f">· 12 列：档案快照（license_json/punishments/inspections/anomaly_tags）与投诉率/好评率</text>
+</g>
+<g data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:126-147">
+  <rect x="30" y="741" width="830" height="467" rx="10" fill="#fffdf8" stroke="#ded8cb" stroke-width="1.2"/>
+  <text x="50" y="773" font-family="'Cascadia Mono', Consolas, monospace" font-size="18" fill="#2d3142" font-weight="700">certificate</text>
+  <text x="50" y="795" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#5c6478">证照与核验记录 · 主体多态（MERCHANT / PERSON）· 逻辑关联，不建外键</text>
+  <line x1="30" y1="805" x2="860" y2="805" stroke="#e8e1d3"/>
+  <text x="44" y="833" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#bf4520" font-weight="700">PK</text>
+  <text x="94" y="833" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">certificate_id</text>
+  <text x="280" y="833" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">BIGINT UNSIGNED</text>
+  <text x="94" y="855" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">subject_type</text>
+  <text x="280" y="855" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">ENUM(&#x27;MERCHANT&#x27;,&#x27;PERSON&#x27;)</text>
+  <text x="94" y="877" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">subject_id</text>
+  <text x="280" y="877" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">BIGINT UNSIGNED</text>
+  <text x="94" y="899" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">cert_type</text>
+  <text x="280" y="899" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">ENUM(&#x27;LICENSE&#x27;,&#x27;PERMIT&#x27;,&#x27;HEALTH_CERT&#x27;,&#x27;SKILL_CERT&#x27;)</text>
+  <text x="94" y="921" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">cert_name</text>
+  <text x="280" y="921" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">VARCHAR(128)</text>
+  <text x="94" y="943" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">file_url</text>
+  <text x="280" y="943" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">VARCHAR(255)</text>
+  <text x="94" y="965" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">ocr_result</text>
+  <text x="280" y="965" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">JSON</text>
+  <text x="94" y="987" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">audit_status</text>
+  <text x="280" y="987" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">ENUM(&#x27;PENDING&#x27;,&#x27;APPROVED&#x27;,&#x27;REJECTED&#x27;,&#x27;EXPIRED&#x27;)</text>
+  <text x="94" y="1009" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">cert_status</text>
+  <text x="280" y="1009" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">ENUM(&#x27;VALID&#x27;,&#x27;EXPIRING&#x27;,&#x27;EXPIRED&#x27;,&#x27;UNDER_REVIEW&#x27;)</text>
+  <text x="94" y="1031" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">valid_to</text>
+  <text x="280" y="1031" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">DATE</text>
+  <text x="94" y="1053" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">created_at</text>
+  <text x="280" y="1053" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">DATETIME(3)</text>
+  <text x="94" y="1075" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">updated_at</text>
+  <text x="280" y="1075" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">DATETIME(3)</text>
+  <line x1="30" y1="1093" x2="860" y2="1093" stroke="#e8e1d3"/>
+  <text x="48" y="1117" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#4e493f">· PK certificate_id · KEY idx_subject(subject_type, subject_id)</text>
+  <text x="48" y="1140" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#4e493f">· KEY idx_expire(cert_status, valid_to) · KEY idx_type(cert_type)</text>
+  <text x="48" y="1163" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#4e493f">· 主体为逻辑关联（subject_type + subject_id），不建 DDL 外键</text>
+  <text x="48" y="1186" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#4e493f">· cert_status 枚举：VALID / EXPIRING / EXPIRED / UNDER_REVIEW</text>
+</g>
+<g data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:150-168">
+  <rect x="920" y="741" width="830" height="378" rx="10" fill="#fffdf8" stroke="#ded8cb" stroke-width="1.2"/>
+  <text x="940" y="773" font-family="'Cascadia Mono', Consolas, monospace" font-size="18" fill="#2d3142" font-weight="700">credit_score</text>
+  <text x="940" y="795" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#5c6478">信用分唯一权威存储 · 联合主键即唯一键 · version 乐观锁</text>
+  <line x1="920" y1="805" x2="1750" y2="805" stroke="#e8e1d3"/>
+  <text x="934" y="833" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#bf4520" font-weight="700">PK</text>
+  <text x="984" y="833" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">subject_type</text>
+  <text x="1170" y="833" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">ENUM(&#x27;MERCHANT&#x27;,&#x27;PERSON&#x27;,&#x27;SUPPLIER&#x27;)</text>
+  <text x="934" y="855" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#bf4520" font-weight="700">PK</text>
+  <text x="984" y="855" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">subject_id</text>
+  <text x="1170" y="855" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">BIGINT UNSIGNED</text>
+  <text x="984" y="877" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">score</text>
+  <text x="1170" y="877" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">DECIMAL(5,2)</text>
+  <text x="984" y="899" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">dims</text>
+  <text x="1170" y="899" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">JSON</text>
+  <text x="984" y="921" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">deductions</text>
+  <text x="1170" y="921" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">JSON</text>
+  <text x="984" y="943" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">trusted</text>
+  <text x="1170" y="943" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">TINYINT(1)</text>
+  <text x="984" y="965" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">version</text>
+  <text x="1170" y="965" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">INT UNSIGNED</text>
+  <text x="984" y="987" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">updated_source</text>
+  <text x="1170" y="987" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">VARCHAR(16)</text>
+  <text x="984" y="1009" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">updated_at</text>
+  <text x="1170" y="1009" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">DATETIME(3)</text>
+  <line x1="920" y1="1027" x2="1750" y2="1027" stroke="#e8e1d3"/>
+  <text x="938" y="1051" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#4e493f">· PRIMARY KEY (subject_type, subject_id) 即唯一键，不另建冗余 UK</text>
+  <text x="938" y="1074" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#4e493f">· KEY idx_score(score) · KEY idx_updated(updated_at)</text>
+  <text x="938" y="1097" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#4e493f">· 评分事件/供应商回写只经本服务内部接口，禁跨服务直写</text>
+</g>
+<g data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:171-189;services/cred/src/main/java/com/msz/cred/application/score/RedBlackRefreshService.java:24-37;services/cred/src/main/java/com/msz/cred/application/score/RedBlackRefreshService.java:77-104;services/cred/src/main/java/com/msz/cred/repository/RedBlackDao.java:13-16;services/cred/src/main/java/com/msz/cred/repository/RedBlackDao.java:73-85;services/cred/src/main/java/com/msz/cred/config/CredScheduleConfiguration.java:39-43;services/cred/src/main/java/com/msz/cred/config/CredScheduleConfiguration.java:90-94">
+  <rect x="30" y="1288" width="830" height="446" rx="10" fill="#fffdf8" stroke="#ded8cb" stroke-width="1.2"/>
+  <text x="50" y="1320" font-family="'Cascadia Mono', Consolas, monospace" font-size="18" fill="#2d3142" font-weight="700">redblack</text>
+  <text x="50" y="1342" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#5c6478">红黑榜 · 表名无下划线、无月份列 · 同一主体至多一条</text>
+  <line x1="30" y1="1352" x2="860" y2="1352" stroke="#e8e1d3"/>
+  <text x="44" y="1380" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#bf4520" font-weight="700">PK</text>
+  <text x="94" y="1380" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">redblack_id</text>
+  <text x="280" y="1380" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">BIGINT UNSIGNED</text>
+  <text x="44" y="1402" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2e5aa8" font-weight="700">UK</text>
+  <text x="94" y="1402" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">subject_type</text>
+  <text x="280" y="1402" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">ENUM(&#x27;MERCHANT&#x27;,&#x27;PERSON&#x27;,&#x27;SUPPLIER&#x27;)</text>
+  <text x="44" y="1424" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2e5aa8" font-weight="700">UK</text>
+  <text x="94" y="1424" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">subject_id</text>
+  <text x="280" y="1424" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">BIGINT UNSIGNED</text>
+  <text x="94" y="1446" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">name</text>
+  <text x="280" y="1446" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">VARCHAR(128)</text>
+  <text x="94" y="1468" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">list_type</text>
+  <text x="280" y="1468" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">ENUM(&#x27;RED&#x27;,&#x27;BLACK&#x27;)</text>
+  <text x="94" y="1490" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">score</text>
+  <text x="280" y="1490" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">DECIMAL(5,2)</text>
+  <text x="94" y="1512" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">reason</text>
+  <text x="280" y="1512" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">VARCHAR(255)</text>
+  <text x="94" y="1534" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">category</text>
+  <text x="280" y="1534" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">VARCHAR(50)</text>
+  <text x="94" y="1556" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">effective_at</text>
+  <text x="280" y="1556" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">DATETIME(3)</text>
+  <text x="94" y="1578" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2d3142">updated_at</text>
+  <text x="280" y="1578" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#5c6478">DATETIME(3)</text>
+  <line x1="30" y1="1596" x2="860" y2="1596" stroke="#e8e1d3"/>
+  <text x="48" y="1620" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#4e493f">· PK redblack_id · UK uk_subject(subject_type, subject_id)</text>
+  <text x="48" y="1643" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#4e493f">· KEY idx_list(list_type, effective_at) · KEY idx_category(category)</text>
+  <text x="48" y="1666" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#4e493f">· 无月份列，不按 YYYYMM 分表；与 credit_score 无 DDL 外键</text>
+  <text x="48" y="1689" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#4e493f">· 刷新：每日 02:00；上榜/改榜按 uk_subject upsert，落榜 deleteBySubject</text>
+  <text x="48" y="1712" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#4e493f">· 同一 session 一次 commit；不是整表重建</text>
+</g>
+<g data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:23-43">
+  <rect x="920" y="1288" width="830" height="244" rx="10" fill="#fffdf8" stroke="#ded8cb" stroke-width="1.2"/>
+  <text x="944" y="1322" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="18" fill="#2d3142" font-weight="700">图例与读图口径</text>
+  <line x1="944" y1="1353" x2="988" y2="1353" stroke="#bf4520" stroke-width="2"/>
+  <text x="1004" y="1358" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#4e493f">真实物理外键（实线；merchant_archive → merchant）</text>
+  <line x1="944" y1="1381" x2="988" y2="1381" stroke="#2e5aa8" stroke-width="2" stroke-dasharray="7 5"/>
+  <text x="1004" y="1386" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#4e493f">逻辑关联（虚线；多态主体，DDL 无外键）</text>
+  <text x="944" y="1418" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#bf4520" font-weight="700">PK</text>
+  <text x="976" y="1418" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#4e493f">主键</text>
+  <text x="1056" y="1418" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#2e5aa8" font-weight="700">UK</text>
+  <text x="1088" y="1418" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#4e493f">唯一键</text>
+  <text x="1190" y="1418" font-family="'Cascadia Mono', Consolas, monospace" font-size="13" fill="#bf4520" font-weight="700">PK/FK</text>
+  <text x="1240" y="1418" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#4e493f">联合主键兼外键</text>
+  <text x="944" y="1454" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#4e493f">字段类型按 DDL 原文；表名以 DDL 为准（红黑榜为 redblack，无下划线、无月份列）。</text>
+  <text x="944" y="1482" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#4e493f">关系、事务与分工的完整文字见下方卡片；本图只画表、列、主键、唯一键、索引与逻辑关联。</text>
+  <text x="944" y="1510" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#4e493f">色：橙色＝主键与物理外键；蓝色＝唯一键与逻辑关联；其余为中性色。</text>
+</g>
+<g data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:46-68">
+  <line x1="860" y1="300" x2="920" y2="300" stroke="#bf4520" stroke-width="1.8"/>
+  <text x="890" y="291" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#bf4520" font-weight="700" text-anchor="middle">1:1</text>
+  <text x="890" y="316" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#bf4520" text-anchor="middle">FK</text>
+</g>
+<g data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:126-147">
+  <line x1="310" y1="661" x2="310" y2="741" stroke="#2e5aa8" stroke-width="1.8" stroke-dasharray="7 5"/>
+  <text x="298" y="685" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#2e5aa8" font-weight="700" text-anchor="end">1</text>
+  <text x="298" y="733" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#2e5aa8" font-weight="700" text-anchor="end">N</text>
+  <text x="326" y="707" font-family="'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="13" fill="#2e5aa8">逻辑 1:N · 多态主体</text>
+</g>
+</svg>
+    </div>
+    <figcaption data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:23-43;services/cred/src/main/resources/db/migration/V1__cred_schema.sql:46-68;services/cred/src/main/resources/db/migration/V1__cred_schema.sql:126-147;services/cred/src/main/resources/db/migration/V1__cred_schema.sql:150-168;services/cred/src/main/resources/db/migration/V1__cred_schema.sql:171-189">图 1 · cred 域 5 张强制表；实线为真实物理外键，虚线为逻辑关联（DDL 无外键）。字段类型按 DDL 原文。</figcaption>
+  </figure>
+
+  <div class="note-cards">
+    <div class="note-card" data-source="services/cred/src/main/java/com/msz/cred/application/merchant/MerchantOnboardService.java:88-117;services/cred/src/main/java/com/msz/cred/repository/MerchantDao.java:50-62;services/cred/src/main/resources/db/migration/V1__cred_schema.sql:20-21;services/cred/src/main/resources/db/migration/V1__cred_schema.sql:46-49;services/cred/src/main/java/com/msz/cred/application/merchant/MerchantLicenseFingerprint.java:4-8;services/cred/src/main/java/com/msz/cred/application/merchant/MerchantLicenseFingerprint.java:21-27;services/cred/src/main/java/com/msz/cred/application/score/RedBlackRefreshService.java:24-37;services/cred/src/main/java/com/msz/cred/repository/RedBlackDao.java:73-85;docs/diagrams/README.md:30">
+      <h3>关系、事务与分工</h3>
+      <ul>
+        <li><b>1:1 · merchant_archive：</b>PK 复用 <code>merchant_id</code>；真实物理外键 <code>fk_merchant_archive_merchant → merchant(merchant_id)</code>，不写级联删除。</li>
+        <li><b>入驻即写三表：</b><code>merchant → merchant_archive → certificate</code>；共用一个 SqlSession、只 commit 一次；<code>merchant</code> 插 0 行抛 3008，不写另两张；档案不是审核通过后才写。</li>
+        <li><b>去重只靠 <code>uk_license_no(license_no_hash)</code>：</b>HMAC-SHA256 指纹；<code>license_no</code> 为 AES-256-GCM 密文，接口不暴露指纹。</li>
+        <li><b>1:N · certificate → merchant：</b>逻辑关联（多态 <code>subject_type + subject_id</code>；<code>subject_type=MERCHANT</code>），DDL 不建外键。</li>
+        <li><b>跨库：</b><code>merchant.account_id → acc.account</code>，逻辑外键、DDL 无外键约束。</li>
+        <li><b>类图：</b>实体类/属性名/枚举/关联与多重性（<code>class-domain.html</code> 已交付）；本图只画表/列/PK/FK/索引/唯一约束，不另抄 Java 枚举值集。</li>
+        <li><b>红黑榜：</b>每日 02:00 刷新；上榜/改榜按 <code>uk_subject</code> upsert，落榜 <code>deleteBySubject</code>；同一 session 一次 commit，不按月份列或整表重建。</li>
+      </ul>
+    </div>
+  </div>
+
+  <section>
+    <h2><span class="num">01</span>读图口径</h2>
+    <div class="callout" data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:1-16;services/cred/src/main/resources/db/migration/V1__cred_schema.sql:171-189">
+      <strong>表名以 DDL 为准：</strong>红黑榜表真实名称为 <code>redblack</code>（无下划线），且<b>没有月份列</b>；
+      同主体至多一条由 <code>uk_subject(subject_type, subject_id)</code> 保证。cred 域共有 8 张表，本图按冻结范围只展开 5 张；
+      其余 3 张及 ACC 域的实名/对账表见下方「未画入的表与原因」。
+    </div>
+    <div class="facts">
+      <div class="fact" data-source="services/cred/src/main/java/com/msz/cred/application/merchant/MerchantOnboardService.java:88-117;services/cred/src/main/java/com/msz/cred/repository/MerchantDao.java:50-62">
+        <h3>入驻即写三表</h3>
+        <p>入驻受理时构造 <code>merchant</code>、<code>merchant_archive</code>、<code>certificate</code>，在同一个 SqlSession 顺序插入，仅 <code>commit()</code> 一次；<code>merchant</code> 插入 0 行即抛 3008，不写另两张。</p>
+        <p class="src">MerchantOnboardService.java:88-117；MerchantDao.java:50-62</p>
+      </div>
+      <div class="fact" data-source="services/cred/src/main/java/com/msz/cred/application/merchant/MerchantLicenseFingerprint.java:4-8;services/cred/src/main/java/com/msz/cred/application/merchant/MerchantLicenseFingerprint.java:21-27;services/cred/src/main/resources/db/migration/V1__cred_schema.sql:20-21">
+        <h3>去重只看指纹</h3>
+        <p><code>license_no</code> 是密文列，无法按值检索；入驻去重唯一依据是 <code>uk_license_no(license_no_hash)</code>，指纹为 HMAC-SHA256 的 64 位小写十六进制，永不进响应。</p>
+        <p class="src">V1__cred_schema.sql:20-21；MerchantLicenseFingerprint.java:4-8、21-27</p>
+      </div>
+      <div class="fact" data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:126-147;services/cred/src/main/resources/db/migration/V1__cred_schema.sql:150-168">
+        <h3>多态主体与无 FK</h3>
+        <p><code>certificate</code>、<code>credit_score</code>、<code>redblack</code> 的主体都用 <code>subject_type + subject_id</code> 指向 MERCHANT/PERSON/SUPPLIER；这些指向是逻辑关联，DDL 不建外键。</p>
+        <p class="src">V1__cred_schema.sql:126-147、150-168、171-189</p>
+      </div>
+      <div class="fact" data-source="services/cred/src/main/java/com/msz/cred/application/score/RedBlackRefreshService.java:24-37;services/cred/src/main/java/com/msz/cred/application/score/RedBlackRefreshService.java:77-104;services/cred/src/main/java/com/msz/cred/repository/RedBlackDao.java:13-16;services/cred/src/main/java/com/msz/cred/repository/RedBlackDao.java:73-85;services/cred/src/main/java/com/msz/cred/config/CredScheduleConfiguration.java:39-43;services/cred/src/main/java/com/msz/cred/config/CredScheduleConfiguration.java:90-94">
+        <h3>红黑榜刷新</h3>
+        <p>每日 02:00（Asia/Shanghai）全量计算；上榜/改榜按 <code>uk_subject</code> upsert，落榜按同键删除；同一 session 先删后写、一次 commit，不是整表重建。</p>
+        <p class="src">RedBlackRefreshService.java:24-37、77-104；RedBlackDao.java:13-16、73-85；CredScheduleConfiguration.java:39-43、90-94</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">02</span>事实出处</h2>
+    <div class="table-wrap">
+      <table>
+        <caption>以下每一行均带 <code>data-source</code> 属性；行号逐条对应仓库当前快照。</caption>
+        <thead>
+          <tr><th>事实</th><th>依据与口径</th><th>出处</th></tr>
+        </thead>
+        <tbody>
+          <tr data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:23-43">
+            <td>merchant 主键与唯一键</td>
+            <td><code>PRIMARY KEY (merchant_id)</code>；<code>uk_account(account_id)</code>；<code>uk_license_no(license_no_hash)</code>；另有 <code>idx_category</code>、<code>idx_audit</code>。</td>
+            <td><code>services/cred/src/main/resources/db/migration/V1__cred_schema.sql:38-42</code></td>
+          </tr>
+          <tr data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:20-21;services/cred/src/main/resources/db/migration/V1__cred_schema.sql:28-29">
+            <td>去重与加密口径</td>
+            <td><code>license_no</code> 密文；<code>license_no_hash</code> 为 HMAC-SHA256 指纹；账户为只读引用 ACC、非外键。</td>
+            <td><code>V1__cred_schema.sql:20-21、28-29</code></td>
+          </tr>
+          <tr data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:46-68">
+            <td>merchant_archive 与 merchant 1:1</td>
+            <td>PK 复用 <code>merchant_id</code>；真实外键 <code>fk_merchant_archive_merchant</code> 指向 <code>merchant(merchant_id)</code>，不写级联删除。</td>
+            <td><code>V1__cred_schema.sql:46-68</code></td>
+          </tr>
+          <tr data-source="services/cred/src/main/java/com/msz/cred/application/merchant/MerchantOnboardService.java:88-117;services/cred/src/main/java/com/msz/cred/repository/MerchantDao.java:50-62">
+            <td>入驻即写三表，不是审核通过后才写</td>
+            <td>受理入口构造三对象后调用 <code>merchantDao.onboard</code>；DAO 在同一 session 顺序插入并在末尾只 commit 一次。</td>
+            <td><code>MerchantOnboardService.java:88-117</code>；<code>MerchantDao.java:50-62</code></td>
+          </tr>
+          <tr data-source="services/cred/src/main/java/com/msz/cred/application/merchant/MerchantLicenseFingerprint.java:4-8;services/cred/src/main/java/com/msz/cred/application/merchant/MerchantLicenseFingerprint.java:21-27">
+            <td>license_no_hash 的算法</td>
+            <td>HmacSHA256、小写十六进制、64 位、同一密钥；永不退化为明文比对，也不出现在响应。</td>
+            <td><code>MerchantLicenseFingerprint.java:4-8、21-27</code></td>
+          </tr>
+          <tr data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:126-147">
+            <td>certificate 与 merchant 1:N（逻辑）</td>
+            <td>主体通过 <code>subject_type + subject_id</code> 多态指向；<code>idx_subject(subject_type, subject_id)</code> 支撑查询；DDL 明确不建外键。</td>
+            <td><code>V1__cred_schema.sql:126-147</code></td>
+          </tr>
+          <tr data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:150-168">
+            <td>credit_score 的评分相关约束</td>
+            <td>联合主键 <code>(subject_type, subject_id)</code> 即唯一键，不另建冗余 UK；<code>version</code> 为乐观锁；只经本服务两个内部接口写入，禁跨服务直写。</td>
+            <td><code>V1__cred_schema.sql:150-168</code></td>
+          </tr>
+          <tr data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:171-189">
+            <td>redblack 表名、唯一键与无月份列</td>
+            <td>真实表名 <code>redblack</code>；<code>uk_subject(subject_type, subject_id)</code> 保证同主体至多一条；DDL 无月份列、无 <code>YYYYMM</code> 分表。</td>
+            <td><code>V1__cred_schema.sql:171-189</code></td>
+          </tr>
+          <tr data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:171-189;services/cred/src/main/java/com/msz/cred/application/score/RedBlackRefreshService.java:24-37;services/cred/src/main/java/com/msz/cred/application/score/RedBlackRefreshService.java:77-104;services/cred/src/main/java/com/msz/cred/repository/RedBlackDao.java:13-16;services/cred/src/main/java/com/msz/cred/repository/RedBlackDao.java:73-85;services/cred/src/main/java/com/msz/cred/config/CredScheduleConfiguration.java:39-43;services/cred/src/main/java/com/msz/cred/config/CredScheduleConfiguration.java:90-94">
+            <td>红黑榜刷新口径</td>
+            <td>每日 02:00（Asia/Shanghai）触发；上榜/改榜按 <code>uk_subject</code> upsert，落榜 <code>deleteBySubject</code>；同一个 session 一次 commit，不是整表重建。</td>
+            <td><code>RedBlackRefreshService.java:24-37、77-104</code>；<code>RedBlackDao.java:13-16、73-85</code>；<code>CredScheduleConfiguration.java:39-43、90-94</code></td>
+          </tr>
+          <tr data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:20-21;services/cred/src/main/resources/db/migration/V1__cred_schema.sql:23-43">
+            <td>跨库引用标注</td>
+            <td><code>merchant.account_id</code> 只读引用 <code>acc.account</code>；按 DDL 注释与约束口径标为「逻辑外键、DDL 无外键约束」，不画真实 FK。</td>
+            <td><code>V1__cred_schema.sql:20-21、25</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">03</span>未画入的表与原因</h2>
+    <div class="table-wrap">
+      <table>
+        <caption>本图冻结范围为必画 5 张表；以下逐条给出未画入原因，不以「略」代替。</caption>
+        <thead>
+          <tr><th>表</th><th>所属域</th><th>未画入原因</th><th>出处</th></tr>
+        </thead>
+        <tbody>
+          <tr data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:71-87">
+            <td><code>price_list</code></td>
+            <td>cred</td>
+            <td>价目表版本留痕（只增不改），<code>uk_merchant_version(merchant_id, version)</code> 为幂等键；不在本次冻结的 5 表主线内，故不画。</td>
+            <td><code>V1__cred_schema.sql:71-87</code></td>
+          </tr>
+          <tr data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:90-104">
+            <td><code>commitment</code></td>
+            <td>cred</td>
+            <td>未成年人禁入承诺标注，1:1 复用 <code>merchant_id</code> 并带真实外键；属于承诺标注子域，不是本图强制 5 表，其外键未画。</td>
+            <td><code>V1__cred_schema.sql:90-104</code></td>
+          </tr>
+          <tr data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:107-123;services/cred/src/main/resources/db/migration/V1__cred_schema.sql:126-147;services/cred/src/main/resources/db/migration/V1__cred_schema.sql:150-168;services/cred/src/main/resources/db/migration/V1__cred_schema.sql:171-189">
+            <td><code>person</code></td>
+            <td>cred</td>
+            <td>从业人员一人一档；<code>person.account_id</code> 只读引用 ACC。人员证照/信用分/榜单通过多态 <code>subject_id</code> 关联；本图主体只展开 MERCHANT，PERSON 分支不另画表。</td>
+            <td><code>V1__cred_schema.sql:107-123、126-147、150-168、171-189</code></td>
+          </tr>
+          <tr data-source="services/acc/src/main/resources/db/migration/V1__acc_schema.sql:25-27">
+            <td><code>acc.realname_record</code></td>
+            <td>acc</td>
+            <td>实名业务单，属于 ACC 库；cred 无 DDL 外键指向它，本图范围限定 cred 域。</td>
+            <td><code>services/acc/src/main/resources/db/migration/V1__acc_schema.sql:25-27</code></td>
+          </tr>
+          <tr data-source="services/acc/src/main/resources/db/migration/V1__acc_schema.sql:62-64">
+            <td><code>acc.reconcile_task</code></td>
+            <td>acc</td>
+            <td>监管端资金对账任务，属于 ACC 库；与 cred 各表无 DDL 外键。</td>
+            <td><code>services/acc/src/main/resources/db/migration/V1__acc_schema.sql:62-64</code></td>
+          </tr>
+          <tr data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:20-21;services/cred/src/main/resources/db/migration/V1__cred_schema.sql:25">
+            <td><code>acc.account</code></td>
+            <td>acc</td>
+            <td>被 <code>merchant.account_id</code> 只读引用；不画成 cred 表，只在 merchant 约束条与说明卡中标注「逻辑外键、DDL 无外键约束」。</td>
+            <td><code>V1__cred_schema.sql:20-21、25</code></td>
+          </tr>
+          <tr data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:152;services/cred/src/main/resources/db/migration/V1__cred_schema.sql:156;services/cred/src/main/resources/db/migration/V1__cred_schema.sql:176;services/prod/src/main/resources/db/migration/V1__prod_schema.sql:129-137">
+            <td><code>prod.supplier_binding</code></td>
+            <td>prod</td>
+            <td><code>credit_score</code> 与 <code>redblack</code> 的 <code>subject_type</code> 可取 SUPPLIER，按 <code>subject_id</code> 逻辑关联供应商；实物为 <code>prod.supplier_binding</code>（PK <code>account_id</code>，<code>supplier_id VARCHAR(32)</code> 建普通索引），本仓无 trace 服务与 supplier 表；DDL 不建 FK。</td>
+            <td><code>services/prod/src/main/resources/db/migration/V1__prod_schema.sql:129-137</code>；<code>V1__cred_schema.sql:152、156、176</code>（设计注释）</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">04</span>类图与 ER 图的分工</h2>
+    <div class="facts">
+      <div class="fact" data-source="docs/diagrams/README.md:30">
+        <h3>领域模型类图</h3>
+        <p>只画实体类、属性名、枚举、关联与多重性。已交付于 <code>docs/diagrams/uml/class-domain.html</code>（登记见 README 第 30 行）。</p>
+      </div>
+      <div class="fact" data-source="services/cred/src/main/resources/db/migration/V1__cred_schema.sql:23-43;services/cred/src/main/resources/db/migration/V1__cred_schema.sql:46-68;services/cred/src/main/resources/db/migration/V1__cred_schema.sql:126-147;services/cred/src/main/resources/db/migration/V1__cred_schema.sql:150-168;services/cred/src/main/resources/db/migration/V1__cred_schema.sql:171-189">
+        <h3>ER 数据模型图</h3>
+        <p>只画表、列、PK/FK、索引与唯一约束；不重复 Java 枚举值集，不画类属性关联以外的行为与生命周期。本图字段类型逐项取自 cred V1 DDL。</p>
+      </div>
+    </div>
+  </section>
+
+  <p class="foot">事实出处逐条见节点、关系线、表行的 data-source 与下方静态表；页面无脚本、无外部资源，可离线打开。</p>
+</main>
+</body>
+</html>

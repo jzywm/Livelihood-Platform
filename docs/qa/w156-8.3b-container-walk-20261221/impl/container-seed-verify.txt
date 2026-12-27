@@ -1,0 +1,13 @@
+# W156 container seed verify (manual SQL; node seed --verify was blocked by exit 3221225794, see REPORT)
+at=2026-12-21T03:45:55Z
+bash.exe: warning: could not find /tmp, please create!
+acc.account=3
+acc.account.role=CONSUMER:1
+acc.account.role=MERCHANT:1
+acc.account.role=REGULATOR:1
+cred.merchant=8
+cred.merchant.audit_status=APPROVED:8
+prod.item=1
+prod.item.9001=LISTED
+schemas=8
+exit=0

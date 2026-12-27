@@ -1,0 +1,44 @@
+{
+  "page": "rankings",
+  "route": "/pages/rankings/index",
+  "actualUrl": "http://127.0.0.1:5173/#/pages/rankings/index",
+  "hashRoute": "#/pages/rankings/index",
+  "title": "红黑榜",
+  "state": "normal",
+  "httpStatus": [
+    {
+      "method": "GET",
+      "url": "/api/v1/cred/redblack?page=1&pageSize=20&type=MERCHANT&listType=RED",
+      "status": 200
+    }
+  ],
+  "textDigest": "红黑榜\n红黑榜\n按主体类型与红黑分类公示，榜单每日定时刷新\n榜单\n红榜\n黑榜\n主体类型\n商户\n人员\n供应商\n品类\n输入品类（可选）\n共 21 条\n演*****鲜\n红榜\n商户\n86 分\n信用分≥85 入红榜\n更新于 2026-12-23\n演*****馆\n红榜\n商户\n90.5 分\n信用分≥85 入红榜\n更新于 2026-12-23\n演******店\n红榜\n商户\n88 分\n信用分≥85 入红榜\n更新于 2026-12-23\n演*****油\n红榜\n商户\n94 分\n信用分≥85 入红榜\n更新于 2026-12-23\n演*****馆\n红榜\n商户\n92.5 分\n信用分≥85 入红榜\n更新于 2026-12-23\nW190-演示商户16\n红榜\n商户\n91 分\nW190 演示数据：信用分达到红榜阈值\n更新于 2026-12-20\nW190-演示商户15\n红榜\n商户\n90 分\nW190 演示数据：信用分达到红榜阈值\n更新于 2026-12-20\nW190-演示商户14\n红榜\n商户\n89 分\nW190 演示数据：信用分达到红榜阈值\n更新于 2026-12-20\nW190-演示商户13\n红榜\n商户\n88 分\nW190 演示数据：信用分达到红榜阈值\n更新于 2026-12-20\nW190-演示商户12\n红榜\n商户\n87 分\nW190 演示数据：信用分达到红榜阈值\n更新于 2026-12-20\nW190-演示商户11\n红榜\n商户\n86 分\nW190 演示数据：信用分达到红榜阈值\n更新于 2026-12-20\nW190-演示商户10\n红榜\n商户\n95 分\nW190 演示数据：信用分达到红榜阈值\n更新于 2026-12-20\nW190-演示商户09\n红榜\n商户\n94 分\nW190 演示数据：信用分达到红榜阈值\n更新于 2026-12-20\nW190-演示商户08\n红榜\n商户\n93 分\nW190 演示数据：",
+  "textLength": 1200,
+  "capturedAt": "2026-12-24T11:14:23.243Z",
+  "screenshot": "D1-h5-03-rankings-normal.png",
+  "screenshotBytes": 51722,
+  "screenshotSha256": "425b82ba4f87b19933248a7c5b5d27ebb160f4a6fabd96a178b7c6edaf1760bc",
+  "viewport": "375x812",
+  "evidence": {
+    "counts": {
+      "homeEntries": 0,
+      "shopCards": 0,
+      "rankingItems": 20,
+      "orderCards": 0,
+      "loginInputs": 0,
+      "ocrDocButtons": 0,
+      "confirmSubmit": 0,
+      "seckillCards": 0
+    },
+    "orderCards": [],
+    "beforeTextDigest": "红黑榜\n红黑榜\n按主体类型与红黑分类公示，榜单每日定时刷新\n榜单\n红榜\n黑榜\n主体类型\n商户\n人员\n供应商\n品类\n输入品类（可选）\n共 21 条\n演*****鲜\n红榜\n商户\n86 分\n信用分≥85 入红榜\n更新于 2026-12-23\n演*",
+    "sessionKeysPresent": [
+      "msz.miniprogram.session.access-expires-at",
+      "msz.miniprogram.session.refresh-expires-at",
+      "msz.miniprogram.session.refresh-token",
+      "msz.miniprogram.session.access-token"
+    ]
+  },
+  "notes": "渲染 20 条榜单；GET /cred/redblack 200，页面显示共 21 条。",
+  "captureMethod": "既有 headless Chrome（--remote-debugging-port=14615）经 CDP；Page.captureScreenshot；视口 375x812；页面先 Page.navigate 再 Page.reload。"
+}

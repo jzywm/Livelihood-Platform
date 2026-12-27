@@ -1,0 +1,193 @@
+{
+  "label": "attempt5",
+  "startedAt": "2026-12-18T14:48:23.336Z",
+  "steps": [],
+  "attempts": [],
+  "startRoute": {
+    "route": "pages/login/index",
+    "options": {
+      "redirect": "%2Fpages%2Fhome%2Findex"
+    },
+    "stack": [
+      "pages/login/index"
+    ]
+  },
+  "tokenLenAtStart": 0,
+  "login": {
+    "captchaId": "cap_127421717030113280",
+    "answer": "LUUK",
+    "landed": {
+      "route": "pages/home/index",
+      "options": {},
+      "stack": [
+        "pages/home/index"
+      ]
+    }
+  },
+  "polls": [
+    {
+      "i": 0,
+      "at": "2026-12-18T14:48:49.417Z",
+      "cardCount": 0,
+      "ids": [],
+      "text": "找好店 按信用分从高到低 筛选"
+    },
+    {
+      "i": 1,
+      "at": "2026-12-18T14:48:51.821Z",
+      "cardCount": 0,
+      "ids": [],
+      "text": "找好店 按信用分从高到低 筛选 依赖超时 / 熔断 ! 服务暂时不可用 服务开小差了，请稍后重试 重新加载"
+    },
+    {
+      "i": 2,
+      "at": "2026-12-18T14:48:54.207Z",
+      "cardCount": 0,
+      "ids": [],
+      "text": "找好店 按信用分从高到低 筛选 依赖超时 / 熔断 ! 服务暂时不可用 服务开小差了，请稍后重试 重新加载"
+    },
+    {
+      "i": 3,
+      "at": "2026-12-18T14:48:56.736Z",
+      "cardCount": 0,
+      "ids": [],
+      "text": "找好店 按信用分从高到低 筛选 依赖超时 / 熔断 ! 服务暂时不可用 服务开小差了，请稍后重试 重新加载"
+    },
+    {
+      "i": 4,
+      "at": "2026-12-18T14:48:59.225Z",
+      "cardCount": 0,
+      "ids": [],
+      "text": "找好店 按信用分从高到低 筛选 依赖超时 / 熔断 ! 服务暂时不可用 服务开小差了，请稍后重试 重新加载"
+    },
+    {
+      "i": 5,
+      "at": "2026-12-18T14:49:01.542Z",
+      "cardCount": 0,
+      "ids": [],
+      "text": "找好店 按信用分从高到低 筛选 依赖超时 / 熔断 ! 服务暂时不可用 服务开小差了，请稍后重试 重新加载"
+    },
+    {
+      "i": 6,
+      "at": "2026-12-18T14:49:03.727Z",
+      "cardCount": 0,
+      "ids": [],
+      "text": "找好店 按信用分从高到低 筛选 依赖超时 / 熔断 ! 服务暂时不可用 服务开小差了，请稍后重试 重新加载"
+    },
+    {
+      "i": 7,
+      "at": "2026-12-18T14:49:05.938Z",
+      "cardCount": 0,
+      "ids": [],
+      "text": "找好店 按信用分从高到低 筛选 依赖超时 / 熔断 ! 服务暂时不可用 服务开小差了，请稍后重试 重新加载"
+    },
+    {
+      "i": 8,
+      "at": "2026-12-18T14:49:08.239Z",
+      "cardCount": 0,
+      "ids": [],
+      "text": "找好店 按信用分从高到低 筛选 依赖超时 / 熔断 ! 服务暂时不可用 服务开小差了，请稍后重试 重新加载"
+    },
+    {
+      "i": 9,
+      "at": "2026-12-18T14:49:10.820Z",
+      "cardCount": 0,
+      "ids": [],
+      "text": "找好店 按信用分从高到低 筛选 依赖超时 / 熔断 ! 服务暂时不可用 服务开小差了，请稍后重试 重新加载"
+    }
+  ],
+  "cardCount": 0,
+  "cards": [],
+  "shopsRoute": {
+    "route": "pages/shops/index",
+    "options": {},
+    "stack": [
+      "pages/shops/index"
+    ]
+  },
+  "shotShops": true,
+  "pass": false,
+  "network": [
+    {
+      "method": "GET",
+      "url": "/api/v1/acc/captcha?type=IMAGE",
+      "status": 200,
+      "ms": 598,
+      "code": 0,
+      "message": "成功"
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/acc/captcha/verify",
+      "status": 200,
+      "ms": 297,
+      "code": 0,
+      "message": "成功"
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/acc/auth/miniprogram/login",
+      "status": 200,
+      "ms": 481,
+      "code": 0,
+      "message": "成功"
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/acc/me",
+      "status": 200,
+      "ms": 1814,
+      "code": 0,
+      "message": "成功"
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+      "status": 504,
+      "ms": 1612,
+      "code": 5002,
+      "message": "依赖超时 / 熔断"
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/assist/recommend",
+      "status": 405,
+      "ms": 1294,
+      "code": 5000,
+      "message": "内部错误"
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/acc/me",
+      "status": 200,
+      "ms": 1305,
+      "code": 0,
+      "message": "成功"
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+      "status": 504,
+      "ms": 1389,
+      "code": 5002,
+      "message": "依赖超时 / 熔断"
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/assist/recommend",
+      "status": 200,
+      "ms": 1192,
+      "code": 0,
+      "message": "ok"
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/cred/merchants?page=1&pageSize=20",
+      "status": 504,
+      "ms": 1388,
+      "code": 5002,
+      "message": "依赖超时 / 熔断"
+    }
+  ],
+  "finishedAt": "2026-12-18T14:49:14.832Z"
+}

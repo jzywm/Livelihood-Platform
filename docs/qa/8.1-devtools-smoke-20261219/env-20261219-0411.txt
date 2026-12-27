@@ -1,0 +1,106 @@
+# W121 取证起点
+now=2026-12-19 04:12:07 +0800
+HEAD=97898e3847866a02b0d3211f9ff63089e9fba41f
+HEAD_SUBJECT=97898e3 2026-12-15 15:55:25 +0800 chore(openspec): 归档 setup-windows-dev-environment
+git_status_lines=173
+
+## 9 后端端口/监听 PID
+  TCP    0.0.0.0:8080           0.0.0.0:0              LISTENING       8232
+  TCP    0.0.0.0:8081           0.0.0.0:0              LISTENING       1800
+  TCP    0.0.0.0:8084           0.0.0.0:0              LISTENING       3740
+  TCP    0.0.0.0:8085           0.0.0.0:0              LISTENING       14216
+  TCP    0.0.0.0:8086           0.0.0.0:0              LISTENING       20676
+  TCP    0.0.0.0:8087           0.0.0.0:0              LISTENING       10580
+  TCP    0.0.0.0:8088           0.0.0.0:0              LISTENING       20492
+  TCP    127.0.0.1:8082         0.0.0.0:0              LISTENING       10244
+  TCP    127.0.0.1:8083         0.0.0.0:0              LISTENING       14244
+  TCP    [::]:8080              [::]:0                 LISTENING       8232
+  TCP    [::]:8081              [::]:0                 LISTENING       1800
+  TCP    [::]:8084              [::]:0                 LISTENING       3740
+  TCP    [::]:8085              [::]:0                 LISTENING       14216
+  TCP    [::]:8086              [::]:0                 LISTENING       20676
+  TCP    [::]:8087              [::]:0                 LISTENING       10580
+  TCP    [::]:8088              [::]:0                 LISTENING       20492
+
+## /health
+8080 health=500 t=0.197264s
+8081 health=404 t=0.178990s
+8082 health=404 t=0.020661s
+8083 health=200 t=0.011527s
+8084 health=200 t=0.188933s
+8085 health=500 t=0.206505s
+8086 health=200 t=0.109758s
+8087 health=200 t=0.195500s
+8088 health=200 t=0.110801s
+
+## /actuator/health (gateway)
+actuator=200
+
+## 进程名与创建时间
+8232 java start=2026-12-18 17:47:17
+1800 java start=2026-12-19 01:05:36
+14216 java start=2026-12-18 13:03:50
+20676 java start=2026-12-18 17:47:37
+20492 java start=2026-12-18 10:46:58
+10580 java start=2026-12-18 10:48:43
+3740 java start=2026-12-18 10:49:59
+23748 python start=2026-12-19 03:14:29
+10244 python start=2026-12-19 03:14:30
+21812 python start=2026-12-18 10:48:12
+14244 python start=2026-12-18 10:48:14
+
+## 网关路由超时配置（当前工作区文件）
+34:      connection-timeout: 3000
+36:      initialization-fail-timeout: -1
+108:                timeout: 1000        # 路由级超时:内部服务 1s(F4)
+126:                timeout: 5000        # 路由级超时:AI 5s(F4)
+141:                timeout: 5000        # 路由级超时:AI 5s(F4)
+162:                timeout: 3000
+180:                timeout: 1000
+195:                timeout: 1000
+212:                timeout: 3000
+230:                timeout: 1000        # 路由级超时:内部服务 1s(F4)
+243:            #   metadata: { timeout: 3000, weight: 100 }
+251:      timeout: 2000ms
+252:      connect-timeout: 1000ms
+
+## TimeLimiter 固定 1s 全局开关（当前文件）
+services/gateway/src/main/java/com/msz/gateway/ops/GatewayFallbackController.java:26: *       或 CircuitBreaker 自身 TimeLimiter 的超时)→ <b>504 + 5002</b>,且不带降级标记头:
+
+## 路由 id ↔ timeout（解析 yml）
+route= timeout=3000
+route=acc timeout=1000
+route=assist timeout=5000
+route=aicore timeout=5000
+route=cred timeout=3000
+route=delivery timeout=1000
+route=prod timeout=1000
+route=trade timeout=3000
+route=profile timeout=1000
+route=id: timeout=metadata:
+route=id: timeout=2000ms
+route=id: timeout=1000ms
+
+## 熔断/TimeLimiter 相关配置
+47:      resilience4j:
+48-        # 2026-12-19 W119：Resilience4j 的 TimeLimiter 默认启用且固定 1s，会先于路由
+49-        # metadata.timeout 截断请求（cred 提至 3s 仍出现 1412ms 的 504，即 TimeLimiter 生效）。
+50-        # 关闭它，让 TimeoutFilter 成为唯一超时来源，按各路由 metadata.timeout 精确控制：
+51-        # acc/prod/profile/delivery 1s、cred/trade 3s、assist/aicore 5s；
+52-        # 熔断仍由 CircuitBreaker 统计失败并打开，超时异常仍计入失败率。
+53-        disable-time-limiter: true
+--
+348:resilience4j:
+349-  circuitbreaker:
+350-    configs:
+351-      default:
+352-        slidingWindowType: TIME_BASED
+353-        slidingWindowSize: 10
+354-        minimumNumberOfCalls: 4
+
+## 运行实例关键配置实测（$ (date '+%Y-%m-%d %H:%M:%S'))
+-- /gateway/routes
+{"routes":[{"id":"acc","order":0,"uri":"http://127.0.0.1:8080","predicates":["Path=/api/v1/acc/**"],"ready":true,"timeout":1000,"weight":100},{"id":"assist","order":0,"uri":"http://127.0.0.1:8082","predicates":["Path=/api/v1/assist/**"],"ready":true,"timeout":5000,"weight":100},{"id":"aicore","order":0,"uri":"http://127.0.0.1:8083","predicates":["Path=/api/v1/aicore/**"],"ready":true,"timeout":5000,"weight":100},{"id":"cred","order":0,"uri":"http://127.0.0.1:8085","predicates":["Path=/api/v1/cred/**"],"ready":true,"timeout":3000,"weight":100},{"id":"delivery","order":0,"uri":"http://127.0.0.1:8084","predicates":["Path=/api/v1/delivery/**"],"ready":true,"timeout":1000,"weight":100},{"id":"prod","order":0,"uri":"http://127.0.0.1:8086","predicates":["Path=/api/v1/prod/**"],"ready":true,"timeo
+-- /actuator/env (time-limiter 相关)
+-- cred 并发 8 路耗时（>1s 仍 200 即可证明 TimeLimiter 已关、3s 生效）
+p%d=000/0.002988s {"code":5000,"message":"内部错误","data":null,"traceId":"","timestamp":"2026-12-18T20:27:37.236332200Z"}p%d=500/0.288435s p%d=000/0.089901s {"code":5000,"message":"内部错误","data":null,"traceId":"","timestamp":"2026-12-18T20:27:37.616331900Z"}p%d=500/0.183624s p%d=000/0.107724s {"code":5000,"message":"内部错误","data":null,"traceId":"","timestamp":"2026-12-18T20:27:37.726328500Z"}p%d=500/0.094306s p%d=000/0.081271s {"code":5000,"message":"内部错误","data":null,"traceId":"","timestamp":"2026-12-18T20:27:38.121330500Z"}p%d=500/0.090307s p%d=000/0.004950s {"code":5000,"message":"内部错误","data":null,"traceId":"","timestamp":"2026-12-18T20:27:38.417629Z"}p%d=500/0.086123s p%d=000/0.002367s {"code":5000,"message":"内部错误","data":null,"traceId":"","timestamp":"2026-12-18T20:27:38.818911800Z"}p%d=000/0.001755s {"code":5000,"message":"内部错误","data":null,"traceId":"","timestamp":"2026-12-18T20:27:38.824648300Z"}p%d=500/0.093931s p%d=500/0.086140s p%d=000/0.001971s {"code":5000,"message":"内部错误","data":null,"traceId":"","timestamp":"2026-12-18T20:27:39.216790400Z"}p%d=500/0.080591s 

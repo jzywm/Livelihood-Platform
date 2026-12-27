@@ -1,0 +1,9 @@
+=== 2026-12-20T19:03:41+08:00 本轮相关 git 状态（只读） ===
+命令：git status --short -- infra docs/qa/w148-8.3a-container-20261220
+?? docs/qa/w148-8.3a-container-20261220/
+?? infra/docker-compose.handover.yml
+?? infra/handover-h5-nginx.conf
+?? infra/handover-mysql-init.sql
+
+命令：git diff --stat -- infra/docker-compose.handover.yml docs/qa/w148-8.3a-container-20261220
+（compose 与证据目录均未跟踪，因此以上无已跟踪 diff；本轮未 commit）

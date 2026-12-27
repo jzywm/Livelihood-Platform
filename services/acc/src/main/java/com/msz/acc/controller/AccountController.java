@@ -11,6 +11,8 @@ import com.msz.acc.infrastructure.web.TraceIds;
 import com.msz.acc.repository.AccountMapper;
 import com.msz.common.api.Envelope;
 import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -24,6 +26,9 @@ import java.time.Instant;
 @RestController
 public class AccountController {
 
+    /** 分段耗时诊断日志（DEBUG，仅排障时开启；不记录 token/敏感头）。 */
+    private static final Logger DIAG = LoggerFactory.getLogger("com.msz.acc.diag");
+
     private final AccountMapper accountMapper;
     private final CloseFlow closeFlow;
     private final MaskingPolicy maskingPolicy;
@@ -34,14 +39,27 @@ public class AccountController {
         this.maskingPolicy = maskingPolicy;
     }
 
-    @GetMapping("/acc/me")
+    /**
+     * 当前用户信息：{@code GET /acc/me} 为既有契约端点；{@code GET /acc/profile} 为交付验收
+     * （PRD 34 tasks 2.3「令牌访问 /acc/profile 成功」）使用的等价别名，响应结构完全一致。
+     */
+    @GetMapping({"/acc/me", "/acc/profile"})
     public Envelope<AccountView> me(HttpServletRequest request) {
+        long t0 = System.nanoTime();
         AuthContext ctx = ControllerSupport.requireAuth(request);
         AccountEntity account = ControllerSupport.requireActiveAccount(accountMapper, ControllerSupport.accountIdOf(ctx));
+        long t1 = System.nanoTime();
         if (account == null) {
             throw new AccBusinessException(3006, "账户不存在");
         }
-        return Envelope.ok(AccountView.of(account, maskingPolicy), TraceIds.of(request));
+        Envelope<AccountView> result = Envelope.ok(AccountView.of(account, maskingPolicy), TraceIds.of(request));
+        DIAG.debug("me.timing dbMs={} totalMs={}", round3((t1 - t0) / 1_000_000.0),
+                round3((System.nanoTime() - t0) / 1_000_000.0));
+        return result;
+    }
+
+    private static double round3(double value) {
+        return Math.round(value * 1000.0) / 1000.0;
     }
 
     @PostMapping("/acc/account/close")

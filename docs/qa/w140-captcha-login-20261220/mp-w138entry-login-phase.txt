@@ -1,0 +1,21 @@
+status=PASS at=2026-12-20T08:28:22.905Z->2026-12-20T08:28:28.049Z tag=MP-W138ENTRY
+env platform=devtools model=iPhone 12/13 (Pro) SDKVersion=3.18.2
+captchaSha256=cfbd321b666b6e23a852ebf887a5ea0a5fea60e3f6988c3869653f6636574d63 bytes=3130
+manualInput account=13800001111 code=QJCS codeSource=page-rendered-PNG-ascii-read
+verify status=200 code=0 data.success=true tokenMeta=[{"path":"data.verifyToken","type":"string","present":true,"length":21}]
+login status=200 code=0 data.success=undefined tokenMeta=[{"path":"data.accessToken","type":"string","present":true,"length":324},{"path":"data.tokenType","type":"string","present":true,"length":6},{"path":"data.refreshToken","type":"string","present":true,"length":325}]
+landing route=pages/mine/index expected=pages/mine/index
+storage keys=["msz.miniprogram.session.access-token","msz.miniprogram.session.refresh-token","msz.miniprogram.session.access-expires-at","msz.miniprogram.session.refresh-expires-at"] hasAccessToken=true hasRefreshToken=true ttlSecondsRemaining=897
+testAnswerCalls=0
+requests:
+  #1 [captcha-first] GET http://127.0.0.1:8081/api/v1/acc/me 401 155ms
+  #2 [captcha-first] GET http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT 401 177ms
+  #3 [captcha-first] POST http://127.0.0.1:8081/api/v1/assist/recommend 401 163ms
+  #4 [captcha-first] GET http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE 200 88ms
+  #5 [captcha-first] GET http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE 200 54ms
+  #6 [captcha-refresh] GET http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE 200 49ms
+  #7 [login-submit] POST http://127.0.0.1:8081/api/v1/acc/captcha/verify 200 56ms
+  #8 [login-submit] POST http://127.0.0.1:8081/api/v1/acc/auth/miniprogram/login 200 79ms
+  #9 [login-submit] GET http://127.0.0.1:8081/api/v1/cred/score/mine 200 156ms
+  #10 [login-submit] GET http://127.0.0.1:8081/api/v1/acc/wallet/summary 200 214ms
+  #11 [login-submit] GET http://127.0.0.1:8081/api/v1/acc/wallet/flows?page=1&pageSize=20&from=2026-12-01&to=2026-12-31 200 217ms

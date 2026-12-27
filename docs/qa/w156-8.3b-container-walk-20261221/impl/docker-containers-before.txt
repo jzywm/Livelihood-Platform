@@ -1,0 +1,4 @@
+msz-mariadb mariadb:10.11 Exited (128) 3 days ago
+msz-redis redis:7-alpine Exited (0) 3 days ago
+minsheng-redis redis:7-alpine Up 19 hours (healthy)
+minsheng-mysql mysql:8.0.35 Up 19 hours (healthy)

@@ -49,18 +49,16 @@ public class PersonDao {
 
     /** 按主键点查人员档案。 */
     public Person selectById(long personId) {
-        try (SqlSession session = sessionFactory.openSession()) {
+        try (SqlSession session = sessionFactory.openSession(true)) {
             Person person = session.getMapper(PersonMapper.class).selectById(personId);
-            session.commit();
             return person;
         }
     }
 
     /** 按 ACC 账户点查人员档案（{@code uk_account}；档案不存在返回 {@code null} → 应用层 3006）。 */
     public Person selectByAccountId(long accountId) {
-        try (SqlSession session = sessionFactory.openSession()) {
+        try (SqlSession session = sessionFactory.openSession(true)) {
             Person person = session.getMapper(PersonMapper.class).selectByAccountId(accountId);
-            session.commit();
             return person;
         }
     }

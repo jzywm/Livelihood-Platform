@@ -1,0 +1,50 @@
+=== ports ===
+
+LocalAddress LocalPort OwningProcess
+------------ --------- -------------
+127.0.0.1         5173          1436
+::                8081         11220
+127.0.0.1         8083         21164
+127.0.0.1         9420         14176
+127.0.0.1        18888         18624
+
+
+=== host service pids ===
+
+ProcessId CommandLine                                                                                                  
+--------- -----------                                                                                                  
+    14120 java -Dfile.encoding=UTF-8 -jar C:\soft\progrom\Livelihood-Platform\services\prod\target\prod-0.1.0-SNAPSHOT.
+          jar                                                                                                          
+     8520 java -Dfile.encoding=UTF-8 -jar C:\soft\progrom\Livelihood-Platform\services\profile\target\profile-0.1.0-SNA
+          PSHOT.jar                                                                                                    
+    11608 java -Dfile.encoding=UTF-8 -jar C:\soft\progrom\Livelihood-Platform\services\trade\target\trade-0.1.0-SNAPSHO
+          T.jar                                                                                                        
+    11852 java -Dfile.encoding=UTF-8 -jar C:\soft\progrom\Livelihood-Platform\services\delivery\target\delivery-0.1.0-S
+          NAPSHOT.jar                                                                                                  
+     6700 java -Dfile.encoding=UTF-8 -jar C:\soft\progrom\Livelihood-Platform\services\cred\target\cred-0.1.0-SNAPSHOT.
+          jar                                                                                                          
+    11220 java -Dfile.encoding=UTF-8 -jar C:\soft\progrom\Livelihood-Platform\services\gateway\target\gateway-0.1.0-SNA
+          PSHOT.jar                                                                                                    
+    13332 java -Dfile.encoding=UTF-8 -jar C:\soft\progrom\Livelihood-Platform\services\acc\target\acc-0.1.0-SNAPSHOT.ja
+          r                                                                                                            
+
+
+=== python service pids ===
+
+ProcessId CommandLine                                                                                                  
+--------- -----------                                                                                                  
+     1436 C:\Users\Administrator\AppData\Local\nodejs\node.exe 成果/06-启动包/serve-h5.mjs                             
+     2604 C:\soft\progrom\Livelihood-Platform\services\aicore\.venv\Scripts\python.exe -m uvicorn aicore.main:app --hos
+          t 127.0.0.1 --port 8083                                                                                      
+    21164 "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\python.exe" -m uvicorn aicore.main:app --host
+           127.0.0.1 --port 8083                                                                                       
+     3736 C:\soft\progrom\Livelihood-Platform\services\assist\.venv\Scripts\python.exe -m uvicorn assist.main:app --hos
+          t 127.0.0.1 --port 8082                                                                                      
+    24204 "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\python.exe" -m uvicorn assist.main:app --host
+           127.0.0.1 --port 8082                                                                                       
+
+
+=== handover containers ===
+0
+=== memory ===
+2.30 GB free / 16.00 GB total

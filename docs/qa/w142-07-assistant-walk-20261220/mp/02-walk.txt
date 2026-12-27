@@ -1,0 +1,13 @@
+task: W146 07 AI 助手线 · 微信开发者工具 · 02 登录、首页与 AI 助手
+startedAt: 2026-12-20T10:39:51.352Z
+endedAt: 2026-12-20T10:40:17.440Z
+routeBefore: {"at":1797763191426,"route":"pages/login/index","stack":["pages/login/index"]}
+captchaCheck: {"currentSha256":"571d7d5a444d8bbc75375c7463fbbf66f690e8211632bf84cc03b23b9e2cf56d","savedSha256":"571d7d5a444d8bbc75375c7463fbbf66f690e8211632bf84cc03b23b9e2cf56d","matchesRenderedReadImage":true,"captchaId":"cap_128083073693650944","expireAt":"2026-12-20T10:41:24.455662700Z","get200Count":2}
+answerFromTestAnswer: false
+verify: {"at":"2026-12-20T10:39:53.580Z","method":"POST","url":"http://127.0.0.1:8081/api/v1/acc/captcha/verify","status":200,"ms":138,"code":0,"dataSuccess":true,"tokenMeta":[{"path":"data.verifyToken","type":"string","present":true,"length":21}]}
+login: {"at":"2026-12-20T10:39:53.612Z","method":"POST","url":"http://127.0.0.1:8081/api/v1/acc/auth/miniprogram/login","status":200,"ms":105,"code":0,"tokenMeta":[{"path":"data.accessToken","type":"string","present":true,"length":324},{"path":"data.tokenType","type":"string","present":true,"length":6},{"path":"data.refreshToken","type":"string","present":true,"length":325}]}
+routeAfterLogin: {"at":1797763195495,"route":"pages/mine/index","stack":["pages/mine/index"]}
+storageAfterLogin: {"keys":["msz.miniprogram.session.access-token","msz.miniprogram.session.refresh-token","msz.miniprogram.session.access-expires-at","msz.miniprogram.session.refresh-expires-at"],"accessTokenPresent":true,"accessTokenLength":324,"refreshTokenPresent":true,"refreshTokenLength":325}
+home: {"methodUsed":"switchTab","recommend":{"at":"2026-12-20T10:40:00.876Z","method":"POST","url":"http://127.0.0.1:8081/api/v1/assist/recommend","status":200,"ms":140,"code":0,"dataKeys":["candidates","insufficient","notice","mode","degraded","demo","personalized"],"recommendationsCount":null,"phase":"home-after-login-switchtab"}}
+consoleErrorsCount: 0
+failure: {"at":"2026-12-20T10:40:15.974Z","message":"timeout: home recommend section","stack":"Error: timeout: home recommend section\n    at waitFor (file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w142-07-assistant-walk-20261220/mp/02-login-and-walk.mjs:86:9)\n    at async file:///C:/soft/progrom/Livelihood-Platform/docs/qa/w142-07-assistant-walk-20261220/mp/02-login-and-walk.mjs:241:3"}

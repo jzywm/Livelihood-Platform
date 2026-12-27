@@ -8,7 +8,8 @@ import com.msz.gateway.filter.TraceIdFilter;
 import org.springframework.cloud.gateway.support.ServerWebExchangeUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
@@ -42,9 +43,21 @@ public class GatewayFallbackController {
 
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(GatewayFallbackController.class);
 
-    @GetMapping(PATH)
+    /**
+     * 与请求方法无关:CircuitBreaker 的 {@code fallbackUri} 是 forward,会保留原始请求方法。
+     * 若这里只映射 GET,POST/PUT/DELETE 的 fallback 会被 WebFlux 判为 405(再被错误处理器包装成
+     * 405+5000),超时与熔断语义都会被伪装成「方法不允许」。因此显式映射各业务方法,是否降级仍只由
+     * cause 决定。
+     */
+    @RequestMapping(value = PATH, method = {
+            RequestMethod.GET,
+            RequestMethod.POST,
+            RequestMethod.PUT,
+            RequestMethod.DELETE,
+            RequestMethod.PATCH
+    })
     public Mono<ResponseEntity<Envelope<Object>>> fallback(ServerWebExchange exchange) {
-        // 仅接受网关内部的熔断 forward:外部直接 GET 该路径不得伪造"降级/超时"响应(审查 Minor)
+        // 仅接受网关内部的熔断 forward:外部直接访问该路径不得伪造"降级/超时"响应(审查 Minor)
         Throwable cause = circuitBreakerCause(exchange);
         if (cause == null) {
             return Mono.just(ResponseEntity.status(HttpStatus.NOT_FOUND)

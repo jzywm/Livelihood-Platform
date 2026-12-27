@@ -1,0 +1,40 @@
+{
+  "task": "W188 MP-15 单条复走（A2 修复后）",
+  "item": "MP-15",
+  "startedAt": "2026-12-23T09:48:47.622Z",
+  "session": "[REDACTED:length=52]",
+  "note": "二次确认弹窗（uni.showModal -> wx.showModal）在 automator 内以 mockWxMethod 自动回 confirm:true，未点真弹窗，属测试替身，在此如实披露。",
+  "routeAtStart": {
+    "at": 1798019331443,
+    "route": "pages/login/index",
+    "stack": [
+      "pages/login/index"
+    ]
+  },
+  "sessionReusedFromStorage": {
+    "present": false,
+    "length": 0
+  },
+  "error": "Error: not logged in; abort rewalk\n    at file:///C:/soft/progrom/Livelihood-Platform/.tmp/w188/mp15.mjs:22:68\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)",
+  "requests": [],
+  "domText": "",
+  "screenshotFailure": {
+    "file": "shots/W188-MP15-99-failure.png",
+    "bytes": 28011,
+    "sha256": "1aadc48d1af0b8671aa534d9f7e93db8b5c1d7562f426c378f11ba72f6b37dde",
+    "at": "2026-12-23T09:49:05.341Z",
+    "inspectedByHuman": false,
+    "note": "未经人工目视核对"
+  },
+  "assertions": [
+    {
+      "name": "登录会话复用（storage 已有 access-token）",
+      "pass": false,
+      "detail": "{\"present\":false,\"length\":0} route=pages/login/index"
+    }
+  ],
+  "passed": 0,
+  "total": 1,
+  "result": "FAIL",
+  "finishedAt": "2026-12-23T09:49:05.341Z"
+}

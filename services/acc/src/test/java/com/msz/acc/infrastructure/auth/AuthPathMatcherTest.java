@@ -32,7 +32,8 @@ class AuthPathMatcherTest {
         assertThat(AccConfiguration.NO_AUTH_PATHS).containsExactlyInAnyOrder(
                 "/acc/captcha", "/acc/register", "/acc/realname/status",
                 "/acc/realname/callback", "/acc/internal",
-                "/acc/auth/login", "/acc/auth/refresh", "/acc/auth/miniprogram");
+                "/acc/auth/login", "/acc/auth/refresh", "/acc/auth/miniprogram",
+                "/acc/auth/demo-login");
         // 更短前缀 = 整域放宽（/acc/auth 或 /acc 会把 logout、me 等全部放行），必须钉死
         assertThat(AccConfiguration.NO_AUTH_PATHS)
                 .as("白名单不得出现 /acc/auth、/acc/auth/ 或 /acc 这类整域前缀")
@@ -44,6 +45,13 @@ class AuthPathMatcherTest {
         assertThat(AuthPathMatcher.matchesAny("/acc/auth/miniprogram/refresh", AccConfiguration.NO_AUTH_PATHS))
                 .as("小程序换发端点必须无需身份头即可到达控制器")
                 .isTrue();
+        // 演示登录（PRD 34 R1）：默认关闭，但入口本身必须能到达控制器由业务返回 404 隐藏入口
+        assertThat(AuthPathMatcher.matchesAny("/acc/auth/demo-login", AccConfiguration.NO_AUTH_PATHS))
+                .as("演示登录端点必须无需身份头即可到达控制器")
+                .isTrue();
+        assertThat(AuthPathMatcher.matchesAny("/acc/auth/demo-loginX", AccConfiguration.NO_AUTH_PATHS))
+                .as("demo-loginX 不得蹭 demo-login 前缀")
+                .isFalse();
         // 段边界：前缀不得外溢成 /acc/auth/miniprogramX
         assertThat(AuthPathMatcher.matchesAny("/acc/auth/miniprogramX", AccConfiguration.NO_AUTH_PATHS))
                 .as("miniprogramX 不得蹭 miniprogram 前缀")

@@ -354,8 +354,65 @@ DEFAULTS: dict[str, Any] = {
         "minor_categories": ["娱乐", "网吧", "医美", "酒类"],
         "rate_limit_max": 10,
         "rate_limit_window_seconds": 60,
+        # 推荐读路径单列配额（PRD 33 R6 / AC-21）：不严于网关 recommend 档 60 次/60 秒，
+        # 也不与 AI 档（chat/guide 等）共用账号桶；缺省/缺失回落值见 resolve_recommend_rate_limit。
+        "recommend_rate_limit_max": 60,
+        "recommend_rate_limit_window_seconds": 60,
+        # LLM 日调用阈值（PRD 33 号 L156 / AC-09 成本护栏轻量版；超限降级通用推荐）
+        "llm_daily_call_limit": 1000,
     },
 }
+
+
+# ---------------------------------------------------------------------------
+# 推荐读路径配额（PRD 33 R6 / AC-21）：缺省与缺失回落 60 次/60 秒。
+# ---------------------------------------------------------------------------
+
+RECOMMEND_RATE_LIMIT_DEFAULT_MAX = 60
+RECOMMEND_RATE_LIMIT_DEFAULT_WINDOW_SECONDS = 60
+
+
+def _positive_int_or_none(raw: Any) -> int | None:
+    """配置值转正整数；bool/非整数/非正一律视为非法。"""
+    if isinstance(raw, bool):
+        return None
+    if isinstance(raw, int):
+        return raw if raw > 0 else None
+    if isinstance(raw, str):
+        try:
+            value = int(raw.strip())
+        except (TypeError, ValueError):
+            return None
+        return value if value > 0 else None
+    return None
+
+
+def resolve_recommend_rate_limit(
+    switches: Mapping[str, Any] | None,
+) -> tuple[int, int, tuple[str, ...]]:
+    """解析推荐读路径账号配额，返回 (max, window_seconds, issues)。
+
+    缺失/非法时逐项回退 60/60；issues 记录 ``{key}:missing`` 或 ``{key}:invalid``，
+    供装配层写 WARNING 留痕。推荐桶与通用 AI 档（chat/guide）相互独立。
+    """
+    data: Mapping[str, Any] = switches if isinstance(switches, Mapping) else {}
+    issues: list[str] = []
+    resolved: list[int] = []
+    for key, default in (
+        ("recommend_rate_limit_max", RECOMMEND_RATE_LIMIT_DEFAULT_MAX),
+        ("recommend_rate_limit_window_seconds", RECOMMEND_RATE_LIMIT_DEFAULT_WINDOW_SECONDS),
+    ):
+        if key not in data or data[key] is None:
+            issues.append(f"{key}:missing")
+            resolved.append(default)
+            continue
+        value = _positive_int_or_none(data[key])
+        if value is None:
+            issues.append(f"{key}:invalid")
+            resolved.append(default)
+        else:
+            resolved.append(value)
+    return resolved[0], resolved[1], tuple(issues)
 
 
 # ---------------------------------------------------------------------------
@@ -390,6 +447,8 @@ class Settings:
     llm_timeout_seconds: float = 3.0
     rate_limit_max: int = 10
     rate_limit_window_seconds: int = 60
+    recommend_rate_limit_max: int = RECOMMEND_RATE_LIMIT_DEFAULT_MAX
+    recommend_rate_limit_window_seconds: int = RECOMMEND_RATE_LIMIT_DEFAULT_WINDOW_SECONDS
     internal_token: str = ""
 
 
@@ -470,6 +529,13 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         rate_limit_max=_as_positive_int(source.get("ASSIST_RATE_LIMIT_MAX"), base.rate_limit_max),
         rate_limit_window_seconds=_as_positive_int(
             source.get("ASSIST_RATE_LIMIT_WINDOW_SECONDS"), base.rate_limit_window_seconds
+        ),
+        recommend_rate_limit_max=_as_positive_int(
+            source.get("ASSIST_RECOMMEND_RATE_LIMIT_MAX"), base.recommend_rate_limit_max
+        ),
+        recommend_rate_limit_window_seconds=_as_positive_int(
+            source.get("ASSIST_RECOMMEND_RATE_LIMIT_WINDOW_SECONDS"),
+            base.recommend_rate_limit_window_seconds,
         ),
         internal_token=_as_text(source.get("ASSIST_INTERNAL_TOKEN"), base.internal_token),
     )
@@ -555,4 +621,8 @@ def build_config_store(settings: Settings | None = None) -> ConfigStore:
     switches = copy.deepcopy(DEFAULTS["assist.switches"])
     switches["rate_limit_max"] = settings.rate_limit_max
     switches["rate_limit_window_seconds"] = settings.rate_limit_window_seconds
+    switches["recommend_rate_limit_max"] = settings.recommend_rate_limit_max
+    switches["recommend_rate_limit_window_seconds"] = (
+        settings.recommend_rate_limit_window_seconds
+    )
     return ConfigStore({"assist.switches": switches})

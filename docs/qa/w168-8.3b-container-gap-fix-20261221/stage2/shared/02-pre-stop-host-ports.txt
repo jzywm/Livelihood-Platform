@@ -1,0 +1,36 @@
+﻿utc=2026-12-22T01:52:27.4985548Z
+expected: gateway 8080/13332 acc 8081/11220 assist 8082/24204 aicore 8083/21164 cred 8084/11852 prod 8085/6700 profile 8086/14120 trade 8087/11608 delivery 8088/8520 H5 5173/1436
+
+Service  Port ExpectedPid ActualPids Match Addresses      Processes    
+-------  ---- ----------- ---------- ----- ---------      ---------    
+gateway  8080       13332 13332       True :::8080        java(13332)  
+acc      8081       11220 11220       True :::8081        java(11220)  
+assist   8082       24204 24204       True 127.0.0.1:8082 python(24204)
+aicore   8083       21164 21164       True 127.0.0.1:8083 python(21164)
+cred     8084       11852 11852       True :::8084        java(11852)  
+prod     8085        6700 6700        True :::8085        java(6700)   
+profile  8086       14120 14120       True :::8086        java(14120)  
+trade    8087       11608 11608       True :::8087        java(11608)  
+delivery 8088        8520 8520        True :::8088        java(8520)   
+H5       5173        1436 1436        True 127.0.0.1:5173 node(1436)   
+
+
+
+ALL_MATCH=True
+--- raw listeners: 8080..8088,5173,18081,15173 ---
+
+LocalAddress LocalPort   PID Process
+------------ ---------   --- -------
+127.0.0.1         5173  1436 node   
+::                8080 13332 java   
+::                8081 11220 java   
+127.0.0.1         8082 24204 python 
+127.0.0.1         8083 21164 python 
+::                8084 11852 java   
+::                8085  6700 java   
+::                8086 14120 java   
+::                8087 11608 java   
+::                8088  8520 java   
+
+
+

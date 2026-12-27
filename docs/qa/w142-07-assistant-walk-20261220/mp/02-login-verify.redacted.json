@@ -1,0 +1,30 @@
+{
+  "kind": "request",
+  "method": "POST",
+  "url": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+  "header": {
+    "Accept": "application/json",
+    "X-Request-Id": "mxvpsdqf-krmn7c07",
+    "Authorization": "[REDACTED]",
+    "Content-Type": "application/json",
+    "Idempotency-Key": "mxvpsdqf-bfpwsum5"
+  },
+  "data": "{\"captchaId\":\"cap_128083073693650944\",\"code\":\"RLQF\"}",
+  "startedAt": 1797763193224,
+  "status": 200,
+  "ok": true,
+  "resBody": {
+    "code": 0,
+    "message": "成功",
+    "data": {
+      "success": true,
+      "verifyToken": "[REDACTED:length=21]"
+    },
+    "traceId": "mxvpsdqf-krmn7c07",
+    "timestamp": "2026-12-20T10:39:53.332197600Z"
+  },
+  "fail": null,
+  "ms": 138,
+  "phase": "login-submit",
+  "which": "success"
+}

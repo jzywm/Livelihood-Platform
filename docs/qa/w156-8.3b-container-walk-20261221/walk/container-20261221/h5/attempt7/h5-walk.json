@@ -1,0 +1,94 @@
+{
+  "task": "W156 H5 01–07 容器内页面级走查",
+  "base": "http://127.0.0.1:15173",
+  "startedAt": "2026-12-21T06:30:39.517Z",
+  "account": "13800001111",
+  "message": "推荐大米，预算50元以内",
+  "browserEndpoint": "http://127.0.0.1:5415",
+  "targetId": "8DC697B4618A1437209DFEDA5CEC3087",
+  "captchaRead": {
+    "sourceImageSha256": "4780f88093f2b0bf69255c1ae11a0379019554a1ced98327e3f6af15c89575d8",
+    "captchaId": "cap_128382450903552000",
+    "source": "页面实际渲染的图形验证码（Bot 将 PNG 主色分离为 ASCII 位图后转写，答案仅经 argv 传入、不落盘）",
+    "methodNote": "非 OCR；未调用 test-answer、未读取服务端日志。"
+  },
+  "groups": {},
+  "notes": [],
+  "screenshotsNote": "本目录下全部截图为程序自动抓取，未经人工目视核对。",
+  "finishedAt": "2026-12-21T06:31:13.225Z",
+  "blocked": [
+    {
+      "group": "01-login",
+      "step": "fatal",
+      "error": "登录后未落到首页入口（见 90-login-not-landed 截图与 01-login 请求）",
+      "at": "2026-12-21T06:31:13.223Z"
+    }
+  ],
+  "testAnswerCalls": 0,
+  "hostCounts": {
+    "127.0.0.1:18081": 6
+  },
+  "groupSummary": {
+    "01-login": {
+      "total": 6,
+      "byStatus": {
+        "200": 4,
+        "NO_STATUS": 2
+      },
+      "byMethod": {
+        "GET": 3,
+        "OPTIONS": 2,
+        "POST": 1
+      },
+      "hosts": {
+        "127.0.0.1:18081": 6
+      }
+    }
+  },
+  "console": {
+    "errorOrWarnCount": 0,
+    "errorOrWarn": [],
+    "exceptionCount": 0,
+    "exceptions": []
+  },
+  "requestsTotal": 6,
+  "tabsBeforeClose": [
+    {
+      "type": "page",
+      "url": "http://127.0.0.1:15173/?_w156=1797834357415#/pages/login/index",
+      "id": "8DC697B4618A1437209DFEDA5CEC3087"
+    },
+    {
+      "type": "page",
+      "url": "http://127.0.0.1:15173/?_w156=1797834107331#/pages/login/index",
+      "id": "30770A46A82DCBB6C2FC2A7081B8F75A"
+    },
+    {
+      "type": "page",
+      "url": "about:blank",
+      "id": "ABF88A7C3200934D40BBD8BA36D41E62"
+    },
+    {
+      "type": "browser_ui",
+      "url": "chrome://omnibox-popup.top-chrome/",
+      "id": "4E47648D3B4E5C49B562BD5FEAE84198"
+    }
+  ],
+  "closeTarget": {
+    "status": 200,
+    "body": "Target is closing"
+  },
+  "tabsAfterClose": [
+    {
+      "type": "page",
+      "url": "http://127.0.0.1:15173/?_w156=1797834107331#/pages/login/index",
+      "id": "30770A46A82DCBB6C2FC2A7081B8F75A"
+    },
+    {
+      "type": "page",
+      "url": "about:blank",
+      "id": "ABF88A7C3200934D40BBD8BA36D41E62"
+    }
+  ],
+  "passNote": "本文件只记录实测结果，不替代验收官判定；截图未经人工目视核对。"
+}

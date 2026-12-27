@@ -1,0 +1,1 @@
+utc=2026-12-22T01:58:04.622Z local=2026-12-22 09:58:04 freemem_bytes=2764734464 freemem_gib=2.5749 threshold_bytes=4294967296 pass=false

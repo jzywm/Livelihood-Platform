@@ -1,0 +1,49 @@
+{
+  "page": "order-confirm",
+  "route": "/pages/order/confirm?itemId=item_9001",
+  "actualUrl": "http://127.0.0.1:5173/#/pages/order/confirm?itemId=item_9001",
+  "hashRoute": "#/pages/order/confirm?itemId=item_9001",
+  "title": "下单确认",
+  "state": "normal",
+  "httpStatus": [
+    {
+      "method": "GET",
+      "url": "/api/v1/prod/items/item_9001",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/prod/items/item_9001/skus",
+      "status": 200
+    }
+  ],
+  "textDigest": "下单确认\n确认订单\n商品\n演示·有机小米\n规格：50kg/袋\n单价：¥15.00\n计价单位：袋\n收货信息\n收货人\n请填写收货人姓名\n联系电话\n请填写 11 位手机号\n收货地址\n请填写详细收货地址\n金额\n商品单价：¥15.00\n数量：1\n订单金额：下单后以服务端订单金额为准\n模拟支付\n本期无真实支付通道，支付为模拟，不引导真实付款；支付参数由服务端按订单生成。\n模拟支付\n提交订单",
+  "textLength": 190,
+  "capturedAt": "2026-12-24T11:15:04.419Z",
+  "screenshot": "D1-h5-12-order-confirm-normal.png",
+  "screenshotBytes": 47373,
+  "screenshotSha256": "655854dee3aea60a4ad994ce4752a93a85138aba47bf9e602db00535cafdfd10",
+  "viewport": "375x812",
+  "evidence": {
+    "counts": {
+      "homeEntries": 0,
+      "shopCards": 0,
+      "rankingItems": 0,
+      "orderCards": 0,
+      "loginInputs": 0,
+      "ocrDocButtons": 0,
+      "confirmSubmit": 1,
+      "seckillCards": 0
+    },
+    "orderCards": [],
+    "beforeTextDigest": "下单确认\n确认订单\n商品\n演示·有机小米\n规格：50kg/袋\n单价：¥15.00\n计价单位：袋\n收货信息\n收货人\n请填写收货人姓名\n联系电话\n请填写 11 位手机号\n收货地址\n请填写详细收货地址\n金额\n商品单价：¥15.00\n数量：1\n订单",
+    "sessionKeysPresent": [
+      "msz.miniprogram.session.access-expires-at",
+      "msz.miniprogram.session.refresh-expires-at",
+      "msz.miniprogram.session.refresh-token",
+      "msz.miniprogram.session.access-token"
+    ]
+  },
+  "notes": "GET /prod/items/item_9001 与 /skus 均 200；未提交订单。",
+  "captureMethod": "既有 headless Chrome（--remote-debugging-port=14615）经 CDP；Page.captureScreenshot；视口 375x812；页面先 Page.navigate 再 Page.reload。"
+}

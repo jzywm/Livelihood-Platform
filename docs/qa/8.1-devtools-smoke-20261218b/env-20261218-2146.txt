@@ -1,0 +1,116 @@
+# W117 环境记录 2026-12-18 (Asia/Shanghai)
+capturedAt=2026-12-18 21:49:21 +0800
+hostname=0cabfjec-U4B5Lp
+
+## git
+HEAD=97898e3847866a02b0d3211f9ff63089e9fba41f
+HEAD_SUBJECT=97898e3 2026-12-15 15:55:25 +0800 chore(openspec): 归档 setup-windows-dev-environment
+status_short_count=160
+
+## listening ports (netstat -ano)
+  TCP    0.0.0.0:8080           0.0.0.0:0              LISTENING       8232
+  TCP    0.0.0.0:8081           0.0.0.0:0              LISTENING       11672
+  TCP    0.0.0.0:8084           0.0.0.0:0              LISTENING       3740
+  TCP    0.0.0.0:8085           0.0.0.0:0              LISTENING       14216
+  TCP    0.0.0.0:8086           0.0.0.0:0              LISTENING       20676
+  TCP    0.0.0.0:8087           0.0.0.0:0              LISTENING       10580
+  TCP    0.0.0.0:8088           0.0.0.0:0              LISTENING       20492
+  TCP    127.0.0.1:8082         0.0.0.0:0              LISTENING       1784
+  TCP    127.0.0.1:8083         0.0.0.0:0              LISTENING       14244
+  TCP    127.0.0.1:9420         0.0.0.0:0              LISTENING       18128
+  TCP    [::]:8080              [::]:0                 LISTENING       8232
+  TCP    [::]:8081              [::]:0                 LISTENING       11672
+  TCP    [::]:8084              [::]:0                 LISTENING       3740
+  TCP    [::]:8085              [::]:0                 LISTENING       14216
+  TCP    [::]:8086              [::]:0                 LISTENING       20676
+  TCP    [::]:8087              [::]:0                 LISTENING       10580
+  TCP    [::]:8088              [::]:0                 LISTENING       20492
+
+## process cmdline
+CommandLine=java -Dfile.encoding=UTF-8 -jar C:\soft\progrom\Livelihood-Platform\services\acc\target\acc-0.1.0-SNAPSHOT.jar
+CreationDate=20261218174717.567865+480
+ParentProcessId=13288
+ProcessId=8232
+
+CommandLine=java -Dfile.encoding=UTF-8 -jar C:\soft\progrom\Livelihood-Platform\services\gateway\target\gateway-0.1.0-SNAPSHOT.jar
+CreationDate=20261218164008.703192+480
+ParentProcessId=16648
+ProcessId=11672
+
+CommandLine=java -Dfile.encoding=UTF-8 -jar C:\soft\progrom\Livelihood-Platform\services\delivery\target\delivery-0.1.0-SNAPSHOT.jar
+CreationDate=20261218104959.025243+480
+ParentProcessId=10420
+ProcessId=3740
+
+CommandLine=java -Dfile.encoding=UTF-8 -jar C:\soft\progrom\Livelihood-Platform\services\cred\target\cred-0.1.0-SNAPSHOT.jar
+CreationDate=20261218130350.319562+480
+ParentProcessId=17212
+ProcessId=14216
+
+CommandLine=java -Dfile.encoding=UTF-8 -jar C:\soft\progrom\Livelihood-Platform\services\prod\target\prod-0.1.0-SNAPSHOT.jar
+CreationDate=20261218174737.380850+480
+ParentProcessId=13288
+ProcessId=20676
+
+CommandLine=java -Dfile.encoding=UTF-8 -jar C:\soft\progrom\Livelihood-Platform\services\trade\target\trade-0.1.0-SNAPSHOT.jar
+CreationDate=20261218104843.431538+480
+ParentProcessId=10420
+ProcessId=10580
+
+CommandLine=java -Dfile.encoding=UTF-8 -jar C:\soft\progrom\Livelihood-Platform\services\profile\target\profile-0.1.0-SNAPSHOT.jar
+CreationDate=20261218104658.923571+480
+ParentProcessId=10420
+ProcessId=20492
+
+CommandLine="C:\Users\Administrator\AppData\Local\Programs\Python\Python312\python.exe" -m uvicorn assist.main:app --host 127.0.0.1 --port 8082
+CreationDate=20261218104830.008788+480
+ParentProcessId=19104
+ProcessId=1784
+
+CommandLine="C:\Users\Administrator\AppData\Local\Programs\Python\Python312\python.exe" -m uvicorn aicore.main:app --host 127.0.0.1 --port 8083
+CreationDate=20261218104814.119062+480
+ParentProcessId=21812
+ProcessId=14244
+
+## health probes
+GET http://127.0.0.1:8080/health -> http=500 head: cannot open '/tmp/hb.txt' for reading: No such file or directory
+
+GET http://127.0.0.1:8081/health -> http=404 head: cannot open '/tmp/hb.txt' for reading: No such file or directory
+
+GET http://127.0.0.1:8082/health -> http=404 head: cannot open '/tmp/hb.txt' for reading: No such file or directory
+
+GET http://127.0.0.1:8083/health -> http=200 head: cannot open '/tmp/hb.txt' for reading: No such file or directory
+
+GET http://127.0.0.1:8084/health -> http=200 head: cannot open '/tmp/hb.txt' for reading: No such file or directory
+
+GET http://127.0.0.1:8085/health -> http=500 head: cannot open '/tmp/hb.txt' for reading: No such file or directory
+
+GET http://127.0.0.1:8086/health -> http=200 head: cannot open '/tmp/hb.txt' for reading: No such file or directory
+
+GET http://127.0.0.1:8087/health -> http=200 head: cannot open '/tmp/hb.txt' for reading: No such file or directory
+
+GET http://127.0.0.1:8088/health -> http=200 head: cannot open '/tmp/hb.txt' for reading: No such file or directory
+
+
+## gateway business contract probes
+GET /api/v1/acc/me -> http=401 t=0.026441
+GET /api/v1/acc/captcha?type=IMAGE -> http=200 t=0.062186
+GET /api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT -> http=401 t=0.007551
+GET /api/v1/prod/shops?page=1&pageSize=3 -> http=401 t=0.007785
+GET /api/v1/profile/me -> http=401 t=0.007901
+GET /api/v1/trade/orders/mine?page=1&pageSize=3 -> http=401 t=0.006920
+GET /api/v1/delivery/fee?merchantId=m_2001 -> http=401 t=0.007929
+GET /api/v1/assist/recommend -> http=401 t=0.008168
+
+## health probe bodies (corrected, /tmp unavailable)
+GET http://127.0.0.1:8080/health -> http=500 {"code":5000,"message":"内部错误","data":null,"traceId":"","timestamp":"2026-12-18T13:49:38.231840Z"}
+GET http://127.0.0.1:8081/health -> http=404 {"code":3006,"message":"对象不存在","data":null,"traceId":"31622026-c040-4ab5-967a-bc72f6c746cc","timestamp":"2026-12-18T13:49:38.39582
+GET http://127.0.0.1:8082/health -> http=404 {"detail":"Not Found"}
+GET http://127.0.0.1:8083/health -> http=200 {"status":"ok"}
+GET http://127.0.0.1:8084/health -> http=200 {"code":0,"message":"成功","data":{"service":"delivery","status":"ok"},"traceId":"","timestamp":"2026-12-18T13:49:38.865303900Z"}
+GET http://127.0.0.1:8085/health -> http=500 {"code":5000,"message":"内部错误","data":null,"traceId":"","timestamp":"2026-12-18T13:49:39.099774200Z"}
+GET http://127.0.0.1:8086/health -> http=200 {"code":0,"message":"成功","data":{"service":"prod","status":"ok"},"traceId":"","timestamp":"2026-12-18T13:49:39.275560400Z"}
+GET http://127.0.0.1:8087/health -> http=200 {"code":0,"message":"成功","data":{"service":"trade","status":"ok"},"traceId":"","timestamp":"2026-12-18T13:49:39.457521900Z"}
+GET http://127.0.0.1:8088/health -> http=200 {"code":0,"message":"成功","data":{"service":"profile","status":"ok"},"traceId":"","timestamp":"2026-12-18T13:49:39.620699100Z"}
+
+## note: acc(8080)/cred(8085) 无 HealthController（grep services/*/src/main/java 仅 delivery/prod/profile/trade 有 /health），故 /health 落到全局异常处理器返回 500；其存活以业务端点判定。gateway /health=404 属正常（用 /actuator/health）。

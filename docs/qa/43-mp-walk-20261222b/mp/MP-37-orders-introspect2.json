@@ -1,0 +1,144 @@
+{
+  "at": "2026-12-22T12:41:13.631Z",
+  "route": {
+    "at": 1797943273636,
+    "route": "pages/order/list",
+    "options": {},
+    "stack": [
+      "pages/order/list"
+    ]
+  },
+  "filters": [
+    {
+      "text": "全部",
+      "attrs": null
+    },
+    {
+      "text": "待付款",
+      "attrs": null
+    },
+    {
+      "text": "已付款",
+      "attrs": null
+    },
+    {
+      "text": "待收货",
+      "attrs": null
+    },
+    {
+      "text": "待验收",
+      "attrs": null
+    },
+    {
+      "text": "已完成",
+      "attrs": null
+    },
+    {
+      "text": "退款处理中",
+      "attrs": null
+    },
+    {
+      "text": "已退款",
+      "attrs": null
+    },
+    {
+      "text": "争议中",
+      "attrs": null
+    },
+    {
+      "text": "已关闭",
+      "attrs": null
+    }
+  ],
+  "cards": [
+    {
+      "text": "演示·有机小米已付款订单号 O-128015142347608064对方名称未提供2026-12-20 14:06合计¥12.80已付款：等待卖家发货取消订单确",
+      "attrs": null
+    },
+    {
+      "text": "演示·有机小米已付款订单号 O-128002603958145024对方名称未提供2026-12-20 13:16合计¥12.80已付款：等待卖家发货取消订单确",
+      "attrs": null
+    }
+  ],
+  "actions": [
+    {
+      "text": "取消订单",
+      "attrs": null
+    },
+    {
+      "text": "确认收货",
+      "attrs": null
+    },
+    {
+      "text": "去评价",
+      "attrs": null
+    },
+    {
+      "text": "取消订单",
+      "attrs": null
+    },
+    {
+      "text": "确认收货",
+      "attrs": null
+    },
+    {
+      "text": "去评价",
+      "attrs": null
+    }
+  ],
+  "pageText": "我的订单 按状态筛选与分页 · 待付款可取消 · 已发货可确认收货 全部待付款已付款待收货待验收已完成退款处理中已退款争议中已关闭共 2 条演示·有机小米已付款订单号 O-128015142347608064对方名称未提供2026-12-20 14:06合计¥12.80已付款：等待卖家发货取消订单确认收货去评价查看详情演示·有机小米已付款订单号 O-128002603958145024对方名称未提供2026-12-20 13:16合计¥12.80已付款：等待卖家发货取消订单确认收货去评价查看详情没有更多了",
+  "requests": [
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/trade/orders?page=1&pageSize=20",
+      "data": null,
+      "startedAt": 1797943266821,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "list": [
+            {
+              "orderId": "O-128015142347608064",
+              "itemName": "演示·有机小米",
+              "counterpartName": null,
+              "totalAmount": 12.8,
+              "status": "PAID",
+              "createdAt": "2026-12-20T06:06:28.341"
+            },
+            {
+              "orderId": "O-128002603958145024",
+              "itemName": "演示·有机小米",
+              "counterpartName": null,
+              "totalAmount": 12.8,
+              "status": "PAID",
+              "createdAt": "2026-12-20T05:16:38.957"
+            }
+          ],
+          "total": 2,
+          "page": 1,
+          "pageSize": 20
+        },
+        "traceId": "mxyozzep-ah9xypyb",
+        "timestamp": "2026-12-22T12:41:07.831690400Z"
+      },
+      "fail": null,
+      "ms": 1111,
+      "phase": "MP-37",
+      "which": "success"
+    }
+  ],
+  "requestSummary": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/trade/orders?page=1&pageSize=20",
+      "status": 200,
+      "code": 0,
+      "ms": 1111,
+      "fail": null
+    }
+  ]
+}

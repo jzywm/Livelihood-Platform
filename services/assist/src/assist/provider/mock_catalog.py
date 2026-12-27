@@ -2,17 +2,21 @@
 
 演示数据必须覆盖 tasks 4.1 的四个场景，否则排序与 insufficient 无法在无商品域时验收：
 
-1. 食材 3 条达标（信用 92 / 88 / 85、溯源完整）：用于 40/30/20/10 排序断言；
+1. 食材 10 条达标（信用 83~92、溯源完整、在售）：用于 40/30/20/10 排序断言与 AC-09 的
+   ≥10 条演示候选；
 2. 信用 70 一条：被「信用分 ≥ 80」阈值过滤；
 3. 溯源不完整一条：被「溯源链完整」过滤；
 4. 下架一条：被「在售」过滤；
 5. 酒类仅一条信用 60：该品类全部不达标，用于 insufficient 断言。
 
+达标商品中既保留原 3 条（信用 92 / 88 / 85），也包含信用 70、溯源不完整、下架、酒类
+四类不达标样本；新增的 7 条均为演示用食材（tasks 3.3），仍由 SOURCE = "mock" 统一标注。
+
 **演示数据可区分**：SOURCE = "mock" 是标注点，验收记录与日志据此标注「以演示数据演示」；
 真实数据源实现不得沿用该标记，否则演示数据与真实候选不可区分（违反主 spec 该需求）。
 
-关键词是**弱过滤**：演示数据只有 7 条，口语化关键词（如「食堂」）命中不了就硬过滤成空，
-故不命中时不做关键词过滤；真实数据源应严格过滤。
+关键词是**弱过滤**：演示数据只有 14 条（其中达标 10 条），口语化关键词（如「食堂」）
+命中不了就硬过滤成空，故不命中时不做关键词过滤；真实数据源应严格过滤。
 """
 
 from __future__ import annotations
@@ -100,6 +104,71 @@ DEMO_ITEMS: tuple[CatalogItem, ...] = (
         credit_score=60.0,
         trace_complete=True,
         review_rate=0.80,
+    ),
+    # 以下 7 条为 tasks 3.3 扩容的演示用达标食材（无品牌/供应商，仅用于演示数据口径）；
+    # 全部在售、溯源完整、信用分 ≥80，使默认演示池通过 eligible() 的候选恰好 10 条。
+    CatalogItem(
+        item_id="item_food_egg_008",
+        name="恒温鲜鸡蛋 30 枚",
+        category="食材",
+        price=35.8,
+        credit_score=91.0,
+        trace_complete=True,
+        review_rate=0.93,
+    ),
+    CatalogItem(
+        item_id="item_food_noodle_009",
+        name="原味挂面 5kg",
+        category="食材",
+        price=32.0,
+        credit_score=87.0,
+        trace_complete=True,
+        review_rate=0.89,
+    ),
+    CatalogItem(
+        item_id="item_food_soy_010",
+        name="酿造生抽 1.8L",
+        category="食材",
+        price=26.9,
+        credit_score=84.0,
+        trace_complete=True,
+        review_rate=0.91,
+    ),
+    CatalogItem(
+        item_id="item_food_mushroom_011",
+        name="干香菇 500g",
+        category="食材",
+        price=42.5,
+        credit_score=90.0,
+        trace_complete=True,
+        review_rate=0.95,
+    ),
+    CatalogItem(
+        item_id="item_food_milk_012",
+        name="纯牛奶 250ml×24",
+        category="食材",
+        price=74.9,
+        credit_score=89.0,
+        trace_complete=True,
+        review_rate=0.93,
+    ),
+    CatalogItem(
+        item_id="item_food_longrice_013",
+        name="东北长粒香米 10kg",
+        category="食材",
+        price=88.0,
+        credit_score=86.0,
+        trace_complete=True,
+        review_rate=0.92,
+    ),
+    CatalogItem(
+        item_id="item_food_beans_014",
+        name="干黄豆 2.5kg",
+        category="食材",
+        price=38.0,
+        credit_score=83.0,
+        trace_complete=True,
+        review_rate=0.87,
     ),
 )
 

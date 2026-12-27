@@ -1,0 +1,6 @@
+window=2026-12-18T19:32:27.916Z..2026-12-18T19:38:55.328Z
+recommend_access=314
+chat_access=10
+chat_200=10
+chat_429=0
+service_rate_limit_main=0

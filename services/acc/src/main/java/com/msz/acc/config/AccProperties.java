@@ -48,6 +48,7 @@ public class AccProperties {
     private final Redis redis = new Redis();
     private final Session session = new Session();
     private final Captcha captcha = new Captcha();
+    private final DemoLogin demoLogin = new DemoLogin();
 
     public String getInternalToken() {
         return internalToken;
@@ -119,6 +120,10 @@ public class AccProperties {
 
     public Captcha getCaptcha() {
         return captcha;
+    }
+
+    public DemoLogin getDemoLogin() {
+        return demoLogin;
     }
 
     /**
@@ -298,6 +303,68 @@ public class AccProperties {
 
         public void setTestMode(boolean testMode) {
             this.testMode = testMode;
+        }
+    }
+
+
+    /**
+     * 演示登录配置（PRD 34 R1，{@code acc.demo-login.*}）。
+     *
+     * <p><b>默认关闭</b>：{@code enabled} 缺省 {@code false}，关闭时 {@code POST /acc/auth/demo-login}
+     * 表现为入口不存在（404，不泄露实现信息）。开启时必须同时显式配置固定口令
+     * （{@code code}，只从环境变量注入，不写进源码/文档）与可登录的演示号码白名单
+     * （{@code mobiles}，逗号分隔）；生产环境标识下开启即启动失败（{@code DemoLoginGuard}）。</p>
+     *
+     * <p>演示口令不落明文日志，每次成功登录写 {@code acc.session.audit} 审计（账号/时间/来源）。</p>
+     */
+    public static class DemoLogin {
+
+        /** 开关：默认 false。 */
+        private boolean enabled = false;
+
+        /** 演示用固定口令；无源码缺省值，必须由 {@code DEMO_LOGIN_CODE} 注入。 */
+        private String code = "";
+
+        /** 允许演示登录的号码白名单（逗号分隔）；无源码缺省值，必须由 {@code DEMO_LOGIN_MOBILES} 注入。 */
+        private String mobiles = "";
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        public String getCode() {
+            return code;
+        }
+
+        public void setCode(String code) {
+            this.code = code;
+        }
+
+        public String getMobiles() {
+            return mobiles;
+        }
+
+        public void setMobiles(String mobiles) {
+            this.mobiles = mobiles;
+        }
+
+        /** 解析后的允许号码集合（去空白、忽略空项、去重）。 */
+        public java.util.Set<String> allowedMobiles() {
+            if (mobiles == null || mobiles.isBlank()) {
+                return java.util.Set.of();
+            }
+            java.util.Set<String> allowed = new java.util.LinkedHashSet<>();
+            for (String part : mobiles.split(",")) {
+                String trimmed = part.trim();
+                if (!trimmed.isEmpty()) {
+                    allowed.add(trimmed);
+                }
+            }
+            return java.util.Collections.unmodifiableSet(allowed);
         }
     }
 

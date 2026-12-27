@@ -1,0 +1,4 @@
+msz-mariadb	Exited (128) 4 days ago
+msz-redis	Exited (0) 4 days ago
+minsheng-redis	Up 11 hours (healthy)
+minsheng-mysql	Up 11 hours (healthy)

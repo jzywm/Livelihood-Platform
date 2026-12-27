@@ -1,8 +1,18 @@
 import { createSSRApp } from 'vue'
 import App from './App.vue'
+// #ifdef H5
+import { installH5HostRuntime } from './runtime/uni-h5'
+// #endif
 import { installMiniProgramDataChannel } from './demo'
 import { installSession } from './session'
 import { installRouteGuard, redirectToLoginWithReturn } from './router'
+
+// #ifdef H5
+// H5 打包产物的 window.uni 是空占位对象，真实 API 从 @dcloudio/uni-h5 导出；
+// 先注册宿主运行时，后面的会话、路由守卫与请求层都经 runtime/uni.ts 取用。
+// 微信小程序构建会条件编译剥离本块，继续使用宿主注入的 uni 标识符。
+installH5HostRuntime()
+// #endif
 
 /**
  * 应用入口一次接线(任务 1.5;R4 / R6-c)。

@@ -1,0 +1,63 @@
+{
+  "at": "2026-12-21T09:45:47.719Z",
+  "targetId": "9846E8499F413F9BC8BD45852D9392A2",
+  "taskId": "task_202612a4ae44f3b3e54797bbc49",
+  "method": "GET",
+  "url": "http://127.0.0.1:18081/api/v1/aicore/tasks/task_202612a4ae44f3b3e54797bbc49",
+  "auth": "Bearer [REDACTED]",
+  "status": 200,
+  "json": {
+    "code": 0,
+    "message": "成功",
+    "traceId": "43ad8de7-deb1-4b69-bae1-e7ce29bfee9e",
+    "timestamp": "2026-12-21T09:45:47.694379Z",
+    "data": {
+      "taskId": "task_202612a4ae44f3b3e54797bbc49",
+      "type": "OCR",
+      "status": "SUCCEEDED",
+      "progress": 100,
+      "result": {
+        "fields": [
+          {
+            "fieldName": "统一社会信用代码",
+            "value": "33010632******9571",
+            "confidence": 0.8216
+          },
+          {
+            "fieldName": "名称",
+            "value": "示例市示例食品有限公司",
+            "confidence": 0.787
+          },
+          {
+            "fieldName": "法定代表人",
+            "value": "王**",
+            "confidence": 0.7316
+          },
+          {
+            "fieldName": "有效期至",
+            "value": "2028-05-16",
+            "confidence": 0.8216
+          },
+          {
+            "fieldName": "经营范围",
+            "value": "食品销售；食品销售（依法须经批准的项目除外）",
+            "confidence": 0.787
+          }
+        ],
+        "matchResult": {
+          "validity": "VALID",
+          "categoryMatch": false,
+          "summary": "证照在有效期内",
+          "suggestions": [
+            "缺少申报类目，类目比对已转人工"
+          ]
+        },
+        "needsManualReview": true
+      },
+      "errorCode": null,
+      "createdAt": "2026-12-21T09:37:42.146000Z",
+      "finishedAt": "2026-12-21T09:37:43.395000Z"
+    }
+  },
+  "error": null
+}

@@ -1,0 +1,68 @@
+W138 final verification (read-only)
+runAt=2026-12-20T06:42:46.329Z
+evidenceDir=C:\soft\progrom\Livelihood-Platform\docs\qa\prd34-4.2-eight-mainlines-20261220
+
+== 1. H5 八组请求计数（各 requests-H5.json）==
+01-login            n=8 {"200":7,"noStatus":1}
+02-home             n=3 {"200":3}
+03-shop-profile     n=3 {"200":3}
+04-order            n=11 {"200":11}
+05-orders-rankings  n=6 {"200":6}
+06-mine             n=6 {"200":6}
+07-assistant        n=7 {"200":7}
+08-merchant-ocr     n=15 {"200":12,"noStatus":3}
+H5 total=59 status={"200":55,"noStatus":4}
+
+== 2. MP 八组主流程请求计数（各 requests-MP.json）==
+01-login            n=6 {"200":6}
+02-home             n=3 {"200":3}
+03-shop-profile     n=3 {"200":3}
+04-order            n=10 {"200":10}
+05-orders-rankings  n=4 {"200":4}
+06-mine             n=3 {"200":3}
+07-assistant        n=5 {"200":5}
+08-merchant-ocr     n=12 {"200":12}
+MP main total=46 status={"200":46}（不含 08 选图脚本 2 条）
+
+== 3. AI 实际请求与推荐卡 ==
+H5  POST /assist/recommend url line(s)=51
+H5  POST /assist/chat      url line(s)=119,144
+H5  chat status=200 recommendations=5 actions=1 UI_recommendCards=0
+H5  /assist/recommend groups=01-login,02-home,07-assistant（首页加载；07 组该次为进入助手前的首页加载）
+MP  POST /assist/recommend url line(s)=118
+MP  POST /assist/chat      url line(s)=442
+MP  chat status=200 recommendations=5 actions=1 UI_recommendCardCount=0 actionLabelCount=1
+MP  assistant-welcome notes=从首页入口进入 AI 助手；首页加载阶段触发 POST /assist/recommend，随后助手页 GET /assist/quick-actions
+
+== 4. OCR 实际请求与 aicore mock ==
+H5  /aicore/ocr/uploads url line(s)=251
+H5  OSS url line(s)=274,290
+H5  exact POST /aicore/ocr (not uploads) occurrences=0
+MP  uploads url line(s)=34,76
+MP  OSS url line(s)=56,98,116
+MP  exact POST /aicore/ocr (not uploads) occurrences=0
+MP  requestsCount=2 uploadsArray=2 uploadAttempts=1 ocrCalls=0
+MP  ocrCalls line=111
+aicore.log line 1052 mock: HIT env=dev mock
+aicore.log line 1055 provider: HIT provider=mock ocr 通道=已装配
+aicore.log line 1054 imageSource warning: HIT InMemoryImageSource 注册表为空
+
+== 5. 截图与目视状态 ==
+screenshots=40 H5=19 MP=21
+INDEX.md screenshot rows=40 marked 未经目视核对=40
+INDEX.md screenshot index covers all=true
+same-bytes H5 OCR pair: present
+
+== 6. 4.2 状态与 worktree ==
+tasks 4.2: - [ ] 4.2 UNCHECKED
+HEAD=97898e3847866a02b0d3211f9ff63089e9fba41f
+git status --porcelain lines=222
+
+== 7. 环境 before/after ==
+backend samePidStart=true services=9
+before=2026-12-20T05:02:49.045Z after=2026-12-20T06:16:31.206Z
+H5 pid/start same=true pid=1436
+H5 5173 before=200/577772/0ee9b5fc88431e0c7092c471d5e9059d068af0660d92e02ed5767fda3c973998
+H5 5173 after =200/577772/0ee9b5fc88431e0c7092c471d5e9059d068af0660d92e02ed5767fda3c973998
+routes ready before=true after=true count=8
+9420 before= after=; 18888 before= after=

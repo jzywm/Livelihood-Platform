@@ -1,0 +1,3620 @@
+{
+  "runStamp": "20261218-1924",
+  "generatedAt": "2026-12-18T11:24:51.177Z",
+  "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+  "viewport": {
+    "width": 430,
+    "height": 932,
+    "deviceScaleFactor": 2,
+    "mobile": true
+  },
+  "artifact": {
+    "indexHtmlPath": "C:\\soft\\progrom\\Livelihood-Platform\\成果\\06-启动包\\h5\\index.html",
+    "indexHtmlBytes": 946,
+    "indexHtmlSha256": "810a8d57db1ad99832007ee01b778fe5883d36bd8267793f7dd03c67e91fce02",
+    "indexHtmlMtime": "2026-12-18T11:22:40.609Z"
+  },
+  "offlineMode": "Simulated network unavailability: Chrome --proxy-server=http://127.0.0.1:9 --proxy-bypass-list=<-loopback>; all http(s) requests (including CORS preflights) fail at the network layer, file:// static assets load normally. Not physical network disconnect, not a manual double-click.",
+  "cdpOffline": false,
+  "offline": true,
+  "note": "Fresh Chrome profile with no session: opening the delivered index.html copy with unreachable network still lands on the app; home guard redirects to login because there is no session. All static assets are local file:// and expected 200; business requests are http://127.0.0.1:8081 and expected to fail at the network layer.",
+  "builtHtml": "C:\\soft\\progrom\\Livelihood-Platform\\成果\\06-启动包\\h5\\index.html",
+  "requestCounts": {
+    "total": 20,
+    "file": 12,
+    "staticTotal": 12,
+    "static200": 12,
+    "static404": 0,
+    "staticFailures": 0,
+    "http": 8,
+    "business": 8,
+    "options": 4,
+    "failedBusiness": 8,
+    "failedOptions": 4,
+    "failedPages": 4,
+    "rejectedOptions": 0,
+    "blockedOptions": 0,
+    "successfulBusinessResponses": 0,
+    "corsFailures": 0,
+    "runtimeExceptions": 0,
+    "windowErrorEvents": 0,
+    "pageUncaughtExceptionCount": 0,
+    "unhandledRejectionCount": 0
+  },
+  "staticRequestUrls": [
+    "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+    "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/uni.79a0e7f8.css",
+    "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+    "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-B2Npmdbk.css",
+    "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/pages-home-home.DAa4D6S7.js",
+    "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/DataState.C-SAw9s0.js",
+    "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/DataState-CkD6s1_f.css",
+    "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/errors.j95ZhIdw.js",
+    "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/use-page-guard.D4awJREV.js",
+    "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/home-BgfW5Rwi.css",
+    "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/pages-login-login.DvH3oDMP.js",
+    "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/login-hGuuvAGa.css"
+  ],
+  "businessRequestUrls": [
+    "http://127.0.0.1:8081/api/v1/acc/me",
+    "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+    "http://127.0.0.1:8081/api/v1/assist/recommend",
+    "http://127.0.0.1:8081/api/v1/acc/me",
+    "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+    "http://127.0.0.1:8081/api/v1/assist/recommend",
+    "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+    "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE"
+  ],
+  "allStaticRequestUrlsAreFile": true,
+  "staticRequests": [
+    {
+      "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+      "method": "GET",
+      "status": 200,
+      "failure": null
+    },
+    {
+      "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/uni.79a0e7f8.css",
+      "method": "GET",
+      "status": 200,
+      "failure": null
+    },
+    {
+      "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+      "method": "GET",
+      "status": 200,
+      "failure": null
+    },
+    {
+      "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-B2Npmdbk.css",
+      "method": "GET",
+      "status": 200,
+      "failure": null
+    },
+    {
+      "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/pages-home-home.DAa4D6S7.js",
+      "method": "GET",
+      "status": 200,
+      "failure": null
+    },
+    {
+      "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/DataState.C-SAw9s0.js",
+      "method": "GET",
+      "status": 200,
+      "failure": null
+    },
+    {
+      "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/DataState-CkD6s1_f.css",
+      "method": "GET",
+      "status": 200,
+      "failure": null
+    },
+    {
+      "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/errors.j95ZhIdw.js",
+      "method": "GET",
+      "status": 200,
+      "failure": null
+    },
+    {
+      "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/use-page-guard.D4awJREV.js",
+      "method": "GET",
+      "status": 200,
+      "failure": null
+    },
+    {
+      "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/home-BgfW5Rwi.css",
+      "method": "GET",
+      "status": 200,
+      "failure": null
+    },
+    {
+      "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/pages-login-login.DvH3oDMP.js",
+      "method": "GET",
+      "status": 200,
+      "failure": null
+    },
+    {
+      "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/login-hGuuvAGa.css",
+      "method": "GET",
+      "status": 200,
+      "failure": null
+    }
+  ],
+  "requests": [
+    {
+      "requestId": "D6A3511B031459E8878BCAAF83BB0D45",
+      "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+      "method": "GET",
+      "type": "Document",
+      "status": 200,
+      "statusText": "OK",
+      "failure": null,
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0",
+        "sec-ch-ua-platform": "\"Windows\""
+      },
+      "initiator": {
+        "type": "other"
+      },
+      "requestIdHeader": null,
+      "responseHeaders": {
+        "Content-Type": "text/html",
+        "Last-Modified": "Fri, 18 Dec 2026 11:22:40 GMT"
+      },
+      "startedAt": 168152.601058,
+      "mimeType": "text/html",
+      "responseUrl": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html"
+    },
+    {
+      "requestId": "24160.2",
+      "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/uni.79a0e7f8.css",
+      "method": "GET",
+      "type": "Stylesheet",
+      "status": 200,
+      "statusText": "OK",
+      "failure": null,
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Referer": ""
+      },
+      "initiator": {
+        "type": "parser",
+        "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+        "lineNumber": 3,
+        "columnNumber": 60
+      },
+      "requestIdHeader": null,
+      "responseHeaders": {
+        "Content-Type": "text/css",
+        "Last-Modified": "Fri, 18 Dec 2026 11:22:40 GMT"
+      },
+      "startedAt": 168152.641625,
+      "mimeType": "text/css",
+      "responseUrl": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/uni.79a0e7f8.css"
+    },
+    {
+      "requestId": "24160.3",
+      "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+      "method": "GET",
+      "type": "Script",
+      "status": 200,
+      "statusText": "OK",
+      "failure": null,
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Origin": "file://",
+        "Referer": ""
+      },
+      "initiator": {
+        "type": "parser",
+        "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+        "lineNumber": 18,
+        "columnNumber": 71
+      },
+      "requestIdHeader": null,
+      "responseHeaders": {
+        "Content-Type": "text/javascript",
+        "Last-Modified": "Fri, 18 Dec 2026 11:22:40 GMT"
+      },
+      "startedAt": 168152.642481,
+      "mimeType": "text/javascript",
+      "responseUrl": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js"
+    },
+    {
+      "requestId": "24160.4",
+      "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-B2Npmdbk.css",
+      "method": "GET",
+      "type": "Stylesheet",
+      "status": 200,
+      "statusText": "OK",
+      "failure": null,
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Origin": "file://",
+        "Referer": ""
+      },
+      "initiator": {
+        "type": "parser",
+        "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html",
+        "lineNumber": 19,
+        "columnNumber": 74
+      },
+      "requestIdHeader": null,
+      "responseHeaders": {
+        "Content-Type": "text/css",
+        "Last-Modified": "Fri, 18 Dec 2026 11:22:40 GMT"
+      },
+      "startedAt": 168152.642987,
+      "mimeType": "text/css",
+      "responseUrl": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-B2Npmdbk.css"
+    },
+    {
+      "requestId": "24160.8",
+      "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/pages-home-home.DAa4D6S7.js",
+      "method": "GET",
+      "type": "Script",
+      "status": 200,
+      "statusText": "OK",
+      "failure": null,
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Origin": "file://",
+        "Referer": ""
+      },
+      "initiator": {
+        "type": "script",
+        "url": "about:client",
+        "lineNumber": 0,
+        "columnNumber": 0
+      },
+      "requestIdHeader": null,
+      "responseHeaders": {
+        "Content-Type": "text/javascript",
+        "Last-Modified": "Fri, 18 Dec 2026 11:22:40 GMT"
+      },
+      "startedAt": 168152.779007,
+      "mimeType": "text/javascript",
+      "responseUrl": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/pages-home-home.DAa4D6S7.js"
+    },
+    {
+      "requestId": "24160.9",
+      "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/DataState.C-SAw9s0.js",
+      "method": "GET",
+      "type": "Script",
+      "status": 200,
+      "statusText": "OK",
+      "failure": null,
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Origin": "file://",
+        "Referer": ""
+      },
+      "initiator": {
+        "type": "script",
+        "url": "about:client",
+        "lineNumber": 0,
+        "columnNumber": 0
+      },
+      "requestIdHeader": null,
+      "responseHeaders": {
+        "Content-Type": "text/javascript",
+        "Last-Modified": "Fri, 18 Dec 2026 11:22:40 GMT"
+      },
+      "startedAt": 168152.77975,
+      "mimeType": "text/javascript",
+      "responseUrl": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/DataState.C-SAw9s0.js"
+    },
+    {
+      "requestId": "24160.10",
+      "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/DataState-CkD6s1_f.css",
+      "method": "GET",
+      "type": "Stylesheet",
+      "status": 200,
+      "statusText": "OK",
+      "failure": null,
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Referer": ""
+      },
+      "initiator": {
+        "type": "script",
+        "stack": {
+          "callFrames": [
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 6,
+              "columnNumber": 1427
+            },
+            {
+              "functionName": "t",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 6,
+              "columnNumber": 958
+            },
+            {
+              "functionName": "Am",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 119769
+            },
+            {
+              "functionName": "d",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 217
+            },
+            {
+              "functionName": "setup",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 921
+            },
+            {
+              "functionName": "Nn",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 17,
+              "columnNumber": 10151
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 20993
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 21139
+            },
+            {
+              "functionName": "V",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 21162
+            },
+            {
+              "functionName": "D",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 19109
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15951
+            },
+            {
+              "functionName": "$",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 17485
+            },
+            {
+              "functionName": "j",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 18852
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15887
+            },
+            {
+              "functionName": "$",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 17485
+            },
+            {
+              "functionName": "j",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 18852
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15887
+            },
+            {
+              "functionName": "$",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 17485
+            },
+            {
+              "functionName": "M",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 16703
+            },
+            {
+              "functionName": "T",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 16529
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15926
+            },
+            {
+              "functionName": "$",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 17485
+            },
+            {
+              "functionName": "M",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 16703
+            },
+            {
+              "functionName": "T",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 16529
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15926
+            },
+            {
+              "functionName": "$",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 17485
+            },
+            {
+              "functionName": "j",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 18852
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15887
+            },
+            {
+              "functionName": "l",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22673
+            },
+            {
+              "functionName": "run",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 17,
+              "columnNumber": 1412
+            },
+            {
+              "functionName": "F.e.update",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22962
+            },
+            {
+              "functionName": "F",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22989
+            },
+            {
+              "functionName": "V",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 21255
+            },
+            {
+              "functionName": "D",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 19109
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15951
+            },
+            {
+              "functionName": "$",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 17485
+            },
+            {
+              "functionName": "M",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 16703
+            },
+            {
+              "functionName": "T",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 16529
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15926
+            },
+            {
+              "functionName": "l",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22673
+            },
+            {
+              "functionName": "run",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 17,
+              "columnNumber": 1412
+            },
+            {
+              "functionName": "F.e.update",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22962
+            },
+            {
+              "functionName": "F",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22989
+            },
+            {
+              "functionName": "V",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 21255
+            },
+            {
+              "functionName": "D",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 19109
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15951
+            },
+            {
+              "functionName": "l",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22673
+            },
+            {
+              "functionName": "run",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 17,
+              "columnNumber": 1412
+            },
+            {
+              "functionName": "F.e.update",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22962
+            },
+            {
+              "functionName": "F",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22989
+            },
+            {
+              "functionName": "V",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 21255
+            },
+            {
+              "functionName": "D",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 19109
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15951
+            },
+            {
+              "functionName": "l",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22235
+            },
+            {
+              "functionName": "run",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 17,
+              "columnNumber": 1412
+            },
+            {
+              "functionName": "F.e.update",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22962
+            },
+            {
+              "functionName": "q",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 21858
+            },
+            {
+              "functionName": "D",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 19126
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15951
+            },
+            {
+              "functionName": "l",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22235
+            },
+            {
+              "functionName": "run",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 17,
+              "columnNumber": 1412
+            },
+            {
+              "functionName": "F.e.update",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22962
+            },
+            {
+              "functionName": "q",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 21858
+            },
+            {
+              "functionName": "D",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 19126
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15951
+            },
+            {
+              "functionName": "G",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 24620
+            },
+            {
+              "functionName": "W",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 24190
+            },
+            {
+              "functionName": "L",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 17787
+            },
+            {
+              "functionName": "T",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 16548
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15926
+            },
+            {
+              "functionName": "l",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22235
+            },
+            {
+              "functionName": "run",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 17,
+              "columnNumber": 1412
+            },
+            {
+              "functionName": "F.e.update",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22962
+            },
+            {
+              "functionName": "Nn",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 17,
+              "columnNumber": 10159
+            },
+            {
+              "functionName": "to",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 17,
+              "columnNumber": 11685
+            }
+          ]
+        }
+      },
+      "requestIdHeader": null,
+      "responseHeaders": {
+        "Content-Type": "text/css",
+        "Last-Modified": "Fri, 18 Dec 2026 11:22:40 GMT"
+      },
+      "startedAt": 168152.780397,
+      "mimeType": "text/css",
+      "responseUrl": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/DataState-CkD6s1_f.css"
+    },
+    {
+      "requestId": "24160.11",
+      "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/errors.j95ZhIdw.js",
+      "method": "GET",
+      "type": "Script",
+      "status": 200,
+      "statusText": "OK",
+      "failure": null,
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Origin": "file://",
+        "Referer": ""
+      },
+      "initiator": {
+        "type": "script",
+        "url": "about:client",
+        "lineNumber": 0,
+        "columnNumber": 0
+      },
+      "requestIdHeader": null,
+      "responseHeaders": {
+        "Content-Type": "text/javascript",
+        "Last-Modified": "Fri, 18 Dec 2026 11:22:40 GMT"
+      },
+      "startedAt": 168152.783112,
+      "mimeType": "text/javascript",
+      "responseUrl": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/errors.j95ZhIdw.js"
+    },
+    {
+      "requestId": "24160.12",
+      "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/use-page-guard.D4awJREV.js",
+      "method": "GET",
+      "type": "Script",
+      "status": 200,
+      "statusText": "OK",
+      "failure": null,
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Origin": "file://",
+        "Referer": ""
+      },
+      "initiator": {
+        "type": "script",
+        "url": "about:client",
+        "lineNumber": 0,
+        "columnNumber": 0
+      },
+      "requestIdHeader": null,
+      "responseHeaders": {
+        "Content-Type": "text/javascript",
+        "Last-Modified": "Fri, 18 Dec 2026 11:22:40 GMT"
+      },
+      "startedAt": 168152.783916,
+      "mimeType": "text/javascript",
+      "responseUrl": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/use-page-guard.D4awJREV.js"
+    },
+    {
+      "requestId": "24160.13",
+      "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/home-BgfW5Rwi.css",
+      "method": "GET",
+      "type": "Stylesheet",
+      "status": 200,
+      "statusText": "OK",
+      "failure": null,
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Referer": ""
+      },
+      "initiator": {
+        "type": "script",
+        "stack": {
+          "callFrames": [
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 6,
+              "columnNumber": 1427
+            },
+            {
+              "functionName": "t",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 6,
+              "columnNumber": 958
+            },
+            {
+              "functionName": "Am",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 119769
+            },
+            {
+              "functionName": "d",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 217
+            },
+            {
+              "functionName": "setup",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 921
+            },
+            {
+              "functionName": "Nn",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 17,
+              "columnNumber": 10151
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 20993
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 21139
+            },
+            {
+              "functionName": "V",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 21162
+            },
+            {
+              "functionName": "D",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 19109
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15951
+            },
+            {
+              "functionName": "$",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 17485
+            },
+            {
+              "functionName": "j",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 18852
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15887
+            },
+            {
+              "functionName": "$",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 17485
+            },
+            {
+              "functionName": "j",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 18852
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15887
+            },
+            {
+              "functionName": "$",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 17485
+            },
+            {
+              "functionName": "M",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 16703
+            },
+            {
+              "functionName": "T",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 16529
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15926
+            },
+            {
+              "functionName": "$",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 17485
+            },
+            {
+              "functionName": "M",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 16703
+            },
+            {
+              "functionName": "T",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 16529
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15926
+            },
+            {
+              "functionName": "$",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 17485
+            },
+            {
+              "functionName": "j",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 18852
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15887
+            },
+            {
+              "functionName": "l",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22673
+            },
+            {
+              "functionName": "run",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 17,
+              "columnNumber": 1412
+            },
+            {
+              "functionName": "F.e.update",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22962
+            },
+            {
+              "functionName": "F",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22989
+            },
+            {
+              "functionName": "V",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 21255
+            },
+            {
+              "functionName": "D",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 19109
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15951
+            },
+            {
+              "functionName": "$",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 17485
+            },
+            {
+              "functionName": "M",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 16703
+            },
+            {
+              "functionName": "T",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 16529
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15926
+            },
+            {
+              "functionName": "l",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22673
+            },
+            {
+              "functionName": "run",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 17,
+              "columnNumber": 1412
+            },
+            {
+              "functionName": "F.e.update",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22962
+            },
+            {
+              "functionName": "F",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22989
+            },
+            {
+              "functionName": "V",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 21255
+            },
+            {
+              "functionName": "D",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 19109
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15951
+            },
+            {
+              "functionName": "l",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22673
+            },
+            {
+              "functionName": "run",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 17,
+              "columnNumber": 1412
+            },
+            {
+              "functionName": "F.e.update",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22962
+            },
+            {
+              "functionName": "F",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22989
+            },
+            {
+              "functionName": "V",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 21255
+            },
+            {
+              "functionName": "D",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 19109
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15951
+            },
+            {
+              "functionName": "l",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22235
+            },
+            {
+              "functionName": "run",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 17,
+              "columnNumber": 1412
+            },
+            {
+              "functionName": "F.e.update",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22962
+            },
+            {
+              "functionName": "q",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 21858
+            },
+            {
+              "functionName": "D",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 19126
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15951
+            },
+            {
+              "functionName": "l",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22235
+            },
+            {
+              "functionName": "run",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 17,
+              "columnNumber": 1412
+            },
+            {
+              "functionName": "F.e.update",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22962
+            },
+            {
+              "functionName": "q",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 21858
+            },
+            {
+              "functionName": "D",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 19126
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15951
+            },
+            {
+              "functionName": "G",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 24620
+            },
+            {
+              "functionName": "W",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 24190
+            },
+            {
+              "functionName": "L",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 17787
+            },
+            {
+              "functionName": "T",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 16548
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15926
+            },
+            {
+              "functionName": "l",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22235
+            },
+            {
+              "functionName": "run",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 17,
+              "columnNumber": 1412
+            },
+            {
+              "functionName": "F.e.update",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22962
+            },
+            {
+              "functionName": "Nn",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 17,
+              "columnNumber": 10159
+            },
+            {
+              "functionName": "to",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 17,
+              "columnNumber": 11685
+            }
+          ]
+        }
+      },
+      "requestIdHeader": null,
+      "responseHeaders": {
+        "Content-Type": "text/css",
+        "Last-Modified": "Fri, 18 Dec 2026 11:22:40 GMT"
+      },
+      "startedAt": 168152.784582,
+      "mimeType": "text/css",
+      "responseUrl": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/home-BgfW5Rwi.css"
+    },
+    {
+      "requestId": "24160.14",
+      "url": "http://127.0.0.1:8081/api/v1/acc/me",
+      "method": "GET",
+      "type": "XHR",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "X-Request-Id": "6f5d07cd-aff8-4c81-a3e3-0b5cb5617237",
+        "sec-ch-ua-platform": "\"Windows\"",
+        "Referer": "",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Accept": "application/json",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0"
+      },
+      "initiator": {
+        "type": "script",
+        "stack": {
+          "callFrames": [
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 92018
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 31492
+            },
+            {
+              "functionName": "Ed",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 30166
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 30278
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 137914
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 137626
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 132154
+            },
+            {
+              "functionName": "Xv",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 134735
+            }
+          ]
+        }
+      },
+      "requestIdHeader": "6f5d07cd-aff8-4c81-a3e3-0b5cb5617237",
+      "responseHeaders": null,
+      "startedAt": 168152.892234
+    },
+    {
+      "requestId": "24160.15",
+      "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+      "method": "GET",
+      "type": "XHR",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "X-Request-Id": "0ee1064e-a64f-4421-9a7c-80c3e539a21d",
+        "sec-ch-ua-platform": "\"Windows\"",
+        "Referer": "",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Accept": "application/json",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0"
+      },
+      "initiator": {
+        "type": "script",
+        "stack": {
+          "callFrames": [
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 92018
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 31492
+            },
+            {
+              "functionName": "Ed",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 30166
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 30278
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 137914
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 137626
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 132154
+            },
+            {
+              "functionName": "Xv",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 134735
+            }
+          ]
+        }
+      },
+      "requestIdHeader": "0ee1064e-a64f-4421-9a7c-80c3e539a21d",
+      "responseHeaders": null,
+      "startedAt": 168152.894194
+    },
+    {
+      "requestId": "24160.16",
+      "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+      "method": "POST",
+      "type": "XHR",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "X-Request-Id": "209c31cb-f5d4-4099-b88d-2b9ddd4a3c46",
+        "sec-ch-ua-platform": "\"Windows\"",
+        "Referer": "",
+        "Idempotency-Key": "dd30b585-987e-41a6-a7ff-4152b5f0beab",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Accept": "application/json",
+        "Content-Type": "application/json"
+      },
+      "initiator": {
+        "type": "script",
+        "stack": {
+          "callFrames": [
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 92018
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 31492
+            },
+            {
+              "functionName": "Ed",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 30166
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 30278
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 137914
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 137626
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 132154
+            },
+            {
+              "functionName": "Xv",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 134735
+            }
+          ]
+        }
+      },
+      "requestIdHeader": "209c31cb-f5d4-4099-b88d-2b9ddd4a3c46",
+      "responseHeaders": null,
+      "startedAt": 168152.894949
+    },
+    {
+      "requestId": "37F2A4710352115908FC0C25049AD098",
+      "url": "http://127.0.0.1:8081/api/v1/acc/me",
+      "method": "OPTIONS",
+      "type": "Preflight",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "Accept": "*/*",
+        "Access-Control-Request-Headers": "x-request-id",
+        "Access-Control-Request-Method": "GET",
+        "Origin": "file://",
+        "Sec-Fetch-Mode": "cors",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "initiator": {
+        "type": "preflight",
+        "url": "http://127.0.0.1:8081/api/v1/acc/me",
+        "requestId": "24160.14"
+      },
+      "requestIdHeader": null,
+      "responseHeaders": null,
+      "startedAt": 168152.897041
+    },
+    {
+      "requestId": "C47EB9A0EC1005006F6E97CC51676D0E",
+      "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+      "method": "OPTIONS",
+      "type": "Preflight",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "Accept": "*/*",
+        "Access-Control-Request-Headers": "x-request-id",
+        "Access-Control-Request-Method": "GET",
+        "Origin": "file://",
+        "Sec-Fetch-Mode": "cors",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "initiator": {
+        "type": "preflight",
+        "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+        "requestId": "24160.15"
+      },
+      "requestIdHeader": null,
+      "responseHeaders": null,
+      "startedAt": 168152.91175
+    },
+    {
+      "requestId": "5659EDEFD6D603216EC81C71530790AC",
+      "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+      "method": "OPTIONS",
+      "type": "Preflight",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "Accept": "*/*",
+        "Access-Control-Request-Headers": "content-type,idempotency-key,x-request-id",
+        "Access-Control-Request-Method": "POST",
+        "Origin": "file://",
+        "Sec-Fetch-Mode": "cors",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "initiator": {
+        "type": "preflight",
+        "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+        "requestId": "24160.16"
+      },
+      "requestIdHeader": null,
+      "responseHeaders": null,
+      "startedAt": 168152.917394
+    },
+    {
+      "requestId": "24160.17",
+      "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/pages-login-login.DvH3oDMP.js",
+      "method": "GET",
+      "type": "Script",
+      "status": 200,
+      "statusText": "OK",
+      "failure": null,
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Origin": "file://",
+        "Referer": ""
+      },
+      "initiator": {
+        "type": "script",
+        "url": "about:client",
+        "lineNumber": 0,
+        "columnNumber": 0
+      },
+      "requestIdHeader": null,
+      "responseHeaders": {
+        "Content-Type": "text/javascript",
+        "Last-Modified": "Fri, 18 Dec 2026 11:22:40 GMT"
+      },
+      "startedAt": 168152.947019,
+      "mimeType": "text/javascript",
+      "responseUrl": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/pages-login-login.DvH3oDMP.js"
+    },
+    {
+      "requestId": "24160.18",
+      "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/login-hGuuvAGa.css",
+      "method": "GET",
+      "type": "Stylesheet",
+      "status": 200,
+      "statusText": "OK",
+      "failure": null,
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Referer": ""
+      },
+      "initiator": {
+        "type": "script",
+        "stack": {
+          "callFrames": [
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 6,
+              "columnNumber": 1427
+            },
+            {
+              "functionName": "t",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 6,
+              "columnNumber": 958
+            },
+            {
+              "functionName": "Nm",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 120409
+            },
+            {
+              "functionName": "d",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 217
+            },
+            {
+              "functionName": "setup",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 921
+            },
+            {
+              "functionName": "Nn",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 17,
+              "columnNumber": 10151
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 20993
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 21139
+            },
+            {
+              "functionName": "V",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 21162
+            },
+            {
+              "functionName": "D",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 19109
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15951
+            },
+            {
+              "functionName": "$",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 17485
+            },
+            {
+              "functionName": "j",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 18852
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15887
+            },
+            {
+              "functionName": "$",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 17485
+            },
+            {
+              "functionName": "j",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 18852
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15887
+            },
+            {
+              "functionName": "$",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 17485
+            },
+            {
+              "functionName": "M",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 16703
+            },
+            {
+              "functionName": "T",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 16529
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15926
+            },
+            {
+              "functionName": "$",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 17485
+            },
+            {
+              "functionName": "M",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 16703
+            },
+            {
+              "functionName": "T",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 16529
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15926
+            },
+            {
+              "functionName": "$",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 17485
+            },
+            {
+              "functionName": "j",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 18852
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15887
+            },
+            {
+              "functionName": "l",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22673
+            },
+            {
+              "functionName": "run",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 17,
+              "columnNumber": 1412
+            },
+            {
+              "functionName": "F.e.update",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22962
+            },
+            {
+              "functionName": "F",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22989
+            },
+            {
+              "functionName": "V",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 21255
+            },
+            {
+              "functionName": "D",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 19109
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15951
+            },
+            {
+              "functionName": "$",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 17485
+            },
+            {
+              "functionName": "M",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 16703
+            },
+            {
+              "functionName": "T",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 16529
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15926
+            },
+            {
+              "functionName": "l",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22673
+            },
+            {
+              "functionName": "run",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 17,
+              "columnNumber": 1412
+            },
+            {
+              "functionName": "F.e.update",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22962
+            },
+            {
+              "functionName": "F",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22989
+            },
+            {
+              "functionName": "V",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 21255
+            },
+            {
+              "functionName": "D",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 19109
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15951
+            },
+            {
+              "functionName": "l",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22673
+            },
+            {
+              "functionName": "run",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 17,
+              "columnNumber": 1412
+            },
+            {
+              "functionName": "F.e.update",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22962
+            },
+            {
+              "functionName": "F",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22989
+            },
+            {
+              "functionName": "V",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 21255
+            },
+            {
+              "functionName": "D",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 19109
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15951
+            },
+            {
+              "functionName": "l",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22235
+            },
+            {
+              "functionName": "run",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 17,
+              "columnNumber": 1412
+            },
+            {
+              "functionName": "F.e.update",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22962
+            },
+            {
+              "functionName": "q",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 21858
+            },
+            {
+              "functionName": "D",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 19126
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15951
+            },
+            {
+              "functionName": "l",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22235
+            },
+            {
+              "functionName": "run",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 17,
+              "columnNumber": 1412
+            },
+            {
+              "functionName": "F.e.update",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22962
+            },
+            {
+              "functionName": "q",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 21858
+            },
+            {
+              "functionName": "D",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 19126
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15951
+            },
+            {
+              "functionName": "G",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 24620
+            },
+            {
+              "functionName": "W",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 24190
+            },
+            {
+              "functionName": "L",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 17787
+            },
+            {
+              "functionName": "T",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 16548
+            },
+            {
+              "functionName": "b",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 15926
+            },
+            {
+              "functionName": "l",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22235
+            },
+            {
+              "functionName": "run",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 17,
+              "columnNumber": 1412
+            },
+            {
+              "functionName": "F.e.update",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 19,
+              "columnNumber": 22962
+            },
+            {
+              "functionName": "Nn",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 17,
+              "columnNumber": 10159
+            },
+            {
+              "functionName": "to",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 17,
+              "columnNumber": 11685
+            }
+          ]
+        }
+      },
+      "requestIdHeader": null,
+      "responseHeaders": {
+        "Content-Type": "text/css",
+        "Last-Modified": "Fri, 18 Dec 2026 11:22:40 GMT"
+      },
+      "startedAt": 168152.948228,
+      "mimeType": "text/css",
+      "responseUrl": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/login-hGuuvAGa.css"
+    },
+    {
+      "requestId": "24160.19",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+      "method": "GET",
+      "type": "XHR",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "X-Request-Id": "5f6193d7-3fb0-4aa5-b55f-9b09930ccbed",
+        "sec-ch-ua-platform": "\"Windows\"",
+        "Referer": "",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Accept": "application/json",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0"
+      },
+      "initiator": {
+        "type": "script",
+        "stack": {
+          "callFrames": [
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 92018
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 31492
+            },
+            {
+              "functionName": "Ed",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 30166
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 30278
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 137914
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 137626
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 132154
+            },
+            {
+              "functionName": "Xv",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 134735
+            }
+          ]
+        }
+      },
+      "requestIdHeader": "5f6193d7-3fb0-4aa5-b55f-9b09930ccbed",
+      "responseHeaders": null,
+      "startedAt": 168152.974819
+    },
+    {
+      "requestId": "6D8C0061CD0063B177CCD0F25F08B3DB",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+      "method": "OPTIONS",
+      "type": "Preflight",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "Accept": "*/*",
+        "Access-Control-Request-Headers": "x-request-id",
+        "Access-Control-Request-Method": "GET",
+        "Origin": "file://",
+        "Sec-Fetch-Mode": "cors",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "initiator": {
+        "type": "preflight",
+        "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+        "requestId": "24160.19"
+      },
+      "requestIdHeader": null,
+      "responseHeaders": null,
+      "startedAt": 168152.978093
+    }
+  ],
+  "failedBusinessRequests": [
+    {
+      "requestId": "24160.14",
+      "url": "http://127.0.0.1:8081/api/v1/acc/me",
+      "method": "GET",
+      "type": "XHR",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "X-Request-Id": "6f5d07cd-aff8-4c81-a3e3-0b5cb5617237",
+        "sec-ch-ua-platform": "\"Windows\"",
+        "Referer": "",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Accept": "application/json",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0"
+      },
+      "initiator": {
+        "type": "script",
+        "stack": {
+          "callFrames": [
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 92018
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 31492
+            },
+            {
+              "functionName": "Ed",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 30166
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 30278
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 137914
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 137626
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 132154
+            },
+            {
+              "functionName": "Xv",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 134735
+            }
+          ]
+        }
+      },
+      "requestIdHeader": "6f5d07cd-aff8-4c81-a3e3-0b5cb5617237",
+      "responseHeaders": null,
+      "startedAt": 168152.892234
+    },
+    {
+      "requestId": "24160.15",
+      "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+      "method": "GET",
+      "type": "XHR",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "X-Request-Id": "0ee1064e-a64f-4421-9a7c-80c3e539a21d",
+        "sec-ch-ua-platform": "\"Windows\"",
+        "Referer": "",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Accept": "application/json",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0"
+      },
+      "initiator": {
+        "type": "script",
+        "stack": {
+          "callFrames": [
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 92018
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 31492
+            },
+            {
+              "functionName": "Ed",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 30166
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 30278
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 137914
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 137626
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 132154
+            },
+            {
+              "functionName": "Xv",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 134735
+            }
+          ]
+        }
+      },
+      "requestIdHeader": "0ee1064e-a64f-4421-9a7c-80c3e539a21d",
+      "responseHeaders": null,
+      "startedAt": 168152.894194
+    },
+    {
+      "requestId": "24160.16",
+      "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+      "method": "POST",
+      "type": "XHR",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "X-Request-Id": "209c31cb-f5d4-4099-b88d-2b9ddd4a3c46",
+        "sec-ch-ua-platform": "\"Windows\"",
+        "Referer": "",
+        "Idempotency-Key": "dd30b585-987e-41a6-a7ff-4152b5f0beab",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Accept": "application/json",
+        "Content-Type": "application/json"
+      },
+      "initiator": {
+        "type": "script",
+        "stack": {
+          "callFrames": [
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 92018
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 31492
+            },
+            {
+              "functionName": "Ed",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 30166
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 30278
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 137914
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 137626
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 132154
+            },
+            {
+              "functionName": "Xv",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 134735
+            }
+          ]
+        }
+      },
+      "requestIdHeader": "209c31cb-f5d4-4099-b88d-2b9ddd4a3c46",
+      "responseHeaders": null,
+      "startedAt": 168152.894949
+    },
+    {
+      "requestId": "37F2A4710352115908FC0C25049AD098",
+      "url": "http://127.0.0.1:8081/api/v1/acc/me",
+      "method": "OPTIONS",
+      "type": "Preflight",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "Accept": "*/*",
+        "Access-Control-Request-Headers": "x-request-id",
+        "Access-Control-Request-Method": "GET",
+        "Origin": "file://",
+        "Sec-Fetch-Mode": "cors",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "initiator": {
+        "type": "preflight",
+        "url": "http://127.0.0.1:8081/api/v1/acc/me",
+        "requestId": "24160.14"
+      },
+      "requestIdHeader": null,
+      "responseHeaders": null,
+      "startedAt": 168152.897041
+    },
+    {
+      "requestId": "C47EB9A0EC1005006F6E97CC51676D0E",
+      "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+      "method": "OPTIONS",
+      "type": "Preflight",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "Accept": "*/*",
+        "Access-Control-Request-Headers": "x-request-id",
+        "Access-Control-Request-Method": "GET",
+        "Origin": "file://",
+        "Sec-Fetch-Mode": "cors",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "initiator": {
+        "type": "preflight",
+        "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+        "requestId": "24160.15"
+      },
+      "requestIdHeader": null,
+      "responseHeaders": null,
+      "startedAt": 168152.91175
+    },
+    {
+      "requestId": "5659EDEFD6D603216EC81C71530790AC",
+      "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+      "method": "OPTIONS",
+      "type": "Preflight",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "Accept": "*/*",
+        "Access-Control-Request-Headers": "content-type,idempotency-key,x-request-id",
+        "Access-Control-Request-Method": "POST",
+        "Origin": "file://",
+        "Sec-Fetch-Mode": "cors",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "initiator": {
+        "type": "preflight",
+        "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+        "requestId": "24160.16"
+      },
+      "requestIdHeader": null,
+      "responseHeaders": null,
+      "startedAt": 168152.917394
+    },
+    {
+      "requestId": "24160.19",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+      "method": "GET",
+      "type": "XHR",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "X-Request-Id": "5f6193d7-3fb0-4aa5-b55f-9b09930ccbed",
+        "sec-ch-ua-platform": "\"Windows\"",
+        "Referer": "",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Accept": "application/json",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0"
+      },
+      "initiator": {
+        "type": "script",
+        "stack": {
+          "callFrames": [
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 92018
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 31492
+            },
+            {
+              "functionName": "Ed",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 30166
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 30278
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 137914
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 137626
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 132154
+            },
+            {
+              "functionName": "Xv",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 134735
+            }
+          ]
+        }
+      },
+      "requestIdHeader": "5f6193d7-3fb0-4aa5-b55f-9b09930ccbed",
+      "responseHeaders": null,
+      "startedAt": 168152.974819
+    },
+    {
+      "requestId": "6D8C0061CD0063B177CCD0F25F08B3DB",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+      "method": "OPTIONS",
+      "type": "Preflight",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "Accept": "*/*",
+        "Access-Control-Request-Headers": "x-request-id",
+        "Access-Control-Request-Method": "GET",
+        "Origin": "file://",
+        "Sec-Fetch-Mode": "cors",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "initiator": {
+        "type": "preflight",
+        "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+        "requestId": "24160.19"
+      },
+      "requestIdHeader": null,
+      "responseHeaders": null,
+      "startedAt": 168152.978093
+    }
+  ],
+  "failedOptions": [
+    {
+      "requestId": "37F2A4710352115908FC0C25049AD098",
+      "url": "http://127.0.0.1:8081/api/v1/acc/me",
+      "method": "OPTIONS",
+      "type": "Preflight",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "Accept": "*/*",
+        "Access-Control-Request-Headers": "x-request-id",
+        "Access-Control-Request-Method": "GET",
+        "Origin": "file://",
+        "Sec-Fetch-Mode": "cors",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "initiator": {
+        "type": "preflight",
+        "url": "http://127.0.0.1:8081/api/v1/acc/me",
+        "requestId": "24160.14"
+      },
+      "requestIdHeader": null,
+      "responseHeaders": null,
+      "startedAt": 168152.897041
+    },
+    {
+      "requestId": "C47EB9A0EC1005006F6E97CC51676D0E",
+      "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+      "method": "OPTIONS",
+      "type": "Preflight",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "Accept": "*/*",
+        "Access-Control-Request-Headers": "x-request-id",
+        "Access-Control-Request-Method": "GET",
+        "Origin": "file://",
+        "Sec-Fetch-Mode": "cors",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "initiator": {
+        "type": "preflight",
+        "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+        "requestId": "24160.15"
+      },
+      "requestIdHeader": null,
+      "responseHeaders": null,
+      "startedAt": 168152.91175
+    },
+    {
+      "requestId": "5659EDEFD6D603216EC81C71530790AC",
+      "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+      "method": "OPTIONS",
+      "type": "Preflight",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "Accept": "*/*",
+        "Access-Control-Request-Headers": "content-type,idempotency-key,x-request-id",
+        "Access-Control-Request-Method": "POST",
+        "Origin": "file://",
+        "Sec-Fetch-Mode": "cors",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "initiator": {
+        "type": "preflight",
+        "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+        "requestId": "24160.16"
+      },
+      "requestIdHeader": null,
+      "responseHeaders": null,
+      "startedAt": 168152.917394
+    },
+    {
+      "requestId": "6D8C0061CD0063B177CCD0F25F08B3DB",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+      "method": "OPTIONS",
+      "type": "Preflight",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "Accept": "*/*",
+        "Access-Control-Request-Headers": "x-request-id",
+        "Access-Control-Request-Method": "GET",
+        "Origin": "file://",
+        "Sec-Fetch-Mode": "cors",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      },
+      "initiator": {
+        "type": "preflight",
+        "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+        "requestId": "24160.19"
+      },
+      "requestIdHeader": null,
+      "responseHeaders": null,
+      "startedAt": 168152.978093
+    }
+  ],
+  "failedPages": [
+    {
+      "requestId": "24160.14",
+      "url": "http://127.0.0.1:8081/api/v1/acc/me",
+      "method": "GET",
+      "type": "XHR",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "X-Request-Id": "6f5d07cd-aff8-4c81-a3e3-0b5cb5617237",
+        "sec-ch-ua-platform": "\"Windows\"",
+        "Referer": "",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Accept": "application/json",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0"
+      },
+      "initiator": {
+        "type": "script",
+        "stack": {
+          "callFrames": [
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 92018
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 31492
+            },
+            {
+              "functionName": "Ed",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 30166
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 30278
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 137914
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 137626
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 132154
+            },
+            {
+              "functionName": "Xv",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 134735
+            }
+          ]
+        }
+      },
+      "requestIdHeader": "6f5d07cd-aff8-4c81-a3e3-0b5cb5617237",
+      "responseHeaders": null,
+      "startedAt": 168152.892234
+    },
+    {
+      "requestId": "24160.15",
+      "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+      "method": "GET",
+      "type": "XHR",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "X-Request-Id": "0ee1064e-a64f-4421-9a7c-80c3e539a21d",
+        "sec-ch-ua-platform": "\"Windows\"",
+        "Referer": "",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Accept": "application/json",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0"
+      },
+      "initiator": {
+        "type": "script",
+        "stack": {
+          "callFrames": [
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 92018
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 31492
+            },
+            {
+              "functionName": "Ed",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 30166
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 30278
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 137914
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 137626
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 132154
+            },
+            {
+              "functionName": "Xv",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 134735
+            }
+          ]
+        }
+      },
+      "requestIdHeader": "0ee1064e-a64f-4421-9a7c-80c3e539a21d",
+      "responseHeaders": null,
+      "startedAt": 168152.894194
+    },
+    {
+      "requestId": "24160.16",
+      "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+      "method": "POST",
+      "type": "XHR",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "X-Request-Id": "209c31cb-f5d4-4099-b88d-2b9ddd4a3c46",
+        "sec-ch-ua-platform": "\"Windows\"",
+        "Referer": "",
+        "Idempotency-Key": "dd30b585-987e-41a6-a7ff-4152b5f0beab",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Accept": "application/json",
+        "Content-Type": "application/json"
+      },
+      "initiator": {
+        "type": "script",
+        "stack": {
+          "callFrames": [
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 92018
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 31492
+            },
+            {
+              "functionName": "Ed",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 30166
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 30278
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 137914
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 137626
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 132154
+            },
+            {
+              "functionName": "Xv",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 134735
+            }
+          ]
+        }
+      },
+      "requestIdHeader": "209c31cb-f5d4-4099-b88d-2b9ddd4a3c46",
+      "responseHeaders": null,
+      "startedAt": 168152.894949
+    },
+    {
+      "requestId": "24160.19",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+      "method": "GET",
+      "type": "XHR",
+      "status": null,
+      "statusText": null,
+      "failure": "net::ERR_PROXY_CONNECTION_FAILED",
+      "blockedReason": null,
+      "canceled": false,
+      "requestHeaders": {
+        "X-Request-Id": "5f6193d7-3fb0-4aa5-b55f-9b09930ccbed",
+        "sec-ch-ua-platform": "\"Windows\"",
+        "Referer": "",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "Accept": "application/json",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0"
+      },
+      "initiator": {
+        "type": "script",
+        "stack": {
+          "callFrames": [
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 92018
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 31492
+            },
+            {
+              "functionName": "Ed",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 30166
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 30278
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 137914
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 137626
+            },
+            {
+              "functionName": "",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 132154
+            },
+            {
+              "functionName": "Xv",
+              "scriptId": "4",
+              "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js",
+              "lineNumber": 29,
+              "columnNumber": 134735
+            }
+          ]
+        }
+      },
+      "requestIdHeader": "5f6193d7-3fb0-4aa5-b55f-9b09930ccbed",
+      "responseHeaders": null,
+      "startedAt": 168152.974819
+    }
+  ],
+  "staticFailures": [],
+  "static404Requests": [],
+  "rejectedOptions": [],
+  "blockedOptions": [],
+  "corsFailures": [],
+  "earlyState": {
+    "title": "登录",
+    "href": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html#/pages/login/index?redirect=%252Fpages%252Fhome%252Findex",
+    "readyState": "complete",
+    "appChildCount": 1,
+    "appHtmlLength": 2727,
+    "bodyText": "登录 登录 登录成功后将返回来路：/pages/home/index ! 网络连接失败 请检查网络连接后重试 重新加载 网络异常,请检查网络后重试",
+    "hasHomeBoard": false,
+    "hasQuickEntries": false,
+    "hasRecommend": false,
+    "hasRedBlack": false,
+    "hasAccount": false,
+    "hasLogin": true,
+    "hasLoginTitle": true,
+    "hasHumanVerify": false,
+    "hasRefreshButton": false,
+    "dataStates": [
+      {
+        "state": "error",
+        "text": "! 网络连接失败 请检查网络连接后重试 重新加载"
+      }
+    ],
+    "hasNetworkErrorPanel": true,
+    "hasRetryButton": true,
+    "errorTextPresent": true,
+    "retryTextPresent": true,
+    "hasReturnToHint": true,
+    "hasExactErrorPhrase": true,
+    "htmlClass": "",
+    "bodyClass": "",
+    "localStorageKeys": []
+  },
+  "finalState": {
+    "title": "登录",
+    "href": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/index.html#/pages/login/index?redirect=%252Fpages%252Fhome%252Findex",
+    "readyState": "complete",
+    "appChildCount": 1,
+    "appHtmlLength": 2727,
+    "bodyText": "登录 登录 登录成功后将返回来路：/pages/home/index ! 网络连接失败 请检查网络连接后重试 重新加载 网络异常,请检查网络后重试",
+    "hasHomeBoard": false,
+    "hasQuickEntries": false,
+    "hasRecommend": false,
+    "hasRedBlack": false,
+    "hasAccount": false,
+    "hasLogin": true,
+    "hasLoginTitle": true,
+    "hasHumanVerify": false,
+    "hasRefreshButton": false,
+    "dataStates": [
+      {
+        "state": "error",
+        "text": "! 网络连接失败 请检查网络连接后重试 重新加载"
+      }
+    ],
+    "hasNetworkErrorPanel": true,
+    "hasRetryButton": true,
+    "errorTextPresent": true,
+    "retryTextPresent": true,
+    "hasReturnToHint": true,
+    "hasExactErrorPhrase": true,
+    "htmlClass": "",
+    "bodyClass": "",
+    "localStorageKeys": []
+  },
+  "unhandledInPage": [],
+  "unhandledRejections": [],
+  "windowErrorEvents": [],
+  "consoleMessages": [
+    {
+      "type": "warning",
+      "args": "[vue-router]: importing from 'vue-router/dist/vue-router.esm-bundler.js' is deprecated. Use 'vue-router' directly."
+    },
+    {
+      "type": "log",
+      "args": "App Launch"
+    },
+    {
+      "type": "log",
+      "args": "App Show"
+    }
+  ],
+  "exceptions": [],
+  "logEntries": [
+    {
+      "level": "warning",
+      "source": "javascript",
+      "text": "While navigator.cookieEnabled does return true for this file:// URL, this is done for web compatability reasons. Cookies will not actually be stored for file:// URLs. If you want this to change please leave feedback on crbug.com/378604901.",
+      "url": "file:///C:/soft/progrom/Livelihood-Platform/%E6%88%90%E6%9E%9C/06-%E5%90%AF%E5%8A%A8%E5%8C%85/h5/assets/index-CqEGcSCD.js"
+    },
+    {
+      "level": "error",
+      "source": "network",
+      "text": "Failed to load resource: net::ERR_PROXY_CONNECTION_FAILED",
+      "url": "http://127.0.0.1:8081/api/v1/acc/me"
+    },
+    {
+      "level": "error",
+      "source": "network",
+      "text": "Failed to load resource: net::ERR_PROXY_CONNECTION_FAILED",
+      "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT"
+    },
+    {
+      "level": "error",
+      "source": "network",
+      "text": "Failed to load resource: net::ERR_PROXY_CONNECTION_FAILED",
+      "url": "http://127.0.0.1:8081/api/v1/assist/recommend"
+    },
+    {
+      "level": "error",
+      "source": "network",
+      "text": "Failed to load resource: net::ERR_PROXY_CONNECTION_FAILED",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE"
+    }
+  ],
+  "errorState": {
+    "expectedPhrase": "网络连接失败 请检查网络连接后重试 重新加载",
+    "errorStateText": "! 网络连接失败 请检查网络连接后重试 重新加载",
+    "exactPhrasePresent": true,
+    "errorTextPresent": true,
+    "networkErrorPanelVisible": true,
+    "retryEntryVisible": true
+  },
+  "firstScreenCopyChecks": [
+    {
+      "key": "documentTitle",
+      "expected": "登录",
+      "actual": "登录",
+      "pass": true
+    },
+    {
+      "key": "loginTitle",
+      "expected": "登录",
+      "actual": true,
+      "pass": true
+    },
+    {
+      "key": "returnToHint",
+      "expected": "登录成功后将返回来路：/pages/home/index",
+      "actual": true,
+      "pass": true
+    }
+  ],
+  "checks": {
+    "pageLoaded": true,
+    "appRendered": true,
+    "firstScreenText": true,
+    "firstScreenKeyCopyPresent": true,
+    "staticResourcesAll200": true,
+    "staticNo404": true,
+    "staticRequestUrlsAllFileProtocol": true,
+    "offlineBusinessRequestsAttempted": true,
+    "offlineBusinessRequestsFailed": true,
+    "allBusinessRequestsFailedAtNetworkLayer": true,
+    "noBusinessRequestReachedGateway": true,
+    "noRejectedOptions": true,
+    "noRejectedPreflight": true,
+    "noCorsFailures": true,
+    "corsFailuresZero": true,
+    "pageUncaughtExceptionZero": true,
+    "unhandledRejectionZero": true,
+    "noRuntimeExceptions": true,
+    "homeThreeSectionsAttempted": true,
+    "captchaAttempted": true,
+    "errorStateVisible": true,
+    "retryEntryVisible": true,
+    "errorStateAndRetryVisible": true
+  },
+  "screenshots": {
+    "home": "C:\\soft\\progrom\\Livelihood-Platform\\docs\\qa\\prd34-3.2-offline-20261218\\PRD34-3.2-offline-20261218-1924-first-screen-login.png",
+    "error": "C:\\soft\\progrom\\Livelihood-Platform\\docs\\qa\\prd34-3.2-offline-20261218\\PRD34-3.2-offline-20261218-1924-error-state-panel.png"
+  }
+}

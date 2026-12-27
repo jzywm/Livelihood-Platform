@@ -1,0 +1,134 @@
+[
+  {
+    "group": "05-orders-rankings",
+    "requestId": "2900.51",
+    "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=20&type=MERCHANT&listType=RED",
+    "method": "GET",
+    "headers": {
+      "X-Request-Id": "bb10586c-3187-4f51-9a41-fb371b19c359",
+      "Authorization": "[REDACTED]",
+      "sec-ch-ua-platform": "\"Windows\"",
+      "Referer": "http://127.0.0.1:5173/",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-mobile": "?0",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "Accept": "application/json"
+    },
+    "postData": null,
+    "startedAt": "2026-12-20T05:16:28.150Z",
+    "status": 200,
+    "mimeType": "application/json",
+    "finished": true,
+    "responseBody": "{\"code\":0,\"message\":\"成功\",\"data\":{\"list\":[{\"subjectId\":\"m_2005\",\"name\":\"演*****鲜\",\"subjectType\":\"MERCHANT\",\"score\":86.00,\"listType\":\"RED\",\"reason\":\"信用分≥85 入红榜\",\"updatedAt\":\"2026-12-19T18:00:02.225Z\"},{\"subjectId\":\"m_2004\",\"name\":\"演*****馆\",\"subjectType\":\"MERCHANT\",\"score\":90.50,\"listType\":\"RED\",\"reason\":\"信用分≥85 入红榜\",\"updatedAt\":\"2026-12-19T18:00:02.225Z\"},{\"subjectId\":\"m_2002\",\"name\":\"演******店\",\"subjectType\":\"MERCHANT\",\"score\":88.00,\"listType\":\"RED\",\"reason\":\"信用分≥85 入红榜\",\"updatedAt\":\"2026-12-19T18:00:02.225Z\"},{\"subjectId\":\"m_2007\",\"name\":\"演*****油\",\"subjectType\":\"MERCHANT\",\"score\":94.00,\"listType\":\"RED\",\"reason\":\"信用分≥85 入红榜\",\"updatedAt\":\"2026-12-19T18:00:02.225Z\"},{\"subjectId\":\"m_2001\",\"name\":\"演*****馆\",\"subjectType\":\"MERCHANT\",\"score\":92.50,\"listType\":\"RED\",\"reason\":\"信用分≥85 入红榜\",\"updatedAt\":\"2026-12-19T18:00:02.225Z\"}],\"total\":5,\"page\":1,\"pageSize\":20},\"traceId\":\"bb10586c-3187-4f51-9a41-fb371b19c359\",\"timestamp\":\"2026-12-20T05:16:28.181482300Z\"}",
+    "responseBodyBase64": false
+  },
+  {
+    "group": "05-orders-rankings",
+    "requestId": "2900.60",
+    "url": "http://127.0.0.1:8081/api/v1/trade/orders?page=1&pageSize=20",
+    "method": "GET",
+    "headers": {
+      "X-Request-Id": "07d3ae0d-8868-425b-bd63-4430de59f9e9",
+      "Authorization": "[REDACTED]",
+      "sec-ch-ua-platform": "\"Windows\"",
+      "Referer": "http://127.0.0.1:5173/",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-mobile": "?0",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "Accept": "application/json"
+    },
+    "postData": null,
+    "startedAt": "2026-12-20T05:16:43.828Z",
+    "status": 200,
+    "mimeType": "application/json",
+    "finished": true,
+    "responseBody": "{\"code\":0,\"message\":\"成功\",\"data\":{\"list\":[{\"orderId\":\"O-128002603958145024\",\"itemName\":\"演示·有机小米\",\"counterpartName\":null,\"totalAmount\":12.80,\"status\":\"PAID\",\"createdAt\":\"2026-12-20T05:16:38.957\"}],\"total\":1,\"page\":1,\"pageSize\":20},\"traceId\":\"07d3ae0d-8868-425b-bd63-4430de59f9e9\",\"timestamp\":\"2026-12-20T05:16:44.023080700Z\"}",
+    "responseBodyBase64": false
+  },
+  {
+    "group": "05-orders-rankings",
+    "requestId": "A14B604DBC30FB64D198B0378794F68F",
+    "url": "http://127.0.0.1:8081/api/v1/trade/orders?page=1&pageSize=20",
+    "method": "OPTIONS",
+    "headers": {
+      "Accept": "*/*",
+      "Access-Control-Request-Headers": "authorization,x-request-id",
+      "Access-Control-Request-Method": "GET",
+      "Origin": "http://127.0.0.1:5173",
+      "Sec-Fetch-Mode": "cors",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    },
+    "postData": null,
+    "startedAt": "2026-12-20T05:16:43.831Z",
+    "status": 200,
+    "mimeType": "",
+    "finished": true,
+    "responseBodyError": "Error: {\"code\":-32000,\"message\":\"No resource with given identifier found\"}"
+  },
+  {
+    "group": "05-orders-rankings",
+    "requestId": "2900.61",
+    "url": "http://127.0.0.1:8081/api/v1/trade/orders/O-128002603958145024",
+    "method": "GET",
+    "headers": {
+      "X-Request-Id": "281d88f4-a39c-4f5d-8a3b-58f3d671f09c",
+      "Authorization": "[REDACTED]",
+      "sec-ch-ua-platform": "\"Windows\"",
+      "Referer": "http://127.0.0.1:5173/",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-mobile": "?0",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "Accept": "application/json"
+    },
+    "postData": null,
+    "startedAt": "2026-12-20T05:16:47.477Z",
+    "status": 200,
+    "mimeType": "application/json",
+    "finished": true,
+    "responseBody": "{\"code\":0,\"message\":\"成功\",\"data\":{\"order\":{\"orderId\":\"O-128002603958145024\",\"itemId\":\"item_9001\",\"itemName\":\"演示·有机小米\",\"buyerName\":null,\"sellerName\":null,\"receiverName\":\"测试收货人\",\"receiverPhone\":\"13900001111\",\"receiverAddress\":\"北京市海淀区中关村大街1号测试大厦101室\",\"qty\":1,\"totalAmount\":12.80,\"feeRate\":0.0100,\"status\":\"PAID\",\"createdAt\":\"2026-12-20T05:16:38.957\",\"shippedAt\":null,\"acceptedAt\":null,\"deliveryOrderId\":null},\"escrow\":{\"escrowId\":\"esc_128002603958145025\",\"status\":\"FROZEN\",\"amount\":12.80,\"channelOrderNo\":null},\"split\":{\"goodsAmount\":12.67,\"feeAmount\":0.13,\"status\":\"PENDING\"}},\"traceId\":\"281d88f4-a39c-4f5d-8a3b-58f3d671f09c\",\"timestamp\":\"2026-12-20T05:16:47.550845200Z\"}",
+    "responseBodyBase64": false
+  },
+  {
+    "group": "05-orders-rankings",
+    "requestId": "2900.62",
+    "url": "http://127.0.0.1:8081/api/v1/trade/orders/O-128002603958145024/events",
+    "method": "GET",
+    "headers": {
+      "X-Request-Id": "8a2b2111-355c-4eb0-9535-799ec810254a",
+      "Authorization": "[REDACTED]",
+      "sec-ch-ua-platform": "\"Windows\"",
+      "Referer": "http://127.0.0.1:5173/",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-mobile": "?0",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "Accept": "application/json"
+    },
+    "postData": null,
+    "startedAt": "2026-12-20T05:16:47.477Z",
+    "status": 200,
+    "mimeType": "application/json",
+    "finished": true,
+    "responseBody": "{\"code\":0,\"message\":\"成功\",\"data\":{\"orderId\":\"O-128002603958145024\",\"events\":[{\"eventId\":\"evt_128002604004282368\",\"orderId\":\"O-128002603958145024\",\"status\":\"PENDING_PAYMENT\",\"actorRole\":\"CONSUMER\",\"occurredAt\":\"2026-12-20T05:16:38.957\",\"note\":null},{\"eventId\":\"evt_128002617564467200\",\"orderId\":\"O-128002603958145024\",\"status\":\"PAID\",\"actorRole\":\"CONSUMER\",\"occurredAt\":\"2026-12-20T05:16:42.201\",\"note\":null}]},\"traceId\":\"8a2b2111-355c-4eb0-9535-799ec810254a\",\"timestamp\":\"2026-12-20T05:16:47.556784Z\"}",
+    "responseBodyBase64": false
+  },
+  {
+    "group": "05-orders-rankings",
+    "requestId": "326AD112A7BCD61A6298D37D56B10DF2",
+    "url": "http://127.0.0.1:8081/api/v1/trade/orders/O-128002603958145024/events",
+    "method": "OPTIONS",
+    "headers": {
+      "Accept": "*/*",
+      "Access-Control-Request-Headers": "authorization,x-request-id",
+      "Access-Control-Request-Method": "GET",
+      "Origin": "http://127.0.0.1:5173",
+      "Sec-Fetch-Mode": "cors",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    },
+    "postData": null,
+    "startedAt": "2026-12-20T05:16:47.480Z",
+    "status": 200,
+    "mimeType": "",
+    "finished": true,
+    "responseBodyError": "Error: {\"code\":-32000,\"message\":\"No resource with given identifier found\"}"
+  }
+]

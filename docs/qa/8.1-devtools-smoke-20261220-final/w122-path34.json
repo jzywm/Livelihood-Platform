@@ -1,0 +1,349 @@
+{
+  "task": "W135 路径③④（20261220-final）",
+  "operator": "软件公司-验收官",
+  "startedAt": "2026-12-20T04:16:58.672Z",
+  "paths": {
+    "path3": {
+      "items": [
+        {
+          "key": "shops",
+          "at": "2026-12-20T04:17:05.143Z",
+          "token": {
+            "now": "2026-12-20T04:17:05.143Z",
+            "expiresAt": "2026-12-20T04:31:29.626Z",
+            "expired": false,
+            "remainingSec": 864
+          },
+          "via": "host",
+          "navMs": 1108,
+          "route": {
+            "route": "pages/shops/index",
+            "options": {},
+            "stack": [
+              "pages/shops/index"
+            ]
+          },
+          "text": "找好店 按信用分从高到低 筛选 演示·诚信粮油 信用分 94 零售 好评率 98% 演示·安康面馆 信用分 92.5 餐饮 好评率 98% 演示·明厨小馆 信用分 90.5 餐饮 好评率 98% 演示·邻里便利店 信用分 88 零售 好评率 95% 演示·惠民生鲜 信用分 86 零售 好评率 95% 演示·便民维修 信用分 82 生活服务 好评率 95% 演示·康养推拿 信用分 79.5 生活服务 好评率 95% 演示·清爽理发店 信用分 76 生活服务 好评率 95%",
+          "net": [
+            {
+              "method": "GET",
+              "url": "/api/v1/cred/merchants?page=1&pageSize=20",
+              "status": 200,
+              "ms": 146,
+              "code": 0,
+              "message": "成功"
+            }
+          ],
+          "pageHadRequests": true,
+          "shot": "w122-path3-shops.png",
+          "pass": true
+        },
+        {
+          "key": "rankings",
+          "at": "2026-12-20T04:17:14.550Z",
+          "token": {
+            "now": "2026-12-20T04:17:14.550Z",
+            "expiresAt": "2026-12-20T04:31:29.626Z",
+            "expired": false,
+            "remainingSec": 855
+          },
+          "via": "host",
+          "navMs": 620,
+          "route": {
+            "route": "pages/rankings/index",
+            "options": {},
+            "stack": [
+              "pages/rankings/index"
+            ]
+          },
+          "text": "红黑榜 按主体类型与红黑分类公示，榜单每日定时刷新 榜单 红榜 黑榜 主体类型 商户 人员 供应商 品类 共 5 条 演*****鲜 红榜 商户 86 分 信用分≥85 入红榜 更新于 2026-12-20 演*****馆 红榜 商户 90.5 分 信用分≥85 入红榜 更新于 2026-12-20 演******店 红榜 商户 88 分 信用分≥85 入红榜 更新于 2026-12-20 演*****油 红榜 商户 94 分 信用分≥85 入红榜 更新于 2026-12-2",
+          "net": [
+            {
+              "method": "GET",
+              "url": "/api/v1/cred/redblack?page=1&pageSize=20&type=MERCHANT&listType=RED",
+              "status": 200,
+              "ms": 75,
+              "code": 0,
+              "message": "成功"
+            }
+          ],
+          "pageHadRequests": true,
+          "shot": "w122-path3-rankings.png",
+          "pass": true
+        },
+        {
+          "key": "mine",
+          "at": "2026-12-20T04:17:23.475Z",
+          "token": {
+            "now": "2026-12-20T04:17:23.475Z",
+            "expiresAt": "2026-12-20T04:31:29.626Z",
+            "expired": false,
+            "remainingSec": 846
+          },
+          "via": "host",
+          "navMs": 538,
+          "route": {
+            "route": "pages/mine/index",
+            "options": {},
+            "stack": [
+              "pages/mine/index"
+            ]
+          },
+          "text": "我的订单 按状态筛选 · 取消订单 · 确认收货 · 查看物流 › 我的信用分 仅本人可见 85 人员 · 更新于 2026-12-17 00:00 得分构成 基础合规 60% 88 经营行为 40% 80.5 扣分明细 演示数据：一次超时未履约 3 2026-11-20 18:00 · 可申诉 记账汇总 累计入账 0 累计出账 0 分类合计 暂无分类合计 钱包流水 按月查询 · 翻页加载 2026年12月 2026年11月 2026年10月 2026年9月 2026年8月 ",
+          "net": [],
+          "pageHadRequests": false,
+          "shot": "w122-path3-mine.png",
+          "pass": true
+        },
+        {
+          "key": "assistant",
+          "at": "2026-12-20T04:17:32.180Z",
+          "token": {
+            "now": "2026-12-20T04:17:32.180Z",
+            "expiresAt": "2026-12-20T04:31:29.626Z",
+            "expired": false,
+            "remainingSec": 837
+          },
+          "via": "host",
+          "navMs": 629,
+          "route": {
+            "route": "pages/assistant/index",
+            "options": {},
+            "stack": [
+              "pages/home/index",
+              "pages/assistant/index"
+            ]
+          },
+          "text": "助手 只帮你找页面、给推荐；去不去、信不信由你决定。 帮我找附近的店 我要投诉 看看我的信用分 扫码验真 可以问我「怎么投诉一家店」，或者「哪里看红黑榜」。 发送",
+          "net": [
+            {
+              "method": "GET",
+              "url": "/api/v1/assist/quick-actions",
+              "status": 200,
+              "ms": 102,
+              "code": 0,
+              "message": "ok"
+            }
+          ],
+          "pageHadRequests": true,
+          "shot": "w122-path3-assistant.png",
+          "pass": true
+        }
+      ],
+      "token": {
+        "now": "2026-12-20T04:16:58.706Z",
+        "expiresAt": "2026-12-20T04:31:29.626Z",
+        "expired": false,
+        "remainingSec": 871
+      },
+      "home": {
+        "route": "pages/home/index",
+        "options": {},
+        "stack": [
+          "pages/home/index"
+        ]
+      },
+      "homeNet": [
+        {
+          "method": "GET",
+          "url": "/api/v1/acc/me",
+          "status": 200,
+          "ms": 148,
+          "code": 0,
+          "message": "成功"
+        },
+        {
+          "method": "GET",
+          "url": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+          "status": 200,
+          "ms": 134,
+          "code": 0,
+          "message": "成功"
+        },
+        {
+          "method": "POST",
+          "url": "/api/v1/assist/recommend",
+          "status": 200,
+          "ms": 120,
+          "code": 0,
+          "message": "ok"
+        }
+      ],
+      "pass": true
+    },
+    "path4": {
+      "visits": [
+        {
+          "label": "visit1",
+          "at": "2026-12-20T04:17:41.075Z",
+          "token": {
+            "now": "2026-12-20T04:17:41.075Z",
+            "expiresAt": "2026-12-20T04:31:29.626Z",
+            "expired": false,
+            "remainingSec": 829
+          },
+          "instance": {
+            "homeReLaunchedAt": "2026-12-20T04:17:47.967Z"
+          },
+          "homeRoute": {
+            "route": "pages/home/index",
+            "options": {},
+            "stack": [
+              "pages/home/index"
+            ]
+          },
+          "homeStackLen": 1,
+          "homeNet": [
+            {
+              "method": "GET",
+              "url": "/api/v1/acc/me",
+              "status": 200,
+              "ms": 112,
+              "code": 0,
+              "message": "成功"
+            },
+            {
+              "method": "GET",
+              "url": "/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+              "status": 200,
+              "ms": 133,
+              "code": 0,
+              "message": "成功"
+            },
+            {
+              "method": "POST",
+              "url": "/api/v1/assist/recommend",
+              "status": 200,
+              "ms": 117,
+              "code": 0,
+              "message": "ok"
+            }
+          ],
+          "homeHadRequests": true,
+          "via": "host",
+          "route": {
+            "route": "pages/shops/index",
+            "options": {},
+            "stack": [
+              "pages/shops/index"
+            ]
+          },
+          "shopsStackLen": 1,
+          "cardIds": [
+            "m_2007",
+            "m_2001",
+            "m_2004",
+            "m_2002",
+            "m_2005",
+            "m_2006",
+            "m_2008",
+            "m_2003"
+          ],
+          "cardCount": 8,
+          "text": "找好店 按信用分从高到低 筛选 演示·诚信粮油 信用分 94 零售 好评率 98% 演示·安康面馆 信用分 92.5 餐饮 好评率 98% 演示·明厨小馆 信用分 90.5 餐饮 好评率 98% 演示·邻里便利店 信用分 88 零售 好评率 95% 演示·惠民生鲜 信用分 86 零售 好评率 95% 演示·便民维修 信用分 82 生活服务 好评率 95% 演示·康养推拿 信用分 79.5 生活服务 好评率 95% 演示·清爽理发店 信用分 76 生活服务 好评率 95%",
+          "net": [
+            {
+              "method": "GET",
+              "url": "/api/v1/cred/merchants?page=1&pageSize=20",
+              "status": 200,
+              "ms": 108,
+              "code": 0,
+              "message": "成功"
+            }
+          ],
+          "pageHadRequests": true,
+          "shot": "w122-path4-visit1-shops.png"
+        }
+      ],
+      "criteria": "首次进入(新实例)列表卡片>0 且 点 m_2001 详情首屏接口200/价目三项/route+options+stack 正确/返回栈正确；每页有该实例自己的接口记录",
+      "firstVisitFailed": false,
+      "firstVisitHadRequests": true,
+      "detail": {
+        "sourceVisit": "visit1",
+        "at": "2026-12-20T04:17:50.940Z",
+        "token": {
+          "now": "2026-12-20T04:17:50.940Z",
+          "expiresAt": "2026-12-20T04:31:29.626Z",
+          "expired": false,
+          "remainingSec": 819
+        },
+        "clickedMerchant": "m_2001",
+        "detailRoute": {
+          "route": "pages/shop/detail",
+          "options": {
+            "merchantId": "m_2001"
+          },
+          "stack": [
+            "pages/shops/index",
+            "pages/shop/detail"
+          ]
+        },
+        "priceSeen": true,
+        "detailText": "店 演示·安康面馆 餐饮 · 信用分 92.5 店铺编号 m_2001 契约未返回实名状态与脱敏标记，脱敏状态未经判定；以下字段按服务端返回值原样展示 证照 营业执照：DEMO-LIC-2026-**** 有效期至：2028-12-31 50.00% 投诉率 98.00% 好评率 92.5 信用分 处罚记录 演示数据：无行政处罚记录 抽检结果 演示数据：2026 年季度检查合格 演示数据：暂无异常 未成年人禁入承诺：已签署 未成年人禁购标记：未开启 价目表 演示招牌牛肉面 大碗 ¥28.00 演示番茄鸡蛋面 小碗 ¥18.00 演示凉拌黄瓜 常规 ¥12.00 版本 v1 · 更新于 2026-12-17",
+        "net": [
+          {
+            "method": "GET",
+            "url": "/api/v1/cred/merchants/m_2001",
+            "status": 200,
+            "ms": 134,
+            "code": 0,
+            "message": "成功"
+          },
+          {
+            "method": "GET",
+            "url": "/api/v1/cred/merchants/m_2001/price",
+            "status": 200,
+            "ms": 147,
+            "code": 0,
+            "message": "成功"
+          }
+        ],
+        "pageHadRequests": true,
+        "shot": "w122-path4-detail.png",
+        "merchantReq": [
+          {
+            "method": "GET",
+            "url": "/api/v1/cred/merchants/m_2001",
+            "status": 200,
+            "ms": 134,
+            "code": 0,
+            "message": "成功"
+          },
+          {
+            "method": "GET",
+            "url": "/api/v1/cred/merchants/m_2001/price",
+            "status": 200,
+            "ms": 147,
+            "code": 0,
+            "message": "成功"
+          }
+        ],
+        "checks": {
+          "merchantFirstEntryOk": true,
+          "routeOk": true,
+          "stackOk": false,
+          "optionsOk": true,
+          "priceSeen": true
+        },
+        "backRoute": {
+          "route": "pages/shops/index",
+          "options": {},
+          "stack": [
+            "pages/shops/index"
+          ]
+        },
+        "backOk": true,
+        "cardsAfterBack": 8,
+        "backShot": "w122-path4-back.png"
+      },
+      "strictPass": false
+    }
+  },
+  "token": {
+    "issuedAt": "2026-12-20T04:16:29.626Z",
+    "ttlSeconds": 900,
+    "expiresAt": "2026-12-20T04:31:29.626Z",
+    "source": "AccProperties.java:196 accessTokenTtlSeconds=900L"
+  },
+  "finishedAt": "2026-12-20T04:18:00.511Z"
+}

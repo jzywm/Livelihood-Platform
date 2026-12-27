@@ -1,0 +1,127 @@
+{
+  "_template": true,
+  "_note": "这只是 capture.mjs 写出 JSON 的字段模板，所有值都是占位符，不是任何页面的真实 MP 采集结果。真实结果只能由 capture.mjs 在运行时写出，未采集时不得复制本文件冒充结果。state 只允许 normal | degraded | failed，不允许 empty/unreachable。",
+  "_fieldNotes": {
+    "route": "页面路径，不带 query；与 D1 的 route 字段一致。",
+    "query": "本次导航使用的 query 对象，例如 { \"merchantId\": \"m_2001\" }。",
+    "routeWithQuery": "route + query 拼接后的完整目标；无 query 时等于 route。",
+    "actualRoute": "从 getCurrentPages() 读到的实际页面路径；未到达时为 null。",
+    "actualQuery": "从 getCurrentPages() 读到的实际 query。",
+    "textDigest": "WXML 剥离标签、压缩空白后的可见文本前 800 个字符。",
+    "textLength": "截断前的完整可见文本长度。",
+    "apiRequests": "wx.request 实际发出的 /api/v1 请求；url 为相对主机的 pathname+search，code/ms/fail 按实际出现与否写入。",
+    "screenshot": "截图文件名；只有状态为 failed 且无法取得有效 PNG 时为 null。",
+    "assertions": "脚本的逐项断言原文；pass 为 false 时不代表页面级结论，只说明该项未成立。"
+  },
+  "seq": "<两位序号，如 01>",
+  "page": "<页面短名，如 home、shop-detail、order-list>",
+  "route": "/pages/<页面路径>",
+  "routeWithQuery": "/pages/<页面路径>?<query 或省略>",
+  "query": {},
+  "actualRoute": "/pages/<实际页面路径>",
+  "actualQuery": {},
+  "state": "<normal|degraded|failed>",
+  "expectedState": "<normal|degraded>",
+  "capturedAt": "<ISO 8601 时间，例如 2026-12-26T05:00:00.000Z>",
+  "viewport": {
+    "width": 375,
+    "height": 812,
+    "device": "iPhone X",
+    "screenshotWidth": 375,
+    "screenshotHeight": 812,
+    "matchesScreenshot": true
+  },
+  "apiRequests": [
+    {
+      "method": "GET",
+      "url": "/api/v1/<service>/<resource>?<query 或省略>",
+      "status": 200,
+      "code": 0,
+      "ms": 0
+    }
+  ],
+  "textDigest": "<页面可见文本前 800 个字符>",
+  "textLength": 0,
+  "expectedText": [
+    "<该页期望必含的文本>"
+  ],
+  "assertions": {
+    "route": {
+      "pass": true,
+      "expectedRoute": "/pages/<期望页面路径>",
+      "actualRoute": "/pages/<实际页面路径>",
+      "expectedQuery": {},
+      "actualQuery": {},
+      "query": {
+        "pass": true,
+        "missing": [],
+        "mismatched": []
+      },
+      "missingQueryKeys": [],
+      "queryMismatches": []
+    },
+    "expectedText": {
+      "pass": true,
+      "missing": [],
+      "expectedCount": 1
+    },
+    "dom": {
+      "pass": true,
+      "checks": [
+        {
+          "name": "<DOM 检查名>",
+          "marker": "<在 outerWxml 中按字面量计数的标记>",
+          "actual": 1,
+          "min": 1,
+          "max": 1,
+          "pass": true
+        }
+      ]
+    },
+    "network": {
+      "pass": true,
+      "actualCount": 1,
+      "checks": [
+        {
+          "method": "GET",
+          "path": "/api/v1/<service>/<resource>",
+          "query": {},
+          "expectedStatus": 200,
+          "expectedCode": 0,
+          "pass": true,
+          "matched": {
+            "method": "GET",
+            "url": "/api/v1/<service>/<resource>?<query 或省略>",
+            "status": 200,
+            "code": 0,
+            "ms": 0
+          },
+          "candidates": []
+        }
+      ]
+    },
+    "screenshot": {
+      "pass": true,
+      "expectedWidth": 375,
+      "expectedHeight": 812,
+      "width": 375,
+      "height": 812,
+      "bytes": 0,
+      "sha256": "<64 位十六进制 SHA-256>",
+      "error": null
+    }
+  },
+  "screenshot": "D2-mp-<两位序号>-<page>-<normal|degraded|failed>.png",
+  "notes": [
+    "<导航方式、等待是否满足、未成立断言、缺失项或失败原因>"
+  ],
+  "captureTool": {
+    "script": "docs/qa/d2-mp-page-gallery-20261226/capture.mjs",
+    "automator": "miniprogram-automator",
+    "automatorVersion": "0.13.0",
+    "automatorPath": ".tmp/mp-audit/node_modules/miniprogram-automator",
+    "wsEndpoint": "ws://127.0.0.1:9420",
+    "screenshotApi": "screenshot() → App.captureScreenshot",
+    "networkHook": "wx.request patch，记录所有 /api/v1 请求"
+  }
+}

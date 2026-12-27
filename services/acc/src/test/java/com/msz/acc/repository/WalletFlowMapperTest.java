@@ -1,17 +1,20 @@
 package com.msz.acc.repository;
 
 import com.msz.acc.pojo.entity.WalletFlow;
+import com.msz.acc.pojo.bo.WalletFlowTypeAggregate;
 import org.apache.ibatis.session.SqlSession;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Method;
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -218,6 +221,111 @@ class WalletFlowMapperTest extends AbstractDbTest {
             assertThatThrownBy(() -> mapper.selectAllByRange(
                     "account", from, to, 0, 10))
                     .hasRootCauseInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Test
+    @DisplayName("countByAccountAndRangeTables：跨月表 UNION ALL 计数支持 type 过滤")
+    void countByAccountAndRangeTables() {
+        Instant jan = Instant.parse("2026-01-15T00:00:00Z");
+        Instant feb = Instant.parse("2026-02-15T00:00:00Z");
+        try (SqlSession s = openSession()) {
+            WalletFlowMapper mapper = s.getMapper(WalletFlowMapper.class);
+            mapper.insert(flow(7501L, 51L, "CH-7501", jan));
+            mapper.insert(flowOfType(7502L, 51L, "PAYROLL", "CH-7502", jan));
+            mapper.insert(flowOfType(7503L, 51L, "PAYROLL", "CH-7503", feb));
+            mapper.insert(flowOfType(7504L, 99L, "PAYROLL", "CH-7504", jan));
+        }
+
+        try (SqlSession s = openSession()) {
+            WalletFlowMapper mapper = s.getMapper(WalletFlowMapper.class);
+            List<String> tables = List.of("wallet_flow_202601", "wallet_flow_202602");
+            Instant from = Instant.parse("2026-01-01T00:00:00Z");
+            Instant to = Instant.parse("2026-03-01T00:00:00Z");
+            assertThat(mapper.countByAccountAndRangeTables(tables, 51L, from, to, null)).isEqualTo(3L);
+            assertThat(mapper.countByAccountAndRangeTables(tables, 51L, from, to, "PAYROLL")).isEqualTo(2L);
+            assertThat(mapper.countByAccountAndRangeTables(tables, 51L, from, to, "REFUND")).isZero();
+        }
+    }
+
+    @Test
+    @DisplayName("selectByAccountAndRangeTables：跨月表 UNION ALL 分页按 occurred_at、flow_id 倒序且支持 type 过滤")
+    void selectByAccountAndRangeTables() {
+        Instant jan10 = Instant.parse("2026-01-10T00:00:00Z");
+        Instant jan20 = Instant.parse("2026-01-20T00:00:00Z");
+        Instant feb05 = Instant.parse("2026-02-05T00:00:00Z");
+        Instant feb10 = Instant.parse("2026-02-10T00:00:00Z");
+        try (SqlSession s = openSession()) {
+            WalletFlowMapper mapper = s.getMapper(WalletFlowMapper.class);
+            mapper.insert(flow(7601L, 53L, "CH-7601", jan10));
+            mapper.insert(flowOfType(7602L, 53L, "PAYROLL", "CH-7602", jan20));
+            mapper.insert(flowOfType(7603L, 53L, "PAYROLL", "CH-7603", feb05));
+            mapper.insert(flowOfType(7604L, 53L, "PAYROLL", "CH-7604", feb10));
+        }
+
+        try (SqlSession s = openSession()) {
+            WalletFlowMapper mapper = s.getMapper(WalletFlowMapper.class);
+            List<String> tables = List.of("wallet_flow_202601", "wallet_flow_202602");
+            Instant from = Instant.parse("2026-01-01T00:00:00Z");
+            Instant to = Instant.parse("2026-03-01T00:00:00Z");
+            assertThat(mapper.selectByAccountAndRangeTables(tables, 53L, from, to, 0, 2, null))
+                    .extracting(WalletFlow::getFlowId)
+                    .containsExactly(7604L, 7603L);
+            assertThat(mapper.selectByAccountAndRangeTables(tables, 53L, from, to, 2, 2, null))
+                    .extracting(WalletFlow::getFlowId)
+                    .containsExactly(7602L, 7601L);
+            assertThat(mapper.selectByAccountAndRangeTables(tables, 53L, from, to, 0, 10, "PAYROLL"))
+                    .extracting(WalletFlow::getFlowId)
+                    .containsExactly(7604L, 7603L, 7602L);
+        }
+    }
+
+    @Test
+    @DisplayName("aggregateByAccountAndRangeTables：跨月表 UNION ALL 按 type+direction 汇总笔数与金额")
+    void aggregateByAccountAndRangeTables() {
+        Instant jan10 = Instant.parse("2026-01-10T00:00:00Z");
+        Instant jan11 = Instant.parse("2026-01-11T00:00:00Z");
+        Instant jan12 = Instant.parse("2026-01-12T00:00:00Z");
+        Instant feb01 = Instant.parse("2026-02-01T00:00:00Z");
+        try (SqlSession s = openSession()) {
+            WalletFlowMapper mapper = s.getMapper(WalletFlowMapper.class);
+            WalletFlow first = flow(7701L, 54L, "CH-7701", jan10);
+            first.setType("PAYROLL");
+            first.setAmount("100.00");
+            mapper.insert(first);
+            WalletFlow second = flow(7702L, 54L, "CH-7702", jan11);
+            second.setType("PAYROLL");
+            second.setAmount("50.50");
+            mapper.insert(second);
+            WalletFlow third = flow(7703L, 54L, "CH-7703", jan12);
+            third.setDirection("OUT");
+            third.setAmount("30.00");
+            mapper.insert(third);
+            WalletFlow fourth = flow(7704L, 54L, "CH-7704", feb01);
+            fourth.setType("PAYROLL");
+            fourth.setDirection("OUT");
+            fourth.setAmount("20.00");
+            mapper.insert(fourth);
+        }
+
+        try (SqlSession s = openSession()) {
+            WalletFlowMapper mapper = s.getMapper(WalletFlowMapper.class);
+            List<String> tables = List.of("wallet_flow_202601", "wallet_flow_202602");
+            Instant from = Instant.parse("2026-01-01T00:00:00Z");
+            Instant to = Instant.parse("2026-03-01T00:00:00Z");
+            List<WalletFlowTypeAggregate> aggregates =
+                    mapper.aggregateByAccountAndRangeTables(tables, 54L, from, to);
+
+            assertThat(aggregates)
+                    .extracting(a -> a.getType() + "/" + a.getDirection())
+                    .containsExactly("PAYROLL/OUT", "OTHER/OUT", "PAYROLL/IN");
+            assertThat(aggregates.get(0).getFlowCount()).isEqualTo(1L);
+            assertThat(aggregates.get(0).getAmountSum()).isEqualByComparingTo("20.00");
+            assertThat(aggregates.get(1).getFlowCount()).isEqualTo(1L);
+            assertThat(aggregates.get(1).getAmountSum()).isEqualByComparingTo("30.00");
+            assertThat(aggregates.get(2).getFlowCount()).isEqualTo(2L);
+            assertThat(aggregates.get(2).getAmountSum()).isEqualByComparingTo("150.50");
+            assertThat(mapper.aggregateByAccountAndRangeTables(tables, 999L, from, to)).isEmpty();
         }
     }
 

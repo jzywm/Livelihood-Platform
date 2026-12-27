@@ -12,7 +12,7 @@
 | 实例数 | **双实例起步**(A/B),无状态、可水平扩展 |
 | 端口 | `8081`(业务入口 + 运维接口;运维接口另有网段白名单) |
 | 路由 | **8 条**(唯一权威源 `src/main/resources/application.yml`):已实现 `acc` / `assist` / `aicore` / `cred` / `profile`;骨架·业务未落地 `delivery` / `prod` / `trade`;PROFILE 对外暴露 `/api/v1/profile/**`(env `GATEWAY_PROFILE_URI`,缺省 `http://localhost:8088`),内部端点 `/api/v1/profile/internal/**` 仍由 `gateway.internal-paths` 拦截 = 404+3006。超时档位:内部服务 `1s`(acc/cred/delivery/prod/profile)、交易 `3s`(trade)、AI `5s`(assist/aicore)。新增路由必须同时补本表、`.env.example`、`application.yml` 与熔断实例名 |
-| 依赖 | **Redis(必需)** — JWT 吊销名单 + 限流计数;不可用时入口 fail-closed 503。**该 Redis 必须与 ACC 的会话存储同一实例**(`revoked:jti:{jti}` = ACC 写、网关读,2026-09-16 双 token 会话增量)。**该实例必须禁用易失淘汰**(`maxmemory-policy noeviction`;会话族/refresh/吊销键全部带 TTL,`allkeys-lru` 与 `volatile-*` 都会淘汰它们) |
+| 依赖 | **Redis(必需)** — JWT 吊销名单 + 限流计数;不可用时入口 fail-closed 503。**该 Redis 必须与 ACC 的会话存储同一实例**(`revoked:jti:{jti}` = ACC 写、网关读,2026-09-16 双 token 会话增量)。**该实例必须禁用易失淘汰**(`maxmemory-policy noeviction`;会话族/refresh/吊销键全部带 TTL,`allkeys-lru` 与 `volatile-*` 都会淘汰它们)。**perf 库(可选但生产必需)** — 压测数据独立库 `perf`,由 Flyway `V1__perf_run_and_metric.sql` 自动建 `perf_run`/`perf_metric`;不可用时网关仍可启动且业务路由正常,仅 `GET /gateway/perf/runs` 返回 **503 + 5003**(design D4) |
 | 密钥 | `GATEWAY_JWT_SECRET`(env / KMS 注入;**密钥不出网关**);与 ACC 的 `acc.jwt-secret` **同值**(否则 acc 签发的短 token 一律验签失败) |
 | 配置 | `gateway.*`(白名单/内部路径/限流初值/运维网段/**令牌策略** `auth.access-token-max-ttl` + `auth.clock-skew`)、`spring.cloud.gateway.server.webflux.routes`(路由 **8 条**:已实现 `acc`/`assist`/`aicore`/`cred`/`profile` + **骨架·业务未落地** `delivery`/`prod`/`trade`;8 条均带 `PreserveHostHeader` 过滤器 = 保留原始 Host,R-A16)、`resilience4j.circuitbreaker.configs.default.*`(熔断) |
 | 入口 | Nginx(LB + TLS 终结 + `/gateway/**` 不对外) → 网关双实例 |
@@ -25,6 +25,11 @@ GATEWAY_STORE=redis
 GATEWAY_JWT_SECRET=<KMS 注入,勿明文入库>   # 与 ACC acc.jwt-secret 同值
 GATEWAY_ACCESS_TOKEN_MAX_TTL=15m            # 短 token(access)有效期上限,超长 token 一律 401+2001
 GATEWAY_CLOCK_SKEW=60s                     # 时钟容差(只放宽有效期上限判定,不放宽过期判定)
+GATEWAY_PERF_ENABLED=true                  # false=关闭 perf 数据源与只读接口(测试/无库环境);缺省 true
+GATEWAY_PERF_DB_URL=jdbc:mysql://mariadb:3306/perf?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=utf8
+                                           # 压测库连接串(默认本机 127.0.0.1:3307/perf);生产指向独立 perf 库
+GATEWAY_PERF_DB_USERNAME=<perf 账号>       # 生产用 KMS 注入的独立账号;仓库不落口令/账号明文
+GATEWAY_PERF_DB_PASSWORD=<KMS 注入>        # 仅环境变量注入,禁止入库
 GATEWAY_REDIS_HOST / GATEWAY_REDIS_PORT / GATEWAY_REDIS_USERNAME / GATEWAY_REDIS_PASSWORD
                                            # 必须与 ACC 的 acc.redis.host/port 指向同一实例(吊销名单共享)
 GATEWAY_ACC_URI=http://acc:8080            # 各域路由目标(逐个环境覆盖)
@@ -38,6 +43,22 @@ GATEWAY_INSTANCE_ID=gateway-a              # 双实例区分
 GATEWAY_VERSION=0.1.0-SNAPSHOT
 GATEWAY_TRUST_XFF=true                     # 仅当入口只有可信代理时保持 true
 ```
+
+### 压测数据源(`perf`,2026-12-17 / 任务 5.1、5.2)
+
+- 连接池:由 `PerfDatabaseConfiguration` 按 `gateway.perf.enabled` 条件装配;`initialization-fail-timeout=-1`
+  (懒带起,DB 不可用不阻断启动)、`connection-timeout=3000`、`maximum-pool-size=5`、`minimum-idle=0`;
+  Boot 默认 `DataSourceAutoConfiguration` 已排除,避免无 perf 配置时连接默认库。
+- 迁移:`spring.flyway.connect-retries=3`、`connect-retries-interval=2s`,迁移失败只记 WARN/ERROR,
+  不阻断网关启动;空库启动时自动建库(连接串 `createDatabaseIfNotExist=true`)并执行
+  `classpath:db/migration/V1__perf_run_and_metric.sql`。迁移只由网关执行,生产用具备 DDL 权限的账号;
+  只读查询可用同一数据源,后续可拆成只读账号。
+- 编排:`deploy/docker-compose.yml` 的 `gateway-a`/`gateway-b` 均 `depends_on: mariadb(service_healthy)`,
+  并注入 `GATEWAY_PERF_DB_*`(默认指向本编排 MariaDB 的 `perf` 库);本地 compose 的默认口令仅演示用,
+  生产必须替换为 KMS 注入的独立账号。
+- 验证口径:断开 MySQL 后重启网关,`/gateway/perf/runs` 返回 503 + 5003,其余 `/api/v1/**` 业务路由仍返回 200;
+  详见 `docs/qa/2026-12-17-PRD34-压测数据入库验证.md`。`GET /gateway/perf/runs` 仅内网运维可达,
+  对外入口 Nginx 不暴露 `/gateway/**`。
 
 ### 对端(ACC)必须同时满足的部署前提(2026-09-16 会话增量)
 

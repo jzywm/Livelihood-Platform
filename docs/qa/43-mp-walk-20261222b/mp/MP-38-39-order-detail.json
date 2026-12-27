@@ -1,0 +1,140 @@
+{
+  "item": "MP-38/39",
+  "page": "我的订单",
+  "note": "点击第一条「查看详情」展开详情并加载订单详情与订单事件",
+  "at": "2026-12-22T12:43:08.418Z",
+  "route": {
+    "at": 1797943387133,
+    "route": "pages/order/list",
+    "options": {},
+    "stack": [
+      "pages/order/list"
+    ]
+  },
+  "requests": [
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/trade/orders/O-128015142347608064",
+      "data": null,
+      "startedAt": 1797943383723,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "order": {
+            "orderId": "O-128015142347608064",
+            "itemId": "item_9001",
+            "itemName": "演示·有机小米",
+            "buyerName": null,
+            "sellerName": null,
+            "receiverName": "测试收货人",
+            "receiverPhone": "139****1111",
+            "receiverAddress": "北京市海淀区中关村大街1号测试大厦101室",
+            "qty": 1,
+            "totalAmount": 12.8,
+            "feeRate": 0.01,
+            "status": "PAID",
+            "createdAt": "2026-12-20T06:06:28.341",
+            "shippedAt": null,
+            "acceptedAt": null,
+            "deliveryOrderId": null
+          },
+          "escrow": {
+            "escrowId": "esc_128015142347608065",
+            "status": "FROZEN",
+            "amount": 12.8,
+            "channelOrderNo": null
+          },
+          "split": {
+            "goodsAmount": 12.67,
+            "feeAmount": 0.13,
+            "status": "PENDING"
+          }
+        },
+        "traceId": "mxyp2hm2-m22jq8us",
+        "timestamp": "2026-12-22T12:43:04.319522Z"
+      },
+      "fail": null,
+      "ms": 706,
+      "phase": "MP-38-39",
+      "which": "success"
+    },
+    {
+      "kind": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/trade/orders/O-128015142347608064/events",
+      "data": null,
+      "startedAt": 1797943383729,
+      "status": 200,
+      "ok": true,
+      "resBody": {
+        "code": 0,
+        "message": "成功",
+        "data": {
+          "orderId": "O-128015142347608064",
+          "events": [
+            {
+              "eventId": "evt_128015142347608066",
+              "orderId": "O-128015142347608064",
+              "status": "PENDING_PAYMENT",
+              "actorRole": "CONSUMER",
+              "occurredAt": "2026-12-20T06:06:28.341",
+              "note": null
+            },
+            {
+              "eventId": "evt_128015193291624448",
+              "orderId": "O-128015142347608064",
+              "status": "PAID",
+              "actorRole": "CONSUMER",
+              "occurredAt": "2026-12-20T06:06:40.488",
+              "note": null
+            }
+          ]
+        },
+        "traceId": "mxyp2hm2-uqu4awc0",
+        "timestamp": "2026-12-22T12:43:04.326490300Z"
+      },
+      "fail": null,
+      "ms": 705,
+      "phase": "MP-38-39",
+      "which": "success"
+    }
+  ],
+  "consoleErrors": [],
+  "pageText": "我的订单 按状态筛选与分页 · 待付款可取消 · 已发货可确认收货 全部待付款已付款待收货待验收已完成退款处理中已退款争议中已关闭共 2 条演示·有机小米已付款订单号 O-128015142347608064对方名称未提供2026-12-20 14:06合计¥12.80已付款：等待卖家发货取消订单确认收货去评价收起详情商品演示·有机小米买方买方名称未提供卖方卖方名称未提供数量1金额¥12.80费用服务费率 1.00%状态已付款下单时间2026-12-20 14:06查看物流仅已发货或待验收订单可查看物流货款托管托管单号esc_128015142347608065托管状态冻结中托管金额¥12.80分账分账单号—卖方货款¥12.67服务费¥0.13分账状态待分账状态时间轴待付款2026-12-20 14:06消费者已付款2026-12-20 14:06消费者演示·有机小米已付款订单号 O-128002603958145024对方名称未提供2026-12-20 13:16合计¥12.80已付款：等待卖家发货取消订单确认收货去评价查看详情没有更多了",
+  "dom": {
+    "[data-field]": [],
+    "[data-state]": [],
+    "[data-action]": [],
+    "[data-region]": [],
+    "[data-merchant-id]": [],
+    "[data-order-id]": [],
+    "[data-item-id]": [],
+    "[data-act-id]": [],
+    "[data-sku-id]": []
+  },
+  "requestSummary": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/trade/orders/O-128015142347608064",
+      "status": 200,
+      "code": 0,
+      "ms": 706,
+      "fail": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/trade/orders/O-128015142347608064/events",
+      "status": 200,
+      "code": 0,
+      "ms": 705,
+      "fail": null
+    }
+  ],
+  "detailButtonCount": 2,
+  "tapError": null,
+  "pageTextNow": "我的订单 按状态筛选与分页 · 待付款可取消 · 已发货可确认收货 全部待付款已付款待收货待验收已完成退款处理中已退款争议中已关闭共 2 条演示·有机小米已付款订单号 O-128015142347608064对方名称未提供2026-12-20 14:06合计¥12.80已付款：等待卖家发货取消订单确认收货去评价收起详情商品演示·有机小米买方买方名称未提供卖方卖方名称未提供数量1金额¥12.80费用服务费率 1.00%状态已付款下单时间2026-12-20 14:06查看物流仅已发货或待验收订单可查看物流货款托管托管单号esc_128015142347608065托管状态冻结中托管金额¥12.80分账分账单号—卖方货款¥12.67服务费¥0.13分账状态待分账状态时间轴待付款2026-12-20 14:06消费者已付款2026-12-20 14:06消费者演示·有机小米已付款订单号 O-128002603958145024对方名称未提供2026-12-20 13:16合计¥12.80已付款：等待卖家发货取消订单确认收货去评价查看详情没有更多了"
+}

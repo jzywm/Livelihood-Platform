@@ -1,0 +1,140 @@
+[
+  {
+    "seq": 1,
+    "group": "01-login",
+    "requestId": "11668.14",
+    "url": "http://127.0.0.1:18081/api/v1/acc/captcha/verify",
+    "method": "POST",
+    "headers": {
+      "X-Request-Id": "0ecb8931-cd1d-464b-889c-9a9d9744899e",
+      "sec-ch-ua-platform": "\"Windows\"",
+      "Referer": "http://127.0.0.1:15173/",
+      "Idempotency-Key": "2a6a4fe3-3151-4028-b49e-13e54ba6741a",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-mobile": "?0",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "Accept": "application/json",
+      "Content-Type": "application/json"
+    },
+    "postData": "{\"captchaId\":\"cap_128384616473038848\",\"code\":\"KHMQ\"}",
+    "startedAt": "2026-12-21T06:35:29.034Z",
+    "status": 200,
+    "mimeType": "application/json",
+    "responseHeaders": {
+      "transfer-encoding": "chunked",
+      "X-Request-Id": "0ecb8931-cd1d-464b-889c-9a9d9744899e",
+      "Access-Control-Expose-Headers": "X-Request-Id",
+      "Access-Control-Allow-Credentials": "true",
+      "Access-Control-Allow-Origin": "http://127.0.0.1:15173",
+      "Date": "Mon, 21 Dec 2026 06:35:29 GMT",
+      "Content-Type": "application/json",
+      "Vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers"
+    },
+    "responseBody": "{\"code\":0,\"message\":\"成功\",\"data\":{\"success\":true,\"verifyToken\":\"[REDACTED:length=21]\"},\"traceId\":\"0ecb8931-cd1d-464b-889c-9a9d9744899e\",\"timestamp\":\"2026-12-21T06:35:29.433910723Z\"}"
+  },
+  {
+    "seq": 2,
+    "group": "01-login",
+    "requestId": "11668.15",
+    "url": "http://127.0.0.1:18081/api/v1/acc/auth/miniprogram/login",
+    "method": "POST",
+    "headers": {
+      "X-Request-Id": "4b04e527-1457-450e-85f6-818c4dd63d19",
+      "sec-ch-ua-platform": "\"Windows\"",
+      "Referer": "http://127.0.0.1:15173/",
+      "Idempotency-Key": "7c987154-7ca1-4d41-8a2f-bbdb760a2243",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-mobile": "?0",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "Accept": "application/json",
+      "Content-Type": "application/json"
+    },
+    "postData": "{\"mobile\":\"13800001111\",\"captchaToken\":\"[REDACTED:length=21]\"}",
+    "startedAt": "2026-12-21T06:35:29.637Z",
+    "status": 200,
+    "mimeType": "application/json",
+    "responseHeaders": {
+      "transfer-encoding": "chunked",
+      "X-Request-Id": "4b04e527-1457-450e-85f6-818c4dd63d19",
+      "Access-Control-Expose-Headers": "X-Request-Id",
+      "Access-Control-Allow-Credentials": "true",
+      "Access-Control-Allow-Origin": "http://127.0.0.1:15173",
+      "Date": "Mon, 21 Dec 2026 06:35:30 GMT",
+      "Content-Type": "application/json",
+      "Vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers"
+    },
+    "responseBody": "{\"code\":0,\"message\":\"成功\",\"data\":{\"accessToken\":\"[REDACTED:length=324]\",\"tokenType\":\"Bearer\",\"expiresIn\":900,\"accountId\":\"acc_1001\",\"role\":\"CONSUMER\",\"mfa\":false,\"refreshToken\":\"[REDACTED:length=325]\",\"refreshExpiresIn\":604800},\"traceId\":\"4b04e527-1457-450e-85f6-818c4dd63d19\",\"timestamp\":\"2026-12-21T06:35:30.418409602Z\"}"
+  },
+  {
+    "seq": 3,
+    "group": "01-login",
+    "requestId": "11668.16",
+    "url": "http://127.0.0.1:18081/api/v1/acc/me",
+    "method": "GET",
+    "headers": {
+      "X-Request-Id": "aca5387b-0ed2-48b1-87f5-8c95dcf43986",
+      "Authorization": "[REDACTED]",
+      "sec-ch-ua-platform": "\"Windows\"",
+      "Referer": "http://127.0.0.1:15173/",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-mobile": "?0",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "Accept": "application/json"
+    },
+    "postData": null,
+    "startedAt": "2026-12-21T06:35:30.734Z",
+    "status": 200,
+    "mimeType": "application/json",
+    "responseHeaders": {
+      "transfer-encoding": "chunked",
+      "X-Request-Id": "aca5387b-0ed2-48b1-87f5-8c95dcf43986",
+      "Access-Control-Expose-Headers": "X-Request-Id",
+      "Access-Control-Allow-Credentials": "true",
+      "Access-Control-Allow-Origin": "http://127.0.0.1:15173",
+      "Date": "Mon, 21 Dec 2026 06:35:31 GMT",
+      "Content-Type": "application/json",
+      "Vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers"
+    },
+    "responseBody": "{\"code\":0,\"message\":\"成功\",\"data\":{\"accountId\":\"acc_1001\",\"role\":\"CONSUMER\",\"realNameStatus\":\"REALNAMED\",\"walletStatus\":\"ACTIVE\",\"mobile\":\"138****1111\",\"realName\":\"演******端\",\"createdAt\":\"2026-12-17T00:00:00Z\"},\"traceId\":\"aca5387b-0ed2-48b1-87f5-8c95dcf43986\",\"timestamp\":\"2026-12-21T06:35:31.420540300Z\"}"
+  },
+  {
+    "seq": 4,
+    "group": "01-login",
+    "requestId": "11668.17",
+    "url": "http://127.0.0.1:18081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+    "method": "GET",
+    "headers": {
+      "X-Request-Id": "e34d56a1-be80-495c-bec3-d5171b9a2e49",
+      "Authorization": "[REDACTED]",
+      "sec-ch-ua-platform": "\"Windows\"",
+      "Referer": "http://127.0.0.1:15173/",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-mobile": "?0",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "Accept": "application/json"
+    },
+    "postData": null,
+    "startedAt": "2026-12-21T06:35:30.821Z"
+  },
+  {
+    "seq": 5,
+    "group": "01-login",
+    "requestId": "11668.18",
+    "url": "http://127.0.0.1:18081/api/v1/assist/recommend",
+    "method": "POST",
+    "headers": {
+      "X-Request-Id": "77653181-cf43-4731-9792-631511412c48",
+      "Authorization": "[REDACTED]",
+      "sec-ch-ua-platform": "\"Windows\"",
+      "Referer": "http://127.0.0.1:15173/",
+      "Idempotency-Key": "5e4a559b-a3ec-4491-b8a2-20ba449e462f",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-mobile": "?0",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "Accept": "application/json",
+      "Content-Type": "application/json"
+    },
+    "postData": "{\"trustedOnly\":false}",
+    "startedAt": "2026-12-21T06:35:30.824Z"
+  }
+]

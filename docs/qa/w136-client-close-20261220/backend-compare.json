@@ -1,0 +1,85 @@
+{
+ "checkedAt": "2026-12-20T04:33:55.143Z",
+ "backend": [
+  {
+   "svc": "prod",
+   "pid": 14120,
+   "port": 8086,
+   "expected": "2026-12-20 09:56:55",
+   "now": "2026-12-20 09:56:53",
+   "present": true
+  },
+  {
+   "svc": "profile",
+   "pid": 8520,
+   "port": 8088,
+   "expected": "2026-12-20 09:57:59",
+   "now": "2026-12-20 09:57:58",
+   "present": true
+  },
+  {
+   "svc": "aicore",
+   "pid": 4072,
+   "port": 8083,
+   "expected": "2026-12-20 09:59:18",
+   "now": "2026-12-20 09:59:17",
+   "present": true
+  },
+  {
+   "svc": "assist",
+   "pid": 8760,
+   "port": 8082,
+   "expected": "2026-12-20 09:59:32",
+   "now": "2026-12-20 09:59:30",
+   "present": true
+  },
+  {
+   "svc": "trade",
+   "pid": 11608,
+   "port": 8087,
+   "expected": "2026-12-20 09:59:42",
+   "now": "2026-12-20 09:59:41",
+   "present": true
+  },
+  {
+   "svc": "delivery",
+   "pid": 11852,
+   "port": 8084,
+   "expected": "2026-12-20 10:00:47",
+   "now": "2026-12-20 10:00:46",
+   "present": true
+  },
+  {
+   "svc": "gateway",
+   "pid": 11220,
+   "port": 8081,
+   "expected": "2026-12-20 11:42:01",
+   "now": "2026-12-20 11:42:01",
+   "present": true
+  },
+  {
+   "svc": "cred",
+   "pid": 6700,
+   "port": 8085,
+   "expected": "2026-12-20 11:06:29",
+   "now": "2026-12-20 11:06:28",
+   "present": true
+  },
+  {
+   "svc": "acc",
+   "pid": 8812,
+   "port": 8080,
+   "expected": "2026-12-20 11:57:22",
+   "now": "2026-12-20 11:57:21",
+   "present": true
+  }
+ ],
+ "allPresent": true,
+ "changedServices": [],
+ "h5": {
+  "pid": 1436,
+  "present": true,
+  "startNow": "2026-12-20 11:56:45"
+ },
+ "note": "PID 与启动时间逐一与会话内 final-instance.json 对照；PID 相同且启动时间一致=未重启/未更换。"
+}

@@ -1,0 +1,12 @@
+*************************** 1. row ***************************
+ocr_result_202612
+CREATE TABLE `ocr_result_202612` (
+  `task_id` varchar(32) NOT NULL COMMENT '= ai_task.task_id，1:1 同月分片',
+  `fields_json` json NOT NULL COMMENT '结构化提取字段；OcrField = {fieldName, value（脱敏）, confidence（0~1）}',
+  `validity` enum('VALID','EXPIRING','EXPIRED','UNKNOWN') NOT NULL COMMENT '有效期比对结果',
+  `category_match` tinyint(1) NOT NULL DEFAULT '0' COMMENT '经营范围/类目比对是否匹配',
+  `summary` varchar(255) NOT NULL COMMENT '一句话核验结论（面向人工核验）',
+  `suggestions_json` json DEFAULT NULL COMMENT '人工核验提示（如「有效期不足 90 天」）',
+  `needs_manual_review` tinyint(1) NOT NULL DEFAULT '0' COMMENT '识别置信度不足 -> 转人工核验兜底（C8）',
+  PRIMARY KEY (`task_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='证照 OCR 结果（K-01），随任务同月分表 ocr_result_YYYYMM'

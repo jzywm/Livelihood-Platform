@@ -1,0 +1,5 @@
+after-stop-1	utc=2026-12-23T13:40:22.3237903Z	freemem_GiB=6.1183
+after-stop-2	utc=2026-12-23T13:41:29.0138681Z	freemem_GiB=6.1578
+--- listening 8080-8088,5173 ---
+none
+--- counts ---

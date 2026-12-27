@@ -40,3 +40,11 @@ acc:
   # 下开启即启动失败（fail-fast）；非生产开启时启动输出一条 WARN。四条约束见 services/acc/docs/README.md §3.4。
   captcha:
     test-mode: ${ACC_CAPTCHA_TEST_MODE:false}
+
+# 演示登录（PRD 34 R1）：默认关闭；关闭时 POST /acc/auth/demo-login 返回 404（表现为入口不存在）。
+# 开启必须同时由环境变量注入固定演示口令与允许号码清单（不写入源码/文档）；生产 profile（prod*）
+# 下开启即启动失败；非生产开启输出一条 WARN。四条约束见 DemoLoginGuard。
+  demo-login:
+    enabled: ${DEMO_LOGIN_ENABLED:false}
+    code: ${DEMO_LOGIN_CODE:}
+    mobiles: ${DEMO_LOGIN_MOBILES:}

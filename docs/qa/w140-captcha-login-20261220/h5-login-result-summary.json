@@ -1,0 +1,60 @@
+{
+  "task": "W141 H5 01 登录：手工输入图形验证码后的结果派生摘要",
+  "source": "h5-login-phase.json（原始捕获，未改动）；h5-login-phase-lines.json；token 长度取自 tokenMeta",
+  "account": "13800001111",
+  "answerRead": "TAVC",
+  "captchaId": "cap_128044160455282688",
+  "sourceImageSha256": "901306f481118a0b78131c241d7f5378fcd951cb55890f70710b0585fb584ec9",
+  "verify": {
+    "seq": 1,
+    "jsonLine": 103,
+    "method": "POST",
+    "url": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+    "httpStatus": 200,
+    "code": 0,
+    "message": "成功",
+    "dataSuccess": true,
+    "verifyToken": {
+      "present": true,
+      "length": 21,
+      "redacted": true
+    }
+  },
+  "login": {
+    "seq": 4,
+    "jsonLine": 199,
+    "method": "POST",
+    "url": "http://127.0.0.1:8081/api/v1/acc/auth/miniprogram/login",
+    "httpStatus": 200,
+    "code": 0,
+    "message": "成功",
+    "dataSuccessField": "absent（该接口响应 data 无 success 字段；判据为 HTTP 200、code 0 与 token 字段）",
+    "tokenType": "Bearer",
+    "expiresIn": 900,
+    "accountId": "acc_1001",
+    "role": "CONSUMER",
+    "mfa": false,
+    "refreshExpiresIn": 604800,
+    "accessToken": {
+      "present": true,
+      "length": 324,
+      "redacted": true
+    },
+    "refreshToken": {
+      "present": true,
+      "length": 325,
+      "redacted": true
+    }
+  },
+  "finalPage": {
+    "url": "http://127.0.0.1:5173/#/",
+    "hash": "#/",
+    "hasHomeShopEntry": true,
+    "hasMine": false
+  },
+  "landedOnHome": true,
+  "testAnswerCallsThisPhase": 0,
+  "testAnswerCallsTotalAcrossBothH5Phases": 0,
+  "note": "原 h5-login-phase.txt 第 3–4 行的 success=undefined 是生成脚本读取顶层 success 的展示缺陷：verify 的 success 实际在 data.success=true；login 响应 data 本身无 success 字段。原始 h5-login-phase.json 未改动（仅按脱敏要求把其中明文 token 值替换为占位符），本摘要由脱敏后的 responseBodyRaw 与 tokenMeta 解析得出。",
+  "conclusion": "H5 登录通过：图形验证码可见并换图→手工输入 TAVC（执行 Bot 读图，非真人目视）→verify HTTP 200/code 0/data.success=true/verifyToken 长度 21→login HTTP 200/code 0/token 元数据完整→落到首页 http://127.0.0.1:5173/#/，test-answer 调用 0 次。"
+}

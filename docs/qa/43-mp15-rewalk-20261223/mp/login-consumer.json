@@ -1,0 +1,116 @@
+{
+  "task": "W188 MP-15 rewalk consumer real login",
+  "role": "consumer",
+  "maskedAccount": "138****1111",
+  "answerLength": 4,
+  "startedAt": "2026-12-23T11:15:53.332Z",
+  "mode": "real graphical captcha (IMAGE) transcribed by Bot bitmap renderer; captcha/auth not disabled",
+  "imageMatchesSavedPng": true,
+  "captchaSha16": "b0f34c93666e1002",
+  "inputCount": 2,
+  "requests": [
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+      "status": 200,
+      "code": 0,
+      "ms": 616,
+      "fail": null
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/acc/auth/miniprogram/login",
+      "status": 200,
+      "code": 0,
+      "ms": 1024,
+      "fail": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/acc/me",
+      "status": null,
+      "code": null,
+      "ms": null,
+      "fail": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+      "status": 503,
+      "code": 5002,
+      "ms": 384,
+      "fail": null
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+      "status": null,
+      "code": null,
+      "ms": null,
+      "fail": null
+    }
+  ],
+  "verify": {
+    "status": 200,
+    "ms": 616,
+    "body": {
+      "code": 0,
+      "message": "成功",
+      "data": {
+        "success": true,
+        "verifyToken": "[REDACTED:length=21""
+      },
+      "traceId": "my01ea0r-ebvovdgo",
+      "timestamp": "2026-12-23T11:15:55.914058900Z"
+    }
+  },
+  "login": {
+    "status": 200,
+    "ms": 1024,
+    "body": {
+      "code": 0,
+      "message": "成功",
+      "data": {
+        "accessToken": "[REDACTED:length=21]",
+        "tokenType": "Bearer",
+        "expiresIn": 900,
+        "accountId": "acc_1001",
+        "role": "CONSUMER",
+        "mfa": false,
+        "refreshToken": "[REDACTED:length=21]",
+        "refreshExpiresIn": 604800
+      },
+      "traceId": "my01eak2-37moo911",
+      "timestamp": "2026-12-23T11:15:57.013375900Z"
+    }
+  },
+  "afterSubmit": {
+    "at": 1798024560329,
+    "route": "pages/home/index",
+    "stack": [
+      "pages/home/index"
+    ]
+  },
+  "finalRoute": {
+    "at": 1798024560523,
+    "route": "pages/home/index",
+    "stack": [
+      "pages/home/index"
+    ]
+  },
+  "tokenPresent": true,
+  "tokenLength": 324,
+  "refreshPresent": true,
+  "responseTokenMatchesStored": true,
+  "consoleErrors": [],
+  "success": true,
+  "screenshot": {
+    "file": "shots/W188-login-consumer.png",
+    "bytes": 33914,
+    "sha256": "42e3d4afd17d06adbe0cd5183b3c6155f9cc1ef7fb5f3a122f9d0470299998b8",
+    "at": "2026-12-23T11:16:04.524Z",
+    "inspectedByHuman": false,
+    "note": "未经人工目视核对"
+  },
+  "finishedAt": "2026-12-23T11:16:04.524Z"
+}

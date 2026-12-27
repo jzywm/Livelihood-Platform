@@ -103,10 +103,19 @@ services:
     depends_on:
       redis:
         condition: service_healthy
+      # 任务 5.2 / design D4：perf 库与 ACC 共用本编排的 MySQL 兼容库实例（独立 database `perf`），
+      # 等数据库健康后再起网关；服务侧仍保留连接池懒带起 + Flyway 有限重试兜底，不因 DB 晚到而启动失败。
+      mariadb:
+        condition: service_healthy
     environment:
       GATEWAY_STORE: redis
       GATEWAY_REDIS_HOST: redis
       GATEWAY_JWT_SECRET: ${GATEWAY_JWT_SECRET:-dev-only-change-me}
+      # perf 压测库（design D4）：独立 database `perf`，账号沿用本编排 MariaDB 的 root 凭据；
+      # 生产环境必须改为 KMS 注入的独立只读/迁移账号，禁止沿用默认口令。
+      GATEWAY_PERF_DB_URL: ${GATEWAY_PERF_DB_URL:-jdbc:mysql://mariadb:3306/perf?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=utf8}
+      GATEWAY_PERF_DB_USERNAME: ${GATEWAY_PERF_DB_USERNAME:-root}
+      GATEWAY_PERF_DB_PASSWORD: ${MARIADB_ROOT_PASSWORD:-dev-root-only}
       GATEWAY_ACC_URI: ${GATEWAY_ACC_URI:-http://acc:8080}
       # 2026-11-21 新接入服务尚未纳入本 compose(只起 ACC);CRED 无 deploy/Dockerfile 且需 MySQL/Redis,
       # 故缺省指向宿主 8085(E-09/P-27 登记端口),进程在宿主起即可联调;纳入容器网络后改为 http://cred:8085。
@@ -125,10 +134,15 @@ services:
     depends_on:
       redis:
         condition: service_healthy
+      mariadb:
+        condition: service_healthy
     environment:
       GATEWAY_STORE: redis
       GATEWAY_REDIS_HOST: redis
       GATEWAY_JWT_SECRET: ${GATEWAY_JWT_SECRET:-dev-only-change-me}
+      GATEWAY_PERF_DB_URL: ${GATEWAY_PERF_DB_URL:-jdbc:mysql://mariadb:3306/perf?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=utf8}
+      GATEWAY_PERF_DB_USERNAME: ${GATEWAY_PERF_DB_USERNAME:-root}
+      GATEWAY_PERF_DB_PASSWORD: ${MARIADB_ROOT_PASSWORD:-dev-root-only}
       GATEWAY_ACC_URI: ${GATEWAY_ACC_URI:-http://acc:8080}
       GATEWAY_CRED_URI: ${GATEWAY_CRED_URI:-http://host.docker.internal:8085}
       GATEWAY_ASSIST_URI: ${GATEWAY_ASSIST_URI:-http://host.docker.internal:8082}
