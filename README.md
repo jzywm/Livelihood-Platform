@@ -2,12 +2,33 @@
 
 九服务 monorepo：消费端（小程序）+ 经营/监管端（PC）+ 统一网关。
 
-## 五条命令
+## 启动
+
+### 方式一：Docker 一键起全栈（推荐）
+
+一次性构建并启动 **9 个业务服务 + MySQL + Redis + H5**（12 个常驻容器），外加一个一次性初始化容器 `trade-month-init`：
+
+```bash
+cp infra/.env.handover.example infra/.env.handover   # 演示占位值可直接用；也可用 node scripts/gen-handover-env.mjs 生成随机值
+docker compose -f infra/docker-compose.handover.yml --env-file infra/.env.handover up -d --build
+```
+
+- 起完访问：H5 <http://localhost:5173/>、网关健康检查 <http://localhost:8081/gateway/health>；演示账号 13800001111（CONSUMER）/ 13800002222（MERCHANT）/ 13800003333（REGULATOR）。
+- 首次构建 9 个镜像约 25–30 分钟（需联网拉基础镜像与 Maven/pip 依赖）；构建前宿主可用内存需 ≥4 GiB。
+- 只想先看 H5/登录，可起 6 容器子集：`docker compose -f infra/docker-compose.handover.yml --env-file infra/.env.handover up -d --no-deps mysql redis acc cred gateway h5`。
+- 健康检查、灌种子、停止与清理、常见问题、已知限制：见 `成果/09-源码下载与Docker运行.md`。
+- 实测记录（2026-12-28）：12 个常驻容器全部 healthy、`trade-month-init` 退出 0；业务链在 6 容器子集（mysql/redis/acc/cred/gateway/h5）上验证了首页、网关健康检查、验证码、种子与登录。Linux/macOS 未实测。
+
+### 方式二：本机开发 / 演示
+
+- **本机开发**：见 [QUICKSTART.md](QUICKSTART.md) 三条路线——A 只跑前端（`pnpm install && pnpm dev:pc`，MSW 假数据）；B 最小后端链路（`docker compose -f infra/docker-compose.yml up -d` 起 MySQL 3307 + Redis 6379，再起 ACC + 网关 + 前端）；C 全量 9 服务（每个 Java 服务一窗一个，按文档设环境变量后 `node scripts/run-service.mjs <服务>`，两个 Python 服务用 uvicorn，最后起网关）。
+- **本机演示启动包**：见 [成果/06-启动包/README.md](成果/06-启动包/README.md)——`node "成果/06-启动包/start-demo.mjs"` 用本机已有构建产物起 9 个服务 + H5，`node "成果/06-启动包/stop-demo.mjs"` 回收；不需要构建镜像。
+
+### 校验与单测（不是启动命令）
 
 前提：Node 24 / pnpm 9.14、JDK 17 / Maven 3.8.1、Python 3.12（各服务内 `.venv`，由 uv 提供）、Docker Desktop；且需**完全权限**——受限沙箱下 `vitest` 的 esbuild 子进程与 `mvn` 会 `spawn EPERM`，那是权限假象，不是代码缺陷（`BASELINE.md` 第 16 行）。
 
 ```bash
-docker compose -f infra/docker-compose.yml up -d   # 依赖：MySQL 3307 + Redis 6379
 pnpm install                                       # 前端依赖（lockfile 失配时去掉 --frozen-lockfile）
 pnpm lint && pnpm typecheck && pnpm test           # 前端：lint / 类型 / 单测
 mvn -q verify                                      # Java：8 模块，内嵌 MariaDB，无需先装库
@@ -15,6 +36,8 @@ mvn -q verify                                      # Java：8 模块，内嵌 Ma
 (cd services/assist && ./.venv/Scripts/python -m pytest -q)
 (cd services/aicore && ./.venv/Scripts/python -m pytest -q --ignore=tests/unit/test_task_runner.py)
 ```
+
+以上命令跑完即退出，不会把任何服务常驻起来。
 
 ## 目录
 
@@ -25,8 +48,9 @@ mvn -q verify                                      # Java：8 模块，内嵌 Ma
 | `services/` | 9 个可部署进程：gateway / acc / cred / prod / trade / delivery / profile / aicore / assist（`_common` 为库） |
 | `packages/` | 前端共享：shared / api-client / ui |
 | `docs/` | 架构 / 接口 / 设计 / 规范 / ADR / 契约 / 需求（入口见 `docs/README.md`） |
-| `infra/` | 本地依赖编排：`docker-compose.yml`（MySQL 3307 + Redis 6379）；Dockerfile 与 DDL 仍待建 |
+| `infra/` | 本地编排：`docker-compose.yml`（MySQL 3307 + Redis 6379）；`docker-compose.handover.yml`（Docker 一键全栈，见 `成果/09`）；各服务 Dockerfile 在 `services/*/deploy/Dockerfile` |
 | `openspec/` | 规格（config + 6 specs + 2 changes） |
+| `成果/` | 交付物：可视化看板、压测报告与原始数据、设计图集、启动包、交付文档（入口 `成果/README.md`） |
 
 ## 当前状态
 
@@ -50,6 +74,6 @@ mvn -q verify                                      # Java：8 模块，内嵌 Ma
 
 **端口口径**：ACC 8080 / GATEWAY 8081 / ASSIST 8082 / AICORE 8083 / DELIVERY 8084 / CRED 8085 / PROD 8086 / TRADE 8087 / PROFILE 8088（登记表 `docs/联调口径/env.md` E-09；其中 ASSIST 部署侧需显式 `ASSIST_PORT=8082`，代码缺省 8000）。
 
-**第一次在本机跑起来**：[QUICKSTART.md](QUICKSTART.md)（三条路线：只跑前端 / 最小后端链路 / 全量 9 服务，含探活与故障速查）。
+**第一次在本机跑起来**：Docker 一键全栈见 [成果/09-源码下载与Docker运行.md](成果/09-源码下载与Docker运行.md)；本机开发见 [QUICKSTART.md](QUICKSTART.md)（三条路线：只跑前端 / 最小后端链路 / 全量 9 服务，含探活与故障速查）；本机演示启动包见 [成果/06-启动包/README.md](成果/06-启动包/README.md)。
 
 **文档入口**：[docs/README.md](docs/README.md)；台账：[docs/90-文件清单.md](docs/90-文件清单.md)。
