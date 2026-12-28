@@ -1,0 +1,98 @@
+{
+  "runId": "prd34-r7-block-gateway-20261218-20261228b-c4",
+  "block": "gateway",
+  "phase": "phase1",
+  "scenario": "PRD34-block-gateway-c4",
+  "conclusion": "BLOCK_LIMIT_LOAD",
+  "rounds": "PRD34 分块极限承压（单服务块，同机施压，非生产容量结论）",
+  "concurrency": 4,
+  "rampSeconds": 5,
+  "durationSeconds": 60,
+  "targetEnv": "local",
+  "mainLabel": "GATEWAY-acc-captcha",
+  "mainLabels": [
+    "GATEWAY-acc-captcha"
+  ],
+  "samples": 324,
+  "errors": 0,
+  "errorRate": 0,
+  "p95": 46,
+  "p99": 73,
+  "tps": 5.470847474798642,
+  "memoryFreeGiB": 4.04,
+  "memoryFreeBeforeGiB": 4.73,
+  "memoryFreeAfterGiB": 4.88,
+  "minFreeGiB": 4.04,
+  "memoryBudget": {
+    "jmeterHeap": "-Xmx1024m",
+    "serviceHeap": "gateway 256m / acc 384m（design D8 目标值）"
+  },
+  "startedAt": "2026-12-28T11:09:50.912Z",
+  "endedAt": "2026-12-28T11:10:59.741Z",
+  "jmeter": {
+    "version": "5.6",
+    "command": "java -Xmx1024m -Djava.awt.headless=true -jar C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\tools\\jmeter\\apache-jmeter-5.6\\bin\\ApacheJMeter.jar -n -t C:\\soft\\progrom\\Livelihood-Platform\\perf\\scripts\\prd34-r7-block-gateway.jmx -Jthreads=4 -Jramp=5 -Jduration=60 -JjdbcPassword=*** -l C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-gateway-20261218-20261228b-c4\\prd34-r7-block-gateway-20261218-20261228b-c4.jtl -j C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-gateway-20261218-20261228b-c4\\jmeter.log",
+    "plan": "perf/scripts/prd34-r7-block-gateway.jmx",
+    "exitCode": 0,
+    "memoryStop": false
+  },
+  "files": {
+    "jtl": "成果/02-原始数据/prd34-r7-block-gateway-20261218-20261228b-c4/prd34-r7-block-gateway-20261218-20261228b-c4.jtl",
+    "jmeterLog": "成果/02-原始数据/prd34-r7-block-gateway-20261218-20261228b-c4/jmeter.log",
+    "dashboard": "成果/02-原始数据/prd34-r7-block-gateway-20261218-20261228b-c4/dashboard/index.html",
+    "loadSql": "成果/02-原始数据/prd34-r7-block-gateway-20261218-20261228b-c4/load-prd34-r7-block-gateway-20261218-20261228b-c4.sql",
+    "jmeterConsoleLog": "成果/02-原始数据/prd34-r7-block-gateway-20261218-20261228b-c4/jmeter-console.log"
+  },
+  "jtlSummary": {
+    "samples": 1296,
+    "labels": 4,
+    "success": 1296,
+    "failed": 0
+  },
+  "health": {
+    "labelFailures": 0,
+    "probeFailures": 0,
+    "probes": 26,
+    "failures": [],
+    "healthLabels": [
+      {
+        "label": "GATEWAY-health",
+        "samples": 326,
+        "errors": 0,
+        "errorRate": 0,
+        "p95": 19
+      }
+    ]
+  },
+  "memory": {
+    "preFreeGiB": 4.73,
+    "postFreeGiB": 4.88,
+    "minFreeGiB": 4.04,
+    "samples": [
+      {
+        "at": "2026-12-28T11:10:06.419Z",
+        "freeGiB": 4.43
+      },
+      {
+        "at": "2026-12-28T11:10:20.842Z",
+        "freeGiB": 4.04
+      },
+      {
+        "at": "2026-12-28T11:10:35.371Z",
+        "freeGiB": 4.58
+      },
+      {
+        "at": "2026-12-28T11:10:49.820Z",
+        "freeGiB": 4.33
+      }
+    ]
+  },
+  "limit": false,
+  "limitReasons": [],
+  "pass": true,
+  "tags": [
+    "block_limit",
+    "block_gateway",
+    "phase1"
+  ]
+}

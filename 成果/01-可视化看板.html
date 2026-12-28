@@ -54,6 +54,7 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; }
     </div>
     <div class="badges"><div class="badge">离线单文件 · echarts 5.5.1 内联</div><div class="badge badge-danger">缩减规模 · REDUCED SCOPE</div></div>
   </header>
+  <div class="banner banner-warn" id="blockLimitBanner"><strong>本页另含 2026-12-28 分块极限承压：</strong>11 块 / 76 档（新库 <code>perf_block_20261228</code>，后缀 <code>20261228b</code>），见页末「分块极限承压」面板。上方指标与图 1–6 仍是 12-18/12-28 缩减规模三轮（并发 4 / 6 / 8，时长 60 / 90 / 120 秒），两批口径与数据批不同，<strong>不可混用</strong>。分块批次为单块、D8 堆、同机压测，不是生产容量结论。</div>
   <div id="statusBanner"><div class="banner banner-danger"><strong>缩减规模（REDUCED SCOPE）· 非全域容量结论：</strong>受 16GB 内存 / 25GB 磁盘约束，7.x 按缩减并发与时长的三轮执行（并发 4 / 6 / 8，时长 60 / 90 / 120 秒，JMeter <code>-Xmx1024m</code>），仅验证本地缩减规模下 7 个服务、MySQL、Redis 与 4 个本地 Node 替身的表现，<strong>不得表述为全域容量结论</strong>；PRD 的 20 分钟 / 170 req/s 剧本与 design D8 服务堆上限未按剧本执行，详见 <code>成果/02-压测报告.md</code> §7。</div></div>
   <div class="metrics"><div class="metric"><div class="metric-label">入库轮次</div><div class="metric-value">3</div><div class="metric-hint">perf_run</div></div><div class="metric"><div class="metric-label">样本总数</div><div class="metric-value">9,648</div><div class="metric-hint">SUM(sample_count)</div></div><div class="metric"><div class="metric-label">计入错误</div><div class="metric-value">0</div><div class="metric-hint">SUM(error_count)</div></div><div class="metric"><div class="metric-label">标签数量</div><div class="metric-value">13</div><div class="metric-hint">perf_metric.label</div></div><div class="metric"><div class="metric-label">并发档数</div><div class="metric-value">3</div><div class="metric-hint">perf_run.concurrency</div></div><div class="metric metric-warn"><div class="metric-label">数据状态</div><div class="metric-value metric-status">缩减规模（REDUCED SCOPE）</div><div class="metric-hint">三轮均 REDUCED_SCOPE_*，非全域容量结论</div></div></div>
   <div class="panel">
@@ -112,8 +113,62 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; }
       <p class="chart-note">按轮次统计 sample_count 与 error_count 的库内占比；429 样本不计 error_count 但仍计入 sample_count。</p>
     </div>
   </div>
-  <footer>
-    数据来源：perf_20261228 库 perf_run / perf_metric。当前页面不发起 fetch/XHR/外链请求，CSP 已禁止网络连接；断网双击本文件即可打开。
+    <div class="panel" id="block-limit">
+    <h2>分块极限承压（2026-12-28 · 后缀 20261228b · 11 块 / 76 档）</h2>
+    <div class="banner banner-warn"><strong>口径：</strong>每块只起 MySQL/Redis 与目标服务（网关块加 ACC + gateway；STUB 块起 4 个 Node 替身），串行执行 4 → 8 → 16 → … 并发、ramp 5 s、每档 60 s。极限判据：主采样项计入错误率 &gt; 1%，或主采样项 P95 &gt; 1000 ms，或健康检查失败/超时；取上一档为最高承压。服务堆按 design D8（gateway 256m、其余 384m），JMeter <code>-Xmx1024m</code>；与 A 轮（服务 256m）不可直接比较。硬停线 1.0 GiB，本批未触发，全批次最小 FREE 2.57 GiB（CRED）。</div>
+    <div class="metrics">
+      <div class="metric"><div class="metric-label">分块 / 档位</div><div class="metric-value">11 / 76</div><div class="metric-hint">第一阶段 8 块 + 第二阶段 3 块</div></div>
+      <div class="metric"><div class="metric-label">新库全部标签样本</div><div class="metric-value">1,350,832</div><div class="metric-hint">perf_metric SUM(sample_count)</div></div>
+      <div class="metric metric-warn"><div class="metric-label">新库全部标签错误</div><div class="metric-value">98,761</div><div class="metric-hint">约 7.31%；含 REDIS-ping 93,820、MYSQL-select-1 4,121 等非主判定标签</div></div>
+      <div class="metric"><div class="metric-label">SQL 入库</div><div class="metric-value">76 / 76</div><div class="metric-hint">imported=76 fail=0</div></div>
+      <div class="metric"><div class="metric-label">全批次最小 FREE</div><div class="metric-value">2.57 GiB</div><div class="metric-hint">CRED；未触发 1.0 GiB 硬停线</div></div>
+      <div class="metric"><div class="metric-label">旧库状态</div><div class="metric-value">0 变更</div><div class="metric-hint">旧 perf / perf_20261228 checksum 一致</div></div>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>块（阶段）</th><th>主采样项</th><th>档数</th><th>最高承压档（并发 / TPS / P95 / P99 / 错误率 / 样本）</th><th>极限点档（并发 / 原因）</th><th>全块最小 FREE GiB</th></tr></thead><tbody>
+<tr><td>ACC（第一阶段·业务读）</td><td><code>ACC-captcha</code></td><td>9</td><td>512 并发 / 171.64 TPS / 868 / 1753 ms / 0.0000% / 10,303</td><td>1024 并发 / 主采样项 P95 3774 ms &gt; 1000 ms；健康探测失败/超时 1 次</td><td>2.84</td></tr>
+<tr><td>CRED（第一阶段·业务读）</td><td><code>CRED-merchants</code></td><td>10</td><td>1024 并发 / 389.65 TPS / 497 / 1527 ms / 0.0000% / 23,421</td><td>2048 并发 / 主采样项计入错误率 1.6516% &gt; 1%；主采样项 P95 4117 ms &gt; 1000 ms；健康探测失败/超时 1 次</td><td>2.57</td></tr>
+<tr><td>PROD（第一阶段·业务读）</td><td><code>PROD-items</code></td><td>7</td><td>128 并发 / 150.41 TPS / 794 / 1228 ms / 0.0000% / 8,983</td><td>256 并发 / 主采样项 P95 2272 ms &gt; 1000 ms</td><td>3.79</td></tr>
+<tr><td>PROFILE（第一阶段·仅探活）</td><td><code>PROFILE-health</code></td><td>6</td><td>64 并发 / 125.19 TPS / 3 / 5 ms / 0.0000% / 7,465</td><td>128 并发 / 健康检查标签失败 8 次</td><td>3.63</td></tr>
+<tr><td>TRADE（第一阶段·仅探活）</td><td><code>TRADE-health</code></td><td>6</td><td>64 并发 / 124.80 TPS / 3 / 6 ms / 0.0000% / 7,430</td><td>128 并发 / 健康检查标签失败 6 次</td><td>3.65</td></tr>
+<tr><td>DELIVERY（第一阶段·仅探活）</td><td><code>DELIVERY-health</code></td><td>6</td><td>64 并发 / 124.82 TPS / 3 / 5 ms / 0.0000% / 7,448</td><td>128 并发 / 健康检查标签失败 3 次</td><td>3.82</td></tr>
+<tr><td>GATEWAY（第一阶段·网关转发）</td><td><code>GATEWAY-acc-captcha</code></td><td>6</td><td>64 并发 / 88.46 TPS / 74 / 124 ms / 0.1333% / 5,253</td><td>128 并发 / 主采样项计入错误率 4.0836% &gt; 1%</td><td>3.26</td></tr>
+<tr><td>STUB（四标签聚合）</td><td><code>4 标签聚合（STUB-realname/pay/llm/oss）</code></td><td>7</td><td>128 并发 / 482.76 TPS / 19 / 21 ms / 0.0000% / 28,824</td><td>256 并发 / 健康探测失败/超时 1 次</td><td>3.43</td></tr>
+<tr><td>PROFILE（第二阶段·业务只读）</td><td><code>PROFILE-me</code></td><td>6</td><td>64 并发 / 66.72 TPS / 496 / 637 ms / 0.0000% / 3,968</td><td>128 并发 / 主采样项 P95 1715 ms &gt; 1000 ms</td><td>3.59</td></tr>
+<tr><td>TRADE（第二阶段·业务只读）</td><td><code>TRADE-events</code></td><td>6</td><td>64 并发 / 81.45 TPS / 231 / 354 ms / 0.0000% / 4,838</td><td>128 并发 / 主采样项 P95 1371 ms &gt; 1000 ms</td><td>3.6</td></tr>
+<tr><td>DELIVERY（第二阶段·业务只读）</td><td><code>DELIVERY-track</code></td><td>7</td><td>128 并发 / 163.13 TPS / 213 / 378 ms / 0.0000% / 9,693</td><td>256 并发 / 主采样项 P95 1538 ms &gt; 1000 ms</td><td>3.57</td></tr>
+    </tbody></table></div>
+    <p class="chart-note">主表错误率只取各块主采样项（ACC-captcha / CRED-merchants / PROD-items；第一阶段 PROFILE/TRADE/DELIVERY 为 /health 仅探活；GATEWAY 为 GATEWAY-acc-captcha；STUB 为四标签聚合；第二阶段为 PROFILE-me / TRADE-events / DELIVERY-track）。主表样本是主采样项样本，不是新库全部标签样本。GATEWAY 最高承压档错误率 0.1333%（未触发错误率判据），极限点 c128 错误率 4.0836% &gt; 1%。STUB 为四个替身标签聚合，非单一标签。逐档记录、内存原文与 JTL/round.json/dashboard 路径见 <code>成果/02-压测报告.md</code> §9。</p>
+    <details><summary>各块最高承压 / 极限点 runId 与目录</summary><div class="table-wrap"><table><thead><tr><th>块（阶段）</th><th>最高承压 runId</th><th>极限点 runId</th><th>目录</th></tr></thead><tbody>
+<tr><td>ACC（第一阶段·业务读）</td><td><code>prd34-r7-block-acc-20261218-20261228b-c512</code></td><td><code>prd34-r7-block-acc-20261218-20261228b-c1024</code></td><td><code>成果/02-原始数据/&lt;runId&gt;/</code></td></tr>
+<tr><td>CRED（第一阶段·业务读）</td><td><code>prd34-r7-block-cred-20261218-20261228b-c1024</code></td><td><code>prd34-r7-block-cred-20261218-20261228b-c2048</code></td><td><code>成果/02-原始数据/&lt;runId&gt;/</code></td></tr>
+<tr><td>PROD（第一阶段·业务读）</td><td><code>prd34-r7-block-prod-20261218-20261228b-c128</code></td><td><code>prd34-r7-block-prod-20261218-20261228b-c256</code></td><td><code>成果/02-原始数据/&lt;runId&gt;/</code></td></tr>
+<tr><td>PROFILE（第一阶段·仅探活）</td><td><code>prd34-r7-block-profile-20261218-20261228b-c64</code></td><td><code>prd34-r7-block-profile-20261218-20261228b-c128</code></td><td><code>成果/02-原始数据/&lt;runId&gt;/</code></td></tr>
+<tr><td>TRADE（第一阶段·仅探活）</td><td><code>prd34-r7-block-trade-20261218-20261228b-c64</code></td><td><code>prd34-r7-block-trade-20261218-20261228b-c128</code></td><td><code>成果/02-原始数据/&lt;runId&gt;/</code></td></tr>
+<tr><td>DELIVERY（第一阶段·仅探活）</td><td><code>prd34-r7-block-delivery-20261218-20261228b-c64</code></td><td><code>prd34-r7-block-delivery-20261218-20261228b-c128</code></td><td><code>成果/02-原始数据/&lt;runId&gt;/</code></td></tr>
+<tr><td>GATEWAY（第一阶段·网关转发）</td><td><code>prd34-r7-block-gateway-20261218-20261228b-c64</code></td><td><code>prd34-r7-block-gateway-20261218-20261228b-c128</code></td><td><code>成果/02-原始数据/&lt;runId&gt;/</code></td></tr>
+<tr><td>STUB（四标签聚合）</td><td><code>prd34-r7-block-stub-20261218-20261228b-c128</code></td><td><code>prd34-r7-block-stub-20261218-20261228b-c256</code></td><td><code>成果/02-原始数据/&lt;runId&gt;/</code></td></tr>
+<tr><td>PROFILE（第二阶段·业务只读）</td><td><code>prd34-r7-block-profile-biz-20261218-20261228b-c64</code></td><td><code>prd34-r7-block-profile-biz-20261218-20261228b-c128</code></td><td><code>成果/02-原始数据/&lt;runId&gt;/</code></td></tr>
+<tr><td>TRADE（第二阶段·业务只读）</td><td><code>prd34-r7-block-trade-biz-20261218-20261228b-c64</code></td><td><code>prd34-r7-block-trade-biz-20261218-20261228b-c128</code></td><td><code>成果/02-原始数据/&lt;runId&gt;/</code></td></tr>
+<tr><td>DELIVERY（第二阶段·业务只读）</td><td><code>prd34-r7-block-delivery-biz-20261218-20261228b-c128</code></td><td><code>prd34-r7-block-delivery-biz-20261218-20261228b-c256</code></td><td><code>成果/02-原始数据/&lt;runId&gt;/</code></td></tr>
+    </tbody></table></div></details>
+    <details><summary>各块开工 / 收尾 FREE 与最小 FREE（GiB）</summary><div class="table-wrap"><table><thead><tr><th>块（阶段）</th><th>开工 FREE</th><th>收尾 FREE</th><th>全块最小</th><th>最高承压档最小</th><th>极限点档最小</th></tr></thead><tbody>
+<tr><td>ACC（第一阶段·业务读）</td><td>4.56</td><td>5.29</td><td>2.84</td><td>3.38</td><td>2.84</td></tr>
+<tr><td>CRED（第一阶段·业务读）</td><td>4.96</td><td>4.9</td><td>2.57</td><td>3.38</td><td>2.57</td></tr>
+<tr><td>PROD（第一阶段·业务读）</td><td>4.46</td><td>4.81</td><td>3.79</td><td>3.79</td><td>3.81</td></tr>
+<tr><td>PROFILE（第一阶段·仅探活）</td><td>4.82</td><td>4.79</td><td>3.63</td><td>4.28</td><td>3.63</td></tr>
+<tr><td>TRADE（第一阶段·仅探活）</td><td>4.62</td><td>4.93</td><td>3.65</td><td>3.65</td><td>3.9</td></tr>
+<tr><td>DELIVERY（第一阶段·仅探活）</td><td>4.66</td><td>5.02</td><td>3.82</td><td>3.82</td><td>4.22</td></tr>
+<tr><td>GATEWAY（第一阶段·网关转发）</td><td>5.42</td><td>4.73</td><td>3.26</td><td>3.26</td><td>3.56</td></tr>
+<tr><td>STUB（四标签聚合）</td><td>4.04</td><td>4.85</td><td>3.43</td><td>4.05</td><td>3.83</td></tr>
+<tr><td>PROFILE（第二阶段·业务只读）</td><td>4.75</td><td>4.5</td><td>3.59</td><td>3.97</td><td>3.59</td></tr>
+<tr><td>TRADE（第二阶段·业务只读）</td><td>5.04</td><td>4.19</td><td>3.6</td><td>3.75</td><td>4.03</td></tr>
+<tr><td>DELIVERY（第二阶段·业务只读）</td><td>4.29</td><td>4.99</td><td>3.57</td><td>3.73</td><td>3.61</td></tr>
+    </tbody></table></div></details>
+    <p class="chart-note"><strong>未测项：</strong>AICORE / ASSIST；下单、支付、回调与履约等写路径；生产容量与跨机外推；<code>jcmd</code> 逐进程堆复核；DELIVERY-track 非空轨迹点形态（种子订单 <code>points=[]</code> 返回正常）；REDIS-ping / MYSQL-select-1 等依赖件与探活标签的独立容量结论（其错误不进入主表）。第二阶段三个业务只读接口均先 <code>--probe</code> 得 HTTP 200 / <code>code=0</code> 后压测：PROFILE <code>GET /profile/me</code>、TRADE <code>GET /trade/orders/O-128002603958145024/events</code>（2 条事件）、DELIVERY <code>GET /delivery/orders/D-W190-2026122301/track</code>（<code>points=[]</code>）。</p>
+    <p class="chart-note">数据来源：<code>perf_block_20261228</code> 库（<code>perf_run</code> 76 行、<code>perf_metric</code> 548 行 / 17 labels）；76 份 <code>load-*.sql</code> 全部导入。旧 <code>perf</code> / <code>perf_20261228</code> 库与旧 12-18/12-28 文件未改动。分块面板为静态 HTML，无外链、无新脚本。</p>
+  </div>
+<footer>
+    数据来源：上方指标与图 1–6 为 perf_20261228 库 perf_run / perf_metric；页末分块极限承压面板为 perf_block_20261228 库 perf_run / perf_metric。当前页面不发起 fetch/XHR/外链请求，CSP 已禁止网络连接；断网双击本文件即可打开。
   </footer>
 </div>
 <script>

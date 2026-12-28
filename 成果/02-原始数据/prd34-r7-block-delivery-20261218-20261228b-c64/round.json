@@ -1,0 +1,98 @@
+{
+  "runId": "prd34-r7-block-delivery-20261218-20261228b-c64",
+  "block": "delivery",
+  "phase": "phase1",
+  "scenario": "PRD34-block-delivery-c64",
+  "conclusion": "BLOCK_LIMIT_LOAD",
+  "rounds": "PRD34 分块极限承压（单服务块，同机施压，非生产容量结论）",
+  "concurrency": 64,
+  "rampSeconds": 5,
+  "durationSeconds": 60,
+  "targetEnv": "local",
+  "mainLabel": "DELIVERY-health",
+  "mainLabels": [
+    "DELIVERY-health"
+  ],
+  "samples": 7448,
+  "errors": 0,
+  "errorRate": 0,
+  "p95": 3,
+  "p99": 5,
+  "tps": 124.82193433776334,
+  "memoryFreeGiB": 3.82,
+  "memoryFreeBeforeGiB": 3.82,
+  "memoryFreeAfterGiB": 4.25,
+  "minFreeGiB": 3.82,
+  "memoryBudget": {
+    "jmeterHeap": "-Xmx1024m",
+    "serviceHeap": "delivery 384m（design D8 目标值）"
+  },
+  "startedAt": "2026-12-28T11:06:02.903Z",
+  "endedAt": "2026-12-28T11:07:11.641Z",
+  "jmeter": {
+    "version": "5.6",
+    "command": "java -Xmx1024m -Djava.awt.headless=true -jar C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\tools\\jmeter\\apache-jmeter-5.6\\bin\\ApacheJMeter.jar -n -t C:\\soft\\progrom\\Livelihood-Platform\\perf\\scripts\\prd34-r7-block-delivery.jmx -Jthreads=64 -Jramp=5 -Jduration=60 -JjdbcPassword=*** -l C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-delivery-20261218-20261228b-c64\\prd34-r7-block-delivery-20261218-20261228b-c64.jtl -j C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-delivery-20261218-20261228b-c64\\jmeter.log",
+    "plan": "perf/scripts/prd34-r7-block-delivery.jmx",
+    "exitCode": 0,
+    "memoryStop": false
+  },
+  "files": {
+    "jtl": "成果/02-原始数据/prd34-r7-block-delivery-20261218-20261228b-c64/prd34-r7-block-delivery-20261218-20261228b-c64.jtl",
+    "jmeterLog": "成果/02-原始数据/prd34-r7-block-delivery-20261218-20261228b-c64/jmeter.log",
+    "dashboard": "成果/02-原始数据/prd34-r7-block-delivery-20261218-20261228b-c64/dashboard/index.html",
+    "loadSql": "成果/02-原始数据/prd34-r7-block-delivery-20261218-20261228b-c64/load-prd34-r7-block-delivery-20261218-20261228b-c64.sql",
+    "jmeterConsoleLog": "成果/02-原始数据/prd34-r7-block-delivery-20261218-20261228b-c64/jmeter-console.log"
+  },
+  "jtlSummary": {
+    "samples": 22292,
+    "labels": 3,
+    "success": 22292,
+    "failed": 0
+  },
+  "health": {
+    "labelFailures": 0,
+    "probeFailures": 0,
+    "probes": 13,
+    "failures": [],
+    "healthLabels": [
+      {
+        "label": "DELIVERY-health",
+        "samples": 7448,
+        "errors": 0,
+        "errorRate": 0,
+        "p95": 3
+      }
+    ]
+  },
+  "memory": {
+    "preFreeGiB": 3.82,
+    "postFreeGiB": 4.25,
+    "minFreeGiB": 3.82,
+    "samples": [
+      {
+        "at": "2026-12-28T11:06:19.141Z",
+        "freeGiB": 4.56
+      },
+      {
+        "at": "2026-12-28T11:06:35.006Z",
+        "freeGiB": 4.28
+      },
+      {
+        "at": "2026-12-28T11:06:50.424Z",
+        "freeGiB": 4.96
+      },
+      {
+        "at": "2026-12-28T11:07:06.296Z",
+        "freeGiB": 4.53
+      }
+    ]
+  },
+  "limit": false,
+  "limitReasons": [],
+  "pass": true,
+  "tags": [
+    "block_limit",
+    "block_delivery",
+    "phase1"
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "runId": "prd34-r7-block-stub-20261218-20261228b-c16",
+  "block": "stub",
+  "phase": "phase1",
+  "scenario": "PRD34-block-stub-c16",
+  "conclusion": "BLOCK_LIMIT_LOAD",
+  "rounds": "PRD34 分块极限承压（单服务块，同机施压，非生产容量结论）",
+  "concurrency": 16,
+  "rampSeconds": 5,
+  "durationSeconds": 60,
+  "targetEnv": "local",
+  "mainLabel": "4 标签聚合（STUB-realname/pay/llm/oss）",
+  "mainLabels": [
+    "STUB-realname",
+    "STUB-pay",
+    "STUB-llm",
+    "STUB-oss"
+  ],
+  "samples": 3629,
+  "errors": 0,
+  "errorRate": 0,
+  "p95": 19,
+  "p99": 22,
+  "tps": 60.83720306449179,
+  "memoryFreeGiB": 4.02,
+  "memoryFreeBeforeGiB": 5.27,
+  "memoryFreeAfterGiB": 5.03,
+  "minFreeGiB": 4.02,
+  "memoryBudget": {
+    "jmeterHeap": "-Xmx1024m",
+    "serviceHeap": "无 JVM 目标（Node 替身）"
+  },
+  "startedAt": "2026-12-28T11:38:09.206Z",
+  "endedAt": "2026-12-28T11:39:18.103Z",
+  "jmeter": {
+    "version": "5.6",
+    "command": "java -Xmx1024m -Djava.awt.headless=true -jar C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\tools\\jmeter\\apache-jmeter-5.6\\bin\\ApacheJMeter.jar -n -t C:\\soft\\progrom\\Livelihood-Platform\\perf\\scripts\\prd34-r7-block-stub.jmx -Jthreads=16 -Jramp=5 -Jduration=60 -JjdbcPassword=*** -l C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-stub-20261218-20261228b-c16\\prd34-r7-block-stub-20261218-20261228b-c16.jtl -j C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-stub-20261218-20261228b-c16\\jmeter.log",
+    "plan": "perf/scripts/prd34-r7-block-stub.jmx",
+    "exitCode": 0,
+    "memoryStop": false
+  },
+  "files": {
+    "jtl": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c16/prd34-r7-block-stub-20261218-20261228b-c16.jtl",
+    "jmeterLog": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c16/jmeter.log",
+    "dashboard": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c16/dashboard/index.html",
+    "loadSql": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c16/load-prd34-r7-block-stub-20261218-20261228b-c16.sql",
+    "jmeterConsoleLog": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c16/jmeter-console.log"
+  },
+  "jtlSummary": {
+    "samples": 5434,
+    "labels": 6,
+    "success": 5434,
+    "failed": 0
+  },
+  "health": {
+    "labelFailures": 0,
+    "probeFailures": 0,
+    "probes": 52,
+    "failures": [],
+    "healthLabels": []
+  },
+  "memory": {
+    "preFreeGiB": 5.27,
+    "postFreeGiB": 5.03,
+    "minFreeGiB": 4.02,
+    "samples": [
+      {
+        "at": "2026-12-28T11:38:25.048Z",
+        "freeGiB": 4.69
+      },
+      {
+        "at": "2026-12-28T11:38:40.259Z",
+        "freeGiB": 4.02
+      },
+      {
+        "at": "2026-12-28T11:38:55.518Z",
+        "freeGiB": 4.55
+      },
+      {
+        "at": "2026-12-28T11:39:10.426Z",
+        "freeGiB": 4.15
+      }
+    ]
+  },
+  "limit": false,
+  "limitReasons": [],
+  "pass": true,
+  "tags": [
+    "block_limit",
+    "block_stub",
+    "phase1"
+  ]
+}

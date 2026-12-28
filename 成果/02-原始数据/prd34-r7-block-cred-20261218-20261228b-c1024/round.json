@@ -1,0 +1,86 @@
+{
+  "runId": "prd34-r7-block-cred-20261218-20261228b-c1024",
+  "block": "cred",
+  "phase": "phase1",
+  "scenario": "PRD34-block-cred-c1024",
+  "conclusion": "BLOCK_LIMIT_LOAD",
+  "rounds": "PRD34 分块极限承压（单服务块，同机施压，非生产容量结论）",
+  "concurrency": 1024,
+  "rampSeconds": 5,
+  "durationSeconds": 60,
+  "targetEnv": "local",
+  "mainLabel": "CRED-merchants",
+  "mainLabels": [
+    "CRED-merchants"
+  ],
+  "samples": 23421,
+  "errors": 0,
+  "errorRate": 0,
+  "p95": 497,
+  "p99": 1527,
+  "tps": 389.6486324615692,
+  "memoryFreeGiB": 3.38,
+  "memoryFreeBeforeGiB": 3.74,
+  "memoryFreeAfterGiB": 4.42,
+  "minFreeGiB": 3.38,
+  "memoryBudget": {
+    "jmeterHeap": "-Xmx1024m",
+    "serviceHeap": "cred 384m（design D8 目标值）"
+  },
+  "startedAt": "2026-12-28T10:28:08.893Z",
+  "endedAt": "2026-12-28T10:29:19.108Z",
+  "jmeter": {
+    "version": "5.6",
+    "command": "java -Xmx1024m -Djava.awt.headless=true -jar C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\tools\\jmeter\\apache-jmeter-5.6\\bin\\ApacheJMeter.jar -n -t C:\\soft\\progrom\\Livelihood-Platform\\perf\\scripts\\prd34-r7-block-cred.jmx -Jthreads=1024 -Jramp=5 -Jduration=60 -JjdbcPassword=*** -l C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-cred-20261218-20261228b-c1024\\prd34-r7-block-cred-20261218-20261228b-c1024.jtl -j C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-cred-20261218-20261228b-c1024\\jmeter.log",
+    "plan": "perf/scripts/prd34-r7-block-cred.jmx",
+    "exitCode": 0,
+    "memoryStop": false
+  },
+  "files": {
+    "jtl": "成果/02-原始数据/prd34-r7-block-cred-20261218-20261228b-c1024/prd34-r7-block-cred-20261218-20261228b-c1024.jtl",
+    "jmeterLog": "成果/02-原始数据/prd34-r7-block-cred-20261218-20261228b-c1024/jmeter.log",
+    "dashboard": "成果/02-原始数据/prd34-r7-block-cred-20261218-20261228b-c1024/dashboard/index.html",
+    "loadSql": "成果/02-原始数据/prd34-r7-block-cred-20261218-20261228b-c1024/load-prd34-r7-block-cred-20261218-20261228b-c1024.sql",
+    "jmeterConsoleLog": "成果/02-原始数据/prd34-r7-block-cred-20261218-20261228b-c1024/jmeter-console.log"
+  },
+  "jtlSummary": {
+    "samples": 69250,
+    "labels": 3,
+    "success": 54676,
+    "failed": 14574
+  },
+  "health": {
+    "labelFailures": 0,
+    "probeFailures": 0,
+    "probes": 13,
+    "failures": [],
+    "healthLabels": []
+  },
+  "memory": {
+    "preFreeGiB": 3.74,
+    "postFreeGiB": 4.42,
+    "minFreeGiB": 3.38,
+    "samples": [
+      {
+        "at": "2026-12-28T10:28:31.494Z",
+        "freeGiB": 3.94
+      },
+      {
+        "at": "2026-12-28T10:28:52.781Z",
+        "freeGiB": 3.38
+      },
+      {
+        "at": "2026-12-28T10:29:14.090Z",
+        "freeGiB": 4.33
+      }
+    ]
+  },
+  "limit": false,
+  "limitReasons": [],
+  "pass": true,
+  "tags": [
+    "block_limit",
+    "block_cred",
+    "phase1"
+  ]
+}

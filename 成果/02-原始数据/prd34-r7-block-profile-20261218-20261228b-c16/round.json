@@ -1,0 +1,98 @@
+{
+  "runId": "prd34-r7-block-profile-20261218-20261228b-c16",
+  "block": "profile",
+  "phase": "phase1",
+  "scenario": "PRD34-block-profile-c16",
+  "conclusion": "BLOCK_LIMIT_LOAD",
+  "rounds": "PRD34 分块极限承压（单服务块，同机施压，非生产容量结论）",
+  "concurrency": 16,
+  "rampSeconds": 5,
+  "durationSeconds": 60,
+  "targetEnv": "local",
+  "mainLabel": "PROFILE-health",
+  "mainLabels": [
+    "PROFILE-health"
+  ],
+  "samples": 1860,
+  "errors": 0,
+  "errorRate": 0,
+  "p95": 3,
+  "p99": 5,
+  "tps": 31.25,
+  "memoryFreeGiB": 4.05,
+  "memoryFreeBeforeGiB": 4.67,
+  "memoryFreeAfterGiB": 5.16,
+  "minFreeGiB": 4.05,
+  "memoryBudget": {
+    "jmeterHeap": "-Xmx1024m",
+    "serviceHeap": "profile 384m（design D8 目标值）"
+  },
+  "startedAt": "2026-12-28T10:45:05.511Z",
+  "endedAt": "2026-12-28T10:46:14.153Z",
+  "jmeter": {
+    "version": "5.6",
+    "command": "java -Xmx1024m -Djava.awt.headless=true -jar C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\tools\\jmeter\\apache-jmeter-5.6\\bin\\ApacheJMeter.jar -n -t C:\\soft\\progrom\\Livelihood-Platform\\perf\\scripts\\prd34-r7-block-profile.jmx -Jthreads=16 -Jramp=5 -Jduration=60 -JjdbcPassword=*** -l C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-profile-20261218-20261228b-c16\\prd34-r7-block-profile-20261218-20261228b-c16.jtl -j C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-profile-20261218-20261228b-c16\\jmeter.log",
+    "plan": "perf/scripts/prd34-r7-block-profile.jmx",
+    "exitCode": 0,
+    "memoryStop": false
+  },
+  "files": {
+    "jtl": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c16/prd34-r7-block-profile-20261218-20261228b-c16.jtl",
+    "jmeterLog": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c16/jmeter.log",
+    "dashboard": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c16/dashboard/index.html",
+    "loadSql": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c16/load-prd34-r7-block-profile-20261218-20261228b-c16.sql",
+    "jmeterConsoleLog": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c16/jmeter-console.log"
+  },
+  "jtlSummary": {
+    "samples": 5558,
+    "labels": 3,
+    "success": 5558,
+    "failed": 0
+  },
+  "health": {
+    "labelFailures": 0,
+    "probeFailures": 0,
+    "probes": 13,
+    "failures": [],
+    "healthLabels": [
+      {
+        "label": "PROFILE-health",
+        "samples": 1860,
+        "errors": 0,
+        "errorRate": 0,
+        "p95": 3
+      }
+    ]
+  },
+  "memory": {
+    "preFreeGiB": 4.67,
+    "postFreeGiB": 5.16,
+    "minFreeGiB": 4.05,
+    "samples": [
+      {
+        "at": "2026-12-28T10:45:20.532Z",
+        "freeGiB": 4.14
+      },
+      {
+        "at": "2026-12-28T10:45:35.342Z",
+        "freeGiB": 4.8
+      },
+      {
+        "at": "2026-12-28T10:45:49.732Z",
+        "freeGiB": 4.49
+      },
+      {
+        "at": "2026-12-28T10:46:04.398Z",
+        "freeGiB": 4.05
+      }
+    ]
+  },
+  "limit": false,
+  "limitReasons": [],
+  "pass": true,
+  "tags": [
+    "block_limit",
+    "block_profile",
+    "phase1"
+  ]
+}

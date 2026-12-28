@@ -1,0 +1,44 @@
+-- 压测数据入库 SQL（由 perf/scripts/load-perf-run.mjs 生成，请勿手工编辑）
+-- 源 JTL：prd34-r7-block-cred-20261218-20261228b-c8.jtl
+-- run_id：prd34-r7-block-cred-20261218-20261228b-c8
+-- 场景：PRD34-block-cred-c8；并发：8；目标环境：local；结论：BLOCK_LIMIT_LOAD
+-- 样本数：2696；label 数：3；分钟桶行数（perf_metric）：6
+-- 轮次时间（UTC）：2026-12-28 10:18:16.202 ~ 2026-12-28 10:19:15.848；持续 60 秒
+-- 口径：UTC 整分钟桶；错误数不含 429；错误率=error_count/(sample_count-429 样本数)*100；
+--       TPS=sample_count/max(末样本结束-首样本开始, 1 秒)；429 与冒烟 label 保留原值、由报告单列。
+-- 生成时间（UTC）：2026-12-28T10:19:30.796Z
+START TRANSACTION;
+
+INSERT INTO perf_run (run_id, scenario_name, started_at, ended_at, concurrency, duration_seconds, target_env, conclusion)
+VALUES ('prd34-r7-block-cred-20261218-20261228b-c8', 'PRD34-block-cred-c8', '2026-12-28 10:18:16.202', '2026-12-28 10:19:15.848', 8, 60, 'local', 'BLOCK_LIMIT_LOAD')
+ON DUPLICATE KEY UPDATE
+  scenario_name = VALUES(scenario_name),
+  started_at = VALUES(started_at),
+  ended_at = VALUES(ended_at),
+  concurrency = VALUES(concurrency),
+  duration_seconds = VALUES(duration_seconds),
+  target_env = VALUES(target_env),
+  conclusion = VALUES(conclusion);
+
+INSERT INTO perf_metric (run_id, label, bucket_start, sample_count, avg_ms, p50_ms, p90_ms, p95_ms, p99_ms, min_ms, max_ms, error_count, error_rate, tps)
+VALUES
+  ('prd34-r7-block-cred-20261218-20261228b-c8', 'CRED-merchants', '2026-12-28 10:18:00.000', 652, 11.848, 11.000, 16.000, 19.000, 26.000, 6.000, 128.000, 0, 0.0000, 14.899),
+  ('prd34-r7-block-cred-20261218-20261228b-c8', 'CRED-merchants', '2026-12-28 10:19:00.000', 249, 10.490, 10.000, 14.000, 16.000, 20.000, 6.000, 21.000, 0, 0.0000, 16.019),
+  ('prd34-r7-block-cred-20261218-20261228b-c8', 'MYSQL-select-1', '2026-12-28 10:18:00.000', 646, 8.317, 6.000, 9.000, 11.000, 20.000, 4.000, 669.000, 0, 0.0000, 14.852),
+  ('prd34-r7-block-cred-20261218-20261228b-c8', 'MYSQL-select-1', '2026-12-28 10:19:00.000', 255, 6.671, 6.000, 8.000, 10.000, 12.000, 3.000, 17.000, 0, 0.0000, 16.202),
+  ('prd34-r7-block-cred-20261218-20261228b-c8', 'REDIS-ping', '2026-12-28 10:18:00.000', 645, 24.640, 11.000, 15.000, 18.000, 27.000, 6.000, 2254.000, 0, 0.0000, 15.115),
+  ('prd34-r7-block-cred-20261218-20261228b-c8', 'REDIS-ping', '2026-12-28 10:19:00.000', 249, 11.683, 11.000, 15.000, 16.000, 20.000, 7.000, 26.000, 0, 0.0000, 15.957)
+ON DUPLICATE KEY UPDATE
+  sample_count = VALUES(sample_count),
+  avg_ms = VALUES(avg_ms),
+  p50_ms = VALUES(p50_ms),
+  p90_ms = VALUES(p90_ms),
+  p95_ms = VALUES(p95_ms),
+  p99_ms = VALUES(p99_ms),
+  min_ms = VALUES(min_ms),
+  max_ms = VALUES(max_ms),
+  error_count = VALUES(error_count),
+  error_rate = VALUES(error_rate),
+  tps = VALUES(tps);
+
+COMMIT;

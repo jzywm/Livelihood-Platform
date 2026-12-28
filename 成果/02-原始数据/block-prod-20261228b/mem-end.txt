@@ -1,0 +1,31 @@
+TOTAL_GiB=16  FREE_GiB=4.81  USED_GiB=11.19
+--- TOP 15 process groups by WorkingSet ---
+
+Name               Count WS_MB
+----               ----- -----
+DSH NEXT              12  4641
+vmmem                  1  2420
+svchost               70   899
+MsMpEng                1   511
+Docker Desktop         5   423
+node                   3   375
+explorer               1   298
+com.docker.backend     2   229
+conhost               17   217
+powershell             2   214
+dwm                    1   130
+RuntimeBroker          5   121
+SearchApp              1    90
+WmiPrvSE               3    78
+verge-mihomo           1    75
+
+
+--- node processes (DSH sessions / workers) ---
+
+   Id WS_MB StartTime
+   -- ----- ---------
+10968   236 18:31:39 
+ 7148    75 18:59:04 
+14444    64 18:59:07 
+
+

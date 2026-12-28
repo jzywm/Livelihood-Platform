@@ -1,0 +1,91 @@
+{
+  "runId": "prd34-r7-block-acc-20261218-20261228b-c1024",
+  "block": "acc",
+  "phase": "phase1",
+  "scenario": "PRD34-block-acc-c1024",
+  "conclusion": "BLOCK_LIMIT_LOAD",
+  "rounds": "PRD34 分块极限承压（单服务块，同机施压，非生产容量结论）",
+  "concurrency": 1024,
+  "rampSeconds": 5,
+  "durationSeconds": 60,
+  "targetEnv": "local",
+  "mainLabel": "ACC-captcha",
+  "mainLabels": [
+    "ACC-captcha"
+  ],
+  "samples": 10696,
+  "errors": 7,
+  "errorRate": 0.06544502617801047,
+  "p95": 3774,
+  "p99": 4370,
+  "tps": 178.27855190346023,
+  "memoryFreeGiB": 2.84,
+  "memoryFreeBeforeGiB": 4.35,
+  "memoryFreeAfterGiB": 3.79,
+  "minFreeGiB": 2.84,
+  "memoryBudget": {
+    "jmeterHeap": "-Xmx1024m",
+    "serviceHeap": "acc 384m（design D8 目标值）"
+  },
+  "startedAt": "2026-12-28T10:13:20.849Z",
+  "endedAt": "2026-12-28T10:14:31.123Z",
+  "jmeter": {
+    "version": "5.6",
+    "command": "java -Xmx1024m -Djava.awt.headless=true -jar C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\tools\\jmeter\\apache-jmeter-5.6\\bin\\ApacheJMeter.jar -n -t C:\\soft\\progrom\\Livelihood-Platform\\perf\\scripts\\prd34-r7-block-acc.jmx -Jthreads=1024 -Jramp=5 -Jduration=60 -JjdbcPassword=*** -l C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-acc-20261218-20261228b-c1024\\prd34-r7-block-acc-20261218-20261228b-c1024.jtl -j C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-acc-20261218-20261228b-c1024\\jmeter.log",
+    "plan": "perf/scripts/prd34-r7-block-acc.jmx",
+    "exitCode": 0,
+    "memoryStop": false
+  },
+  "files": {
+    "jtl": "成果/02-原始数据/prd34-r7-block-acc-20261218-20261228b-c1024/prd34-r7-block-acc-20261218-20261228b-c1024.jtl",
+    "jmeterLog": "成果/02-原始数据/prd34-r7-block-acc-20261218-20261228b-c1024/jmeter.log",
+    "dashboard": "成果/02-原始数据/prd34-r7-block-acc-20261218-20261228b-c1024/dashboard/index.html",
+    "loadSql": "成果/02-原始数据/prd34-r7-block-acc-20261218-20261228b-c1024/load-prd34-r7-block-acc-20261218-20261228b-c1024.sql",
+    "jmeterConsoleLog": "成果/02-原始数据/prd34-r7-block-acc-20261218-20261228b-c1024/jmeter-console.log"
+  },
+  "jtlSummary": {
+    "samples": 31056,
+    "labels": 3,
+    "success": 26272,
+    "failed": 4784
+  },
+  "health": {
+    "labelFailures": 0,
+    "probeFailures": 1,
+    "probes": 12,
+    "failures": [
+      {
+        "at": "2026-12-28T10:13:36.793Z",
+        "target": "acc",
+        "detail": "timeout"
+      }
+    ],
+    "healthLabels": []
+  },
+  "memory": {
+    "preFreeGiB": 4.35,
+    "postFreeGiB": 3.79,
+    "minFreeGiB": 2.84,
+    "samples": [
+      {
+        "at": "2026-12-28T10:13:53.946Z",
+        "freeGiB": 2.84
+      },
+      {
+        "at": "2026-12-28T10:14:25.581Z",
+        "freeGiB": 3.95
+      }
+    ]
+  },
+  "limit": true,
+  "limitReasons": [
+    "主采样项 P95 3774 ms > 1000 ms",
+    "健康探测失败/超时 1 次"
+  ],
+  "pass": false,
+  "tags": [
+    "block_limit",
+    "block_acc",
+    "phase1"
+  ]
+}

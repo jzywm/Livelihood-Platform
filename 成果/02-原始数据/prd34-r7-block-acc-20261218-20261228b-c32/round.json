@@ -1,0 +1,90 @@
+{
+  "runId": "prd34-r7-block-acc-20261218-20261228b-c32",
+  "block": "acc",
+  "phase": "phase1",
+  "scenario": "PRD34-block-acc-c32",
+  "conclusion": "BLOCK_LIMIT_LOAD",
+  "rounds": "PRD34 分块极限承压（单服务块，同机施压，非生产容量结论）",
+  "concurrency": 32,
+  "rampSeconds": 5,
+  "durationSeconds": 60,
+  "targetEnv": "local",
+  "mainLabel": "ACC-captcha",
+  "mainLabels": [
+    "ACC-captcha"
+  ],
+  "samples": 3559,
+  "errors": 0,
+  "errorRate": 0,
+  "p95": 46,
+  "p99": 68,
+  "tps": 59.65171044030639,
+  "memoryFreeGiB": 4.17,
+  "memoryFreeBeforeGiB": 4.48,
+  "memoryFreeAfterGiB": 4.4,
+  "minFreeGiB": 4.17,
+  "memoryBudget": {
+    "jmeterHeap": "-Xmx1024m",
+    "serviceHeap": "acc 384m（design D8 目标值）"
+  },
+  "startedAt": "2026-12-28T10:06:14.701Z",
+  "endedAt": "2026-12-28T10:07:23.626Z",
+  "jmeter": {
+    "version": "5.6",
+    "command": "java -Xmx1024m -Djava.awt.headless=true -jar C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\tools\\jmeter\\apache-jmeter-5.6\\bin\\ApacheJMeter.jar -n -t C:\\soft\\progrom\\Livelihood-Platform\\perf\\scripts\\prd34-r7-block-acc.jmx -Jthreads=32 -Jramp=5 -Jduration=60 -JjdbcPassword=*** -l C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-acc-20261218-20261228b-c32\\prd34-r7-block-acc-20261218-20261228b-c32.jtl -j C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-acc-20261218-20261228b-c32\\jmeter.log",
+    "plan": "perf/scripts/prd34-r7-block-acc.jmx",
+    "exitCode": 0,
+    "memoryStop": false
+  },
+  "files": {
+    "jtl": "成果/02-原始数据/prd34-r7-block-acc-20261218-20261228b-c32/prd34-r7-block-acc-20261218-20261228b-c32.jtl",
+    "jmeterLog": "成果/02-原始数据/prd34-r7-block-acc-20261218-20261228b-c32/jmeter.log",
+    "dashboard": "成果/02-原始数据/prd34-r7-block-acc-20261218-20261228b-c32/dashboard/index.html",
+    "loadSql": "成果/02-原始数据/prd34-r7-block-acc-20261218-20261228b-c32/load-prd34-r7-block-acc-20261218-20261228b-c32.sql",
+    "jmeterConsoleLog": "成果/02-原始数据/prd34-r7-block-acc-20261218-20261228b-c32/jmeter-console.log"
+  },
+  "jtlSummary": {
+    "samples": 10644,
+    "labels": 3,
+    "success": 10644,
+    "failed": 0
+  },
+  "health": {
+    "labelFailures": 0,
+    "probeFailures": 0,
+    "probes": 13,
+    "failures": [],
+    "healthLabels": []
+  },
+  "memory": {
+    "preFreeGiB": 4.48,
+    "postFreeGiB": 4.4,
+    "minFreeGiB": 4.17,
+    "samples": [
+      {
+        "at": "2026-12-28T10:06:31.730Z",
+        "freeGiB": 4.78
+      },
+      {
+        "at": "2026-12-28T10:06:47.578Z",
+        "freeGiB": 4.17
+      },
+      {
+        "at": "2026-12-28T10:07:03.987Z",
+        "freeGiB": 4.7
+      },
+      {
+        "at": "2026-12-28T10:07:19.978Z",
+        "freeGiB": 4.57
+      }
+    ]
+  },
+  "limit": false,
+  "limitReasons": [],
+  "pass": true,
+  "tags": [
+    "block_limit",
+    "block_acc",
+    "phase1"
+  ]
+}

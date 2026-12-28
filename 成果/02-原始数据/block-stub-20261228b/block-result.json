@@ -1,0 +1,1326 @@
+{
+  "block": "stub",
+  "biz": false,
+  "phase": "phase1",
+  "suffix": "20261228b",
+  "mainLabel": "4 标签聚合（STUB-realname/pay/llm/oss）",
+  "mainLabels": [
+    "STUB-realname",
+    "STUB-pay",
+    "STUB-llm",
+    "STUB-oss"
+  ],
+  "jmx": "perf/scripts/prd34-r7-block-stub.jmx",
+  "services": [
+    "stub-realname",
+    "stub-pay",
+    "stub-llm",
+    "stub-oss"
+  ],
+  "serviceHeap": {},
+  "jmeterHeap": "1024m",
+  "startedAt": "2026-12-28T11:35:16.517Z",
+  "levels": [
+    {
+      "runId": "prd34-r7-block-stub-20261218-20261228b-c4",
+      "block": "stub",
+      "phase": "phase1",
+      "mainLabel": "4 标签聚合（STUB-realname/pay/llm/oss）",
+      "mainLabels": [
+        "STUB-realname",
+        "STUB-pay",
+        "STUB-llm",
+        "STUB-oss"
+      ],
+      "concurrency": 4,
+      "rampSeconds": 5,
+      "durationSeconds": 60,
+      "startedAt": "2026-12-28T11:35:24.273Z",
+      "endedAt": "2026-12-28T11:36:32.246Z",
+      "samples": 892,
+      "errors": 0,
+      "throttled": 0,
+      "errorRate": 0,
+      "p95": 17,
+      "p99": 20,
+      "tps": 15.030245842249819,
+      "mainStats": {
+        "samples": 892,
+        "errors": 0,
+        "throttled": 0,
+        "errorRatePct": 0,
+        "loaderErrorRatePct": 0,
+        "p50": 16,
+        "p90": 17,
+        "p95": 17,
+        "p99": 20,
+        "tps": 15.030245842249819,
+        "observedSeconds": 59.347
+      },
+      "allStats": {
+        "samples": 1335,
+        "labels": 6,
+        "failed": 0,
+        "failedRatePct": 0,
+        "labelsDetail": {
+          "STUB-realname": {
+            "samples": 223,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 16,
+            "p90": 17,
+            "p95": 17,
+            "p99": 21,
+            "tps": 3.790969672242622,
+            "observedSeconds": 58.824
+          },
+          "STUB-pay": {
+            "samples": 223,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 16,
+            "p90": 17,
+            "p95": 17,
+            "p99": 20,
+            "tps": 3.8005317335878384,
+            "observedSeconds": 58.676
+          },
+          "STUB-llm": {
+            "samples": 223,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 16,
+            "p90": 17,
+            "p95": 17,
+            "p99": 19,
+            "tps": 3.8004669632053445,
+            "observedSeconds": 58.677
+          },
+          "STUB-oss": {
+            "samples": 223,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 16,
+            "p90": 17,
+            "p95": 17,
+            "p99": 21,
+            "tps": 3.8004021950305056,
+            "observedSeconds": 58.678
+          },
+          "MYSQL-select-1": {
+            "samples": 223,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 6,
+            "p90": 8,
+            "p95": 9,
+            "p99": 18,
+            "tps": 3.8005965061781,
+            "observedSeconds": 58.675
+          },
+          "REDIS-ping": {
+            "samples": 220,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 11,
+            "p90": 15,
+            "p95": 18,
+            "p99": 392,
+            "tps": 3.8070187582196997,
+            "observedSeconds": 57.788
+          }
+        },
+        "p50": 16,
+        "p95": 17,
+        "p99": 20,
+        "tps": 22.43245059819868
+      },
+      "health": {
+        "labelFailures": 0,
+        "probeFailures": 0,
+        "probes": 52,
+        "failures": [],
+        "healthLabels": []
+      },
+      "memory": {
+        "preFreeGiB": 5.26,
+        "postFreeGiB": 5.42,
+        "minFreeGiB": 4.5,
+        "samples": [
+          {
+            "at": "2026-12-28T11:35:39.380Z",
+            "freeGiB": 5.18
+          },
+          {
+            "at": "2026-12-28T11:35:53.687Z",
+            "freeGiB": 5.04
+          },
+          {
+            "at": "2026-12-28T11:36:07.992Z",
+            "freeGiB": 4.8
+          },
+          {
+            "at": "2026-12-28T11:36:22.245Z",
+            "freeGiB": 4.5
+          }
+        ]
+      },
+      "limit": false,
+      "limitReasons": [],
+      "pass": true,
+      "JMeter": {
+        "exitCode": 0,
+        "memoryStop": false,
+        "command": "java -Xmx1024m -Djava.awt.headless=true -jar C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\tools\\jmeter\\apache-jmeter-5.6\\bin\\ApacheJMeter.jar -n -t C:\\soft\\progrom\\Livelihood-Platform\\perf\\scripts\\prd34-r7-block-stub.jmx -Jthreads=4 -Jramp=5 -Jduration=60 -JjdbcPassword=*** -l C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-stub-20261218-20261228b-c4\\prd34-r7-block-stub-20261218-20261228b-c4.jtl -j C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-stub-20261218-20261228b-c4\\jmeter.log",
+        "plan": "perf/scripts/prd34-r7-block-stub.jmx",
+        "dashboardOk": true,
+        "dashboardError": "",
+        "consoleLog": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c4/jmeter-console.log"
+      },
+      "files": {
+        "jtl": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c4/prd34-r7-block-stub-20261218-20261228b-c4.jtl",
+        "jmeterLog": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c4/jmeter.log",
+        "dashboard": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c4/dashboard/index.html",
+        "roundJson": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c4/round.json",
+        "loadSql": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c4/load-prd34-r7-block-stub-20261218-20261228b-c4.sql"
+      },
+      "test": {
+        "rampSeconds": 5,
+        "durationSeconds": 60
+      },
+      "roundJsonWritten": true
+    },
+    {
+      "runId": "prd34-r7-block-stub-20261218-20261228b-c8",
+      "block": "stub",
+      "phase": "phase1",
+      "mainLabel": "4 标签聚合（STUB-realname/pay/llm/oss）",
+      "mainLabels": [
+        "STUB-realname",
+        "STUB-pay",
+        "STUB-llm",
+        "STUB-oss"
+      ],
+      "concurrency": 8,
+      "rampSeconds": 5,
+      "durationSeconds": 60,
+      "startedAt": "2026-12-28T11:36:46.565Z",
+      "endedAt": "2026-12-28T11:37:54.546Z",
+      "samples": 1803,
+      "errors": 0,
+      "throttled": 0,
+      "errorRate": 0,
+      "p95": 18,
+      "p99": 21,
+      "tps": 30.236458158644975,
+      "mainStats": {
+        "samples": 1803,
+        "errors": 0,
+        "throttled": 0,
+        "errorRatePct": 0,
+        "loaderErrorRatePct": 0,
+        "p50": 16,
+        "p90": 17,
+        "p95": 18,
+        "p99": 21,
+        "tps": 30.236458158644975,
+        "observedSeconds": 59.63
+      },
+      "allStats": {
+        "samples": 2694,
+        "labels": 6,
+        "failed": 0,
+        "failedRatePct": 0,
+        "labelsDetail": {
+          "STUB-realname": {
+            "samples": 453,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 16,
+            "p90": 17,
+            "p95": 17,
+            "p99": 20,
+            "tps": 7.602967339129267,
+            "observedSeconds": 59.582
+          },
+          "STUB-pay": {
+            "samples": 452,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 16,
+            "p90": 17,
+            "p95": 18,
+            "p99": 20,
+            "tps": 7.622131161363215,
+            "observedSeconds": 59.301
+          },
+          "STUB-llm": {
+            "samples": 451,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 16,
+            "p90": 17,
+            "p95": 18,
+            "p99": 22,
+            "tps": 7.617857203182271,
+            "observedSeconds": 59.203
+          },
+          "STUB-oss": {
+            "samples": 447,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 16,
+            "p90": 17,
+            "p95": 19,
+            "p99": 22,
+            "tps": 7.572805665204059,
+            "observedSeconds": 59.027
+          },
+          "MYSQL-select-1": {
+            "samples": 446,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 6,
+            "p90": 8,
+            "p95": 10,
+            "p99": 17,
+            "tps": 7.591747804180568,
+            "observedSeconds": 58.748
+          },
+          "REDIS-ping": {
+            "samples": 445,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 11,
+            "p90": 15,
+            "p95": 17,
+            "p99": 226,
+            "tps": 7.69869554686689,
+            "observedSeconds": 57.802
+          }
+        },
+        "p50": 16,
+        "p95": 18,
+        "p99": 21,
+        "tps": 45.178601375146734
+      },
+      "health": {
+        "labelFailures": 0,
+        "probeFailures": 0,
+        "probes": 52,
+        "failures": [],
+        "healthLabels": []
+      },
+      "memory": {
+        "preFreeGiB": 5.25,
+        "postFreeGiB": 5.4,
+        "minFreeGiB": 4.34,
+        "samples": [
+          {
+            "at": "2026-12-28T11:37:01.363Z",
+            "freeGiB": 4.93
+          },
+          {
+            "at": "2026-12-28T11:37:15.788Z",
+            "freeGiB": 4.34
+          },
+          {
+            "at": "2026-12-28T11:37:30.180Z",
+            "freeGiB": 4.86
+          },
+          {
+            "at": "2026-12-28T11:37:44.544Z",
+            "freeGiB": 4.64
+          }
+        ]
+      },
+      "limit": false,
+      "limitReasons": [],
+      "pass": true,
+      "JMeter": {
+        "exitCode": 0,
+        "memoryStop": false,
+        "command": "java -Xmx1024m -Djava.awt.headless=true -jar C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\tools\\jmeter\\apache-jmeter-5.6\\bin\\ApacheJMeter.jar -n -t C:\\soft\\progrom\\Livelihood-Platform\\perf\\scripts\\prd34-r7-block-stub.jmx -Jthreads=8 -Jramp=5 -Jduration=60 -JjdbcPassword=*** -l C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-stub-20261218-20261228b-c8\\prd34-r7-block-stub-20261218-20261228b-c8.jtl -j C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-stub-20261218-20261228b-c8\\jmeter.log",
+        "plan": "perf/scripts/prd34-r7-block-stub.jmx",
+        "dashboardOk": true,
+        "dashboardError": "",
+        "consoleLog": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c8/jmeter-console.log"
+      },
+      "files": {
+        "jtl": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c8/prd34-r7-block-stub-20261218-20261228b-c8.jtl",
+        "jmeterLog": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c8/jmeter.log",
+        "dashboard": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c8/dashboard/index.html",
+        "roundJson": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c8/round.json",
+        "loadSql": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c8/load-prd34-r7-block-stub-20261218-20261228b-c8.sql"
+      },
+      "test": {
+        "rampSeconds": 5,
+        "durationSeconds": 60
+      },
+      "roundJsonWritten": true
+    },
+    {
+      "runId": "prd34-r7-block-stub-20261218-20261228b-c16",
+      "block": "stub",
+      "phase": "phase1",
+      "mainLabel": "4 标签聚合（STUB-realname/pay/llm/oss）",
+      "mainLabels": [
+        "STUB-realname",
+        "STUB-pay",
+        "STUB-llm",
+        "STUB-oss"
+      ],
+      "concurrency": 16,
+      "rampSeconds": 5,
+      "durationSeconds": 60,
+      "startedAt": "2026-12-28T11:38:09.206Z",
+      "endedAt": "2026-12-28T11:39:18.103Z",
+      "samples": 3629,
+      "errors": 0,
+      "throttled": 0,
+      "errorRate": 0,
+      "p95": 19,
+      "p99": 22,
+      "tps": 60.83720306449179,
+      "mainStats": {
+        "samples": 3629,
+        "errors": 0,
+        "throttled": 0,
+        "errorRatePct": 0,
+        "loaderErrorRatePct": 0,
+        "p50": 15,
+        "p90": 17,
+        "p95": 19,
+        "p99": 22,
+        "tps": 60.83720306449179,
+        "observedSeconds": 59.651
+      },
+      "allStats": {
+        "samples": 5434,
+        "labels": 6,
+        "failed": 0,
+        "failedRatePct": 0,
+        "labelsDetail": {
+          "STUB-realname": {
+            "samples": 909,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 15,
+            "p90": 17,
+            "p95": 17,
+            "p99": 21,
+            "tps": 15.2386380781546,
+            "observedSeconds": 59.651
+          },
+          "STUB-pay": {
+            "samples": 908,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 15,
+            "p90": 18,
+            "p95": 19,
+            "p99": 22,
+            "tps": 15.30345676099304,
+            "observedSeconds": 59.333
+          },
+          "STUB-llm": {
+            "samples": 906,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 15,
+            "p90": 18,
+            "p95": 19,
+            "p99": 22,
+            "tps": 15.392456676860347,
+            "observedSeconds": 58.86
+          },
+          "STUB-oss": {
+            "samples": 906,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 15,
+            "p90": 18,
+            "p95": 20,
+            "p99": 21,
+            "tps": 15.390887779023545,
+            "observedSeconds": 58.866
+          },
+          "MYSQL-select-1": {
+            "samples": 906,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 6,
+            "p90": 10,
+            "p95": 14,
+            "p99": 27,
+            "tps": 15.391933675376304,
+            "observedSeconds": 58.862
+          },
+          "REDIS-ping": {
+            "samples": 899,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 11,
+            "p90": 20,
+            "p95": 26,
+            "p99": 715,
+            "tps": 15.508556444935136,
+            "observedSeconds": 57.968
+          }
+        },
+        "p50": 15,
+        "p95": 19,
+        "p99": 22,
+        "tps": 91.08890974922892
+      },
+      "health": {
+        "labelFailures": 0,
+        "probeFailures": 0,
+        "probes": 52,
+        "failures": [],
+        "healthLabels": []
+      },
+      "memory": {
+        "preFreeGiB": 5.27,
+        "postFreeGiB": 5.03,
+        "minFreeGiB": 4.02,
+        "samples": [
+          {
+            "at": "2026-12-28T11:38:25.048Z",
+            "freeGiB": 4.69
+          },
+          {
+            "at": "2026-12-28T11:38:40.259Z",
+            "freeGiB": 4.02
+          },
+          {
+            "at": "2026-12-28T11:38:55.518Z",
+            "freeGiB": 4.55
+          },
+          {
+            "at": "2026-12-28T11:39:10.426Z",
+            "freeGiB": 4.15
+          }
+        ]
+      },
+      "limit": false,
+      "limitReasons": [],
+      "pass": true,
+      "JMeter": {
+        "exitCode": 0,
+        "memoryStop": false,
+        "command": "java -Xmx1024m -Djava.awt.headless=true -jar C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\tools\\jmeter\\apache-jmeter-5.6\\bin\\ApacheJMeter.jar -n -t C:\\soft\\progrom\\Livelihood-Platform\\perf\\scripts\\prd34-r7-block-stub.jmx -Jthreads=16 -Jramp=5 -Jduration=60 -JjdbcPassword=*** -l C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-stub-20261218-20261228b-c16\\prd34-r7-block-stub-20261218-20261228b-c16.jtl -j C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-stub-20261218-20261228b-c16\\jmeter.log",
+        "plan": "perf/scripts/prd34-r7-block-stub.jmx",
+        "dashboardOk": true,
+        "dashboardError": "",
+        "consoleLog": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c16/jmeter-console.log"
+      },
+      "files": {
+        "jtl": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c16/prd34-r7-block-stub-20261218-20261228b-c16.jtl",
+        "jmeterLog": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c16/jmeter.log",
+        "dashboard": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c16/dashboard/index.html",
+        "roundJson": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c16/round.json",
+        "loadSql": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c16/load-prd34-r7-block-stub-20261218-20261228b-c16.sql"
+      },
+      "test": {
+        "rampSeconds": 5,
+        "durationSeconds": 60
+      },
+      "roundJsonWritten": true
+    },
+    {
+      "runId": "prd34-r7-block-stub-20261218-20261228b-c32",
+      "block": "stub",
+      "phase": "phase1",
+      "mainLabel": "4 标签聚合（STUB-realname/pay/llm/oss）",
+      "mainLabels": [
+        "STUB-realname",
+        "STUB-pay",
+        "STUB-llm",
+        "STUB-oss"
+      ],
+      "concurrency": 32,
+      "rampSeconds": 5,
+      "durationSeconds": 60,
+      "startedAt": "2026-12-28T11:39:33.722Z",
+      "endedAt": "2026-12-28T11:40:42.725Z",
+      "samples": 7390,
+      "errors": 0,
+      "throttled": 0,
+      "errorRate": 0,
+      "p95": 19,
+      "p99": 21,
+      "tps": 123.97248783761114,
+      "mainStats": {
+        "samples": 7390,
+        "errors": 0,
+        "throttled": 0,
+        "errorRatePct": 0,
+        "loaderErrorRatePct": 0,
+        "p50": 12,
+        "p90": 18,
+        "p95": 19,
+        "p99": 21,
+        "tps": 123.97248783761114,
+        "observedSeconds": 59.61
+      },
+      "allStats": {
+        "samples": 11061,
+        "labels": 6,
+        "failed": 0,
+        "failedRatePct": 0,
+        "labelsDetail": {
+          "STUB-realname": {
+            "samples": 1859,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 13,
+            "p90": 17,
+            "p95": 17,
+            "p99": 19,
+            "tps": 31.187088981344786,
+            "observedSeconds": 59.608
+          },
+          "STUB-pay": {
+            "samples": 1846,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 13,
+            "p90": 19,
+            "p95": 20,
+            "p99": 21,
+            "tps": 31.14192688563861,
+            "observedSeconds": 59.277
+          },
+          "STUB-llm": {
+            "samples": 1844,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 11,
+            "p90": 18,
+            "p95": 19,
+            "p99": 21,
+            "tps": 31.160755023066393,
+            "observedSeconds": 59.177
+          },
+          "STUB-oss": {
+            "samples": 1841,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 12,
+            "p90": 18,
+            "p95": 20,
+            "p99": 21,
+            "tps": 31.236744320206324,
+            "observedSeconds": 58.937
+          },
+          "MYSQL-select-1": {
+            "samples": 1837,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 6,
+            "p90": 9,
+            "p95": 12,
+            "p99": 20,
+            "tps": 31.20699906565871,
+            "observedSeconds": 58.865
+          },
+          "REDIS-ping": {
+            "samples": 1834,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 10,
+            "p90": 20,
+            "p95": 29,
+            "p99": 291,
+            "tps": 31.62505173127328,
+            "observedSeconds": 57.992
+          }
+        },
+        "p50": 12,
+        "p95": 19,
+        "p99": 21,
+        "tps": 185.46588641660657
+      },
+      "health": {
+        "labelFailures": 0,
+        "probeFailures": 0,
+        "probes": 52,
+        "failures": [],
+        "healthLabels": []
+      },
+      "memory": {
+        "preFreeGiB": 4.85,
+        "postFreeGiB": 5.01,
+        "minFreeGiB": 3.95,
+        "samples": [
+          {
+            "at": "2026-12-28T11:39:49.383Z",
+            "freeGiB": 3.95
+          },
+          {
+            "at": "2026-12-28T11:40:04.487Z",
+            "freeGiB": 4.9
+          },
+          {
+            "at": "2026-12-28T11:40:19.539Z",
+            "freeGiB": 4.18
+          },
+          {
+            "at": "2026-12-28T11:40:34.426Z",
+            "freeGiB": 4.1
+          }
+        ]
+      },
+      "limit": false,
+      "limitReasons": [],
+      "pass": true,
+      "JMeter": {
+        "exitCode": 0,
+        "memoryStop": false,
+        "command": "java -Xmx1024m -Djava.awt.headless=true -jar C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\tools\\jmeter\\apache-jmeter-5.6\\bin\\ApacheJMeter.jar -n -t C:\\soft\\progrom\\Livelihood-Platform\\perf\\scripts\\prd34-r7-block-stub.jmx -Jthreads=32 -Jramp=5 -Jduration=60 -JjdbcPassword=*** -l C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-stub-20261218-20261228b-c32\\prd34-r7-block-stub-20261218-20261228b-c32.jtl -j C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-stub-20261218-20261228b-c32\\jmeter.log",
+        "plan": "perf/scripts/prd34-r7-block-stub.jmx",
+        "dashboardOk": true,
+        "dashboardError": "",
+        "consoleLog": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c32/jmeter-console.log"
+      },
+      "files": {
+        "jtl": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c32/prd34-r7-block-stub-20261218-20261228b-c32.jtl",
+        "jmeterLog": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c32/jmeter.log",
+        "dashboard": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c32/dashboard/index.html",
+        "roundJson": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c32/round.json",
+        "loadSql": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c32/load-prd34-r7-block-stub-20261218-20261228b-c32.sql"
+      },
+      "test": {
+        "rampSeconds": 5,
+        "durationSeconds": 60
+      },
+      "roundJsonWritten": true
+    },
+    {
+      "runId": "prd34-r7-block-stub-20261218-20261228b-c64",
+      "block": "stub",
+      "phase": "phase1",
+      "mainLabel": "4 标签聚合（STUB-realname/pay/llm/oss）",
+      "mainLabels": [
+        "STUB-realname",
+        "STUB-pay",
+        "STUB-llm",
+        "STUB-oss"
+      ],
+      "concurrency": 64,
+      "rampSeconds": 5,
+      "durationSeconds": 60,
+      "startedAt": "2026-12-28T11:40:58.066Z",
+      "endedAt": "2026-12-28T11:42:06.942Z",
+      "samples": 14791,
+      "errors": 0,
+      "throttled": 0,
+      "errorRate": 0,
+      "p95": 19,
+      "p99": 21,
+      "tps": 247.98806250419153,
+      "mainStats": {
+        "samples": 14791,
+        "errors": 0,
+        "throttled": 0,
+        "errorRatePct": 0,
+        "loaderErrorRatePct": 0,
+        "p50": 9,
+        "p90": 17,
+        "p95": 19,
+        "p99": 21,
+        "tps": 247.98806250419153,
+        "observedSeconds": 59.644
+      },
+      "allStats": {
+        "samples": 22124,
+        "labels": 6,
+        "failed": 0,
+        "failedRatePct": 0,
+        "labelsDetail": {
+          "STUB-realname": {
+            "samples": 3718,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 10,
+            "p90": 16,
+            "p95": 17,
+            "p99": 20,
+            "tps": 62.357439957064265,
+            "observedSeconds": 59.624
+          },
+          "STUB-pay": {
+            "samples": 3704,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 9,
+            "p90": 18,
+            "p95": 19,
+            "p99": 22,
+            "tps": 62.35900198659887,
+            "observedSeconds": 59.398
+          },
+          "STUB-llm": {
+            "samples": 3688,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 8,
+            "p90": 18,
+            "p95": 19,
+            "p99": 21,
+            "tps": 62.320456926560546,
+            "observedSeconds": 59.178
+          },
+          "STUB-oss": {
+            "samples": 3681,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 8,
+            "p90": 18,
+            "p95": 19,
+            "p99": 21,
+            "tps": 62.32117159062051,
+            "observedSeconds": 59.065
+          },
+          "MYSQL-select-1": {
+            "samples": 3673,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 6,
+            "p90": 11,
+            "p95": 16,
+            "p99": 62,
+            "tps": 62.399130183646776,
+            "observedSeconds": 58.863
+          },
+          "REDIS-ping": {
+            "samples": 3660,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 11,
+            "p90": 25,
+            "p95": 34,
+            "p99": 604,
+            "tps": 63.12303818426408,
+            "observedSeconds": 57.982
+          }
+        },
+        "p50": 9,
+        "p95": 19,
+        "p99": 21,
+        "tps": 370.9342096438871
+      },
+      "health": {
+        "labelFailures": 0,
+        "probeFailures": 0,
+        "probes": 52,
+        "failures": [],
+        "healthLabels": []
+      },
+      "memory": {
+        "preFreeGiB": 4.86,
+        "postFreeGiB": 5.21,
+        "minFreeGiB": 3.43,
+        "samples": [
+          {
+            "at": "2026-12-28T11:41:14.369Z",
+            "freeGiB": 4.09
+          },
+          {
+            "at": "2026-12-28T11:41:30.642Z",
+            "freeGiB": 3.43
+          },
+          {
+            "at": "2026-12-28T11:41:46.429Z",
+            "freeGiB": 4.34
+          },
+          {
+            "at": "2026-12-28T11:42:02.142Z",
+            "freeGiB": 3.84
+          }
+        ]
+      },
+      "limit": false,
+      "limitReasons": [],
+      "pass": true,
+      "JMeter": {
+        "exitCode": 0,
+        "memoryStop": false,
+        "command": "java -Xmx1024m -Djava.awt.headless=true -jar C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\tools\\jmeter\\apache-jmeter-5.6\\bin\\ApacheJMeter.jar -n -t C:\\soft\\progrom\\Livelihood-Platform\\perf\\scripts\\prd34-r7-block-stub.jmx -Jthreads=64 -Jramp=5 -Jduration=60 -JjdbcPassword=*** -l C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-stub-20261218-20261228b-c64\\prd34-r7-block-stub-20261218-20261228b-c64.jtl -j C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-stub-20261218-20261228b-c64\\jmeter.log",
+        "plan": "perf/scripts/prd34-r7-block-stub.jmx",
+        "dashboardOk": true,
+        "dashboardError": "",
+        "consoleLog": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c64/jmeter-console.log"
+      },
+      "files": {
+        "jtl": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c64/prd34-r7-block-stub-20261218-20261228b-c64.jtl",
+        "jmeterLog": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c64/jmeter.log",
+        "dashboard": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c64/dashboard/index.html",
+        "roundJson": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c64/round.json",
+        "loadSql": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c64/load-prd34-r7-block-stub-20261218-20261228b-c64.sql"
+      },
+      "test": {
+        "rampSeconds": 5,
+        "durationSeconds": 60
+      },
+      "roundJsonWritten": true
+    },
+    {
+      "runId": "prd34-r7-block-stub-20261218-20261228b-c128",
+      "block": "stub",
+      "phase": "phase1",
+      "mainLabel": "4 标签聚合（STUB-realname/pay/llm/oss）",
+      "mainLabels": [
+        "STUB-realname",
+        "STUB-pay",
+        "STUB-llm",
+        "STUB-oss"
+      ],
+      "concurrency": 128,
+      "rampSeconds": 5,
+      "durationSeconds": 60,
+      "startedAt": "2026-12-28T11:42:23.236Z",
+      "endedAt": "2026-12-28T11:43:29.829Z",
+      "samples": 28824,
+      "errors": 0,
+      "throttled": 0,
+      "errorRate": 0,
+      "p95": 19,
+      "p99": 21,
+      "tps": 482.7574656237962,
+      "mainStats": {
+        "samples": 28824,
+        "errors": 0,
+        "throttled": 0,
+        "errorRatePct": 0,
+        "loaderErrorRatePct": 0,
+        "p50": 9,
+        "p90": 17,
+        "p95": 19,
+        "p99": 21,
+        "tps": 482.7574656237962,
+        "observedSeconds": 59.707
+      },
+      "allStats": {
+        "samples": 43115,
+        "labels": 6,
+        "failed": 0,
+        "failedRatePct": 0,
+        "labelsDetail": {
+          "STUB-realname": {
+            "samples": 7238,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 9,
+            "p90": 16,
+            "p95": 18,
+            "p99": 21,
+            "tps": 121.22531696451003,
+            "observedSeconds": 59.707
+          },
+          "STUB-pay": {
+            "samples": 7217,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 9,
+            "p90": 18,
+            "p95": 19,
+            "p99": 21,
+            "tps": 121.42472575543442,
+            "observedSeconds": 59.436
+          },
+          "STUB-llm": {
+            "samples": 7196,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 8,
+            "p90": 17,
+            "p95": 19,
+            "p99": 21,
+            "tps": 121.40639762451073,
+            "observedSeconds": 59.272
+          },
+          "STUB-oss": {
+            "samples": 7173,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 8,
+            "p90": 17,
+            "p95": 19,
+            "p99": 21,
+            "tps": 121.42397670718083,
+            "observedSeconds": 59.074
+          },
+          "MYSQL-select-1": {
+            "samples": 7155,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 8,
+            "p90": 28,
+            "p95": 48,
+            "p99": 227,
+            "tps": 121.3905194937396,
+            "observedSeconds": 58.942
+          },
+          "REDIS-ping": {
+            "samples": 7136,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 15,
+            "p90": 46,
+            "p95": 69,
+            "p99": 1407,
+            "tps": 123.12576565384681,
+            "observedSeconds": 57.957
+          }
+        },
+        "p50": 9,
+        "p95": 19,
+        "p99": 21,
+        "tps": 722.1096353861357
+      },
+      "health": {
+        "labelFailures": 0,
+        "probeFailures": 0,
+        "probes": 52,
+        "failures": [],
+        "healthLabels": []
+      },
+      "memory": {
+        "preFreeGiB": 5.08,
+        "postFreeGiB": 5.17,
+        "minFreeGiB": 4.05,
+        "samples": [
+          {
+            "at": "2026-12-28T11:42:42.333Z",
+            "freeGiB": 4.05
+          },
+          {
+            "at": "2026-12-28T11:43:01.286Z",
+            "freeGiB": 4.78
+          },
+          {
+            "at": "2026-12-28T11:43:19.827Z",
+            "freeGiB": 4.26
+          }
+        ]
+      },
+      "limit": false,
+      "limitReasons": [],
+      "pass": true,
+      "JMeter": {
+        "exitCode": 0,
+        "memoryStop": false,
+        "command": "java -Xmx1024m -Djava.awt.headless=true -jar C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\tools\\jmeter\\apache-jmeter-5.6\\bin\\ApacheJMeter.jar -n -t C:\\soft\\progrom\\Livelihood-Platform\\perf\\scripts\\prd34-r7-block-stub.jmx -Jthreads=128 -Jramp=5 -Jduration=60 -JjdbcPassword=*** -l C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-stub-20261218-20261228b-c128\\prd34-r7-block-stub-20261218-20261228b-c128.jtl -j C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-stub-20261218-20261228b-c128\\jmeter.log",
+        "plan": "perf/scripts/prd34-r7-block-stub.jmx",
+        "dashboardOk": true,
+        "dashboardError": "",
+        "consoleLog": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c128/jmeter-console.log"
+      },
+      "files": {
+        "jtl": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c128/prd34-r7-block-stub-20261218-20261228b-c128.jtl",
+        "jmeterLog": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c128/jmeter.log",
+        "dashboard": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c128/dashboard/index.html",
+        "roundJson": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c128/round.json",
+        "loadSql": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c128/load-prd34-r7-block-stub-20261218-20261228b-c128.sql"
+      },
+      "test": {
+        "rampSeconds": 5,
+        "durationSeconds": 60
+      },
+      "roundJsonWritten": true
+    },
+    {
+      "runId": "prd34-r7-block-stub-20261218-20261228b-c256",
+      "block": "stub",
+      "phase": "phase1",
+      "mainLabel": "4 标签聚合（STUB-realname/pay/llm/oss）",
+      "mainLabels": [
+        "STUB-realname",
+        "STUB-pay",
+        "STUB-llm",
+        "STUB-oss"
+      ],
+      "concurrency": 256,
+      "rampSeconds": 5,
+      "durationSeconds": 60,
+      "startedAt": "2026-12-28T11:43:47.315Z",
+      "endedAt": "2026-12-28T11:44:56.390Z",
+      "samples": 51600,
+      "errors": 0,
+      "throttled": 0,
+      "errorRate": 0,
+      "p95": 18,
+      "p99": 24,
+      "tps": 864.0176822223339,
+      "mainStats": {
+        "samples": 51600,
+        "errors": 0,
+        "throttled": 0,
+        "errorRatePct": 0,
+        "loaderErrorRatePct": 0,
+        "p50": 7,
+        "p90": 16,
+        "p95": 18,
+        "p99": 24,
+        "tps": 864.0176822223339,
+        "observedSeconds": 59.721
+      },
+      "allStats": {
+        "samples": 77102,
+        "labels": 6,
+        "failed": 5222,
+        "failedRatePct": 6.772846359368109,
+        "labelsDetail": {
+          "STUB-realname": {
+            "samples": 12963,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 7,
+            "p90": 15,
+            "p95": 17,
+            "p99": 21,
+            "tps": 217.05932586527354,
+            "observedSeconds": 59.721
+          },
+          "STUB-pay": {
+            "samples": 12931,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 8,
+            "p90": 17,
+            "p95": 18,
+            "p99": 39,
+            "tps": 217.9798388456222,
+            "observedSeconds": 59.322
+          },
+          "STUB-llm": {
+            "samples": 12883,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 7,
+            "p90": 17,
+            "p95": 18,
+            "p99": 34,
+            "tps": 217.73593834505138,
+            "observedSeconds": 59.168
+          },
+          "STUB-oss": {
+            "samples": 12823,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 7,
+            "p90": 16,
+            "p95": 18,
+            "p99": 21,
+            "tps": 217.4348017770543,
+            "observedSeconds": 58.974
+          },
+          "MYSQL-select-1": {
+            "samples": 12770,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 15,
+            "p90": 264,
+            "p95": 651,
+            "p99": 993,
+            "tps": 217.1030261815709,
+            "observedSeconds": 58.82
+          },
+          "REDIS-ping": {
+            "samples": 12732,
+            "errors": 5222,
+            "throttled": 0,
+            "errorRatePct": 41.014765944077915,
+            "loaderErrorRatePct": 41.014765944077915,
+            "p50": 16,
+            "p90": 80,
+            "p95": 135,
+            "p99": 3341,
+            "tps": 220.9342680641355,
+            "observedSeconds": 57.628
+          }
+        },
+        "p50": 7,
+        "p95": 18,
+        "p99": 24,
+        "tps": 1291.0366537733796
+      },
+      "health": {
+        "labelFailures": 0,
+        "probeFailures": 1,
+        "probes": 52,
+        "failures": [
+          {
+            "at": "2026-12-28T11:44:27.800Z",
+            "target": "stub-realname",
+            "detail": "fetch failed"
+          }
+        ],
+        "healthLabels": []
+      },
+      "memory": {
+        "preFreeGiB": 5.03,
+        "postFreeGiB": 4.16,
+        "minFreeGiB": 3.83,
+        "samples": [
+          {
+            "at": "2026-12-28T11:44:13.186Z",
+            "freeGiB": 3.83
+          },
+          {
+            "at": "2026-12-28T11:44:33.058Z",
+            "freeGiB": 4.22
+          },
+          {
+            "at": "2026-12-28T11:44:52.111Z",
+            "freeGiB": 4.47
+          }
+        ]
+      },
+      "limit": true,
+      "limitReasons": [
+        "健康探测失败/超时 1 次"
+      ],
+      "pass": false,
+      "JMeter": {
+        "exitCode": 0,
+        "memoryStop": false,
+        "command": "java -Xmx1024m -Djava.awt.headless=true -jar C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\tools\\jmeter\\apache-jmeter-5.6\\bin\\ApacheJMeter.jar -n -t C:\\soft\\progrom\\Livelihood-Platform\\perf\\scripts\\prd34-r7-block-stub.jmx -Jthreads=256 -Jramp=5 -Jduration=60 -JjdbcPassword=*** -l C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-stub-20261218-20261228b-c256\\prd34-r7-block-stub-20261218-20261228b-c256.jtl -j C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-stub-20261218-20261228b-c256\\jmeter.log",
+        "plan": "perf/scripts/prd34-r7-block-stub.jmx",
+        "dashboardOk": true,
+        "dashboardError": "",
+        "consoleLog": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c256/jmeter-console.log"
+      },
+      "files": {
+        "jtl": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c256/prd34-r7-block-stub-20261218-20261228b-c256.jtl",
+        "jmeterLog": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c256/jmeter.log",
+        "dashboard": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c256/dashboard/index.html",
+        "roundJson": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c256/round.json",
+        "loadSql": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c256/load-prd34-r7-block-stub-20261218-20261228b-c256.sql"
+      },
+      "test": {
+        "rampSeconds": 5,
+        "durationSeconds": 60
+      },
+      "roundJsonWritten": true
+    }
+  ],
+  "highest": {
+    "runId": "prd34-r7-block-stub-20261218-20261228b-c128",
+    "concurrency": 128,
+    "tps": 482.7574656237962,
+    "p95": 19,
+    "p99": 21,
+    "errorRate": 0,
+    "samples": 28824,
+    "mainLabel": "4 标签聚合（STUB-realname/pay/llm/oss）",
+    "memoryMinFreeGiB": 4.05,
+    "dashboard": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c128/dashboard/index.html"
+  },
+  "limit": {
+    "runId": "prd34-r7-block-stub-20261218-20261228b-c256",
+    "concurrency": 256,
+    "reasons": [
+      "健康探测失败/超时 1 次"
+    ],
+    "p95": 18,
+    "errorRate": 0,
+    "samples": 51600,
+    "mainLabel": "4 标签聚合（STUB-realname/pay/llm/oss）",
+    "memoryMinFreeGiB": 3.83,
+    "dashboard": "成果/02-原始数据/prd34-r7-block-stub-20261218-20261228b-c256/dashboard/index.html"
+  },
+  "limitReason": "健康探测失败/超时 1 次",
+  "memoryMinFreeGiB": 3.43,
+  "files": {
+    "memStart": "成果/02-原始数据/block-stub-20261228b/mem-start.txt",
+    "memEnd": "成果/02-原始数据/block-stub-20261228b/mem-end.txt",
+    "levels": "成果/02-原始数据/block-stub-20261228b/levels.json",
+    "result": "成果/02-原始数据/block-stub-20261228b/block-result.json"
+  },
+  "note": "分块极限承压实测；同机 JMeter 与被测服务竞争 CPU；D8 堆与 A 轮 256m 不可直接比较；不构成生产容量结论。"
+}

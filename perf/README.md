@@ -709,8 +709,54 @@ node -e "import('./perf/scripts/lib/jtl.mjs').then(({readJtl})=>{const {samples}
 
 ---
 
-## 10. 变更记录
+## 10. 分块极限承压（2026-12-28 增补）
+
+> 变更：`add-block-limit-load-test`（W282）。本节的脚本、JMX 与数据目录均为新增；旧 `perf/scripts/prd34-r7.jmx`、`perf/scripts/run-r7-rounds.mjs` 与旧 12-18/12-28 轮次不改。结果见 `成果/02-压测报告.md` §9。
+
+### 10.1 口径
+
+- 每块只保留 MySQL（3307）、Redis（6379）与目标服务；GATEWAY 块额外起 ACC，STUB 块起 4 个本地 Node 替身（19091–19094）。全程串行，同机 JMeter 与被测服务竞争 CPU。
+- 阶梯默认 `4,8,16,32,64,128` 并发，`--ramp 5`、`--duration 60`；128 仍全部满足则继续倍增。判据：主采样项计入错误率 `>1%`、主采样项 P95 `>1000ms`、或健康检查失败/超时，取上一档为最高承压；4 并发即不达标记「未取得（4 并发即不达标）」。P95 从 JTL 按 nearest-rank 直算。
+- 服务堆按 design D8：`acc/cred/prod/profile/trade/delivery` 为 `384m`，`gateway` 为 `256m`；JMeter `-Xmx1024m`。与 A 轮的 256m 服务堆不可直接比较，也不构成生产容量结论。
+- 内存硬停线 `1.0 GiB`：采样 `FREE < 1.0 GiB` 时运行器立即终止 JMeter，不重试、不调低。采样脚本 `.tmp/memprobe/mem.ps1`。
+- 第一阶段 8 块的 PROFILE / TRADE / DELIVERY 主采样项仍是 `/health`，只代表「仅探活」；第二阶段用 `--biz` 为三块换成已交付只读业务接口（PROFILE `/profile/me`、TRADE `/trade/orders/{orderId}/events`、DELIVERY `/delivery/orders/{orderId}/track`）。
+
+### 10.2 命令
+
+前置：Docker Desktop 已启动，MySQL / Redis 已运行（`docker compose -f infra/docker-compose.yml up -d mysql redis`）；环境与口令从既有本地环境文件读取，不写入仓库。运行器默认写入新库 `perf_block_20261228`、默认批次后缀 `20261228b`。
+
+```bash
+# 建库并导入 perf_run / perf_metric 表结构（幂等 CREATE IF NOT EXISTS）
+node perf/scripts/run-block-load.mjs --prepare-db
+
+# 单块起服务并跑完整阶梯（示例）
+node perf/scripts/run-block-load.mjs --block acc --suffix 20261228b
+
+# 第二阶段：先探测业务读接口，再跑该块
+node perf/scripts/run-block-load.mjs --block profile --biz --probe --probe-paths "/profile/me"
+node perf/scripts/run-block-load.mjs --block trade --biz --probe --probe-paths "/trade/orders/O-128002603958145024/events"
+node perf/scripts/run-block-load.mjs --block delivery --biz --probe --probe-paths "/delivery/orders/D-W190-2026122301/track"
+node perf/scripts/run-block-load.mjs --block profile --biz --suffix 20261228b
+
+# 只演练命令与计划，不真正起压测
+node perf/scripts/run-block-load.mjs --block acc --dry-run
+```
+
+可选参数：`--levels`、`--ramp`、`--duration`、`--suffix`、`--raw-root`、`--overwrite`；`--biz` 仅适用于 TRADE / DELIVERY / PROFILE。实际批次用到的完整命令与每块 exit code 见报告 §9.7。
+
+### 10.3 JMX 与产物
+
+- 11 个新增 JMX：`perf/scripts/prd34-r7-block-{acc,cred,prod,profile,trade,delivery,gateway,stub}.jmx` 与 `perf/scripts/prd34-r7-block-{profile,trade,delivery}-biz.jmx`（共 8 + 3）。
+- 每档目录：`成果/02-原始数据/<runId>/`，含 `*.jtl`、`dashboard/index.html`、`round.json`、`load-<runId>.sql`、`jmeter.log`；每块另有 `block-result.json`、`mem-start.txt`、`mem-end.txt`（位于 `成果/02-原始数据/block-<block>[-biz]-20261228b/`）。
+- runId 形如 `prd34-r7-block-<block>[-biz]-20261218-20261228b-c<并发>`。每块最高承压档与极限点档的 JTL / dashboard / round.json 路径见报告 §9.2 与 §9.3。
+- 新库入库：`perf_block_20261228.perf_run` / `perf_metric`。导入 `load-<runId>.sql` 前确认目标库正确；不要导入旧 `perf` 或 `perf_20261228`。
+- **复跑注意**：同一块/同一后缀重跑前先删除或移走旧块目录与对应轮次目录；`--overwrite` 会让已有 dashboard 非空且 JTL 追加，产生混合数据（W282 的 STUB 块曾因此作废重跑）。
+
+---
+
+## 11. 变更记录
 
 | 日期 | 内容 |
 |---|---|
 | 2026-12-05 | 首版（任务 5.1）。静态核对通过；「干净环境从零跑通一轮」待环境补跑（§0 / §8）。 |
+| 2026-12-28 | 增补 §10 分块极限承压（W282）：新增运行器与 11 个 JMX 的用法、口径、产物和复跑注意事项。 |

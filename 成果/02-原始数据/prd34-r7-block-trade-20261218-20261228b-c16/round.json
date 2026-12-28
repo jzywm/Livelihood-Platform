@@ -1,0 +1,98 @@
+{
+  "runId": "prd34-r7-block-trade-20261218-20261228b-c16",
+  "block": "trade",
+  "phase": "phase1",
+  "scenario": "PRD34-block-trade-c16",
+  "conclusion": "BLOCK_LIMIT_LOAD",
+  "rounds": "PRD34 分块极限承压（单服务块，同机施压，非生产容量结论）",
+  "concurrency": 16,
+  "rampSeconds": 5,
+  "durationSeconds": 60,
+  "targetEnv": "local",
+  "mainLabel": "TRADE-health",
+  "mainLabels": [
+    "TRADE-health"
+  ],
+  "samples": 1862,
+  "errors": 0,
+  "errorRate": 0,
+  "p95": 4,
+  "p99": 6,
+  "tps": 31.227987790561166,
+  "memoryFreeGiB": 4.22,
+  "memoryFreeBeforeGiB": 4.56,
+  "memoryFreeAfterGiB": 4.42,
+  "minFreeGiB": 4.22,
+  "memoryBudget": {
+    "jmeterHeap": "-Xmx1024m",
+    "serviceHeap": "trade 384m（design D8 目标值）"
+  },
+  "startedAt": "2026-12-28T10:54:02.540Z",
+  "endedAt": "2026-12-28T10:55:11.549Z",
+  "jmeter": {
+    "version": "5.6",
+    "command": "java -Xmx1024m -Djava.awt.headless=true -jar C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\tools\\jmeter\\apache-jmeter-5.6\\bin\\ApacheJMeter.jar -n -t C:\\soft\\progrom\\Livelihood-Platform\\perf\\scripts\\prd34-r7-block-trade.jmx -Jthreads=16 -Jramp=5 -Jduration=60 -JjdbcPassword=*** -l C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-trade-20261218-20261228b-c16\\prd34-r7-block-trade-20261218-20261228b-c16.jtl -j C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-trade-20261218-20261228b-c16\\jmeter.log",
+    "plan": "perf/scripts/prd34-r7-block-trade.jmx",
+    "exitCode": 0,
+    "memoryStop": false
+  },
+  "files": {
+    "jtl": "成果/02-原始数据/prd34-r7-block-trade-20261218-20261228b-c16/prd34-r7-block-trade-20261218-20261228b-c16.jtl",
+    "jmeterLog": "成果/02-原始数据/prd34-r7-block-trade-20261218-20261228b-c16/jmeter.log",
+    "dashboard": "成果/02-原始数据/prd34-r7-block-trade-20261218-20261228b-c16/dashboard/index.html",
+    "loadSql": "成果/02-原始数据/prd34-r7-block-trade-20261218-20261228b-c16/load-prd34-r7-block-trade-20261218-20261228b-c16.sql",
+    "jmeterConsoleLog": "成果/02-原始数据/prd34-r7-block-trade-20261218-20261228b-c16/jmeter-console.log"
+  },
+  "jtlSummary": {
+    "samples": 5567,
+    "labels": 3,
+    "success": 5567,
+    "failed": 0
+  },
+  "health": {
+    "labelFailures": 0,
+    "probeFailures": 0,
+    "probes": 13,
+    "failures": [],
+    "healthLabels": [
+      {
+        "label": "TRADE-health",
+        "samples": 1862,
+        "errors": 0,
+        "errorRate": 0,
+        "p95": 4
+      }
+    ]
+  },
+  "memory": {
+    "preFreeGiB": 4.56,
+    "postFreeGiB": 4.42,
+    "minFreeGiB": 4.22,
+    "samples": [
+      {
+        "at": "2026-12-28T10:54:17.886Z",
+        "freeGiB": 4.6
+      },
+      {
+        "at": "2026-12-28T10:54:32.504Z",
+        "freeGiB": 4.22
+      },
+      {
+        "at": "2026-12-28T10:54:47.272Z",
+        "freeGiB": 4.62
+      },
+      {
+        "at": "2026-12-28T10:55:02.242Z",
+        "freeGiB": 4.65
+      }
+    ]
+  },
+  "limit": false,
+  "limitReasons": [],
+  "pass": true,
+  "tags": [
+    "block_limit",
+    "block_trade",
+    "phase1"
+  ]
+}

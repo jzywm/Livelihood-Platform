@@ -1,0 +1,887 @@
+{
+  "block": "profile",
+  "biz": false,
+  "suffix": "20261228b",
+  "levels": [
+    {
+      "runId": "prd34-r7-block-profile-20261218-20261228b-c4",
+      "block": "profile",
+      "phase": "phase1",
+      "mainLabel": "PROFILE-health",
+      "mainLabels": [
+        "PROFILE-health"
+      ],
+      "concurrency": 4,
+      "rampSeconds": 5,
+      "durationSeconds": 60,
+      "startedAt": "2026-12-28T10:42:20.765Z",
+      "endedAt": "2026-12-28T10:43:28.688Z",
+      "samples": 466,
+      "errors": 0,
+      "throttled": 0,
+      "errorRate": 0,
+      "p95": 6,
+      "p99": 13,
+      "tps": 7.8151204132286844,
+      "mainStats": {
+        "samples": 466,
+        "errors": 0,
+        "throttled": 0,
+        "errorRatePct": 0,
+        "loaderErrorRatePct": 0,
+        "p50": 4,
+        "p90": 5,
+        "p95": 6,
+        "p99": 13,
+        "tps": 7.8151204132286844,
+        "observedSeconds": 59.628
+      },
+      "allStats": {
+        "samples": 1390,
+        "labels": 3,
+        "failed": 0,
+        "failedRatePct": 0,
+        "labelsDetail": {
+          "PROFILE-health": {
+            "samples": 466,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 4,
+            "p90": 5,
+            "p95": 6,
+            "p99": 13,
+            "tps": 7.8151204132286844,
+            "observedSeconds": 59.628
+          },
+          "MYSQL-select-1": {
+            "samples": 462,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 6,
+            "p90": 8,
+            "p95": 8,
+            "p99": 11,
+            "tps": 7.825468342423524,
+            "observedSeconds": 59.038
+          },
+          "REDIS-ping": {
+            "samples": 462,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 12,
+            "p90": 16,
+            "p95": 19,
+            "p99": 38,
+            "tps": 7.915296052631579,
+            "observedSeconds": 58.368
+          }
+        },
+        "p50": 4,
+        "p95": 6,
+        "p99": 13,
+        "tps": 23.311196082377407
+      },
+      "health": {
+        "labelFailures": 0,
+        "probeFailures": 0,
+        "probes": 13,
+        "failures": [],
+        "healthLabels": [
+          {
+            "label": "PROFILE-health",
+            "samples": 466,
+            "errors": 0,
+            "errorRate": 0,
+            "p95": 6
+          }
+        ]
+      },
+      "memory": {
+        "preFreeGiB": 4.32,
+        "postFreeGiB": 4.56,
+        "minFreeGiB": 4.27,
+        "samples": [
+          {
+            "at": "2026-12-28T10:42:35.867Z",
+            "freeGiB": 4.73
+          },
+          {
+            "at": "2026-12-28T10:42:50.257Z",
+            "freeGiB": 4.65
+          },
+          {
+            "at": "2026-12-28T10:43:04.450Z",
+            "freeGiB": 4.27
+          },
+          {
+            "at": "2026-12-28T10:43:18.687Z",
+            "freeGiB": 4.85
+          }
+        ]
+      },
+      "limit": false,
+      "limitReasons": [],
+      "pass": true,
+      "JMeter": {
+        "exitCode": 0,
+        "memoryStop": false,
+        "command": "java -Xmx1024m -Djava.awt.headless=true -jar C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\tools\\jmeter\\apache-jmeter-5.6\\bin\\ApacheJMeter.jar -n -t C:\\soft\\progrom\\Livelihood-Platform\\perf\\scripts\\prd34-r7-block-profile.jmx -Jthreads=4 -Jramp=5 -Jduration=60 -JjdbcPassword=*** -l C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-profile-20261218-20261228b-c4\\prd34-r7-block-profile-20261218-20261228b-c4.jtl -j C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-profile-20261218-20261228b-c4\\jmeter.log",
+        "plan": "perf/scripts/prd34-r7-block-profile.jmx",
+        "dashboardOk": true,
+        "dashboardError": "",
+        "consoleLog": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c4/jmeter-console.log"
+      },
+      "files": {
+        "jtl": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c4/prd34-r7-block-profile-20261218-20261228b-c4.jtl",
+        "jmeterLog": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c4/jmeter.log",
+        "dashboard": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c4/dashboard/index.html",
+        "roundJson": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c4/round.json",
+        "loadSql": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c4/load-prd34-r7-block-profile-20261218-20261228b-c4.sql"
+      },
+      "test": {
+        "rampSeconds": 5,
+        "durationSeconds": 60
+      },
+      "roundJsonWritten": true
+    },
+    {
+      "runId": "prd34-r7-block-profile-20261218-20261228b-c8",
+      "block": "profile",
+      "phase": "phase1",
+      "mainLabel": "PROFILE-health",
+      "mainLabels": [
+        "PROFILE-health"
+      ],
+      "concurrency": 8,
+      "rampSeconds": 5,
+      "durationSeconds": 60,
+      "startedAt": "2026-12-28T10:43:43.125Z",
+      "endedAt": "2026-12-28T10:44:51.100Z",
+      "samples": 931,
+      "errors": 0,
+      "throttled": 0,
+      "errorRate": 0,
+      "p95": 4,
+      "p99": 10,
+      "tps": 15.645481127953484,
+      "mainStats": {
+        "samples": 931,
+        "errors": 0,
+        "throttled": 0,
+        "errorRatePct": 0,
+        "loaderErrorRatePct": 0,
+        "p50": 2,
+        "p90": 3,
+        "p95": 4,
+        "p99": 10,
+        "tps": 15.645481127953484,
+        "observedSeconds": 59.506
+      },
+      "allStats": {
+        "samples": 2787,
+        "labels": 3,
+        "failed": 0,
+        "failedRatePct": 0,
+        "labelsDetail": {
+          "PROFILE-health": {
+            "samples": 931,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 2,
+            "p90": 3,
+            "p95": 4,
+            "p99": 10,
+            "tps": 15.645481127953484,
+            "observedSeconds": 59.506
+          },
+          "MYSQL-select-1": {
+            "samples": 930,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 6,
+            "p90": 8,
+            "p95": 9,
+            "p99": 13,
+            "tps": 15.67398119122257,
+            "observedSeconds": 59.334
+          },
+          "REDIS-ping": {
+            "samples": 926,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 11,
+            "p90": 15,
+            "p95": 17,
+            "p99": 25,
+            "tps": 15.813651655651757,
+            "observedSeconds": 58.557
+          }
+        },
+        "p50": 2,
+        "p95": 4,
+        "p99": 10,
+        "tps": 46.757037882092405
+      },
+      "health": {
+        "labelFailures": 0,
+        "probeFailures": 0,
+        "probes": 13,
+        "failures": [],
+        "healthLabels": [
+          {
+            "label": "PROFILE-health",
+            "samples": 931,
+            "errors": 0,
+            "errorRate": 0,
+            "p95": 4
+          }
+        ]
+      },
+      "memory": {
+        "preFreeGiB": 4.43,
+        "postFreeGiB": 4.82,
+        "minFreeGiB": 4.07,
+        "samples": [
+          {
+            "at": "2026-12-28T10:43:58.001Z",
+            "freeGiB": 4.39
+          },
+          {
+            "at": "2026-12-28T10:44:12.355Z",
+            "freeGiB": 4.79
+          },
+          {
+            "at": "2026-12-28T10:44:26.704Z",
+            "freeGiB": 4.46
+          },
+          {
+            "at": "2026-12-28T10:44:41.099Z",
+            "freeGiB": 4.07
+          }
+        ]
+      },
+      "limit": false,
+      "limitReasons": [],
+      "pass": true,
+      "JMeter": {
+        "exitCode": 0,
+        "memoryStop": false,
+        "command": "java -Xmx1024m -Djava.awt.headless=true -jar C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\tools\\jmeter\\apache-jmeter-5.6\\bin\\ApacheJMeter.jar -n -t C:\\soft\\progrom\\Livelihood-Platform\\perf\\scripts\\prd34-r7-block-profile.jmx -Jthreads=8 -Jramp=5 -Jduration=60 -JjdbcPassword=*** -l C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-profile-20261218-20261228b-c8\\prd34-r7-block-profile-20261218-20261228b-c8.jtl -j C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-profile-20261218-20261228b-c8\\jmeter.log",
+        "plan": "perf/scripts/prd34-r7-block-profile.jmx",
+        "dashboardOk": true,
+        "dashboardError": "",
+        "consoleLog": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c8/jmeter-console.log"
+      },
+      "files": {
+        "jtl": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c8/prd34-r7-block-profile-20261218-20261228b-c8.jtl",
+        "jmeterLog": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c8/jmeter.log",
+        "dashboard": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c8/dashboard/index.html",
+        "roundJson": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c8/round.json",
+        "loadSql": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c8/load-prd34-r7-block-profile-20261218-20261228b-c8.sql"
+      },
+      "test": {
+        "rampSeconds": 5,
+        "durationSeconds": 60
+      },
+      "roundJsonWritten": true
+    },
+    {
+      "runId": "prd34-r7-block-profile-20261218-20261228b-c16",
+      "block": "profile",
+      "phase": "phase1",
+      "mainLabel": "PROFILE-health",
+      "mainLabels": [
+        "PROFILE-health"
+      ],
+      "concurrency": 16,
+      "rampSeconds": 5,
+      "durationSeconds": 60,
+      "startedAt": "2026-12-28T10:45:05.511Z",
+      "endedAt": "2026-12-28T10:46:14.153Z",
+      "samples": 1860,
+      "errors": 0,
+      "throttled": 0,
+      "errorRate": 0,
+      "p95": 3,
+      "p99": 5,
+      "tps": 31.25,
+      "mainStats": {
+        "samples": 1860,
+        "errors": 0,
+        "throttled": 0,
+        "errorRatePct": 0,
+        "loaderErrorRatePct": 0,
+        "p50": 2,
+        "p90": 3,
+        "p95": 3,
+        "p99": 5,
+        "tps": 31.25,
+        "observedSeconds": 59.52
+      },
+      "allStats": {
+        "samples": 5558,
+        "labels": 3,
+        "failed": 0,
+        "failedRatePct": 0,
+        "labelsDetail": {
+          "PROFILE-health": {
+            "samples": 1860,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 2,
+            "p90": 3,
+            "p95": 3,
+            "p99": 5,
+            "tps": 31.25,
+            "observedSeconds": 59.52
+          },
+          "MYSQL-select-1": {
+            "samples": 1854,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 6,
+            "p90": 8,
+            "p95": 12,
+            "p99": 18,
+            "tps": 31.232627482690656,
+            "observedSeconds": 59.361
+          },
+          "REDIS-ping": {
+            "samples": 1844,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 11,
+            "p90": 15,
+            "p95": 18,
+            "p99": 27,
+            "tps": 31.637099818138147,
+            "observedSeconds": 58.286
+          }
+        },
+        "p50": 2,
+        "p95": 3,
+        "p99": 5,
+        "tps": 93.22844155190634
+      },
+      "health": {
+        "labelFailures": 0,
+        "probeFailures": 0,
+        "probes": 13,
+        "failures": [],
+        "healthLabels": [
+          {
+            "label": "PROFILE-health",
+            "samples": 1860,
+            "errors": 0,
+            "errorRate": 0,
+            "p95": 3
+          }
+        ]
+      },
+      "memory": {
+        "preFreeGiB": 4.67,
+        "postFreeGiB": 5.16,
+        "minFreeGiB": 4.05,
+        "samples": [
+          {
+            "at": "2026-12-28T10:45:20.532Z",
+            "freeGiB": 4.14
+          },
+          {
+            "at": "2026-12-28T10:45:35.342Z",
+            "freeGiB": 4.8
+          },
+          {
+            "at": "2026-12-28T10:45:49.732Z",
+            "freeGiB": 4.49
+          },
+          {
+            "at": "2026-12-28T10:46:04.398Z",
+            "freeGiB": 4.05
+          }
+        ]
+      },
+      "limit": false,
+      "limitReasons": [],
+      "pass": true,
+      "JMeter": {
+        "exitCode": 0,
+        "memoryStop": false,
+        "command": "java -Xmx1024m -Djava.awt.headless=true -jar C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\tools\\jmeter\\apache-jmeter-5.6\\bin\\ApacheJMeter.jar -n -t C:\\soft\\progrom\\Livelihood-Platform\\perf\\scripts\\prd34-r7-block-profile.jmx -Jthreads=16 -Jramp=5 -Jduration=60 -JjdbcPassword=*** -l C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-profile-20261218-20261228b-c16\\prd34-r7-block-profile-20261218-20261228b-c16.jtl -j C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-profile-20261218-20261228b-c16\\jmeter.log",
+        "plan": "perf/scripts/prd34-r7-block-profile.jmx",
+        "dashboardOk": true,
+        "dashboardError": "",
+        "consoleLog": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c16/jmeter-console.log"
+      },
+      "files": {
+        "jtl": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c16/prd34-r7-block-profile-20261218-20261228b-c16.jtl",
+        "jmeterLog": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c16/jmeter.log",
+        "dashboard": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c16/dashboard/index.html",
+        "roundJson": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c16/round.json",
+        "loadSql": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c16/load-prd34-r7-block-profile-20261218-20261228b-c16.sql"
+      },
+      "test": {
+        "rampSeconds": 5,
+        "durationSeconds": 60
+      },
+      "roundJsonWritten": true
+    },
+    {
+      "runId": "prd34-r7-block-profile-20261218-20261228b-c32",
+      "block": "profile",
+      "phase": "phase1",
+      "mainLabel": "PROFILE-health",
+      "mainLabels": [
+        "PROFILE-health"
+      ],
+      "concurrency": 32,
+      "rampSeconds": 5,
+      "durationSeconds": 60,
+      "startedAt": "2026-12-28T10:46:28.732Z",
+      "endedAt": "2026-12-28T10:47:37.422Z",
+      "samples": 3725,
+      "errors": 0,
+      "throttled": 0,
+      "errorRate": 0,
+      "p95": 3,
+      "p99": 5,
+      "tps": 62.53987441657433,
+      "mainStats": {
+        "samples": 3725,
+        "errors": 0,
+        "throttled": 0,
+        "errorRatePct": 0,
+        "loaderErrorRatePct": 0,
+        "p50": 2,
+        "p90": 3,
+        "p95": 3,
+        "p99": 5,
+        "tps": 62.53987441657433,
+        "observedSeconds": 59.562
+      },
+      "allStats": {
+        "samples": 11145,
+        "labels": 3,
+        "failed": 0,
+        "failedRatePct": 0,
+        "labelsDetail": {
+          "PROFILE-health": {
+            "samples": 3725,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 2,
+            "p90": 3,
+            "p95": 3,
+            "p99": 5,
+            "tps": 62.53987441657433,
+            "observedSeconds": 59.562
+          },
+          "MYSQL-select-1": {
+            "samples": 3722,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 6,
+            "p90": 11,
+            "p95": 13,
+            "p99": 36,
+            "tps": 62.795249021460386,
+            "observedSeconds": 59.272
+          },
+          "REDIS-ping": {
+            "samples": 3698,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 11,
+            "p90": 17,
+            "p95": 21,
+            "p99": 41,
+            "tps": 63.1424375917768,
+            "observedSeconds": 58.566
+          }
+        },
+        "p50": 2,
+        "p95": 3,
+        "p99": 5,
+        "tps": 186.9464573268921
+      },
+      "health": {
+        "labelFailures": 0,
+        "probeFailures": 0,
+        "probes": 13,
+        "failures": [],
+        "healthLabels": [
+          {
+            "label": "PROFILE-health",
+            "samples": 3725,
+            "errors": 0,
+            "errorRate": 0,
+            "p95": 3
+          }
+        ]
+      },
+      "memory": {
+        "preFreeGiB": 5.04,
+        "postFreeGiB": 4.75,
+        "minFreeGiB": 4.17,
+        "samples": [
+          {
+            "at": "2026-12-28T10:46:44.094Z",
+            "freeGiB": 4.37
+          },
+          {
+            "at": "2026-12-28T10:46:59.095Z",
+            "freeGiB": 4.77
+          },
+          {
+            "at": "2026-12-28T10:47:14.106Z",
+            "freeGiB": 4.61
+          },
+          {
+            "at": "2026-12-28T10:47:29.462Z",
+            "freeGiB": 4.17
+          }
+        ]
+      },
+      "limit": false,
+      "limitReasons": [],
+      "pass": true,
+      "JMeter": {
+        "exitCode": 0,
+        "memoryStop": false,
+        "command": "java -Xmx1024m -Djava.awt.headless=true -jar C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\tools\\jmeter\\apache-jmeter-5.6\\bin\\ApacheJMeter.jar -n -t C:\\soft\\progrom\\Livelihood-Platform\\perf\\scripts\\prd34-r7-block-profile.jmx -Jthreads=32 -Jramp=5 -Jduration=60 -JjdbcPassword=*** -l C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-profile-20261218-20261228b-c32\\prd34-r7-block-profile-20261218-20261228b-c32.jtl -j C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-profile-20261218-20261228b-c32\\jmeter.log",
+        "plan": "perf/scripts/prd34-r7-block-profile.jmx",
+        "dashboardOk": true,
+        "dashboardError": "",
+        "consoleLog": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c32/jmeter-console.log"
+      },
+      "files": {
+        "jtl": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c32/prd34-r7-block-profile-20261218-20261228b-c32.jtl",
+        "jmeterLog": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c32/jmeter.log",
+        "dashboard": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c32/dashboard/index.html",
+        "roundJson": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c32/round.json",
+        "loadSql": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c32/load-prd34-r7-block-profile-20261218-20261228b-c32.sql"
+      },
+      "test": {
+        "rampSeconds": 5,
+        "durationSeconds": 60
+      },
+      "roundJsonWritten": true
+    },
+    {
+      "runId": "prd34-r7-block-profile-20261218-20261228b-c64",
+      "block": "profile",
+      "phase": "phase1",
+      "mainLabel": "PROFILE-health",
+      "mainLabels": [
+        "PROFILE-health"
+      ],
+      "concurrency": 64,
+      "rampSeconds": 5,
+      "durationSeconds": 60,
+      "startedAt": "2026-12-28T10:47:52.303Z",
+      "endedAt": "2026-12-28T10:49:01.098Z",
+      "samples": 7465,
+      "errors": 0,
+      "throttled": 0,
+      "errorRate": 0,
+      "p95": 3,
+      "p99": 5,
+      "tps": 125.19496201385277,
+      "mainStats": {
+        "samples": 7465,
+        "errors": 0,
+        "throttled": 0,
+        "errorRatePct": 0,
+        "loaderErrorRatePct": 0,
+        "p50": 1,
+        "p90": 2,
+        "p95": 3,
+        "p99": 5,
+        "tps": 125.19496201385277,
+        "observedSeconds": 59.627
+      },
+      "allStats": {
+        "samples": 22328,
+        "labels": 3,
+        "failed": 0,
+        "failedRatePct": 0,
+        "labelsDetail": {
+          "PROFILE-health": {
+            "samples": 7465,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 1,
+            "p90": 2,
+            "p95": 3,
+            "p99": 5,
+            "tps": 125.19496201385277,
+            "observedSeconds": 59.627
+          },
+          "MYSQL-select-1": {
+            "samples": 7448,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 7,
+            "p90": 13,
+            "p95": 18,
+            "p99": 47,
+            "tps": 125.33656435110393,
+            "observedSeconds": 59.424
+          },
+          "REDIS-ping": {
+            "samples": 7415,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 12,
+            "p90": 22,
+            "p95": 27,
+            "p99": 52,
+            "tps": 126.43011816058245,
+            "observedSeconds": 58.649
+          }
+        },
+        "p50": 1,
+        "p95": 3,
+        "p99": 5,
+        "tps": 374.14122457186903
+      },
+      "health": {
+        "labelFailures": 0,
+        "probeFailures": 0,
+        "probes": 13,
+        "failures": [],
+        "healthLabels": [
+          {
+            "label": "PROFILE-health",
+            "samples": 7465,
+            "errors": 0,
+            "errorRate": 0,
+            "p95": 3
+          }
+        ]
+      },
+      "memory": {
+        "preFreeGiB": 4.89,
+        "postFreeGiB": 4.91,
+        "minFreeGiB": 4.28,
+        "samples": [
+          {
+            "at": "2026-12-28T10:48:08.856Z",
+            "freeGiB": 4.28
+          },
+          {
+            "at": "2026-12-28T10:48:24.767Z",
+            "freeGiB": 4.9
+          },
+          {
+            "at": "2026-12-28T10:48:40.205Z",
+            "freeGiB": 4.48
+          },
+          {
+            "at": "2026-12-28T10:48:56.771Z",
+            "freeGiB": 5.17
+          }
+        ]
+      },
+      "limit": false,
+      "limitReasons": [],
+      "pass": true,
+      "JMeter": {
+        "exitCode": 0,
+        "memoryStop": false,
+        "command": "java -Xmx1024m -Djava.awt.headless=true -jar C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\tools\\jmeter\\apache-jmeter-5.6\\bin\\ApacheJMeter.jar -n -t C:\\soft\\progrom\\Livelihood-Platform\\perf\\scripts\\prd34-r7-block-profile.jmx -Jthreads=64 -Jramp=5 -Jduration=60 -JjdbcPassword=*** -l C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-profile-20261218-20261228b-c64\\prd34-r7-block-profile-20261218-20261228b-c64.jtl -j C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-profile-20261218-20261228b-c64\\jmeter.log",
+        "plan": "perf/scripts/prd34-r7-block-profile.jmx",
+        "dashboardOk": true,
+        "dashboardError": "",
+        "consoleLog": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c64/jmeter-console.log"
+      },
+      "files": {
+        "jtl": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c64/prd34-r7-block-profile-20261218-20261228b-c64.jtl",
+        "jmeterLog": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c64/jmeter.log",
+        "dashboard": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c64/dashboard/index.html",
+        "roundJson": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c64/round.json",
+        "loadSql": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c64/load-prd34-r7-block-profile-20261218-20261228b-c64.sql"
+      },
+      "test": {
+        "rampSeconds": 5,
+        "durationSeconds": 60
+      },
+      "roundJsonWritten": true
+    },
+    {
+      "runId": "prd34-r7-block-profile-20261218-20261228b-c128",
+      "block": "profile",
+      "phase": "phase1",
+      "mainLabel": "PROFILE-health",
+      "mainLabels": [
+        "PROFILE-health"
+      ],
+      "concurrency": 128,
+      "rampSeconds": 5,
+      "durationSeconds": 60,
+      "startedAt": "2026-12-28T10:49:16.829Z",
+      "endedAt": "2026-12-28T10:50:22.642Z",
+      "samples": 14638,
+      "errors": 8,
+      "throttled": 0,
+      "errorRate": 0.05465227490094275,
+      "p95": 4,
+      "p99": 9,
+      "tps": 245.38170114325945,
+      "mainStats": {
+        "samples": 14638,
+        "errors": 8,
+        "throttled": 0,
+        "errorRatePct": 0.05465227490094275,
+        "loaderErrorRatePct": 0.05465227490094275,
+        "p50": 1,
+        "p90": 3,
+        "p95": 4,
+        "p99": 9,
+        "tps": 245.38170114325945,
+        "observedSeconds": 59.654
+      },
+      "allStats": {
+        "samples": 43807,
+        "labels": 3,
+        "failed": 5874,
+        "failedRatePct": 13.408815942657565,
+        "labelsDetail": {
+          "PROFILE-health": {
+            "samples": 14638,
+            "errors": 8,
+            "throttled": 0,
+            "errorRatePct": 0.05465227490094275,
+            "loaderErrorRatePct": 0.05465227490094275,
+            "p50": 1,
+            "p90": 3,
+            "p95": 4,
+            "p99": 9,
+            "tps": 245.38170114325945,
+            "observedSeconds": 59.654
+          },
+          "MYSQL-select-1": {
+            "samples": 14607,
+            "errors": 0,
+            "throttled": 0,
+            "errorRatePct": 0,
+            "loaderErrorRatePct": 0,
+            "p50": 9,
+            "p90": 24,
+            "p95": 36,
+            "p99": 96,
+            "tps": 246.35701275045537,
+            "observedSeconds": 59.292
+          },
+          "REDIS-ping": {
+            "samples": 14562,
+            "errors": 5866,
+            "throttled": 0,
+            "errorRatePct": 40.28292816920753,
+            "loaderErrorRatePct": 40.28292816920753,
+            "p50": 12,
+            "p90": 28,
+            "p95": 37,
+            "p99": 89,
+            "tps": 249.1530643671081,
+            "observedSeconds": 58.446
+          }
+        },
+        "p50": 1,
+        "p95": 4,
+        "p99": 9,
+        "tps": 734.3268070269545
+      },
+      "health": {
+        "labelFailures": 8,
+        "probeFailures": 0,
+        "probes": 13,
+        "failures": [],
+        "healthLabels": [
+          {
+            "label": "PROFILE-health",
+            "samples": 14638,
+            "errors": 8,
+            "errorRate": 0.05465227490094275,
+            "p95": 4
+          }
+        ]
+      },
+      "memory": {
+        "preFreeGiB": 4.77,
+        "postFreeGiB": 4.66,
+        "minFreeGiB": 3.63,
+        "samples": [
+          {
+            "at": "2026-12-28T10:49:36.607Z",
+            "freeGiB": 3.97
+          },
+          {
+            "at": "2026-12-28T10:49:53.292Z",
+            "freeGiB": 4.42
+          },
+          {
+            "at": "2026-12-28T10:50:09.727Z",
+            "freeGiB": 3.63
+          }
+        ]
+      },
+      "limit": true,
+      "limitReasons": [
+        "健康检查标签失败 8 次"
+      ],
+      "pass": false,
+      "JMeter": {
+        "exitCode": 0,
+        "memoryStop": false,
+        "command": "java -Xmx1024m -Djava.awt.headless=true -jar C:\\soft\\progrom\\Livelihood-Platform\\.tmp\\tools\\jmeter\\apache-jmeter-5.6\\bin\\ApacheJMeter.jar -n -t C:\\soft\\progrom\\Livelihood-Platform\\perf\\scripts\\prd34-r7-block-profile.jmx -Jthreads=128 -Jramp=5 -Jduration=60 -JjdbcPassword=*** -l C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-profile-20261218-20261228b-c128\\prd34-r7-block-profile-20261218-20261228b-c128.jtl -j C:\\soft\\progrom\\Livelihood-Platform\\成果\\02-原始数据\\prd34-r7-block-profile-20261218-20261228b-c128\\jmeter.log",
+        "plan": "perf/scripts/prd34-r7-block-profile.jmx",
+        "dashboardOk": true,
+        "dashboardError": "",
+        "consoleLog": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c128/jmeter-console.log"
+      },
+      "files": {
+        "jtl": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c128/prd34-r7-block-profile-20261218-20261228b-c128.jtl",
+        "jmeterLog": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c128/jmeter.log",
+        "dashboard": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c128/dashboard/index.html",
+        "roundJson": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c128/round.json",
+        "loadSql": "成果/02-原始数据/prd34-r7-block-profile-20261218-20261228b-c128/load-prd34-r7-block-profile-20261218-20261228b-c128.sql"
+      },
+      "test": {
+        "rampSeconds": 5,
+        "durationSeconds": 60
+      },
+      "roundJsonWritten": true
+    }
+  ]
+}
