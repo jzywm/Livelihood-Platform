@@ -60,7 +60,7 @@ mvn -q verify                                      # Java：8 模块，内嵌 Ma
 
 - **Docker 一键全栈已实测**：9 个业务镜像按当前源码重建（`--no-cache`，合计约 25 分 26 秒），`infra/docker-compose.handover.yml` 起 12 个常驻容器全部 healthy + `trade-month-init` 退出 0；业务链（首页、网关健康检查、验证码、种子、登录）在 6 容器子集上跑通。首次构建需联网下载依赖；镜像不随仓库分发，需本机 `--build`。
 - **A 轮压测（缩减规模：4/6/8 并发 × 60/90/120 秒）**：3 轮共 9648 样本、0 错误；TPS 峰值 48.268、P95 51 ms、P99 91 ms、错误率 0.00%（口径见 `成果/02-压测报告.md`；170 req/s × 20 分钟与 D8 堆上限未执行，非全域容量结论）。
-- **设计图集**：[成果/08-设计图集/](成果/08-设计图集/) 13 张图（HTML + SVG）；StarUML 源码 `.mdj` 已交付 5/13（use-case、class-domain、sequence-login、sequence-order-pay、sequence-merchant-audit），其余 8 张补做中。
+- **设计图集**：[成果/08-设计图集/](成果/08-设计图集/) 13 张图（HTML + SVG）；StarUML 源码 `.mdj` 已交付 **13/13**（与 13 张 HTML 图一一对应，见 `docs/diagrams/README.md`）。
 - **交付物**：看板 `成果/01-可视化看板.html`、压测报告 `成果/02-压测报告.md`、启动包 `成果/06-启动包/`、成果展示 `成果/07-成果展示.html`、总览 `成果/README.md`。
 
 **已落地（历史基线：2026-11-21 / 2026-12-05，未复测项照原文标注）**

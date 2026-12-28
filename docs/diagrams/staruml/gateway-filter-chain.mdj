@@ -1,0 +1,2802 @@
+{
+ "_type": "Project",
+ "_id": "GWPRJ000001",
+ "name": "民生甄选（Livelihood-Platform）",
+ "documentVersion": 8,
+ "ownedElements": [
+  {
+   "_type": "UMLModel",
+   "_id": "GWMOD000002",
+   "_parent": {
+    "$ref": "GWPRJ000001"
+   },
+   "name": "民生甄选网关过滤器链活动模型",
+   "documentation": "事实源：docs/diagrams/architecture/gateway-filter-chain.html。本模型为网关过滤器链的活动图表达（12 个 UMLAction、12 条 UMLControlFlow），来源与未建模项见 UMLActivity.documentation。",
+   "ownedElements": [
+    {
+     "_type": "UMLActivity",
+     "_id": "GWACT000003",
+     "_parent": {
+      "$ref": "GWMOD000002"
+     },
+     "name": "网关过滤器链",
+     "documentation": "事实源：docs/diagrams/architecture/gateway-filter-chain.html（本文件只据该 HTML 建模，未改 HTML）。HTML eyebrow（行 130）：Architecture · Diagram Design。HTML 标题：网关过滤器链：顺序即语义（<title> 行 136、h1 行 131）。HTML 问句：网关按什么顺序拦截请求，哪一级会短路？（行 132、SVG 行 146）。HTML 顶部说明（行 147）：全局 -20 → -10 → 0；路由级 1 → 2 → 3 包住 5 → 10 → 100 → MAX 转发。HTML svg desc（行 137）：一张图说明网关全局过滤器 -20 入口净化、-10 TraceId（不短路）、0 JWT 鉴权，路由级 1 PreserveHostHeader、2 RewritePath、3 CircuitBreaker（包住 5 InternalPathGuard、10 RateLimit、100 Timeout 与 Netty 转发）的层级与短路错误码，以及鉴权与限流对 Redis 的 fail-closed 依赖。。HTML 图例（SVG 行 322-347；页面图例行 348-354）：LEGEND · 图例；主链路（请求按 ORDER 顺序经过）；Redis 依赖 · 不可用即 fail-closed 503+5003；虚线框 = 路由级（8 条路由各自配置）；实线框 = 全局过滤器（所有路由共享）；-20；ORDER：数字越小越先执行；-10 TraceId 不短路；依据：services/gateway/docs/tech.md:174-184,195-213,269 与各 GlobalFilter 实现类、application.yml 路由段。HTML 卡片 1（行 356-359）标题「两类过滤器，不是一条线」：全局过滤器 -20 入口净化、-10 TraceId（不短路）、0 JWT 鉴权对所有路由生效；路由级 1 PreserveHostHeader、2 RewritePath、3 CircuitBreaker是每条路由各自配置。CircuitBreaker（order 3）在 5 InternalPathGuard、10 RateLimit、100 Timeout与 Netty 转发之外，TimeoutException 由它接走。8 条业务路由全部配置三件套。。HTML 卡片 2（行 360-363）标题「短路与 fail-closed」：短路响应：-20 路径可疑 404+3006；0 鉴权失败 401+2001；5 内部前缀 404+3006；10 限流超限 429+2004；100 超时 504+5002；熔断打开 503+5002 并带 X-Gateway-Fallback。Redis 不可用时鉴权 / 限流 fail-closed 503+5003，绝不静默放行。。HTML 卡片 3（行 364-367）标题「图内出处」：每个节点与每条连线都带 data-source，指向 services/gateway/docs/tech.md 行号、各 GlobalFilter 实现类行号与 services/gateway/src/main/resources/application.yml 路由段行号。。未建模（HTML 仅为版式/说明元素）：eyebrow、lead/问句的页面排版、三张卡片、页面图例、图例分隔线与色块符号、所有颜色/圆角/字体与虚线样式；SVG 背景 rect 与 defs marker 未建为模型元素。容器框不建模（仅写入本说明）：① 全局过滤器框 rect(30,100,640,140)，标题「全局过滤器 · 所有路由共享」，HTML 行 150-153，data-source：services/gateway/docs/tech.md:162-164,174-177,199-201; services/gateway/src/main/java/com/msz/gateway/filter/RequestSanitizerFilter.java:27; services/gateway/src/main/java/com/msz/gateway/filter/TraceIdFilter.java:25; services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:31；② 路由级框 rect(690,100,520,290)，标题「路由级 · 8 条路由共同配置（虚线框）」，HTML 行 154-157，data-source：services/gateway/docs/tech.md:202-204,213,231-234; services/gateway/src/main/resources/application.yml:97-105,119-123,134-138,151-155,173-177,188-192,205-209,223-227；③ CircuitBreaker 框 rect(710,228,460,130)，标题「3 CircuitBreaker · 包住 5 / 10 / 100 与转发」，HTML 行 262-267，data-source：services/gateway/docs/tech.md:180,204,213,231-234; services/gateway/src/main/resources/application.yml:103-105,121-123,136-138,153-155,175-177,190-192,207-209,225-227；三个容器均不建 StarUML 元素，层级/包住关系由本说明与各 action.documentation 保存。建模口径：12 个 HTML 矩形节点 → 12 个 UMLAction，name 取 HTML 徽标 + 标题（客户端/Redis/下游 8 服务 等节点同名），徽标、副文本、错误码、节点矩形与 data-source 原文保存于 action.documentation；12 条 HTML 连线 → 12 条 UMLControlFlow，source/target 按 HTML 箭头方向与文字链路；5 条带标签的连线（HTTPS、路由匹配、转发、查吊销、计数）建为 flow.name，其余 7 条无 name；HTML 行 179 的「2 路径重写 → CircuitBreaker 虚线框顶边」改接为「2 路径重写 → 5 内部守卫」（容器未建模），其余边照 HTML；HTML 边 6 条主链路实线与 2 条 Redis 依赖虚线在模型中都为 UMLControlFlow，虚线/颜色未建模；HTML 无节点 id，模型以节点标题/徽标指代。几何：12 个 ActionView 与 12 个 ControlFlowView 的 left/top/width/height 与 points 为本文件自布局（主链路中心 x=140 自上而下，Redis 在右侧 x=460,y=768），不是 HTML 的 SVG 坐标；HTML 中 12 个矩形坐标见各 action.documentation。自检声明：本文件由 .tmp/w284/gen_gateway.mjs 生成，经 node JSON.parse、_id 唯一、$ref 全解析检查；StarUML 8.2.0 CLI image 导出 SVG 验证退出码 0；未人工目视核对导出效果。",
+     "nodes": [
+      {
+       "_type": "UMLAction",
+       "_id": "GWACTN000005",
+       "_parent": {
+        "$ref": "GWACT000003"
+       },
+       "name": "客户端",
+       "visibility": "public",
+       "kind": "opaque",
+       "isLocallyReentrant": false,
+       "isSynchronous": true,
+       "documentation": "事实源：docs/diagrams/architecture/gateway-filter-chain.html（行 208-216）；HTML data-source：services/gateway/docs/tech.md:162,171；HTML 矩形：x=46, y=139, width=86, height=74；HTML 节点类型：客户端矩形（白底实线圆角框）；HTML 徽标：REQ｜HTML 标题：客户端｜HTML 副文本：Bearer；StarUML：UMLAction.name 取 HTML 徽标 + 标题「客户端」；徽标与副文本原文保存在本 documentation；圆角/填充色/边框色/字体未建模"
+      },
+      {
+       "_type": "UMLAction",
+       "_id": "GWACTN000012",
+       "_parent": {
+        "$ref": "GWACT000003"
+       },
+       "name": "-20 入口净化",
+       "visibility": "public",
+       "kind": "opaque",
+       "isLocallyReentrant": false,
+       "isSynchronous": true,
+       "documentation": "事实源：docs/diagrams/architecture/gateway-filter-chain.html（行 217-225）；HTML data-source：services/gateway/docs/tech.md:175,199; services/gateway/src/main/java/com/msz/gateway/filter/RequestSanitizerFilter.java:27,36-51,55-56；HTML 矩形：x=196, y=139, width=116, height=74；HTML 节点类型：全局过滤器矩形（白底实线圆角框）；HTML 徽标：-20｜HTML 标题：入口净化｜HTML 副文本：404 + 3006；StarUML：UMLAction.name 取 HTML 徽标 + 标题「-20 入口净化」；徽标与副文本原文保存在本 documentation；圆角/填充色/边框色/字体未建模"
+      },
+      {
+       "_type": "UMLAction",
+       "_id": "GWACTN000019",
+       "_parent": {
+        "$ref": "GWACT000003"
+       },
+       "name": "-10 TraceId",
+       "visibility": "public",
+       "kind": "opaque",
+       "isLocallyReentrant": false,
+       "isSynchronous": true,
+       "documentation": "事实源：docs/diagrams/architecture/gateway-filter-chain.html（行 226-234）；HTML data-source：services/gateway/docs/tech.md:176,200,246; services/gateway/src/main/java/com/msz/gateway/filter/TraceIdFilter.java:25,38-71,75-76；HTML 矩形：x=352, y=139, width=116, height=74；HTML 节点类型：全局过滤器矩形（白底实线圆角框）；HTML 徽标：-10｜HTML 标题：TraceId｜HTML 副文本：不短路；StarUML：UMLAction.name 取 HTML 徽标 + 标题「-10 TraceId」；徽标与副文本原文保存在本 documentation；圆角/填充色/边框色/字体未建模"
+      },
+      {
+       "_type": "UMLAction",
+       "_id": "GWACTN000026",
+       "_parent": {
+        "$ref": "GWACT000003"
+       },
+       "name": "0 JWT 鉴权",
+       "visibility": "public",
+       "kind": "opaque",
+       "isLocallyReentrant": false,
+       "isSynchronous": true,
+       "documentation": "事实源：docs/diagrams/architecture/gateway-filter-chain.html（行 235-243）；HTML data-source：services/gateway/docs/tech.md:177,201,269; services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:31,54-111,113,125-127；HTML 矩形：x=508, y=139, width=146, height=74；HTML 节点类型：全局过滤器矩形（强调色浅底/红边实线圆角框）；HTML 徽标：0｜HTML 标题：JWT 鉴权｜HTML 副文本：401 + 2001；StarUML：UMLAction.name 取 HTML 徽标 + 标题「0 JWT 鉴权」；徽标与副文本原文保存在本 documentation；圆角/填充色/边框色/字体未建模"
+      },
+      {
+       "_type": "UMLAction",
+       "_id": "GWACTN000033",
+       "_parent": {
+        "$ref": "GWACT000003"
+       },
+       "name": "1 保留 Host",
+       "visibility": "public",
+       "kind": "opaque",
+       "isLocallyReentrant": false,
+       "isSynchronous": true,
+       "documentation": "事实源：docs/diagrams/architecture/gateway-filter-chain.html（行 244-252）；HTML data-source：services/gateway/docs/tech.md:178,202,231; services/gateway/src/main/resources/application.yml:101,119,134,151,173,188,205,223；HTML 矩形：x=710, y=142, width=150, height=64；HTML 节点类型：路由级过滤器矩形（白底实线圆角框）；HTML 徽标：1｜HTML 标题：保留 Host｜HTML 副文本：PreserveHostHeader；StarUML：UMLAction.name 取 HTML 徽标 + 标题「1 保留 Host」；徽标与副文本原文保存在本 documentation；圆角/填充色/边框色/字体未建模"
+      },
+      {
+       "_type": "UMLAction",
+       "_id": "GWACTN000040",
+       "_parent": {
+        "$ref": "GWACT000003"
+       },
+       "name": "2 路径重写",
+       "visibility": "public",
+       "kind": "opaque",
+       "isLocallyReentrant": false,
+       "isSynchronous": true,
+       "documentation": "事实源：docs/diagrams/architecture/gateway-filter-chain.html（行 253-261）；HTML data-source：services/gateway/docs/tech.md:179,203,242-244; services/gateway/src/main/resources/application.yml:102,120,135,152,174,189,206,224；HTML 矩形：x=890, y=142, width=150, height=64；HTML 节点类型：路由级过滤器矩形（白底实线圆角框）；HTML 徽标：2｜HTML 标题：路径重写｜HTML 副文本：RewritePath；StarUML：UMLAction.name 取 HTML 徽标 + 标题「2 路径重写」；徽标与副文本原文保存在本 documentation；圆角/填充色/边框色/字体未建模"
+      },
+      {
+       "_type": "UMLAction",
+       "_id": "GWACTN000047",
+       "_parent": {
+        "$ref": "GWACT000003"
+       },
+       "name": "5 内部守卫",
+       "visibility": "public",
+       "kind": "opaque",
+       "isLocallyReentrant": false,
+       "isSynchronous": true,
+       "documentation": "事实源：docs/diagrams/architecture/gateway-filter-chain.html（行 268-276）；HTML data-source：services/gateway/docs/tech.md:181,205,213,251-263; services/gateway/src/main/java/com/msz/gateway/filter/InternalPathGuardFilter.java:21,23,36-45,47-49；HTML 矩形：x=724, y=266, width=96, height=72；HTML 节点类型：路由级过滤器矩形（CircuitBreaker 虚线框内，白底实线圆角框）；HTML 徽标：5｜HTML 标题：内部守卫｜HTML 副文本：404+3006；StarUML：UMLAction.name 取 HTML 徽标 + 标题「5 内部守卫」；徽标与副文本原文保存在本 documentation；圆角/填充色/边框色/字体未建模"
+      },
+      {
+       "_type": "UMLAction",
+       "_id": "GWACTN000054",
+       "_parent": {
+        "$ref": "GWACT000003"
+       },
+       "name": "10 限流",
+       "visibility": "public",
+       "kind": "opaque",
+       "isLocallyReentrant": false,
+       "isSynchronous": true,
+       "documentation": "事实源：docs/diagrams/architecture/gateway-filter-chain.html（行 277-285）；HTML data-source：services/gateway/docs/tech.md:182,206,213; services/gateway/src/main/java/com/msz/gateway/filter/RateLimitFilter.java:30,34,38-40,64-109,163-165；HTML 矩形：x=842, y=266, width=96, height=72；HTML 节点类型：路由级过滤器矩形（CircuitBreaker 虚线框内，白底实线圆角框）；HTML 徽标：10｜HTML 标题：限流｜HTML 副文本：429+2004；StarUML：UMLAction.name 取 HTML 徽标 + 标题「10 限流」；徽标与副文本原文保存在本 documentation；圆角/填充色/边框色/字体未建模"
+      },
+      {
+       "_type": "UMLAction",
+       "_id": "GWACTN000061",
+       "_parent": {
+        "$ref": "GWACT000003"
+       },
+       "name": "100 超时",
+       "visibility": "public",
+       "kind": "opaque",
+       "isLocallyReentrant": false,
+       "isSynchronous": true,
+       "documentation": "事实源：docs/diagrams/architecture/gateway-filter-chain.html（行 286-294）；HTML data-source：services/gateway/docs/tech.md:183,207,213,232-233; services/gateway/src/main/java/com/msz/gateway/filter/TimeoutFilter.java:26,28,33-39,71-73；HTML 矩形：x=960, y=266, width=96, height=72；HTML 节点类型：路由级过滤器矩形（CircuitBreaker 虚线框内，白底实线圆角框）；HTML 徽标：100｜HTML 标题：超时｜HTML 副文本：504+5002；StarUML：UMLAction.name 取 HTML 徽标 + 标题「100 超时」；徽标与副文本原文保存在本 documentation；圆角/填充色/边框色/字体未建模"
+      },
+      {
+       "_type": "UMLAction",
+       "_id": "GWACTN000068",
+       "_parent": {
+        "$ref": "GWACT000003"
+       },
+       "name": "MAX 转发",
+       "visibility": "public",
+       "kind": "opaque",
+       "isLocallyReentrant": false,
+       "isSynchronous": true,
+       "documentation": "事实源：docs/diagrams/architecture/gateway-filter-chain.html（行 295-303）；HTML data-source：services/gateway/docs/tech.md:163-164,184,213；HTML 矩形：x=1078, y=266, width=80, height=72；HTML 节点类型：路由级过滤器矩形（CircuitBreaker 虚线框内，白底实线圆角框）；HTML 徽标：MAX｜HTML 标题：转发｜HTML 副文本：Netty；StarUML：UMLAction.name 取 HTML 徽标 + 标题「MAX 转发」；徽标与副文本原文保存在本 documentation；圆角/填充色/边框色/字体未建模"
+      },
+      {
+       "_type": "UMLAction",
+       "_id": "GWACTN000075",
+       "_parent": {
+        "$ref": "GWACT000003"
+       },
+       "name": "下游 8 服务",
+       "visibility": "public",
+       "kind": "opaque",
+       "isLocallyReentrant": false,
+       "isSynchronous": true,
+       "documentation": "事实源：docs/diagrams/architecture/gateway-filter-chain.html（行 304-312）；HTML data-source：services/gateway/docs/tech.md:192,217-229,270；HTML 矩形：x=900, y=430, width=300, height=80；HTML 节点类型：下游服务矩形（浅灰底实线圆角框）；HTML 徽标：8｜HTML 标题：下游 8 服务｜HTML 副文本：8080–8088 · 8 个业务服务；StarUML：UMLAction.name 取 HTML 徽标 + 标题「下游 8 服务」；徽标与副文本原文保存在本 documentation；圆角/填充色/边框色/字体未建模"
+      },
+      {
+       "_type": "UMLAction",
+       "_id": "GWACTN000082",
+       "_parent": {
+        "$ref": "GWACT000003"
+       },
+       "name": "Redis",
+       "visibility": "public",
+       "kind": "opaque",
+       "isLocallyReentrant": false,
+       "isSynchronous": true,
+       "documentation": "事实源：docs/diagrams/architecture/gateway-filter-chain.html（行 313-321）；HTML data-source：services/gateway/docs/tech.md:128,187,269; services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:109-121; services/gateway/src/main/java/com/msz/gateway/filter/RateLimitFilter.java:102-105；HTML 矩形：x=430, y=430, width=280, height=84；HTML 节点类型：外部依赖矩形（强调色浅底/红边实线圆角框）；HTML 徽标：DEPS｜HTML 标题：Redis｜HTML 副文本：revoked:jti:* · rl:*；StarUML：UMLAction.name 取 HTML 徽标 + 标题「Redis」；徽标与副文本原文保存在本 documentation；圆角/填充色/边框色/字体未建模"
+      }
+     ],
+     "edges": [
+      {
+       "_type": "UMLControlFlow",
+       "_id": "GWFLC000089",
+       "_parent": {
+        "$ref": "GWACT000003"
+       },
+       "source": {
+        "$ref": "GWACTN000005"
+       },
+       "target": {
+        "$ref": "GWACTN000012"
+       },
+       "documentation": "事实源：docs/diagrams/architecture/gateway-filter-chain.html（行 160-164）；HTML data-source：services/gateway/docs/tech.md:104-105,124,162,171；HTML 连线：line x1=132 y1=176 x2=196 y2=176（主链路实线箭头）；HTML 边标签：「HTTPS」；HTML 关系：客户端 → -20 入口净化；StarUML：UMLControlFlow.source=客户端、target=-20 入口净化，name=「HTTPS」；HTML 的 stroke 颜色/虚线/箭头样式未建模",
+       "name": "HTTPS"
+      },
+      {
+       "_type": "UMLControlFlow",
+       "_id": "GWFLC000094",
+       "_parent": {
+        "$ref": "GWACT000003"
+       },
+       "source": {
+        "$ref": "GWACTN000012"
+       },
+       "target": {
+        "$ref": "GWACTN000019"
+       },
+       "documentation": "事实源：docs/diagrams/architecture/gateway-filter-chain.html（行 165-167）；HTML data-source：services/gateway/docs/tech.md:199-200,209；HTML 连线：line x1=312 y1=176 x2=352 y2=176（主链路实线箭头）；HTML 边标签：无；HTML 关系：-20 入口净化 → -10 TraceId；StarUML：UMLControlFlow.source=-20 入口净化、target=-10 TraceId；HTML 的 stroke 颜色/虚线/箭头样式未建模"
+      },
+      {
+       "_type": "UMLControlFlow",
+       "_id": "GWFLC000099",
+       "_parent": {
+        "$ref": "GWACT000003"
+       },
+       "source": {
+        "$ref": "GWACTN000019"
+       },
+       "target": {
+        "$ref": "GWACTN000026"
+       },
+       "documentation": "事实源：docs/diagrams/architecture/gateway-filter-chain.html（行 168-170）；HTML data-source：services/gateway/docs/tech.md:200-201,209-210；HTML 连线：line x1=468 y1=176 x2=508 y2=176（主链路实线箭头）；HTML 边标签：无；HTML 关系：-10 TraceId → 0 JWT 鉴权；StarUML：UMLControlFlow.source=-10 TraceId、target=0 JWT 鉴权；HTML 的 stroke 颜色/虚线/箭头样式未建模"
+      },
+      {
+       "_type": "UMLControlFlow",
+       "_id": "GWFLC000104",
+       "_parent": {
+        "$ref": "GWACT000003"
+       },
+       "source": {
+        "$ref": "GWACTN000026"
+       },
+       "target": {
+        "$ref": "GWACTN000033"
+       },
+       "documentation": "事实源：docs/diagrams/architecture/gateway-filter-chain.html（行 171-174）；HTML data-source：services/gateway/docs/tech.md:163,177-178,201-202; services/gateway/src/main/resources/application.yml:88-105；HTML 连线：line x1=654 y1=176 x2=710 y2=176（主链路实线箭头）；HTML 边标签：「路由匹配」；HTML 关系：0 JWT 鉴权 → 1 保留 Host；StarUML：UMLControlFlow.source=0 JWT 鉴权、target=1 保留 Host，name=「路由匹配」；HTML 的 stroke 颜色/虚线/箭头样式未建模",
+       "name": "路由匹配"
+      },
+      {
+       "_type": "UMLControlFlow",
+       "_id": "GWFLC000109",
+       "_parent": {
+        "$ref": "GWACT000003"
+       },
+       "source": {
+        "$ref": "GWACTN000033"
+       },
+       "target": {
+        "$ref": "GWACTN000040"
+       },
+       "documentation": "事实源：docs/diagrams/architecture/gateway-filter-chain.html（行 175-177）；HTML data-source：services/gateway/docs/tech.md:202-203,231; services/gateway/src/main/resources/application.yml:101-102,119-120,134-135,151-152,173-174,188-189,205-206,223-224；HTML 连线：line x1=860 y1=174 x2=890 y2=174（主链路实线箭头）；HTML 边标签：无；HTML 关系：1 保留 Host → 2 路径重写；StarUML：UMLControlFlow.source=1 保留 Host、target=2 路径重写；HTML 的 stroke 颜色/虚线/箭头样式未建模"
+      },
+      {
+       "_type": "UMLControlFlow",
+       "_id": "GWFLC000114",
+       "_parent": {
+        "$ref": "GWACT000003"
+       },
+       "source": {
+        "$ref": "GWACTN000040"
+       },
+       "target": {
+        "$ref": "GWACTN000047"
+       },
+       "documentation": "事实源：docs/diagrams/architecture/gateway-filter-chain.html（行 178-180）；HTML data-source：services/gateway/docs/tech.md:203-204,213,231; services/gateway/src/main/resources/application.yml:103-105,121-123,136-138,153-155,175-177,190-192,207-209,225-227；HTML 连线：line x1=965 y1=206 x2=965 y2=228（主链路实线箭头）；HTML 边标签：无；HTML 关系：2 路径重写 → 5 内部守卫；HTML 连线目标为 CircuitBreaker 虚线框顶边（x=965,y=228），本模型未建容器框，改接到其内首个节点「5 内部守卫」；StarUML：UMLControlFlow.source=2 路径重写、target=5 内部守卫；HTML 的 stroke 颜色/虚线/箭头样式未建模"
+      },
+      {
+       "_type": "UMLControlFlow",
+       "_id": "GWFLC000119",
+       "_parent": {
+        "$ref": "GWACT000003"
+       },
+       "source": {
+        "$ref": "GWACTN000047"
+       },
+       "target": {
+        "$ref": "GWACTN000054"
+       },
+       "documentation": "事实源：docs/diagrams/architecture/gateway-filter-chain.html（行 181-183）；HTML data-source：services/gateway/docs/tech.md:205-206,210-211,213；HTML 连线：line x1=820 y1=302 x2=842 y2=302（主链路实线箭头）；HTML 边标签：无；HTML 关系：5 内部守卫 → 10 限流；StarUML：UMLControlFlow.source=5 内部守卫、target=10 限流；HTML 的 stroke 颜色/虚线/箭头样式未建模"
+      },
+      {
+       "_type": "UMLControlFlow",
+       "_id": "GWFLC000124",
+       "_parent": {
+        "$ref": "GWACT000003"
+       },
+       "source": {
+        "$ref": "GWACTN000054"
+       },
+       "target": {
+        "$ref": "GWACTN000061"
+       },
+       "documentation": "事实源：docs/diagrams/architecture/gateway-filter-chain.html（行 184-186）；HTML data-source：services/gateway/docs/tech.md:206-207,213；HTML 连线：line x1=938 y1=302 x2=960 y2=302（主链路实线箭头）；HTML 边标签：无；HTML 关系：10 限流 → 100 超时；StarUML：UMLControlFlow.source=10 限流、target=100 超时；HTML 的 stroke 颜色/虚线/箭头样式未建模"
+      },
+      {
+       "_type": "UMLControlFlow",
+       "_id": "GWFLC000129",
+       "_parent": {
+        "$ref": "GWACT000003"
+       },
+       "source": {
+        "$ref": "GWACTN000061"
+       },
+       "target": {
+        "$ref": "GWACTN000068"
+       },
+       "documentation": "事实源：docs/diagrams/architecture/gateway-filter-chain.html（行 187-189）；HTML data-source：services/gateway/docs/tech.md:207,213,270；HTML 连线：line x1=1056 y1=302 x2=1078 y2=302（主链路实线箭头）；HTML 边标签：无；HTML 关系：100 超时 → MAX 转发；StarUML：UMLControlFlow.source=100 超时、target=MAX 转发；HTML 的 stroke 颜色/虚线/箭头样式未建模"
+      },
+      {
+       "_type": "UMLControlFlow",
+       "_id": "GWFLC000134",
+       "_parent": {
+        "$ref": "GWACT000003"
+       },
+       "source": {
+        "$ref": "GWACTN000068"
+       },
+       "target": {
+        "$ref": "GWACTN000075"
+       },
+       "documentation": "事实源：docs/diagrams/architecture/gateway-filter-chain.html（行 190-195）；HTML data-source：services/gateway/docs/tech.md:184,192,270；HTML 连线：line x1=1118 y1=358 x2=1118 y2=430（主链路实线箭头）；HTML 边标签：「转发」；HTML 关系：MAX 转发 → 下游 8 服务；StarUML：UMLControlFlow.source=MAX 转发、target=下游 8 服务，name=「转发」；HTML 的 stroke 颜色/虚线/箭头样式未建模",
+       "name": "转发"
+      },
+      {
+       "_type": "UMLControlFlow",
+       "_id": "GWFLC000139",
+       "_parent": {
+        "$ref": "GWACT000003"
+       },
+       "source": {
+        "$ref": "GWACTN000026"
+       },
+       "target": {
+        "$ref": "GWACTN000082"
+       },
+       "documentation": "事实源：docs/diagrams/architecture/gateway-filter-chain.html（行 196-201）；HTML data-source：services/gateway/docs/tech.md:201,269; services/gateway/src/main/java/com/msz/gateway/filter/JwtAuthFilter.java:109-121；HTML 连线：path M 581,213 V 430（Redis 依赖虚线（#bf4520，stroke-dasharray 4,3，箭头指向 Redis））；HTML 边标签：「查吊销」；HTML 关系：0 JWT 鉴权 → Redis；StarUML：UMLControlFlow.source=0 JWT 鉴权、target=Redis，name=「查吊销」；HTML 的 stroke 颜色/虚线/箭头样式未建模",
+       "name": "查吊销"
+      },
+      {
+       "_type": "UMLControlFlow",
+       "_id": "GWFLC000144",
+       "_parent": {
+        "$ref": "GWACT000003"
+       },
+       "source": {
+        "$ref": "GWACTN000054"
+       },
+       "target": {
+        "$ref": "GWACTN000082"
+       },
+       "documentation": "事实源：docs/diagrams/architecture/gateway-filter-chain.html（行 202-207）；HTML data-source：services/gateway/docs/tech.md:206,269; services/gateway/src/main/java/com/msz/gateway/filter/RateLimitFilter.java:102-105；HTML 连线：path M 890,338 V 405 H 760 V 472 H 710（Redis 依赖虚线（#bf4520，stroke-dasharray 4,3，箭头指向 Redis））；HTML 边标签：「计数」；HTML 关系：10 限流 → Redis；StarUML：UMLControlFlow.source=10 限流、target=Redis，name=「计数」；HTML 的 stroke 颜色/虚线/箭头样式未建模",
+       "name": "计数"
+      }
+     ],
+     "ownedElements": [
+      {
+       "_type": "UMLActivityDiagram",
+       "_id": "GWDGM000004",
+       "_parent": {
+        "$ref": "GWACT000003"
+       },
+       "name": "网关过滤器链活动图",
+       "ownedViews": [
+        {
+         "_type": "UMLActionView",
+         "_id": "GWAVW000006",
+         "_parent": {
+          "$ref": "GWDGM000004"
+         },
+         "model": {
+          "$ref": "GWACTN000005"
+         },
+         "subViews": [
+          {
+           "_type": "UMLNameCompartmentView",
+           "_id": "GWCMP000007",
+           "_parent": {
+            "$ref": "GWAVW000006"
+           },
+           "model": {
+            "$ref": "GWACTN000005"
+           },
+           "subViews": [
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000008",
+             "_parent": {
+              "$ref": "GWCMP000007"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 78,
+             "top": 46,
+             "height": 13
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000009",
+             "_parent": {
+              "$ref": "GWCMP000007"
+             },
+             "font": "Arial;13;1",
+             "parentStyle": true,
+             "left": 78,
+             "top": 46,
+             "width": 124,
+             "height": 13,
+             "text": "客户端"
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000010",
+             "_parent": {
+              "$ref": "GWCMP000007"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 78,
+             "top": 46,
+             "width": 124,
+             "height": 13,
+             "text": "(from 网关过滤器链)"
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000011",
+             "_parent": {
+              "$ref": "GWCMP000007"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 78,
+             "top": 46,
+             "height": 13,
+             "horizontalAlignment": 1
+            }
+           ],
+           "font": "Arial;13;0",
+           "parentStyle": true,
+           "left": 70,
+           "top": 40,
+           "width": 140,
+           "height": 56,
+           "stereotypeLabel": {
+            "$ref": "GWLBV000008"
+           },
+           "nameLabel": {
+            "$ref": "GWLBV000009"
+           },
+           "namespaceLabel": {
+            "$ref": "GWLBV000010"
+           },
+           "propertyLabel": {
+            "$ref": "GWLBV000011"
+           }
+          }
+         ],
+         "font": "Arial;13;0",
+         "parentStyle": false,
+         "containerChangeable": true,
+         "wordWrap": false,
+         "left": 70,
+         "top": 40,
+         "width": 140,
+         "height": 56,
+         "nameCompartment": {
+          "$ref": "GWCMP000007"
+         }
+        },
+        {
+         "_type": "UMLActionView",
+         "_id": "GWAVW000013",
+         "_parent": {
+          "$ref": "GWDGM000004"
+         },
+         "model": {
+          "$ref": "GWACTN000012"
+         },
+         "subViews": [
+          {
+           "_type": "UMLNameCompartmentView",
+           "_id": "GWCMP000014",
+           "_parent": {
+            "$ref": "GWAVW000013"
+           },
+           "model": {
+            "$ref": "GWACTN000012"
+           },
+           "subViews": [
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000015",
+             "_parent": {
+              "$ref": "GWCMP000014"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 68,
+             "top": 150,
+             "height": 13
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000016",
+             "_parent": {
+              "$ref": "GWCMP000014"
+             },
+             "font": "Arial;13;1",
+             "parentStyle": true,
+             "left": 68,
+             "top": 150,
+             "width": 144,
+             "height": 13,
+             "text": "-20 入口净化"
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000017",
+             "_parent": {
+              "$ref": "GWCMP000014"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 68,
+             "top": 150,
+             "width": 144,
+             "height": 13,
+             "text": "(from 网关过滤器链)"
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000018",
+             "_parent": {
+              "$ref": "GWCMP000014"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 68,
+             "top": 150,
+             "height": 13,
+             "horizontalAlignment": 1
+            }
+           ],
+           "font": "Arial;13;0",
+           "parentStyle": true,
+           "left": 60,
+           "top": 144,
+           "width": 160,
+           "height": 56,
+           "stereotypeLabel": {
+            "$ref": "GWLBV000015"
+           },
+           "nameLabel": {
+            "$ref": "GWLBV000016"
+           },
+           "namespaceLabel": {
+            "$ref": "GWLBV000017"
+           },
+           "propertyLabel": {
+            "$ref": "GWLBV000018"
+           }
+          }
+         ],
+         "font": "Arial;13;0",
+         "parentStyle": false,
+         "containerChangeable": true,
+         "wordWrap": false,
+         "left": 60,
+         "top": 144,
+         "width": 160,
+         "height": 56,
+         "nameCompartment": {
+          "$ref": "GWCMP000014"
+         }
+        },
+        {
+         "_type": "UMLActionView",
+         "_id": "GWAVW000020",
+         "_parent": {
+          "$ref": "GWDGM000004"
+         },
+         "model": {
+          "$ref": "GWACTN000019"
+         },
+         "subViews": [
+          {
+           "_type": "UMLNameCompartmentView",
+           "_id": "GWCMP000021",
+           "_parent": {
+            "$ref": "GWAVW000020"
+           },
+           "model": {
+            "$ref": "GWACTN000019"
+           },
+           "subViews": [
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000022",
+             "_parent": {
+              "$ref": "GWCMP000021"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 73,
+             "top": 254,
+             "height": 13
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000023",
+             "_parent": {
+              "$ref": "GWCMP000021"
+             },
+             "font": "Arial;13;1",
+             "parentStyle": true,
+             "left": 73,
+             "top": 254,
+             "width": 134,
+             "height": 13,
+             "text": "-10 TraceId"
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000024",
+             "_parent": {
+              "$ref": "GWCMP000021"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 73,
+             "top": 254,
+             "width": 134,
+             "height": 13,
+             "text": "(from 网关过滤器链)"
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000025",
+             "_parent": {
+              "$ref": "GWCMP000021"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 73,
+             "top": 254,
+             "height": 13,
+             "horizontalAlignment": 1
+            }
+           ],
+           "font": "Arial;13;0",
+           "parentStyle": true,
+           "left": 65,
+           "top": 248,
+           "width": 150,
+           "height": 56,
+           "stereotypeLabel": {
+            "$ref": "GWLBV000022"
+           },
+           "nameLabel": {
+            "$ref": "GWLBV000023"
+           },
+           "namespaceLabel": {
+            "$ref": "GWLBV000024"
+           },
+           "propertyLabel": {
+            "$ref": "GWLBV000025"
+           }
+          }
+         ],
+         "font": "Arial;13;0",
+         "parentStyle": false,
+         "containerChangeable": true,
+         "wordWrap": false,
+         "left": 65,
+         "top": 248,
+         "width": 150,
+         "height": 56,
+         "nameCompartment": {
+          "$ref": "GWCMP000021"
+         }
+        },
+        {
+         "_type": "UMLActionView",
+         "_id": "GWAVW000027",
+         "_parent": {
+          "$ref": "GWDGM000004"
+         },
+         "model": {
+          "$ref": "GWACTN000026"
+         },
+         "subViews": [
+          {
+           "_type": "UMLNameCompartmentView",
+           "_id": "GWCMP000028",
+           "_parent": {
+            "$ref": "GWAVW000027"
+           },
+           "model": {
+            "$ref": "GWACTN000026"
+           },
+           "subViews": [
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000029",
+             "_parent": {
+              "$ref": "GWCMP000028"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 68,
+             "top": 358,
+             "height": 13
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000030",
+             "_parent": {
+              "$ref": "GWCMP000028"
+             },
+             "font": "Arial;13;1",
+             "parentStyle": true,
+             "left": 68,
+             "top": 358,
+             "width": 144,
+             "height": 13,
+             "text": "0 JWT 鉴权"
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000031",
+             "_parent": {
+              "$ref": "GWCMP000028"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 68,
+             "top": 358,
+             "width": 144,
+             "height": 13,
+             "text": "(from 网关过滤器链)"
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000032",
+             "_parent": {
+              "$ref": "GWCMP000028"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 68,
+             "top": 358,
+             "height": 13,
+             "horizontalAlignment": 1
+            }
+           ],
+           "font": "Arial;13;0",
+           "parentStyle": true,
+           "left": 60,
+           "top": 352,
+           "width": 160,
+           "height": 56,
+           "stereotypeLabel": {
+            "$ref": "GWLBV000029"
+           },
+           "nameLabel": {
+            "$ref": "GWLBV000030"
+           },
+           "namespaceLabel": {
+            "$ref": "GWLBV000031"
+           },
+           "propertyLabel": {
+            "$ref": "GWLBV000032"
+           }
+          }
+         ],
+         "font": "Arial;13;0",
+         "parentStyle": false,
+         "containerChangeable": true,
+         "wordWrap": false,
+         "left": 60,
+         "top": 352,
+         "width": 160,
+         "height": 56,
+         "nameCompartment": {
+          "$ref": "GWCMP000028"
+         }
+        },
+        {
+         "_type": "UMLActionView",
+         "_id": "GWAVW000034",
+         "_parent": {
+          "$ref": "GWDGM000004"
+         },
+         "model": {
+          "$ref": "GWACTN000033"
+         },
+         "subViews": [
+          {
+           "_type": "UMLNameCompartmentView",
+           "_id": "GWCMP000035",
+           "_parent": {
+            "$ref": "GWAVW000034"
+           },
+           "model": {
+            "$ref": "GWACTN000033"
+           },
+           "subViews": [
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000036",
+             "_parent": {
+              "$ref": "GWCMP000035"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 68,
+             "top": 462,
+             "height": 13
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000037",
+             "_parent": {
+              "$ref": "GWCMP000035"
+             },
+             "font": "Arial;13;1",
+             "parentStyle": true,
+             "left": 68,
+             "top": 462,
+             "width": 144,
+             "height": 13,
+             "text": "1 保留 Host"
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000038",
+             "_parent": {
+              "$ref": "GWCMP000035"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 68,
+             "top": 462,
+             "width": 144,
+             "height": 13,
+             "text": "(from 网关过滤器链)"
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000039",
+             "_parent": {
+              "$ref": "GWCMP000035"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 68,
+             "top": 462,
+             "height": 13,
+             "horizontalAlignment": 1
+            }
+           ],
+           "font": "Arial;13;0",
+           "parentStyle": true,
+           "left": 60,
+           "top": 456,
+           "width": 160,
+           "height": 56,
+           "stereotypeLabel": {
+            "$ref": "GWLBV000036"
+           },
+           "nameLabel": {
+            "$ref": "GWLBV000037"
+           },
+           "namespaceLabel": {
+            "$ref": "GWLBV000038"
+           },
+           "propertyLabel": {
+            "$ref": "GWLBV000039"
+           }
+          }
+         ],
+         "font": "Arial;13;0",
+         "parentStyle": false,
+         "containerChangeable": true,
+         "wordWrap": false,
+         "left": 60,
+         "top": 456,
+         "width": 160,
+         "height": 56,
+         "nameCompartment": {
+          "$ref": "GWCMP000035"
+         }
+        },
+        {
+         "_type": "UMLActionView",
+         "_id": "GWAVW000041",
+         "_parent": {
+          "$ref": "GWDGM000004"
+         },
+         "model": {
+          "$ref": "GWACTN000040"
+         },
+         "subViews": [
+          {
+           "_type": "UMLNameCompartmentView",
+           "_id": "GWCMP000042",
+           "_parent": {
+            "$ref": "GWAVW000041"
+           },
+           "model": {
+            "$ref": "GWACTN000040"
+           },
+           "subViews": [
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000043",
+             "_parent": {
+              "$ref": "GWCMP000042"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 68,
+             "top": 566,
+             "height": 13
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000044",
+             "_parent": {
+              "$ref": "GWCMP000042"
+             },
+             "font": "Arial;13;1",
+             "parentStyle": true,
+             "left": 68,
+             "top": 566,
+             "width": 144,
+             "height": 13,
+             "text": "2 路径重写"
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000045",
+             "_parent": {
+              "$ref": "GWCMP000042"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 68,
+             "top": 566,
+             "width": 144,
+             "height": 13,
+             "text": "(from 网关过滤器链)"
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000046",
+             "_parent": {
+              "$ref": "GWCMP000042"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 68,
+             "top": 566,
+             "height": 13,
+             "horizontalAlignment": 1
+            }
+           ],
+           "font": "Arial;13;0",
+           "parentStyle": true,
+           "left": 60,
+           "top": 560,
+           "width": 160,
+           "height": 56,
+           "stereotypeLabel": {
+            "$ref": "GWLBV000043"
+           },
+           "nameLabel": {
+            "$ref": "GWLBV000044"
+           },
+           "namespaceLabel": {
+            "$ref": "GWLBV000045"
+           },
+           "propertyLabel": {
+            "$ref": "GWLBV000046"
+           }
+          }
+         ],
+         "font": "Arial;13;0",
+         "parentStyle": false,
+         "containerChangeable": true,
+         "wordWrap": false,
+         "left": 60,
+         "top": 560,
+         "width": 160,
+         "height": 56,
+         "nameCompartment": {
+          "$ref": "GWCMP000042"
+         }
+        },
+        {
+         "_type": "UMLActionView",
+         "_id": "GWAVW000048",
+         "_parent": {
+          "$ref": "GWDGM000004"
+         },
+         "model": {
+          "$ref": "GWACTN000047"
+         },
+         "subViews": [
+          {
+           "_type": "UMLNameCompartmentView",
+           "_id": "GWCMP000049",
+           "_parent": {
+            "$ref": "GWAVW000048"
+           },
+           "model": {
+            "$ref": "GWACTN000047"
+           },
+           "subViews": [
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000050",
+             "_parent": {
+              "$ref": "GWCMP000049"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 73,
+             "top": 670,
+             "height": 13
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000051",
+             "_parent": {
+              "$ref": "GWCMP000049"
+             },
+             "font": "Arial;13;1",
+             "parentStyle": true,
+             "left": 73,
+             "top": 670,
+             "width": 134,
+             "height": 13,
+             "text": "5 内部守卫"
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000052",
+             "_parent": {
+              "$ref": "GWCMP000049"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 73,
+             "top": 670,
+             "width": 134,
+             "height": 13,
+             "text": "(from 网关过滤器链)"
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000053",
+             "_parent": {
+              "$ref": "GWCMP000049"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 73,
+             "top": 670,
+             "height": 13,
+             "horizontalAlignment": 1
+            }
+           ],
+           "font": "Arial;13;0",
+           "parentStyle": true,
+           "left": 65,
+           "top": 664,
+           "width": 150,
+           "height": 56,
+           "stereotypeLabel": {
+            "$ref": "GWLBV000050"
+           },
+           "nameLabel": {
+            "$ref": "GWLBV000051"
+           },
+           "namespaceLabel": {
+            "$ref": "GWLBV000052"
+           },
+           "propertyLabel": {
+            "$ref": "GWLBV000053"
+           }
+          }
+         ],
+         "font": "Arial;13;0",
+         "parentStyle": false,
+         "containerChangeable": true,
+         "wordWrap": false,
+         "left": 65,
+         "top": 664,
+         "width": 150,
+         "height": 56,
+         "nameCompartment": {
+          "$ref": "GWCMP000049"
+         }
+        },
+        {
+         "_type": "UMLActionView",
+         "_id": "GWAVW000055",
+         "_parent": {
+          "$ref": "GWDGM000004"
+         },
+         "model": {
+          "$ref": "GWACTN000054"
+         },
+         "subViews": [
+          {
+           "_type": "UMLNameCompartmentView",
+           "_id": "GWCMP000056",
+           "_parent": {
+            "$ref": "GWAVW000055"
+           },
+           "model": {
+            "$ref": "GWACTN000054"
+           },
+           "subViews": [
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000057",
+             "_parent": {
+              "$ref": "GWCMP000056"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 78,
+             "top": 774,
+             "height": 13
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000058",
+             "_parent": {
+              "$ref": "GWCMP000056"
+             },
+             "font": "Arial;13;1",
+             "parentStyle": true,
+             "left": 78,
+             "top": 774,
+             "width": 124,
+             "height": 13,
+             "text": "10 限流"
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000059",
+             "_parent": {
+              "$ref": "GWCMP000056"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 78,
+             "top": 774,
+             "width": 124,
+             "height": 13,
+             "text": "(from 网关过滤器链)"
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000060",
+             "_parent": {
+              "$ref": "GWCMP000056"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 78,
+             "top": 774,
+             "height": 13,
+             "horizontalAlignment": 1
+            }
+           ],
+           "font": "Arial;13;0",
+           "parentStyle": true,
+           "left": 70,
+           "top": 768,
+           "width": 140,
+           "height": 56,
+           "stereotypeLabel": {
+            "$ref": "GWLBV000057"
+           },
+           "nameLabel": {
+            "$ref": "GWLBV000058"
+           },
+           "namespaceLabel": {
+            "$ref": "GWLBV000059"
+           },
+           "propertyLabel": {
+            "$ref": "GWLBV000060"
+           }
+          }
+         ],
+         "font": "Arial;13;0",
+         "parentStyle": false,
+         "containerChangeable": true,
+         "wordWrap": false,
+         "left": 70,
+         "top": 768,
+         "width": 140,
+         "height": 56,
+         "nameCompartment": {
+          "$ref": "GWCMP000056"
+         }
+        },
+        {
+         "_type": "UMLActionView",
+         "_id": "GWAVW000062",
+         "_parent": {
+          "$ref": "GWDGM000004"
+         },
+         "model": {
+          "$ref": "GWACTN000061"
+         },
+         "subViews": [
+          {
+           "_type": "UMLNameCompartmentView",
+           "_id": "GWCMP000063",
+           "_parent": {
+            "$ref": "GWAVW000062"
+           },
+           "model": {
+            "$ref": "GWACTN000061"
+           },
+           "subViews": [
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000064",
+             "_parent": {
+              "$ref": "GWCMP000063"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 78,
+             "top": 878,
+             "height": 13
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000065",
+             "_parent": {
+              "$ref": "GWCMP000063"
+             },
+             "font": "Arial;13;1",
+             "parentStyle": true,
+             "left": 78,
+             "top": 878,
+             "width": 124,
+             "height": 13,
+             "text": "100 超时"
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000066",
+             "_parent": {
+              "$ref": "GWCMP000063"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 78,
+             "top": 878,
+             "width": 124,
+             "height": 13,
+             "text": "(from 网关过滤器链)"
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000067",
+             "_parent": {
+              "$ref": "GWCMP000063"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 78,
+             "top": 878,
+             "height": 13,
+             "horizontalAlignment": 1
+            }
+           ],
+           "font": "Arial;13;0",
+           "parentStyle": true,
+           "left": 70,
+           "top": 872,
+           "width": 140,
+           "height": 56,
+           "stereotypeLabel": {
+            "$ref": "GWLBV000064"
+           },
+           "nameLabel": {
+            "$ref": "GWLBV000065"
+           },
+           "namespaceLabel": {
+            "$ref": "GWLBV000066"
+           },
+           "propertyLabel": {
+            "$ref": "GWLBV000067"
+           }
+          }
+         ],
+         "font": "Arial;13;0",
+         "parentStyle": false,
+         "containerChangeable": true,
+         "wordWrap": false,
+         "left": 70,
+         "top": 872,
+         "width": 140,
+         "height": 56,
+         "nameCompartment": {
+          "$ref": "GWCMP000063"
+         }
+        },
+        {
+         "_type": "UMLActionView",
+         "_id": "GWAVW000069",
+         "_parent": {
+          "$ref": "GWDGM000004"
+         },
+         "model": {
+          "$ref": "GWACTN000068"
+         },
+         "subViews": [
+          {
+           "_type": "UMLNameCompartmentView",
+           "_id": "GWCMP000070",
+           "_parent": {
+            "$ref": "GWAVW000069"
+           },
+           "model": {
+            "$ref": "GWACTN000068"
+           },
+           "subViews": [
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000071",
+             "_parent": {
+              "$ref": "GWCMP000070"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 73,
+             "top": 982,
+             "height": 13
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000072",
+             "_parent": {
+              "$ref": "GWCMP000070"
+             },
+             "font": "Arial;13;1",
+             "parentStyle": true,
+             "left": 73,
+             "top": 982,
+             "width": 134,
+             "height": 13,
+             "text": "MAX 转发"
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000073",
+             "_parent": {
+              "$ref": "GWCMP000070"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 73,
+             "top": 982,
+             "width": 134,
+             "height": 13,
+             "text": "(from 网关过滤器链)"
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000074",
+             "_parent": {
+              "$ref": "GWCMP000070"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 73,
+             "top": 982,
+             "height": 13,
+             "horizontalAlignment": 1
+            }
+           ],
+           "font": "Arial;13;0",
+           "parentStyle": true,
+           "left": 65,
+           "top": 976,
+           "width": 150,
+           "height": 56,
+           "stereotypeLabel": {
+            "$ref": "GWLBV000071"
+           },
+           "nameLabel": {
+            "$ref": "GWLBV000072"
+           },
+           "namespaceLabel": {
+            "$ref": "GWLBV000073"
+           },
+           "propertyLabel": {
+            "$ref": "GWLBV000074"
+           }
+          }
+         ],
+         "font": "Arial;13;0",
+         "parentStyle": false,
+         "containerChangeable": true,
+         "wordWrap": false,
+         "left": 65,
+         "top": 976,
+         "width": 150,
+         "height": 56,
+         "nameCompartment": {
+          "$ref": "GWCMP000070"
+         }
+        },
+        {
+         "_type": "UMLActionView",
+         "_id": "GWAVW000076",
+         "_parent": {
+          "$ref": "GWDGM000004"
+         },
+         "model": {
+          "$ref": "GWACTN000075"
+         },
+         "subViews": [
+          {
+           "_type": "UMLNameCompartmentView",
+           "_id": "GWCMP000077",
+           "_parent": {
+            "$ref": "GWAVW000076"
+           },
+           "model": {
+            "$ref": "GWACTN000075"
+           },
+           "subViews": [
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000078",
+             "_parent": {
+              "$ref": "GWCMP000077"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 48,
+             "top": 1086,
+             "height": 13
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000079",
+             "_parent": {
+              "$ref": "GWCMP000077"
+             },
+             "font": "Arial;13;1",
+             "parentStyle": true,
+             "left": 48,
+             "top": 1086,
+             "width": 184,
+             "height": 13,
+             "text": "下游 8 服务"
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000080",
+             "_parent": {
+              "$ref": "GWCMP000077"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 48,
+             "top": 1086,
+             "width": 184,
+             "height": 13,
+             "text": "(from 网关过滤器链)"
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000081",
+             "_parent": {
+              "$ref": "GWCMP000077"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 48,
+             "top": 1086,
+             "height": 13,
+             "horizontalAlignment": 1
+            }
+           ],
+           "font": "Arial;13;0",
+           "parentStyle": true,
+           "left": 40,
+           "top": 1080,
+           "width": 200,
+           "height": 56,
+           "stereotypeLabel": {
+            "$ref": "GWLBV000078"
+           },
+           "nameLabel": {
+            "$ref": "GWLBV000079"
+           },
+           "namespaceLabel": {
+            "$ref": "GWLBV000080"
+           },
+           "propertyLabel": {
+            "$ref": "GWLBV000081"
+           }
+          }
+         ],
+         "font": "Arial;13;0",
+         "parentStyle": false,
+         "containerChangeable": true,
+         "wordWrap": false,
+         "left": 40,
+         "top": 1080,
+         "width": 200,
+         "height": 56,
+         "nameCompartment": {
+          "$ref": "GWCMP000077"
+         }
+        },
+        {
+         "_type": "UMLActionView",
+         "_id": "GWAVW000083",
+         "_parent": {
+          "$ref": "GWDGM000004"
+         },
+         "model": {
+          "$ref": "GWACTN000082"
+         },
+         "subViews": [
+          {
+           "_type": "UMLNameCompartmentView",
+           "_id": "GWCMP000084",
+           "_parent": {
+            "$ref": "GWAVW000083"
+           },
+           "model": {
+            "$ref": "GWACTN000082"
+           },
+           "subViews": [
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000085",
+             "_parent": {
+              "$ref": "GWCMP000084"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 468,
+             "top": 774,
+             "height": 13
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000086",
+             "_parent": {
+              "$ref": "GWCMP000084"
+             },
+             "font": "Arial;13;1",
+             "parentStyle": true,
+             "left": 468,
+             "top": 774,
+             "width": 184,
+             "height": 13,
+             "text": "Redis"
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000087",
+             "_parent": {
+              "$ref": "GWCMP000084"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 468,
+             "top": 774,
+             "width": 184,
+             "height": 13,
+             "text": "(from 网关过滤器链)"
+            },
+            {
+             "_type": "LabelView",
+             "_id": "GWLBV000088",
+             "_parent": {
+              "$ref": "GWCMP000084"
+             },
+             "visible": false,
+             "font": "Arial;13;0",
+             "parentStyle": true,
+             "left": 468,
+             "top": 774,
+             "height": 13,
+             "horizontalAlignment": 1
+            }
+           ],
+           "font": "Arial;13;0",
+           "parentStyle": true,
+           "left": 460,
+           "top": 768,
+           "width": 200,
+           "height": 56,
+           "stereotypeLabel": {
+            "$ref": "GWLBV000085"
+           },
+           "nameLabel": {
+            "$ref": "GWLBV000086"
+           },
+           "namespaceLabel": {
+            "$ref": "GWLBV000087"
+           },
+           "propertyLabel": {
+            "$ref": "GWLBV000088"
+           }
+          }
+         ],
+         "font": "Arial;13;0",
+         "parentStyle": false,
+         "containerChangeable": true,
+         "wordWrap": false,
+         "left": 460,
+         "top": 768,
+         "width": 200,
+         "height": 56,
+         "nameCompartment": {
+          "$ref": "GWCMP000084"
+         }
+        },
+        {
+         "_type": "UMLControlFlowView",
+         "_id": "GWFVW000090",
+         "_parent": {
+          "$ref": "GWDGM000004"
+         },
+         "model": {
+          "$ref": "GWFLC000089"
+         },
+         "subViews": [
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000091",
+           "_parent": {
+            "$ref": "GWFVW000090"
+           },
+           "model": {
+            "$ref": "GWFLC000089"
+           },
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 150,
+           "top": 114,
+           "height": 13,
+           "alpha": 1.5707963267948966,
+           "distance": 15,
+           "hostEdge": {
+            "$ref": "GWFVW000090"
+           },
+           "edgePosition": 1,
+           "width": 40,
+           "text": "HTTPS"
+          },
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000092",
+           "_parent": {
+            "$ref": "GWFVW000090"
+           },
+           "model": {
+            "$ref": "GWFLC000089"
+           },
+           "visible": false,
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 150,
+           "top": 114,
+           "height": 13,
+           "hostEdge": {
+            "$ref": "GWFVW000090"
+           },
+           "edgePosition": 1
+          },
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000093",
+           "_parent": {
+            "$ref": "GWFVW000090"
+           },
+           "model": {
+            "$ref": "GWFLC000089"
+           },
+           "visible": false,
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 150,
+           "top": 114,
+           "height": 13,
+           "hostEdge": {
+            "$ref": "GWFVW000090"
+           },
+           "edgePosition": 1
+          }
+         ],
+         "font": "Arial;13;0",
+         "head": {
+          "$ref": "GWAVW000013"
+         },
+         "tail": {
+          "$ref": "GWAVW000006"
+         },
+         "lineStyle": 1,
+         "points": "140:96;140:144",
+         "showVisibility": true,
+         "nameLabel": {
+          "$ref": "GWELV000091"
+         },
+         "stereotypeLabel": {
+          "$ref": "GWELV000092"
+         },
+         "propertyLabel": {
+          "$ref": "GWELV000093"
+         }
+        },
+        {
+         "_type": "UMLControlFlowView",
+         "_id": "GWFVW000095",
+         "_parent": {
+          "$ref": "GWDGM000004"
+         },
+         "model": {
+          "$ref": "GWFLC000094"
+         },
+         "subViews": [
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000096",
+           "_parent": {
+            "$ref": "GWFVW000095"
+           },
+           "model": {
+            "$ref": "GWFLC000094"
+           },
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 150,
+           "top": 218,
+           "height": 13,
+           "alpha": 1.5707963267948966,
+           "distance": 15,
+           "hostEdge": {
+            "$ref": "GWFVW000095"
+           },
+           "edgePosition": 1,
+           "visible": false
+          },
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000097",
+           "_parent": {
+            "$ref": "GWFVW000095"
+           },
+           "model": {
+            "$ref": "GWFLC000094"
+           },
+           "visible": false,
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 150,
+           "top": 218,
+           "height": 13,
+           "hostEdge": {
+            "$ref": "GWFVW000095"
+           },
+           "edgePosition": 1
+          },
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000098",
+           "_parent": {
+            "$ref": "GWFVW000095"
+           },
+           "model": {
+            "$ref": "GWFLC000094"
+           },
+           "visible": false,
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 150,
+           "top": 218,
+           "height": 13,
+           "hostEdge": {
+            "$ref": "GWFVW000095"
+           },
+           "edgePosition": 1
+          }
+         ],
+         "font": "Arial;13;0",
+         "head": {
+          "$ref": "GWAVW000020"
+         },
+         "tail": {
+          "$ref": "GWAVW000013"
+         },
+         "lineStyle": 1,
+         "points": "140:200;140:248",
+         "showVisibility": true,
+         "nameLabel": {
+          "$ref": "GWELV000096"
+         },
+         "stereotypeLabel": {
+          "$ref": "GWELV000097"
+         },
+         "propertyLabel": {
+          "$ref": "GWELV000098"
+         }
+        },
+        {
+         "_type": "UMLControlFlowView",
+         "_id": "GWFVW000100",
+         "_parent": {
+          "$ref": "GWDGM000004"
+         },
+         "model": {
+          "$ref": "GWFLC000099"
+         },
+         "subViews": [
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000101",
+           "_parent": {
+            "$ref": "GWFVW000100"
+           },
+           "model": {
+            "$ref": "GWFLC000099"
+           },
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 150,
+           "top": 322,
+           "height": 13,
+           "alpha": 1.5707963267948966,
+           "distance": 15,
+           "hostEdge": {
+            "$ref": "GWFVW000100"
+           },
+           "edgePosition": 1,
+           "visible": false
+          },
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000102",
+           "_parent": {
+            "$ref": "GWFVW000100"
+           },
+           "model": {
+            "$ref": "GWFLC000099"
+           },
+           "visible": false,
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 150,
+           "top": 322,
+           "height": 13,
+           "hostEdge": {
+            "$ref": "GWFVW000100"
+           },
+           "edgePosition": 1
+          },
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000103",
+           "_parent": {
+            "$ref": "GWFVW000100"
+           },
+           "model": {
+            "$ref": "GWFLC000099"
+           },
+           "visible": false,
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 150,
+           "top": 322,
+           "height": 13,
+           "hostEdge": {
+            "$ref": "GWFVW000100"
+           },
+           "edgePosition": 1
+          }
+         ],
+         "font": "Arial;13;0",
+         "head": {
+          "$ref": "GWAVW000027"
+         },
+         "tail": {
+          "$ref": "GWAVW000020"
+         },
+         "lineStyle": 1,
+         "points": "140:304;140:352",
+         "showVisibility": true,
+         "nameLabel": {
+          "$ref": "GWELV000101"
+         },
+         "stereotypeLabel": {
+          "$ref": "GWELV000102"
+         },
+         "propertyLabel": {
+          "$ref": "GWELV000103"
+         }
+        },
+        {
+         "_type": "UMLControlFlowView",
+         "_id": "GWFVW000105",
+         "_parent": {
+          "$ref": "GWDGM000004"
+         },
+         "model": {
+          "$ref": "GWFLC000104"
+         },
+         "subViews": [
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000106",
+           "_parent": {
+            "$ref": "GWFVW000105"
+           },
+           "model": {
+            "$ref": "GWFLC000104"
+           },
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 150,
+           "top": 426,
+           "height": 13,
+           "alpha": 1.5707963267948966,
+           "distance": 15,
+           "hostEdge": {
+            "$ref": "GWFVW000105"
+           },
+           "edgePosition": 1,
+           "width": 56,
+           "text": "路由匹配"
+          },
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000107",
+           "_parent": {
+            "$ref": "GWFVW000105"
+           },
+           "model": {
+            "$ref": "GWFLC000104"
+           },
+           "visible": false,
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 150,
+           "top": 426,
+           "height": 13,
+           "hostEdge": {
+            "$ref": "GWFVW000105"
+           },
+           "edgePosition": 1
+          },
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000108",
+           "_parent": {
+            "$ref": "GWFVW000105"
+           },
+           "model": {
+            "$ref": "GWFLC000104"
+           },
+           "visible": false,
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 150,
+           "top": 426,
+           "height": 13,
+           "hostEdge": {
+            "$ref": "GWFVW000105"
+           },
+           "edgePosition": 1
+          }
+         ],
+         "font": "Arial;13;0",
+         "head": {
+          "$ref": "GWAVW000034"
+         },
+         "tail": {
+          "$ref": "GWAVW000027"
+         },
+         "lineStyle": 1,
+         "points": "140:408;140:456",
+         "showVisibility": true,
+         "nameLabel": {
+          "$ref": "GWELV000106"
+         },
+         "stereotypeLabel": {
+          "$ref": "GWELV000107"
+         },
+         "propertyLabel": {
+          "$ref": "GWELV000108"
+         }
+        },
+        {
+         "_type": "UMLControlFlowView",
+         "_id": "GWFVW000110",
+         "_parent": {
+          "$ref": "GWDGM000004"
+         },
+         "model": {
+          "$ref": "GWFLC000109"
+         },
+         "subViews": [
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000111",
+           "_parent": {
+            "$ref": "GWFVW000110"
+           },
+           "model": {
+            "$ref": "GWFLC000109"
+           },
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 150,
+           "top": 530,
+           "height": 13,
+           "alpha": 1.5707963267948966,
+           "distance": 15,
+           "hostEdge": {
+            "$ref": "GWFVW000110"
+           },
+           "edgePosition": 1,
+           "visible": false
+          },
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000112",
+           "_parent": {
+            "$ref": "GWFVW000110"
+           },
+           "model": {
+            "$ref": "GWFLC000109"
+           },
+           "visible": false,
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 150,
+           "top": 530,
+           "height": 13,
+           "hostEdge": {
+            "$ref": "GWFVW000110"
+           },
+           "edgePosition": 1
+          },
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000113",
+           "_parent": {
+            "$ref": "GWFVW000110"
+           },
+           "model": {
+            "$ref": "GWFLC000109"
+           },
+           "visible": false,
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 150,
+           "top": 530,
+           "height": 13,
+           "hostEdge": {
+            "$ref": "GWFVW000110"
+           },
+           "edgePosition": 1
+          }
+         ],
+         "font": "Arial;13;0",
+         "head": {
+          "$ref": "GWAVW000041"
+         },
+         "tail": {
+          "$ref": "GWAVW000034"
+         },
+         "lineStyle": 1,
+         "points": "140:512;140:560",
+         "showVisibility": true,
+         "nameLabel": {
+          "$ref": "GWELV000111"
+         },
+         "stereotypeLabel": {
+          "$ref": "GWELV000112"
+         },
+         "propertyLabel": {
+          "$ref": "GWELV000113"
+         }
+        },
+        {
+         "_type": "UMLControlFlowView",
+         "_id": "GWFVW000115",
+         "_parent": {
+          "$ref": "GWDGM000004"
+         },
+         "model": {
+          "$ref": "GWFLC000114"
+         },
+         "subViews": [
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000116",
+           "_parent": {
+            "$ref": "GWFVW000115"
+           },
+           "model": {
+            "$ref": "GWFLC000114"
+           },
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 150,
+           "top": 634,
+           "height": 13,
+           "alpha": 1.5707963267948966,
+           "distance": 15,
+           "hostEdge": {
+            "$ref": "GWFVW000115"
+           },
+           "edgePosition": 1,
+           "visible": false
+          },
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000117",
+           "_parent": {
+            "$ref": "GWFVW000115"
+           },
+           "model": {
+            "$ref": "GWFLC000114"
+           },
+           "visible": false,
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 150,
+           "top": 634,
+           "height": 13,
+           "hostEdge": {
+            "$ref": "GWFVW000115"
+           },
+           "edgePosition": 1
+          },
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000118",
+           "_parent": {
+            "$ref": "GWFVW000115"
+           },
+           "model": {
+            "$ref": "GWFLC000114"
+           },
+           "visible": false,
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 150,
+           "top": 634,
+           "height": 13,
+           "hostEdge": {
+            "$ref": "GWFVW000115"
+           },
+           "edgePosition": 1
+          }
+         ],
+         "font": "Arial;13;0",
+         "head": {
+          "$ref": "GWAVW000048"
+         },
+         "tail": {
+          "$ref": "GWAVW000041"
+         },
+         "lineStyle": 1,
+         "points": "140:616;140:664",
+         "showVisibility": true,
+         "nameLabel": {
+          "$ref": "GWELV000116"
+         },
+         "stereotypeLabel": {
+          "$ref": "GWELV000117"
+         },
+         "propertyLabel": {
+          "$ref": "GWELV000118"
+         }
+        },
+        {
+         "_type": "UMLControlFlowView",
+         "_id": "GWFVW000120",
+         "_parent": {
+          "$ref": "GWDGM000004"
+         },
+         "model": {
+          "$ref": "GWFLC000119"
+         },
+         "subViews": [
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000121",
+           "_parent": {
+            "$ref": "GWFVW000120"
+           },
+           "model": {
+            "$ref": "GWFLC000119"
+           },
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 150,
+           "top": 738,
+           "height": 13,
+           "alpha": 1.5707963267948966,
+           "distance": 15,
+           "hostEdge": {
+            "$ref": "GWFVW000120"
+           },
+           "edgePosition": 1,
+           "visible": false
+          },
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000122",
+           "_parent": {
+            "$ref": "GWFVW000120"
+           },
+           "model": {
+            "$ref": "GWFLC000119"
+           },
+           "visible": false,
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 150,
+           "top": 738,
+           "height": 13,
+           "hostEdge": {
+            "$ref": "GWFVW000120"
+           },
+           "edgePosition": 1
+          },
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000123",
+           "_parent": {
+            "$ref": "GWFVW000120"
+           },
+           "model": {
+            "$ref": "GWFLC000119"
+           },
+           "visible": false,
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 150,
+           "top": 738,
+           "height": 13,
+           "hostEdge": {
+            "$ref": "GWFVW000120"
+           },
+           "edgePosition": 1
+          }
+         ],
+         "font": "Arial;13;0",
+         "head": {
+          "$ref": "GWAVW000055"
+         },
+         "tail": {
+          "$ref": "GWAVW000048"
+         },
+         "lineStyle": 1,
+         "points": "140:720;140:768",
+         "showVisibility": true,
+         "nameLabel": {
+          "$ref": "GWELV000121"
+         },
+         "stereotypeLabel": {
+          "$ref": "GWELV000122"
+         },
+         "propertyLabel": {
+          "$ref": "GWELV000123"
+         }
+        },
+        {
+         "_type": "UMLControlFlowView",
+         "_id": "GWFVW000125",
+         "_parent": {
+          "$ref": "GWDGM000004"
+         },
+         "model": {
+          "$ref": "GWFLC000124"
+         },
+         "subViews": [
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000126",
+           "_parent": {
+            "$ref": "GWFVW000125"
+           },
+           "model": {
+            "$ref": "GWFLC000124"
+           },
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 150,
+           "top": 842,
+           "height": 13,
+           "alpha": 1.5707963267948966,
+           "distance": 15,
+           "hostEdge": {
+            "$ref": "GWFVW000125"
+           },
+           "edgePosition": 1,
+           "visible": false
+          },
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000127",
+           "_parent": {
+            "$ref": "GWFVW000125"
+           },
+           "model": {
+            "$ref": "GWFLC000124"
+           },
+           "visible": false,
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 150,
+           "top": 842,
+           "height": 13,
+           "hostEdge": {
+            "$ref": "GWFVW000125"
+           },
+           "edgePosition": 1
+          },
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000128",
+           "_parent": {
+            "$ref": "GWFVW000125"
+           },
+           "model": {
+            "$ref": "GWFLC000124"
+           },
+           "visible": false,
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 150,
+           "top": 842,
+           "height": 13,
+           "hostEdge": {
+            "$ref": "GWFVW000125"
+           },
+           "edgePosition": 1
+          }
+         ],
+         "font": "Arial;13;0",
+         "head": {
+          "$ref": "GWAVW000062"
+         },
+         "tail": {
+          "$ref": "GWAVW000055"
+         },
+         "lineStyle": 1,
+         "points": "140:824;140:872",
+         "showVisibility": true,
+         "nameLabel": {
+          "$ref": "GWELV000126"
+         },
+         "stereotypeLabel": {
+          "$ref": "GWELV000127"
+         },
+         "propertyLabel": {
+          "$ref": "GWELV000128"
+         }
+        },
+        {
+         "_type": "UMLControlFlowView",
+         "_id": "GWFVW000130",
+         "_parent": {
+          "$ref": "GWDGM000004"
+         },
+         "model": {
+          "$ref": "GWFLC000129"
+         },
+         "subViews": [
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000131",
+           "_parent": {
+            "$ref": "GWFVW000130"
+           },
+           "model": {
+            "$ref": "GWFLC000129"
+           },
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 150,
+           "top": 946,
+           "height": 13,
+           "alpha": 1.5707963267948966,
+           "distance": 15,
+           "hostEdge": {
+            "$ref": "GWFVW000130"
+           },
+           "edgePosition": 1,
+           "visible": false
+          },
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000132",
+           "_parent": {
+            "$ref": "GWFVW000130"
+           },
+           "model": {
+            "$ref": "GWFLC000129"
+           },
+           "visible": false,
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 150,
+           "top": 946,
+           "height": 13,
+           "hostEdge": {
+            "$ref": "GWFVW000130"
+           },
+           "edgePosition": 1
+          },
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000133",
+           "_parent": {
+            "$ref": "GWFVW000130"
+           },
+           "model": {
+            "$ref": "GWFLC000129"
+           },
+           "visible": false,
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 150,
+           "top": 946,
+           "height": 13,
+           "hostEdge": {
+            "$ref": "GWFVW000130"
+           },
+           "edgePosition": 1
+          }
+         ],
+         "font": "Arial;13;0",
+         "head": {
+          "$ref": "GWAVW000069"
+         },
+         "tail": {
+          "$ref": "GWAVW000062"
+         },
+         "lineStyle": 1,
+         "points": "140:928;140:976",
+         "showVisibility": true,
+         "nameLabel": {
+          "$ref": "GWELV000131"
+         },
+         "stereotypeLabel": {
+          "$ref": "GWELV000132"
+         },
+         "propertyLabel": {
+          "$ref": "GWELV000133"
+         }
+        },
+        {
+         "_type": "UMLControlFlowView",
+         "_id": "GWFVW000135",
+         "_parent": {
+          "$ref": "GWDGM000004"
+         },
+         "model": {
+          "$ref": "GWFLC000134"
+         },
+         "subViews": [
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000136",
+           "_parent": {
+            "$ref": "GWFVW000135"
+           },
+           "model": {
+            "$ref": "GWFLC000134"
+           },
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 150,
+           "top": 1050,
+           "height": 13,
+           "alpha": 1.5707963267948966,
+           "distance": 15,
+           "hostEdge": {
+            "$ref": "GWFVW000135"
+           },
+           "edgePosition": 1,
+           "width": 30,
+           "text": "转发"
+          },
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000137",
+           "_parent": {
+            "$ref": "GWFVW000135"
+           },
+           "model": {
+            "$ref": "GWFLC000134"
+           },
+           "visible": false,
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 150,
+           "top": 1050,
+           "height": 13,
+           "hostEdge": {
+            "$ref": "GWFVW000135"
+           },
+           "edgePosition": 1
+          },
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000138",
+           "_parent": {
+            "$ref": "GWFVW000135"
+           },
+           "model": {
+            "$ref": "GWFLC000134"
+           },
+           "visible": false,
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 150,
+           "top": 1050,
+           "height": 13,
+           "hostEdge": {
+            "$ref": "GWFVW000135"
+           },
+           "edgePosition": 1
+          }
+         ],
+         "font": "Arial;13;0",
+         "head": {
+          "$ref": "GWAVW000076"
+         },
+         "tail": {
+          "$ref": "GWAVW000069"
+         },
+         "lineStyle": 1,
+         "points": "140:1032;140:1080",
+         "showVisibility": true,
+         "nameLabel": {
+          "$ref": "GWELV000136"
+         },
+         "stereotypeLabel": {
+          "$ref": "GWELV000137"
+         },
+         "propertyLabel": {
+          "$ref": "GWELV000138"
+         }
+        },
+        {
+         "_type": "UMLControlFlowView",
+         "_id": "GWFVW000140",
+         "_parent": {
+          "$ref": "GWDGM000004"
+         },
+         "model": {
+          "$ref": "GWFLC000139"
+         },
+         "subViews": [
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000141",
+           "_parent": {
+            "$ref": "GWFVW000140"
+           },
+           "model": {
+            "$ref": "GWFLC000139"
+           },
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 570,
+           "top": 568,
+           "height": 13,
+           "alpha": 1.5707963267948966,
+           "distance": 15,
+           "hostEdge": {
+            "$ref": "GWFVW000140"
+           },
+           "edgePosition": 1,
+           "width": 44,
+           "text": "查吊销"
+          },
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000142",
+           "_parent": {
+            "$ref": "GWFVW000140"
+           },
+           "model": {
+            "$ref": "GWFLC000139"
+           },
+           "visible": false,
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 570,
+           "top": 568,
+           "height": 13,
+           "hostEdge": {
+            "$ref": "GWFVW000140"
+           },
+           "edgePosition": 1
+          },
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000143",
+           "_parent": {
+            "$ref": "GWFVW000140"
+           },
+           "model": {
+            "$ref": "GWFLC000139"
+           },
+           "visible": false,
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 570,
+           "top": 568,
+           "height": 13,
+           "hostEdge": {
+            "$ref": "GWFVW000140"
+           },
+           "edgePosition": 1
+          }
+         ],
+         "font": "Arial;13;0",
+         "head": {
+          "$ref": "GWAVW000083"
+         },
+         "tail": {
+          "$ref": "GWAVW000027"
+         },
+         "lineStyle": 1,
+         "points": "220:380;560:380;560:768",
+         "showVisibility": true,
+         "nameLabel": {
+          "$ref": "GWELV000141"
+         },
+         "stereotypeLabel": {
+          "$ref": "GWELV000142"
+         },
+         "propertyLabel": {
+          "$ref": "GWELV000143"
+         }
+        },
+        {
+         "_type": "UMLControlFlowView",
+         "_id": "GWFVW000145",
+         "_parent": {
+          "$ref": "GWDGM000004"
+         },
+         "model": {
+          "$ref": "GWFLC000144"
+         },
+         "subViews": [
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000146",
+           "_parent": {
+            "$ref": "GWFVW000145"
+           },
+           "model": {
+            "$ref": "GWFLC000144"
+           },
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 320,
+           "top": 777,
+           "height": 13,
+           "alpha": 1.5707963267948966,
+           "distance": 15,
+           "hostEdge": {
+            "$ref": "GWFVW000145"
+           },
+           "edgePosition": 1,
+           "width": 30,
+           "text": "计数"
+          },
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000147",
+           "_parent": {
+            "$ref": "GWFVW000145"
+           },
+           "model": {
+            "$ref": "GWFLC000144"
+           },
+           "visible": false,
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 320,
+           "top": 777,
+           "height": 13,
+           "hostEdge": {
+            "$ref": "GWFVW000145"
+           },
+           "edgePosition": 1
+          },
+          {
+           "_type": "EdgeLabelView",
+           "_id": "GWELV000148",
+           "_parent": {
+            "$ref": "GWFVW000145"
+           },
+           "model": {
+            "$ref": "GWFLC000144"
+           },
+           "visible": false,
+           "font": "Arial;13;0",
+           "parentStyle": false,
+           "left": 320,
+           "top": 777,
+           "height": 13,
+           "hostEdge": {
+            "$ref": "GWFVW000145"
+           },
+           "edgePosition": 1
+          }
+         ],
+         "font": "Arial;13;0",
+         "head": {
+          "$ref": "GWAVW000083"
+         },
+         "tail": {
+          "$ref": "GWAVW000055"
+         },
+         "lineStyle": 1,
+         "points": "210:796;460:796",
+         "showVisibility": true,
+         "nameLabel": {
+          "$ref": "GWELV000146"
+         },
+         "stereotypeLabel": {
+          "$ref": "GWELV000147"
+         },
+         "propertyLabel": {
+          "$ref": "GWELV000148"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

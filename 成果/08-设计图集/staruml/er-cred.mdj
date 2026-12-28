@@ -1,0 +1,2085 @@
+{
+ "_type": "Project",
+ "_id": "ERPRJ000001",
+ "name": "民生甄选 cred 域 ER 数据模型",
+ "documentVersion": 8,
+ "ownedElements": [
+  {
+   "_type": "ERDDataModel",
+   "_id": "ERMDL000001",
+   "_parent": {
+    "$ref": "ERPRJ000001"
+   },
+   "name": "民生甄选 cred 域 ER 数据模型",
+   "documentation": "事实源：docs/diagrams/uml/er-cred.html（SVG 行 190-403；<title>「ER 数据模型图」；图内 5 表 57 列、2 条关系逐项映射）\nHTML 标题：ER 数据模型图；图内标题：ER 数据模型图 · cred 域；标头：ER / cred · CRED 域 · 物理模型 · MySQL / InnoDB / utf8mb4\nHTML 副行（oneline）：cred 域 5 张表的列、主外键、唯一键与逻辑关联。\nHTML lede：商户、档案、信用分、红黑榜等实体及其主外键与唯一约束。\nHTML desc：cred 域五张强制表的 ER 模型：merchant、merchant_archive、certificate、credit_score、redblack，展示列、主键、唯一键、索引、真实物理外键、逻辑关联与红黑榜刷新口径。\nHTML 图例与读图口径（未建模为图元素，原文见 HTML 行 375-391）：真实物理外键（实线；merchant_archive → merchant）；逻辑关联（虚线；多态主体，DDL 无外键）；PK=主键；UK=唯一键；PK/FK=联合主键兼外键；字段类型按 DDL 原文；表名以 DDL 为准（红黑榜为 redblack，无下划线、无月份列）；本图只画表、列、主键、唯一键、索引与逻辑关联；色：橙色＝主键与物理外键；蓝色＝唯一键与逻辑关联；其余为中性色。\nHTML 卡片「关系、事务与分工」（7 条）与事实卡「入驻即写三表」「去重只看指纹」「多态主体与无 FK」「红黑榜刷新」、下方读图口径与「未画入的表与原因」均未建模；原文见 HTML 行 408-446 及其后静态表。\n建模口径：ERDDataModel→ERDDiagram；每张 HTML 表建模为 ERDEntity，列建模为 ERDColumn，列名与类型字符串逐字取 HTML/DDL 原文（完整类型写入 type，不设 length、不设 nullable）；HTML 表头/列字色、圆角、分隔线、注记与图例未建模。\n标记映射：HTML 徽标 PK → primaryKey=true（StarUML 渲染 P）；单列 UK → unique=true（StarUML 渲染 U）；HTML 徽标 PK/FK → primaryKey=true + foreignKey=true；无徽标列不设标记。\n偏差 1（复合唯一键）：redblack 的 uk_subject(subject_type, subject_id) 为联合唯一键，StarUML ERD 的 ERDColumn.unique 是单列布尔标记、无联合唯一键表示；HTML 在两列各显示 UK 徽标，本模型两列均不设 unique（避免误读为各自唯一），仅在 redblack 实体 documentation 记录约束原文。\n偏差 2（关系基数）：HTML 关系 2 在 merchant 端标「1」、certificate 端标「N」；StarUML ERDRelationshipEnd.cardinality 的选项为 0..1 / 1 / 0..* / 1..*，N 映射为 0..*（图形渲染为圆圈+crow's foot），并在关系 documentation 写明。\n偏差 3（关系名称）：HTML 关系 1 的标签为两行「1:1」「FK」，StarUML 只有单个关系 nameLabel，合并为「1:1 · FK」；FK 语义另由 merchant_archive.merchant_id 的 foreignKey=true 表达。\n关系建模：真实物理外键（merchant_archive → merchant）用 ERDRelationship.identifying=true（实线）；逻辑关联（merchant — certificate，多态主体，DDL 无外键）用 identifying=false（虚线）；颜色未建模，由线型区分。creditscore 与 redblack 无 HTML 连线，模型亦不建关系。\n布局偏差：HTML 表 rect 与本模型 ERDEntityView 尺寸/坐标不同（本模型按 StarUML 渲染列数重算高度，左右两列 x=30/750），关系折点随之调整；内容与语义按 HTML 映射。\n自检：JSON 合法、_id 唯一、$ref 全解析、模型元素计数由 Node 程序核验；StarUML 8.2.0 CLI image 导出见同批回执；未人工目视核对。",
+   "ownedElements": [
+    {
+     "_type": "ERDDiagram",
+     "_id": "ERDGM000001",
+     "_parent": {
+      "$ref": "ERMDL000001"
+     },
+     "name": "ER 数据模型图 · cred 域",
+     "ownedViews": [
+      {
+       "_type": "ERDEntityView",
+       "_id": "EREVW000032",
+       "_parent": {
+        "$ref": "ERDGM000001"
+       },
+       "model": {
+        "$ref": "ERENT000001"
+       },
+       "left": 30,
+       "top": 130,
+       "width": 560,
+       "height": 254,
+       "subViews": [
+        {
+         "_type": "LabelView",
+         "_id": "ERLBL000031",
+         "_parent": {
+          "$ref": "EREVW000032"
+         },
+         "model": {
+          "$ref": "ERENT000001"
+         },
+         "text": "merchant",
+         "left": 34,
+         "top": 132,
+         "width": 552,
+         "height": 18
+        },
+        {
+         "_type": "ERDColumnCompartmentView",
+         "_id": "ERCMP000030",
+         "_parent": {
+          "$ref": "EREVW000032"
+         },
+         "model": {
+          "$ref": "ERENT000001"
+         },
+         "left": 30,
+         "top": 152,
+         "width": 560,
+         "height": 232,
+         "subViews": [
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000003",
+           "_parent": {
+            "$ref": "ERCMP000030"
+           },
+           "model": {
+            "$ref": "ERCOL000002"
+           },
+           "left": 30,
+           "top": 156,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000005",
+           "_parent": {
+            "$ref": "ERCMP000030"
+           },
+           "model": {
+            "$ref": "ERCOL000004"
+           },
+           "left": 30,
+           "top": 171,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000007",
+           "_parent": {
+            "$ref": "ERCMP000030"
+           },
+           "model": {
+            "$ref": "ERCOL000006"
+           },
+           "left": 30,
+           "top": 186,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000009",
+           "_parent": {
+            "$ref": "ERCMP000030"
+           },
+           "model": {
+            "$ref": "ERCOL000008"
+           },
+           "left": 30,
+           "top": 201,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000011",
+           "_parent": {
+            "$ref": "ERCMP000030"
+           },
+           "model": {
+            "$ref": "ERCOL000010"
+           },
+           "left": 30,
+           "top": 216,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000013",
+           "_parent": {
+            "$ref": "ERCMP000030"
+           },
+           "model": {
+            "$ref": "ERCOL000012"
+           },
+           "left": 30,
+           "top": 231,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000015",
+           "_parent": {
+            "$ref": "ERCMP000030"
+           },
+           "model": {
+            "$ref": "ERCOL000014"
+           },
+           "left": 30,
+           "top": 246,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000017",
+           "_parent": {
+            "$ref": "ERCMP000030"
+           },
+           "model": {
+            "$ref": "ERCOL000016"
+           },
+           "left": 30,
+           "top": 261,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000019",
+           "_parent": {
+            "$ref": "ERCMP000030"
+           },
+           "model": {
+            "$ref": "ERCOL000018"
+           },
+           "left": 30,
+           "top": 276,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000021",
+           "_parent": {
+            "$ref": "ERCMP000030"
+           },
+           "model": {
+            "$ref": "ERCOL000020"
+           },
+           "left": 30,
+           "top": 291,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000023",
+           "_parent": {
+            "$ref": "ERCMP000030"
+           },
+           "model": {
+            "$ref": "ERCOL000022"
+           },
+           "left": 30,
+           "top": 306,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000025",
+           "_parent": {
+            "$ref": "ERCMP000030"
+           },
+           "model": {
+            "$ref": "ERCOL000024"
+           },
+           "left": 30,
+           "top": 321,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000027",
+           "_parent": {
+            "$ref": "ERCMP000030"
+           },
+           "model": {
+            "$ref": "ERCOL000026"
+           },
+           "left": 30,
+           "top": 336,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000029",
+           "_parent": {
+            "$ref": "ERCMP000030"
+           },
+           "model": {
+            "$ref": "ERCOL000028"
+           },
+           "left": 30,
+           "top": 351,
+           "width": 552,
+           "height": 15
+          }
+         ]
+        }
+       ],
+       "nameLabel": {
+        "$ref": "ERLBL000031"
+       },
+       "columnCompartment": {
+        "$ref": "ERCMP000030"
+       }
+      },
+      {
+       "_type": "ERDEntityView",
+       "_id": "EREVW000060",
+       "_parent": {
+        "$ref": "ERDGM000001"
+       },
+       "model": {
+        "$ref": "ERENT000033"
+       },
+       "left": 750,
+       "top": 130,
+       "width": 560,
+       "height": 224,
+       "subViews": [
+        {
+         "_type": "LabelView",
+         "_id": "ERLBL000059",
+         "_parent": {
+          "$ref": "EREVW000060"
+         },
+         "model": {
+          "$ref": "ERENT000033"
+         },
+         "text": "merchant_archive",
+         "left": 754,
+         "top": 132,
+         "width": 552,
+         "height": 18
+        },
+        {
+         "_type": "ERDColumnCompartmentView",
+         "_id": "ERCMP000058",
+         "_parent": {
+          "$ref": "EREVW000060"
+         },
+         "model": {
+          "$ref": "ERENT000033"
+         },
+         "left": 750,
+         "top": 152,
+         "width": 560,
+         "height": 202,
+         "subViews": [
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000035",
+           "_parent": {
+            "$ref": "ERCMP000058"
+           },
+           "model": {
+            "$ref": "ERCOL000034"
+           },
+           "left": 750,
+           "top": 156,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000037",
+           "_parent": {
+            "$ref": "ERCMP000058"
+           },
+           "model": {
+            "$ref": "ERCOL000036"
+           },
+           "left": 750,
+           "top": 171,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000039",
+           "_parent": {
+            "$ref": "ERCMP000058"
+           },
+           "model": {
+            "$ref": "ERCOL000038"
+           },
+           "left": 750,
+           "top": 186,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000041",
+           "_parent": {
+            "$ref": "ERCMP000058"
+           },
+           "model": {
+            "$ref": "ERCOL000040"
+           },
+           "left": 750,
+           "top": 201,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000043",
+           "_parent": {
+            "$ref": "ERCMP000058"
+           },
+           "model": {
+            "$ref": "ERCOL000042"
+           },
+           "left": 750,
+           "top": 216,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000045",
+           "_parent": {
+            "$ref": "ERCMP000058"
+           },
+           "model": {
+            "$ref": "ERCOL000044"
+           },
+           "left": 750,
+           "top": 231,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000047",
+           "_parent": {
+            "$ref": "ERCMP000058"
+           },
+           "model": {
+            "$ref": "ERCOL000046"
+           },
+           "left": 750,
+           "top": 246,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000049",
+           "_parent": {
+            "$ref": "ERCMP000058"
+           },
+           "model": {
+            "$ref": "ERCOL000048"
+           },
+           "left": 750,
+           "top": 261,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000051",
+           "_parent": {
+            "$ref": "ERCMP000058"
+           },
+           "model": {
+            "$ref": "ERCOL000050"
+           },
+           "left": 750,
+           "top": 276,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000053",
+           "_parent": {
+            "$ref": "ERCMP000058"
+           },
+           "model": {
+            "$ref": "ERCOL000052"
+           },
+           "left": 750,
+           "top": 291,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000055",
+           "_parent": {
+            "$ref": "ERCMP000058"
+           },
+           "model": {
+            "$ref": "ERCOL000054"
+           },
+           "left": 750,
+           "top": 306,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000057",
+           "_parent": {
+            "$ref": "ERCMP000058"
+           },
+           "model": {
+            "$ref": "ERCOL000056"
+           },
+           "left": 750,
+           "top": 321,
+           "width": 552,
+           "height": 15
+          }
+         ]
+        }
+       ],
+       "nameLabel": {
+        "$ref": "ERLBL000059"
+       },
+       "columnCompartment": {
+        "$ref": "ERCMP000058"
+       }
+      },
+      {
+       "_type": "ERDEntityView",
+       "_id": "EREVW000088",
+       "_parent": {
+        "$ref": "ERDGM000001"
+       },
+       "model": {
+        "$ref": "ERENT000061"
+       },
+       "left": 30,
+       "top": 500,
+       "width": 560,
+       "height": 224,
+       "subViews": [
+        {
+         "_type": "LabelView",
+         "_id": "ERLBL000087",
+         "_parent": {
+          "$ref": "EREVW000088"
+         },
+         "model": {
+          "$ref": "ERENT000061"
+         },
+         "text": "certificate",
+         "left": 34,
+         "top": 502,
+         "width": 552,
+         "height": 18
+        },
+        {
+         "_type": "ERDColumnCompartmentView",
+         "_id": "ERCMP000086",
+         "_parent": {
+          "$ref": "EREVW000088"
+         },
+         "model": {
+          "$ref": "ERENT000061"
+         },
+         "left": 30,
+         "top": 522,
+         "width": 560,
+         "height": 202,
+         "subViews": [
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000063",
+           "_parent": {
+            "$ref": "ERCMP000086"
+           },
+           "model": {
+            "$ref": "ERCOL000062"
+           },
+           "left": 30,
+           "top": 526,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000065",
+           "_parent": {
+            "$ref": "ERCMP000086"
+           },
+           "model": {
+            "$ref": "ERCOL000064"
+           },
+           "left": 30,
+           "top": 541,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000067",
+           "_parent": {
+            "$ref": "ERCMP000086"
+           },
+           "model": {
+            "$ref": "ERCOL000066"
+           },
+           "left": 30,
+           "top": 556,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000069",
+           "_parent": {
+            "$ref": "ERCMP000086"
+           },
+           "model": {
+            "$ref": "ERCOL000068"
+           },
+           "left": 30,
+           "top": 571,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000071",
+           "_parent": {
+            "$ref": "ERCMP000086"
+           },
+           "model": {
+            "$ref": "ERCOL000070"
+           },
+           "left": 30,
+           "top": 586,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000073",
+           "_parent": {
+            "$ref": "ERCMP000086"
+           },
+           "model": {
+            "$ref": "ERCOL000072"
+           },
+           "left": 30,
+           "top": 601,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000075",
+           "_parent": {
+            "$ref": "ERCMP000086"
+           },
+           "model": {
+            "$ref": "ERCOL000074"
+           },
+           "left": 30,
+           "top": 616,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000077",
+           "_parent": {
+            "$ref": "ERCMP000086"
+           },
+           "model": {
+            "$ref": "ERCOL000076"
+           },
+           "left": 30,
+           "top": 631,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000079",
+           "_parent": {
+            "$ref": "ERCMP000086"
+           },
+           "model": {
+            "$ref": "ERCOL000078"
+           },
+           "left": 30,
+           "top": 646,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000081",
+           "_parent": {
+            "$ref": "ERCMP000086"
+           },
+           "model": {
+            "$ref": "ERCOL000080"
+           },
+           "left": 30,
+           "top": 661,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000083",
+           "_parent": {
+            "$ref": "ERCMP000086"
+           },
+           "model": {
+            "$ref": "ERCOL000082"
+           },
+           "left": 30,
+           "top": 676,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000085",
+           "_parent": {
+            "$ref": "ERCMP000086"
+           },
+           "model": {
+            "$ref": "ERCOL000084"
+           },
+           "left": 30,
+           "top": 691,
+           "width": 552,
+           "height": 15
+          }
+         ]
+        }
+       ],
+       "nameLabel": {
+        "$ref": "ERLBL000087"
+       },
+       "columnCompartment": {
+        "$ref": "ERCMP000086"
+       }
+      },
+      {
+       "_type": "ERDEntityView",
+       "_id": "EREVW000110",
+       "_parent": {
+        "$ref": "ERDGM000001"
+       },
+       "model": {
+        "$ref": "ERENT000089"
+       },
+       "left": 750,
+       "top": 500,
+       "width": 560,
+       "height": 179,
+       "subViews": [
+        {
+         "_type": "LabelView",
+         "_id": "ERLBL000109",
+         "_parent": {
+          "$ref": "EREVW000110"
+         },
+         "model": {
+          "$ref": "ERENT000089"
+         },
+         "text": "credit_score",
+         "left": 754,
+         "top": 502,
+         "width": 552,
+         "height": 18
+        },
+        {
+         "_type": "ERDColumnCompartmentView",
+         "_id": "ERCMP000108",
+         "_parent": {
+          "$ref": "EREVW000110"
+         },
+         "model": {
+          "$ref": "ERENT000089"
+         },
+         "left": 750,
+         "top": 522,
+         "width": 560,
+         "height": 157,
+         "subViews": [
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000091",
+           "_parent": {
+            "$ref": "ERCMP000108"
+           },
+           "model": {
+            "$ref": "ERCOL000090"
+           },
+           "left": 750,
+           "top": 526,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000093",
+           "_parent": {
+            "$ref": "ERCMP000108"
+           },
+           "model": {
+            "$ref": "ERCOL000092"
+           },
+           "left": 750,
+           "top": 541,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000095",
+           "_parent": {
+            "$ref": "ERCMP000108"
+           },
+           "model": {
+            "$ref": "ERCOL000094"
+           },
+           "left": 750,
+           "top": 556,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000097",
+           "_parent": {
+            "$ref": "ERCMP000108"
+           },
+           "model": {
+            "$ref": "ERCOL000096"
+           },
+           "left": 750,
+           "top": 571,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000099",
+           "_parent": {
+            "$ref": "ERCMP000108"
+           },
+           "model": {
+            "$ref": "ERCOL000098"
+           },
+           "left": 750,
+           "top": 586,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000101",
+           "_parent": {
+            "$ref": "ERCMP000108"
+           },
+           "model": {
+            "$ref": "ERCOL000100"
+           },
+           "left": 750,
+           "top": 601,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000103",
+           "_parent": {
+            "$ref": "ERCMP000108"
+           },
+           "model": {
+            "$ref": "ERCOL000102"
+           },
+           "left": 750,
+           "top": 616,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000105",
+           "_parent": {
+            "$ref": "ERCMP000108"
+           },
+           "model": {
+            "$ref": "ERCOL000104"
+           },
+           "left": 750,
+           "top": 631,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000107",
+           "_parent": {
+            "$ref": "ERCMP000108"
+           },
+           "model": {
+            "$ref": "ERCOL000106"
+           },
+           "left": 750,
+           "top": 646,
+           "width": 552,
+           "height": 15
+          }
+         ]
+        }
+       ],
+       "nameLabel": {
+        "$ref": "ERLBL000109"
+       },
+       "columnCompartment": {
+        "$ref": "ERCMP000108"
+       }
+      },
+      {
+       "_type": "ERDEntityView",
+       "_id": "EREVW000134",
+       "_parent": {
+        "$ref": "ERDGM000001"
+       },
+       "model": {
+        "$ref": "ERENT000111"
+       },
+       "left": 30,
+       "top": 800,
+       "width": 560,
+       "height": 194,
+       "subViews": [
+        {
+         "_type": "LabelView",
+         "_id": "ERLBL000133",
+         "_parent": {
+          "$ref": "EREVW000134"
+         },
+         "model": {
+          "$ref": "ERENT000111"
+         },
+         "text": "redblack",
+         "left": 34,
+         "top": 802,
+         "width": 552,
+         "height": 18
+        },
+        {
+         "_type": "ERDColumnCompartmentView",
+         "_id": "ERCMP000132",
+         "_parent": {
+          "$ref": "EREVW000134"
+         },
+         "model": {
+          "$ref": "ERENT000111"
+         },
+         "left": 30,
+         "top": 822,
+         "width": 560,
+         "height": 172,
+         "subViews": [
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000113",
+           "_parent": {
+            "$ref": "ERCMP000132"
+           },
+           "model": {
+            "$ref": "ERCOL000112"
+           },
+           "left": 30,
+           "top": 826,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000115",
+           "_parent": {
+            "$ref": "ERCMP000132"
+           },
+           "model": {
+            "$ref": "ERCOL000114"
+           },
+           "left": 30,
+           "top": 841,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000117",
+           "_parent": {
+            "$ref": "ERCMP000132"
+           },
+           "model": {
+            "$ref": "ERCOL000116"
+           },
+           "left": 30,
+           "top": 856,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000119",
+           "_parent": {
+            "$ref": "ERCMP000132"
+           },
+           "model": {
+            "$ref": "ERCOL000118"
+           },
+           "left": 30,
+           "top": 871,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000121",
+           "_parent": {
+            "$ref": "ERCMP000132"
+           },
+           "model": {
+            "$ref": "ERCOL000120"
+           },
+           "left": 30,
+           "top": 886,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000123",
+           "_parent": {
+            "$ref": "ERCMP000132"
+           },
+           "model": {
+            "$ref": "ERCOL000122"
+           },
+           "left": 30,
+           "top": 901,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000125",
+           "_parent": {
+            "$ref": "ERCMP000132"
+           },
+           "model": {
+            "$ref": "ERCOL000124"
+           },
+           "left": 30,
+           "top": 916,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000127",
+           "_parent": {
+            "$ref": "ERCMP000132"
+           },
+           "model": {
+            "$ref": "ERCOL000126"
+           },
+           "left": 30,
+           "top": 931,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000129",
+           "_parent": {
+            "$ref": "ERCMP000132"
+           },
+           "model": {
+            "$ref": "ERCOL000128"
+           },
+           "left": 30,
+           "top": 946,
+           "width": 552,
+           "height": 15
+          },
+          {
+           "_type": "ERDColumnView",
+           "_id": "ERCVE000131",
+           "_parent": {
+            "$ref": "ERCMP000132"
+           },
+           "model": {
+            "$ref": "ERCOL000130"
+           },
+           "left": 30,
+           "top": 961,
+           "width": 552,
+           "height": 15
+          }
+         ]
+        }
+       ],
+       "nameLabel": {
+        "$ref": "ERLBL000133"
+       },
+       "columnCompartment": {
+        "$ref": "ERCMP000132"
+       }
+      },
+      {
+       "_type": "ERDRelationshipView",
+       "_id": "ERRVW000138",
+       "_parent": {
+        "$ref": "ERDGM000001"
+       },
+       "model": {
+        "$ref": "ERREL000135"
+       },
+       "head": {
+        "$ref": "EREVW000060"
+       },
+       "tail": {
+        "$ref": "EREVW000032"
+       },
+       "points": "590:250;750:250",
+       "lineStyle": 1,
+       "subViews": [
+        {
+         "_type": "EdgeLabelView",
+         "_id": "ERELB000139",
+         "_parent": {
+          "$ref": "ERRVW000138"
+         },
+         "model": {
+          "$ref": "ERREL000135"
+         },
+         "text": "1:1 · FK",
+         "left": 598,
+         "top": 232,
+         "width": 60,
+         "height": 14
+        }
+       ],
+       "nameLabel": {
+        "$ref": "ERELB000139"
+       }
+      },
+      {
+       "_type": "ERDRelationshipView",
+       "_id": "ERRVW000143",
+       "_parent": {
+        "$ref": "ERDGM000001"
+       },
+       "model": {
+        "$ref": "ERREL000140"
+       },
+       "head": {
+        "$ref": "EREVW000088"
+       },
+       "tail": {
+        "$ref": "EREVW000032"
+       },
+       "points": "140:384;140:500",
+       "lineStyle": 1,
+       "subViews": [
+        {
+         "_type": "EdgeLabelView",
+         "_id": "ERELB000144",
+         "_parent": {
+          "$ref": "ERRVW000143"
+         },
+         "model": {
+          "$ref": "ERREL000140"
+         },
+         "text": "逻辑 1:N · 多态主体",
+         "left": 330,
+         "top": 432,
+         "width": 140,
+         "height": 14
+        }
+       ],
+       "nameLabel": {
+        "$ref": "ERELB000144"
+       }
+      }
+     ]
+    },
+    {
+     "_type": "ERDEntity",
+     "_id": "ERENT000001",
+     "_parent": {
+      "$ref": "ERMDL000001"
+     },
+     "name": "merchant",
+     "documentation": "HTML 表名：merchant（HTML rect 30,150,830,511，SVG 源行范围约 190-403 内；DDL services/cred/src/main/resources/db/migration/V1__cred_schema.sql:23-43）\nHTML 全部文字（逐行）：\nmerchant\n商户主数据 · 一个账户仅一个商户 · license_no_hash 为入驻幂等键\nPK merchant_id  BIGINT UNSIGNED\nUK account_id  BIGINT UNSIGNED\nname  VARCHAR(128)\ncategory  VARCHAR(50)\nlicense_no  VARCHAR(255)\nUK license_no_hash  VARCHAR(64)\nlegal_person  VARCHAR(64)\nscope  VARCHAR(2000)\ncontact  VARCHAR(100)\naudit_status  ENUM('PENDING','APPROVED','REJECTED')\nage_gate_restricted  TINYINT(1)\nage_gate_updated_at  DATETIME(3)\ncreated_at  DATETIME(3)\nupdated_at  DATETIME(3)\n· PK merchant_id · UK uk_account(account_id) · UK uk_license_no(license_no_hash)\n· KEY idx_category(category) · KEY idx_audit(audit_status, created_at)\n· account_id：只读引用 ACC，逻辑外键、DDL 无外键约束\n· license_no：密文列；license_no_hash：HMAC-SHA256 指纹，接口不暴露\nHTML 列徽标说明：PK=主键；UK=单列唯一键；PK/FK=联合主键兼外键；无徽标列不设标记。\nStarUML 映射：实体名取 HTML 表名；列类型逐字写 ERDColumn.type；PK → primaryKey；FK → foreignKey；单列 UK → unique；不设 length/nullable；颜色、圆角、表头分隔线、注记与图例未建模。\ndata-source：services/cred/src/main/resources/db/migration/V1__cred_schema.sql:23-43",
+     "columns": [
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000002",
+       "_parent": {
+        "$ref": "ERENT000001"
+       },
+       "name": "merchant_id",
+       "type": "BIGINT UNSIGNED",
+       "primaryKey": true,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：PK merchant_id  BIGINT UNSIGNED（位于 HTML 表 merchant；data-source 见实体 merchant）\nStarUML 映射：primaryKey=true，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000004",
+       "_parent": {
+        "$ref": "ERENT000001"
+       },
+       "name": "account_id",
+       "type": "BIGINT UNSIGNED",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": true,
+       "length": "",
+       "documentation": "HTML 列：UK account_id  BIGINT UNSIGNED（位于 HTML 表 merchant；data-source 见实体 merchant）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=true；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000006",
+       "_parent": {
+        "$ref": "ERENT000001"
+       },
+       "name": "name",
+       "type": "VARCHAR(128)",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：name  VARCHAR(128)（位于 HTML 表 merchant；data-source 见实体 merchant）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000008",
+       "_parent": {
+        "$ref": "ERENT000001"
+       },
+       "name": "category",
+       "type": "VARCHAR(50)",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：category  VARCHAR(50)（位于 HTML 表 merchant；data-source 见实体 merchant）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000010",
+       "_parent": {
+        "$ref": "ERENT000001"
+       },
+       "name": "license_no",
+       "type": "VARCHAR(255)",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：license_no  VARCHAR(255)（位于 HTML 表 merchant；data-source 见实体 merchant）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000012",
+       "_parent": {
+        "$ref": "ERENT000001"
+       },
+       "name": "license_no_hash",
+       "type": "VARCHAR(64)",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": true,
+       "length": "",
+       "documentation": "HTML 列：UK license_no_hash  VARCHAR(64)（位于 HTML 表 merchant；data-source 见实体 merchant）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=true；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000014",
+       "_parent": {
+        "$ref": "ERENT000001"
+       },
+       "name": "legal_person",
+       "type": "VARCHAR(64)",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：legal_person  VARCHAR(64)（位于 HTML 表 merchant；data-source 见实体 merchant）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000016",
+       "_parent": {
+        "$ref": "ERENT000001"
+       },
+       "name": "scope",
+       "type": "VARCHAR(2000)",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：scope  VARCHAR(2000)（位于 HTML 表 merchant；data-source 见实体 merchant）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000018",
+       "_parent": {
+        "$ref": "ERENT000001"
+       },
+       "name": "contact",
+       "type": "VARCHAR(100)",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：contact  VARCHAR(100)（位于 HTML 表 merchant；data-source 见实体 merchant）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000020",
+       "_parent": {
+        "$ref": "ERENT000001"
+       },
+       "name": "audit_status",
+       "type": "ENUM('PENDING','APPROVED','REJECTED')",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：audit_status  ENUM('PENDING','APPROVED','REJECTED')（位于 HTML 表 merchant；data-source 见实体 merchant）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000022",
+       "_parent": {
+        "$ref": "ERENT000001"
+       },
+       "name": "age_gate_restricted",
+       "type": "TINYINT(1)",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：age_gate_restricted  TINYINT(1)（位于 HTML 表 merchant；data-source 见实体 merchant）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000024",
+       "_parent": {
+        "$ref": "ERENT000001"
+       },
+       "name": "age_gate_updated_at",
+       "type": "DATETIME(3)",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：age_gate_updated_at  DATETIME(3)（位于 HTML 表 merchant；data-source 见实体 merchant）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000026",
+       "_parent": {
+        "$ref": "ERENT000001"
+       },
+       "name": "created_at",
+       "type": "DATETIME(3)",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：created_at  DATETIME(3)（位于 HTML 表 merchant；data-source 见实体 merchant）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000028",
+       "_parent": {
+        "$ref": "ERENT000001"
+       },
+       "name": "updated_at",
+       "type": "DATETIME(3)",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：updated_at  DATETIME(3)（位于 HTML 表 merchant；data-source 见实体 merchant）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      }
+     ]
+    },
+    {
+     "_type": "ERDEntity",
+     "_id": "ERENT000033",
+     "_parent": {
+      "$ref": "ERMDL000001"
+     },
+     "name": "merchant_archive",
+     "documentation": "HTML 表名：merchant_archive（HTML rect 920,150,830,467，SVG 源行范围约 190-403 内；DDL services/cred/src/main/resources/db/migration/V1__cred_schema.sql:46-68）\nHTML 全部文字（逐行）：\nmerchant_archive\n一店一档 · 与 merchant 1:1 · PK 复用 merchant_id · 入驻即写\nPK/FK merchant_id  BIGINT UNSIGNED\nname  VARCHAR(128)\ncategory  VARCHAR(50)\nlicense_json  JSON\npunishments  JSON\ninspections  JSON\ncomplaint_rate  DECIMAL(3,2)\nreview_rate  DECIMAL(3,2)\ncredit_score  DECIMAL(5,2)\nanomaly_tags  JSON\nprice_version  INT UNSIGNED\nupdated_at  DATETIME(3)\n· PK merchant_id · KEY idx_credit(credit_score) · KEY idx_complaint(complaint_rate)\n· CONSTRAINT fk_merchant_archive_merchant FOREIGN KEY (merchant_id)\nREFERENCES merchant (merchant_id) · 不写级联删除子句\n· 12 列：档案快照（license_json/punishments/inspections/anomaly_tags）与投诉率/好评率\nHTML 列徽标说明：PK=主键；UK=单列唯一键；PK/FK=联合主键兼外键；无徽标列不设标记。\nStarUML 映射：实体名取 HTML 表名；列类型逐字写 ERDColumn.type；PK → primaryKey；FK → foreignKey；单列 UK → unique；不设 length/nullable；颜色、圆角、表头分隔线、注记与图例未建模。\ndata-source：services/cred/src/main/resources/db/migration/V1__cred_schema.sql:46-68",
+     "columns": [
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000034",
+       "_parent": {
+        "$ref": "ERENT000033"
+       },
+       "name": "merchant_id",
+       "type": "BIGINT UNSIGNED",
+       "primaryKey": true,
+       "foreignKey": true,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：PK/FK merchant_id  BIGINT UNSIGNED（位于 HTML 表 merchant_archive；data-source 见实体 merchant_archive）\nStarUML 映射：primaryKey=true，foreignKey=true，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000036",
+       "_parent": {
+        "$ref": "ERENT000033"
+       },
+       "name": "name",
+       "type": "VARCHAR(128)",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：name  VARCHAR(128)（位于 HTML 表 merchant_archive；data-source 见实体 merchant_archive）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000038",
+       "_parent": {
+        "$ref": "ERENT000033"
+       },
+       "name": "category",
+       "type": "VARCHAR(50)",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：category  VARCHAR(50)（位于 HTML 表 merchant_archive；data-source 见实体 merchant_archive）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000040",
+       "_parent": {
+        "$ref": "ERENT000033"
+       },
+       "name": "license_json",
+       "type": "JSON",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：license_json  JSON（位于 HTML 表 merchant_archive；data-source 见实体 merchant_archive）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000042",
+       "_parent": {
+        "$ref": "ERENT000033"
+       },
+       "name": "punishments",
+       "type": "JSON",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：punishments  JSON（位于 HTML 表 merchant_archive；data-source 见实体 merchant_archive）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000044",
+       "_parent": {
+        "$ref": "ERENT000033"
+       },
+       "name": "inspections",
+       "type": "JSON",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：inspections  JSON（位于 HTML 表 merchant_archive；data-source 见实体 merchant_archive）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000046",
+       "_parent": {
+        "$ref": "ERENT000033"
+       },
+       "name": "complaint_rate",
+       "type": "DECIMAL(3,2)",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：complaint_rate  DECIMAL(3,2)（位于 HTML 表 merchant_archive；data-source 见实体 merchant_archive）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000048",
+       "_parent": {
+        "$ref": "ERENT000033"
+       },
+       "name": "review_rate",
+       "type": "DECIMAL(3,2)",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：review_rate  DECIMAL(3,2)（位于 HTML 表 merchant_archive；data-source 见实体 merchant_archive）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000050",
+       "_parent": {
+        "$ref": "ERENT000033"
+       },
+       "name": "credit_score",
+       "type": "DECIMAL(5,2)",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：credit_score  DECIMAL(5,2)（位于 HTML 表 merchant_archive；data-source 见实体 merchant_archive）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000052",
+       "_parent": {
+        "$ref": "ERENT000033"
+       },
+       "name": "anomaly_tags",
+       "type": "JSON",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：anomaly_tags  JSON（位于 HTML 表 merchant_archive；data-source 见实体 merchant_archive）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000054",
+       "_parent": {
+        "$ref": "ERENT000033"
+       },
+       "name": "price_version",
+       "type": "INT UNSIGNED",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：price_version  INT UNSIGNED（位于 HTML 表 merchant_archive；data-source 见实体 merchant_archive）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000056",
+       "_parent": {
+        "$ref": "ERENT000033"
+       },
+       "name": "updated_at",
+       "type": "DATETIME(3)",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：updated_at  DATETIME(3)（位于 HTML 表 merchant_archive；data-source 见实体 merchant_archive）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      }
+     ]
+    },
+    {
+     "_type": "ERDEntity",
+     "_id": "ERENT000061",
+     "_parent": {
+      "$ref": "ERMDL000001"
+     },
+     "name": "certificate",
+     "documentation": "HTML 表名：certificate（HTML rect 30,741,830,467，SVG 源行范围约 190-403 内；DDL services/cred/src/main/resources/db/migration/V1__cred_schema.sql:126-147）\nHTML 全部文字（逐行）：\ncertificate\n证照与核验记录 · 主体多态（MERCHANT / PERSON）· 逻辑关联，不建外键\nPK certificate_id  BIGINT UNSIGNED\nsubject_type  ENUM('MERCHANT','PERSON')\nsubject_id  BIGINT UNSIGNED\ncert_type  ENUM('LICENSE','PERMIT','HEALTH_CERT','SKILL_CERT')\ncert_name  VARCHAR(128)\nfile_url  VARCHAR(255)\nocr_result  JSON\naudit_status  ENUM('PENDING','APPROVED','REJECTED','EXPIRED')\ncert_status  ENUM('VALID','EXPIRING','EXPIRED','UNDER_REVIEW')\nvalid_to  DATE\ncreated_at  DATETIME(3)\nupdated_at  DATETIME(3)\n· PK certificate_id · KEY idx_subject(subject_type, subject_id)\n· KEY idx_expire(cert_status, valid_to) · KEY idx_type(cert_type)\n· 主体为逻辑关联（subject_type + subject_id），不建 DDL 外键\n· cert_status 枚举：VALID / EXPIRING / EXPIRED / UNDER_REVIEW\nHTML 列徽标说明：PK=主键；UK=单列唯一键；PK/FK=联合主键兼外键；无徽标列不设标记。\nStarUML 映射：实体名取 HTML 表名；列类型逐字写 ERDColumn.type；PK → primaryKey；FK → foreignKey；单列 UK → unique；不设 length/nullable；颜色、圆角、表头分隔线、注记与图例未建模。\ndata-source：services/cred/src/main/resources/db/migration/V1__cred_schema.sql:126-147",
+     "columns": [
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000062",
+       "_parent": {
+        "$ref": "ERENT000061"
+       },
+       "name": "certificate_id",
+       "type": "BIGINT UNSIGNED",
+       "primaryKey": true,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：PK certificate_id  BIGINT UNSIGNED（位于 HTML 表 certificate；data-source 见实体 certificate）\nStarUML 映射：primaryKey=true，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000064",
+       "_parent": {
+        "$ref": "ERENT000061"
+       },
+       "name": "subject_type",
+       "type": "ENUM('MERCHANT','PERSON')",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：subject_type  ENUM('MERCHANT','PERSON')（位于 HTML 表 certificate；data-source 见实体 certificate）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000066",
+       "_parent": {
+        "$ref": "ERENT000061"
+       },
+       "name": "subject_id",
+       "type": "BIGINT UNSIGNED",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：subject_id  BIGINT UNSIGNED（位于 HTML 表 certificate；data-source 见实体 certificate）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000068",
+       "_parent": {
+        "$ref": "ERENT000061"
+       },
+       "name": "cert_type",
+       "type": "ENUM('LICENSE','PERMIT','HEALTH_CERT','SKILL_CERT')",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：cert_type  ENUM('LICENSE','PERMIT','HEALTH_CERT','SKILL_CERT')（位于 HTML 表 certificate；data-source 见实体 certificate）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000070",
+       "_parent": {
+        "$ref": "ERENT000061"
+       },
+       "name": "cert_name",
+       "type": "VARCHAR(128)",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：cert_name  VARCHAR(128)（位于 HTML 表 certificate；data-source 见实体 certificate）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000072",
+       "_parent": {
+        "$ref": "ERENT000061"
+       },
+       "name": "file_url",
+       "type": "VARCHAR(255)",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：file_url  VARCHAR(255)（位于 HTML 表 certificate；data-source 见实体 certificate）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000074",
+       "_parent": {
+        "$ref": "ERENT000061"
+       },
+       "name": "ocr_result",
+       "type": "JSON",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：ocr_result  JSON（位于 HTML 表 certificate；data-source 见实体 certificate）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000076",
+       "_parent": {
+        "$ref": "ERENT000061"
+       },
+       "name": "audit_status",
+       "type": "ENUM('PENDING','APPROVED','REJECTED','EXPIRED')",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：audit_status  ENUM('PENDING','APPROVED','REJECTED','EXPIRED')（位于 HTML 表 certificate；data-source 见实体 certificate）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000078",
+       "_parent": {
+        "$ref": "ERENT000061"
+       },
+       "name": "cert_status",
+       "type": "ENUM('VALID','EXPIRING','EXPIRED','UNDER_REVIEW')",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：cert_status  ENUM('VALID','EXPIRING','EXPIRED','UNDER_REVIEW')（位于 HTML 表 certificate；data-source 见实体 certificate）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000080",
+       "_parent": {
+        "$ref": "ERENT000061"
+       },
+       "name": "valid_to",
+       "type": "DATE",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：valid_to  DATE（位于 HTML 表 certificate；data-source 见实体 certificate）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000082",
+       "_parent": {
+        "$ref": "ERENT000061"
+       },
+       "name": "created_at",
+       "type": "DATETIME(3)",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：created_at  DATETIME(3)（位于 HTML 表 certificate；data-source 见实体 certificate）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000084",
+       "_parent": {
+        "$ref": "ERENT000061"
+       },
+       "name": "updated_at",
+       "type": "DATETIME(3)",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：updated_at  DATETIME(3)（位于 HTML 表 certificate；data-source 见实体 certificate）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      }
+     ]
+    },
+    {
+     "_type": "ERDEntity",
+     "_id": "ERENT000089",
+     "_parent": {
+      "$ref": "ERMDL000001"
+     },
+     "name": "credit_score",
+     "documentation": "HTML 表名：credit_score（HTML rect 920,741,830,378，SVG 源行范围约 190-403 内；DDL services/cred/src/main/resources/db/migration/V1__cred_schema.sql:150-168）\nHTML 全部文字（逐行）：\ncredit_score\n信用分唯一权威存储 · 联合主键即唯一键 · version 乐观锁\nPK subject_type  ENUM('MERCHANT','PERSON','SUPPLIER')\nPK subject_id  BIGINT UNSIGNED\nscore  DECIMAL(5,2)\ndims  JSON\ndeductions  JSON\ntrusted  TINYINT(1)\nversion  INT UNSIGNED\nupdated_source  VARCHAR(16)\nupdated_at  DATETIME(3)\n· PRIMARY KEY (subject_type, subject_id) 即唯一键，不另建冗余 UK\n· KEY idx_score(score) · KEY idx_updated(updated_at)\n· 评分事件/供应商回写只经本服务内部接口，禁跨服务直写\nHTML 列徽标说明：PK=主键；UK=单列唯一键；PK/FK=联合主键兼外键；无徽标列不设标记。\nStarUML 映射：实体名取 HTML 表名；列类型逐字写 ERDColumn.type；PK → primaryKey；FK → foreignKey；单列 UK → unique；不设 length/nullable；颜色、圆角、表头分隔线、注记与图例未建模。\ndata-source：services/cred/src/main/resources/db/migration/V1__cred_schema.sql:150-168",
+     "columns": [
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000090",
+       "_parent": {
+        "$ref": "ERENT000089"
+       },
+       "name": "subject_type",
+       "type": "ENUM('MERCHANT','PERSON','SUPPLIER')",
+       "primaryKey": true,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：PK subject_type  ENUM('MERCHANT','PERSON','SUPPLIER')（位于 HTML 表 credit_score；data-source 见实体 credit_score）\nStarUML 映射：primaryKey=true，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000092",
+       "_parent": {
+        "$ref": "ERENT000089"
+       },
+       "name": "subject_id",
+       "type": "BIGINT UNSIGNED",
+       "primaryKey": true,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：PK subject_id  BIGINT UNSIGNED（位于 HTML 表 credit_score；data-source 见实体 credit_score）\nStarUML 映射：primaryKey=true，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000094",
+       "_parent": {
+        "$ref": "ERENT000089"
+       },
+       "name": "score",
+       "type": "DECIMAL(5,2)",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：score  DECIMAL(5,2)（位于 HTML 表 credit_score；data-source 见实体 credit_score）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000096",
+       "_parent": {
+        "$ref": "ERENT000089"
+       },
+       "name": "dims",
+       "type": "JSON",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：dims  JSON（位于 HTML 表 credit_score；data-source 见实体 credit_score）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000098",
+       "_parent": {
+        "$ref": "ERENT000089"
+       },
+       "name": "deductions",
+       "type": "JSON",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：deductions  JSON（位于 HTML 表 credit_score；data-source 见实体 credit_score）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000100",
+       "_parent": {
+        "$ref": "ERENT000089"
+       },
+       "name": "trusted",
+       "type": "TINYINT(1)",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：trusted  TINYINT(1)（位于 HTML 表 credit_score；data-source 见实体 credit_score）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000102",
+       "_parent": {
+        "$ref": "ERENT000089"
+       },
+       "name": "version",
+       "type": "INT UNSIGNED",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：version  INT UNSIGNED（位于 HTML 表 credit_score；data-source 见实体 credit_score）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000104",
+       "_parent": {
+        "$ref": "ERENT000089"
+       },
+       "name": "updated_source",
+       "type": "VARCHAR(16)",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：updated_source  VARCHAR(16)（位于 HTML 表 credit_score；data-source 见实体 credit_score）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000106",
+       "_parent": {
+        "$ref": "ERENT000089"
+       },
+       "name": "updated_at",
+       "type": "DATETIME(3)",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：updated_at  DATETIME(3)（位于 HTML 表 credit_score；data-source 见实体 credit_score）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      }
+     ]
+    },
+    {
+     "_type": "ERDEntity",
+     "_id": "ERENT000111",
+     "_parent": {
+      "$ref": "ERMDL000001"
+     },
+     "name": "redblack",
+     "documentation": "HTML 表名：redblack（HTML rect 30,1288,830,446，SVG 源行范围约 190-403 内；DDL services/cred/src/main/resources/db/migration/V1__cred_schema.sql:171-189）\nHTML 全部文字（逐行）：\nredblack\n红黑榜 · 表名无下划线、无月份列 · 同一主体至多一条\nPK redblack_id  BIGINT UNSIGNED\nUK subject_type  ENUM('MERCHANT','PERSON','SUPPLIER')\nUK subject_id  BIGINT UNSIGNED\nname  VARCHAR(128)\nlist_type  ENUM('RED','BLACK')\nscore  DECIMAL(5,2)\nreason  VARCHAR(255)\ncategory  VARCHAR(50)\neffective_at  DATETIME(3)\nupdated_at  DATETIME(3)\n· PK redblack_id · UK uk_subject(subject_type, subject_id)\n· KEY idx_list(list_type, effective_at) · KEY idx_category(category)\n· 无月份列，不按 YYYYMM 分表；与 credit_score 无 DDL 外键\n· 刷新：每日 02:00；上榜/改榜按 uk_subject upsert，落榜 deleteBySubject\n· 同一 session 一次 commit；不是整表重建\nHTML 列徽标说明：PK=主键；UK=单列唯一键；PK/FK=联合主键兼外键；无徽标列不设标记。\nStarUML 映射：实体名取 HTML 表名；列类型逐字写 ERDColumn.type；PK → primaryKey；FK → foreignKey；单列 UK → unique；不设 length/nullable；颜色、圆角、表头分隔线、注记与图例未建模。\n偏差：uk_subject(subject_type, subject_id) 为联合唯一键，StarUML ERD 无联合唯一键表示；HTML 在两列显示 UK，本模型两列均未设 unique（列文档各记原徽标 UK）；PK redblack_id 已设 primaryKey。\ndata-source：services/cred/src/main/resources/db/migration/V1__cred_schema.sql:171-189; services/cred/src/main/java/com/msz/cred/application/score/RedBlackRefreshService.java:24-37",
+     "columns": [
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000112",
+       "_parent": {
+        "$ref": "ERENT000111"
+       },
+       "name": "redblack_id",
+       "type": "BIGINT UNSIGNED",
+       "primaryKey": true,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：PK redblack_id  BIGINT UNSIGNED（位于 HTML 表 redblack；data-source 见实体 redblack）\nStarUML 映射：primaryKey=true，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000114",
+       "_parent": {
+        "$ref": "ERENT000111"
+       },
+       "name": "subject_type",
+       "type": "ENUM('MERCHANT','PERSON','SUPPLIER')",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：UK subject_type  ENUM('MERCHANT','PERSON','SUPPLIER')（位于 HTML 表 redblack；data-source 见实体 redblack）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。\n偏差：HTML 显示 UK，属 uk_subject(subject_type, subject_id) 联合唯一键；StarUML ERDColumn.unique 仅能表达单列唯一，此处不设 unique。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000116",
+       "_parent": {
+        "$ref": "ERENT000111"
+       },
+       "name": "subject_id",
+       "type": "BIGINT UNSIGNED",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：UK subject_id  BIGINT UNSIGNED（位于 HTML 表 redblack；data-source 见实体 redblack）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。\n偏差：HTML 显示 UK，属 uk_subject(subject_type, subject_id) 联合唯一键；StarUML ERDColumn.unique 仅能表达单列唯一，此处不设 unique。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000118",
+       "_parent": {
+        "$ref": "ERENT000111"
+       },
+       "name": "name",
+       "type": "VARCHAR(128)",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：name  VARCHAR(128)（位于 HTML 表 redblack；data-source 见实体 redblack）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000120",
+       "_parent": {
+        "$ref": "ERENT000111"
+       },
+       "name": "list_type",
+       "type": "ENUM('RED','BLACK')",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：list_type  ENUM('RED','BLACK')（位于 HTML 表 redblack；data-source 见实体 redblack）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000122",
+       "_parent": {
+        "$ref": "ERENT000111"
+       },
+       "name": "score",
+       "type": "DECIMAL(5,2)",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：score  DECIMAL(5,2)（位于 HTML 表 redblack；data-source 见实体 redblack）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000124",
+       "_parent": {
+        "$ref": "ERENT000111"
+       },
+       "name": "reason",
+       "type": "VARCHAR(255)",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：reason  VARCHAR(255)（位于 HTML 表 redblack；data-source 见实体 redblack）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000126",
+       "_parent": {
+        "$ref": "ERENT000111"
+       },
+       "name": "category",
+       "type": "VARCHAR(50)",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：category  VARCHAR(50)（位于 HTML 表 redblack；data-source 见实体 redblack）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000128",
+       "_parent": {
+        "$ref": "ERENT000111"
+       },
+       "name": "effective_at",
+       "type": "DATETIME(3)",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：effective_at  DATETIME(3)（位于 HTML 表 redblack；data-source 见实体 redblack）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      },
+      {
+       "_type": "ERDColumn",
+       "_id": "ERCOL000130",
+       "_parent": {
+        "$ref": "ERENT000111"
+       },
+       "name": "updated_at",
+       "type": "DATETIME(3)",
+       "primaryKey": false,
+       "foreignKey": false,
+       "unique": false,
+       "length": "",
+       "documentation": "HTML 列：updated_at  DATETIME(3)（位于 HTML 表 redblack；data-source 见实体 redblack）\nStarUML 映射：primaryKey=false，foreignKey=false，unique=false；type 取 HTML 完整类型字符串，未设 length/nullable。"
+      }
+     ]
+    },
+    {
+     "_type": "ERDRelationship",
+     "_id": "ERREL000135",
+     "_parent": {
+      "$ref": "ERMDL000001"
+     },
+     "name": "1:1 · FK",
+     "identifying": true,
+     "documentation": "HTML 关系：merchant — merchant_archive（实线 #bf4520，SVG 源行 392-396，data-source services/cred/src/main/resources/db/migration/V1__cred_schema.sql:46-68）\nHTML 标签（两行）：1:1 ／ FK；HTML 线段：x1=860,y1=300 → x2=920,y2=300（merchant 右缘 → merchant_archive 左缘）\nStarUML 映射：ERDRelationship.identifying=true（实线）；end1=merchant（cardinality 1），end2=merchant_archive（cardinality 1）；name 取 HTML 两个标签合并为「1:1 · FK」（偏差 3）；FK 语义另由 merchant_archive.merchant_id 的 foreignKey=true 表达；颜色未建模。\ndata-source：services/cred/src/main/resources/db/migration/V1__cred_schema.sql:46-68",
+     "end1": {
+      "_type": "ERDRelationshipEnd",
+      "_id": "EREND000136",
+      "_parent": {
+       "$ref": "ERREL000135"
+      },
+      "reference": {
+       "$ref": "ERENT000001"
+      },
+      "cardinality": "1"
+     },
+     "end2": {
+      "_type": "ERDRelationshipEnd",
+      "_id": "EREND000137",
+      "_parent": {
+       "$ref": "ERREL000135"
+      },
+      "reference": {
+       "$ref": "ERENT000033"
+      },
+      "cardinality": "1"
+     }
+    },
+    {
+     "_type": "ERDRelationship",
+     "_id": "ERREL000140",
+     "_parent": {
+      "$ref": "ERMDL000001"
+     },
+     "name": "逻辑 1:N · 多态主体",
+     "identifying": false,
+     "documentation": "HTML 关系：merchant — certificate（虚线 #2e5aa8 dasharray 7 5，SVG 源行 397-402，data-source services/cred/src/main/resources/db/migration/V1__cred_schema.sql:126-147）\nHTML 标签：merchant 端「1」、certificate 端「N」、线上「逻辑 1:N · 多态主体」；HTML 线段：x1=310,y1=661 → x2=310,y2=741（merchant 底缘 → certificate 顶缘，垂直）\nStarUML 映射：ERDRelationship.identifying=false（虚线）；end1=merchant（cardinality 1），end2=certificate（cardinality 0..*，映射 HTML 的 N，偏差 2）；name=HTML 线上标签「逻辑 1:N · 多态主体」；颜色未建模。\nHTML 说明：主体为逻辑关联（subject_type + subject_id），DDL 不建外键；本模型与 credit_score、redblack 之间无连线（HTML 同）。\ndata-source：services/cred/src/main/resources/db/migration/V1__cred_schema.sql:126-147",
+     "end1": {
+      "_type": "ERDRelationshipEnd",
+      "_id": "EREND000141",
+      "_parent": {
+       "$ref": "ERREL000140"
+      },
+      "reference": {
+       "$ref": "ERENT000001"
+      },
+      "cardinality": "1"
+     },
+     "end2": {
+      "_type": "ERDRelationshipEnd",
+      "_id": "EREND000142",
+      "_parent": {
+       "$ref": "ERREL000140"
+      },
+      "reference": {
+       "$ref": "ERENT000061"
+      },
+      "cardinality": "0..*"
+     }
+    }
+   ]
+  }
+ ]
+}
