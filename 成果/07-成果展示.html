@@ -162,7 +162,7 @@
 <div class="notice warn">
   <b>本页当前是骨架，不是结论</b>
   ① 的 9 行「图册证据」已于 2026-12-24 用实测结果填入：每张图 `self_check.py` 与 `verify_geometry.py` 实跑 exit 0、0 finding，原始输出见 <a href="../docs/qa/d5-design-atlas-20261224/SELF-CHECK.md">SELF-CHECK.md</a>、逐条判定见 <a href="../docs/qa/d5-design-atlas-20261224/VERIFY.md">VERIFY.md</a>。
-  本页已无待填格。未取得项说明：① A 轮压测 12-26 14:00–19:00 执行时，起栈后两次实测可用 3.60 / 3.42 GiB，低于 4.00 GiB 纪律门槛，按纪律未启动压测，4 个 KPI 记「未取得（内存不足）」。② MP 图册已试拍失败：12-26 11:34 起栈后可用 3.02 GiB，11:35 打开微信开发者工具后跌到 0.76 GiB（低于 2.5 GiB 硬停线），按纪律停手，0 张截图，记「未取得（内存不足）」。关键路径截图依赖 MP 图册，同记未取得。在此之前不许把本页当作交付结论引用。
+  本页已无待填格。口径说明：① A 轮压测 12-26 窗口因内存不足未执行；12-28 按用户指令重新执行（缩减并发 4 / 6 / 8，60 / 90 / 120 秒）完成 3 轮，共 9648 样本、计入错误 0，报告/看板已刷新为本轮数字（见 ④ 与下方 KPI）。② MP 图册已试拍失败：12-26 11:34 起栈后可用 3.02 GiB，11:35 打开微信开发者工具后跌到 0.76 GiB（低于 2.5 GiB 硬停线），按纪律停手，0 张截图，记「未取得（内存不足）」。关键路径截图依赖 MP 图册，同记未取得。在此之前不许把本页当作交付结论引用。
 </div>
 
 <!-- ============ ① ============ -->
@@ -239,22 +239,22 @@
   <h2><span class="num">④</span>压测关键数字</h2>
   <div class="notice warn">
     <b>缩减规模（REDUCED SCOPE），非全域容量结论</b>
-    A 轮（缩减并发 4 / 6 / 8，60 / 90 / 120 秒）12-26 14:00–19:00 <b>未执行</b>：起栈后两次实测可用 3.60 / 3.42 GiB，低于 4.00 GiB 纪律门槛，未启动压测；PRD 的 20 分钟 / 170 req/s 剧本与 design D8 服务堆上限同样未执行。
-    本节无本轮压测数字（未取得），不得外推为全域容量结论，也不得宣称已达 D8 内存预算。
+    A 轮（缩减并发 4 / 6 / 8，60 / 90 / 120 秒）于 12-28 10:35–11:08 在本机完成：3 轮共 <b>9648</b> 样本、计入错误 <b>0</b>（0.00%）；PRD 的 20 分钟 / 170 req/s 剧本与 design D8 服务堆上限<b>未执行</b>（本轮 7 个 JVM 以 -Xmx256m 起，低于 D8 的 384m 目标）。
+    本节数字为缩减规模基线（4 / 6 / 8 并发、60 / 90 / 120 秒），不得外推为全域容量结论，也不得宣称已达 D8 内存预算。
   </div>
   <div class="grid">
-    <div class="kpi"><div class="k">核心接口 TPS（A 轮峰值）</div><div class="v"><span class="todo">未取得</span></div><div class="n">12-26 14:43 起栈后 3.60 GiB &lt; 4.00 门槛，未启动压测</div></div>
-    <div class="kpi"><div class="k">P95 时延</div><div class="v"><span class="todo">未取得</span></div><div class="n">同上</div></div>
-    <div class="kpi"><div class="k">P99 时延</div><div class="v"><span class="todo">未取得</span></div><div class="n">同上</div></div>
-    <div class="kpi"><div class="k">错误率</div><div class="v"><span class="todo">未取得</span></div><div class="n">同上</div></div>
+    <div class="kpi"><div class="k">核心接口 TPS（A 轮峰值）</div><div class="v">48.268</div><div class="n">r3 分钟桶内 13 label TPS 之和的峰值（缩减规模）；整轮 TPS 21.437 / 33.142 / 45.222 · 见 02-压测报告.md:28</div></div>
+    <div class="kpi"><div class="k">P95 时延</div><div class="v">51 ms</div><div class="n">全量 9648 样本 nearest-rank（overall.p95Ms；r7-summary-20261228.json）</div></div>
+    <div class="kpi"><div class="k">P99 时延</div><div class="v">91 ms</div><div class="n">同上（overall.p99Ms）</div></div>
+    <div class="kpi"><div class="k">错误率</div><div class="v">0.00%</div><div class="n">0 / 9648（计入错误不含 429）</div></div>
   </div>
   <div class="card" style="margin-top:14px">
     <table>
       <thead><tr><th>产物</th><th>内容</th><th>状态</th><th>入口</th></tr></thead>
       <tbody>
-        <tr><td><code>01-可视化看板.html</code></td><td>压测可视化看板（单文件）</td><td><span class="todo">保持 12-18 原版（A 轮未执行，未刷新）</span></td><td><a href="01-可视化看板.html">01-可视化看板.html</a></td></tr>
-        <tr><td><code>02-压测报告.md</code></td><td>结论 / 限制 / 原始数据与 SQL 附录</td><td><span class="todo">保持 12-18 原版（同上）</span></td><td><a href="02-压测报告.md">02-压测报告.md</a></td></tr>
-        <tr><td><code>02-原始数据/</code></td><td>压测原始数据</td><td><span class="todo">保持 12-18 原版（本轮无新批次）</span></td><td><a href="02-原始数据/">02-原始数据/</a></td></tr>
+        <tr><td><code>01-可视化看板.html</code></td><td>压测可视化看板（单文件）</td><td><span class="todo">已刷新：本轮 3 轮数据（2026-12-28，1,093,831 B）</span></td><td><a href="01-可视化看板.html">01-可视化看板.html</a></td></tr>
+        <tr><td><code>02-压测报告.md</code></td><td>结论 / 限制 / 原始数据与 SQL 附录</td><td><span class="todo">已刷新：本轮 3 轮数据（2026-12-28，28,940 B）</span></td><td><a href="02-压测报告.md">02-压测报告.md</a></td></tr>
+        <tr><td><code>02-原始数据/</code></td><td>压测原始数据</td><td><span class="todo">已新增本轮 3 轮数据（含 3 份 JMeter HTML dashboard）；旧 12-18 数据保留</span></td><td><a href="02-原始数据/">02-原始数据/</a></td></tr>
       </tbody>
     </table>
   </div>
@@ -307,7 +307,7 @@
     不写「真机通过」「性能已达标」「测试全绿」「4.3 通过」「UML 已通过评审」。
   </div>
   <div style="margin-top:8px">
-    <b>状态</b>：骨架，2026-12-24 生成。设计图集（M2 阶段）已于 12-24 就绪，13 张图 12-26 全部过了一轮可读性改造（含返工）；① 的 9 行图册证据已按实测填入；H5 图册已于 12-24 19:46 产出 14 页并填入 ②；压测数字：A 轮 12-26 14:00–19:00 未执行（起栈后 3.60 / 3.42 GiB < 4.00 门槛，未启动压测），记「未取得（内存不足）」，报告/看板保持 12-18 原版；MP 图册 12-26 11:35 试拍失败（打开微信开发者工具后可用内存 0.76 GiB，低于 2.5 GiB 硬停线，按纪律停手），记「未取得（内存不足）」。
+    <b>状态</b>：骨架，2026-12-24 生成。设计图集（M2 阶段）已于 12-24 就绪，13 张图 12-26 全部过了一轮可读性改造（含返工）；① 的 9 行图册证据已按实测填入；H5 图册已于 12-24 19:46 产出 14 页并填入 ②；压测数字：A 轮 12-28 完成 3 轮（4/6/8 并发、60/90/120 秒；9648 样本、0 错误、峰值 TPS 48.268、P95 51 ms、P99 91 ms），报告/看板已刷新为本轮数字；MP 图册 12-26 11:35 试拍失败（打开微信开发者工具后可用内存 0.76 GiB，低于 2.5 GiB 硬停线，按纪律停手），记「未取得（内存不足）」。
   </div>
   <div style="margin-top:8px">
     <b>同目录其他产物</b>：<a href="01-可视化看板.html">01-可视化看板.html</a> ·
