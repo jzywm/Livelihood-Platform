@@ -63,7 +63,13 @@ pnpm dev:mp                  # 小程序端（uni-app H5）
 mvn -q verify                # Java 侧：内嵌 MariaDB，无需先装数据库
 pytest                       # Python 侧（aicore / assist，各自目录内）
 docker compose -f infra/docker-compose.yml up -d   # 起依赖：MySQL 8(3307) / Redis 7(6379)
+
+# Docker 一键起全栈（12 个常驻容器 + H5；2026-12-28 实测，详见 成果/09-源码下载与Docker运行.md）
+cp infra/.env.handover.example infra/.env.handover
+docker compose -f infra/docker-compose.handover.yml --env-file infra/.env.handover up -d --build
 ```
+
+> 上面的 `pnpm lint/typecheck/test`、`mvn -q verify`、`pytest` 是**校验与单测**（跑完即退出），不是启动命令。启动只有两种：**Docker 一键全栈**（上一条 compose + `成果/09-源码下载与Docker运行.md`）或**本机分步启动**（`QUICKSTART.md`：`pnpm dev:pc` + `node scripts/run-service.mjs <服务>` + Python uvicorn）。
 
 ## 5. 文档导航
 

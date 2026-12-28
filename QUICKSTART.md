@@ -3,6 +3,7 @@
 > 这份文档只解决一件事：**在你自己的机器上把项目跑起来，并且能点开看**。
 > 全部命令在仓库根 `C:\soft\progrom\Livelihood-Platform` 的 PowerShell 窗口里执行（除非写明 `cd`）。
 > 深度细节（架构、契约、测试口径）不在这里，见 `docs/standards/06-环境搭建与本地运行.md` 与 `docs/README.md`。
+> 想用 Docker **一条命令起全栈**（不装 Java / Python，别人拿到源码也能跑）→ 看 [成果/09-源码下载与Docker运行.md](成果/09-源码下载与Docker运行.md)，压缩版见本文 §9「路线 D」。
 
 ---
 
@@ -13,8 +14,10 @@
 | **A 只跑前端**（推荐第一次） | Vite dev server + MSW 假数据 | 只要 Node / pnpm | ~1 分钟 | 经营端后台 19 个页面全部可点，接口是本地 mock，**不装 Docker、不起 Java** |
 | **B 最小后端链路** | Docker(MySQL+Redis) + ACC + 网关 + 前端 | 再加 Docker Desktop / JDK17 | ~5 分钟 | 前端真打网关，验证码/登录/会话是真的 |
 | **C 全量 9 服务** | B + CRED/PROD/TRADE/DELIVERY/PROFILE + AICORE/ASSIST | 再加 Python 3.12 | ~15 分钟+ | 网关 8 条路由全通，探活全绿 |
+| **D Docker 一键全栈** | 9 个业务服务 + MySQL + Redis + H5（12 个常驻容器 + 一次性 `trade-month-init`） | 只要 Docker Desktop；灌种子要 Node | ~25–30 分钟（仅首次构建） | 完整系统：H5 <http://localhost:5173/>、网关 <http://localhost:8081>；12 容器 healthy 已实测，业务链在 6 容器子集验证 |
 
 第一次跑请务必先走 **A**，确认前端没问题再往下加。A 跑通不需要 Docker，失败了也容易回退。
+想一次看完整系统、或把源码给别人跑，走 **D**（细节在 §9 与 09 文档）。
 
 **最短路径（配置我已经代你放进去了，直接跑这两步）：**
 
@@ -474,6 +477,38 @@ cd services\aicore;  .\.venv\Scripts\pytest -q --ignore=tests/unit/test_task_run
 
 ---
 
+## 9. 路线 D：Docker 一键全栈（推荐给别人 / 干净机器）
+
+不需要本机 JDK / Maven / Python，也不需要事先 `mvn package`；只要 Docker Desktop 在跑（灌种子脚本额外要 Node）。完整步骤、常见问题与未实测项见 [成果/09-源码下载与Docker运行.md](成果/09-源码下载与Docker运行.md)，这里是压缩版。
+
+**① 准备 `.env` → ② 构建并启动**（Git Bash 写法；PowerShell 把 `cp` 换成 `Copy-Item`）：
+
+```bash
+cp infra/.env.handover.example infra/.env.handover   # 演示占位值可直接用；也可 node scripts/gen-handover-env.mjs 生成随机值
+docker compose -f infra/docker-compose.handover.yml --env-file infra/.env.handover up -d --build
+docker compose -f infra/docker-compose.handover.yml --env-file infra/.env.handover ps   # 等 12 个常驻容器 healthy + trade-month-init Exited (0)
+```
+
+**③ 访问**：H5 <http://localhost:5173/>、网关健康检查 <http://localhost:8081/gateway/health>；演示账号 13800001111（CONSUMER）/ 13800002222（MERCHANT）/ 13800003333（REGULATOR）。
+
+**④ 灌种子**（基础编排里 MySQL 不映射宿主端口，种子脚本用 `docker exec`；`MYSQL_PWD` 取 `infra/.env.handover` 里的 `MYSQL_ROOT_PASSWORD`）：
+
+```bash
+export MYSQL_PWD='<infra/.env.handover 里的 MYSQL_ROOT_PASSWORD>'
+export MYSQL_CONTAINER=minsheng-handover-mysql-1
+export CRED_CONTAINER=minsheng-handover-cred-1
+node scripts/seed-demo-data.mjs --apply && node scripts/seed-demo-data.mjs --verify
+```
+
+**⑤ 停止**：`docker compose -f infra/docker-compose.handover.yml --env-file infra/.env.handover down`（`down -v` 会连数据卷一起删）。
+
+注意：
+- 首次构建 9 个应用镜像约 25–30 分钟，起栈前宿主空闲内存要 ≥4 GiB；实测全栈起来后只剩 1.7–1.9 GiB，内存紧张时先起 6 容器子集：`docker compose -f infra/docker-compose.handover.yml --env-file infra/.env.handover up -d --no-deps mysql redis acc cred gateway h5`（子集里没有 prod/profile/trade/delivery/aicore/assist，相关页面不可用）。
+- 镜像不随仓库分发，首次必须 `--build` 本机构建（要联网拉基础镜像与 Maven/pip 依赖）。
+- 实测记录（2026-12-28）：12 个常驻容器 healthy、`trade-month-init` 退出 0；子集（mysql/redis/acc/cred/gateway/h5）上首页、网关健康检查、验证码、种子、登录均通过。全栈业务逐页走查、Linux/macOS、改端口等未实测（见 09 文档第 11 节）。
+
+---
+
 ## 附录：本机验证状态（2026-12-14）
 
 我（DSH Agent）在这台机器上能做的验证与结果，方便你判断哪一步可能出问题：
@@ -489,3 +524,5 @@ cd services\aicore;  .\.venv\Scripts\pytest -q --ignore=tests/unit/test_task_run
 | `docker compose up` / `mvn` / `java -jar` | ⚠️ 沙箱拒绝执行 | 沙箱禁止执行这些二进制（`curl`/`java`/`mvn`/`docker` 全被拒）。请在你自己的终端里跑 |
 
 结论：**路线 A 已经实测跑通**（我在这台机器上起过 `pnpm dev:pc`，服务正常监听 5173）。路线 B/C 里要起容器与 Java 进程的步骤被沙箱拦住了，需要你在自己的终端里执行；命令本身按本机实际路径、端口、环境变量名写成，`run-service.mjs` 的前置校验也已实测。若在某一步卡住，把报错贴回来，我按报错改文档。
+
+**2026-12-28 补充**：上面「沙箱拦住」的状态已解除——本机实际起过容器栈与 Java 服务（压测 6 服务 + 网关 18081 + 4 替身；Docker 全栈 12 常驻容器 healthy + `trade-month-init` 退出 0，业务链在 6 容器子集验证），见 `成果/02-压测报告.md` 与 `成果/09-源码下载与Docker运行.md`。全栈 12 容器的业务链路逐页走查未做（内存不足），Linux/macOS 未实测。

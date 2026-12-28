@@ -56,12 +56,19 @@ mvn -q verify                                      # Java：8 模块，内嵌 Ma
 
 > 本仓首次基线日期 **2026-11-21**（见 [BASELINE.md](BASELINE.md) 第一节）。`BASELINE.md` 第三节的历史数字来自原仓库，与本仓**不可直接比较**（服务数量、用例增删、执行范围都变了）。
 
-**已落地**
+**最新状态（2026-12-28）**
+
+- **Docker 一键全栈已实测**：9 个业务镜像按当前源码重建（`--no-cache`，合计约 25 分 26 秒），`infra/docker-compose.handover.yml` 起 12 个常驻容器全部 healthy + `trade-month-init` 退出 0；业务链（首页、网关健康检查、验证码、种子、登录）在 6 容器子集上跑通。首次构建需联网下载依赖；镜像不随仓库分发，需本机 `--build`。
+- **A 轮压测（缩减规模：4/6/8 并发 × 60/90/120 秒）**：3 轮共 9648 样本、0 错误；TPS 峰值 48.268、P95 51 ms、P99 91 ms、错误率 0.00%（口径见 `成果/02-压测报告.md`；170 req/s × 20 分钟与 D8 堆上限未执行，非全域容量结论）。
+- **设计图集**：[成果/08-设计图集/](成果/08-设计图集/) 13 张图（HTML + SVG）；StarUML 源码 `.mdj` 已交付 5/13（use-case、class-domain、sequence-login、sequence-order-pay、sequence-merchant-audit），其余 8 张补做中。
+- **交付物**：看板 `成果/01-可视化看板.html`、压测报告 `成果/02-压测报告.md`、启动包 `成果/06-启动包/`、成果展示 `成果/07-成果展示.html`、总览 `成果/README.md`。
+
+**已落地（历史基线：2026-11-21 / 2026-12-05，未复测项照原文标注）**
 
 - Java 服务：`gateway` / `acc` / `cred` / `prod` / `trade` / `delivery` / `profile`（`services/*`），共享库 `services/_common`；`mvn -q verify` **1207 用例 / 0 失败**（2026-11-21，历史来源；本轮未复测）——该数只覆盖当时的 `_common`·`acc`·`gateway`·`cred` 四个模块，不是当前 7 个 Java 服务的总量。
 - Python 服务：`aicore`（`services/aicore`）、`assist`（`services/assist`）；`assist` 564 用例 / 0 失败、`aicore` 1489 用例 / 2 失败 + 9 错误（2026-11-21，历史来源；本轮未复测；红项定性与归属见 `BASELINE.md` §二 R-2~R-4）。
 - 前端 `apps/pc`：注册表 **111 条**页面条目（`apps/pc/src/routes/registry.ts`；`registry.test.ts` 锁 `ROUTE_REGISTRY` 111 条、可路由 17 条）+ 2 条基础路由（`INFRA_ROUTES`：`/login`、`/supervise/data-demo`）。PC 交付面 **19 页**（底座 5 + 经营 6 + 监管 5 + 画像 G-08；助手浮层 G-10 与异常页不占 pageId），可路由的 **17 个 pageId 全部有真实组件**（`apps/pc/src/routes/pages.ts` 的 `MAPPED_PAGE_IDS` 17 项），取不到才回落 `apps/pc/src/pages/PagePlaceholder.tsx`；其余 93 条 `out-of-scope` 只保留元数据、直达落「页面不存在」。依据：`docs/adr/03-裁剪说明.md` §3.1、`apps/pc/src/routes/pages.ts` 文件头注释（2026-12-05 复核）。
-- 工程件：`infra/docker-compose.yml`（MySQL 3307 + Redis 6379）、`.github/workflows/pr-checks.yml`、`.githooks/pre-commit`、`scripts/check-doc-consistency.mjs`、`scripts/check-contract-drift.mjs`。
+- 工程件：`infra/docker-compose.yml`（MySQL 3307 + Redis 6379）、`infra/docker-compose.handover.yml`（Docker 一键全栈）、`infra/.env.handover.example`、`scripts/gen-handover-env.mjs`、`.github/workflows/pr-checks.yml`、`.githooks/pre-commit`、`scripts/check-doc-consistency.mjs`、`scripts/check-contract-drift.mjs`。
 - 前端 `pnpm test`：**253 文件 / 3156 用例**，1 例偶发失败（`apps/pc/src/routes/acceptance.test.tsx` 的直达渲染断言，并发负载下 `findByRole('heading')` 超时；隔离复跑 1 文件 / 42 用例全通过）。2026-12-04 与 2026-12-05（commit `c1c7fef`）两次实测总数一致，来源见 `BASELINE.md`「变更基线 · 2026-12-05」与「变更基线 · align-delivery-docs-and-add-distance」。
 
 **prod / trade / delivery / profile 的交付面（2026-12-05 复核）**
@@ -74,6 +81,6 @@ mvn -q verify                                      # Java：8 模块，内嵌 Ma
 
 **端口口径**：ACC 8080 / GATEWAY 8081 / ASSIST 8082 / AICORE 8083 / DELIVERY 8084 / CRED 8085 / PROD 8086 / TRADE 8087 / PROFILE 8088（登记表 `docs/联调口径/env.md` E-09；其中 ASSIST 部署侧需显式 `ASSIST_PORT=8082`，代码缺省 8000）。
 
-**第一次在本机跑起来**：Docker 一键全栈见 [成果/09-源码下载与Docker运行.md](成果/09-源码下载与Docker运行.md)；本机开发见 [QUICKSTART.md](QUICKSTART.md)（三条路线：只跑前端 / 最小后端链路 / 全量 9 服务，含探活与故障速查）；本机演示启动包见 [成果/06-启动包/README.md](成果/06-启动包/README.md)。
+**第一次在本机跑起来**：Docker 一键全栈见 [成果/09-源码下载与Docker运行.md](成果/09-源码下载与Docker运行.md)；本机开发见 [QUICKSTART.md](QUICKSTART.md)（只跑前端 / 最小后端链路 / 全量 9 服务 / Docker 一键全栈四条路线，含探活与故障速查）；本机演示启动包见 [成果/06-启动包/README.md](成果/06-启动包/README.md)。
 
-**文档入口**：[docs/README.md](docs/README.md)；台账：[docs/90-文件清单.md](docs/90-文件清单.md)。
+**文档入口**：[docs/README.md](docs/README.md)；交付物总览：[成果/README.md](成果/README.md)；台账：[docs/90-文件清单.md](docs/90-文件清单.md)。
