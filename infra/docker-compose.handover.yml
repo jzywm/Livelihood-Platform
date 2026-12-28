@@ -12,7 +12,8 @@
 # - ACC 数据源按 R-D6 显式配置：ACC_DB_URL 非空（jdbc:mariadb://mysql:3306/acc...）
 #   即真实连接池 + 启动期 Flyway；若清空则退回占位实现，触库路径明确失败。
 # - 演示登录默认关闭（DEMO_LOGIN_ENABLED=false）；本文件不写死演示口令。
-# - 8.3 尚未复走：本文件目前只用于 `docker compose config` 校验，未启动容器。
+# - 8.3 容器起栈实测（2026-12-28）：12 个常驻容器 healthy、trade-month-init 退出 0；
+#   构建/起栈/种子/访问步骤与内存记录见 成果/09-源码下载与Docker运行.md。
 # - trade 当月月表由一次性服务 trade-month-init 在 trade 健康后按 LIKE order_202611 幂等补建
 #   （不依赖空卷首次 init，兼容保留卷）；gateway 在它成功退出后才启动。
 name: minsheng-handover

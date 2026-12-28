@@ -14,12 +14,13 @@ COPY pom.xml pom.xml
 COPY services/_common/pom.xml services/_common/pom.xml
 COPY services/acc/pom.xml services/acc/pom.xml
 COPY services/gateway/pom.xml services/gateway/pom.xml
-RUN mvn -q -N install
-# 先装公共组件(网关依赖 com.msz:common),再打网关包
+RUN --mount=type=cache,target=/root/.m2 mvn -q -N install
+# 先装公共组件(网关依赖 com.msz:common),再打网关包；测试不参与镜像构建（与 ACC 等 Dockerfile 一致，
+# 同时避免下载 _common 的 test 范围依赖 mariaDB4j-db-linux64，约 120MB 的大包）
 COPY services/_common/src services/_common/src
-RUN mvn -q -f services/_common/pom.xml install -DskipTests
+RUN --mount=type=cache,target=/root/.m2 mvn -q -f services/_common/pom.xml install -Dmaven.test.skip=true
 COPY services/gateway/src services/gateway/src
-RUN mvn -q -f services/gateway/pom.xml package -DskipTests
+RUN --mount=type=cache,target=/root/.m2 mvn -q -f services/gateway/pom.xml package -Dmaven.test.skip=true
 
 FROM eclipse-temurin:17-jre
 LABEL org.opencontainers.image.title="gateway" \

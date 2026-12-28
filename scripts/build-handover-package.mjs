@@ -208,6 +208,7 @@ const status = {
   showcase: fs.existsSync(path.join(outDir, '07-成果展示.html')),
   atlasIndex: fs.existsSync(path.join(outDir, '08-设计图集', 'index.html')),
   atlasCount: countFiles(path.join(outDir, '08-设计图集')),
+  dockerDoc: fs.existsSync(path.join(outDir, '09-源码下载与Docker运行.md')),
 }
 
 const rootReadme = `# 民生甄选 · 交付成果包
@@ -235,7 +236,10 @@ const rootReadme = `# 民生甄选 · 交付成果包
    PRD 的 20 分钟 / 170 req/s 剧本与 design D8 服务堆上限未执行；报告与看板的错误率、百分位不得外推为全域容量结论。
 5. **核对需求与设计**：看 [05-需求与设计文档/](./05-需求与设计文档/) 中的 PRD 34 与 openspec change 四件套。
 6. **要复现环境**：看 [06-启动包/README.md](./06-启动包/README.md)，按“环境与复现说明”执行启动、停止与种子命令。
-7. **补人工证据**：\`03-测试截图/\` 生成时有 ${status.screenshotCount} 个文件，\`04-演示录屏/\` 生成时有 ${status.videoCount} 个文件；
+7. **要用 Docker 重新跑一遍**：看 [09-源码下载与Docker运行.md](./09-源码下载与Docker运行.md)，按“下载源码 → 准备 .env → build/up → 等健康 → 灌种子 → 访问”执行。
+   生成时文件状态：${status.dockerDoc ? '存在' : '缺失'}。该文档记录 2026-12-28 在提交 \`b61fd52\` 上的实测（9 个应用镜像由当前源码构建、12 个常驻容器 healthy、\`trade-month-init\` 退出 0、H5/网关/验证码接口 200）与未实测项；
+   内存限制见该文档第 5、10 节。
+8. **补人工证据**：\`03-测试截图/\` 生成时有 ${status.screenshotCount} 个文件，\`04-演示录屏/\` 生成时有 ${status.videoCount} 个文件；
    未放入的，按未实测如实标注（PRD 34 design D8）。
 
 ## 目录与生成时状态
@@ -252,6 +256,7 @@ const rootReadme = `# 民生甄选 · 交付成果包
 | \`06-启动包/\` | 一键启动/停止/种子脚本、环境与复现说明、H5 静态站目录、容器演示 profile（\`docker-compose.demo.yml\`，仅演示、须显式 opt-in） | 脚本已生成；H5 ${status.h5Index ? '存在' : '占位（未构建）'} |
 | \`07-成果展示.html\` | 成果展示总入口：九环节主线能力矩阵、页面图册入口、设计图集入口、压测关键数字、4.3 真实状态、限制披露 | ${status.showcase ? '存在' : '缺失'} |
 | \`08-设计图集/\` | UML 设计图集（目标 8 类各至少 1 张 + 4 张核心链路时序图；实际覆盖以 \`index.html\` 的“覆盖情况”表为准）+ 离线可开的总入口 \`index.html\` | ${status.atlasIndex ? `已生成；目录内 ${status.atlasCount} 个文件` : '缺失'} |
+| \`09-源码下载与Docker运行.md\` | 源码下载与 Docker 运行说明（构建/起栈/种子/访问步骤、常见问题、已知限制与未实测项） | ${status.dockerDoc ? '已生成（含实测记录）' : '缺失'} |
 
 ## 怎么重新生成
 
@@ -294,15 +299,18 @@ node "成果/06-启动包/stop-demo.mjs"
 - **缩减规模（REDUCED SCOPE），非全域容量结论**：7.x 三轮只按缩减并发（4 / 6 / 8）与时长（60 / 90 / 120 秒）执行，
   PRD 的 20 分钟 / 170 req/s 剧本与 design D8 服务堆上限未执行；看板与报告里的错误率、百分位与 TPS 不得外推为全域容量结论，
   也不宣称已达 D8 内存预算（gateway/ACC/CRED 实测堆约 4GB，其余服务未 attach）。
-- **容器包（\`infra/docker-compose.handover.yml\` + 8 份 Dockerfile）：文件齐备、未实测**。ACC 镜像已真实 \`docker build\` 成功；
-  其余 7 个镜像未逐个构建，也未执行 \`docker compose up\` 起栈，只做过 \`docker compose config\` 静态校验（12 服务 / 12 healthcheck）。
+- **容器包（\`infra/docker-compose.handover.yml\` + 9 份应用 Dockerfile）：2026-12-28 已用当前源码（提交 \`b61fd52\`）实测构建与起栈。**
+  9 个应用镜像由当前源码构建（7 个 Java/Maven + 2 个 Python）；\`docker compose config\` 为 13 个服务（12 个常驻 + 一次性 \`trade-month-init\`）/ 12 个 healthcheck；
+  子集 6 容器与全栈 12 容器均观察到 healthy、\`trade-month-init\` 退出 0；H5 5173、网关 8081 \`/gateway/health\`、ACC 验证码接口/校验/登录实测 200，种子 apply/verify 退出 0。
+  全栈起栈后宿主可用内存跌到 1.71–1.88 GiB（本机另有其他程序占用），按资源纪律 \`down\`；未在内存达标前提下维持全栈运行，也未逐页走查全部业务链路。
+  步骤、内存记录与未实测项见 [09-源码下载与Docker运行.md](./09-源码下载与Docker运行.md)。
   \`06-启动包/\` 的启动脚本走的是本机 Maven 产物 + npm，不是容器，两者不可互相代替。
 - **真机与微信小程序：文件齐备、未实测**。真机五项（软键盘、地图层级、tabBar、安全区、BUG-018）无真机环境未验证；
   「微信开发者工具通过 ≠ 真机通过」。
 - **断网零安装（3.2）：按 PRD §6.1 口径 A 通过**。单文件产物在默认安全策略下断网双击可渲染首屏、无 404、无白屏；五条判据（静态资源无失败且 404=0 ／ 无被拒预检 ／ 无 CORS 失败 ／ 无未捕获运行时异常 ／ 错误态与重试入口可见）经验收官独立复核成立。
   断网时 8 条业务与预检请求失败属预期，不计缺陷；证据 \`docs/qa/prd34-3.2-offline-20261218b/\`（含完整 Chrome 启动参数与「等价验证、非人工双击、非物理断网」声明）。
 - **H5 成品页与八主线串行验收：未完成**。八主线里订单/托管/配送/钱包流水需运行期流程产生，种子脚本不伪造。
-- 7.x 全域压测结论、干净 clone 重建（9.3）、容器包真实起栈（8.3）、
+- 7.x 全域压测结论、干净 clone 重建（9.3）、
   9.4 未实测项标注、9.5 脱敏检查均待相应任务完成后收口；当前不把它们写成已通过。
 - 启动脚本的健康检查只证明进程/端口和服务探活可用，不等于所有业务链路已验收。
 

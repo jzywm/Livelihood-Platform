@@ -7,6 +7,8 @@ coverage/
 .env
 .env.*
 !.env.example
+# 容器交付演示用的环境变量模板（只含公开演示占位值，非生产密钥）；真实 infra/.env.handover 仍被 .env.* 忽略。
+!infra/.env.handover.example
 # 桌面端生产构建用的接口前缀是**非敏感**配置(相对前缀 `/api/v1`),必须入库,
 # 否则 `pnpm package:pc` 在新克隆的仓库里会产出指向绝对地址/cwd 的包(任务 3.1)。
 !apps/pc/.env.production
