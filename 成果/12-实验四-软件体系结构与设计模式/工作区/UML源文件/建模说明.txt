@@ -1,0 +1,195 @@
+《软件工程概论》实验四 StarUML 建模说明
+========================================
+
+一、建模工具与建模环境
+----------------------
+1. 建模工具：StarUML 8.2.0（官方安装包；本机 NSIS 安装报 "Error writing temporary file"，
+   改用 7-Zip 解包官方安装包后直接运行解包目录中的 StarUML.exe，版本自检输出 8.2.0；
+   未修改 StarUML 本体，未安装插件）。
+2. 导出命令：StarUML.exe image <mdj> -f png -o <png>
+   （另有 6 张新建类图用 -f svg 复验）。
+3. 建模环境：Microsoft Windows 10 专业版（10.0.19045，64 位）；CPU 为
+   Intel Xeon Processor (Skylake, IBRS)（虚拟机/虚拟化环境标识）；物理内存 16 GiB。
+   开工采样（.tmp/mem_start_w292.txt）：TOTAL_GiB=16  FREE_GiB=6.64  USED_GiB=9.36；
+   收尾采样（清理 StarUML 解包目录等临时重物后，.tmp/mem_end_w292_after_cleanup.txt）：
+   TOTAL_GiB=16  FREE_GiB=6.54  USED_GiB=9.46（清理前另一次采样为 FREE 6.41 / USED 9.59）。
+4. 辅助校验：Node.js v24.8.0 对 .mdj 做 JSON 解析/引用检查；Python 3 + Pillow 对导出的
+   PNG 做透明底合成白底与尺寸检查；未使用任何自动“美化”脚本改写 .mdj 内容。
+5. 文档编码：UTF-8（无 BOM 的纯文本/JSON）。
+
+二、建模方法
+------------
+1. 每个 .mdj 文件是一个独立的 StarUML 工程（v8 schema，documentVersion=8）：
+   Project -> ownedElements: [UMLModel] -> ownedElements: [Diagram]；
+   模型元素（UMLClass / UMLInterface / UMLAttribute / UMLOperation / 关系模型）挂在
+   UMLModel 下，视图元素（UMLClassView / UMLInterfaceView / 关系 View / UMLNoteView）
+   挂在 Diagram.ownedViews 下，二者通过 model=$ref 成对引用。
+2. 命名空间与引用：所有 _id 全局唯一；$ref 指向已存在的 _id；无悬空引用。
+3. 与 docs/ 既有 13 图的关系：13 个 .mdj 是从 docs/diagrams/staruml/ 原样复制的副本
+   （文件内容、字节、SHA-256 均未修改），仅把文件名改为中文语义名；保留原有图种：
+   UMLUseCaseDiagram / UMLClassDiagram / UMLSequenceDiagram / UMLActivityDiagram /
+   UMLStatechartDiagram / UMLComponentDiagram / UMLDeploymentDiagram / ERDDiagram。
+   因此 13 个副本沿用 docs/diagrams 既有建模口径与事实出处。
+4. 6 张新建图统一采用 UML 类图（UMLClassDiagram）：
+   - 类/接口框、属性 compartment、操作 compartment、标签视图、关系（泛化/实现/依赖/关联）；
+   - 依赖/关联在面板上标注 «create»、«use»、«adapter»、«simpleFactory»、«entity»、«record»
+     等构造型或说明文字；说明性文字使用独立注释框（UMLNoteView）写在图内空白区。
+5. 6 张新建图的事实口径：
+   (1) 实验四-任务二、任务三、任务四 3 张课堂任务图：仓库内未找到实验指导书，任务代码
+       目录为空；严格按软件公司-产品经理下发的实验四任务文字（Work #W292）建模。
+       其中：
+       - 任务二 Operation 为抽象类，numberA/numberB 为 double 属性，
+         setNumberA/setNumberB、abstract getResult(): double；Calculator 提供
+         static createOperation(oper: char): Operation；Add/Sub/Mul/DivOperation 继承
+         Operation 并实现 getResult；Client 含 static main(args: String[])。
+       - 任务三 FoodFactory/Food 为接口，KFC/MCD 实现 Food，KFCFactory/MCDFactory 实现
+         FoodFactory 且创建对应产品；另画 Main 对两个工厂的 «use»（测试入口常规关系）。
+       - 任务四 Discount 为接口，calculate(price: double): void 按任务文字原样标注；
+         MovieTicket 含 price、discount 属性与 setPrice/getPrice/setDiscount；
+         StudentDiscount/ChildrenDiscount/VIPDiscount 实现 Discount；
+         MovieTicket 聚合（shared）Discount。
+   (2) 民生甄选-设计模式-适配器模式-实名通道类图：
+       真实源码出处（仓库相对路径）：
+       - services/acc/src/main/java/com/msz/acc/application/port/RealnameChannelPort.java
+         （接口 L6；requestAuthorization L9、authorizeUrlOf L17、queryResult L20）
+       - services/acc/src/main/java/com/msz/acc/infrastructure/gateway/RealnameChannelGateway.java
+         （final 类 L15；TIMEOUT_MILLIS L17；client/baseUrl/authorizeUrlTemplate/mapper
+         L19-22；构造器 L24-30；requestAuthorization L33-43；authorizeUrlOf L47-49；
+         queryResult L52-71；private static text L73-76）
+       - services/acc/src/main/java/com/msz/acc/infrastructure/gateway/HttpChannelClient.java
+         （postJson L31-38、get L41-47）
+       - services/acc/src/main/java/com/msz/acc/application/RegisterFlow.java
+         （final 类 L22；realnameChannelPort 字段 L28；register L50-97）
+       - services/acc/src/main/java/com/msz/acc/config/AccProperties.java
+         （Channel 内部类 L372；realnameBaseUrl 默认值 L374；getter/setter L378-384）
+       - services/acc/src/main/java/com/msz/acc/config/AccConfiguration.java
+         （realnameChannelPort Bean L511-516）
+       ObjectMapper 为外部 Jackson 类，图中仅作被依赖类型出现、未列其成员。
+   (3) 民生甄选-设计模式-责任链模式-网关过滤器链类图：
+       services/gateway/src/main/java/com/msz/gateway/filter/ 下 6 个 final 类，均实现
+       GlobalFilter、Ordered；ORDER 常量与 getOrder() 位置：
+       - RequestSanitizerFilter.java（L25 final 类，L27 ORDER=-20，L55 getOrder）
+       - TraceIdFilter.java（L21，L25 ORDER=-10，L75 getOrder）
+       - JwtAuthFilter.java（L25，L31 ORDER=0，L126 getOrder）
+       - InternalPathGuardFilter.java（L21，L23 ORDER=5，L48 getOrder）
+       - RateLimitFilter.java（L32，L34 ORDER=10，L164 getOrder）
+       - TimeoutFilter.java（L26，L28 ORDER=100，L72 getOrder）
+       类框重点展示 ORDER 与 getOrder()；filter 签名归入 GlobalFilter 接口框，并在图内
+       注释说明 6 个类均实现 filter、按升序执行、前序可短路；相邻类之间的依赖箭头表示
+       调用 chain.filter 进入下一过滤器。
+   (4) 民生甄选-设计模式-简单工厂模式-信用评分摘要工厂类图：
+       真实源码出处：
+       - services/cred/src/main/java/com/msz/cred/application/score/CreditScoreSummaryFactory.java
+         （包级 final 类 L32；JSON L34；private 构造器 L36；static of L46-58；
+         private static dims L61-74；static deductions L77-99；private static malformed L101-103）
+       - services/cred/src/main/java/com/msz/cred/pojo/entity/CreditScore.java
+         （类 L22；9 个字段 L25-41；访问器从 L43 起）
+       - services/cred/src/main/java/com/msz/cred/pojo/bo/CreditScoreSummary.java
+         （record L21-23，6 个组件）
+       - services/cred/src/main/java/com/msz/cred/pojo/bo/ScoreDimItem.java
+         （record L15，3 个组件）
+       - services/cred/src/main/java/com/msz/cred/pojo/bo/ScoreDeductionItem.java
+         （record L16，4 个组件）
+       - services/cred/src/main/java/com/msz/cred/application/score/ScoreQueryService.java
+         （query L43-53，调用 of L52）
+       - services/cred/src/main/java/com/msz/cred/application/score/ScoreMineService.java
+         （mine L55-85，调用 of L84）
+       - services/cred/src/main/java/com/msz/cred/controller/ScoreController.java
+         （score L62-67、mine L74-79；toView L81-84、toMineView L86-90，转换为
+         CreditScoreView / ScoreMineView）
+       与任务文字不一致之处按真实代码处理：仓库中不存在 CreditScoreSummaryView 与
+       CreditScoreService；of 的参数类型为 CreditScore，返回 CreditScoreSummary；
+       CreditScoreSummaryFactory.of 的实际调用方是 ScoreQueryService 与 ScoreMineService，
+       不是 Controller；图中以图内注释写明该差异。
+
+三、19 个文件清单与图种
+------------------------
+说明：前 13 个为 docs/diagrams/staruml 既有图的复制件（内容未改，仅重命名）；后 6 个
+为本次按实验四任务新建的类图。大小为文件字节数。
+
+序号  文件名                                                                 图种                      字节数
+01    民生甄选-01-用例图.mdj                                                  UMLUseCaseDiagram         263067
+02    民生甄选-02-领域类图.mdj                                                UMLClassDiagram           238707
+03    民生甄选-03-登录时序图.mdj                                              UMLSequenceDiagram         69239
+04    民生甄选-04-下单与支付时序图.mdj                                        UMLSequenceDiagram         120275
+05    民生甄选-05-商户审核时序图.mdj                                          UMLSequenceDiagram         73010
+06    民生甄选-06-AI助手动作帧时序图.mdj                                      UMLSequenceDiagram         87492
+07    民生甄选-07-下单主流程活动图.mdj                                        UMLActivityDiagram         166727
+08    民生甄选-08-模拟支付与履约活动图.mdj                                    UMLActivityDiagram         160835
+09    民生甄选-09-订单状态机图.mdj                                            UMLStatechartDiagram       120221
+10    民生甄选-10-系统组件图.mdj                                              UMLComponentDiagram        204364
+11    民生甄选-11-本机部署图.mdj                                              UMLDeploymentDiagram       155412
+12    民生甄选-12-cred征信ER图.mdj                                            ERDDiagram                 74045
+13    民生甄选-13-网关过滤器链活动图.mdj                                      UMLActivityDiagram         88690
+14    实验四-任务二-简单工厂模式-简单计算器类图.mdj                          UMLClassDiagram            98001
+15    实验四-任务三-工厂方法模式-美食系统类图.mdj                            UMLClassDiagram            87409
+16    实验四-任务四-策略模式-电影院售票系统类图.mdj                          UMLClassDiagram            70516
+17    民生甄选-设计模式-适配器模式-实名通道类图.mdj                          UMLClassDiagram            110904
+18    民生甄选-设计模式-责任链模式-网关过滤器链类图.mdj                      UMLClassDiagram            137938
+19    民生甄选-设计模式-简单工厂模式-信用评分摘要工厂类图.mdj                UMLClassDiagram            107383
+
+6 个新建类图的模型元素计数（classes/interfaces/attributes/operations/relationships/views）：
+- 任务二 简单计算器：7 / 0 / 2 / 9 / 9 / 17
+- 任务三 美食系统：5 / 2 / 0 / 7 / 8 / 15
+- 任务四 电影院售票：4 / 1 / 2 / 7 / 4 / 10
+- 适配器 实名通道：6 / 1 / 7 / 14 / 7 / 15
+- 责任链 网关过滤器链：6 / 2 / 6 / 8 / 17 / 26
+- 简单工厂 信用评分摘要：7 / 0 / 23 / 7 / 6 / 14
+
+四、校验方式与实际结果
+----------------------
+1. JSON 结构检查（Node.js）：19 个 .mdj 全部可解析；每个文件 _id 唯一（重复 0）；
+   $ref 全部可解析（悬空 0）。13 个复制件的图种不是类图，故未套用“类视图成对”计数；
+   6 个新建类图（类/接口视图与模型元素）成对，无未挂视图的模型元素。
+2. StarUML 8.2.0 本机 CLI 实际打开并导出：
+   - 19 个 .mdj 全部执行 image <mdj> -f png -o <png>，19/19 exit code = 0，
+     每个日志含 "[StarUML] Total 1 diagrams were exported"（日志另存 .tmp 临时区，
+     未随交付物提交；导出结果已核对非空且尺寸合理）。
+   - 6 个新建类图另外执行 -f svg 复验，6/6 exit code = 0；并用 SVG 文本节点核对
+     类名/成员/关系标签是否出现在导出物中（文本级检查，不是人工目视）。
+3. PNG 处理：StarUML 导出的 PNG 为透明底 RGBA；为便于报告排版，已统一合成到白色
+   背景并保存为 RGB PNG（未裁剪/未拉伸，除下图第 16 项外保持 StarUML 原始像素尺寸）。
+   19 张 PNG 均非空、宽度 ≥ 1400 px。其中“民生甄选-13-网关过滤器链活动图.png”
+   StarUML 原始导出为 1342×2292，按等比例用 Lanczos 放大到 1400×2391（唯一一张放大）；
+   其余 18 张为 StarUML 原始尺寸（约 2x 导出）。
+4. 19 张 PNG 尺寸与字节（与 .mdj 同名）：
+   01 民生甄选-01-用例图.png                                      1402×1700   509778
+   02 民生甄选-02-领域类图.png                                    3102×2542   456429
+   03 民生甄选-03-登录时序图.png                                  3220×2140   312682
+   04 民生甄选-04-下单与支付时序图.png                            3220×3300   523016
+   05 民生甄选-05-商户审核时序图.png                              3220×2920   481615
+   06 民生甄选-06-AI助手动作帧时序图.png                          3220×2980   371810
+   07 民生甄选-07-下单主流程活动图.png                            2102×2934   476338
+   08 民生甄选-08-模拟支付与履约活动图.png                        3034×2658   541868
+   09 民生甄选-09-订单状态机图.png                                3192×896    150365
+   10 民生甄选-10-系统组件图.png                                  3287×2160   435114
+   11 民生甄选-11-本机部署图.png                                  2500×1420   223366
+   12 民生甄选-12-cred征信ER图.png                                2660×1828   441189
+   13 民生甄选-13-网关过滤器链活动图.png                          1400×2391   3187557
+   14 实验四-任务二-简单工厂模式-简单计算器类图.png              2902×1460   280664
+   15 实验四-任务三-工厂方法模式-美食系统类图.png                3062×1348   194836
+   16 实验四-任务四-策略模式-电影院售票系统类图.png              2902×1360   216122
+   17 民生甄选-设计模式-适配器模式-实名通道类图.png              3516×1520   417887
+   18 民生甄选-设计模式-责任链模式-网关过滤器链类图.png          3542×1380   295436
+   19 民生甄选-设计模式-简单工厂模式-信用评分摘要工厂类图.png    3142×1880   418110
+5. 13 个复制件与 docs/diagrams/staruml 原文件逐一比对：文件大小与 SHA-256 全部一致；
+   原件保留在 docs/ 下未改动。
+6. 项目自带校验（同一次改动期间实测）：
+   - npx openspec validate --all --strict：exit 0，Totals: 36 passed, 0 failed。
+   - node scripts/check-doc-consistency.mjs：exit 0，无差异，PASS 19 / FAIL 0 / SKIP 3。
+   本次未改动 docs/、业务代码、PRD、specs、tasks.md、inventory。
+
+五、未验证项与说明
+------------------
+1. 未进行人工目视核对（当前模型/会话不具备图像查看能力），也未编写“人工核对/评审通过”
+   结论；本说明只记录程序化检查与 StarUML CLI 的实际导出结果（exit code / SVG 文本 /
+   PNG 尺寸与字节 / 模型结构计数）。
+2. 未导出 PDF；仅验证 PNG（19 张）与 SVG（6 张新建类图，临时验证用，不随交付物提交）。
+3. 仓库内未取得实验四指导书与任务代码（任务代码目录为空），3 张课堂任务图按 Work #W292
+   的任务文字建模；其中 Discount.calculate 的返回类型 void 按任务文字保留，未擅自改动。
+   若指导书原文与此不同，请以指导书为准再修订。
+4. 13 个复制件本次仅做 JSON 合法性与引用完整性检查；其模型语义、事实出处沿用
+   docs/diagrams/staruml 原图与 docs/diagrams/README.md 的既有登记，本次未改动其内容。
+5. 责任链类图突出 ORDER/getOrder，filter 方法未在每个类框中重复列出（已在 GlobalFilter
+   接口与图内注释中说明）；适配器图中 ObjectMapper 仅作为外部 Jackson 类型出现，未列成员。
+6. PNG 为白底 RGB 位图，仅做透明底合成白底及 1 张等比放大，未裁剪、未人工修图。
