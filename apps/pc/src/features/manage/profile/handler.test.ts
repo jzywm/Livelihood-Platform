@@ -73,7 +73,7 @@ describe('manage-profile handler:价目表异常 payload', () => {
   it('合法 items 仍正常返回 version+1(拒绝分支没有吞掉正常路径)', async () => {
     const body = await putPriceList('/cred/merchants/m_1/price', {
       version: 4,
-      items: [{ name: '有机肥', price: 88 }],
+      items: [{ name: '有机肥', price: '88' }],
     })
 
     expect(body.code).toBe(0)

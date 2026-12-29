@@ -182,12 +182,12 @@ export function validatePriceRows(rows: readonly PriceRow[]): string | null {
   return null
 }
 
-/** 编辑行 → 契约条目:金额转 number,可选字段为空时整项省略(不提交空串) */
+/** 编辑行 → 契约条目:金额保留契约要求的字符串小数,可选字段为空时整项省略(不提交空串) */
 function toPriceListItem(row: PriceRow): cred.components['schemas']['PriceListItem'] {
   const normalized = normalizePriceRow(row)
   const item: cred.components['schemas']['PriceListItem'] = {
     name: normalized.name,
-    price: Number(normalized.price),
+    price: normalized.price,
   }
   if (normalized.spec !== '') item.spec = normalized.spec
   if (normalized.unit !== '') item.unit = normalized.unit

@@ -29,8 +29,8 @@ import type { PriceRow } from './model'
 
 const PRICE_LIST: PriceListDetail = {
   items: [
-    { name: '农药(除草剂)', spec: '500ml/瓶', unit: '瓶', price: 15.5 },
-    { name: '复合肥', price: 120 },
+    { name: '农药(除草剂)', spec: '500ml/瓶', unit: '瓶', price: '15.5' },
+    { name: '复合肥', price: '120' },
   ],
   version: 4,
   updatedAt: '2026-01-15T10:30:00Z',
@@ -93,7 +93,7 @@ describe('档案字段的判脏与提交体(任务 2.1)', () => {
 })
 
 describe('价目表行与判脏(任务 2.1)', () => {
-  it('查询结果映射为编辑行:可选字段缺省为空串,金额保留契约数值文本', () => {
+  it('查询结果映射为编辑行:可选字段缺省为空串,金额保留契约字符串小数', () => {
     const rows = toPriceRows(PRICE_LIST)
     expect(rows.map((row) => [row.name, row.spec, row.unit, row.price])).toEqual([
       ['农药(除草剂)', '500ml/瓶', '瓶', '15.5'],
@@ -150,13 +150,13 @@ describe('价目表校验与提交体(任务 2.1)', () => {
     expect(validatePriceRows([{ ...rows[0]!, price: '' }])).toBe('第 1 行：价格必须是有效数字。')
   })
 
-  it('提交体是完整 items + 契约版本号;可选字段空时整项省略,金额转 number', () => {
+  it('提交体是完整 items + 契约版本号;可选字段空时整项省略,金额保留字符串小数', () => {
     const rows = toPriceRows(PRICE_LIST)
     expect(buildPriceListUpdate(rows, 4)).toEqual({
       version: 4,
       items: [
-        { name: '农药(除草剂)', spec: '500ml/瓶', unit: '瓶', price: 15.5 },
-        { name: '复合肥', price: 120 },
+        { name: '农药(除草剂)', spec: '500ml/瓶', unit: '瓶', price: '15.5' },
+        { name: '复合肥', price: '120' },
       ],
     })
   })

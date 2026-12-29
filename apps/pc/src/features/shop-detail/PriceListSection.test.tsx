@@ -19,9 +19,9 @@ type PriceListItem = cred.components['schemas']['PriceListItem']
 
 /** 契约同形条目:三条,覆盖可选 spec / unit 与一位小数、整数金额 */
 const ITEMS: readonly PriceListItem[] = [
-  { name: '农药(除草剂)', spec: '500ml/瓶', unit: '瓶', price: 15.5 },
-  { name: '有机肥', spec: '25kg/袋', unit: '袋', price: 3200 },
-  { name: '育秧盘', unit: '个', price: 1234567.5 },
+  { name: '农药(除草剂)', spec: '500ml/瓶', unit: '瓶', price: '15.5' },
+  { name: '有机肥', spec: '25kg/袋', unit: '袋', price: '3200' },
+  { name: '育秧盘', unit: '个', price: '1234567.5' },
 ]
 
 /** 契约同形价目表:版本与更新时间齐全 */
@@ -95,8 +95,8 @@ describe('价目表金额(design.md D3 / 裁决 R3)', () => {
     // 边界条目:0(免费)与负价(冲减)。期望值一律由 formatMoney 现算,
     // 负价口径以 packages/shared/src/money.ts 默认 allowNegative 为准,实现不做特判
     const boundaryItems: readonly PriceListItem[] = [
-      { name: '免费检测', unit: '次', price: 0 },
-      { name: '退货冲减', unit: '单', price: -5 },
+      { name: '免费检测', unit: '次', price: '0' },
+      { name: '退货冲减', unit: '单', price: '-5' },
     ]
     render(<PriceListSection priceList={priceListOf({ items: [...boundaryItems] })} />)
 

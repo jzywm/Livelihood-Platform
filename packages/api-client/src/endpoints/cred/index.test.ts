@@ -96,7 +96,7 @@ const merchantUpdateBody = {
 } satisfies ApiBody<'/cred/merchants/{merchantId}', 'put'>
 
 const priceListUpdateBody = {
-  items: [{ name: '农药(除草剂)', spec: '500ml/瓶', unit: '瓶', price: 15.5 }],
+  items: [{ name: '农药(除草剂)', spec: '500ml/瓶', unit: '瓶', price: '15.5' }],
   version: 3,
 } satisfies ApiBody<'/cred/merchants/{merchantId}/price', 'put'>
 
@@ -227,7 +227,7 @@ const ENDPOINT_CASES: readonly EndpointCase[] = [
     call: () => endpoints.getMerchantsPrice(merchantId),
     expectedUrl: `/cred/merchants/${merchantId}/price`,
     response: {
-      items: [{ name: '农药(除草剂)', price: 15.5 }],
+      items: [{ name: '农药(除草剂)', price: '15.5' }],
       version: 4,
       updatedAt: '2026-01-15T10:30:00Z',
       history: [{ version: 3, updatedAt: '2026-01-08T09:00:00Z' }],

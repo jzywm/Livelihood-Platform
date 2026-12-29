@@ -71,7 +71,7 @@ const DETAIL: MerchantProfile = {
     creditScore: 92,
   },
   priceList: {
-    items: [{ name: '农药(除草剂)', spec: '500ml/瓶', unit: '瓶', price: 15.5 }],
+    items: [{ name: '农药(除草剂)', spec: '500ml/瓶', unit: '瓶', price: '15.5' }],
     version: 4,
     updatedAt: '2026-01-15T10:30:00Z',
   },
@@ -82,8 +82,8 @@ const DETAIL: MerchantProfile = {
 /** CRED-6 价目表查询结果(含版本与历史) */
 const PRICE_LIST: PriceListDetail = {
   items: [
-    { name: '农药(除草剂)', spec: '500ml/瓶', unit: '瓶', price: 15.5 },
-    { name: '复合肥', price: 120 },
+    { name: '农药(除草剂)', spec: '500ml/瓶', unit: '瓶', price: '15.5' },
+    { name: '复合肥', price: '120' },
   ],
   version: 4,
   updatedAt: '2026-01-15T10:30:00Z',
@@ -444,8 +444,8 @@ describe('保存经意图层(任务 2.1)', () => {
     expect(call?.[1]).toEqual({
       version: 4,
       items: [
-        { name: '农药(除草剂)', spec: '500ml/瓶', unit: '瓶', price: 16 },
-        { name: '复合肥', price: 120 },
+        { name: '农药(除草剂)', spec: '500ml/瓶', unit: '瓶', price: '16' },
+        { name: '复合肥', price: '120' },
       ],
     })
     expect(call?.[2]).toMatch(/^cred\.price:[0-9a-f-]{36}$/)
@@ -567,7 +567,7 @@ describe('价目表行编辑与校验(任务 2.1)', () => {
     await waitFor(() => expect(savePriceList).toHaveBeenCalledTimes(1))
     const body = vi.mocked(savePriceList).mock.calls[0]?.[1]
     expect(body?.items).toHaveLength(3)
-    expect(body?.items[2]).toEqual({ name: '有机肥', price: 88 })
+    expect(body?.items[2]).toEqual({ name: '有机肥', price: '88' })
   })
 
   it('删除条目后保存:请求体不再包含被删行', async () => {
@@ -578,7 +578,7 @@ describe('价目表行编辑与校验(任务 2.1)', () => {
 
     await waitFor(() => expect(savePriceList).toHaveBeenCalledTimes(1))
     expect(vi.mocked(savePriceList).mock.calls[0]?.[1].items).toEqual([
-      { name: '复合肥', price: 120 },
+      { name: '复合肥', price: '120' },
     ])
   })
 

@@ -284,7 +284,7 @@ const filterMerchantAudits = (
 const merchantPriceList: PriceListResult = {
   version: 3,
   updatedAt: '2026-01-10T06:00:00Z',
-  items: [{ name: '复合肥', spec: '50kg/袋', unit: '袋', price: 168.5 }],
+  items: [{ name: '复合肥', spec: '50kg/袋', unit: '袋', price: '168.5' }],
 }
 
 const merchantCommitment: CommitmentResult = {
@@ -327,7 +327,7 @@ const priceHistory: PriceListQueryResult = {
   ],
   version: 3,
   updatedAt: '2026-01-10T06:00:00Z',
-  items: [{ name: '复合肥', spec: '50kg/袋', unit: '袋', price: 168.5 }],
+  items: [{ name: '复合肥', spec: '50kg/袋', unit: '袋', price: '168.5' }],
 }
 
 const personDetail: PersonDetail = {

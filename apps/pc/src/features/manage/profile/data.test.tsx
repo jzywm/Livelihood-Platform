@@ -52,7 +52,7 @@ const DETAIL: cred.components['schemas']['MerchantDetail'] = {
 
 /** CRED-6 价目表样本 */
 const PRICE_LIST: cred.components['schemas']['PriceListQueryResult'] = {
-  items: [{ name: '农药(除草剂)', spec: '500ml/瓶', unit: '瓶', price: 15.5 }],
+  items: [{ name: '农药(除草剂)', spec: '500ml/瓶', unit: '瓶', price: '15.5' }],
   version: 4,
   updatedAt: '2026-01-15T10:30:00Z',
 }
