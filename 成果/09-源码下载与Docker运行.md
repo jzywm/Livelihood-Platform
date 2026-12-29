@@ -114,6 +114,8 @@ docker compose -f infra/docker-compose.handover.yml --env-file infra/.env.handov
 
 子集里没有 prod/profile/trade/delivery/aicore/assist，相关业务页面与下单等链路不可用（未验证）。`--no-deps` 不按依赖顺序启动，只有这 6 个服务被选择。
 
+> 注意：这 6 个服务里 `acc`、`cred`、`gateway` 用的是本机构建的 `msz/*` 镜像，**干净机器上要先按上一节执行过 `--build`（或先 `docker compose ... build`）才有镜像**，否则会因找不到镜像而失败；`mysql`、`redis`、`h5` 用官方镜像、不需要构建。
+
 ## 6. 等待健康检查
 
 ```bash

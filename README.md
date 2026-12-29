@@ -81,6 +81,6 @@ mvn -q verify                                      # Java：8 模块，内嵌 Ma
 
 **端口口径**：ACC 8080 / GATEWAY 8081 / ASSIST 8082 / AICORE 8083 / DELIVERY 8084 / CRED 8085 / PROD 8086 / TRADE 8087 / PROFILE 8088（登记表 `docs/联调口径/env.md` E-09；其中 ASSIST 部署侧需显式 `ASSIST_PORT=8082`，代码缺省 8000）。
 
-**第一次在本机跑起来**：Docker 一键全栈见 [成果/09-源码下载与Docker运行.md](成果/09-源码下载与Docker运行.md)；本机开发见 [QUICKSTART.md](QUICKSTART.md)（只跑前端 / 最小后端链路 / 全量 9 服务 / Docker 一键全栈四条路线，含探活与故障速查）；本机演示启动包见 [成果/06-启动包/README.md](成果/06-启动包/README.md)。
+**第一次在本机跑起来**：Docker 一键全栈见 [成果/09-源码下载与Docker运行.md](成果/09-源码下载与Docker运行.md)；**给老师的完整流程（下载源码 → 部署 → 访问）见 [成果/10-老师电脑部署指南.md](成果/10-老师电脑部署指南.md)**；本机开发见 [QUICKSTART.md](QUICKSTART.md)（只跑前端 / 最小后端链路 / 全量 9 服务 / Docker 一键全栈四条路线，含探活与故障速查）；本机演示启动包见 [成果/06-启动包/README.md](成果/06-启动包/README.md)。
 
 **文档入口**：[docs/README.md](docs/README.md)；交付物总览：[成果/README.md](成果/README.md)；台账：[docs/90-文件清单.md](docs/90-文件清单.md)。
