@@ -210,6 +210,7 @@ const status = {
   atlasCount: countFiles(path.join(outDir, '08-设计图集')),
   dockerDoc: fs.existsSync(path.join(outDir, '09-源码下载与Docker运行.md')),
   teacherDoc: fs.existsSync(path.join(outDir, '10-老师电脑部署指南.md')),
+  promptDoc: fs.existsSync(path.join(outDir, '11-提示词与设计模式.md')),
 }
 
 const rootReadme = `# 民生甄选 · 交付成果包
@@ -242,7 +243,9 @@ const rootReadme = `# 民生甄选 · 交付成果包
    内存限制见该文档第 5、10 节。
 8. **要在老师电脑上下载源码并部署**：看 [10-老师电脑部署指南.md](./10-老师电脑部署指南.md)，按“装 Docker Desktop 与 Node.js → 下载源码 → 准备 .env.handover → up -d --build → 等健康 → 灌种子 → 访问 → 停止”执行。
    生成时文件状态：${status.teacherDoc ? '存在' : '缺失'}。该文档是给老师照着做的完整流程版（依据 2026-12-28 实测记录编写，含常见问题、已知限制与未实测项）。
-9. **补人工证据**：\`03-测试截图/\` 生成时有 ${status.screenshotCount} 个文件，\`04-演示录屏/\` 生成时有 ${status.videoCount} 个文件；
+9. **看提示词与设计模式**：看 [11-提示词与设计模式.md](./11-提示词与设计模式.md)，记录本项目 AI 协作用的提示词 / 规则（\`AGENTS.md\`、\`.agents/skills\`、\`openspec\` 规则、多 Bot 分工、产品内 aicore / assist 的提示词）与代码里真实用到的设计模式（端口与适配器、过滤器链、状态机、幂等、熔断限流、哈希链、工厂 / 构建器 / 注册表、Mapper / DAO、定时任务 + 租约），均带文件:行号出处。
+   生成时文件状态：${status.promptDoc ? '存在' : '缺失'}（2026-12-29 静态核对，未人工评审）。
+10. **补人工证据**：\`03-测试截图/\` 生成时有 ${status.screenshotCount} 个文件，\`04-演示录屏/\` 生成时有 ${status.videoCount} 个文件；
    未放入的，按未实测如实标注（PRD 34 design D8）。
 
 ## 目录与生成时状态
@@ -261,6 +264,7 @@ const rootReadme = `# 民生甄选 · 交付成果包
 | \`08-设计图集/\` | UML 设计图集（目标 8 类各至少 1 张 + 4 张核心链路时序图；实际覆盖以 \`index.html\` 的“覆盖情况”表为准）+ 离线可开的总入口 \`index.html\` | ${status.atlasIndex ? `已生成；目录内 ${status.atlasCount} 个文件` : '缺失'} |
 | \`09-源码下载与Docker运行.md\` | 源码下载与 Docker 运行说明（构建/起栈/种子/访问步骤、常见问题、已知限制与未实测项） | ${status.dockerDoc ? '已生成（含实测记录）' : '缺失'} |
 | \`10-老师电脑部署指南.md\` | 给老师的完整部署流程：从 GitHub 下载源码 → Docker 一键部署 → 灌种子 → 访问 → 停止（含实测记录、常见问题与未实测项） | ${status.teacherDoc ? '已生成（含实测记录）' : '缺失'} |
+| \`11-提示词与设计模式.md\` | 提示词（AI 协作规则 + 产品内 prompt）与代码里真实用到的设计模式（含文件:行号与未核实项） | ${status.promptDoc ? '已生成（静态核对，未人工评审）' : '缺失'} |
 
 ## 怎么重新生成
 
