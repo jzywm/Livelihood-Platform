@@ -1,14 +1,44 @@
 <template>
   <view class="login">
-    <text class="login__title">登录</text>
+    <view class="login__tabs">
+      <button
+        class="login__tab login__tab--login"
+        :class="{ 'login__tab--active': state.mode === 'login' }"
+        @click="onSwitchMode('login')"
+      >
+        登录
+      </button>
+      <button
+        class="login__tab login__tab--register"
+        :class="{ 'login__tab--active': state.mode === 'register' }"
+        @click="onSwitchMode('register')"
+      >
+        注册
+      </button>
+    </view>
+    <text class="login__title">{{ state.mode === 'register' ? '注册' : '登录' }}</text>
     <text class="login__return">{{ returnText }}</text>
+    <text v-if="isRegister" class="login__role">注册角色：消费者（固定）</text>
+    <text v-if="state.successMessage" class="login__message login__message--success">
+      {{ state.successMessage }}
+    </text>
 
     <!--
       四态容器:挑战获取中 = 骨架、获取失败 = 错误态(带重试)、就绪 = 表单。
       spec「登录页闭环」的失败可重试入口就在这里,页面不再自写一套加载/错误壳。
     -->
     <DataState :state="captchaState" :error-kind="state.challengeErrorKind" :on-retry="onRefresh">
-      <view class="login__form">
+      <view v-if="isRegisterPolling" class="login__pending">
+        <text class="login__pending-title">实名认证中</text>
+        <text class="login__pending-desc">系统正在自动完成演示实名，请稍候…</text>
+      </view>
+
+      <view v-else-if="isRegisterFailed" class="login__failure">
+        <text class="login__message">{{ state.message }}</text>
+        <button class="login__retry" @click="onRetryRegister">重试</button>
+      </view>
+
+      <view v-else class="login__form">
         <view class="login__field">
           <text class="login__label">手机号</text>
           <input
@@ -78,7 +108,7 @@
  * - 会话写入与来路回跳复用 `src/session` / `src/router` 的既有能力,本页不碰存储键;
  * - 演示按钮是 1.5 留下的入口,**保留**且仍只在演示开关打开时渲染,不承担生产登录。
  */
-import { computed, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import DataState from '../../components/states/DataState.vue'
 import { readReturnToFromQuery, resolvePostLoginRoute } from '../../router'
@@ -89,6 +119,7 @@ import {
   createLoginController,
   resolveCaptchaImage,
 } from './logic'
+import type { LoginMode } from './logic'
 
 const state = reactive(createInitialLoginState())
 const recorded = ref<string | null>(null)
@@ -108,35 +139,64 @@ const captchaState = computed<'loading' | 'error' | 'ready'>(() => {
 /** 图形验证码图片:优先契约 `image`,缺省回退 `backgroundImage`;都没有则 `null`(显示占位) */
 const captchaImage = computed(() => resolveCaptchaImage(state.challenge))
 
+const isRegister = computed(() => state.mode === 'register')
+
+/** 注册提交后等待实名结果;`failed` 时展示失败提示与重试入口 */
+const isRegisterPolling = computed(
+  () => state.mode === 'register' && state.registrationPhase === 'polling',
+)
+const isRegisterFailed = computed(
+  () => state.mode === 'register' && state.registrationPhase === 'failed',
+)
+
 const returnText = computed(() =>
-  recorded.value === null
-    ? '无有效来路：登录成功后将进入首页'
-    : `登录成功后将返回来路：${resolvePostLoginRoute(recorded.value)}`,
+  state.mode === 'register'
+    ? '注册完成后将回到登录视图：使用新手机号重新登录'
+    : recorded.value === null
+      ? '无有效来路：登录成功后将进入首页'
+      : `登录成功后将返回来路：${resolvePostLoginRoute(recorded.value)}`,
 )
 
 const primaryText = computed(() => {
-  if (state.submitting) return '登录中…'
+  if (state.submitting) return state.mode === 'register' ? '注册中…' : '登录中…'
   if (state.needsRefetch) return '重新获取验证码'
-  return '登录'
+  return state.mode === 'register' ? '注册' : '登录'
 })
 
 const onRefresh = (): void => {
   void controller.refreshChallenge()
 }
 
-/** 主按钮:票据已作废时先换一张验证码,否则提交两步登录 */
+/** 主按钮:票据已作废时先换一张验证码,否则按当前视图提交登录/注册 */
 const onPrimary = async (): Promise<void> => {
   if (state.needsRefetch) {
     await controller.refreshChallenge()
     return
   }
+  if (state.mode === 'register') {
+    await controller.submitRegister()
+    return
+  }
   await controller.submit()
+}
+
+const onSwitchMode = (mode: LoginMode): void => {
+  controller.setMode(mode)
+}
+
+const onRetryRegister = async (): Promise<void> => {
+  await controller.retryRegistration()
 }
 
 onLoad((query) => {
   // 来路只来自守卫写入的 `redirect` 参数;本页不自行拼接(1.5 的红线)
   recorded.value = readReturnToFromQuery(query)
   void controller.refreshChallenge()
+})
+
+// 页面卸载时停止实名轮询,避免离开后仍有 status 请求在跑(H5 与 MP 都会触发)
+onBeforeUnmount(() => {
+  controller.dispose()
 })
 
 const onDemoLogin = (): void => {
@@ -155,9 +215,33 @@ const onDemoLogin = (): void => {
   font-size: 48rpx;
   font-weight: bold;
 }
+.login__tabs {
+  display: flex;
+  gap: 16rpx;
+}
+.login__tab {
+  flex: 1;
+  height: 72rpx;
+  line-height: 72rpx;
+  font-size: 28rpx;
+  color: #2f6fed;
+  background-color: #eef4ff;
+  border-radius: 36rpx;
+}
+.login__tab::after {
+  border: 0;
+}
+.login__tab--active {
+  color: #ffffff;
+  background-color: #2f6fed;
+}
 .login__return {
   font-size: 28rpx;
   color: #333;
+}
+.login__role {
+  font-size: 26rpx;
+  color: #4b5563;
 }
 .login__form {
   display: flex;
@@ -209,6 +293,36 @@ const onDemoLogin = (): void => {
 .login__message {
   font-size: 26rpx;
   color: #d93025;
+}
+.login__message--success {
+  color: #188038;
+}
+.login__pending,
+.login__failure {
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+  padding: 40rpx 0;
+}
+.login__pending-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #1f2937;
+}
+.login__pending-desc {
+  font-size: 26rpx;
+  color: #6b7280;
+}
+.login__retry {
+  height: 88rpx;
+  line-height: 88rpx;
+  font-size: 30rpx;
+  color: #ffffff;
+  background-color: #2f6fed;
+  border-radius: 44rpx;
+}
+.login__retry::after {
+  border: 0;
 }
 .login__error-detail {
   margin-top: 16rpx;

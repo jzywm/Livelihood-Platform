@@ -14,7 +14,7 @@
 | **A 只跑前端**（推荐第一次） | Vite dev server + MSW 假数据 | 只要 Node / pnpm | ~1 分钟 | 经营端后台 19 个页面全部可点，接口是本地 mock，**不装 Docker、不起 Java** |
 | **B 最小后端链路** | Docker(MySQL+Redis) + ACC + 网关 + 前端 | 再加 Docker Desktop / JDK17 | ~5 分钟 | 前端真打网关，验证码/登录/会话是真的 |
 | **C 全量 9 服务** | B + CRED/PROD/TRADE/DELIVERY/PROFILE + AICORE/ASSIST | 再加 Python 3.12 | ~15 分钟+ | 网关 8 条路由全通，探活全绿 |
-| **D Docker 一键全栈** | 9 个业务服务 + MySQL + Redis + H5（12 个常驻容器 + 一次性 `trade-month-init`） | 只要 Docker Desktop；灌种子要 Node | ~25–30 分钟（仅首次构建） | 完整系统：H5 <http://localhost:5173/>、网关 <http://localhost:8081>；12 容器 healthy 已实测，业务链在 6 容器子集验证 |
+| **D Docker 一键全栈** | 9 个业务服务 + MySQL + Redis + H5 + 演示实名替身 `realname-demo`（13 个常驻容器 + 一次性 `trade-month-init`） | 只要 Docker Desktop；灌种子要 Node | ~25–30 分钟（仅首次构建） | 完整系统：H5 <http://localhost:5173/>、网关 <http://localhost:8081>；12 容器 healthy 已实测（2026-12-28，当时还没加 realname-demo；之后为 13 个常驻，全量未复测），业务链在 6 容器子集验证；登录页可演示注册（见 09 §12） |
 
 第一次跑请务必先走 **A**，确认前端没问题再往下加。A 跑通不需要 Docker，失败了也容易回退。
 想一次看完整系统、或把源码给别人跑，走 **D**（细节在 §9 与 09 文档）。
@@ -486,7 +486,7 @@ cd services\aicore;  .\.venv\Scripts\pytest -q --ignore=tests/unit/test_task_run
 ```bash
 cp infra/.env.handover.example infra/.env.handover   # 演示占位值可直接用；也可 node scripts/gen-handover-env.mjs 生成随机值
 docker compose -f infra/docker-compose.handover.yml --env-file infra/.env.handover up -d --build
-docker compose -f infra/docker-compose.handover.yml --env-file infra/.env.handover ps   # 等 12 个常驻容器 healthy + trade-month-init Exited (0)
+docker compose -f infra/docker-compose.handover.yml --env-file infra/.env.handover ps -a   # 等 13 个常驻容器 healthy + trade-month-init Exited (0)
 ```
 
 **③ 访问**：H5 <http://localhost:5173/>、网关健康检查 <http://localhost:8081/gateway/health>；演示账号 13800001111（CONSUMER）/ 13800002222（MERCHANT）/ 13800003333（REGULATOR）。
@@ -505,7 +505,7 @@ node scripts/seed-demo-data.mjs --apply && node scripts/seed-demo-data.mjs --ver
 注意：
 - 首次构建 9 个应用镜像约 25–30 分钟，起栈前宿主空闲内存要 ≥4 GiB；实测全栈起来后只剩 1.7–1.9 GiB，内存紧张时先起 6 容器子集：`docker compose -f infra/docker-compose.handover.yml --env-file infra/.env.handover up -d --no-deps mysql redis acc cred gateway h5`（子集里没有 prod/profile/trade/delivery/aicore/assist，相关页面不可用）。
 - 镜像不随仓库分发，首次必须 `--build` 本机构建（要联网拉基础镜像与 Maven/pip 依赖）。
-- 实测记录（2026-12-28）：12 个常驻容器 healthy、`trade-month-init` 退出 0；子集（mysql/redis/acc/cred/gateway/h5）上首页、网关健康检查、验证码、种子、登录均通过。全栈业务逐页走查、Linux/macOS、改端口等未实测（见 09 文档第 11 节）。
+- 实测记录（2026-12-28）：12 个常驻容器 healthy、`trade-month-init` 退出 0；子集（mysql/redis/acc/cred/gateway/h5）上首页、网关健康检查、验证码、种子、登录均通过。2026-12-29 新增演示实名通道替身 `realname-demo`（仅本地演示、非生产）与「注册演示」：全新手机号「取验证码 → verify → register → 自动实名回传 → REALNAMED → 登录」在 Docker 子集（mysql、redis、realname-demo、acc、gateway）实测通过；现在为 13 个常驻容器 / 13 个 healthcheck，全量 13 个一起 healthy 未复测。全栈业务逐页走查、Linux/macOS、改端口等未实测（见 09 文档第 11 节）。
 
 ---
 

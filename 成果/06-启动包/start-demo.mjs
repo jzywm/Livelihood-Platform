@@ -177,6 +177,15 @@ const jwtSecret =
   process.env.ACC_JWT_SECRET || process.env.GATEWAY_JWT_SECRET || secrets.jwtSecret
 
 const envBuilders = {
+  // 演示实名通道替身（仅本地演示、非生产）：ACC 缺省 acc.channel.realname-base-url=http://localhost:9999
+  'realname-demo'(env) {
+    setIfEmpty(env, 'PORT', '9999')
+    setIfEmpty(env, 'HOST', '127.0.0.1')
+    setIfEmpty(env, 'ACC_BASE_URL', 'http://127.0.0.1:8080')
+    setIfEmpty(env, 'ACC_INTERNAL_TOKEN', internalToken)
+    setIfEmpty(env, 'ACC_CALLBACK_SECRET', secrets.callbackSecret)
+    return env
+  },
   acc(env) {
     setIfEmpty(env, 'SERVER_PORT', '8080')
     setIfEmpty(
@@ -326,6 +335,18 @@ const envBuilders = {
   },
 }
 
+/**
+ * 演示实名通道替身脚本路径：优先用同目录副本（06 启动包内），
+ * 其次用仓库 scripts/ 下的唯一源文件（scripts/handover 启动时）。
+ */
+function demoRealnameScript() {
+  const candidates = [
+    path.join(scriptDir, 'demo-realname-channel.mjs'),
+    path.join(repoRoot, 'scripts', 'demo-realname-channel.mjs'),
+  ]
+  return candidates.find((file) => fs.existsSync(file)) || candidates[0]
+}
+
 function pythonExecutable(serviceDir) {
   const win = path.join(serviceDir, '.venv', 'Scripts', 'python.exe')
   const posix = path.join(serviceDir, '.venv', 'bin', 'python')
@@ -342,6 +363,25 @@ function pythonPath(env, serviceName) {
 }
 
 const SERVICES = [
+  {
+    name: 'realname-demo',
+    port: 9999,
+    health: { path: '/health', statuses: [200] },
+    command: () => {
+      const script = demoRealnameScript()
+      if (!fs.existsSync(script)) {
+        throw new Error(
+          `realname-demo 的脚本不存在：${script}；请确认 scripts/demo-realname-channel.mjs 或 06 启动包同名副本存在。`,
+        )
+      }
+      return {
+        cmd: process.execPath,
+        args: [script],
+        cwd: scriptDir,
+        env: envBuilders['realname-demo']({ ...process.env }),
+      }
+    },
+  },
   {
     name: 'acc',
     port: 8080,
@@ -702,7 +742,9 @@ async function main() {
   await ensureDependencies()
   ensureDatabases()
   log(`仓库根目录：${repoRoot}`)
-  log('启动顺序：acc → cred → prod → profile → aicore → assist → trade → delivery → gateway → h5')
+  log(
+    '启动顺序：realname-demo（仅本地演示替身）→ acc → cred → prod → profile → aicore → assist → trade → delivery → gateway → h5',
+  )
   for (const service of SERVICES) {
     await startOne(service, path.join(logsDir, `${service.name}.log`))
   }
@@ -730,9 +772,9 @@ async function main() {
   console.log(`  ${'h5'.padEnd(8)} ${String(h5Port).padEnd(5)} ${h5Started ? '本脚本静态站' : '未构建'} ${h5Healthy ? '健康' : '未就绪'}`)
 
   if (backendsReady && h5Healthy) {
-    log('9 个后端服务与 H5 全部健康，可以验收。')
+    log('9 个业务后端服务、演示实名替身（仅本地演示）与 H5 全部健康，可以验收。')
   } else if (backendsReady && !h5Healthy) {
-    log('9 个后端服务已健康；H5 静态站未就绪或产物缺失，因此不打印“可以验收”。')
+    log('9 个业务后端服务与演示实名替身已健康；H5 静态站未就绪或产物缺失，因此不打印“可以验收”。')
   } else {
     log('存在未就绪服务，未通过健康检查，不打印“可以验收”。')
     process.exitCode = 1

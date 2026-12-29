@@ -25,7 +25,7 @@ git log -1 --oneline
 
 | 路径 | 作用 |
 | --- | --- |
-| `infra/docker-compose.handover.yml` | 容器交付演示编排：13 个服务（12 个常驻 + 一次性 `trade-month-init`） |
+| `infra/docker-compose.handover.yml` | 容器交付演示编排：14 个服务（13 个常驻 + 一次性 `trade-month-init`；其中 `realname-demo` 是 2026-12-29 新增的演示实名通道替身，仅本地演示、非生产） |
 | `infra/.env.handover.example` | 容器编排的环境变量模板（公开的本地演示占位值） |
 | `services/*/deploy/Dockerfile` | 9 个应用镜像的构建文件 |
 | `scripts/gen-handover-env.mjs` | 可选：生成 7 个随机演示环境变量到 `infra/.env.handover` |
@@ -82,7 +82,7 @@ node scripts/gen-handover-env.mjs
 docker compose -f infra/docker-compose.handover.yml --env-file infra/.env.handover up -d --build
 ```
 
-这条命令会先构建 9 个应用镜像（`msz/acc`、`msz/cred`、`msz/prod`、`msz/profile`、`msz/trade`、`msz/delivery`、`msz/aicore`、`msz/assist`、`msz/gateway`，均为 `0.1.0-SNAPSHOT` 标签），再启动 13 个服务：12 个常驻服务（mysql、redis、acc、cred、prod、profile、trade、delivery、aicore、assist、gateway、h5）+ 一次性服务 `trade-month-init`。`trade-month-init` 在 trade 健康后按幂等方式补建当月月表，成功退出 0 之后 gateway 才启动。编排**没有设置 `restart:` 策略**（默认不自动重启），Docker daemon 重启后需要重新 `up -d`。
+这条命令会先构建 9 个应用镜像（`msz/acc`、`msz/cred`、`msz/prod`、`msz/profile`、`msz/trade`、`msz/delivery`、`msz/aicore`、`msz/assist`、`msz/gateway`，均为 `0.1.0-SNAPSHOT` 标签），再启动 14 个服务：13 个常驻服务（mysql、redis、acc、cred、prod、profile、trade、delivery、aicore、assist、gateway、h5、realname-demo）+ 一次性服务 `trade-month-init`。`trade-month-init` 在 trade 健康后按幂等方式补建当月月表，成功退出 0 之后 gateway 才启动；`realname-demo` 是演示实名通道替身（2026-12-29 新增，仅本地演示、非生产；ACC 通过 `ACC_CHANNEL_REALNAME_BASE_URL=http://realname-demo:9999` 指向它，用于注册演示，详见第 12 节）。编排**没有设置 `restart:` 策略**（默认不自动重启），Docker daemon 重启后需要重新 `up -d`。
 
 ### 首次构建耗时
 
@@ -125,10 +125,12 @@ docker ps -a --filter "name=minsheng-handover"
 
 期望状态：
 
-- 12 个常驻容器显示 `Up ... (healthy)`（mysql、redis、acc、cred、prod、profile、trade、delivery、aicore、assist、gateway、h5 各有一个 healthcheck，编排里共 12 个 healthcheck）；
+- 13 个常驻容器显示 `Up ... (healthy)`（mysql、redis、acc、cred、prod、profile、trade、delivery、aicore、assist、gateway、h5、realname-demo 各有一个 healthcheck，编排里共 13 个 healthcheck）；
 - 一次性容器 `minsheng-handover-trade-month-init-1` 状态为 `Exited (0)`。它不在运行列表里，要用 `docker compose ... ps -a` 或 `docker ps -a` 查看。
 
 实测用时：子集 6 个容器 92 秒全部 healthy；全栈起栈（不构建）`up -d` 177 秒返回，exit code 0；12:48:43 用 `docker ps` 观察到 12 个常驻容器全部 `(healthy)`，`docker ps -a` 中 `trade-month-init-1` 为 `Exited (0)`。
+
+（以上是 2026-12-28 的实测，当时还没有 `realname-demo`。2026-12-29 新增 `realname-demo` 后为 13 个常驻容器 / 13 个 healthcheck：`docker compose ... config -q` exit 0、`config --services` 显示 14 个服务；该服务在与 mysql、redis、acc、gateway 组成的子集里实测 healthy，**13 个常驻容器一起起栈全量 healthy 本轮未复测**。）
 
 如果某容器长时间不是 healthy，先看日志：
 
@@ -160,7 +162,7 @@ node scripts/seed-demo-data.mjs --verify
 
 | 入口 | 地址 | 本次实测 |
 | --- | --- | --- |
-| H5 页面 | <http://localhost:5173/> | HTTP `200`，578,523 字节，0.45 s（返回 `成果/06-启动包/h5/` 的单文件静态站） |
+| H5 页面 | <http://localhost:5173/> | HTTP `200`，578,523 字节，0.45 s（返回 `成果/06-启动包/h5/` 的单文件静态站；2026-12-28 实测值。2026-12-29 重建后为 584,320 字节，见第 12 节） |
 | 网关健康检查 | <http://localhost:8081/gateway/health> | HTTP `200`，65 字节：`{"status":"UP","redis":"up","version":"dev","instanceId":"local"}` |
 | 验证码接口 | <http://localhost:8081/api/v1/acc/captcha?type=IMAGE> | HTTP `200`，4445 字节，返回 `captchaId` 与 `data:image/png;base64,...` |
 
@@ -254,10 +256,24 @@ docker desktop stop
 
 - **演示用的 `.env` 不是生产配置。** `infra/.env.handover.example` 里的 7 个值是公开的本地演示占位值，只用于本机演示；不得复制到生产或共享环境。生成/复制出的 `infra/.env.handover` 被 `.gitignore` 忽略，密钥不入库。
 - **没有预构建镜像包（tar）**：`clone` 后必须在本机从源码构建；仓库没有随附可直接 `docker load` 的镜像包，也不能跳过首次 Maven/pip 依赖下载。
-- **容器包与宿主包是两条路径。** 容器方式是 `infra/docker-compose.handover.yml`（13 个服务 = 12 个常驻容器 + 一次性 `trade-month-init`；9 个应用镜像由当前源码构建；12 个 healthcheck）；`成果/06-启动包/` 的脚本走本机 Maven 产物 + Node/npm 启动 9 个服务与静态 H5，不是容器，两者不能互相代替。
-- **全栈内存敏感性：** 全栈 12 个常驻容器两次启动均观察到 healthy，但本次宿主因其他程序占用，起栈后可用内存跌到 1.71–1.88 GiB，按资源纪律立即 `down`；因此**没有在内存达标的前提下连续运行全栈做业务链路走查**。HTTP、种子与登录实测是在 6 容器子集（mysql、redis、acc、cred、gateway、h5）上完成的。
+- **容器包与宿主包是两条路径。** 容器方式是 `infra/docker-compose.handover.yml`（14 个服务 = 13 个常驻容器 + 一次性 `trade-month-init`；9 个应用镜像由当前源码构建；13 个 healthcheck）；`成果/06-启动包/` 的脚本走本机 Maven 产物 + Node/npm 启动 9 个服务与静态 H5，不是容器，两者不能互相代替。
+- **全栈内存敏感性：** 全栈 12 个常驻容器两次启动均观察到 healthy（2026-12-28，当时还没有 `realname-demo`），但本次宿主因其他程序占用，起栈后可用内存跌到 1.71–1.88 GiB，按资源纪律立即 `down`；因此**没有在内存达标的前提下连续运行全栈做业务链路走查**。HTTP、种子与登录实测是在 6 容器子集（mysql、redis、acc、cred、gateway、h5）上完成的。
 - **只验证了少量接口与页面入口：** 本次实测的是 H5 首页 HTTP 200、网关 `/gateway/health` 200、ACC 验证码接口 200、验证码校验与 ACC 登录接口 200、种子 apply/verify。没有在容器环境逐页走查全部业务页面与下单/支付/配送/审核等链路，也没有验证 `trade-month-init` 建出的月表内容（只看到它退出码 0）。
 - **固定演示码登录（`/api/v1/acc/auth/demo-login`）** 需要显式叠加 `成果/06-启动包/docker-compose.demo.yml`；本次没有叠加，端点未实测。H5 页面内的登录点击交互未做浏览器自动化验证。
-- **其他未实测项：** Linux/macOS 起栈；改 `HANDOVER_GATEWAY_PORT`/`HANDOVER_H5_PORT` 后起栈；`scripts/gen-handover-env.mjs --force`；`docker stats` 容器级内存；`restart:` 未配置时的 daemon 重启行为；H5 端口变化后的 CORS 组合。
+- **其他未实测项：** Linux/macOS 起栈；改 `HANDOVER_GATEWAY_PORT`/`HANDOVER_H5_PORT` 后起栈；`scripts/gen-handover-env.mjs --force`；`docker stats` 容器级内存；`restart:` 未配置时的 daemon 重启行为；H5 端口变化后的 CORS 组合；13 个常驻容器（含 2026-12-29 新增的 `realname-demo`）一起起栈全量 healthy。
 - **构建网络依赖：** 首次构建需要访问 Docker 镜像仓库、Maven 仓库（7 个 Java 服务）和 PyPI（aicore、assist）；本次 gateway 因 Maven Central 不通临时改用 `maven.aliyun.com` 镜像才完成，临时配置未入库。
 - 本说明记录的是 2026-12-28 在提交 `b61fd52` 上的实测过程与结果，健康检查只能说明进程/端口/服务探活与上述接口可用，不等于全部业务链路已验收。
+
+## 12. 注册演示（可演示注册，2026-12-29 新增）
+
+H5 登录页现在带「注册」入口（同页切换「登录 / 注册」，源码在 `apps/miniprogram/src/pages/login/`；单文件 H5 交付物已由新源码重建）。演示步骤：
+
+1. 打开 <http://localhost:5173/> → 进入登录页，点「注册」；
+2. 填一个**全新的 11 位手机号**（不在种子里的号，例如 139 开头的演示号）+ 图形验证码，点注册；
+3. 页面显示「实名认证中」并自动轮询状态；演示实名通道替身（`realname-demo` 容器）收到 ACC 的 `/realname/authorize` 后，按回调契约自动回传 `/acc/realname/callback`，状态变为 `REALNAMED` 后页面提示「注册成功」并回到登录视图（手机号已预填）；
+4. 按正常流程取图形验证码并登录，即进入首页。同一手机号重复注册会幂等返回同一账户（不重复建户）。
+
+- 只支持注册**消费者（CONSUMER）**角色（本期口径）；PC 端注册、微信真机注册未做。
+- **实名替身仅本地演示、非生产**：它模拟第三方实名回传，不是真实实名对接；生产仍只走真实第三方通道（R-02，不降级）。替身由 `realname-demo` 服务（`node:24-alpine` 镜像 + 挂载 `scripts/demo-realname-channel.mjs`；首次起栈需要拉取该镜像）提供，只在 `infra/docker-compose.handover.yml` 与 06 本机演示启动包中启用；ACC 只通过环境变量 `ACC_CHANNEL_REALNAME_BASE_URL` 指向它（未配置时 ACC 仍按既有口径返回 4001）。替身启动日志与脚本注释都写明「仅本地演示、非生产（非真实第三方实名）」。
+- 2026-12-29 实测（Docker 子集：mysql、redis、realname-demo、acc、gateway；`ACC_CAPTCHA_TEST_MODE=true`）：全新手机号 13912345678 走通「取图形验证码 → test-answer → verify → register（CONSUMER）→ 替身自动回调（第 1 次尝试即被 ACC 受理）→ status=REALNAMED（accountId=acc_131320640723488768）→ login 200（accessToken）」；同号重复注册返回同一账户；种子账号 13800001111 登录仍 200；不带令牌访问 `/api/v1/acc/profile` 返回 401；日志未见密钥/令牌原文。
+- 未实测：13 个常驻容器一起起栈全量 healthy（本轮只起了上述 5 个容器）；H5 页面内点注册的浏览器自动化（前端单测 + 产物字符串检查，见 `apps/miniprogram/src/pages/login/` 的 spec）；`start-demo.mjs` 全量宿主 10 进程（宿主缺 aicore/assist jar 且未起宿主 3307/6379，替身条目用同款 spawn 方式实测启停通过）。

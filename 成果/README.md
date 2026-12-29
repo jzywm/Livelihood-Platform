@@ -24,7 +24,7 @@
 5. **核对需求与设计**：看 [05-需求与设计文档/](./05-需求与设计文档/) 中的 PRD 34 与 openspec change 四件套。
 6. **要复现环境**：看 [06-启动包/README.md](./06-启动包/README.md)，按“环境与复现说明”执行启动、停止与种子命令。
 7. **要用 Docker 重新跑一遍**：看 [09-源码下载与Docker运行.md](./09-源码下载与Docker运行.md)，按“下载源码 → 准备 .env → build/up → 等健康 → 灌种子 → 访问”执行。
-   生成时文件状态：存在。该文档记录 2026-12-28 在提交 `b61fd52` 上的实测（9 个应用镜像由当前源码构建、12 个常驻容器 healthy、`trade-month-init` 退出 0、H5/网关/验证码接口 200）与未实测项；
+   生成时文件状态：存在。该文档记录 2026-12-28 在提交 `b61fd52` 上的实测（9 个应用镜像由当前源码构建、12 个常驻容器 healthy、`trade-month-init` 退出 0、H5/网关/验证码接口 200）与未实测项；2026-12-29 增补 §12「注册演示」（演示实名通道替身 `realname-demo`，仅本地演示、非生产；常驻容器 12→13、healthcheck 12→13）与未复测项；
    内存限制见该文档第 5、10 节。
 8. **要在老师电脑上下载源码并部署**：看 [10-老师电脑部署指南.md](./10-老师电脑部署指南.md)，按“装 Docker Desktop 与 Node.js → 下载源码 → 准备 .env.handover → up -d --build → 等健康 → 灌种子 → 访问 → 停止”执行。
    生成时文件状态：存在。该文档是给老师照着做的完整流程版（依据 2026-12-28 实测记录编写，含常见问题、已知限制与未实测项）。
@@ -83,14 +83,14 @@ node "成果/06-启动包/stop-demo.mjs"
 
 ## 已知边界与未实测项（如实标注）
 
-- H5 静态站已落地 **单文件产物** `h5/index.html`（577,772 字节、SHA-256 `0ee9b5fc…3998`），在 Chrome **默认安全策略**下以 `file://` 打开可渲染首屏（未使用 `--allow-file-access-from-files`、`--disable-web-security`、`--user-data-dir` 等任何放宽或隔离参数）。
+- H5 静态站已落地 **单文件产物** `h5/index.html`（**2026-12-29 重建：584,320 字节、SHA-256 `c6f6c2db…61ce`**，含登录页「注册」入口；旧记录 577,772 字节 / `0ee9b5fc…3998` 为早期产物，已过时），在 Chrome **默认安全策略**下以 `file://` 打开可渲染首屏（未使用 `--allow-file-access-from-files`、`--disable-web-security`、`--user-data-dir` 等任何放宽或隔离参数）。**断网双击离线验证的证据对应早期产物，2026-12-29 重建的新单文件未重跑该离线验证。**
   3.1 / 3.2 / 3.3 已按 PRD §6.1「AC-04 口径澄清」（用户 2026-12-18 19:14 选 A）验收通过，证据见 `docs/qa/prd34-3.2-offline-20261218b/` 与 `03-测试截图/README.md`。
   仍待办的是 P0 `fix-miniprogram-uni-runtime` 的 8.1：须由验收官在最新实例（ACC/PROD 重建后）上复跑四条路径，它与本包 3.x 不是同一件事。
 - **缩减规模（REDUCED SCOPE），非全域容量结论**：7.x 三轮只按缩减并发（4 / 6 / 8）与时长（60 / 90 / 120 秒）执行，
   PRD 的 20 分钟 / 170 req/s 剧本与 design D8 服务堆上限未执行；看板与报告里的错误率、百分位与 TPS 不得外推为全域容量结论，
   也不宣称已达 D8 内存预算（gateway/ACC/CRED 实测堆约 4GB，其余服务未 attach）。
 - **容器包（`infra/docker-compose.handover.yml` + 9 份应用 Dockerfile）：2026-12-28 已用当前源码（提交 `b61fd52`）实测构建与起栈。**
-  9 个应用镜像由当前源码构建（7 个 Java/Maven + 2 个 Python）；`docker compose config` 为 13 个服务（12 个常驻 + 一次性 `trade-month-init`）/ 12 个 healthcheck；
+  9 个应用镜像由当前源码构建（7 个 Java/Maven + 2 个 Python）；`docker compose config` 现为 14 个服务（13 个常驻 + 一次性 `trade-month-init`）/ 13 个 healthcheck（2026-12-29 新增演示实名通道替身 `realname-demo`，仅本地演示、非生产，用于注册演示；13 个常驻容器一起起栈全量 healthy 未复测）；
   子集 6 容器与全栈 12 容器均观察到 healthy、`trade-month-init` 退出 0；H5 5173、网关 8081 `/gateway/health`、ACC 验证码接口/校验/登录实测 200，种子 apply/verify 退出 0。
   全栈起栈后宿主可用内存跌到 1.71–1.88 GiB（本机另有其他程序占用），按资源纪律 `down`；未在内存达标前提下维持全栈运行，也未逐页走查全部业务链路。
   步骤、内存记录与未实测项见 [09-源码下载与Docker运行.md](./09-源码下载与Docker运行.md)。

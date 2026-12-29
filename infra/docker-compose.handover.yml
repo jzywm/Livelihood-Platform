@@ -1,7 +1,8 @@
 # 民生甄选 · 交付演示统一编排（8.2）
 #
-# 结构：依赖（MySQL 8.0.35、Redis 7）+ 9 个服务（acc/cred/prod/profile/aicore/assist/
-#       trade/delivery/gateway）+ H5 静态站（nginx）。
+# 结构：依赖（MySQL 8.0.35、Redis 7）+ 9 个业务服务（acc/cred/prod/profile/aicore/assist/
+#       trade/delivery/gateway）+ 演示实名通道替身 realname-demo（仅本地演示、非生产，
+#       直接用官方 node 轻量镜像挂载 scripts/demo-realname-channel.mjs，不新增镜像构建）+ H5 静态站（nginx）。
 # 约束：
 # - 首次空卷启动时由 infra/handover-mysql-init.sql 创建 8 个库；种子数据不在此文件内。
 # - MySQL/Redis 不映射宿主端口，避免与本机既存的 3307/6379 冲突；只有 gateway 8081
@@ -49,6 +50,28 @@ services:
       timeout: 3s
       retries: 10
 
+  # 演示用实名通道替身（仅本地演示、非生产；不是真实第三方实名）。
+  # - 不新增镜像构建：官方 node:24-alpine 只读挂载仓库脚本，监听容器内 9999（不映射宿主端口）。
+  # - ACC 通过 ACC_CHANNEL_REALNAME_BASE_URL 指向本服务；回调令牌/签名密钥复用
+  #   HANDOVER_INTERNAL_TOKEN / HANDOVER_CALLBACK_SECRET，与 ACC 同值（缺一即拒绝启动）。
+  realname-demo:
+    image: node:24-alpine
+    command: ["node", "/app/demo-realname-channel.mjs"]
+    environment:
+      PORT: "9999"
+      HOST: "0.0.0.0"
+      ACC_BASE_URL: http://acc:8080
+      ACC_INTERNAL_TOKEN: ${HANDOVER_INTERNAL_TOKEN:?required}
+      ACC_CALLBACK_SECRET: ${HANDOVER_CALLBACK_SECRET:?required}
+    volumes:
+      - ../scripts/demo-realname-channel.mjs:/app/demo-realname-channel.mjs:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- http://127.0.0.1:9999/health >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
   acc:
     build:
       context: ..
@@ -67,6 +90,8 @@ services:
       ACC_JWT_SECRET: ${HANDOVER_JWT_SECRET:?required}
       ACC_INTERNAL_TOKEN: ${HANDOVER_INTERNAL_TOKEN:?required}
       ACC_CALLBACK_SECRET: ${HANDOVER_CALLBACK_SECRET:?required}
+      # 演示环境把实名通道指向替身 realname-demo（仅本地演示；不配时 ACC 缺省 http://localhost:9999）
+      ACC_CHANNEL_REALNAME_BASE_URL: http://realname-demo:9999
       DEMO_LOGIN_ENABLED: ${DEMO_LOGIN_ENABLED:-false}
       DEMO_LOGIN_CODE: ${DEMO_LOGIN_CODE:-}
       DEMO_LOGIN_MOBILES: ${DEMO_LOGIN_MOBILES:-}
@@ -74,6 +99,8 @@ services:
       mysql:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      realname-demo:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O- 'http://127.0.0.1:8080/acc/captcha?type=IMAGE' >/dev/null"]

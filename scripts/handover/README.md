@@ -3,7 +3,7 @@
 本目录用于在**本机**拉起演示所需依赖、后端 9 个微服务和 H5 静态站，并回收由本包启动的进程。
 所有脚本都从仓库根目录运行；不需要额外安装 npm 依赖。
 
-> 想用 **Docker 一键起全栈**（不依赖本机 jar / venv；9 个服务 + MySQL + Redis + H5 共 12 个常驻容器）→ 见 `成果/09-源码下载与Docker运行.md`。本包是「用本机已有构建产物起服务」的演示启动方式。
+> 想用 **Docker 一键起全栈**（不依赖本机 jar / venv；9 个服务 + MySQL + Redis + H5 + 演示实名替身 `realname-demo` 共 13 个常驻容器；`realname-demo` 为 2026-12-29 新增，仅本地演示、非生产）→ 见 `成果/09-源码下载与Docker运行.md`（注册演示见其 §12）。本包是「用本机已有构建产物起服务」的演示启动方式。
 
 ## 一、已验证的机器规格
 
@@ -29,7 +29,7 @@
      若启动报“没有主清单属性 / no main manifest attribute”，在仓库根目录执行
      `mvn -q -pl services/<服务名> -am -DskipTests package` 重新打包。
    - Python 虚拟环境：`services/assist/.venv`、`services/aicore/.venv`
-   - H5：`06-启动包/h5/index.html`（已交付**单文件产物**，577,772 字节；双击即可打开，无需构建）
+   - H5：`06-启动包/h5/index.html`（已交付**单文件产物**，2026-12-29 重建为 584,320 字节、SHA-256 `c6f6c2db…61ce`，含登录页「注册」入口；双击即可打开，无需构建）
 3. 在**当前 shell** 中设置 `MYSQL_PWD`（MySQL root 口令；仅从环境继承，不写入任何文件）：
 
 ```bash
@@ -62,10 +62,10 @@ node "成果/06-启动包/start-demo.mjs"
 2. 用 `docker exec -e MYSQL_PWD ... minsheng-mysql` 创建缺失库
    `acc/cred/perf/prod/trade/profile/delivery/aicore`（`CREATE DATABASE IF NOT EXISTS`）。
 3. 按 `docs/standards/06-环境搭建与本地运行.md` 顺序启动缺失服务：
-   `acc → cred → prod → profile → aicore → assist → trade → delivery → gateway`，
+   `realname-demo（仅本地演示替身）→ acc → cred → prod → profile → aicore → assist → trade → delivery → gateway`，
    再启动 H5 静态站。
 4. 端口已监听的服务会被视为“外部已在运行”并跳过，**不杀、不重启**。
-5. 等待每个新启动服务健康检查通过后，打印状态表；只有 9 个后端服务与 H5 全部就绪时，
+5. 等待每个新启动服务健康检查通过后，打印状态表；只有 9 个业务后端服务、演示实名替身与 H5 全部就绪时，
    才会打印“可以验收”。
 6. 进程与日志记录在 `.tmp/handover-launch/`：`state.json`、`secrets.json`、`logs/`、`tmp/`。
    所有子进程强制使用 `TMP=TEMP=TMPDIR=.tmp/handover-launch/tmp`，避免调用方（终端/CI）的
@@ -93,7 +93,18 @@ node "成果/06-启动包/start-demo.mjs"
 | trade | 8087 | `GET /health` 返回 200 |
 | delivery | 8084 | `GET /health` 返回 200 |
 | gateway | 8081 | `GET /gateway/health` 返回 200 |
+| realname-demo | 9999 | `GET /health` 返回 200（仅本地演示、非生产；监听 `127.0.0.1`） |
 | h5 | 5173 | `GET /` 返回 200（仅 `h5/index.html` 存在时） |
+
+> **演示实名通道替身（仅本地演示、非生产）**：`start-demo.mjs` 会额外启动
+> `demo-realname-channel.mjs`（同目录副本；仓库里唯一源文件为 `scripts/demo-realname-channel.mjs`），
+> 模拟 ACC 注册依赖的第三方实名通道：受理 `POST /realname/authorize` 后自动按回调契约签名回传
+> ACC 的 `/acc/realname/callback`，另提供 `GET /realname/result/{bizId}` 供回查。
+> 它不是真实第三方实名，只能用于本地演示注册链路；不启动替身（或未指向替身）时，
+> ACC 注册仍按既有口径返回通道不可用（4001）。
+> 替身与 ACC 使用同一份内部令牌与回调签名密钥（由 `start-demo.mjs` 经环境变量注入，不打印、不写入 `成果/`），
+> 并与 ACC 缺省实名通道基址 `http://localhost:9999` 对齐，无需额外配置；停止时由 `stop-demo.mjs`
+> 按 `state.json` 中记录的 PID 一并回收。
 
 ## 五、停止
 
@@ -121,9 +132,9 @@ node "成果/06-启动包/seed-demo.mjs" --verify
 
 ## 七、H5 静态站（已交付单文件产物）
 
-`h5/` 是 PRD 34 的 3.x 交付物：**单个 `index.html`（577,772 字节、SHA-256 `0ee9b5fc…3998`）**，
+`h5/` 是 PRD 34 的 3.x 交付物：**单个 `index.html`（2026-12-29 重建：584,320 字节、SHA-256 `c6f6c2db…61ce`，含登录页「注册」入口；旧记录 577,772 字节 / `0ee9b5fc…3998` 为早期产物）**，
 JS/CSS 已全部内联，无 `assets/` 目录、无外部静态子资源，**可直接双击打开**（Chrome 默认安全策略下验证通过，
-未使用 `--allow-file-access-from-files` 等放宽参数；断网双击首屏可渲染、无 404、无白屏，错误态与重试入口可见）。
+未使用 `--allow-file-access-from-files` 等放宽参数；断网双击首屏可渲染、无 404、无白屏，错误态与重试入口可见；该断网验证的证据对应早期产物，2026-12-29 重建的新单文件未重跑断网双击）。
 
 - `start-demo.mjs` 检测到 `h5/index.html` 后会在 `http://127.0.0.1:5173/` 托管该目录，供在线演示；
 - 也可把 `h5/index.html` 单独拷给评审方，双击即可，不依赖 5173 与本机后端；
@@ -141,7 +152,7 @@ JS/CSS 已全部内联，无 `assets/` 目录、无外部静态子资源，**可
   `java -jar` 立即退出；已按“前置条件”重新打包为可执行 jar。若当前 8081 被外部进程占用且
   健康检查不通过，启动脚本会跳过该外部进程、打印“未就绪”，不会杀进程也不会打印“可以验收”。
 - 未实测：干净 clone 重建（9.3）、全域压测结论（7.x 仅为缩减规模）、演示录屏（04 为空）、9.5 脱敏检查（未勾选）。
-- 容器包起栈已实测（2026-12-28）：`infra/docker-compose.handover.yml` 9 镜像按当前源码重建、12 常驻容器 healthy、trade-month-init 退出 0；步骤与内存记录见 `成果/09-源码下载与Docker运行.md`。
+- 容器包起栈已实测（2026-12-28）：`infra/docker-compose.handover.yml` 9 镜像按当前源码重建、12 常驻容器 healthy、trade-month-init 退出 0；步骤与内存记录见 `成果/09-源码下载与Docker运行.md`。2026-12-29 新增 `realname-demo` 演示实名通道替身（仅本地演示、非生产）：编排现为 14 个服务 / 13 个常驻容器 / 13 个 healthcheck，该服务已在子集实测 healthy，13 个常驻一起起栈全量 healthy 未复测。
 - 已实测：3.1/3.2/3.3（H5 单文件产物；3.3 跨域已在真实成品页复测，见第九节）、`03-测试截图/` 现有 2 张测试截图。
 - 本说明中的服务健康检查只证明进程与端口可用，不等于所有业务链路验收通过。
 
