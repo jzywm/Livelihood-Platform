@@ -24,6 +24,6 @@
 
 ## 4. 验证与收尾
 
-- [x] 4.1 校验：`node scripts/check-doc-consistency.mjs` PASS、`openspec validate --all --strict` 通过、`pnpm lint` 通过、根 `pnpm test` 通过（267 文件 / 3447 用例）；根 `pnpm typecheck` 因 `apps/pc` 既有 16 处错误（本次未改 `apps/pc`）未通过，已如实记录；小程端 typecheck 通过
+- [x] 4.1 校验：`node scripts/check-doc-consistency.mjs` PASS、`openspec validate --all --strict` 通过、`pnpm lint` 通过、根 `pnpm test` 通过（267 文件 / 3447 用例）；根 `pnpm typecheck` 通过（`apps/pc` 既有的 16 处 `number`→`string` 错误已在提交 `67ae266` 按契约修复）；小程序 typecheck 通过
 - [x] 4.2 收尾：停栈、停容器、退 Docker，端口释放，内存实测；临时文件清理；旧数据未动（哈希/校验）
 - [x] 4.3 未测项如实写明（微信真机、Linux/macOS 等）；不 commit/push（由 PM 提交）
