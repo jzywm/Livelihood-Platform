@@ -178,8 +178,8 @@ class SupplierProfileTest {
         return JSON.readTree(result.getResponse().getContentAsString(StandardCharsets.UTF_8));
     }
 
-    private static MockMvc mvcFor(com.msz.prod.application.supplier.SupplierProfileQuery query) {
-        return MockMvcBuilders.standaloneSetup(new SupplierController(query))
+    private MockMvc mvcFor(com.msz.prod.application.supplier.SupplierProfileQuery query) {
+        return MockMvcBuilders.standaloneSetup(new SupplierController(query, fixture.supplierMine()))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
     }

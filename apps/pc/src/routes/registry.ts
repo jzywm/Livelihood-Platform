@@ -260,9 +260,9 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   // D31 本期经营 6 页的落位（`docs/adr/03-裁剪说明.md` §3.1.2）：商户工作台→M-01、商品与规格库存→M-22、
   // 订单处理→M-25、秒杀活动配置→M-41、档案与价目表维护→M-03、证照上传+OCR→M-04。
   defineRoute({ pageId: 'M-01', name: '经营工作台', path: '/workspace', scope: 'manage', delivery: 'in-scope', milestone: 'M1', assistantWhitelist: true, nav: navOf('工作台', 22, '经营工作台') }),
-  defineRoute({ pageId: 'M-02', name: '商户入驻', path: '/manage/onboard', scope: 'manage', milestone: 'M1' }),
-  defineRoute({ pageId: 'M-03', name: '我的店铺/档案维护', path: '/manage/shop', scope: 'manage', delivery: 'in-scope', milestone: 'M1', nav: navOf('经营', 27, '我的店铺/档案维护') }),
-  defineRoute({ pageId: 'M-04', name: '证照上传 / OCR 预审', path: '/manage/certificates', scope: 'manage', delivery: 'in-scope', milestone: 'M1', nav: navOf('经营', 28, '证照上传 / OCR 预审') }),
+  defineRoute({ pageId: 'M-02', name: '商户入驻', path: '/manage/onboard', scope: 'manage', delivery: 'in-scope', milestone: 'M1', nav: navOf('经营', 23, '商户入驻') }),
+  defineRoute({ pageId: 'M-03', name: '我的店铺/档案维护', path: '/manage/shop', scope: 'manage', delivery: 'in-scope', milestone: 'M1', nav: navOf('经营', 28, '我的店铺/档案维护') }),
+  defineRoute({ pageId: 'M-04', name: '证照上传 / OCR 预审', path: '/manage/certificates', scope: 'manage', delivery: 'in-scope', milestone: 'M1', nav: navOf('经营', 29, '证照上传 / OCR 预审') }),
   defineRoute({ pageId: 'M-05', name: '价目表维护', path: '/manage/price-list', scope: 'manage', milestone: 'M1' }),
   defineRoute({ pageId: 'M-06', name: '禁入承诺标注', path: '/manage/commitment', scope: 'manage', milestone: 'M1' }),
   defineRoute({ pageId: 'M-07', name: '我的信用分/申诉', path: '/manage/credit', scope: 'manage', milestone: 'M1' }),
@@ -280,10 +280,10 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   defineRoute({ pageId: 'M-19', name: '供应商信用档案', path: '/manage/supplier/credit', scope: 'manage', milestone: 'M1' }),
   defineRoute({ pageId: 'M-20', name: '批次管理/溯源码生成', path: '/manage/batches', scope: 'manage', milestone: 'M1', nav: navOf('批次溯源', 8) }),
   defineRoute({ pageId: 'M-21', name: '环节上报', path: '/manage/batches/:id', scope: 'manage', milestone: 'M1' }),
-  defineRoute({ pageId: 'M-22', name: '商品上架管理', path: '/manage/products', scope: 'manage', delivery: 'in-scope', milestone: 'M2', assistantWhitelist: true, nav: navOf('经营', 24, '商品上架管理') }),
+  defineRoute({ pageId: 'M-22', name: '商品上架管理', path: '/manage/products', scope: 'manage', delivery: 'in-scope', milestone: 'M2', assistantWhitelist: true, nav: navOf('经营', 25, '商品上架管理') }),
   defineRoute({ pageId: 'M-23', name: '采购选品/决策辅助', path: '/manage/purchase', scope: 'manage', milestone: 'M2', nav: navOf('采购', 9) }),
   defineRoute({ pageId: 'M-24', name: '采购单/询价', path: '/manage/purchase/orders', scope: 'manage', milestone: 'M2' }),
-  defineRoute({ pageId: 'M-25', name: '订单管理（发货/收款/退货）', path: '/manage/orders', scope: 'manage', delivery: 'in-scope', milestone: 'M2', assistantWhitelist: true, nav: navOf('经营', 25, '订单管理（发货/收款/退货）') }),
+  defineRoute({ pageId: 'M-25', name: '订单管理（发货/收款/退货）', path: '/manage/orders', scope: 'manage', delivery: 'in-scope', milestone: 'M2', assistantWhitelist: true, nav: navOf('经营', 26, '订单管理（发货/收款/退货）') }),
   defineRoute({ pageId: 'M-26', name: '分账结算台账', path: '/manage/settlement', scope: 'manage', milestone: 'M2' }),
   defineRoute({ pageId: 'M-27', name: '餐厨垃圾登记', path: '/manage/waste', scope: 'manage', milestone: 'M3' }),
   defineRoute({ pageId: 'M-28', name: '收款绑定', path: '/manage/wallet/bind', scope: 'manage', milestone: 'M1' }),
@@ -301,23 +301,23 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   defineRoute({ pageId: 'M-40', name: '配送订单管理（接单/备货/出餐）', path: '/manage/delivery/orders', scope: 'manage', milestone: 'M2' }),
   // D31 新增（design.md D3：不复用 S-04 公示页——公示与管理的权限口径不同）。
   // 编号接在 M-40 之后；导航分组与顺序按 R7 的「经营」组（组内第四条），可跳转标注不在此列（R9）。
-  defineRoute({ pageId: 'M-41', name: '秒杀活动配置', path: '/manage/seckill', scope: 'manage', delivery: 'in-scope', milestone: 'M2', nav: navOf('经营', 26, '秒杀活动配置') }),
+  defineRoute({ pageId: 'M-41', name: '秒杀活动配置', path: '/manage/seckill', scope: 'manage', delivery: 'in-scope', milestone: 'M2', nav: navOf('经营', 27, '秒杀活动配置') }),
 
   // ── 3.4 监管能力域（IA:281-304，20 条 + D31 新增 R-22；R-08 已删除，并入 R-07）────────────────
   // D31 本期监管 4 页的落位：档案核验列表→R-02、资金审计+对账→R-11、信用总览→R-04、红黑榜管理→R-22。
   // R-01 不在 ADR §3.1.2 的 4 条监管页清单里，但 spec「演示身份可回填且不绕过守卫」的 Scenario
   // 要求监管身份「落地监管工作台」，且 `ROLE_HOME_ROUTE[REGULATOR] = /supervise`——不挂它监管端没有落地页，
   // 故按「PC 承载」登记（已在报告 NEEDS 里请父 agent 确认，见本组返回）。
-  defineRoute({ pageId: 'R-01', name: '监管工作台', path: '/supervise', scope: 'supervise', delivery: 'in-scope', milestone: 'M1', assistantWhitelist: true, nav: navOf('工作台', 23, '监管工作台') }),
-  defineRoute({ pageId: 'R-02', name: '全量档案核验', path: '/supervise/archives', scope: 'supervise', delivery: 'in-scope', milestone: 'M1', assistantWhitelist: true, nav: navOf('监管', 29, '全量档案核验') }),
-  defineRoute({ pageId: 'R-03', name: '证照核验（人工 + OCR）', path: '/supervise/archives/review', scope: 'supervise', milestone: 'M1' }),
-  defineRoute({ pageId: 'R-04', name: '信用总览', path: '/supervise/credit', scope: 'supervise', delivery: 'in-scope', milestone: 'M1', nav: navOf('监管', 31, '信用总览') }),
+  defineRoute({ pageId: 'R-01', name: '监管工作台', path: '/supervise', scope: 'supervise', delivery: 'in-scope', milestone: 'M1', assistantWhitelist: true, nav: navOf('工作台', 24, '监管工作台') }),
+  defineRoute({ pageId: 'R-02', name: '全量档案核验', path: '/supervise/archives', scope: 'supervise', delivery: 'in-scope', milestone: 'M1', assistantWhitelist: true, nav: navOf('监管', 30, '全量档案核验') }),
+  defineRoute({ pageId: 'R-03', name: '证照核验（人工 + OCR）', path: '/supervise/archives/review', scope: 'supervise', delivery: 'in-scope', milestone: 'M1', nav: navOf('监管', 31, '证照核验（人工 + OCR）') }),
+  defineRoute({ pageId: 'R-04', name: '信用总览', path: '/supervise/credit', scope: 'supervise', delivery: 'in-scope', milestone: 'M1', nav: navOf('监管', 33, '信用总览') }),
   defineRoute({ pageId: 'R-05', name: '预警看板', path: '/supervise/alerts', scope: 'supervise', milestone: 'M2', assistantWhitelist: true, nav: navOf('预警', 12) }),
   defineRoute({ pageId: 'R-06', name: '分级监管', path: '/supervise/risk-levels', scope: 'supervise', milestone: 'M2' }),
   defineRoute({ pageId: 'R-07', name: '溯源监控台（含断链预警）', path: '/supervise/trace', scope: 'supervise', milestone: 'M1', nav: navOf('溯源监控', 14) }),
   defineRoute({ pageId: 'R-09', name: '抽检管理/公示', path: '/supervise/inspections', scope: 'supervise', milestone: 'M2' }),
   defineRoute({ pageId: 'R-10', name: '欠薪预警', path: '/supervise/payroll-alerts', scope: 'supervise', milestone: 'M1' }),
-  defineRoute({ pageId: 'R-11', name: '资金流水审计', path: '/supervise/funds', scope: 'supervise', delivery: 'in-scope', milestone: 'M1', assistantWhitelist: true, nav: navOf('监管', 30, '资金流水审计') }),
+  defineRoute({ pageId: 'R-11', name: '资金流水审计', path: '/supervise/funds', scope: 'supervise', delivery: 'in-scope', milestone: 'M1', assistantWhitelist: true, nav: navOf('监管', 32, '资金流水审计') }),
   defineRoute({ pageId: 'R-12', name: '工单分派/升级', path: '/supervise/tickets', scope: 'supervise', milestone: 'M1', assistantWhitelist: true, nav: navOf('工单', 13) }),
   defineRoute({ pageId: 'R-13', name: '工单办结/公示', path: '/supervise/tickets/:id', scope: 'supervise', milestone: 'M1' }),
   defineRoute({ pageId: 'R-14', name: '群众建议审核/答复', path: '/supervise/forum', scope: 'supervise', milestone: 'M2' }),
@@ -330,7 +330,9 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   defineRoute({ pageId: 'R-21', name: '原材料监督核验', path: '/supervise/materials', scope: 'supervise', milestone: 'M2' }),
   // D31 新增（design.md D3）：红黑榜管理是后台页，与 S-04 公示页分属不同权限口径，不复用公示条目。
   // 导航分组与顺序按 R7 的「监管」组（组内第四条），可跳转标注不在此列（R9）。
-  defineRoute({ pageId: 'R-22', name: '红黑榜管理', path: '/supervise/rankings', scope: 'supervise', delivery: 'in-scope', milestone: 'M2', nav: navOf('监管', 32, '红黑榜管理') }),
+  defineRoute({ pageId: 'R-22', name: '红黑榜管理', path: '/supervise/rankings', scope: 'supervise', delivery: 'in-scope', milestone: 'M2', nav: navOf('监管', 34, '红黑榜管理') }),
+  // R-23 商品审核（add-merchant-item-chain D2）：监管组，与 R-02 同级。
+  defineRoute({ pageId: 'R-23', name: '商品上架审核', path: '/supervise/items/review', scope: 'supervise', delivery: 'in-scope', milestone: 'M2', nav: navOf('监管', 35, '商品上架审核') }),
 
   // ── 3.5 运营能力域（IA:306-313，4 条）────────────────────────────────────────
   defineRoute({ pageId: 'O-01', name: '配送运营工作台', path: '/ops', scope: 'ops', milestone: 'M2', assistantWhitelist: true, nav: navOf('运营工作台', 16) }),

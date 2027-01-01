@@ -194,6 +194,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/prod/items/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 待审核商品列表（监管商品核验，线框 R-23 数据源）【M2 · 契约先行】
+         * @description 审核角色查询待审核商品：只返回 `status=REVIEWING` 的商品，按 `createdAt` 升序（先提先审），
+         *     按 `page` / `pageSize` 分页；条目含 `itemId` / `name` / `category` / `price` / `unit` / `createdAt`。
+         *     非审核角色 → 403 + 2002；未登录 → 401 + 2001；MUST NOT 借该接口读到非 `REVIEWING` 商品。
+         *     路径歧义（D11）：本字面量路由在 `openapi.yaml` 中声明于 `/prod/items/{itemId}` 之前；
+         *     服务端实现亦须将其声明在 `/{itemId}` 之前并加注释，避免 `review` 被当作商品号解析成 404/3006。
+         *     本批仅落文档与契约，服务端实现属后续批次。
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description 页码，从 1 开始 */
+                    page?: components["parameters"]["Page"];
+                    /** @description 每页条数，上限 100 */
+                    pageSize?: components["parameters"]["PageSize"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 成功，返回待审核商品列表（分页） */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Envelope"] & {
+                            data?: components["schemas"]["ItemReviewTaskPage"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description `2002`：非审核角色越权访问待审核商品列表 */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": 2002,
+                         *       "message": "无权限访问待审核商品",
+                         *       "data": null,
+                         *       "traceId": "3f2a1b9c8d7e6f50",
+                         *       "timestamp": "2026-01-15T10:30:00Z"
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Envelope"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/prod/items/{itemId}": {
         parameters: {
             query?: never;
@@ -493,6 +563,69 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/prod/suppliers/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 查询本人供应商绑定（只读，上架表单带出）【M2 · 契约先行】
+         * @description 以 `X-User-Id` 经 `supplier_binding` 解析本人供应商归属（复用 `SupplierBindingResolver.resolve(accountId)`）：
+         *     存在 ACTIVE 绑定 → 200 返回 `{supplierId}`；无绑定行或仅 DISABLED → 403 + 2002；未登录 → 401 + 2001。
+         *     接口只读，MUST NOT 因查询而新建或改写绑定行，MUST NOT 做「入驻即绑定」或「首次上架自动绑定」。
+         *     本批仅落文档与契约，服务端实现属后续批次。
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 成功，返回本人 ACTIVE 绑定对应的供应商编号 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Envelope"] & {
+                            data?: components["schemas"]["SupplierMineResult"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description `2002`：当前账户无有效（ACTIVE）供应商绑定（无绑定行或仅 DISABLED） */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": 2002,
+                         *       "message": "当前账户无有效供应商绑定",
+                         *       "data": null,
+                         *       "traceId": "3f2a1b9c8d7e6f50",
+                         *       "timestamp": "2026-01-15T10:30:00Z"
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Envelope"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1120,6 +1253,52 @@ export interface components {
         };
         ItemPage: components["schemas"]["PageResult"] & {
             list?: components["schemas"]["ItemListItem"][];
+        };
+        /** @description 待审核商品条目（仅 `status=REVIEWING`；供监管端商品审核页 R-23 使用） */
+        ItemReviewTaskItem: {
+            /**
+             * @description 商品编号
+             * @example item_20260901001
+             */
+            itemId: string;
+            /**
+             * @description 商品名称
+             * @example 小麦种子（50kg/袋）
+             */
+            name: string;
+            /**
+             * @description 品类
+             * @example 农资
+             */
+            category: string;
+            /**
+             * @description 价格（元，字符串小数；起售价口径同 ItemListItem）
+             * @example 128.00
+             */
+            price: string;
+            /**
+             * @description 计价单位
+             * @example 袋
+             */
+            unit: string;
+            /**
+             * Format: date-time
+             * @description 提交时间（待审核列表按此升序，先提先审）
+             * @example 2026-09-01T10:00:00Z
+             */
+            createdAt: string;
+        };
+        ItemReviewTaskPage: components["schemas"]["PageResult"] & {
+            /** @description 待审核商品条目（只含 `status=REVIEWING`） */
+            list?: components["schemas"]["ItemReviewTaskItem"][];
+        };
+        /** @description 本人供应商绑定查询结果（只读；仅含 ACTIVE 绑定解析出的 supplierId） */
+        SupplierMineResult: {
+            /**
+             * @description 当前账户 ACTIVE 绑定对应的供应商编号（`supplier_binding.supplier_id`）
+             * @example s_20260825001
+             */
+            supplierId: string;
         };
         MarketItem: {
             /** @example item_20260901001 */

@@ -1,0 +1,6 @@
+GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+prod,com.msz.prod.controller,ItemReadController,2,137,1,1,0,27,1,6,0,6
+prod,com.msz.prod.controller,SupplierController,4,60,2,2,0,16,2,3,0,3
+prod,com.msz.prod.application.review,ItemReviewTaskQuery,0,110,0,8,0,28,0,8,0,4
+prod,com.msz.prod.application.supplier,SupplierMineQuery,0,24,0,0,0,6,0,3,0,3
+prod,com.msz.prod.controller.support,ItemReviewTaskViewMapper,2,27,1,1,0,8,1,2,0,2

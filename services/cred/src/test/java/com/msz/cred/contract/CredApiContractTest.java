@@ -28,8 +28,8 @@ import org.springframework.web.bind.annotation.RestController;
  * 契约一致性测试（任务 7.2）：{@code services/cred/docs/openapi.yaml} 是唯一契约源，本测试把契约声明的
  * operation 集合与代码实际暴露的 {@code (HTTP 方法, 完整路径)} 集合做<b>集合相等</b>断言（不多不少）。
  *
- * <p><b>契约侧</b>：{@code paths:} 下 14 个前端 operation 与 {@code x-external-interfaces.endpoints} 下 2 个
- * 服务端间 endpoint，共 16 条。契约只读，本测试不改契约、不引 YAML 依赖，按缩进逐行解析（两条规则：
+ * <p><b>契约侧</b>：{@code paths:} 下 15 个前端 operation 与 {@code x-external-interfaces.endpoints} 下 2 个
+ * 服务端间 endpoint，共 17 条。契约只读，本测试不改契约、不引 YAML 依赖，按缩进逐行解析（两条规则：
  * 2 空格缩进的 {@code /path:} 键、4 空格缩进的 {@code get|post|put|delete|...:}）。</p>
  *
  * <p><b>代码侧</b>：反射扫描 {@code com.msz.cred.controller} 包下所有 {@code @RestController}（不硬编码类名，
@@ -64,11 +64,11 @@ class CredApiContractTest {
 
     private static final String CONTROLLER_PACKAGE = "com.msz.cred.controller";
 
-    private static final int EXPECTED_FRONTEND_OPERATIONS = 14;
+    private static final int EXPECTED_FRONTEND_OPERATIONS = 15;
 
     private static final int EXPECTED_EXTERNAL_ENDPOINTS = 2;
 
-    private static final int EXPECTED_TOTAL_OPERATIONS = 16;
+    private static final int EXPECTED_TOTAL_OPERATIONS = 17;
 
     @Test
     void contractDeclaresFourteenFrontendOperationsAndTwoServerSideEndpoints() throws IOException {
@@ -86,16 +86,16 @@ class CredApiContractTest {
                 + normalized(contract).size() + " 条）");
 
         assertThat(frontend)
-                .as("契约 paths: 下前端 operation 应为 14 个（A-01/A-02/A-03/A-04/A-05/A-06/A-07/A-09）")
+                .as("契约 paths: 下前端 operation 应为 15 个（原 14 个 + 商户审核 POST /cred/merchants/{merchantId}/review）")
                 .hasSize(EXPECTED_FRONTEND_OPERATIONS);
         assertThat(external)
                 .as("契约 x-external-interfaces.endpoints 应为 2 个服务端间 endpoint（评分事件上报 + 供应商回写）")
                 .hasSize(EXPECTED_EXTERNAL_ENDPOINTS);
         assertThat(contract)
-                .as("契约 operation 总数应为 14 + 2 = 16（且两段之间无重复）")
+                .as("契约 operation 总数应为 15 + 2 = 17（且两段之间无重复）")
                 .hasSize(EXPECTED_TOTAL_OPERATIONS);
         assertThat(normalized(contract))
-                .as("契约 16 条 operation 归一后仍应为 16 条（路径变量名不同不得被合并）")
+                .as("契约 17 条 operation 归一后仍应为 17 条（路径变量名不同不得被合并）")
                 .hasSize(EXPECTED_TOTAL_OPERATIONS);
     }
 
@@ -128,13 +128,13 @@ class CredApiContractTest {
                 .as("代码侧多出的 operation（代码有、契约没有；每条即一个未登记的接口）")
                 .isEmpty();
         assertThat(contract)
-                .as("契约侧 operation 数（14 前端 + 2 服务端间）")
+                .as("契约侧 operation 数（15 前端 + 2 服务端间）")
                 .hasSize(EXPECTED_TOTAL_OPERATIONS);
         assertThat(code)
                 .as("代码侧 operation 数")
                 .hasSize(EXPECTED_TOTAL_OPERATIONS);
         assertThat(code)
-                .as("代码侧 (HTTP 方法, 路径) 集合必须与契约 16 条逐一相等（不多不少）")
+                .as("代码侧 (HTTP 方法, 路径) 集合必须与契约 17 条逐一相等（不多不少）")
                 .containsExactlyInAnyOrderElementsOf(contract);
 
         assertThat(byController.keySet())
@@ -152,7 +152,7 @@ class CredApiContractTest {
 
     // ------------------------------------------------------------------ 契约侧解析
 
-    /** 契约 16 条 operation 的并集（每次重新读文件，保证契约只读且断言基于当次内容）；路径变量归一为 {@code {}}。 */
+    /** 契约 17 条 operation 的并集（每次重新读文件，保证契约只读且断言基于当次内容）；路径变量归一为 {@code {}}。 */
     private static Set<String> contractOperations() throws IOException {
         List<String> lines = Files.readAllLines(CredContractTest.contractPath());
         return normalized(union(contractPathOperations(lines), contractExternalOperations(lines)));

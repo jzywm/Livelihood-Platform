@@ -280,30 +280,25 @@ describe('首页:商品详情入口暂未开放(BUG-001;spec「商品未就绪�
 
     const entries = wrapper.findAll('[data-goods-entry]')
     expect(entries).toHaveLength(2)
-    // 入口保持可见(不隐藏),文案由「商品详情」+「暂未开放」组成
-    expect(entries.map((entry) => entry.text())).toEqual(['商品详情暂未开放', '秒杀会场'])
+    // 商品详情入口已可点,不再显示「暂未开放」
+    expect(entries.map((entry) => entry.text())).toEqual(['商品详情', '秒杀会场'])
 
     const itemEntry = wrapper.get('[data-goods-entry="itemDetail"]')
-    expect(itemEntry.attributes('data-available')).toBe('false')
-    expect(itemEntry.attributes('aria-disabled')).toBe('true')
-    expect((itemEntry.element as HTMLButtonElement).disabled).toBe(true)
-    expect(wrapper.text()).toContain('暂未开放')
+    expect(itemEntry.attributes('data-available')).toBe('true')
+    expect(itemEntry.attributes('aria-disabled')).toBeUndefined()
+    expect((itemEntry.element as HTMLButtonElement).disabled).toBe(false)
+    expect(wrapper.text()).not.toContain('暂未开放')
     expect(wrapper.find('[data-goods-entry="seckill"]').attributes('data-available')).toBe('true')
 
-    // ① 点击商品详情:navigateTo 与 switchTab 都不被调用(不可进入的入口不可点)
+    // ① 点击商品详情:打开商品列表(P-18)
     await itemEntry.trigger('click')
-    expect(navigateTo).not.toHaveBeenCalled()
-    expect(switchTab).not.toHaveBeenCalled()
-
-    // 导航层同样拒绝:即使绕过按钮直接调用 openQuickEntry,也不发起跳转
-    openQuickEntry(PRODUCT_ENTRIES[0])
-    expect(navigateTo).not.toHaveBeenCalled()
+    expect(navigateTo).toHaveBeenCalledWith({ url: PAGE_PATHS.itemList })
     expect(switchTab).not.toHaveBeenCalled()
 
     // ④ 同组其余入口仍可点击并跳转
     await wrapper.get('[data-goods-entry="seckill"]').trigger('click')
-    expect(navigateTo).toHaveBeenCalledTimes(1)
-    expect(navigateTo).toHaveBeenCalledWith({ url: PAGE_PATHS.seckill })
+    expect(navigateTo).toHaveBeenCalledTimes(2)
+    expect(navigateTo).toHaveBeenLastCalledWith({ url: PAGE_PATHS.seckill })
     expect(isRegisteredRoute(PAGE_PATHS.seckill)).toBe(true)
   })
 })

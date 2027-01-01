@@ -89,17 +89,16 @@ export const QUICK_ENTRIES: readonly QuickEntry[] = [
  * 首页「商品与秒杀」入口(任务 4.4;design D5:首页两块入口分别跳 P-10、P-11)。
  *
  * 入口文案取 docs/01 的页面名(P-10 商品详情 / P-11 秒杀会场),不另拟营销文案:
- * - 商品详情:商品列表(P-18)尚未交付、首页没有可信 `itemId`,入口置为不可进入并标注
- *   「暂未开放」(BUG-001;spec「商品未就绪时入口不可点」),点击不跳转、不弹错;
+ * - 商品详情:已改为可点,进入商品列表(P-18)后再携带 itemId 进入详情;
  * - 秒杀会场:不带 `actId`,`P-11` 缺省取第一场(页面已实现),仍是纯导航。
  */
 export const PRODUCT_ENTRIES: readonly QuickEntry[] = [
   {
     key: 'itemDetail',
     title: '商品详情',
-    path: PAGE_PATHS.itemDetail,
-    available: false,
-    unavailableNote: '暂未开放',
+    path: PAGE_PATHS.itemList,
+    available: true,
+    unavailableNote: null,
   },
   {
     key: 'seckill',

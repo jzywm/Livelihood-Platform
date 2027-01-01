@@ -45,8 +45,8 @@ describe('tabBar 与路由注册表', () => {
     expect(TAB_ROUTES.map((route) => route.id)).toEqual(['P-02', 'P-03', 'P-05', 'P-06'])
   })
 
-  it('注册 10 条非 tab 页面路径,一页一路由(不出现同页多模式)', () => {
-    expect(NON_TAB_ROUTES).toHaveLength(10)
+  it('注册 11 条非 tab 页面路径,一页一路由(不出现同页多模式)', () => {
+    expect(NON_TAB_ROUTES).toHaveLength(11)
     expect(NON_TAB_ROUTES.every((route) => route.kind === 'stack')).toBe(true)
     expect(NON_TAB_ROUTES.map((route) => route.id)).toEqual([
       'P-01',
@@ -55,6 +55,7 @@ describe('tabBar 与路由注册表', () => {
       'P-08',
       'P-09',
       'P-10',
+      'P-18',
       'P-11',
       'P-12',
       'P-13',
@@ -73,8 +74,8 @@ describe('tabBar 与路由注册表', () => {
     expect(NON_TAB_ROUTES.some((route) => tabPaths.has(route.path))).toBe(false)
   })
 
-  it('14 条注册路由与 pages.json 逐条一致,登录页排在最前的非 tab 位置', () => {
-    expect(PAGE_ROUTES).toHaveLength(14)
+  it('15 条注册路由与 pages.json 逐条一致,登录页排在最前的非 tab 位置', () => {
+    expect(PAGE_ROUTES).toHaveLength(15)
     expect(jsonPagePaths.filter((path) => !ENGINEERING_PAGES.includes(path))).toEqual(
       registeredPagePaths,
     )

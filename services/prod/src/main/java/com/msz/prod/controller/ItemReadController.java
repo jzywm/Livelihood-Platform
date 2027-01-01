@@ -6,15 +6,19 @@ import com.msz.common.web.TraceId;
 import com.msz.prod.application.item.ItemDetailQuery;
 import com.msz.prod.application.item.MyItemQuery;
 import com.msz.prod.application.market.MarketSearchQuery;
+import com.msz.prod.application.review.ItemReviewTaskQuery;
 import com.msz.prod.controller.support.AccountHeader;
+import com.msz.prod.controller.support.ItemReviewTaskViewMapper;
 import com.msz.prod.controller.support.ItemDetailViewMapper;
 import com.msz.prod.controller.support.MarketItemViewMapper;
 import com.msz.prod.controller.support.MyItemViewMapper;
 import com.msz.prod.pojo.bo.ItemDetailAggregate;
+import com.msz.prod.pojo.bo.ItemReviewTaskPage;
 import com.msz.prod.pojo.bo.MarketSearchResult;
 import com.msz.prod.pojo.bo.MyItemPage;
 import com.msz.prod.pojo.dto.MarketSearchCriteria;
 import com.msz.prod.pojo.vo.ItemDetailResultView;
+import com.msz.prod.pojo.vo.ItemReviewTaskItemView;
 import com.msz.prod.pojo.vo.MarketItemView;
 import com.msz.prod.pojo.vo.MyItemView;
 import jakarta.servlet.http.HttpServletRequest;
@@ -48,17 +52,22 @@ public class ItemReadController {
 
     private final ItemDetailQuery itemDetailQuery;
 
+    private final ItemReviewTaskQuery itemReviewTaskQuery;
+
     /**
      * @param marketSearchQuery 选品广场检索用例
      * @param myItemQuery       我的商品用例
      * @param itemDetailQuery   商品详情用例
+     * @param itemReviewTaskQuery 待审核商品列表用例
      */
     public ItemReadController(MarketSearchQuery marketSearchQuery,
                               MyItemQuery myItemQuery,
-                              ItemDetailQuery itemDetailQuery) {
+                              ItemDetailQuery itemDetailQuery,
+                              ItemReviewTaskQuery itemReviewTaskQuery) {
         this.marketSearchQuery = marketSearchQuery;
         this.myItemQuery = myItemQuery;
         this.itemDetailQuery = itemDetailQuery;
+        this.itemReviewTaskQuery = itemReviewTaskQuery;
     }
 
     /**
@@ -108,6 +117,28 @@ public class ItemReadController {
         MyItemPage result = myItemQuery.list(accountId, supplierId, status, page, pageSize);
         PageResult<MyItemView> data = new PageResult<>(
                 result.items().stream().map(MyItemViewMapper::toView).toList(),
+                result.total(), result.page(), result.pageSize());
+        return Envelope.ok(data, traceId(request));
+    }
+
+    /**
+     * 待审核商品列表（{@code GET /prod/items/review}）：固定只返回 {@code REVIEWING}，
+     * 按 {@code createdAt} 升序，结果只含契约 {@code ItemReviewTaskItem} 六个字段。
+     *
+     * <p><b>路径歧义（design D11）</b>：本字面量路由必须声明在 {@code /{itemId}} 之前并保留
+     * 本注释，避免 {@code review} 被当作商品号解析成 404/3006；单测断言
+     * {@code GET /prod/items/review} 不落到详情处理。</p>
+     */
+    @GetMapping("/review")
+    public Envelope<PageResult<ItemReviewTaskItemView>> reviewTasks(
+            @RequestParam(name = "page", required = false) Integer page,
+            @RequestParam(name = "pageSize", required = false) Integer pageSize,
+            HttpServletRequest request) {
+        long accountId = AccountHeader.accountId(request);
+        String role = request.getHeader(ItemController.USER_ROLE_HEADER);
+        ItemReviewTaskPage result = itemReviewTaskQuery.list(accountId, role, page, pageSize);
+        PageResult<ItemReviewTaskItemView> data = new PageResult<>(
+                ItemReviewTaskViewMapper.toViews(result.items()),
                 result.total(), result.page(), result.pageSize());
         return Envelope.ok(data, traceId(request));
     }

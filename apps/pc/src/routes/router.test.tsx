@@ -81,6 +81,7 @@ const IMPLEMENTED_PAGE_MARKERS: Readonly<
   // 经营端六页（add-manage-backoffice-pages 任务 7.1）：根 testId 由各页 `PageLayout` 固定，
   // 判据取真实存在的根节点，不用「heading 文案」二次编码页面名（heading 仍会在直达用例里断言）
   'M-01': { testId: 'manage-dashboard-page' },
+  'M-02': { testId: 'manage-onboard-page' },
   'M-03': { testId: 'manage-profile-page' },
   'M-04': { heading: '证照上传 / OCR 预审' },
   'M-22': { testId: 'manage-products-page' },
@@ -90,9 +91,11 @@ const IMPLEMENTED_PAGE_MARKERS: Readonly<
   'R-01': { testId: 'supervise-workbench-page' },
   // 监管四页（add-supervise-pages 任务 5.2）：根 testId 由各页 `PageLayout` 固定
   'R-02': { testId: 'supervise-archives-page' },
+  'R-03': { testId: 'supervise-cert-review-page' },
   'R-04': { testId: 'supervise-credit-page' },
   'R-11': { testId: 'supervise-funds-page' },
   'R-22': { testId: 'supervise-rankings-page' },
+  'R-23': { testId: 'supervise-item-review-page' },
 }
 
 /**
@@ -226,13 +229,13 @@ async function expectRoutableEntry(
 }
 
 describe('路由树只挂载注册表里 PC 承载的条目(tasks 2.1)', () => {
-  it('可路由集合 = 注册表 17 条(12 条主线 + 5 条底座),路径互不重复', () => {
-    expect(ROUTABLE).toHaveLength(17)
-    expect(new Set(ROUTABLE.map((entry) => entry.path)).size).toBe(17)
-    expect(ROUTABLE.filter((entry) => entry.delivery === 'in-scope')).toHaveLength(12)
+  it('可路由集合 = 注册表 20 条(15 条主线 + 5 条底座),路径互不重复', () => {
+    expect(ROUTABLE).toHaveLength(20)
+    expect(new Set(ROUTABLE.map((entry) => entry.path)).size).toBe(20)
+    expect(ROUTABLE.filter((entry) => entry.delivery === 'in-scope')).toHaveLength(15)
     expect(ROUTABLE.filter((entry) => entry.delivery === 'base')).toHaveLength(5)
     // 用例矩阵与可路由集合一一对应(17 条一条不少,没有漏挂的用例)
-    expect(ROUTABLE_CASES).toHaveLength(17)
+    expect(ROUTABLE_CASES).toHaveLength(20)
     expect(ROUTABLE_CASES.map((entry) => entry.pageId)).toEqual(
       ROUTABLE.map((entry) => entry.pageId),
     )
@@ -340,11 +343,11 @@ describe('运营 / 骑手前缀树由开关摘除:直达落「页面不存在」
  * 路由生成文件（`router.tsx`）一行未动，改动只落在注册表字段。
  */
 describe('调整交付归属即改路由可达性，不必手改路由文件（spec「调整归属不改路由文件」，GAP-1）', () => {
-  it('把 M-02 改成 in-scope：/manage/onboard 由 404 变为页面本体，改回即还原', async () => {
+  it('把 M-05 改成 in-scope：/manage/price-list 由 404 变为页面本体，改回即还原', async () => {
     const registry = ROUTE_REGISTRY as unknown as RouteEntry[]
-    const index = registry.findIndex((entry) => entry.pageId === 'M-02')
+    const index = registry.findIndex((entry) => entry.pageId === 'M-05')
     const original = registry[index]
-    if (original === undefined) throw new Error('注册表缺少 M-02')
+    if (original === undefined) throw new Error('注册表缺少 M-05')
     const restore = () => {
       registry[index] = original
     }
@@ -354,23 +357,23 @@ describe('调整交付归属即改路由可达性，不必手改路由文件（s
 
     try {
       // 1. 原状：非 PC 承载 → 不挂路由，直达落全站兜底「页面不存在」
-      expect(outOfScopeRoute('/manage/onboard')?.pageId).toBe('M-02')
-      renderAt('/manage/onboard')
+      expect(outOfScopeRoute('/manage/price-list')?.pageId).toBe('M-05')
+      renderAt('/manage/price-list')
       expect(await screen.findByRole('heading', { name: '页面不存在' }, LAZY_TIMEOUT)).toBeTruthy()
       expect(screen.queryByTestId('page-placeholder')).toBeNull()
       cleanup()
 
       // 2. 只改注册表字段（out-of-scope → in-scope）→ 重渲染后该路径挂上，渲染页面本体
       registry[index] = { ...original, delivery: 'in-scope' }
-      renderAt('/manage/onboard')
-      await expectPlaceholder('M-02 商户入驻')
+      renderAt('/manage/price-list')
+      await expectPlaceholder('M-05 价目表维护')
       expect(screen.queryByRole('heading', { name: '页面不存在' })).toBeNull()
-      expect(currentPath()).toBe('/manage/onboard')
+      expect(currentPath()).toBe('/manage/price-list')
       cleanup()
 
       // 3. 改回 out-of-scope → 又变回 404（全程未改路由生成文件）
       restore()
-      renderAt('/manage/onboard')
+      renderAt('/manage/price-list')
       expect(await screen.findByRole('heading', { name: '页面不存在' }, LAZY_TIMEOUT)).toBeTruthy()
       expect(screen.queryByTestId('page-placeholder')).toBeNull()
     } finally {

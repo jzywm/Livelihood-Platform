@@ -229,3 +229,27 @@ export const predictRisk = (
   body: ApiBody<'/aicore/risk/predict', 'post'>,
 ): Promise<ApiData<'/aicore/risk/predict', 'post'>> =>
   request<ApiData<'/aicore/risk/predict', 'post'>>('/aicore/risk/predict', { method: 'POST', body })
+
+// ── 证照图像直传凭证(K-01)────────────────────────────────────────────────────
+
+/** 申请证照图像直传凭证:POST /aicore/ocr/uploads → { imageKey, uploadUrl }。 */
+export const createOcrUploads = (
+  body: ApiBody<'/aicore/ocr/uploads', 'post'>,
+): Promise<ApiData<'/aicore/ocr/uploads', 'post'>> =>
+  request<ApiData<'/aicore/ocr/uploads', 'post'>>('/aicore/ocr/uploads', {
+    method: 'POST',
+    body,
+  })
+
+/**
+ * 按直传凭证把证照文件 POST 到 mock OSS / 真实 OSS 的 uploadUrl（multipart 字段 `file`）。
+ *
+ * 直传地址由 `POST /aicore/ocr/uploads` 返回，不走业务网关与 JSON 信封，
+ * 因此不经过 `request()` 的 JSON 序列化；页面不得自行发请求，统一从本包调用。
+ */
+export const uploadOcrImage = async (uploadUrl: string, file: File): Promise<void> => {
+  const form = new FormData()
+  form.append('file', file)
+  const response = await fetch(uploadUrl, { method: 'POST', body: form })
+  if (!response.ok) throw new Error(`证照上传失败（HTTP ${response.status}）`)
+}

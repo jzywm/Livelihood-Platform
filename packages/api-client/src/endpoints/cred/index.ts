@@ -86,6 +86,17 @@ export const listMerchantsAudit = (
     query,
   })
 
+/** 证照核验动作(监管 R-03):POST /cred/merchants/{merchantId}/review。 */
+export const reviewMerchants = (
+  merchantId: string,
+  body: ApiBody<'/cred/merchants/{merchantId}/review', 'post'>,
+  idempotencyKey?: string,
+): Promise<ApiData<'/cred/merchants/{merchantId}/review', 'post'>> =>
+  request<ApiData<'/cred/merchants/{merchantId}/review', 'post'>>(
+    `/cred/merchants/${merchantId}/review`,
+    { method: 'POST', body, idempotencyKey },
+  )
+
 /**
  * 一店一档档案公开页【M1 · A-02】:GET /cred/merchants/{merchantId}。
  *

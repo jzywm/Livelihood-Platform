@@ -25,6 +25,7 @@ import com.msz.cred.application.merchant.MerchantOcrPrecheck;
 import com.msz.cred.application.merchant.MerchantOnboardService;
 import com.msz.cred.application.merchant.MerchantPriceService;
 import com.msz.cred.application.merchant.MerchantProfileUpdateService;
+import com.msz.cred.application.merchant.MerchantReviewService;
 import com.msz.cred.application.person.PersonArchiveService;
 import com.msz.cred.application.person.PersonOnboardService;
 import com.msz.cred.application.port.EmpPort;
@@ -163,7 +164,8 @@ class MaskingAndAuthorizationRegressionTest {
                 new MerchantProfileUpdateService(merchantDao, merchantArchiveDao, certificateDao, ocrPrecheck),
                 mock(MerchantPriceService.class),
                 mock(MerchantCommitmentService.class),
-                mock(MerchantAgeGateService.class));
+                mock(MerchantAgeGateService.class),
+                mock(MerchantReviewService.class));
         PersonController personController = new PersonController(
                 mock(PersonOnboardService.class),
                 new PersonArchiveService(personDao, certificateDao, creditScoreDao, empPort));

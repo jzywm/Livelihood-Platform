@@ -75,12 +75,14 @@ class RecommendShapeTest {
         ReadFixture read = new ReadFixture();
         mvc = MockMvcBuilders.standaloneSetup(
                         fixture.controllerAssumingCredit(),
-                        new ItemReadController(read.marketSearch(), read.myItem(), read.itemDetail()))
+                        new ItemReadController(read.marketSearch(), read.myItem(), read.itemDetail(),
+                                read.itemReviewTasks()))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
         productionMvc = MockMvcBuilders.standaloneSetup(
                         fixture.controller(),
-                        new ItemReadController(read.marketSearch(), read.myItem(), read.itemDetail()))
+                        new ItemReadController(read.marketSearch(), read.myItem(), read.itemDetail(),
+                                read.itemReviewTasks()))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
     }

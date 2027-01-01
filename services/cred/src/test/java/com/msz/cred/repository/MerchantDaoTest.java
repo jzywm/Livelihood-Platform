@@ -171,6 +171,24 @@ class MerchantDaoTest {
         verify(session, never()).commit();
     }
 
+    @Test
+    @DisplayName("selectByAuditStatus/countByAuditStatus 转发 Mapper（limit/offset 不互换），各开一个自动提交 session")
+    void auditStatusReadsForwardToMapperInAutoCommitSessions() {
+        List<Merchant> expected = List.of(merchant());
+        when(merchantMapper.selectByAuditStatus("PENDING", 20, 5)).thenReturn(expected);
+        when(merchantMapper.countByAuditStatus("PENDING")).thenReturn(11L);
+        MerchantDao dao = new MerchantDao(sessionFactory);
+
+        assertThat(dao.selectByAuditStatus("PENDING", 5, 20)).isSameAs(expected);
+        assertThat(dao.countByAuditStatus("PENDING")).isEqualTo(11L);
+
+        verify(merchantMapper).selectByAuditStatus("PENDING", 20, 5);
+        verify(merchantMapper).countByAuditStatus("PENDING");
+        verify(sessionFactory, times(2)).openSession(true);
+        verify(session, times(2)).close();
+        verify(session, never()).commit();
+    }
+
     private static Merchant merchant() {
         Merchant merchant = new Merchant();
         merchant.setMerchantId(1L);

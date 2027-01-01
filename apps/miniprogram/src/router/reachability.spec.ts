@@ -1,22 +1,19 @@
 /**
- * 页面互达回归(任务 4.6;spec「页面互达」:14 个页面 MUST 全部可由页内入口到达,
+ * 页面互达回归(任务 4.6;spec「页面互达」:15 个页面 MUST 全部可由页内入口到达,
  * MUST NOT 存在只能直开 URL 才能进入的页面)。
  *
  * 判定口径:**以 `PAGE_ROUTES` 为被检对象**,对每条非 tab 路由断言「至少有一个页面构造过该 path」。
  * 入口不另抄一份期望清单,而是从页面模块的真实入口实现上取——调用入口常量 / 入口函数,
  * 捕获它实际构造出来的 URL:
  * - 首页 `QUICK_ENTRIES` / `PRODUCT_ENTRIES` 交给页面自己的 `openQuickEntry`(→ P-03/P-05/P-06/P-07/P-11);
- *   **只认可进入的入口**(`available === true`):`available: false` 的商品详情入口不发起导航,
- *   因而不会出现在「已构造 URL」清单里(它就是下面那条 spec 例外,不是被漏掉);
+ *   商品详情入口现指向商品列表(P-18),P-10 商品详情由列表卡片 `itemDetailUrl()` 进入;
  * - 找好店 / 红黑榜 / 首页摘要卡的 `merchantDetailUrl()`(→ P-04,带 `merchantId`);
  * - 「我的」页 `createMineController().openOrderList()`(→ P-13);
  * - P-13 详情区的 `openLogistics()` / `openReview()`(→ P-09 带 **配送单号** / P-14 带交易单号);
  * - P-10 的 `useItemDetail().purchase()`(→ P-12,带 `itemId` + `skuId`);
  * - 守卫 `buildLoginUrl()`(→ P-01)与 `resolvePostLoginRoute()[(null)]`(→ P-02 兜底)。
  *
- * spec「页面互达」的例外**显式断言**在用例里:商品列表交付前,商品详情页(P-10)首页入口
- * MUST 不可点并标注「暂未开放」;14 页里只有 P-10 允许暂时没有可进入的页内入口,
- * 其余 13 页仍 MUST 全部可由页内入口到达。
+ * 15 页均须由页内入口到达,原 P-10 例外已随商品列表(P-18)交付移除。
  *
  * 两条**特殊入口**显式登记在 `SPECIAL_ENTRY_SOURCES`,不静默跳过:
  * - P-01 登录页:没有「点进来」的入口,由 `router/guard.ts` 的守卫重定向构造 URL;
@@ -35,6 +32,7 @@ import { merchantDetailUrl as homeMerchantDetailUrl } from '../pages/home/detail
 import { PRODUCT_ENTRIES, QUICK_ENTRIES, openQuickEntry } from '../pages/home/quick-entries'
 import type { QuickEntry } from '../pages/home/quick-entries'
 import { useItemDetail } from '../pages/item/use-item-detail'
+import { itemDetailUrl } from '../pages/item/list-page'
 import type { ItemReviewPage, SkuList } from '../pages/item/data'
 import { createMineController } from '../pages/mine/use-mine'
 import { createOrderListController } from '../pages/order/list-controller'
@@ -278,6 +276,10 @@ const collectConstructedUrls = async (): Promise<readonly ConstructedUrl[]> => {
       source: 'pages/order/list-controller.ts#openLogistics/openReview',
     })),
     ...itemUrls.map((url) => ({ url, source: 'pages/item/use-item-detail.ts#purchase' })),
+    {
+      url: itemDetailUrl(ITEM_ID),
+      source: 'pages/item/list-page.ts#itemDetailUrl(商品列表卡片)',
+    },
     // 特殊入口:P-01 由守卫重定向构造;P-02 是登录后无有效来路的兜底落点
     { url: buildLoginUrl(PAGE_PATHS.mine), source: 'router/guard.ts#buildLoginUrl(→ P-01)' },
     {
@@ -321,38 +323,32 @@ const declaredQueryKeys = (url: string): readonly string[] => [
   ...new URLSearchParams(url.split('?')[1] ?? '').keys(),
 ]
 
-describe('页面互达:14 条注册路由全部有页内入口(任务 4.6)', () => {
-  it('每条非 tab 路由都至少被一个页面入口构造过 URL(商品详情为唯一例外)', async () => {
+describe('页面互达:15 条注册路由全部有页内入口(任务 4.6)', () => {
+  it('每条非 tab 路由都至少被一个页面入口构造过 URL', async () => {
     const entries = await constructedUrls()
     const covered = coverageOf(entries)
 
     // 被检对象就是注册表本身:4 个 tab + 10 条非 tab
-    expect(PAGE_ROUTES).toHaveLength(14)
+    expect(PAGE_ROUTES).toHaveLength(15)
 
     const uncovered = PAGE_ROUTES.filter(
       (route) => route.kind !== 'tab' && !covered.has(route.path),
     )
-    // P-10 是 spec 允许的唯一例外(下一条用例显式验收);其余任何一条缺失都点名失败
-    const missing = uncovered.filter((route) => route.id !== 'P-10').map(describeMissing)
+    const missing = uncovered.map(describeMissing)
 
     // 失败信息即「缺入口的路由名」清单;为空才算可达性回归通过
     expect(missing).toEqual([])
-    // 例外只能有商品详情一条:不能把「还能靠可点入口进来」的页也伪装成例外
-    expect(uncovered.map((route) => route.id)).toEqual(['P-10'])
+    expect(uncovered.map((route) => route.id)).toEqual([])
   })
 
-  it('商品详情是 spec 例外:首页入口不可点、标注「暂未开放」、点击不跳转', () => {
+  it('首页「商品详情」入口可点并进入商品列表(P-18)', () => {
     const entry = PRODUCT_ENTRIES.find((item) => item.key === 'itemDetail')
     if (entry === undefined) throw new Error('首页缺少「商品详情」入口')
 
-    // spec「页面互达 / 商品未就绪时入口不可点」:商品列表交付前 MAY 例外,
-    // 但例外 MUST 以「入口不可点 + 标注暂未开放」表达,而不是可点进入缺参页。
-    expect(entry.path).toBe(PAGE_PATHS.itemDetail)
-    expect(entry.available).toBe(false)
-    expect(entry.unavailableNote).toBe('暂未开放')
-
-    // 走页面真实的入口函数:不可点 → 不发起任何导航,也不以弹错代替
-    expect(captureNavigations(() => openQuickEntry(entry))).toEqual([])
+    expect(entry.path).toBe(PAGE_PATHS.itemList)
+    expect(entry.available).toBe(true)
+    expect(entry.unavailableNote).toBeNull()
+    expect(captureNavigations(() => openQuickEntry(entry))).toEqual([PAGE_PATHS.itemList])
   })
 
   it('4 条 tab 路由由 tabBar 常驻进入(其中 P-02 另有守卫兜底)', async () => {

@@ -55,7 +55,7 @@ class ItemDetailTest {
                         "[\"oss://report.pdf\",{\"key\":\"oss://report-2.pdf\",\"expiredAt\":\"2027-01-01\"}]");
 
         ItemReadController controller = new ItemReadController(
-                fixture.marketSearch(), fixture.myItem(), fixture.itemDetail());
+                fixture.marketSearch(), fixture.myItem(), fixture.itemDetail(), fixture.itemReviewTasks());
         mvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();

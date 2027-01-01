@@ -129,6 +129,22 @@ public final class FakeItemMapper implements ItemMapper {
     }
 
     @Override
+    public List<ItemEntity> selectReviewing(int limit, int offset) {
+        List<ItemEntity> matched = rows.stream()
+                .filter(row -> eq(row.getStatus(), "REVIEWING"))
+                .sorted(Comparator.comparing(ItemEntity::getCreatedAt,
+                                Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparingLong(ItemEntity::getItemId))
+                .toList();
+        return page(matched, limit, offset);
+    }
+
+    @Override
+    public long countReviewing() {
+        return rows.stream().filter(row -> eq(row.getStatus(), "REVIEWING")).count();
+    }
+
+    @Override
     public int approve(long itemId, Instant reviewedAt, String reviewedBy, Instant updatedAt) {
         ItemEntity row = find(itemId);
         if (row == null || !"REVIEWING".equals(row.getStatus())) {

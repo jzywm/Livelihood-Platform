@@ -19,16 +19,18 @@
  * 路由不归本页(任务 7.1 登记 pageId M-22);本文件只导出组件,
  * 路径常量取 `routes/paths.ts` 已有的 `MANAGE_PRODUCTS_PATH`。
  */
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   DataTable,
   DangerConfirm,
+  Drawer,
   FilterBar,
   PageLayout,
   Pagination,
   SectionTitle,
   designTokens,
 } from '@minsheng/ui'
+import { ApiError, prod as prodApi } from '@minsheng/api-client'
 import { DataStateBoundary } from '../components/DataStateBoundary'
 import { useIntentKey } from '../hooks/useIntentKey'
 import { MANAGE_PRODUCTS_PATH } from '../routes/paths'
@@ -59,7 +61,45 @@ const ERROR_TITLE = '商品列表加载失败'
 
 /** 空态文案:说清为什么空,并给可执行的自查方向 */
 const EMPTY_TITLE = '还没有商品'
-const EMPTY_DESCRIPTION = '完成商品上架后，可在此按状态筛选、查看规格与批量下架。'
+const EMPTY_DESCRIPTION = '完成商品上架后，可在此按状态筛选、查看规格与批量下架'
+
+const CREATE_INTENT = 'prod.create'
+const BATCH_ID_PATTERN = /^b_(\d{8})(\d{1,10})$/
+const PRICE_PATTERN = /^\d+(\.\d{1,2})?$/
+const SUPPLIER_ID_PATTERN = /^s_\w+$/
+const fieldStyle = {
+  display: 'block',
+  width: '100%',
+  marginBottom: designTokens.space['3'],
+  padding: designTokens.space['2'],
+  border: `1px solid ${designTokens.color.border}`,
+  borderRadius: designTokens.radius.md,
+} as const
+
+interface CreateForm {
+  category: '农资' | '食材'
+  batchId: string
+  name: string
+  spec: string
+  price: string
+  unit: string
+  imageKeys: string
+  reportKeys: string
+}
+
+const EMPTY_FORM: CreateForm = {
+  category: '农资',
+  batchId: '',
+  name: '',
+  spec: '',
+  price: '',
+  unit: '',
+  imageKeys: '',
+  reportKeys: '',
+}
+
+const listKeys = (value: string): string[] =>
+  value.split(/[,，\n]/).map((item) => item.trim()).filter((item) => item !== '')
 
 /** 分页区域的区域名 */
 const PAGINATION_LABEL = '商品列表分页'
@@ -113,6 +153,11 @@ export function ManageProductsPage() {
    * 筛选 / 翻页同样通过 key 重挂,避免旧页选中键留在批量条上。
    */
   const [listVersion, setListVersion] = useState(0)
+  const [createOpen, setCreateOpen] = useState(false)
+  const [createForm, setCreateForm] = useState<CreateForm>(EMPTY_FORM)
+  const [supplierId, setSupplierId] = useState('')
+  const [supplierLoaded, setSupplierLoaded] = useState(false)
+  const [createMessage, setCreateMessage] = useState('')
 
   const queryStatus = isProductStatus(statusFilter) ? statusFilter : undefined
   const list = useProductsQuery({ status: queryStatus, page, pageSize: PRODUCT_PAGE_SIZE })
@@ -124,6 +169,109 @@ export function ManageProductsPage() {
     payload: { itemIds: pendingItemIds ?? EMPTY_ITEM_IDS },
     route: MANAGE_PRODUCTS_PATH,
   })
+
+  const createIntent = useIntentKey({
+    intent: CREATE_INTENT,
+    payload: { ...createForm, supplierId },
+    route: MANAGE_PRODUCTS_PATH,
+  })
+
+  useEffect(() => {
+    if (!createOpen) return
+    let active = true
+    setSupplierLoaded(false)
+    void prodApi
+      .listSuppliersMine()
+      .then((result) => {
+        if (!active) return
+        setSupplierId(result.supplierId ?? '')
+      })
+      .catch(() => {
+        if (!active) return
+        setSupplierId('')
+        setCreateMessage('当前账号未绑定供应商')
+      })
+      .finally(() => {
+        if (active) setSupplierLoaded(true)
+      })
+    return () => {
+      active = false
+    }
+  }, [createOpen])
+
+  const openCreate = () => {
+    setCreateForm(EMPTY_FORM)
+    setCreateMessage('')
+    setSupplierId('')
+    setCreateOpen(true)
+  }
+
+  const submitCreate = async (): Promise<void> => {
+    setCreateMessage('')
+    if (!supplierId || !SUPPLIER_ID_PATTERN.test(supplierId)) {
+      setCreateMessage('当前账号未绑定供应商')
+      return
+    }
+    if (!createForm.name.trim() || createForm.name.length > 100) {
+      setCreateMessage('商品名称必填且不超过 100 字')
+      return
+    }
+    if (!BATCH_ID_PATTERN.test(createForm.batchId.trim())) {
+      setCreateMessage('批次号格式不正确')
+      return
+    }
+    if (!PRICE_PATTERN.test(createForm.price.trim())) {
+      setCreateMessage('价格格式不正确（最多两位小数）')
+      return
+    }
+    if (createForm.spec.length > 100 || createForm.unit.length > 20) {
+      setCreateMessage('规格不超过 100 字，单位不超过 20 字')
+      return
+    }
+    let failure = ''
+    const outcome = await createIntent.submit(async ({ key }) => {
+      try {
+        await prodApi.createItems(
+          {
+            supplierId,
+            category: createForm.category,
+            batchId: createForm.batchId.trim(),
+            name: createForm.name.trim(),
+            ...(createForm.spec.trim() ? { spec: createForm.spec.trim() } : {}),
+            price: createForm.price.trim(),
+            ...(createForm.unit.trim() ? { unit: createForm.unit.trim() } : {}),
+            ...(listKeys(createForm.imageKeys).length ? { imageKeys: listKeys(createForm.imageKeys) } : {}),
+            ...(listKeys(createForm.reportKeys).length ? { reportKeys: listKeys(createForm.reportKeys) } : {}),
+          },
+          key,
+        )
+        return { status: 200, code: 0 }
+      } catch (error) {
+        if (error instanceof ApiError) {
+          if (error.code === 1002) failure = '请检查批号、价格等字段格式'
+          else if (error.code === 3003) failure = '检测报告已过期，请更换'
+          else if (error.code === 2002) failure = '当前账号未绑定供应商'
+          else if (error.code === 3005) failure = '供应商资质未就绪'
+          else failure = '提交失败，请稍后重试'
+        } else {
+          failure = '提交失败，请稍后重试'
+        }
+        throw error
+      }
+    })
+    if (outcome === 'success') {
+      setCreateOpen(false)
+      setCreateForm(EMPTY_FORM)
+      setStatusFilter('REVIEWING')
+      setPage(1)
+      setListVersion((current) => current + 1)
+      list.retry()
+    } else if (outcome === 'unknown') {
+      setCreateMessage('提交结果未知，请先核对商品列表，不要重复提交')
+    } else {
+      setCreateMessage(failure || '提交失败，请稍后重试')
+    }
+  }
 
   const successPage = list.state.status === 'success' ? list.state.data : undefined
   const total = list.data?.total ?? 0
@@ -199,6 +347,7 @@ export function ManageProductsPage() {
       </p>
 
       <div style={TOOLBAR_STYLE}>
+        <button type="button" onClick={openCreate} data-testid="open-create-product">上架商品</button>
         <FilterBar
           items={[
             {
@@ -241,6 +390,7 @@ export function ManageProductsPage() {
         errorTitle={ERROR_TITLE}
         emptyTitle={EMPTY_TITLE}
         emptyDescription={EMPTY_DESCRIPTION}
+        emptyAction={<button type="button" onClick={openCreate}>上架商品</button>}
       >
         {(pageData) => (
           <DataTable
@@ -277,6 +427,37 @@ export function ManageProductsPage() {
 
       {/* 规格按需读取:只有选中某件商品时抽屉才打开并发起一次详情请求 */}
       <ProductSpecDrawer item={detailItem} onClose={() => setDetailItem(null)} />
+
+      <Drawer open={createOpen} onClose={() => setCreateOpen(false)} title="上架商品" width={520} testId="create-product-drawer">
+        <form onSubmit={(event) => { event.preventDefault(); void submitCreate() }} data-testid="create-product-form">
+          <label htmlFor="create-supplier-id">供应商编号</label>
+          <input id="create-supplier-id" aria-label="供应商编号" readOnly value={supplierId} placeholder="读取当前账号绑定" style={fieldStyle} />
+          {!supplierLoaded ? <p>正在读取供应商绑定…</p> : null}
+          {supplierLoaded && !supplierId ? <p role="alert">当前账号未绑定供应商，暂不可提交</p> : null}
+          <label htmlFor="create-category">品类</label>
+          <select id="create-category" value={createForm.category} onChange={(e) => setCreateForm({ ...createForm, category: e.target.value as '农资' | '食材' })} style={fieldStyle}>
+            <option value="农资">农资</option><option value="食材">食材</option>
+          </select>
+          <label htmlFor="create-batch-id">批次号</label>
+          <input id="create-batch-id" aria-label="批次号" value={createForm.batchId} placeholder="b_YYYYMMDD001" onChange={(e) => setCreateForm({ ...createForm, batchId: e.target.value })} style={fieldStyle} />
+          <label htmlFor="create-name">商品名称</label>
+          <input id="create-name" aria-label="商品名称" maxLength={100} value={createForm.name} onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })} style={fieldStyle} />
+          <label htmlFor="create-spec">规格</label>
+          <input id="create-spec" aria-label="规格" maxLength={100} value={createForm.spec} onChange={(e) => setCreateForm({ ...createForm, spec: e.target.value })} style={fieldStyle} />
+          <label htmlFor="create-price">价格（元）</label>
+          <input id="create-price" aria-label="价格（元）" value={createForm.price} placeholder="128.00" onChange={(e) => setCreateForm({ ...createForm, price: e.target.value })} style={fieldStyle} />
+          <label htmlFor="create-unit">单位</label>
+          <input id="create-unit" aria-label="单位" maxLength={20} value={createForm.unit} onChange={(e) => setCreateForm({ ...createForm, unit: e.target.value })} style={fieldStyle} />
+          <label htmlFor="create-image-keys">商品图片键（逗号分隔）</label>
+          <textarea id="create-image-keys" aria-label="商品图片键（逗号分隔）" value={createForm.imageKeys} onChange={(e) => setCreateForm({ ...createForm, imageKeys: e.target.value })} style={fieldStyle} />
+          <label htmlFor="create-report-keys">检测报告键（逗号分隔）</label>
+          <textarea id="create-report-keys" aria-label="检测报告键（逗号分隔）" value={createForm.reportKeys} onChange={(e) => setCreateForm({ ...createForm, reportKeys: e.target.value })} style={fieldStyle} />
+          {createMessage ? <p role="alert" data-testid="create-product-feedback">{createMessage}</p> : null}
+          <button type="submit" disabled={!supplierLoaded || !supplierId || createIntent.phase === 'submitting'}>
+            {createIntent.phase === 'submitting' ? '提交中…' : '提交上架'}
+          </button>
+        </form>
+      </Drawer>
 
       {/* 二次确认:确认前不调用任何写函数;取消保留选中态 */}
       <DangerConfirm

@@ -27,6 +27,7 @@ import com.msz.cred.application.merchant.MerchantDirectoryService;
 import com.msz.cred.application.merchant.MerchantOnboardService;
 import com.msz.cred.application.merchant.MerchantPriceService;
 import com.msz.cred.application.merchant.MerchantProfileUpdateService;
+import com.msz.cred.application.merchant.MerchantReviewService;
 import com.msz.cred.domain.support.CredBusinessException;
 import com.msz.cred.infrastructure.auth.TrustedHeaderAuthFilter;
 import com.msz.cred.pojo.bo.AgeGateResult;
@@ -37,6 +38,7 @@ import com.msz.cred.pojo.bo.MerchantAuditPageResult;
 import com.msz.cred.pojo.bo.MerchantDetailResult;
 import com.msz.cred.pojo.bo.MerchantLicenseInfo;
 import com.msz.cred.pojo.bo.MerchantPageResult;
+import com.msz.cred.pojo.bo.MerchantReviewResult;
 import com.msz.cred.pojo.bo.MerchantSubmitResult;
 import com.msz.cred.pojo.bo.MerchantSummaryResult;
 import com.msz.cred.pojo.bo.MerchantUpdateResult;
@@ -45,6 +47,7 @@ import com.msz.cred.pojo.bo.PriceItemResult;
 import com.msz.cred.pojo.bo.PriceListQueryResult;
 import com.msz.cred.pojo.bo.PriceListResult;
 import com.msz.cred.pojo.dto.PriceListUpdateRequest;
+import com.msz.cred.pojo.dto.MerchantReviewRequest;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -86,6 +89,7 @@ class MerchantControllerTest {
     private MerchantPriceService priceService;
     private MerchantCommitmentService commitmentService;
     private MerchantAgeGateService ageGateService;
+    private MerchantReviewService reviewService;
     private MockMvc mockMvc;
 
     @BeforeEach
@@ -98,9 +102,10 @@ class MerchantControllerTest {
         priceService = mock(MerchantPriceService.class);
         commitmentService = mock(MerchantCommitmentService.class);
         ageGateService = mock(MerchantAgeGateService.class);
+        reviewService = mock(MerchantReviewService.class);
         MerchantController controller = new MerchantController(
                 onboardService, directoryService, auditService, archiveQueryService,
-                profileUpdateService, priceService, commitmentService, ageGateService);
+                profileUpdateService, priceService, commitmentService, ageGateService, reviewService);
 
         ObjectMapper mapper = Jackson2ObjectMapperBuilder.json()
                 .featuresToDisable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
@@ -215,17 +220,18 @@ class MerchantControllerTest {
                 .andExpect(jsonPath("$.data").isEmpty())
                 .andReturn();
 
-        verify(auditService, never()).audit(any(), any(), any(), anyInt(), anyInt(), any());
+        verify(auditService, never()).audit(any(), any(), any(), any(), anyInt(), anyInt(), any());
         assertThat(body(result)).doesNotContain(MERCHANT_ID, "list", "证照临期");
     }
 
     @Test
     @DisplayName("CRED-03 监管读核验列表 → 200，含 anomalyTags 与 updatedAt")
     void auditByRegulatorReturnsList() throws Exception {
-        when(auditService.audit(any(), any(), any(), anyInt(), anyInt(), any()))
+        when(auditService.audit(any(), any(), any(), any(), anyInt(), anyInt(), any()))
                 .thenReturn(new MerchantAuditPageResult(
                         List.of(new MerchantAuditItemResult(MERCHANT_ID, "张*饭馆", "餐饮",
-                                "VALID", new BigDecimal("90.00"), List.of("证照临期"), NOW)),
+                                "VALID", new BigDecimal("90.00"), List.of("证照临期"), NOW,
+                                null, null, null, null)),
                         1L, 1, 20));
 
         mockMvc.perform(get("/cred/merchants/audit")
@@ -238,6 +244,155 @@ class MerchantControllerTest {
                 .andExpect(jsonPath("$.data.list[0].certStatus").value("VALID"))
                 .andExpect(jsonPath("$.data.list[0].anomalyTags[0]").value("证照临期"))
                 .andExpect(jsonPath("$.data.list[0].updatedAt").value("2026-01-15T10:30:00"));
+    }
+
+    @Test
+    @DisplayName("CRED-03 监管带 auditStatus=PENDING：透传 auditStatus，响应含四字段且执照号/法人脱敏")
+    void auditWithAuditStatusReturnsFourNewFields() throws Exception {
+        when(auditService.audit(eq(null), eq(null), eq("PENDING"), eq(null), anyInt(), anyInt(), any()))
+                .thenReturn(new MerchantAuditPageResult(
+                        List.of(new MerchantAuditItemResult(MERCHANT_ID, "张*饭馆", "餐饮",
+                                "VALID", new BigDecimal("90.00"), List.of(), NOW,
+                                "PENDING", "91130100**********", "张*",
+                                LocalDateTime.of(2026, 1, 10, 9, 0, 0))),
+                        1L, 1, 20));
+
+        MvcResult result = mockMvc.perform(get("/cred/merchants/audit")
+                        .param("auditStatus", "PENDING")
+                        .header(TrustedHeaderAuthFilter.USER_ID_HEADER, "9002")
+                        .header(TrustedHeaderAuthFilter.USER_ROLE_HEADER, "REGULATOR")
+                        .header("X-Request-Id", TRACE_ID))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.list[0].auditStatus").value("PENDING"))
+                .andExpect(jsonPath("$.data.list[0].licenseNo").value("91130100**********"))
+                .andExpect(jsonPath("$.data.list[0].legalPerson").value("张*"))
+                .andExpect(jsonPath("$.data.list[0].submittedAt").value("2026-01-10T09:00:00"))
+                .andReturn();
+
+        assertThat(body(result)).doesNotContain("91130100123456789X", "张三");
+    }
+
+    @Test
+    @DisplayName("CRED-03 非法 auditStatus → 400 + 1003（业务异常映射），不返回商户行")
+    void auditWithInvalidAuditStatusMapsTo400() throws Exception {
+        when(auditService.audit(any(), any(), eq("EXPIRED"), any(), anyInt(), anyInt(), any()))
+                .thenThrow(new CredBusinessException(ErrorCode.PARAM_RANGE, "auditStatus 不是合法枚举值"));
+
+        MvcResult result = mockMvc.perform(get("/cred/merchants/audit")
+                        .param("auditStatus", "EXPIRED")
+                        .header(TrustedHeaderAuthFilter.USER_ID_HEADER, "9002")
+                        .header(TrustedHeaderAuthFilter.USER_ROLE_HEADER, "REGULATOR")
+                        .header("X-Request-Id", TRACE_ID))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(ErrorCode.PARAM_RANGE))
+                .andExpect(jsonPath("$.data").isEmpty())
+                .andReturn();
+
+        assertThat(body(result)).doesNotContain(MERCHANT_ID, "list");
+    }
+
+    @Test
+    @DisplayName("CRED-10 监管审核 APPROVE → 200，回 merchantId/auditStatus/reviewedAt，透传 traceId")
+    void reviewByRegulatorReturnsResult() throws Exception {
+        when(reviewService.review(eq(9001L), any(), any()))
+                .thenReturn(new MerchantReviewResult(MERCHANT_ID, "APPROVED", NOW));
+
+        mockMvc.perform(post("/cred/merchants/m_9001/review")
+                        .header(TrustedHeaderAuthFilter.USER_ID_HEADER, "9002")
+                        .header(TrustedHeaderAuthFilter.USER_ROLE_HEADER, "REGULATOR")
+                        .header("X-Request-Id", TRACE_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"action\":\"APPROVE\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.merchantId").value(MERCHANT_ID))
+                .andExpect(jsonPath("$.data.auditStatus").value("APPROVED"))
+                .andExpect(jsonPath("$.data.reviewedAt").value("2026-01-15T10:30:00"))
+                .andExpect(jsonPath("$.traceId").value(TRACE_ID));
+
+        ArgumentCaptor<MerchantReviewRequest> captor = ArgumentCaptor.forClass(MerchantReviewRequest.class);
+        verify(reviewService).review(eq(9001L), captor.capture(), any());
+        assertThat(captor.getValue().action()).isEqualTo("APPROVE");
+    }
+
+    @Test
+    @DisplayName("CRED-10 非监管角色审核 → 403 + 2002，data 空且不调用用例")
+    void reviewByNonRegulatorRejectedWith2002() throws Exception {
+        MvcResult result = mockMvc.perform(post("/cred/merchants/m_9001/review")
+                        .header(TrustedHeaderAuthFilter.USER_ID_HEADER, "1001")
+                        .header(TrustedHeaderAuthFilter.USER_ROLE_HEADER, "MERCHANT")
+                        .header("X-Request-Id", TRACE_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"action\":\"APPROVE\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(ErrorCode.FORBIDDEN))
+                .andExpect(jsonPath("$.data").isEmpty())
+                .andReturn();
+
+        verify(reviewService, never()).review(anyLong(), any(), any());
+        assertThat(body(result)).doesNotContain(MERCHANT_ID, "APPROVED");
+    }
+
+    @Test
+    @DisplayName("CRED-10 缺 X-User-Id → 401 + 2001，不调用用例")
+    void reviewWithoutUserIdRejectedWith2001() throws Exception {
+        mockMvc.perform(post("/cred/merchants/m_9001/review")
+                        .header("X-Request-Id", TRACE_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"action\":\"APPROVE\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(ErrorCode.UNAUTHORIZED));
+
+        verify(reviewService, never()).review(anyLong(), any(), any());
+    }
+
+    @Test
+    @DisplayName("CRED-10 缺 action → 400 + 1002，不返回审核结果")
+    void reviewWithMissingActionMapsTo400() throws Exception {
+        when(reviewService.review(eq(9001L), any(), any()))
+                .thenThrow(new CredBusinessException(ErrorCode.PARAM_FORMAT, "action 取值非法"));
+
+        MvcResult result = mockMvc.perform(post("/cred/merchants/m_9001/review")
+                        .header(TrustedHeaderAuthFilter.USER_ID_HEADER, "9002")
+                        .header(TrustedHeaderAuthFilter.USER_ROLE_HEADER, "REGULATOR")
+                        .header("X-Request-Id", TRACE_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(ErrorCode.PARAM_FORMAT))
+                .andExpect(jsonPath("$.data").isEmpty())
+                .andReturn();
+
+        assertThat(body(result)).doesNotContain(MERCHANT_ID, "APPROVED");
+    }
+
+    @Test
+    @DisplayName("CRED-10 REJECT 缺 reason → 400 + 1002")
+    void reviewRejectWithoutReasonMapsTo400() throws Exception {
+        when(reviewService.review(eq(9001L), any(), any()))
+                .thenThrow(new CredBusinessException(ErrorCode.PARAM_FORMAT, "reason 必填"));
+
+        mockMvc.perform(post("/cred/merchants/m_9001/review")
+                        .header(TrustedHeaderAuthFilter.USER_ID_HEADER, "9002")
+                        .header(TrustedHeaderAuthFilter.USER_ROLE_HEADER, "REGULATOR")
+                        .header("X-Request-Id", TRACE_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"action\":\"REJECT\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(ErrorCode.PARAM_FORMAT));
+    }
+
+    @Test
+    @DisplayName("CRED-10 merchantId 前缀不匹配（p_）→ 400 + 1002，不调用用例")
+    void reviewWithWrongMerchantIdPrefixMapsTo400() throws Exception {
+        mockMvc.perform(post("/cred/merchants/p_9001/review")
+                        .header(TrustedHeaderAuthFilter.USER_ID_HEADER, "9002")
+                        .header(TrustedHeaderAuthFilter.USER_ROLE_HEADER, "REGULATOR")
+                        .header("X-Request-Id", TRACE_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"action\":\"APPROVE\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(ErrorCode.PARAM_FORMAT));
     }
 
     @Test

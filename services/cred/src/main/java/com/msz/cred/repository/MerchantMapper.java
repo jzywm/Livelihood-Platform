@@ -3,6 +3,7 @@ package com.msz.cred.repository;
 import com.msz.cred.infrastructure.crypto.EncryptedStringTypeHandler;
 import com.msz.cred.pojo.entity.Merchant;
 import java.time.LocalDateTime;
+import java.util.List;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Result;
@@ -86,6 +87,36 @@ public interface MerchantMapper {
             @Result(column = "contact", property = "contact", typeHandler = EncryptedStringTypeHandler.class)
     })
     Merchant selectByLicenseNoHash(@Param("licenseNoHash") String licenseNoHash);
+
+    /**
+     * 按核验状态分页（design D2：命中既有 {@code idx_audit (audit_status, created_at)}）。
+     *
+     * <p>{@code WHERE audit_status = #{auditStatus} ORDER BY created_at ASC, merchant_id ASC}：
+     * 核验状态筛选只按列过滤，不携带 {@code certStatus}/{@code industry}/{@code keyword} 条件
+     * （后三者的语义与 {@code merchant_archive} 路径保持一致，不在本查询下推）。</p>
+     *
+     * @param auditStatus 核验状态字面量（PENDING/APPROVED/REJECTED；由应用层校验）
+     * @param limit       每页条数（接入层已归一，≤100）
+     * @param offset      偏移量（应用层用 long 换算后仅在此范围内下推）
+     */
+    @Select("SELECT merchant_id, account_id, name, category, license_no, license_no_hash, legal_person, "
+            + "scope, contact, audit_status, age_gate_restricted, age_gate_updated_at, created_at, updated_at "
+            + "FROM merchant WHERE audit_status = #{auditStatus} "
+            + "ORDER BY created_at ASC, merchant_id ASC LIMIT #{limit} OFFSET #{offset}")
+    @Results({
+            @Result(column = "name", property = "name", typeHandler = EncryptedStringTypeHandler.class),
+            @Result(column = "license_no", property = "licenseNo", typeHandler = EncryptedStringTypeHandler.class),
+            @Result(column = "legal_person", property = "legalPerson",
+                    typeHandler = EncryptedStringTypeHandler.class),
+            @Result(column = "contact", property = "contact", typeHandler = EncryptedStringTypeHandler.class)
+    })
+    List<Merchant> selectByAuditStatus(@Param("auditStatus") String auditStatus,
+                                       @Param("limit") int limit,
+                                       @Param("offset") int offset);
+
+    /** 与 {@link #selectByAuditStatus} 同条件的总数（仅按 {@code audit_status} 计数）。 */
+    @Select("SELECT COUNT(*) FROM merchant WHERE audit_status = #{auditStatus}")
+    long countByAuditStatus(@Param("auditStatus") String auditStatus);
 
     /**
      * 档案维护：更新经营信息（名称/类目/经营范围/联系方式）与留痕时间。

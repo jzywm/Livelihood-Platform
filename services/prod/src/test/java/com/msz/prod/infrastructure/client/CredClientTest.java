@@ -16,11 +16,13 @@ import com.msz.common.api.ErrorCode;
 import com.msz.prod.application.item.ItemDetailQuery;
 import com.msz.prod.application.item.MyItemQuery;
 import com.msz.prod.application.market.MarketSearchQuery;
+import com.msz.prod.application.review.ItemReviewTaskQuery;
 import com.msz.prod.application.port.CreditProfile;
 import com.msz.prod.application.port.RedBlackStatus;
 import com.msz.prod.application.support.ReadFailureException;
 import com.msz.prod.application.support.SupplierBindingResolver;
 import com.msz.prod.application.supplier.SupplierProfileQuery;
+import com.msz.prod.application.supplier.SupplierMineQuery;
 import com.msz.prod.controller.GlobalExceptionHandler;
 import com.msz.prod.controller.ItemReadController;
 import com.msz.prod.controller.SupplierController;
@@ -436,14 +438,16 @@ class CredClientTest {
             return MockMvcBuilders.standaloneSetup(new ItemReadController(
                             new MarketSearchQuery(sessionFactory, credClient),
                             new MyItemQuery(sessionFactory, resolver),
-                            new ItemDetailQuery(sessionFactory, credClient)))
+                            new ItemDetailQuery(sessionFactory, credClient),
+                            new ItemReviewTaskQuery(sessionFactory, resolver)))
                     .setControllerAdvice(new GlobalExceptionHandler())
                     .build();
         }
 
         MockMvc supplierMvc(CredClient credClient) {
             return MockMvcBuilders.standaloneSetup(
-                            new SupplierController(new SupplierProfileQuery(sessionFactory, credClient)))
+                            new SupplierController(new SupplierProfileQuery(sessionFactory, credClient),
+                                    new SupplierMineQuery(resolver)))
                     .setControllerAdvice(new GlobalExceptionHandler())
                     .build();
         }

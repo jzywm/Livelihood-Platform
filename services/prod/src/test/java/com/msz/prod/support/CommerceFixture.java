@@ -11,6 +11,7 @@ import com.msz.prod.application.item.MyItemQuery;
 import com.msz.prod.application.market.MarketSearchQuery;
 import com.msz.prod.application.review.ItemDelistFlow;
 import com.msz.prod.application.review.ItemReviewFlow;
+import com.msz.prod.application.review.ItemReviewTaskQuery;
 import com.msz.prod.application.support.SupplierBindingResolver;
 import com.msz.prod.controller.FavoriteController;
 import com.msz.prod.controller.GlobalExceptionHandler;
@@ -125,7 +126,8 @@ public final class CommerceFixture {
                         new ItemReadController(
                                 new MarketSearchQuery(sessionFactory, credit),
                                 myItemQuery(),
-                                new ItemDetailQuery(sessionFactory, credit)),
+                                new ItemDetailQuery(sessionFactory, credit),
+                                new ItemReviewTaskQuery(sessionFactory, resolver)),
                         new FavoriteController(favoriteFlow(), favoriteListQuery()),
                         new InquiryController(inquiryFlow(), inquiryInboxQuery()))
                 .setControllerAdvice(new GlobalExceptionHandler())

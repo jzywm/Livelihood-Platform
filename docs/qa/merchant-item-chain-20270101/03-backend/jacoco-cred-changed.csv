@@ -1,0 +1,5 @@
+GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+cred-service,com.msz.cred.application.merchant,MerchantAuditService,2,342,1,31,0,82,1,26,0,11
+cred-service,com.msz.cred.application.merchant,MerchantReviewService,0,115,0,20,0,24,0,13,0,3
+cred-service,com.msz.cred.repository,MerchantDao,0,217,1,3,0,49,1,11,0,10
+cred-service,com.msz.cred.controller,MerchantController,8,425,4,4,1,89,4,20,0,20

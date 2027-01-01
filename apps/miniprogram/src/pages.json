@@ -61,6 +61,12 @@
       }
     },
     {
+      "path": "pages/item/list",
+      "style": {
+        "navigationBarTitleText": "商品列表"
+      }
+    },
+    {
       "path": "pages/seckill/index",
       "style": {
         "navigationBarTitleText": "秒杀会场"

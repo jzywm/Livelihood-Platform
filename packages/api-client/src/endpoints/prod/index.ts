@@ -290,6 +290,21 @@ export const listItemsRecommended = (
     query,
   })
 
+/**
+ * 待审核商品列表(监管商品核验 R-23):GET /prod/items/review。
+ *
+ * 仅返回如 `REVIEWING` 商品,按 createdAt 升序分页;非审核角色 → 403 + 2002。
+ */
+export const listItemsReview = (
+  query: ItemReviewListQuery = {},
+): Promise<ApiData<'/prod/items/review', 'get'>> =>
+  request<ApiData<'/prod/items/review', 'get'>>('/prod/items/review', { method: 'GET', query })
+
+/** 当前账户的供应商绑定(只读;仅含 ACTIVE 绑定解析出的 supplierId):GET /prod/suppliers/mine。 */
+export const listSuppliersMine = (): Promise<
+  ApiData<'/prod/suppliers/mine', 'get'>
+> => request<ApiData<'/prod/suppliers/mine', 'get'>>('/prod/suppliers/mine', { method: 'GET' })
+
 // ── 秒杀(P-11 · PRD-6/7/8;活动库存独立分配 D22)────────────────────────────────
 
 /**

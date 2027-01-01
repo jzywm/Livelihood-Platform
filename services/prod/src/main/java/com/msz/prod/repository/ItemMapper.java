@@ -75,6 +75,19 @@ public interface ItemMapper {
                                     @Param("offset") int offset);
 
     /**
+     * 待审核商品列表：固定 {@code status = 'REVIEWING'}，按 {@code created_at} 升序（先提先审）、
+     * 同时间按 {@code item_id} 升序。
+     */
+    @Select("SELECT " + COLUMNS + " FROM item WHERE status = 'REVIEWING' "
+            + "ORDER BY created_at ASC, item_id ASC LIMIT #{limit} OFFSET #{offset}")
+    List<ItemEntity> selectReviewing(@Param("limit") int limit,
+                                     @Param("offset") int offset);
+
+    /** 待审核商品总数（固定 {@code status = 'REVIEWING'}）。 */
+    @Select("SELECT COUNT(*) FROM item WHERE status = 'REVIEWING'")
+    long countReviewing();
+
+    /**
      * 审核通过：{@code REVIEWING → LISTED}，回填 {@code reviewed_at} / {@code reviewed_by}（留痕）。
      *
      * @return 1 = 迁移成功；0 = 商品不在 {@code REVIEWING}（状态冲突，用例翻 3007）

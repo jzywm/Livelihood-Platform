@@ -47,6 +47,7 @@ export const PAGE_PATHS = {
   merchantOcr: '/pages/merchant/ocr/index',
   logistics: '/pages/logistics/index',
   itemDetail: '/pages/item/detail',
+  itemList: '/pages/item/list',
   seckill: '/pages/seckill/index',
   orderConfirm: '/pages/order/confirm',
   orderList: '/pages/order/list',
@@ -148,6 +149,14 @@ export const NON_TAB_ROUTES: readonly PageRoute[] = [
     kind: 'stack',
     requiresAuth: true,
     queryParams: ['itemId', 'skuId'],
+  },
+  {
+    id: 'P-18',
+    path: PAGE_PATHS.itemList,
+    title: '商品列表',
+    kind: 'stack',
+    requiresAuth: true,
+    queryParams: ['category'],
   },
   {
     id: 'P-11',

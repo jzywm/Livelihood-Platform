@@ -50,7 +50,7 @@ class MyItemTest {
                         "2026-09-03T10:00:00Z");
 
         ItemReadController controller = new ItemReadController(
-                fixture.marketSearch(), fixture.myItem(), fixture.itemDetail());
+                fixture.marketSearch(), fixture.myItem(), fixture.itemDetail(), fixture.itemReviewTasks());
         mvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();

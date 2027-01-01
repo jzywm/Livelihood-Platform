@@ -9,6 +9,7 @@ import com.msz.cred.application.merchant.MerchantDirectoryService;
 import com.msz.cred.application.merchant.MerchantOnboardService;
 import com.msz.cred.application.merchant.MerchantPriceService;
 import com.msz.cred.application.merchant.MerchantProfileUpdateService;
+import com.msz.cred.application.merchant.MerchantReviewService;
 import com.msz.cred.application.port.AuthContext;
 import com.msz.cred.controller.support.CredRequests;
 import com.msz.cred.pojo.bo.AgeGateResult;
@@ -18,6 +19,7 @@ import com.msz.cred.pojo.bo.MerchantAuditItemResult;
 import com.msz.cred.pojo.bo.MerchantAuditPageResult;
 import com.msz.cred.pojo.bo.MerchantDetailResult;
 import com.msz.cred.pojo.bo.MerchantPageResult;
+import com.msz.cred.pojo.bo.MerchantReviewResult;
 import com.msz.cred.pojo.bo.MerchantSubmitResult;
 import com.msz.cred.pojo.bo.MerchantSummaryResult;
 import com.msz.cred.pojo.bo.MerchantUpdateResult;
@@ -28,6 +30,7 @@ import com.msz.cred.pojo.bo.PriceListResult;
 import com.msz.cred.pojo.dto.AgeGateRequest;
 import com.msz.cred.pojo.dto.CommitmentUpdateRequest;
 import com.msz.cred.pojo.dto.MerchantOnboardRequest;
+import com.msz.cred.pojo.dto.MerchantReviewRequest;
 import com.msz.cred.pojo.dto.MerchantUpdateRequest;
 import com.msz.cred.pojo.dto.PriceListUpdateRequest;
 import com.msz.cred.pojo.vo.AgeGateView;
@@ -39,6 +42,7 @@ import com.msz.cred.pojo.vo.MerchantDetailView;
 import com.msz.cred.pojo.vo.MerchantLicenseView;
 import com.msz.cred.pojo.vo.MerchantListItemView;
 import com.msz.cred.pojo.vo.MerchantPageView;
+import com.msz.cred.pojo.vo.MerchantReviewView;
 import com.msz.cred.pojo.vo.MerchantSubmitView;
 import com.msz.cred.pojo.vo.MerchantUpdateView;
 import com.msz.cred.pojo.vo.PriceHistoryItemView;
@@ -84,6 +88,7 @@ public class MerchantController {
     private final MerchantPriceService priceService;
     private final MerchantCommitmentService commitmentService;
     private final MerchantAgeGateService ageGateService;
+    private final MerchantReviewService reviewService;
 
     public MerchantController(MerchantOnboardService onboardService,
                               MerchantDirectoryService directoryService,
@@ -92,7 +97,8 @@ public class MerchantController {
                               MerchantProfileUpdateService profileUpdateService,
                               MerchantPriceService priceService,
                               MerchantCommitmentService commitmentService,
-                              MerchantAgeGateService ageGateService) {
+                              MerchantAgeGateService ageGateService,
+                              MerchantReviewService reviewService) {
         this.onboardService = onboardService;
         this.directoryService = directoryService;
         this.auditService = auditService;
@@ -101,6 +107,7 @@ public class MerchantController {
         this.priceService = priceService;
         this.commitmentService = commitmentService;
         this.ageGateService = ageGateService;
+        this.reviewService = reviewService;
     }
 
     /** CRED-01 商户入驻（{@code POST /cred/merchant}）：返回 {@code m_} 前缀商户号 + {@code PENDING}。 */
@@ -139,16 +146,37 @@ public class MerchantController {
                                                  @RequestParam(required = false) Integer pageSize,
                                                  @RequestParam(required = false) String industry,
                                                  @RequestParam(required = false) String certStatus,
+                                                 @RequestParam(required = false) String auditStatus,
                                                  @RequestParam(required = false) String keyword,
                                                  HttpServletRequest http) {
         CredRequests.requireRegulator(http);
         CredRequests.Paging paging = CredRequests.normalizePage(page, pageSize);
         MerchantAuditPageResult result = auditService.audit(
-                industry, certStatus, keyword, paging.page(), paging.pageSize(), LocalDate.now());
+                industry, certStatus, auditStatus, keyword,
+                paging.page(), paging.pageSize(), LocalDate.now());
         return Envelope.ok(
                 new MerchantAuditPageView(
                         result.list().stream().map(MerchantController::toAuditItem).toList(),
                         result.total(), result.page(), result.pageSize()),
+                CredRequests.traceId(http));
+    }
+
+    /**
+     * CRED-10 商户核验审核（{@code POST /cred/merchants/{merchantId}/review}）。
+     *
+     * <p>仅 REGULATOR（非监管/审核角色 → 403+2002，{@link CredRequests#requireRegulator}）。
+     * 状态迁移 PENDING → APPROVED/REJECTED 由 {@link MerchantReviewService} 条件更新完成；
+     * 并发两请求只生效一次（后到者 3007）。</p>
+     */
+    @PostMapping("/cred/merchants/{merchantId}/review")
+    public Envelope<MerchantReviewView> review(@PathVariable String merchantId,
+                                               @RequestBody MerchantReviewRequest request,
+                                               HttpServletRequest http) {
+        CredRequests.requireRegulator(http);
+        MerchantReviewResult result = reviewService.review(
+                CredRequests.merchantId(merchantId), request, LocalDateTime.now());
+        return Envelope.ok(
+                new MerchantReviewView(result.merchantId(), result.auditStatus(), result.reviewedAt()),
                 CredRequests.traceId(http));
     }
 
@@ -230,7 +258,8 @@ public class MerchantController {
 
     private static MerchantAuditItemView toAuditItem(MerchantAuditItemResult result) {
         return new MerchantAuditItemView(result.merchantId(), result.name(), result.industry(),
-                result.certStatus(), result.creditScore(), result.anomalyTags(), result.updatedAt());
+                result.certStatus(), result.creditScore(), result.anomalyTags(), result.updatedAt(),
+                result.auditStatus(), result.licenseNo(), result.legalPerson(), result.submittedAt());
     }
 
     private static MerchantDetailView toDetail(MerchantDetailResult result) {

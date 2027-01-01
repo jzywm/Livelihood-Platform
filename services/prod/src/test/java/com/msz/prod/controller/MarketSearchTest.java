@@ -216,7 +216,7 @@ class MarketSearchTest {
     private static MockMvc mvcFor(ReadFixture fixture,
                                   com.msz.prod.application.market.MarketSearchQuery query) {
         ItemReadController controller = new ItemReadController(
-                query, fixture.myItem(), fixture.itemDetail());
+                query, fixture.myItem(), fixture.itemDetail(), fixture.itemReviewTasks());
         return MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();

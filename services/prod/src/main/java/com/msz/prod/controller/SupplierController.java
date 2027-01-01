@@ -3,10 +3,14 @@ package com.msz.prod.controller;
 import com.msz.common.api.Envelope;
 import com.msz.common.web.TraceId;
 import com.msz.prod.application.supplier.SupplierProfileQuery;
+import com.msz.prod.application.supplier.SupplierMineQuery;
 import com.msz.prod.controller.support.MarketItemViewMapper;
 import com.msz.prod.controller.support.SupplierProfileViewMapper;
+import com.msz.prod.controller.support.AccountHeader;
+import com.msz.prod.pojo.bo.SupplierMineBinding;
 import com.msz.prod.pojo.bo.SupplierProfileAggregate;
 import com.msz.prod.pojo.vo.MarketItemView;
+import com.msz.prod.pojo.vo.SupplierMineView;
 import com.msz.prod.pojo.vo.SupplierProfileResultView;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
@@ -30,11 +34,30 @@ public class SupplierController {
 
     private final SupplierProfileQuery supplierProfileQuery;
 
+    private final SupplierMineQuery supplierMineQuery;
+
     /**
      * @param supplierProfileQuery 供应商主页聚合用例
+     * @param supplierMineQuery    本人供应商绑定查询用例
      */
-    public SupplierController(SupplierProfileQuery supplierProfileQuery) {
+    public SupplierController(SupplierProfileQuery supplierProfileQuery,
+                              SupplierMineQuery supplierMineQuery) {
         this.supplierProfileQuery = supplierProfileQuery;
+        this.supplierMineQuery = supplierMineQuery;
+    }
+
+    /**
+     * 本人供应商绑定（{@code GET /prod/suppliers/mine}）。
+     *
+     * <p>字面量路径必须声明在 {@code /{supplierId}} 之前，避免 {@code mine} 被当作供应商号解析；
+     * 无 ACTIVE 绑定 → {@code 403 + 2002}；只读不写绑定行。</p>
+     */
+    @GetMapping("/mine")
+    public Envelope<SupplierMineView> mine(HttpServletRequest request) {
+        long accountId = AccountHeader.accountId(request);
+        SupplierMineBinding binding = supplierMineQuery.load(accountId);
+        return Envelope.ok(new SupplierMineView(binding.supplierId()),
+                TraceId.read(request == null ? null : request.getHeader(TraceId.HEADER_NAME)));
     }
 
     /** 供应商主页聚合。 */

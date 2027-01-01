@@ -136,6 +136,10 @@ export interface paths {
         /**
          * 监管全量档案核验列表（线框 R-02）【M1 · A-02】
          * @description 监管端辖区全量商户档案核验（R-02）：按行业/证照状态筛选，分页；需监管角色（2002 拦截）。
+         *     可选 `auditStatus` 按核验状态筛选：传入时按 `merchant.audit_status` 过滤并返回
+         *     `auditStatus` / `licenseNo`（脱敏）/ `legalPerson`（脱敏）/ `submittedAt` 四字段
+         *     （`auditStatus=PENDING` 场景 MUST 全部返回）；缺省时保持既有 `merchant_archive` 查询路径与投影不变。
+         *     `auditStatus`（PENDING/APPROVED/REJECTED）与 `certStatus`（证照有效性）分属两个域，禁止互相映射或推导。
          *     人员档案核验经 GET /cred/persons/{personId} 点查（A-06）。
          */
         get: {
@@ -149,6 +153,14 @@ export interface paths {
                     industry?: string;
                     /** @description 证照状态筛选 */
                     certStatus?: components["schemas"]["CertStatus"];
+                    /**
+                     * @description 核验状态筛选（可选；PENDING 待核验 / APPROVED 已通过 / REJECTED 已驳回）。
+                     *     传入时走 `merchant` 表按 `audit_status` 过滤（命中 `idx_audit (audit_status, created_at)`），
+                     *     响应条目返回 `auditStatus` / `licenseNo` / `legalPerson` / `submittedAt`；
+                     *     缺省时保持既有 `merchant_archive` 路径，不改变原分页与筛选语义。
+                     *     该参数与 `certStatus` 分属两个域，禁止互相映射。
+                     */
+                    auditStatus?: components["schemas"]["AuditStatus"];
                     /** @description 商户名/编号关键词 */
                     keyword?: string;
                 };
@@ -175,6 +187,96 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cred/merchants/{merchantId}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 证照核验动作（通过 / 驳回，线框 R-03）【M2 · 契约先行】
+         * @description 监管端对入驻商户证照执行核验：通过 → `APPROVED`，驳回 → `REJECTED`（必填理由）。
+         *     仅 `PENDING` 可核验（条件更新，非 PENDING → 422 + 3007）；商户不存在 → 404 + 3006；
+         *     越权（非监管/审核角色）→ 403 + 2002；驳回理由缺失或超长（>255）→ 1002。
+         *     本批仅落文档与契约，服务端实现属后续批次。
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description 商户编号 */
+                    merchantId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MerchantReviewRequest"];
+                };
+            };
+            responses: {
+                /** @description 成功，返回核验结果 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Envelope"] & {
+                            data?: components["schemas"]["MerchantReviewResult"];
+                        };
+                    };
+                };
+                /** @description 参数错误（code=1002：`action=REJECT` 时 `reason` 缺失或超过 255 字；`action` 取值非法） */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": 1002,
+                         *       "message": "参数格式错误",
+                         *       "data": null,
+                         *       "traceId": "3f2a1b9c8d7e6f50",
+                         *       "timestamp": "2026-01-15T10:30:00Z"
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Envelope"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description 业务规则拦截（code=3007 状态不允许：商户核验状态不是 PENDING） */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": 3007,
+                         *       "message": "状态不允许该操作：仅待核验商户可执行核验",
+                         *       "data": null,
+                         *       "traceId": "3f2a1b9c8d7e6f50",
+                         *       "timestamp": "2026-01-15T10:30:00Z"
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Envelope"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -762,6 +864,14 @@ export interface components {
          */
         CertStatus: "VALID" | "EXPIRING" | "EXPIRED" | "UNDER_REVIEW";
         /**
+         * @description 入驻/证照核验状态（`merchant.audit_status`，3 值）：PENDING 待核验、APPROVED 已通过、REJECTED 已驳回。
+         *     与证照有效性 `CertStatus`（VALID/EXPIRING/EXPIRED/UNDER_REVIEW）分属两个域，禁止互相映射或推导。
+         *     另注：`certificate.audit_status` 还有 EXPIRED 值（健康证到期自动态），不属于本枚举。
+         * @example PENDING
+         * @enum {string}
+         */
+        AuditStatus: "PENDING" | "APPROVED" | "REJECTED";
+        /**
          * @description 商户实名状态：UNREALNAMED 未实名 / REALNAMING 审核中 / REALNAMED 已实名（与 ACC 的 RealNameStatus 同名取值）
          * @example REALNAMED
          * @enum {string}
@@ -812,6 +922,36 @@ export interface components {
              */
             auditStatus: "PENDING" | "APPROVED" | "REJECTED";
         };
+        /** @description 证照核验动作请求（仅 PENDING 可核验：通过 → APPROVED；驳回 → REJECTED）。 */
+        MerchantReviewRequest: {
+            /**
+             * @description 审核动作（APPROVE 通过 / REJECT 驳回）
+             * @example APPROVE
+             * @enum {string}
+             */
+            action: "APPROVE" | "REJECT";
+            /**
+             * @description 驳回理由（`action=REJECT` 时必填，≤255 字；缺失或超长 → 1002）。
+             *     `action=APPROVE` 时忽略。
+             * @example 营业执照照片模糊，请重新上传清晰的证照原件照片
+             */
+            reason?: string;
+        };
+        /** @description 证照核验动作结果（PENDING → APPROVED/REJECTED） */
+        MerchantReviewResult: {
+            /**
+             * @description 商户编号
+             * @example m_20260825001
+             */
+            merchantId: string;
+            auditStatus: components["schemas"]["AuditStatus"];
+            /**
+             * Format: date-time
+             * @description 审核时间（本动作回填）
+             * @example 2026-12-21T10:30:00Z
+             */
+            reviewedAt: string;
+        };
         MerchantListItem: {
             /** @example m_20260825001 */
             merchantId: string;
@@ -843,6 +983,12 @@ export interface components {
         MerchantPage: components["schemas"]["PageResult"] & {
             list?: components["schemas"]["MerchantListItem"][];
         };
+        /**
+         * @description 监管全量档案核验条目。`auditStatus` / `licenseNo` / `legalPerson` / `submittedAt`
+         *     四个字段为**非必填**（向后兼容既有消费方），但 `auditStatus=PENDING` 场景 MUST 全部返回；
+         *     `auditStatus` 缺省（未传该筛选）时保持 `merchant_archive` 原路径，四字段可能缺省。
+         *     `licenseNo` / `legalPerson` 必须为脱敏值，禁止输出明文。
+         */
         MerchantAuditItem: {
             /** @example m_20260825001 */
             merchantId: string;
@@ -854,6 +1000,23 @@ export interface components {
             /** @example 餐饮 */
             industry: string;
             certStatus: components["schemas"]["CertStatus"];
+            auditStatus?: components["schemas"]["AuditStatus"];
+            /**
+             * @description 营业执照统一社会信用代码（脱敏展示，禁止明文；`auditStatus=PENDING` 场景必返；非必填）
+             * @example 91130100**********
+             */
+            licenseNo?: string;
+            /**
+             * @description 法定代表人姓名（脱敏展示，禁止明文；`auditStatus=PENDING` 场景必返；非必填）
+             * @example 张*
+             */
+            legalPerson?: string;
+            /**
+             * Format: date-time
+             * @description 提交/建档时间（`auditStatus=PENDING` 场景必返；非必填）
+             * @example 2026-12-21T09:30:00Z
+             */
+            submittedAt?: string;
             /**
              * Format: float
              * @example 90

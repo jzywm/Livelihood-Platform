@@ -93,6 +93,9 @@ const PAGE_COMPONENTS: Readonly<Record<string, PageComponent>> = {
   'M-01': lazy(() =>
     import('./ManagePageEntries').then((module) => ({ default: module.ManageDashboardEntry })),
   ),
+  'M-02': lazy(() =>
+    import('./ManagePageEntries').then((module) => ({ default: module.ManageOnboardEntry })),
+  ),
   'M-03': lazy(() =>
     import('./ManagePageEntries').then((module) => ({ default: module.ManageProfileEntry })),
   ),
@@ -122,6 +125,16 @@ const PAGE_COMPONENTS: Readonly<Record<string, PageComponent>> = {
   'R-02': lazy(() =>
     import('../pages/SuperviseArchivesPage').then((module) => ({
       default: module.SuperviseArchivesPage,
+    })),
+  ),
+  'R-03': lazy(() =>
+    import('../pages/SuperviseCertReviewPage').then((module) => ({
+      default: module.SuperviseCertReviewPage,
+    })),
+  ),
+  'R-23': lazy(() =>
+    import('../pages/SuperviseItemReviewPage').then((module) => ({
+      default: module.SuperviseItemReviewPage,
     })),
   ),
   'R-11': lazy(() =>

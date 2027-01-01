@@ -86,6 +86,27 @@ public class MerchantDao {
     }
 
     /**
+     * 按核验状态分页读取商户行（design D2 新增路径；只读，自动提交 session）。
+     *
+     * @param auditStatus 核验状态字面量（由应用层校验）
+     * @param offset      偏移量（调用方用 long 换算后传入，避免 int 溢出）
+     * @param limit       每页条数
+     */
+    public List<Merchant> selectByAuditStatus(String auditStatus, int offset, int limit) {
+        try (SqlSession session = sessionFactory.openSession(true)) {
+            return session.getMapper(MerchantMapper.class)
+                    .selectByAuditStatus(auditStatus, limit, offset);
+        }
+    }
+
+    /** 与 {@link #selectByAuditStatus} 同条件的总数（只读，自动提交 session）。 */
+    public long countByAuditStatus(String auditStatus) {
+        try (SqlSession session = sessionFactory.openSession(true)) {
+            return session.getMapper(MerchantMapper.class).countByAuditStatus(auditStatus);
+        }
+    }
+
+    /**
      * 档案维护：商户经营信息 + 一店一档公示快照 + 证照更新，一个 session 一次 commit。
      *
      * @param merchant     要更新的商户行（{@code merchantId} 必填；{@code updatedAt} 由应用层给）

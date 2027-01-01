@@ -50,6 +50,9 @@ const ManageDashboardPage = lazy(() =>
     default: module.ManageDashboardPage,
   })),
 )
+const ManageOnboardPage = lazy(() =>
+  import('../pages/ManageOnboardPage').then((module) => ({ default: module.ManageOnboardPage })),
+)
 const ManageProfilePage = lazy(() =>
   import('../pages/ManageProfilePage').then((module) => ({ default: module.ManageProfilePage })),
 )
@@ -70,6 +73,11 @@ const ManageSeckillPage = lazy(() =>
 export function ManageDashboardEntry() {
   const merchantId = useMerchantIdParam()
   return <ManageDashboardPage merchantId={merchantId} />
+}
+
+/** M-02 商户入驻：页面不依赖地址栏入参，本装配只负责挂载 */
+export function ManageOnboardEntry() {
+  return <ManageOnboardPage />
 }
 
 /** M-03 我的店铺/档案维护：档案与价目表都按 `merchantId` 取数（D8） */

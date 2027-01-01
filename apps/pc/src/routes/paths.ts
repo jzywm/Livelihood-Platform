@@ -57,6 +57,8 @@ export const MANAGE_ORDERS_PATH = '/manage/orders'
 export const MANAGE_SECKILL_PATH = '/manage/seckill'
 export const MANAGE_PROFILE_PATH = '/manage/shop'
 export const MANAGE_LICENSE_PATH = '/manage/certificates'
+/** M-02 商户入驻(条款:经营分组与商品管理同级可见) */
+export const MANAGE_ONBOARD_PATH = '/manage/onboard'
 
 /**
  * 监管端五条路径常量(openspec 变更 add-supervise-workbench-page · 任务 1.2,父 agent 裁决追加)。
@@ -80,6 +82,10 @@ export const SUPERVISE_ARCHIVES_PATH = '/supervise/archives'
 export const SUPERVISE_CREDIT_PATH = '/supervise/credit'
 export const SUPERVISE_FUNDS_PATH = '/supervise/funds'
 export const SUPERVISE_RANKINGS_PATH = '/supervise/rankings'
+/** R-03 证照核验(人工 + OCR) */
+export const SUPERVISE_CERT_REVIEW_PATH = '/supervise/archives/review'
+/** R-23 商品上架审核 */
+export const SUPERVISE_ITEM_REVIEW_PATH = '/supervise/items/review'
 
 /** 消费端根命名空间的路径(消费工作台入口) */
 export const CONSUMER_HOME_PATH = '/'

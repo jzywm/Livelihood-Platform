@@ -134,6 +134,7 @@ const IA_SECTION_3: readonly (readonly [string, string, string | null, string])[
   ['R-20', '存证调取/出证', '/supervise/evidence', 'M1'],
   ['R-21', '原材料监督核验', '/supervise/materials', 'M2'],
   ['R-22', '红黑榜管理', '/supervise/rankings', 'M2'],
+  ['R-23', '商品上架审核', '/supervise/items/review', 'M2'],
   ['O-01', '配送运营工作台', '/ops', 'M2'],
   ['O-02', '配送订单管理', '/ops/delivery/orders', 'M2'],
   ['O-03', '配送调度看板', '/ops/delivery/dispatch', 'M2'],
@@ -164,6 +165,7 @@ const DELIVERED_ENTRIES: ReadonlyArray<readonly [string, RouteDelivery]> = [
   ['S-02', 'base'],
   ['S-04', 'base'],
   ['M-01', 'in-scope'],
+  ['M-02', 'in-scope'],
   ['M-03', 'in-scope'],
   ['M-04', 'in-scope'],
   ['M-22', 'in-scope'],
@@ -171,9 +173,11 @@ const DELIVERED_ENTRIES: ReadonlyArray<readonly [string, RouteDelivery]> = [
   ['M-41', 'in-scope'],
   ['R-01', 'in-scope'],
   ['R-02', 'in-scope'],
+  ['R-03', 'in-scope'],
   ['R-04', 'in-scope'],
   ['R-11', 'in-scope'],
   ['R-22', 'in-scope'],
+  ['R-23', 'in-scope'],
 ]
 
 /** 全部交付归属取值（三态齐全，供集合断言用） */
@@ -209,23 +213,26 @@ const RIDER_NAV_ENTRIES: ReadonlyArray<readonly [string, string, number]> = [
  */
 const BACKOFFICE_NAV_GROUPS: ReadonlyArray<readonly [string, readonly string[]]> = [
   ['工作台', ['M-01', 'R-01']],
-  ['经营', ['M-22', 'M-25', 'M-41', 'M-03', 'M-04']],
-  ['监管', ['R-02', 'R-11', 'R-04', 'R-22']],
+  ['经营', ['M-02', 'M-22', 'M-25', 'M-41', 'M-03', 'M-04']],
+  ['监管', ['R-02', 'R-03', 'R-11', 'R-04', 'R-22', 'R-23']],
 ]
 
 /** 后台 11 条主线条目的导航登记：`[页面编号, 分组, 条目标签, order]`（order 是 1..32 连续编号的后半段） */
 const BACKOFFICE_NAV_ENTRIES: ReadonlyArray<readonly [string, string, string, number]> = [
   ['M-01', '工作台', '经营工作台', 22],
-  ['R-01', '工作台', '监管工作台', 23],
-  ['M-22', '经营', '商品上架管理', 24],
-  ['M-25', '经营', '订单管理（发货/收款/退货）', 25],
-  ['M-41', '经营', '秒杀活动配置', 26],
-  ['M-03', '经营', '我的店铺/档案维护', 27],
-  ['M-04', '经营', '证照上传 / OCR 预审', 28],
-  ['R-02', '监管', '全量档案核验', 29],
-  ['R-11', '监管', '资金流水审计', 30],
-  ['R-04', '监管', '信用总览', 31],
-  ['R-22', '监管', '红黑榜管理', 32],
+  ['M-02', '经营', '商户入驻', 23],
+  ['R-01', '工作台', '监管工作台', 24],
+  ['M-22', '经营', '商品上架管理', 25],
+  ['M-25', '经营', '订单管理（发货/收款/退货）', 26],
+  ['M-41', '经营', '秒杀活动配置', 27],
+  ['M-03', '经营', '我的店铺/档案维护', 28],
+  ['M-04', '经营', '证照上传 / OCR 预审', 29],
+  ['R-02', '监管', '全量档案核验', 30],
+  ['R-03', '监管', '证照核验（人工 + OCR）', 31],
+  ['R-11', '监管', '资金流水审计', 32],
+  ['R-04', '监管', '信用总览', 33],
+  ['R-22', '监管', '红黑榜管理', 34],
+  ['R-23', '监管', '商品上架审核', 35],
 ]
 
 /**
@@ -295,13 +302,13 @@ function pageIdsOf(entries: readonly RouteEntry[]): readonly string[] {
 }
 
 describe('注册表与 IA §3 逐条对齐（tasks 2.1）', () => {
-  it('条数口径：共 111 条（109 + D31 两条），可路由 17 条，M1 50 / M2 55 / M3 6', () => {
-    expect(ROUTE_REGISTRY).toHaveLength(111)
+  it('条数口径：共 112 条（109 + D31 两条 + R-23），可路由 20 条，M1 50 / M2 56 / M3 6', () => {
+    expect(ROUTE_REGISTRY).toHaveLength(112)
     // 可路由 = 交付归属 ∈ {in-scope, base} 且 path 非空：13 条 in-scope 中 G-10 无独立路由，
     // 故 12 + 5 base = 17（G-08 在 add-profile-management-page 任务 1.2 改为 PC 主线后计入）
-    expect(routableRoutes()).toHaveLength(17)
+    expect(routableRoutes()).toHaveLength(20)
     expect(ROUTE_REGISTRY.filter((entry) => entry.milestone === 'M1')).toHaveLength(50)
-    expect(ROUTE_REGISTRY.filter((entry) => entry.milestone === 'M2')).toHaveLength(55)
+    expect(ROUTE_REGISTRY.filter((entry) => entry.milestone === 'M2')).toHaveLength(56)
     expect(ROUTE_REGISTRY.filter((entry) => entry.milestone === 'M3')).toHaveLength(6)
   })
 
@@ -324,7 +331,7 @@ describe('注册表与 IA §3 逐条对齐（tasks 2.1）', () => {
     ])
   })
 
-  it('六个能力域条数：consumer 11 / shared 31 / manage 41 / supervise 21 / ops 4 / rider 3', () => {
+  it('六个能力域条数：consumer 11 / shared 31 / manage 41 / supervise 22 / ops 4 / rider 3', () => {
     const counts = ROUTE_REGISTRY.reduce<Record<string, number>>((accumulated, entry) => {
       accumulated[entry.scope] = (accumulated[entry.scope] ?? 0) + 1
       return accumulated
@@ -333,7 +340,7 @@ describe('注册表与 IA §3 逐条对齐（tasks 2.1）', () => {
       consumer: 11,
       shared: 31,
       manage: 41,
-      supervise: 21,
+      supervise: 22,
       ops: 4,
       rider: 3,
     })
@@ -362,7 +369,7 @@ describe('注册表与 IA §3 逐条对齐（tasks 2.1）', () => {
 })
 
 describe('交付归属（tasks 1.1、design.md D1、spec「注册表条目声明交付归属」）', () => {
-  it('逐条：18 条非 out-of-scope 的归属与 D31 一致，其余 93 条一律 out-of-scope', () => {
+  it('逐条：21 条非 out-of-scope 的归属与 D31 一致，其余 91 条一律 out-of-scope', () => {
     const delivered = ROUTE_REGISTRY.filter((entry) => entry.delivery !== 'out-of-scope').map(
       (entry) => [entry.pageId, entry.delivery],
     )
@@ -376,12 +383,12 @@ describe('交付归属（tasks 1.1、design.md D1、spec「注册表条目声明
     }
   })
 
-  it('三态计数：in-scope 13 / base 5 / out-of-scope 93，取值只有三种', () => {
+  it('三态计数：in-scope 16 / base 5 / out-of-scope 91，取值只有三种', () => {
     const counts = ROUTE_REGISTRY.reduce<Record<string, number>>((accumulated, entry) => {
       accumulated[entry.delivery] = (accumulated[entry.delivery] ?? 0) + 1
       return accumulated
     }, {})
-    expect(counts).toEqual({ 'in-scope': 13, base: 5, 'out-of-scope': 93 })
+    expect(counts).toEqual({ 'in-scope': 16, base: 5, 'out-of-scope': 91 })
     for (const entry of ROUTE_REGISTRY) {
       expect(DELIVERY_VALUES, `${entry.pageId} 的交付归属越界`).toContain(entry.delivery)
     }
@@ -390,7 +397,7 @@ describe('交付归属（tasks 1.1、design.md D1、spec「注册表条目声明
   it('场景「非 PC 承载的条目不挂路由」：in-scope / base 之外一律不进可路由集合', () => {
     const routableIds = new Set(routableRoutes().map((entry) => entry.pageId))
     const outOfScope = ROUTE_REGISTRY.filter((entry) => entry.delivery === 'out-of-scope')
-    expect(outOfScope).toHaveLength(93)
+    expect(outOfScope).toHaveLength(91)
     for (const entry of outOfScope) {
       expect(routableIds.has(entry.pageId), `${entry.pageId} 不应进入路由树`).toBe(false)
     }
@@ -421,7 +428,7 @@ describe('交付归属（tasks 1.1、design.md D1、spec「注册表条目声明
 describe('选择器：outOfScopeRoute（design.md D2、spec「非 PC 承载路径呈现承载说明」）', () => {
   it('按 path 精确命中非 PC 承载条目', () => {
     expect(outOfScopeRoute('/market')?.pageId).toBe('S-17')
-    expect(outOfScopeRoute('/manage/onboard')?.pageId).toBe('M-02')
+    expect(outOfScopeRoute('/manage/onboard')).toBeUndefined()
     expect(outOfScopeRoute('/supervise/tickets')?.pageId).toBe('R-12')
     expect(outOfScopeRoute('/rider')?.pageId).toBe('D-01')
   })
@@ -822,10 +829,10 @@ describe('侧边导航登记（tasks 3.1：§4.2 既有分组 + 后台四组）'
     )
     expect(new Set(deliveredOrders).size).toBe(deliveredOrders.length)
 
-    // 数据面：既有 1..32 的编号一字不动，S-04 / G-08 复用 5 / 6（原占位的 S-17 / S-22 已不渲染，不构成冲突）
+    // 数据面：既有 1..32 的编号不动，新增 M-02 / R-03 / R-23 续接 33..35，S-04 / G-08 复用 5 / 6
     const orders = navEntries.map((nav) => nav.order).sort((left, right) => left - right)
     expect(orders).toEqual(
-      [...Array.from({ length: 32 }, (_, index) => index + 1), 5, 6].sort(
+      [...Array.from({ length: 32 }, (_, index) => index + 1), 33, 34, 35, 5, 6].sort(
         (left, right) => left - right,
       ),
     )
@@ -839,7 +846,7 @@ describe('侧边导航登记（tasks 3.1：§4.2 既有分组 + 后台四组）'
     }
   })
 
-  it('各组条目数：工作台 2 / 经营 5 / 监管 4 / 骑手 2，其余既有分组各 1 条', () => {
+  it('各组条目数：工作台 2 / 经营 6 / 监管 6 / 骑手 2，其余既有分组各 1 条', () => {
     const countByGroup = ROUTE_REGISTRY.flatMap((entry) =>
       entry.nav === null ? [] : [entry.nav.group],
     ).reduce<Record<string, number>>((accumulated, group) => {
@@ -847,8 +854,8 @@ describe('侧边导航登记（tasks 3.1：§4.2 既有分组 + 后台四组）'
       return accumulated
     }, {})
     expect(countByGroup['工作台']).toBe(2)
-    expect(countByGroup['经营']).toBe(5)
-    expect(countByGroup['监管']).toBe(4)
+    expect(countByGroup['经营']).toBe(6)
+    expect(countByGroup['监管']).toBe(6)
     expect(countByGroup[RIDER_NAV_GROUP]).toBe(RIDER_NAV_ENTRIES.length)
     for (const [group, count] of Object.entries(countByGroup)) {
       if (!['工作台', '经营', '监管', RIDER_NAV_GROUP].includes(group)) {
@@ -869,6 +876,7 @@ describe('侧边导航登记（tasks 3.1：§4.2 既有分组 + 后台四组）'
       '红黑榜',
       '我的画像',
       '工作台',
+      '经营',
       '工作台',
       '经营',
       '经营',
@@ -879,9 +887,11 @@ describe('侧边导航登记（tasks 3.1：§4.2 既有分组 + 后台四组）'
       '监管',
       '监管',
       '监管',
+      '监管',
+      '监管',
     ])
     expect(delivered.map((nav) => nav.order)).toEqual([
-      1, 5, 6, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32,
+      1, 5, 6, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35,
     ])
 
     // 数据面不被抹掉（D4）：非 PC 承载条目的 nav 仍在，含 1.7 点名的 6 条与已裁出 PC 的运营 / 骑手
@@ -925,7 +935,7 @@ describe('选择器：routesForScope（tasks 2.2）', () => {
     expect(routesForScope('consumer').map((entry) => entry.pageId)).toHaveLength(10)
     expect(routesForScope('shared')).toHaveLength(31)
     expect(routesForScope('manage')).toHaveLength(41)
-    expect(routesForScope('supervise')).toHaveLength(21)
+    expect(routesForScope('supervise')).toHaveLength(22)
     expect(routesForScope('ops')).toHaveLength(4)
     expect(routesForScope('rider')).toHaveLength(3)
     for (const scope of ['consumer', 'shared', 'manage', 'supervise', 'ops', 'rider'] as const) {
@@ -946,7 +956,7 @@ describe('选择器：routesForScope（tasks 2.2）', () => {
 describe('选择器：routableRoutes（tasks 1.1 / 1.3、spec「注册表条目声明交付归属」）', () => {
   it('只返回交付归属为 in-scope / base 的条目，全部 path 非空', () => {
     const routes = routableRoutes()
-    expect(routes).toHaveLength(17)
+    expect(routes).toHaveLength(20)
     for (const entry of routes) {
       expect(entry.path, `${entry.pageId} 不应进入路由树`).not.toBeNull()
       expect(['in-scope', 'base'], `${entry.pageId} 的交付归属不是 PC 承载`).toContain(
@@ -1060,7 +1070,7 @@ describe('选择器：navGroupsFor（tasks 3.1、spec「后台导航按能力分
     const groups = navGroupsFor([Role.REGULATOR])
     expect(groups.map((group) => group.label)).toEqual(['工作台', '监管'])
     const keys = groups.flatMap((group) => group.items.map((item) => item.key))
-    expect(keys).toEqual(['R-01', 'R-02', 'R-11', 'R-04', 'R-22'])
+    expect(keys).toEqual(['R-01', 'R-02', 'R-03', 'R-11', 'R-04', 'R-22', 'R-23'])
     expect(groups.map((group) => group.key)).not.toContain('经营')
   })
 
@@ -1157,20 +1167,20 @@ describe('选择器：navGroupsFor（tasks 3.1、spec「后台导航按能力分
   })
 
   it('数据驱动：改条目 delivery（out-of-scope → in-scope）→ 后台侧栏出现该条目', () => {
-    // 用后台域条目（M-02）做数据驱动：consumer / shared 条目即便配上合法后台组名也不进后台侧栏
+    // 用后台域条目（M-10）做数据驱动：consumer / shared 条目即便配上合法后台组名也不进后台侧栏
     // （见上一条 G4 用例），拿 S-17 验「侧栏出现」会与能力域口径冲突。
     const entries = [...ROUTE_REGISTRY]
-    const index = entries.findIndex((entry) => entry.pageId === 'M-02')
+    const index = entries.findIndex((entry) => entry.pageId === 'M-10')
     const target = entries[index]
-    if (target === undefined) throw new Error('注册表缺少 M-02')
+    if (target === undefined) throw new Error('注册表缺少 M-10')
     // 第一步：只把导航分组指到「经营」，交付归属仍是非 PC 承载 → 侧栏不出现
-    const withNav = { ...target, nav: { group: '经营', label: '商户入驻', order: 33 } }
+    const withNav = { ...target, nav: { group: '经营', label: '工资代付', order: 36 } }
     entries[index] = withNav
     expect(
       navGroupsFor([Role.MERCHANT], entries).flatMap((group) =>
         group.items.map((item) => item.key),
       ),
-    ).not.toContain('M-02')
+    ).not.toContain('M-10')
 
     // 第二步：只改 delivery → 出现（交付归属是唯一过滤依据，布局层无需改动）
     entries[index] = { ...withNav, delivery: 'in-scope' }
@@ -1178,7 +1188,7 @@ describe('选择器：navGroupsFor（tasks 3.1、spec「后台导航按能力分
       navGroupsFor([Role.MERCHANT], entries).flatMap((group) =>
         group.items.map((item) => item.key),
       ),
-    ).toContain('M-02')
+    ).toContain('M-10')
   })
 })
 

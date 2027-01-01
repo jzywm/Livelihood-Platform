@@ -22,6 +22,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter } from 'react-router-dom'
 import {
   ApiError,
+  prod as prodApi,
   fromError,
   toEmpty,
   toError,
@@ -57,6 +58,55 @@ vi.mock('../features/manage/products/data', async (importOriginal) => {
     useProductSkus: vi.fn(),
     delistProducts: vi.fn(),
   }
+})
+
+describe('商品上架抽屉（任务 7.1–7.2）', () => {
+  it('供应商只读带出、提交带幂等键、成功切待审核并刷新列表', async () => {
+    mockList(toSuccess(pageOf([makeItem(1)])))
+    const supplierSpy = vi
+      .spyOn(prodApi, 'listSuppliersMine')
+      .mockResolvedValue({ supplierId: 's_20260825001' })
+    const createSpy = vi.spyOn(prodApi, 'createItems').mockResolvedValue({
+      itemId: 'item_new_1',
+      status: 'REVIEWING',
+    })
+    try {
+      renderPage()
+      fireEvent.click(screen.getByTestId('open-create-product'))
+      const form = await screen.findByTestId('create-product-form')
+      const supplier = within(form).getByLabelText('供应商编号') as HTMLInputElement
+      await waitFor(() => expect(supplier.value).toBe('s_20260825001'))
+      expect(supplier.readOnly).toBe(true)
+      fireEvent.change(within(form).getByLabelText('批次号'), { target: { value: 'b_20260901001' } })
+      fireEvent.change(within(form).getByLabelText('商品名称'), { target: { value: '复合肥' } })
+      fireEvent.change(within(form).getByLabelText('规格'), { target: { value: '50kg/袋' } })
+      fireEvent.change(within(form).getByLabelText('价格（元）'), { target: { value: '128.00' } })
+      fireEvent.change(within(form).getByLabelText('单位'), { target: { value: '袋' } })
+      fireEvent.change(within(form).getByLabelText('商品图片键（逗号分隔）'), { target: { value: 'img_1, img_2' } })
+      fireEvent.change(within(form).getByLabelText('检测报告键（逗号分隔）'), { target: { value: 'rep_1' } })
+      fireEvent.click(within(form).getByRole('button', { name: '提交上架' }))
+      await waitFor(() => expect(createSpy).toHaveBeenCalledTimes(1))
+      const [body, key] = createSpy.mock.calls[0] ?? []
+      expect(body).toEqual({
+        supplierId: 's_20260825001',
+        category: '农资',
+        batchId: 'b_20260901001',
+        name: '复合肥',
+        spec: '50kg/袋',
+        price: '128.00',
+        unit: '袋',
+        imageKeys: ['img_1', 'img_2'],
+        reportKeys: ['rep_1'],
+      })
+      expect(key?.length).toBeGreaterThan(0)
+      await waitFor(() => expect(lastParams().status).toBe('REVIEWING'))
+      expect(retryMock).toHaveBeenCalled()
+      await waitFor(() => expect(screen.queryByTestId('create-product-form')).toBeNull())
+    } finally {
+      supplierSpy.mockRestore()
+      createSpy.mockRestore()
+    }
+  }, 20_000)
 })
 
 /** 契约条目工厂:字段逐字对齐 `ItemListItem`(不含任何库存字段) */

@@ -1,0 +1,73 @@
+# 前端定向验证输出摘录（2027-01-01）
+
+$ pnpm lint
+...
+LINT_EXIT=0
+
+$ pnpm typecheck
+ROOT_TYPECHECK_EXIT=0
+
+$ pnpm exec tsc -p apps/pc/tsconfig.json --noEmit --strict --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch
+PC_TSC_EXIT=0
+
+$ pnpm exec tsc -p packages/api-client/tsconfig.json --noEmit --strict --noUnusedLocals --noUnusedParameters
+API_TSC_EXIT=0
+
+$ pnpm exec tsc -p apps/miniprogram/tsconfig.json --noEmit --strict --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch
+MP_TSC_EXIT=0
+
+$ pnpm exec vitest run apps/pc/src/pages/SuperviseCertReviewPage.test.tsx apps/pc/src/pages/SuperviseItemReviewPage.test.tsx apps/pc/src/pages/ManageOnboardPage.test.tsx apps/pc/src/pages/ManageProductsPage.test.tsx
+ Test Files  4 passed (4)
+      Tests  22 passed (22)
+EXIT=0
+
+$ pnpm exec vitest run apps/pc/src/routes/registry.test.ts apps/pc/src/routes/pages.test.tsx apps/pc/src/routes/registered.test.ts
+ ✓ apps/pc/src/routes/registered.test.ts (17 tests)
+ ✓ apps/pc/src/routes/registry.test.ts (72 tests)
+ ✓ apps/pc/src/routes/pages.test.tsx (20 tests)
+ Test Files  3 passed (3)
+      Tests  109 passed (109)
+EXIT=0
+
+$ pnpm exec vitest run apps/pc/src/routes/router.test.tsx
+ Test Files  1 passed (1)
+      Tests  54 passed (54)
+EXIT=0
+
+$ pnpm exec vitest run apps/miniprogram/src/pages/item/list.spec.ts apps/miniprogram/src/pages/item/list-page.spec.ts apps/miniprogram/src/pages/home/home-board.spec.ts apps/miniprogram/src/router/reachability.spec.ts apps/miniprogram/src/router/routes.spec.ts
+ ✓ apps/miniprogram/src/router/routes.spec.ts (8 tests)
+ ✓ apps/miniprogram/src/pages/item/list-page.spec.ts (5 tests)
+ ✓ apps/miniprogram/src/pages/item/list.spec.ts (3 tests)
+ ✓ apps/miniprogram/src/pages/home/home-board.spec.ts (22 tests)
+ ✓ apps/miniprogram/src/router/reachability.spec.ts (7 tests)
+ Test Files  5 passed (5)
+      Tests  45 passed (45)
+EXIT=0
+
+$ powershell -NoProfile -ExecutionPolicy Bypass -File .tmp/memprobe/mem.ps1
+TOTAL_GiB=16  FREE_GiB=7.13  USED_GiB=8.87
+
+$ pnpm --filter @minsheng/miniprogram build:mp-weixin
+正在编译中...
+Generated an empty chunk: "demo/contract".
+DONE  Build complete.
+运行方式：打开 微信开发者工具, 导入 dist\build\mp-weixin 运行。
+BUILD_EXIT=0
+
+$ ls -la apps/miniprogram/dist/build/mp-weixin/pages/item/list.*
+-rw-r--r-- 1 Administrator 197121 1529 Jan  1 16:49 apps/miniprogram/dist/build/mp-weixin/pages/item/list.js
+-rw-r--r-- 1 Administrator 197121  128 Jan  1 16:49 apps/miniprogram/dist/build/mp-weixin/pages/item/list.json
+-rw-r--r-- 1 Administrator 197121 1251 Jan  1 16:49 apps/miniprogram/dist/build/mp-weixin/pages/item/list.wxml
+-rw-r--r-- 1 Administrator 197121    0 Jan  1 16:49 apps/miniprogram/dist/build/mp-weixin/pages/item/list.wxss
+node 校验：app.json includes pages/item/list: true；list-page.js 含「溯源暂不可用」与「prod/items/recommended」
+
+$ npx --no-install openspec validate --all --strict
+Totals: 36 passed, 0 failed (36 items)
+OPENSPEC_EXIT=0
+
+$ node scripts/check-doc-consistency.mjs
+无差异。
+PASS 19 / FAIL 0 / SKIP 3
+DOCCHECK_EXIT=0
+
+# 说明：未运行仓库根 `pnpm test` 全量；未启动服务栈/容器；未做浏览器点击、真机或人工核对。

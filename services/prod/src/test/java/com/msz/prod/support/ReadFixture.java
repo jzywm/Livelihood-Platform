@@ -7,10 +7,12 @@ import com.msz.prod.application.item.MyItemQuery;
 import com.msz.prod.application.market.MarketSearchQuery;
 import com.msz.prod.application.port.CreditReadPort;
 import com.msz.prod.application.review.ItemReviewQuery;
+import com.msz.prod.application.review.ItemReviewTaskQuery;
 import com.msz.prod.application.support.CredSubjectResolver;
 import com.msz.prod.application.support.ResolvingCreditReadPort;
 import com.msz.prod.application.support.SupplierBindingResolver;
 import com.msz.prod.application.supplier.SupplierProfileQuery;
+import com.msz.prod.application.supplier.SupplierMineQuery;
 import org.apache.ibatis.session.SqlSessionFactory;
 
 /**
@@ -114,6 +116,11 @@ public final class ReadFixture {
                 BeanProviders.present(com.msz.prod.application.port.ItemReviewReadPort.class, itemReviews));
     }
 
+    /** 待审核商品列表用例（经真实归属解析器 + 绑定假件）。 */
+    public ItemReviewTaskQuery itemReviewTasks() {
+        return new ItemReviewTaskQuery(sessionFactory, resolver);
+    }
+
     /** 商品评价只读聚合用例（未装配 TRADE 端口，模拟 stub profile）。 */
     public ItemReviewQuery itemReviewWithoutPort() {
         return new ItemReviewQuery(sessionFactory,
@@ -123,6 +130,11 @@ public final class ReadFixture {
     /** 供应商主页用例（生产装配：带解析的端口）。 */
     public SupplierProfileQuery supplierProfile() {
         return new SupplierProfileQuery(sessionFactory, resolvingCredit);
+    }
+
+    /** 本人供应商绑定查询用例（经真实归属解析器 + 绑定假件，只读）。 */
+    public SupplierMineQuery supplierMine() {
+        return new SupplierMineQuery(resolver);
     }
 
     /**
