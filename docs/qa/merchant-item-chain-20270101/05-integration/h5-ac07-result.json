@@ -1,0 +1,34 @@
+{
+  "startedAt": "2027-01-01T10:36:25.165Z",
+  "steps": {
+    "AC-07": {
+      "note": "农资 LISTED rows temporarily DRAFT + recommend snapshot refreshed; 全部 had data in same fixture",
+      "url": "http://127.0.0.1:8081/api/v1/prod/items/recommended?page=1&pageSize=10&category=%E5%86%9C%E8%B5%84",
+      "http": 200,
+      "body": "{\"code\":0,\"message\":\"成功\",\"data\":{\"list\":[],\"total\":0,\"page\":1,\"pageSize\":10},\"traceId\":\"69914117-db96-45af-a58f-e6b59f942439\",\"timestamp\":\"2027-01-01T10:36:26.892087200Z\"}",
+      "cardCount": 0,
+      "firstLoadAllTotal": 7,
+      "text": "商品列表\n商品列表起售价为最便宜规格价格\n全部\n农资\n食材\n空\n该品类暂无商品\n换个品类后再试\n刷新看看",
+      "hasEmptyTitle": true,
+      "consoleErrors": [
+        {
+          "type": "warning",
+          "text": "[vue-router]: importing from 'vue-router/dist/vue-router.esm-bundler.js' is deprecated. Use 'vue-router' directly."
+        }
+      ]
+    }
+  },
+  "screenshots": [
+    {
+      "name": "H5-06-商品列表-农资空态.png",
+      "bytes": 41719
+    }
+  ],
+  "consoleErrors": [
+    {
+      "type": "warning",
+      "text": "[vue-router]: importing from 'vue-router/dist/vue-router.esm-bundler.js' is deprecated. Use 'vue-router' directly."
+    }
+  ],
+  "finishedAt": "2027-01-01T10:36:31.382Z"
+}

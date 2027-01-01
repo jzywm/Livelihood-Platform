@@ -1,0 +1,88 @@
+{
+  "generatedAt": "2027-01-01T11:17:08.733Z",
+  "summary": [
+    {
+      "label": "AC30-REG-1 既有 certStatus=VALID（不带 auditStatus，默认 archive）",
+      "path": "/cred/merchants/audit?certStatus=VALID&page=1&pageSize=5",
+      "status": 200,
+      "code": 0,
+      "total": 26,
+      "listCount": 5,
+      "firstKeys": [
+        "merchantId",
+        "name",
+        "industry",
+        "certStatus",
+        "creditScore",
+        "anomalyTags",
+        "updatedAt",
+        "auditStatus",
+        "licenseNo",
+        "legalPerson",
+        "submittedAt"
+      ],
+      "allCertStatusValid": true
+    },
+    {
+      "label": "AC30-REG-2 既有 certStatus=EXPIRING",
+      "path": "/cred/merchants/audit?certStatus=EXPIRING&page=1&pageSize=5",
+      "status": 200,
+      "code": 0,
+      "total": 0,
+      "listCount": 0,
+      "firstKeys": [],
+      "allCertStatusExpiring": true
+    },
+    {
+      "label": "AC30-REG-3 既有 industry=食材",
+      "path": "/cred/merchants/audit?industry=食材&page=1&pageSize=5",
+      "status": 200,
+      "code": 0,
+      "total": 2,
+      "listCount": 2,
+      "firstKeys": [
+        "merchantId",
+        "name",
+        "industry",
+        "certStatus",
+        "creditScore",
+        "anomalyTags",
+        "updatedAt",
+        "auditStatus",
+        "licenseNo",
+        "legalPerson",
+        "submittedAt"
+      ],
+      "allIndustryMatch": true
+    },
+    {
+      "label": "AC30-REG-4 既有 keyword=W190",
+      "path": "/cred/merchants/audit?keyword=W190&page=1&pageSize=5",
+      "status": 200,
+      "code": 0,
+      "total": 16,
+      "listCount": 5,
+      "firstKeys": [
+        "merchantId",
+        "name",
+        "industry",
+        "certStatus",
+        "creditScore",
+        "anomalyTags",
+        "updatedAt",
+        "auditStatus",
+        "licenseNo",
+        "legalPerson",
+        "submittedAt"
+      ],
+      "ids": [
+        "m_92110",
+        "m_92109",
+        "m_92108",
+        "m_92107",
+        "m_92106"
+      ],
+      "allNameMatch": true
+    }
+  ]
+}

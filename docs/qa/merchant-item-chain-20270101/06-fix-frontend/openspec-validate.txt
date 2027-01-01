@@ -1,0 +1,41 @@
+✓ spec/acc-session
+✓ change/add-block-limit-load-test
+  ℹ [INFO] file: skip_specs is set in .openspec.yaml: change declares no spec-level behavior changes, zero deltas accepted
+✓ change/add-demo-registration
+✓ change/add-frontend-test-gates
+✓ change/add-handover-package-and-perf-dashboard
+✓ change/add-load-test-harness
+✓ change/add-merchant-item-chain
+✓ change/add-peak-hour-simulation
+  ℹ [INFO] file: skip_specs is set in .openspec.yaml: change declares no spec-level behavior changes, zero deltas accepted
+✓ change/add-personalized-recommendation
+✓ change/align-delivery-docs-and-add-distance
+✓ change/audit-miniprogram-pages
+  ℹ [INFO] file: skip_specs is set in .openspec.yaml: change declares no spec-level behavior changes, zero deltas accepted
+✓ spec/consumer-home
+✓ spec/consumer-login
+✓ spec/contract-conformance
+✓ spec/delivery-baseline
+✓ spec/delivery-service
+✓ change/detect-frontend-page-bugs
+✓ change/fix-miniprogram-page-defects
+✓ spec/manage-backoffice
+✓ spec/miniprogram-consumer
+✓ spec/miniprogram-runtime
+✓ spec/platform-frontend-assistant
+✓ spec/platform-frontend-backoffice-shell
+✓ spec/platform-frontend-data-table
+✓ spec/platform-frontend-desktop-shell
+✓ spec/platform-frontend-profile
+✓ spec/platform-frontend-routing
+✓ spec/platform-frontend-session-bootstrap
+✓ spec/platform-gateway
+✓ spec/prod-service
+✓ spec/service-tech-docs
+✓ spec/smart-assistant
+✓ spec/supervise-console
+✓ spec/supervise-workbench
+✓ spec/trade-service
+✓ change/verify-frontend-e2e-acceptance
+  ℹ [INFO] file: skip_specs is set in .openspec.yaml: change declares no spec-level behavior changes, zero deltas accepted
+Totals: 36 passed, 0 failed (36 items)

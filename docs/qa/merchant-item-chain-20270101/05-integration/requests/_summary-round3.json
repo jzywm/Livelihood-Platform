@@ -1,0 +1,121 @@
+{
+  "checks": {
+    "runId": "R3MYCU4UUX",
+    "merchantB": "m_132426000741961728",
+    "licenseB": "91130100MA0XBBBBBB",
+    "statusBad": "PENDING",
+    "statusAfter": "REJECTED",
+    "mask": {
+      "plainLicenseB": false,
+      "plainLegalB": false,
+      "rows": [
+        {
+          "merchantId": "m_132426000741961728",
+          "name": "李*",
+          "industry": "食材",
+          "certStatus": "VALID",
+          "creditScore": 0,
+          "anomalyTags": [],
+          "updatedAt": "2027-01-01T18:13:38.926",
+          "auditStatus": "PENDING",
+          "licenseNo": "91130100**********",
+          "legalPerson": "李*",
+          "submittedAt": "2027-01-01T18:13:38.926"
+        }
+      ]
+    },
+    "after": "132424632450945024\\t1005\\tAPPROVED | 132426000741961728\\t1001\\tREJECTED"
+  },
+  "summary": [
+    {
+      "label": "R3-CRED-1 GET audit?auditStatus=PENDING 创建 B 前（1003）",
+      "actor": "1003",
+      "method": "GET",
+      "path": "/cred/merchants/audit?auditStatus=PENDING",
+      "status": 200,
+      "code": 0,
+      "message": "成功",
+      "duration": 143
+    },
+    {
+      "label": "R3-CRED-2 POST /cred/merchant 用空闲账户 1001 创建 B → PENDING（1001）",
+      "actor": "1001",
+      "method": "POST",
+      "path": "/cred/merchant",
+      "status": 200,
+      "code": 0,
+      "message": "成功",
+      "duration": 134
+    },
+    {
+      "label": "R3-CRED-3 GET audit?auditStatus=PENDING 含 B 且脱敏（1003）",
+      "actor": "1003",
+      "method": "GET",
+      "path": "/cred/merchants/audit?auditStatus=PENDING",
+      "status": 200,
+      "code": 0,
+      "message": "成功",
+      "duration": 70
+    },
+    {
+      "label": "R3-CRED-4 POST review B REJECT 无 reason → 1002（1003）",
+      "actor": "1003",
+      "method": "POST",
+      "path": "/cred/merchants/m_132426000741961728/review",
+      "status": 400,
+      "code": 1002,
+      "message": "参数格式错误",
+      "duration": 35
+    },
+    {
+      "label": "R3-CRED-5 POST review B REJECT reason 256 字 → 1002（1003）",
+      "actor": "1003",
+      "method": "POST",
+      "path": "/cred/merchants/m_132426000741961728/review",
+      "status": 400,
+      "code": 1002,
+      "message": "参数格式错误",
+      "duration": 36
+    },
+    {
+      "label": "R3-CRED-6 POST review B REJECT 带 reason → 200 REJECTED（1003）",
+      "actor": "1003",
+      "method": "POST",
+      "path": "/cred/merchants/m_132426000741961728/review",
+      "status": 200,
+      "code": 0,
+      "message": "成功",
+      "duration": 108
+    },
+    {
+      "label": "R3-CRED-7 POST review B REJECT 再次 → 422+3007（1003）",
+      "actor": "1003",
+      "method": "POST",
+      "path": "/cred/merchants/m_132426000741961728/review",
+      "status": 422,
+      "code": 3007,
+      "message": "状态不允许该操作",
+      "duration": 50
+    },
+    {
+      "label": "R3-CRED-8 GET audit?auditStatus=PENDING 复核（B 已离开）（1003）",
+      "actor": "1003",
+      "method": "GET",
+      "path": "/cred/merchants/audit?auditStatus=PENDING",
+      "status": 200,
+      "code": 0,
+      "message": "成功",
+      "duration": 46
+    },
+    {
+      "label": "R3-CRED-9 GET audit?auditStatus=REJECTED 复核含 B（1003）",
+      "actor": "1003",
+      "method": "GET",
+      "path": "/cred/merchants/audit?auditStatus=REJECTED",
+      "status": 200,
+      "code": 0,
+      "message": "成功",
+      "duration": 57
+    }
+  ]
+}

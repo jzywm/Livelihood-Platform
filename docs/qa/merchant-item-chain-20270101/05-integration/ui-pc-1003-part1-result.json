@@ -1,0 +1,226 @@
+{
+  "startedAt": "2027-01-01T11:06:35.559Z",
+  "label": "1003",
+  "testShim": "Runtime-only shim for defect: PC LoginPage reads backgroundImage while ACC IMAGE captcha returns image (XHR response shim mirrors image->backgroundImage). No product code changed. No other shim used in this script.",
+  "steps": {
+    "login": {
+      "label": "1003",
+      "mobile": "13800003333",
+      "captchaFile": "captcha/ui-1003-captcha.png",
+      "captchaSha256": "136d5179d59be19a0779b0aa3ceec9be12344cdbc8ca0dda7de1ab353da33bde",
+      "solved": "DKB3",
+      "afterLogin": {
+        "href": "http://127.0.0.1:5174/supervise",
+        "path": "/supervise",
+        "text": "民生甄选\n工作台\n监管工作台\n监管\n全量档案核验\n证照核验（人工 + OCR）\n资金流水审计\n信用总览\n红黑榜管理\n商品上架审核\n收起\n监管工作台布局\n监管工作台\n证照临期\n0\n\n临期证照的档案数\n\n受信主体\n26\n\n信用总览可聚合的主体数\n\n资金待对账\n—\n\n正在取数…\n\n榜单条目\n24\n\n红黑榜条目总数\n\n民生小助手"
+      },
+      "loggedAt": "2027-01-01T11:06:39.774Z"
+    },
+    "landing": {
+      "path": "/supervise",
+      "text": "民生甄选\n工作台\n监管工作台\n监管\n全量档案核验\n证照核验（人工 + OCR）\n资金流水审计\n信用总览\n红黑榜管理\n商品上架审核\n收起\n监管工作台布局\n监管工作台\n证照临期\n0\n\n临期证照的档案数\n\n受信主体\n26\n\n信用总览可聚合的主体数\n\n资金待对账\n—\n\n待对账流水条数\n\n失败原因：内部错误\n\n重试\n榜单条目\n24\n\n红黑榜条目总数\n\n民生小助手"
+    },
+    "AC-25_1003_sidebar": {
+      "links": [
+        {
+          "key": "R-01",
+          "text": "监管工作台"
+        },
+        {
+          "key": "R-02",
+          "text": "全量档案核验"
+        },
+        {
+          "key": "R-03",
+          "text": "证照核验（人工 + OCR）"
+        },
+        {
+          "key": "R-11",
+          "text": "资金流水审计"
+        },
+        {
+          "key": "R-04",
+          "text": "信用总览"
+        },
+        {
+          "key": "R-22",
+          "text": "红黑榜管理"
+        },
+        {
+          "key": "R-23",
+          "text": "商品上架审核"
+        }
+      ],
+      "hasCertReviewEntry": true,
+      "hasItemReviewEntry": true
+    },
+    "AC-26": {
+      "path": "/supervise/archives/review",
+      "pageTitle": "证照核验",
+      "headers": [
+        "商户编号",
+        "营业执照号",
+        "法定代表人",
+        "品类",
+        "提交时间",
+        "证照状态",
+        "操作"
+      ],
+      "rows": [
+        {
+          "id": "m_132435923689279488",
+          "text": "m_132435923689279488 91130100********** 张* 食材 2027-01-01T18:53:04.732 有效 通过驳回"
+        },
+        {
+          "id": "m_132439117811159040",
+          "text": "m_132439117811159040 91130100********** 王* 食材 2027-01-01T19:05:46.266 有效 通过驳回"
+        }
+      ],
+      "auditGet": {
+        "url": "http://127.0.0.1:5174/api/v1/cred/merchants/audit?auditStatus=PENDING&page=1&pageSize=20",
+        "http": 200,
+        "response": "{\"code\":0,\"message\":\"成功\",\"data\":{\"list\":[{\"merchantId\":\"m_132435923689279488\",\"name\":\"张*\",\"industry\":\"食材\",\"certStatus\":\"VALID\",\"creditScore\":0.00,\"anomalyTags\":[],\"updatedAt\":\"2027-01-01T18:53:04.732\",\"auditStatus\":\"PENDING\",\"licenseNo\":\"91130100**********\",\"legalPerson\":\"张*\",\"submittedAt\":\"2027-01-01T18:53:04.732\"},{\"merchantId\":\"m_132439117811159040\",\"name\":\"王*\",\"industry\":\"食材\",\"certStatus\":\"VALID\",\"creditScore\":0.00,\"anomalyTags\":[],\"updatedAt\":\"2027-01-01T19:05:46.266\",\"auditStatus\":\"PENDING\",\"licenseNo\":\"91130100**********\",\"legalPerson\":\"王*\",\"submittedAt\":\"2027-01-01T19:05:46.266\"}],\"total\":2,\"page\":1,\"pageSize\":20},\"traceId\":\"bcdb4ba4-29e1-4a78-a35f-3dd06777076a\",\"timestamp\":\"2027-01-01T11:06:41.023176300Z\"}"
+      },
+      "pageHasPlainLicense1005": false,
+      "pageHasPlainLegal1005": false,
+      "pageHasPlainLicense1001": false,
+      "pageHasPlainLegal1001": false
+    },
+    "AC-27": {
+      "id": "m_132435923689279488",
+      "feedback": "已通过核验",
+      "rowStillPresent": false,
+      "request": {
+        "url": "http://127.0.0.1:5174/api/v1/cred/merchants/m_132435923689279488/review",
+        "method": "POST",
+        "http": 200,
+        "body": "{\"action\":\"APPROVE\"}",
+        "response": "{\"code\":0,\"message\":\"成功\",\"data\":{\"merchantId\":\"m_132435923689279488\",\"auditStatus\":\"APPROVED\",\"reviewedAt\":\"2027-01-01T19:06:41.9667734\"},\"traceId\":\"b11b2197-be3d-462a-8558-5ad158292596\",\"timestamp\":\"2027-01-01T11:06:42.053786800Z\"}"
+      },
+      "requestsAfter": [
+        {
+          "url": "http://127.0.0.1:5174/api/v1/cred/merchants/m_132435923689279488/review",
+          "status": 200
+        }
+      ],
+      "rowsAfter": [
+        {
+          "id": "m_132439117811159040",
+          "text": "m_132439117811159040 91130100********** 王* 食材 2027-01-01T19:05:46.266 有效 通过驳回"
+        }
+      ]
+    },
+    "AC-28": {
+      "id": "m_132439117811159040",
+      "validation": {
+        "emptyFeedback": "驳回理由必填",
+        "postAfterEmpty": 0,
+        "longFeedback": "驳回理由不能超过 255 字",
+        "postAfterLong": 0
+      },
+      "feedback": "已驳回",
+      "rowStillPresent": false,
+      "request": {
+        "url": "http://127.0.0.1:5174/api/v1/cred/merchants/m_132439117811159040/review",
+        "method": "POST",
+        "http": 200,
+        "body": "{\"action\":\"REJECT\",\"reason\":\"证照信息与经营范围不符，请重新提交（W297 UI 走查）\"}",
+        "response": "{\"code\":0,\"message\":\"成功\",\"data\":{\"merchantId\":\"m_132439117811159040\",\"auditStatus\":\"REJECTED\",\"reviewedAt\":\"2027-01-01T19:06:44.4634891\"},\"traceId\":\"e774cecd-8e6c-4475-b444-bc9a0c4f6d29\",\"timestamp\":\"2027-01-01T11:06:44.541907700Z\"}"
+      },
+      "requestsAfter": [
+        {
+          "url": "http://127.0.0.1:5174/api/v1/cred/merchants/m_132439117811159040/review",
+          "status": 200
+        }
+      ],
+      "rowsAfter": []
+    }
+  },
+  "screenshots": [
+    {
+      "name": "PC-14-1003-登录后首页.png",
+      "bytes": 36984
+    },
+    {
+      "name": "PC-15-1003-证照核验待办列表-脱敏.png",
+      "bytes": 43085
+    },
+    {
+      "name": "PC-16-1003-证照通过后反馈.png",
+      "bytes": 38450
+    },
+    {
+      "name": "PC-17-1003-驳回理由必填前端校验.png",
+      "bytes": 40882
+    },
+    {
+      "name": "PC-18-1003-证照驳回后反馈.png",
+      "bytes": 29948
+    }
+  ],
+  "consoleErrors": [],
+  "net": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/acc/captcha?type=IMAGE",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:5174/api/v1/acc/captcha/verify",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:5174/api/v1/acc/auth/login",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/cred/merchants/audit?page=1&pageSize=1&certStatus=EXPIRING",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/cred/merchants?page=1&pageSize=1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/acc/funds/audit?page=1&pageSize=1&reconcileStatus=PENDING",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/cred/redblack?page=1&pageSize=1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/acc/funds/audit?page=1&pageSize=1&reconcileStatus=PENDING",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/cred/merchants/audit?auditStatus=PENDING&page=1&pageSize=20",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:5174/api/v1/cred/merchants/m_132435923689279488/review",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:5174/api/v1/cred/merchants/m_132439117811159040/review",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/acc/captcha?type=IMAGE",
+      "status": 200
+    }
+  ],
+  "error": "Error: waitFor timeout: document.querySelector('[data-testid=\"cert-review-table\"]') !== null || document.querySelector('[data-testid=\"cert-review-empty\"]') !== null\n    at Object.waitFor (file:///C:/soft/progrom/Livelihood-Platform/.tmp/w297/ui-lib.mjs:82:11)\n    at async file:///C:/soft/progrom/Livelihood-Platform/.tmp/w297/ui-pc-1003.mjs:106:3",
+  "finishedAt": "2027-01-01T11:07:01.903Z"
+}

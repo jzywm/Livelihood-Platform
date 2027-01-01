@@ -1,0 +1,372 @@
+{
+  "startedAt": "2027-01-01T10:59:20.686Z",
+  "label": "1002",
+  "testShim": "Runtime-only shims for defects, no product code changed: (1) PC LoginPage reads backgroundImage while ACC IMAGE captcha returns image; (2) CSP connect-src self blocks direct upload (not used in this script); (3) additional request-stage rewrite of supplierId to s_9999 for one create request ONLY to exercise the UI 3005 mapping (AC-20); endpoint/protocol otherwise unchanged.",
+  "steps": {
+    "login": {
+      "label": "1002",
+      "mobile": "13800002222",
+      "captchaFile": "captcha/ui-1002-captcha.png",
+      "captchaSha256": "161b6b8cb8f07ca4a6d94f611d235edbc745b403f59c49e5f17d59d692b05032",
+      "solved": "V837",
+      "afterLogin": {
+        "href": "http://127.0.0.1:5174/workspace",
+        "path": "/workspace",
+        "text": "民生甄选\n工作台\n经营工作台\n经营\n商户入驻\n商品上架管理\n订单管理（发货/收款/退货）\n秒杀活动配置\n我的店铺/档案维护\n证照上传 / OCR 预审\n收起\n经营工作台布局\n经营工作台\n待办与指标\n待发货\n—\n\n正在取数…\n\n待验收\n—\n\n正在取数…\n\n证照临期\n—\n\n商户编号未就绪，暂时无法判断证照是否临期\n\n去查看\n信用分\n90.5\n分\n\n当前登录主体的信用分\n\n民生小助手"
+      },
+      "loggedAt": "2027-01-01T10:59:24.923Z"
+    },
+    "landing": {
+      "path": "/workspace",
+      "text": "民生甄选\n工作台\n经营工作台\n经营\n商户入驻\n商品上架管理\n订单管理（发货/收款/退货）\n秒杀活动配置\n我的店铺/档案维护\n证照上传 / OCR 预审\n收起\n经营工作台布局\n经营工作台\n待办与指标\n待发货\n—\n\n指标暂时取不到，请稍后重试\n\n去查看\n重试\n待验收\n—\n\n指标暂时取不到，请稍后重试\n\n去查看\n重试\n证照临期\n—\n\n商户编号未就绪，暂时无法判断证照是否临期\n\n去查看\n信用分\n90.5\n分\n\n当前登录主体的信用分\n\n民生小助手"
+    },
+    "AC-25_1002_sidebar": {
+      "links": [
+        {
+          "key": "M-01",
+          "text": "经营工作台"
+        },
+        {
+          "key": "M-02",
+          "text": "商户入驻"
+        },
+        {
+          "key": "M-22",
+          "text": "商品上架管理"
+        },
+        {
+          "key": "M-25",
+          "text": "订单管理（发货/收款/退货）"
+        },
+        {
+          "key": "M-41",
+          "text": "秒杀活动配置"
+        },
+        {
+          "key": "M-03",
+          "text": "我的店铺/档案维护"
+        },
+        {
+          "key": "M-04",
+          "text": "证照上传 / OCR 预审"
+        }
+      ],
+      "hasReviewEntry": false
+    },
+    "AC-17_page": {
+      "path": "/manage/products",
+      "title": "商品上架管理\n商品列表\n\n规格：列表接口不返回，点击「详情」按需读取；库存：点击「详情」按 SKU 查看。\n\n上架商品\n筛选\n商品状态\n全部状态\n草稿\n待审核\n已上架\n下架\n强制下架\n重置\n\t商品\t品类\t价格（元）\t单位\t状态\t创建时间\t操作\n\n\tW297分页夹具10-农资\t农资\t20.00\t袋\t\n已上架\t2027-0"
+    },
+    "AC-17_supplier": {
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:5174/api/v1/prod/suppliers/mine",
+        "http": 200,
+        "response": "{\"code\":0,\"message\":\"成功\",\"data\":{\"supplierId\":\"s_0001\"},\"traceId\":\"4cf38e32-3e91-4563-bf9c-0751dd170baf\",\"timestamp\":\"2027-01-01T10:59:27.856670800Z\"}"
+      },
+      "supplierField": {
+        "value": "s_0001",
+        "readOnly": true,
+        "aria": "供应商编号"
+      },
+      "fields": {
+        "fields": [
+          {
+            "tag": "INPUT",
+            "id": "create-supplier-id",
+            "type": "text",
+            "aria": "供应商编号",
+            "placeholder": "读取当前账号绑定",
+            "readOnly": true,
+            "value": "s_0001"
+          },
+          {
+            "tag": "SELECT",
+            "id": "create-category",
+            "type": "select-one",
+            "aria": null,
+            "placeholder": "",
+            "value": "农资"
+          },
+          {
+            "tag": "INPUT",
+            "id": "create-batch-id",
+            "type": "text",
+            "aria": "批次号",
+            "placeholder": "b_YYYYMMDD001",
+            "readOnly": false,
+            "value": ""
+          },
+          {
+            "tag": "INPUT",
+            "id": "create-name",
+            "type": "text",
+            "aria": "商品名称",
+            "placeholder": "",
+            "readOnly": false,
+            "value": ""
+          },
+          {
+            "tag": "INPUT",
+            "id": "create-spec",
+            "type": "text",
+            "aria": "规格",
+            "placeholder": "",
+            "readOnly": false,
+            "value": ""
+          },
+          {
+            "tag": "INPUT",
+            "id": "create-price",
+            "type": "text",
+            "aria": "价格（元）",
+            "placeholder": "128.00",
+            "readOnly": false,
+            "value": ""
+          },
+          {
+            "tag": "INPUT",
+            "id": "create-unit",
+            "type": "text",
+            "aria": "单位",
+            "placeholder": "",
+            "readOnly": false,
+            "value": ""
+          },
+          {
+            "tag": "TEXTAREA",
+            "id": "create-image-keys",
+            "type": "textarea",
+            "aria": "商品图片键（逗号分隔）",
+            "placeholder": "",
+            "readOnly": false,
+            "value": ""
+          },
+          {
+            "tag": "TEXTAREA",
+            "id": "create-report-keys",
+            "type": "textarea",
+            "aria": "检测报告键（逗号分隔）",
+            "placeholder": "",
+            "readOnly": false,
+            "value": ""
+          }
+        ],
+        "labels": [
+          "供应商编号",
+          "品类",
+          "批次号",
+          "商品名称",
+          "规格",
+          "价格（元）",
+          "单位",
+          "商品图片键（逗号分隔）",
+          "检测报告键（逗号分隔）"
+        ]
+      }
+    },
+    "AC-19": {
+      "feedback": "批次号格式不正确",
+      "postRequestsSent": 0
+    },
+    "AC-20": {
+      "rewriteLog": [
+        {
+          "before": "s_0001",
+          "after": "s_9999",
+          "name": "W297UI供应商资质未就绪",
+          "batchId": "b_20270101021"
+        }
+      ],
+      "postUrl": "http://127.0.0.1:5174/api/v1/prod/items",
+      "postBody": "{\"supplierId\":\"s_0001\",\"category\":\"食材\",\"batchId\":\"b_20270101021\",\"name\":\"W297UI供应商资质未就绪\",\"spec\":\"500g/袋\",\"price\":\"19.90\",\"unit\":\"袋\"}",
+      "http": 422,
+      "response": "{\"code\":3005,\"message\":\"商户未入驻\",\"data\":null,\"traceId\":\"62cbed9f-6ccf-4221-b41f-13b8f3aee828\",\"timestamp\":\"2027-01-01T10:59:30.612054400Z\"}",
+      "feedback": "供应商资质未就绪",
+      "postRequestsSentAfter": 1
+    },
+    "AC-18": {
+      "request": {
+        "url": "http://127.0.0.1:5174/api/v1/prod/items",
+        "method": "POST",
+        "http": 200,
+        "requestBody": "{\"supplierId\":\"s_0001\",\"category\":\"食材\",\"batchId\":\"b_20270101011\",\"name\":\"W297UI审核通过-商品C\",\"spec\":\"500g/袋\",\"price\":\"19.90\",\"unit\":\"袋\"}",
+        "response": "{\"code\":0,\"message\":\"成功\",\"data\":{\"itemId\":\"item_132437556913508352\",\"status\":\"REVIEWING\"},\"traceId\":\"b0dad90e-5448-4f35-ab3e-a59edf942f5e\",\"timestamp\":\"2027-01-01T10:59:34.200013Z\"}"
+      },
+      "itemId": "item_132437556913508352",
+      "drawerClosed": true,
+      "feedback": "",
+      "filterText": "筛选\n商品状态\n全部状态\n草稿\n待审核\n已上架\n下架\n强制下架\n重置",
+      "rows": [
+        {
+          "id": "item_132437556913508352",
+          "text": "W297UI审核通过-商品C 食材 19.90 袋 待审核 2027-01-01 详情"
+        }
+      ],
+      "listTextSnippet": "\t商品\t品类\t价格（元）\t单位\t状态\t创建时间\t操作\n\n\tW297UI审核通过-商品C\t食材\t19.90\t袋\t\n待审核\t2027-01-01\t详情",
+      "newRequestsAfter": [
+        {
+          "method": "POST",
+          "url": "http://127.0.0.1:5174/api/v1/prod/items",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5174/api/v1/prod/items/mine?page=1&pageSize=10",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5174/api/v1/prod/items/mine?page=1&pageSize=10&status=REVIEWING",
+          "status": 200
+        }
+      ]
+    },
+    "createD": {
+      "request": {
+        "url": "http://127.0.0.1:5174/api/v1/prod/items",
+        "method": "POST",
+        "http": 200,
+        "requestBody": "{\"supplierId\":\"s_0001\",\"category\":\"食材\",\"batchId\":\"b_20270101012\",\"name\":\"W297UI审核驳回-商品D\",\"spec\":\"250g/盒\",\"price\":\"9.90\",\"unit\":\"盒\"}",
+        "response": "{\"code\":0,\"message\":\"成功\",\"data\":{\"itemId\":\"item_132437637020520448\",\"status\":\"REVIEWING\"},\"traceId\":\"7e06563a-ac7c-4543-a1bb-03f7a0e35193\",\"timestamp\":\"2027-01-01T10:59:53.282017300Z\"}"
+      },
+      "itemId": "item_132437637020520448",
+      "rows": [
+        {
+          "id": "item_132437637020520448",
+          "text": "W297UI审核驳回-商品D 食材 9.90 盒 待审核 2027-01-01 详情"
+        },
+        {
+          "id": "item_132437556913508352",
+          "text": "W297UI审核通过-商品C 食材 19.90 袋 待审核 2027-01-01 详情"
+        }
+      ]
+    }
+  },
+  "screenshots": [
+    {
+      "name": "PC-07-1002-登录后首页.png",
+      "bytes": 40937
+    },
+    {
+      "name": "PC-08-1002-商品上架管理页.png",
+      "bytes": 73696
+    },
+    {
+      "name": "PC-09-1002-上架商品抽屉-供应商自动带出.png",
+      "bytes": 76867
+    },
+    {
+      "name": "PC-10-1002-批次号格式前端拦截.png",
+      "bytes": 81126
+    },
+    {
+      "name": "PC-11-1002-供应商未就绪-3005反馈.png",
+      "bytes": 81974
+    },
+    {
+      "name": "PC-12-1002-商品C上架成功-待审核列表.png",
+      "bytes": 43626
+    },
+    {
+      "name": "PC-13-1002-商品D上架成功-待审核列表.png",
+      "bytes": 48637
+    }
+  ],
+  "consoleErrors": [],
+  "net": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/acc/captcha?type=IMAGE",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:5174/api/v1/acc/captcha/verify",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:5174/api/v1/acc/auth/login",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/trade/orders?page=1&pageSize=1&status=PAID",
+      "status": 503
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/trade/orders?page=1&pageSize=1&status=PENDING_ACCEPTANCE",
+      "status": 503
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/cred/score/mine",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/trade/orders?page=1&pageSize=1&status=PAID",
+      "status": 503
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/trade/orders?page=1&pageSize=1&status=PENDING_ACCEPTANCE",
+      "status": 503
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/prod/items/mine?page=1&pageSize=10",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/prod/suppliers/mine",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:5174/api/v1/prod/items",
+      "status": 422
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/prod/suppliers/mine",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:5174/api/v1/prod/items",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/prod/items/mine?page=1&pageSize=10",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/prod/items/mine?page=1&pageSize=10&status=REVIEWING",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/prod/suppliers/mine",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:5174/api/v1/prod/items",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/prod/items/mine?page=1&pageSize=10&status=REVIEWING",
+      "status": 200
+    }
+  ],
+  "createdItemC": "item_132437556913508352",
+  "createdItemD": "item_132437637020520448",
+  "finishedAt": "2027-01-01T11:00:10.592Z"
+}

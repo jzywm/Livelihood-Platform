@@ -1,0 +1,5 @@
+# W297 protected-history diff against 6910607 @ 2027-01-01T12:02:03Z
+$ git diff --exit-code 6910607 -- docs/qa/merchant-item-chain-20261221 docs/qa/merchant-item-chain-20270101/01-data docs/qa/merchant-item-chain-20270101/02-contracts docs/qa/merchant-item-chain-20270101/03-backend docs/qa/merchant-item-chain-20270101/04-frontend openspec/changes/add-merchant-item-chain/tasks.md
+EXIT=0
+--- git diff --name-only 6910607 -- docs/qa openspec/changes/add-merchant-item-chain/tasks.md ---
+EXIT=0

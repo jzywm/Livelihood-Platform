@@ -22,7 +22,10 @@
 - **不要求 `X-User-Id`、不查 JWT**：签名即授权（语义对齐 OSS 直传）。JWT 与限流只在网关的
   uploads 签发与 OCR 提交路径上，本端点没有放开任何网关侧限制。
 - **scoped CORS**：只对 `/aicore/mock-oss/` 前缀生效（`MockOssCorsMiddleware`），
-  允许来源精确为 `http://127.0.0.1:5173` 与 `http://localhost:5173`，方法 `POST, OPTIONS`，
+  允许来源精确为 H5（`http://127.0.0.1:5173`、`http://localhost:5173`）、
+  PC（`http://127.0.0.1:5174`、`http://localhost:5174`）与
+  Electron 打包承载（`http://127.0.0.1:17321`、`http://localhost:17321`）共 6 个 origin，
+  方法 `POST, OPTIONS`，
   请求头只放行 `Content-Type`；`allow_credentials=false`；**不得 `*`**，**不得放行 `X-User-Id`**。
   `create_app` **不加全局 `CORSMiddleware`**：其他路径（`/health`、`/aicore/ocr` 等）不出现
   任何 `Access-Control-Allow-*` 头。
@@ -54,9 +57,17 @@ _logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
-#: scoped CORS：允许的 H5 本机两个 origin（精确匹配，不做通配/后缀匹配）。
+#: scoped CORS：允许的本机 origin（H5 5173 / PC 5174 / Electron 17321，
+#: 各 127.0.0.1 与 localhost 两个，精确匹配，不做通配/后缀匹配）。
 ALLOWED_ORIGINS: Final[frozenset[str]] = frozenset(
-    {"http://127.0.0.1:5173", "http://localhost:5173"}
+    {
+        "http://127.0.0.1:5173",
+        "http://localhost:5173",
+        "http://127.0.0.1:5174",
+        "http://localhost:5174",
+        "http://127.0.0.1:17321",
+        "http://localhost:17321",
+    }
 )
 #: scoped CORS：允许的方法（只读用不到；上传只有 POST 与预检 OPTIONS）。
 ALLOWED_METHODS: Final[frozenset[str]] = frozenset({"POST", "OPTIONS"})

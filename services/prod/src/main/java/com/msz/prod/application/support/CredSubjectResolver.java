@@ -20,11 +20,15 @@ import org.springframework.stereotype.Service;
  * {@code SupplierProfileQuery}、决策辅助 {@code AssistQuery}、秒杀列表与详情
  * {@code SeckillActivityQuery}）一律经它取值。</p>
  *
- * <p><b>为什么现在恒为「未解析」（fail-closed，design D5 + P-66）</b>：唯一曾用过的拼接
- * {@code "m_" + accountId} 已被任务 3.1 取证<b>判为不等价</b>——CRED 的
- * {@code merchant_id} 是入驻时 {@code infra-idgen} 发的雪花号，{@code account_id} 只是它的
- * {@code uk_account} 唯一键，两者不相等（证据见 {@code design.md} Open Questions 第 4 条与
- * {@code .tmp/fanout/.../g3-cred-mapping.md}）。故在 {@code P-66} 定档权威映射前：</p>
+ * <p><b>P-66 已定档（方案②，{@code supplier_binding.cred_subject_id} 为唯一权威映射）</b>：
+ * 供应商号分支读取该供应商的 ACTIVE 绑定行，取第一条非空（trim 后非空）的
+ * {@code cred_subject_id} 返回 {@code RESOLVED} + 该主体号；全部为空/空白（或没有 ACTIVE 绑定行）
+ * 则保持 {@code UNRESOLVED}，按无信用分降级（fail-closed，不推断、不拼串）。</p>
+ *
+ * <p>历史上唯一用过的拼接 {@code "m_" + accountId} 已被任务 3.1 取证<b>判为不等价</b>——
+ * CRED 的 {@code merchant_id} 是入驻时 {@code infra-idgen} 发的雪花号，{@code account_id}
+ * 只是它的 {@code uk_account} 唯一键，两者不相等（证据见 {@code design.md} Open Questions 第 4 条与
+ * {@code .tmp/fanout/.../g3-cred-mapping.md}）。故在任何情况下：</p>
  * <ul>
  *   <li>MUST NOT 把供应商号 {@code s_0001} 原样送 CRED（CRED 回 {@code 400 + 1002}）；</li>
  *   <li>MUST NOT 把 {@code s_0001} 截成 {@code 0001} 当主体号——那是<b>合法裸十进制</b>，
@@ -32,7 +36,7 @@ import org.springframework.stereotype.Service;
  *   <li>MUST NOT 用「账户号加前缀」一类推断拼接冒充权威映射。</li>
  * </ul>
  *
- * <p><b>绑定表仍然读</b>：{@code supplier_binding} 的查询保留在解析链里，用于区分
+ * <p><b>绑定表仍然读</b>：{@code supplier_binding} 的查询同时在解析链里区分
  * 「该供应商在本域确有 ACTIVE 绑定但<u>尚无权威主体号</u>」（{@link CredSubjectResolution#UNRESOLVED}）
  * 与「该供应商在本域没有任何绑定」（同样 {@code UNRESOLVED}，但 WARN 文案不同）。两态对响应
  * 都是「无信用分」，区别只在日志可排查性——不因此伪造任何主体号。</p>
@@ -52,9 +56,9 @@ public final class CredSubjectResolver {
     /**
      * 是否放开「账户号加前缀」映射的具名开关（design D5 要求的「具名常量集中声明，默认关闭」）。
      *
-     * <p><b>默认关闭且本变更内不提供放开的代码路径</b>：拼接已被取证判为不等价，放开即等于
-     * 「六处一致地查错主体」。{@code P-66} 定档权威映射后，以权威映射替换本类内部的换算实现，
-     * 并补单测锁定换算值（与 {@code fix-merchant-login-landing} 的「期望值写死字面量」同源）。</p>
+     * <p><b>默认关闭且永久不放开</b>：拼接已被取证判为不等价，放开即等于「六处一致地查错主体」。
+     * {@code P-66} 已定档方案②，换算实现改为读取 {@code supplier_binding.cred_subject_id} 权威列；
+     * 本常量与对应的死分支仅保留作「禁止推断拼接」的显式标记，不构成任何放开路径。</p>
      */
     static final boolean ACCOUNT_PREFIX_MAPPING_ENABLED = false;
 
@@ -93,9 +97,13 @@ public final class CredSubjectResolver {
     /**
      * 把本域供应商号解析为 CRED 认可的主体号（六个调用面的唯一入口）。
      *
-     * <p><b>fail-closed</b>：当前实现对所有 {@code s_} 前缀输入返回 {@link CredSubjectResolution#UNRESOLVED}
-     * 并打一条<b>含供应商号</b>的 WARN；不送回任何推断拼接的编号。非 {@code s_} 前缀的输入原样返回
-     * （与改造前的行为一致：那可能是调用方已经拿到的权威主体号，例如 CRED 侧回传的 {@code m_} 号）。</p>
+     * <p><b>权威映射（P-66 方案②）</b>：{@code s_} 前缀输入读取该供应商的 ACTIVE 绑定行
+     * （{@code ORDER BY account_id ASC}），取第一条非空（trim 后非空）的
+     * {@code supplier_binding.cred_subject_id} 返回 {@link CredSubjectResolution#RESOLVED} 与该主体号；
+     * 没有 ACTIVE 绑定行、或所有绑定行的该列均为空/空白时，保持
+     * {@link CredSubjectResolution#UNRESOLVED} 并打一条<b>含供应商号</b>的 WARN（fail-closed，
+     * 不推断、不拼串）。非 {@code s_} 前缀的输入原样返回（与改造前的行为一致：那可能是调用方
+     * 已经拿到的权威主体号，例如 CRED 侧回传的 {@code m_} 号）。</p>
      *
      * @param supplierId 本域供应商号（允许 {@code null} / 空白：视为未解析，不抛异常）
      * @return 解析结果（永不为 {@code null}）
@@ -109,10 +117,16 @@ public final class CredSubjectResolver {
             // 非供应商号：调用方已持有权威主体号（如 m_ / p_ / 裸十进制），原样透传，不做任何换算。
             return new Resolution(CredSubjectResolution.RESOLVED, trimmed, trimmed);
         }
-        // ── 以下是供应商号分支：权威映射未定档，一律 fail-closed（P-66）────────────────
+        // ── 以下是供应商号分支：只认供应商 ACTIVE 绑定行上的 cred_subject_id 权威映射（P-66 方案②）
         List<SupplierBindingEntity> bindings = selectActiveBindings(trimmed);
+        for (SupplierBindingEntity binding : bindings) {
+            String subjectId = binding.getCredSubjectId();
+            if (subjectId != null && !subjectId.isBlank()) {
+                return new Resolution(CredSubjectResolution.RESOLVED, subjectId.trim(), trimmed);
+            }
+        }
         if (ACCOUNT_PREFIX_MAPPING_ENABLED && !bindings.isEmpty()) {
-            // 死代码：开关默认关闭且本变更内不打开。保留结构是为了 P-66 定档时只改这一处，
+            // 死代码：开关默认关闭且永不打开（P-66 已定档方案②，权威映射在上一段读取）。保留结构
             // 同时用编译期常量让静态检查能证明「当前不存在放开路径」。
             long accountId = bindings.get(0).getAccountId();
             if (accountId > 0L) {
@@ -122,8 +136,9 @@ public final class CredSubjectResolver {
         if (bindings.isEmpty()) {
             log.warn("CRED 主体号未解析（本域无 ACTIVE 供应商绑定）：supplierId={}，按无信用分降级", trimmed);
         } else {
-            log.warn("CRED 主体号未解析（权威映射待 P-66 定档，不得用账户号加前缀推断）：supplierId={}，"
-                    + "绑定账户数={}，按无信用分降级", trimmed, bindings.size());
+            log.warn("CRED 主体号未解析（ACTIVE 供应商绑定行的 cred_subject_id 均为空，P-66 权威映射缺失，"
+                    + "不得用账户号加前缀推断）：supplierId={}，绑定账户数={}，按无信用分降级",
+                    trimmed, bindings.size());
         }
         return new Resolution(CredSubjectResolution.UNRESOLVED, null, trimmed);
     }

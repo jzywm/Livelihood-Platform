@@ -117,6 +117,41 @@ class RecommendSnapshotTest {
     }
 
     @Test
+    @DisplayName("【P-66 方案②】生产链路：登记方写入 cred_subject_id → 按权威主体号取分 → 推荐快照含该商品")
+    void productionChainIncludesItemWhenAuthoritativeMappingExists() throws Exception {
+        fixture.bindings.bind(1002L, "s_1", "ACTIVE", "m_2004");
+        fixture.credit.withProfile("m_2004", 92.0d);
+
+        boolean written = fixture.task().generateFor(TODAY);
+
+        assertThat(written).isTrue();
+        JsonNode snapshot = fixture.json().readTree(fixture.redis.peek(TODAY_KEY));
+        assertThat(snapshot.path("items").size())
+                .as("s_1 有权威映射 m_2004，按该主体号取到 92 分后入选；s_2/s_3 无映射仍按无信用分降级")
+                .isEqualTo(1);
+        assertThat(snapshot.at("/items/0/itemId").asText()).isEqualTo("item_9001");
+        assertThat(snapshot.at("/items/0/creditScore").asDouble()).isEqualTo(92.0d);
+        assertThat(snapshot.toString()).doesNotContain("item_9002", "item_9003");
+        assertThat(fixture.credit.profileReads())
+                .as("只有有权威映射的 s_1 发出一次 CRED 请求；未解析的供应商不发请求")
+                .isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("【P-66 方案②】生产链路：绑定行存在但 cred_subject_id 为空 → 仍降级为无信用分，快照不含该商品")
+    void productionChainExcludesItemWhenMappingIsBlank() throws Exception {
+        fixture.bindings.bind(1002L, "s_1", "ACTIVE", "  ");
+        fixture.credit.withProfile("m_2004", 92.0d);
+
+        boolean written = fixture.task().generateFor(TODAY);
+
+        assertThat(written).isTrue();
+        JsonNode snapshot = fixture.json().readTree(fixture.redis.peek(TODAY_KEY));
+        assertThat(snapshot.path("items")).isEmpty();
+        assertThat(fixture.credit.profileReads()).isZero();
+    }
+
+    @Test
     @DisplayName("9.1 setNx 写一次即不可覆盖：同版本已存在时不改写既有内容")
     void doesNotOverwriteExistingVersion() {
         String existing = """

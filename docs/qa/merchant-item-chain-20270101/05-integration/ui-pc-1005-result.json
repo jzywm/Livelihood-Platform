@@ -1,0 +1,300 @@
+{
+  "startedAt": "2027-01-01T10:52:55.233Z",
+  "label": "1005",
+  "testShim": "Two runtime-only shims for defects: (1) PC LoginPage reads backgroundImage while ACC IMAGE captcha returns image; (2) content-security-policy connect-src self blocks direct upload to http://127.0.0.1:8083 (Page.setBypassCSP); (3) mock OSS scoped CORS allows only H5 origins 5173, not PC 5174 (CDP Fetch response-header shim adds ACAO for the PC origin, only for the mock-OSS URL). No product code changed.",
+  "steps": {
+    "login": {
+      "label": "1005",
+      "mobile": "13800005555",
+      "captchaFile": "captcha/ui-1005-captcha.png",
+      "captchaSha256": "b1fc591e97aa6697f3813ef4736b2840ded52e3b08d14c1acc9194d4ebe9c68e",
+      "solved": "FJ9Q",
+      "afterLogin": {
+        "href": "http://127.0.0.1:5174/workspace",
+        "path": "/workspace",
+        "text": "民生甄选\n工作台\n经营工作台\n经营\n商户入驻\n商品上架管理\n订单管理（发货/收款/退货）\n秒杀活动配置\n我的店铺/档案维护\n证照上传 / OCR 预审\n收起\n经营工作台布局\n经营工作台\n\n正在加载指标数据…\n\n待办与指标\n待发货\n—\n\n正在取数…\n\n待验收\n—\n\n正在取数…\n\n证照临期\n—\n\n商户编号未就绪，暂时无法判断证照是否临期\n\n去查看\n信用分\n—\n\n正在取数…\n\n民生小助手"
+      },
+      "loggedAt": "2027-01-01T10:52:59.580Z"
+    },
+    "landing": {
+      "path": "/workspace",
+      "text": "民生甄选\n工作台\n经营工作台\n经营\n商户入驻\n商品上架管理\n订单管理（发货/收款/退货）\n秒杀活动配置\n我的店铺/档案维护\n证照上传 / OCR 预审\n收起\n经营工作台布局\n经营工作台\n待办与指标\n待发货\n—\n\n指标暂时取不到，请稍后重试\n\n去查看\n重试\n待验收\n—\n\n指标暂时取不到，请稍后重试\n\n去查看\n重试\n证照临期\n—\n\n商户编号未就绪，暂时无法判断证照是否临期\n\n去查看\n信用分\n—\n\n指标暂时取不到，请稍后重试\n\n去查看\n重试\n民生小助手"
+    },
+    "AC-25_1005_sidebar": {
+      "links": [
+        {
+          "key": "M-01",
+          "text": "经营工作台"
+        },
+        {
+          "key": "M-02",
+          "text": "商户入驻"
+        },
+        {
+          "key": "M-22",
+          "text": "商品上架管理"
+        },
+        {
+          "key": "M-25",
+          "text": "订单管理（发货/收款/退货）"
+        },
+        {
+          "key": "M-41",
+          "text": "秒杀活动配置"
+        },
+        {
+          "key": "M-03",
+          "text": "我的店铺/档案维护"
+        },
+        {
+          "key": "M-04",
+          "text": "证照上传 / OCR 预审"
+        }
+      ],
+      "hasReviewEntry": false
+    },
+    "AC-08": {
+      "path": "/manage/onboard",
+      "title": "商户入驻\n商户入驻申请\n填写入驻资料",
+      "url": "http://127.0.0.1:5174/manage/onboard"
+    },
+    "AC-09": {
+      "fields": [
+        {
+          "tag": "INPUT",
+          "id": "onboard-license-no",
+          "type": "text",
+          "aria": "统一社会信用代码",
+          "placeholder": "",
+          "readOnly": false,
+          "value": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "onboard-license-file",
+          "type": "file",
+          "aria": "营业执照图片",
+          "placeholder": "",
+          "readOnly": false,
+          "value": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "",
+          "type": "text",
+          "aria": "营业执照图像对象键",
+          "placeholder": "上传后自动回填",
+          "readOnly": true,
+          "value": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "onboard-permit-file",
+          "type": "file",
+          "aria": "许可证图片（可选）",
+          "placeholder": "",
+          "readOnly": false,
+          "value": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "",
+          "type": "text",
+          "aria": "许可证图像对象键",
+          "placeholder": "上传后自动回填",
+          "readOnly": true,
+          "value": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "onboard-legal-person",
+          "type": "text",
+          "aria": "法定代表人",
+          "placeholder": "",
+          "readOnly": false,
+          "value": ""
+        },
+        {
+          "tag": "SELECT",
+          "id": "onboard-category",
+          "type": "select-one",
+          "aria": null,
+          "placeholder": "",
+          "value": "农资"
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": "onboard-scope",
+          "type": "textarea",
+          "aria": "经营范围（≤2000字）",
+          "placeholder": "",
+          "readOnly": false,
+          "value": ""
+        }
+      ],
+      "labels": [
+        "统一社会信用代码",
+        "营业执照图片",
+        "许可证图片（可选）",
+        "法定代表人",
+        "品类",
+        "经营范围（≤2000字）"
+      ],
+      "text": "统一社会信用代码\n营业执照图片\n许可证图片（可选）\n法定代表人\n品类\n农资\n食材\n经营范围（≤2000字）\n提交入驻申请"
+    },
+    "AC-10": {
+      "ticket": {
+        "url": "http://127.0.0.1:5174/api/v1/aicore/ocr/uploads",
+        "method": "POST",
+        "http": 200,
+        "body": "{\"code\":0,\"message\":\"成功\",\"traceId\":\"1865a166-af89-4e76-a274-13241523c610\",\"timestamp\":\"2027-01-01T10:53:02.236608Z\",\"data\":{\"imageKey\":\"cert/oss/2027/01/business_license/7f861bcee185/37d4028dac6d4272.png\",\"uploadUrl\":\"http://127.0.0.1:8083/aicore/mock-oss/cert/oss/2027/01/business_license/7f861bcee185/37d4028dac6d4272.png?Expires=1798801382&Signature=e962059b7b1bc194883409878f37d0664cdba5f74024881ccfbddddfca7ec8dc\"}}"
+      },
+      "upload": {
+        "url": "http://127.0.0.1:8083/aicore/mock-oss/cert/oss/2027/01/business_license/7f861bcee185/37d4028dac6d4272.png?Expires=1798801382&Signature=e962059b7b1bc194883409878f37d0664cdba5f74024881ccfbddddfca7ec8dc",
+        "method": "POST",
+        "http": 200,
+        "requestBodyPresent": false,
+        "responseBody": "{\"code\":0}"
+      },
+      "formImageKey": "cert/oss/2027/01/business_license/7f861bcee185/37d4028dac6d4272.png",
+      "ticketImageKey": "cert/oss/2027/01/business_license/7f861bcee185/37d4028dac6d4272.png",
+      "exactMatch": true,
+      "sampleFile": "sample-license.png"
+    },
+    "AC-12": {
+      "feedback": "请填写完整必填项并上传营业执照",
+      "postRequestsSent": 0,
+      "feedbackNamesField": false,
+      "feedbackText": "请填写完整必填项并上传营业执照"
+    },
+    "AC-11": {
+      "licenseNo": "91130100W2970101X0",
+      "postUrl": "http://127.0.0.1:5174/api/v1/cred/merchant",
+      "postBody": "{\"licenseNo\":\"91130100W2970101X0\",\"licenseImageKey\":\"cert/oss/2027/01/business_license/7f861bcee185/37d4028dac6d4272.png\",\"legalPerson\":\"张三\",\"scope\":\"食品销售\",\"category\":\"食材\"}",
+      "http": 200,
+      "response": "{\"code\":0,\"message\":\"成功\",\"data\":{\"merchantId\":\"m_132435923689279488\",\"auditStatus\":\"PENDING\"},\"traceId\":\"eebe6967-2b3d-4373-a20c-10e5d801c6c1\",\"timestamp\":\"2027-01-01T10:53:04.983611100Z\"}",
+      "pageSuccess": "商户号：m_132435923689279488\n\n待核验（PENDING）\n\n去上架商品",
+      "pageFeedback": "",
+      "merchantId": "m_132435923689279488"
+    },
+    "AC-13": {
+      "feedback": "提交结果未知，请先核对是否已入驻，不要重复提交",
+      "expectedText": "该营业执照已入驻",
+      "exactExpected": false,
+      "http": 422,
+      "response": "{\"code\":3008,\"message\":\"幂等键冲突\",\"data\":null,\"traceId\":\"bbc2d353-e23a-48bd-88b1-40c23a2519b3\",\"timestamp\":\"2027-01-01T10:53:08.332093600Z\"}",
+      "merchantCreated": "m_132435923689279488"
+    }
+  },
+  "screenshots": [
+    {
+      "name": "PC-01-1005-登录后首页.png",
+      "bytes": 37368
+    },
+    {
+      "name": "PC-02-1005-商户入驻页.png",
+      "bytes": 50078
+    },
+    {
+      "name": "PC-03-1005-证照上传回填.png",
+      "bytes": 54943
+    },
+    {
+      "name": "PC-04-1005-缺法人-前端拦截.png",
+      "bytes": 59862
+    },
+    {
+      "name": "PC-05-1005-入驻成功-PENDING.png",
+      "bytes": 32253
+    },
+    {
+      "name": "PC-06-1005-重复执照-3008.png",
+      "bytes": 62169
+    }
+  ],
+  "consoleErrors": [],
+  "net": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/acc/captcha?type=IMAGE",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:5174/api/v1/acc/captcha/verify",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:5174/api/v1/acc/auth/login",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/trade/orders?page=1&pageSize=1&status=PAID",
+      "status": 503
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/trade/orders?page=1&pageSize=1&status=PENDING_ACCEPTANCE",
+      "status": 503
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/cred/score/mine",
+      "status": 404
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/trade/orders?page=1&pageSize=1&status=PAID",
+      "status": 503
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/trade/orders?page=1&pageSize=1&status=PENDING_ACCEPTANCE",
+      "status": 503
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/cred/score/mine",
+      "status": 404
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:5174/api/v1/aicore/ocr/uploads",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8083/aicore/mock-oss/cert/oss/2027/01/business_license/7f861bcee185/37d4028dac6d4272.png?Expires=1798801382&Signature=e962059b7b1bc194883409878f37d0664cdba5f74024881ccfbddddfca7ec8dc",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:5174/api/v1/cred/merchant",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/prod/items/mine?page=1&pageSize=10",
+      "status": 403
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:5174/api/v1/aicore/ocr/uploads",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8083/aicore/mock-oss/cert/oss/2027/01/business_license/7f861bcee185/d76ad89c153d41fe.png?Expires=1798801387&Signature=15ee8ebe79d7c76937dac599ec9e0fa23a88c73713fe262d840ac0524fc559af",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:5174/api/v1/cred/merchant",
+      "status": 422
+    }
+  ],
+  "createdMerchantId": "m_132435923689279488",
+  "finishedAt": "2027-01-01T10:53:09.306Z"
+}

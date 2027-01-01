@@ -33,7 +33,8 @@
  * - 审计流水样本放在 `mocks/fixtures/supervise-workbench.ts`,与计数用例共用一份数据。
  *
  * 契约字段名逐字取自生成物(`packages/api-client/src/generated/acc.d.ts`):
- * - `CaptchaChallenge`:captchaId / type / backgroundImage / expireAt;
+ * - `CaptchaChallenge`:captchaId / type / image / backgroundImage / sliderImage / expireAt
+ *   (IMAGE 用 `image`、SLIDER 用 `backgroundImage`,按 type 互斥);
  * - `CaptchaVerifyResult`:success / verifyToken;
  * - `LoginRequest`:mobile / captchaToken;`SessionView`:accessToken / tokenType / expiresIn /
  *   accountId / role / mfa(长 token refresh 仅经 Set-Cookie,不在响应体内,故 mock 也不返回它)。
@@ -216,8 +217,10 @@ export const accHandlers = [
     const challenge: CaptchaChallenge = {
       captchaId: CAPTCHA_ID,
       type: requested === 'IMAGE' ? 'IMAGE' : 'SLIDER',
-      // 滑块缺口图仅 SLIDER 使用;图形码只给背景图
-      backgroundImage: requested === 'IMAGE' ? CAPTCHA_IMAGE : null,
+      // 契约分工:image 只服务 IMAGE 图形验证码;backgroundImage / sliderImage
+      // 只服务 SLIDER 滑块。IMAGE 请求不再把图形码塞进 backgroundImage。
+      ...(requested === 'IMAGE' ? { image: CAPTCHA_IMAGE } : {}),
+      backgroundImage: requested === 'IMAGE' ? null : CAPTCHA_IMAGE,
       sliderImage: requested === 'IMAGE' ? null : CAPTCHA_IMAGE,
       expireAt: new Date(Date.now() + CAPTCHA_TTL_MS).toISOString(),
     }

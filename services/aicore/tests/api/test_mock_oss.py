@@ -14,6 +14,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from aicore.api.deps import ACCOUNT_ID_HEADER, get_now
+from aicore.api.mock_oss import ALLOWED_ORIGINS
 from aicore.core.errors import ChannelFailureError
 from aicore.service.mock_object_store import (
     MAX_IMAGE_BYTES,
@@ -30,6 +31,18 @@ ALLOWED_ORIGIN = "http://127.0.0.1:5173"
 OTHER_ALLOWED_ORIGIN = "http://localhost:5173"
 FORBIDDEN_ORIGIN = "http://evil.example"
 FORBIDDEN_MESSAGE = "上传签名无效或已过期"
+#: 缺陷 3（W297 走查）：mock OSS 必须精确放行的 6 个本机 origin——H5 5173 / PC 5174 /
+#: Electron 打包承载 17321，各含 127.0.0.1 与 localhost 两种写法。
+EXPECTED_ALLOWED_ORIGINS = frozenset(
+    {
+        "http://127.0.0.1:5173",
+        "http://localhost:5173",
+        "http://127.0.0.1:5174",
+        "http://localhost:5174",
+        "http://127.0.0.1:17321",
+        "http://localhost:17321",
+    }
+)
 
 
 def _clock() -> datetime:
@@ -213,11 +226,17 @@ def test_missing_file_field_is_422_platform_envelope(
 # ---------------------------------------------------------------------------
 # scoped CORS
 # ---------------------------------------------------------------------------
+def test_allowed_origins_cover_h5_pc_and_electron_loopback_exactly() -> None:
+    assert ALLOWED_ORIGINS == EXPECTED_ALLOWED_ORIGINS
+    assert "*" not in ALLOWED_ORIGINS
+
+
 def test_allowed_origins_get_acao_without_credentials_on_success_and_403(
     api_client: TestClient, patched_clock: None
 ) -> None:
     store = _attach_store(api_client)
-    for origin in (ALLOWED_ORIGIN, OTHER_ALLOWED_ORIGIN):
+    assert len(ALLOWED_ORIGINS) == 6
+    for origin in sorted(ALLOWED_ORIGINS):
         ok = _post_file(api_client, _signed_url(store), headers={"Origin": origin})
         assert ok.status_code == 200, ok.text
         assert ok.headers.get("access-control-allow-origin") == origin
@@ -231,6 +250,57 @@ def test_allowed_origins_get_acao_without_credentials_on_success_and_403(
     )
     assert denied.status_code == 403, denied.text
     assert denied.headers.get("access-control-allow-origin") == ALLOWED_ORIGIN
+
+
+@pytest.mark.parametrize(
+    "origin",
+    [
+        "http://127.0.0.1:5174",
+        "http://localhost:5174",
+        "http://127.0.0.1:17321",
+        "http://localhost:17321",
+    ],
+)
+def test_pc_and_electron_origins_pass_preflight(
+    api_client: TestClient, origin: str
+) -> None:
+    response = api_client.options(
+        f"{MOCK_OSS_PATH_PREFIX}/{VALID_KEY}",
+        headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+
+    assert response.status_code == 204, response.text
+    assert response.headers.get("access-control-allow-origin") == origin
+    assert response.headers.get("access-control-allow-methods") == "POST, OPTIONS"
+    assert response.headers.get("access-control-allow-headers") == "Content-Type"
+    assert "access-control-allow-credentials" not in response.headers
+
+
+@pytest.mark.parametrize(
+    "origin",
+    [
+        "http://127.0.0.1:5174.evil.example",
+        "http://127.0.0.1:51740",
+        "http://localhost:17321.evil.example",
+        "https://127.0.0.1:5174",
+        "http://127.0.0.1:5173.evil.example",
+    ],
+)
+def test_origin_matching_is_exact_not_prefix_or_wildcard(
+    api_client: TestClient, patched_clock: None, origin: str
+) -> None:
+    store = _attach_store(api_client)
+
+    response = _post_file(api_client, _signed_url(store), headers={"Origin": origin})
+
+    assert response.status_code == 200, response.text
+    assert "access-control-allow-origin" not in response.headers
+    assert "access-control-allow-credentials" not in response.headers
+    assert "Origin" in response.headers.get("vary", "")
 
 
 def test_disallowed_origin_gets_no_acao(

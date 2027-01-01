@@ -1,0 +1,264 @@
+{
+  "startedAt": "2027-01-01T11:09:21.086Z",
+  "label": "1003-part2",
+  "testShim": "Runtime-only shim for defect: PC LoginPage reads backgroundImage while ACC IMAGE captcha returns image (XHR response shim mirrors image->backgroundImage). No product code changed.",
+  "refreshNote": "PC access/refresh tokens are kept in memory only (packages/shared auth / apps/pc sessionStore MUST NOT write token to browser storage), so a full browser reload returns to /auth/login by design. \"刷新\" for AC-29/AC-24 was exercised by fresh real login + leaving and re-entering the view (SPA route switch triggers a new list GET); full reload behavior is recorded separately.",
+  "steps": {
+    "login": {
+      "label": "1003b",
+      "mobile": "13800003333",
+      "captchaFile": "captcha/ui-1003b-captcha.png",
+      "captchaSha256": "297cd17fcadc4845d5295dbaeaf38ae7b3c44e859bb2f5dba7282d87e323cd0b",
+      "solved": "WM5C",
+      "afterLogin": {
+        "href": "http://127.0.0.1:5174/supervise",
+        "path": "/supervise",
+        "text": "民生甄选\n工作台\n监管工作台\n监管\n全量档案核验\n证照核验（人工 + OCR）\n资金流水审计\n信用总览\n红黑榜管理\n商品上架审核\n收起\n监管工作台布局\n监管工作台\n证照临期\n0\n\n临期证照的档案数\n\n受信主体\n26\n\n信用总览可聚合的主体数\n\n资金待对账\n—\n\n正在取数…\n\n榜单条目\n24\n\n红黑榜条目总数\n\n民生小助手"
+      },
+      "loggedAt": "2027-01-01T11:09:25.448Z"
+    },
+    "afterLogin": {
+      "path": "/supervise"
+    },
+    "AC-29": {
+      "freshLoginPath": "/supervise",
+      "approvedId": "m_132435923689279488",
+      "rejectedId": "m_132439117811159040",
+      "rows": [],
+      "approvedRowPresent": false,
+      "rejectedRowPresent": false,
+      "emptyState": "暂无待核验证照",
+      "auditGet": {
+        "url": "http://127.0.0.1:5174/api/v1/cred/merchants/audit?auditStatus=PENDING&page=1&pageSize=20",
+        "http": 200,
+        "response": "{\"code\":0,\"message\":\"成功\",\"data\":{\"list\":[],\"total\":0,\"page\":1,\"pageSize\":20},\"traceId\":\"0248d1d9-a774-4934-a4cc-da417dc938d9\",\"timestamp\":\"2027-01-01T11:09:26.584644700Z\"}"
+      },
+      "reenter": {
+        "requests": [
+          {
+            "method": "GET",
+            "url": "http://127.0.0.1:5174/api/v1/cred/merchants/audit?auditStatus=PENDING&page=1&pageSize=20",
+            "status": 200,
+            "response": "{\"code\":0,\"message\":\"成功\",\"data\":{\"list\":[],\"total\":0,\"page\":1,\"pageSize\":20},\"traceId\":\"68b96431-e63d-4edf-ab19-15ec3be3b1b9\",\"timestamp\":\"2027-01-01T11:09:28.465059700Z\"}"
+          }
+        ],
+        "rowsAfterReenter": [],
+        "approvedRowPresentAfterReenter": false,
+        "emptyStateAfterReenter": "暂无待核验证照"
+      }
+    },
+    "AC-21": {
+      "path": "/supervise/items/review",
+      "pageTitle": "商品审核",
+      "headers": [
+        "商品编号",
+        "名称",
+        "品类",
+        "价格",
+        "单位",
+        "提交时间",
+        "操作"
+      ],
+      "rows": [
+        {
+          "id": "item_132437556913508352",
+          "text": "item_132437556913508352 W297UI审核通过-商品C 食材 19.90 袋 2027-01-01T10:59:34.139Z 通过驳回"
+        },
+        {
+          "id": "item_132437637020520448",
+          "text": "item_132437637020520448 W297UI审核驳回-商品D 食材 9.90 盒 2027-01-01T10:59:53.237Z 通过驳回"
+        }
+      ],
+      "reviewGet": {
+        "url": "http://127.0.0.1:5174/api/v1/prod/items/review?page=1&pageSize=20",
+        "http": 200,
+        "response": "{\"code\":0,\"message\":\"成功\",\"data\":{\"list\":[{\"itemId\":\"item_132437556913508352\",\"name\":\"W297UI审核通过-商品C\",\"category\":\"食材\",\"price\":\"19.90\",\"unit\":\"袋\",\"createdAt\":\"2027-01-01T10:59:34.139Z\"},{\"itemId\":\"item_132437637020520448\",\"name\":\"W297UI审核驳回-商品D\",\"category\":\"食材\",\"price\":\"9.90\",\"unit\":\"盒\",\"createdAt\":\"2027-01-01T10:59:53.237Z\"}],\"total\":2,\"page\":1,\"pageSize\":20},\"traceId\":\"dfd319f5-9fa8-4d4a-9fcc-3ee067bdd78e\",\"timestamp\":\"2027-01-01T11:09:29.427261400Z\"}"
+      }
+    },
+    "AC-22": {
+      "itemId": "item_132437556913508352",
+      "feedback": "已通过审核",
+      "rowStillPresent": false,
+      "request": {
+        "url": "http://127.0.0.1:5174/api/v1/prod/items/item_132437556913508352/review",
+        "method": "POST",
+        "http": 200,
+        "body": "{\"action\":\"APPROVE\"}",
+        "response": "{\"code\":0,\"message\":\"成功\",\"data\":{\"itemId\":\"item_132437556913508352\",\"status\":\"LISTED\",\"reviewedAt\":\"2027-01-01T11:09:30.349928900Z\",\"reviewedBy\":\"审****03\"},\"traceId\":\"baa7813b-6998-4d56-ad40-dd5687fa00e1\",\"timestamp\":\"2027-01-01T11:09:30.423291200Z\"}"
+      },
+      "requestsAfter": [
+        {
+          "url": "http://127.0.0.1:5174/api/v1/prod/items/item_132437556913508352/review",
+          "status": 200
+        }
+      ],
+      "rowsAfter": [
+        {
+          "id": "item_132437637020520448",
+          "text": "item_132437637020520448 W297UI审核驳回-商品D 食材 9.90 盒 2027-01-01T10:59:53.237Z 通过驳回"
+        }
+      ]
+    },
+    "AC-23": {
+      "itemId": "item_132437637020520448",
+      "validation": {
+        "emptyFeedback": "驳回理由必填",
+        "postAfterEmpty": 0,
+        "longFeedback": "驳回理由不能超过 255 字",
+        "postAfterLong": 0
+      },
+      "feedback": "已驳回",
+      "rowStillPresent": false,
+      "request": {
+        "url": "http://127.0.0.1:5174/api/v1/prod/items/item_132437637020520448/review",
+        "method": "POST",
+        "http": 200,
+        "body": "{\"action\":\"REJECT\",\"reason\":\"商品信息与证照范围不符，请修改后重新提交（W297 UI 走查）\"}",
+        "response": "{\"code\":0,\"message\":\"成功\",\"data\":{\"itemId\":\"item_132437637020520448\",\"status\":\"DRAFT\",\"reviewedAt\":\"2027-01-01T11:09:32.750661500Z\",\"reviewedBy\":\"审****03\",\"reason\":\"商品信息与证照范围不符，请修改后重新提交（W297 UI 走查）\"},\"traceId\":\"4c02244b-dd1c-4224-b064-bef328f9b715\",\"timestamp\":\"2027-01-01T11:09:32.819025Z\"}"
+      },
+      "requestsAfter": [
+        {
+          "url": "http://127.0.0.1:5174/api/v1/prod/items/item_132437637020520448/review",
+          "status": 200
+        }
+      ],
+      "rowsAfter": []
+    },
+    "AC-24": {
+      "itemC": "item_132437556913508352",
+      "approvedRowAfterReenter": false,
+      "approvedButtonsAfterReenter": 0,
+      "emptyState": "暂无待审核商品",
+      "rowsAfterReenter": [],
+      "reenterRequests": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5174/api/v1/prod/items/review?page=1&pageSize=20",
+          "status": 200,
+          "response": "{\"code\":0,\"message\":\"成功\",\"data\":{\"list\":[],\"total\":0,\"page\":1,\"pageSize\":20},\"traceId\":\"b531b781-7304-4e96-8889-d0cbb4adeb41\",\"timestamp\":\"2027-01-01T11:09:34.574026500Z\"}"
+        }
+      ]
+    },
+    "fullReloadBehavior": {
+      "pathAfterReload": "/auth/login",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5174/api/v1/acc/captcha?type=IMAGE",
+          "status": 200
+        }
+      ]
+    }
+  },
+  "screenshots": [
+    {
+      "name": "PC-19-1003-证照核验刷新后已通过不在待办.png",
+      "bytes": 29339
+    },
+    {
+      "name": "PC-20-1003-商品审核待办列表.png",
+      "bytes": 41012
+    },
+    {
+      "name": "PC-21-1003-商品C通过后反馈.png",
+      "bytes": 36221
+    },
+    {
+      "name": "PC-22-1003-商品D驳回后反馈.png",
+      "bytes": 28053
+    },
+    {
+      "name": "PC-23-1003-商品审核刷新后待办为空.png",
+      "bytes": 27375
+    }
+  ],
+  "consoleErrors": [],
+  "net": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/acc/captcha?type=IMAGE",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:5174/api/v1/acc/captcha/verify",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:5174/api/v1/acc/auth/login",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/cred/merchants/audit?page=1&pageSize=1&certStatus=EXPIRING",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/cred/merchants?page=1&pageSize=1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/acc/funds/audit?page=1&pageSize=1&reconcileStatus=PENDING",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/cred/redblack?page=1&pageSize=1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/acc/funds/audit?page=1&pageSize=1&reconcileStatus=PENDING",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/cred/merchants/audit?auditStatus=PENDING&page=1&pageSize=20",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/acc/funds/audit?page=1&pageSize=1&reconcileStatus=PENDING",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/cred/merchants/audit?auditStatus=PENDING&page=1&pageSize=20",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/prod/items/review?page=1&pageSize=20",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:5174/api/v1/prod/items/item_132437556913508352/review",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:5174/api/v1/prod/items/item_132437637020520448/review",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/acc/funds/audit?page=1&pageSize=1&reconcileStatus=PENDING",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/prod/items/review?page=1&pageSize=20",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/acc/captcha?type=IMAGE",
+      "status": 200
+    }
+  ],
+  "finishedAt": "2027-01-01T11:09:37.429Z"
+}

@@ -1,0 +1,1675 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mC:/soft/progrom/Livelihood-Platform[39m
+
+ [32m✓[39m apps/pc/src/routes/registered.test.ts [2m([22m[2m17 tests[22m[2m)[22m[90m 33[2mms[22m[39m
+ [32m✓[39m apps/pc/src/routes/registry.test.ts [2m([22m[2m72 tests[22m[2m)[22m[90m 211[2mms[22m[39m
+ [32m✓[39m apps/pc/src/routes/registry.gate.test.ts [2m([22m[2m9 tests[22m[2m)[22m[90m 169[2mms[22m[39m
+[90mstderr[2m | apps/pc/src/routes/SessionGate.test.tsx[2m > [22m[2mSessionGate · 浏览器直开[2m > [22m[2m非桌面运行时立即渲染路由,不进入引导、不发任何请求
+[22m[39m⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+[90mstdout[2m | apps/pc/src/routes/SessionGate.test.tsx[2m > [22m[2mSessionGate · 桌面端启动[2m > [22m[2m没有「曾登录」标记 → 不做换发,直接渲染路由
+[22m[39m[session-bootstrap] no-credential
+
+[90mstdout[2m | apps/pc/src/routes/SessionGate.test.tsx[2m > [22m[2mSessionGate · 桌面端启动[2m > [22m[2m引导未决时只渲染骨架,不渲染业务路由(避免首帧把已登录用户甩到登录页)
+[22m[39m[session-bootstrap] restored
+
+[90mstdout[2m | apps/pc/src/routes/SessionGate.test.tsx[2m > [22m[2mSessionGate · 桌面端启动[2m > [22m[2m换发成功 → 回填会话(令牌 + 账户 + 主角色)并置位标记
+[22m[39m[session-bootstrap] restored
+
+[90mstdout[2m | apps/pc/src/routes/SessionGate.test.tsx[2m > [22m[2mSessionGate · 桌面端启动[2m > [22m[2m服务端拒绝 → 不建会话、清标记,落到登录页路径(引导结束)
+[22m[39m[session-bootstrap] expired
+
+[90mstdout[2m | apps/pc/src/routes/SessionGate.test.tsx[2m > [22m[2mSessionGate · 桌面端启动[2m > [22m[2m传输失败 → 放行到路由且保留标记(下次启动再试)
+[22m[39m[session-bootstrap] unavailable
+
+[90mstdout[2m | apps/pc/src/routes/SessionGate.test.tsx[2m > [22m[2mSessionGate · 桌面端启动[2m > [22m[2m换发返回不可识别角色时不把角色写进会话(交给后续 /acc/me 回填)
+[22m[39m[session-bootstrap] restored
+
+ [32m✓[39m apps/pc/src/routes/SessionGate.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[90m 239[2mms[22m[39m
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m路由树只挂载注册表里 PC 承载的条目(tasks 2.1)[2m > [22m[2m'G-01' '/auth/login' 直达渲染页面本体:不落兜底页、不呈承载说明、不被重定向
+[22m[39m⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+[90mstderr[2m | apps/pc/src/routes/superviseDrilldown.test.tsx[2m > [22m[2mR-01 直达页面本体（add-supervise-workbench-page 任务 3.1）[2m > [22m[2mREGULATOR 直达 /supervise 渲染页面本体：h1「监管工作台」，不出现占位页与「里程碑」文案
+[22m[39m⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+[90mstderr[2m | apps/pc/src/routes/access.test.tsx[2m > [22m[2m已登记的非 PC 承载路径直达：与未登记路径同语义落「页面不存在」（任务 1.5）[2m > [22m[2m仅 REGULATOR 直达 /manage/payroll（M-10，非 PC 承载）→ 页面不存在，不渲染 M-10 与经营布局
+[22m[39m⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m路由树只挂载注册表里 PC 承载的条目(tasks 2.1)[2m > [22m[2m'G-03' '/' 直达渲染页面本体:不落兜底页、不呈承载说明、不被重定向
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/pages.test.tsx[2m > [22m[2m监管端四页映射到页面本体（add-supervise-pages 任务 5.2）[2m > [22m[2mR-02 / R-11 / R-04 / R-22 各自解析到页面文件的具名导出，且互不共用
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/superviseDrilldown.test.tsx[2m > [22m[2m下钻保留筛选条件（spec Requirement「下钻保留筛选条件」的两个 Scenario）[2m > [22m[2m点击「资金待对账」→ /supervise/funds?reconcileStatus=PENDING，落地页下拉与列表请求都是 PENDING
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/access.test.tsx[2m > [22m[2m一人多角色跨场景不被拦截（tasks 3.5）[2m > [22m[2m多角色 [CONSUMER, MERCHANT] 访问 / → 渲染 G-03 首页，不出现无权限
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/access.test.tsx[2m > [22m[2m一人多角色跨场景不被拦截（tasks 3.5）[2m > [22m[2m多角色 [CONSUMER, MERCHANT] 访问 / → 渲染 G-03 首页，不出现无权限
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+ [32m✓[39m apps/pc/src/routes/superviseDrilldown.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 4512[2mms[22m[39m
+   [33m[2m✓[22m[39m R-01 直达页面本体（add-supervise-workbench-page 任务 3.1）[2m > [22mREGULATOR 直达 /supervise 渲染页面本体：h1「监管工作台」，不出现占位页与「里程碑」文案 [33m1469[2mms[22m[39m
+   [33m[2m✓[22m[39m 下钻保留筛选条件（spec Requirement「下钻保留筛选条件」的两个 Scenario）[2m > [22m点击「证照临期」→ /supervise/archives?certStatus=EXPIRING，落地页下拉与列表请求都是 EXPIRING [33m851[2mms[22m[39m
+   [33m[2m✓[22m[39m 下钻保留筛选条件（spec Requirement「下钻保留筛选条件」的两个 Scenario）[2m > [22m点击「资金待对账」→ /supervise/funds?reconcileStatus=PENDING，落地页下拉与列表请求都是 PENDING [33m2188[2mms[22m[39m
+[90mstderr[2m | apps/pc/src/routes/access.test.tsx[2m > [22m[2m一人多角色跨场景不被拦截（tasks 3.5）[2m > [22m[2m多角色 [CONSUMER, MERCHANT] 访问 / → 渲染 G-03 首页，不出现无权限
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | VirtualConsole.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\virtual-console.js:29:45)
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/pages.test.tsx[2m > [22m[2mR-01 监管工作台映射到页面本体（add-supervise-workbench-page 任务 3.1）[2m > [22m[2mR-01 不再渲染占位：页面本体 h1「监管工作台」在场，且没有占位页与「里程碑」文案
+[22m[39m⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+[90mstderr[2m | apps/pc/src/routes/access.test.tsx[2m > [22m[2m一人多角色跨场景不被拦截（tasks 3.5）[2m > [22m[2m多角色 [CONSUMER, MERCHANT] 访问 /workspace → 经营布局 + M-01 页面本体，不出现无权限
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m路由树只挂载注册表里 PC 承载的条目(tasks 2.1)[2m > [22m[2m'G-08' '/me/profile' 直达渲染页面本体:不落兜底页、不呈承载说明、不被重定向
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m路由树只挂载注册表里 PC 承载的条目(tasks 2.1)[2m > [22m[2m'S-01' '/shops' 直达渲染页面本体:不落兜底页、不呈承载说明、不被重定向
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/access.test.tsx[2m > [22m[2mG-08 画像管理页准入：非消费端拒绝、未登录引导登录、消费端放行（任务 1.2）[2m > [22m[2m仅 MERCHANT 直达 /me/profile → 无权限态 + 返回首页，且不渲染画像页本体与占位
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/access.test.tsx[2m > [22m[2mG-08 画像管理页准入：非消费端拒绝、未登录引导登录、消费端放行（任务 1.2）[2m > [22m[2m未登录直达 /me/profile → 被引导到登录页，画像页本体不渲染
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/access.test.tsx[2m > [22m[2mG-08 画像管理页准入：非消费端拒绝、未登录引导登录、消费端放行（任务 1.2）[2m > [22m[2m未登录直达 /me/profile → 被引导到登录页，画像页本体不渲染
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/access.test.tsx[2m > [22m[2mG-08 画像管理页准入：非消费端拒绝、未登录引导登录、消费端放行（任务 1.2）[2m > [22m[2m仅 CONSUMER 直达 /me/profile → 渲染画像页本体，不出现无权限
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m路由树只挂载注册表里 PC 承载的条目(tasks 2.1)[2m > [22m[2m'S-02' '/shops/:id' 直达渲染页面本体:不落兜底页、不呈承载说明、不被重定向
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+ [32m✓[39m apps/pc/src/routes/pages.test.tsx [2m([22m[2m20 tests[22m[2m)[22m[33m 7863[2mms[22m[39m
+   [33m[2m✓[22m[39m 页面组件映射的唯一入口（tasks 2.5）[2m > [22mS-01 / S-02 / S-04 与各自目标模块的具名导出同一引用（锁定模块身份） [33m1983[2mms[22m[39m
+   [33m[2m✓[22m[39m G-08 画像管理页接入（add-profile-management-page 任务 1.1）[2m > [22mG-08 命中懒加载组件，且解析到 ProfilePage 的具名导出（不与既有已实现页共用） [33m398[2mms[22m[39m
+   [33m[2m✓[22m[39m G-08 画像管理页接入（add-profile-management-page 任务 1.1）[2m > [22mG-08 不再渲染占位：渲染映射到的组件出现页面本体，且没有统一占位 [33m466[2mms[22m[39m
+   [33m[2m✓[22m[39m 监管端四页映射到页面本体（add-supervise-pages 任务 5.2）[2m > [22mR-02 / R-11 / R-04 / R-22 各自解析到页面文件的具名导出，且互不共用 [33m3870[2mms[22m[39m
+   [33m[2m✓[22m[39m 注册表每条 pageId 都有落点（无缺口，tasks 2.5 验证）[2m > [22m逐条：命中组件，或由统一占位承接 [33m900[2mms[22m[39m
+[90mstderr[2m | VirtualConsole.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\virtual-console.js:29:45)
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+ [32m✓[39m apps/pc/src/routes/access.test.tsx [2m([22m[2m13 tests[22m[2m)[22m[33m 6944[2mms[22m[39m
+   [33m[2m✓[22m[39m 已登记的非 PC 承载路径直达：与未登记路径同语义落「页面不存在」（任务 1.5）[2m > [22m仅 REGULATOR 直达 /manage/payroll（M-10，非 PC 承载）→ 页面不存在，不渲染 M-10 与经营布局 [33m857[2mms[22m[39m
+   [33m[2m✓[22m[39m 路由级拒绝呈现明确无权限态，且不渲染目标页面（tasks 3.5）[2m > [22m仅 REGULATOR 访问 /manage/products → 无权限态，不渲染 M-22 商品上架管理 [33m2555[2mms[22m[39m
+   [33m[2m✓[22m[39m 一人多角色跨场景不被拦截（tasks 3.5）[2m > [22m多角色 [CONSUMER, MERCHANT] 访问 / → 渲染 G-03 首页，不出现无权限 [33m1304[2mms[22m[39m
+   [33m[2m✓[22m[39m 一人多角色跨场景不被拦截（tasks 3.5）[2m > [22m多角色 [CONSUMER, MERCHANT] 访问 /workspace → 经营布局 + M-01 页面本体，不出现无权限 [33m497[2mms[22m[39m
+   [33m[2m✓[22m[39m G-08 画像管理页准入：非消费端拒绝、未登录引导登录、消费端放行（任务 1.2）[2m > [22m仅 CONSUMER 直达 /me/profile → 渲染画像页本体，不出现无权限 [33m453[2mms[22m[39m
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m路由树只挂载注册表里 PC 承载的条目(tasks 2.1)[2m > [22m[2m'S-04' '/rankings' 直达渲染页面本体:不落兜底页、不呈承载说明、不被重定向
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/access.test.tsx
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/access.test.tsx
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m路由树只挂载注册表里 PC 承载的条目(tasks 2.1)[2m > [22m[2m'M-01' '/workspace' 直达渲染页面本体:不落兜底页、不呈承载说明、不被重定向
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m路由树只挂载注册表里 PC 承载的条目(tasks 2.1)[2m > [22m[2m'M-02' '/manage/onboard' 直达渲染页面本体:不落兜底页、不呈承载说明、不被重定向
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m路由树只挂载注册表里 PC 承载的条目(tasks 2.1)[2m > [22m[2m'M-02' '/manage/onboard' 直达渲染页面本体:不落兜底页、不呈承载说明、不被重定向
+[22m[39mError: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at window.getComputedStyle (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\Window.js:895:7)
+    at measureScrollbarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:83:10)
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\@rc-component+portal@1.1.2_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\@rc-component\portal\lib\useScrollLocker.js:27:72
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\hooks\useLayoutEffect.js:18:12
+    at commitHookEffectListMount (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24917:7) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m路由树只挂载注册表里 PC 承载的条目(tasks 2.1)[2m > [22m[2m'M-03' '/manage/shop' 直达渲染页面本体:不落兜底页、不呈承载说明、不被重定向
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m路由树只挂载注册表里 PC 承载的条目(tasks 2.1)[2m > [22m[2m'M-04' '/manage/certificates' 直达渲染页面本体:不落兜底页、不呈承载说明、不被重定向
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m路由树只挂载注册表里 PC 承载的条目(tasks 2.1)[2m > [22m[2m'M-22' '/manage/products' 直达渲染页面本体:不落兜底页、不呈承载说明、不被重定向
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m路由树只挂载注册表里 PC 承载的条目(tasks 2.1)[2m > [22m[2m'M-25' '/manage/orders' 直达渲染页面本体:不落兜底页、不呈承载说明、不被重定向
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m路由树只挂载注册表里 PC 承载的条目(tasks 2.1)[2m > [22m[2m'M-41' '/manage/seckill' 直达渲染页面本体:不落兜底页、不呈承载说明、不被重定向
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m路由树只挂载注册表里 PC 承载的条目(tasks 2.1)[2m > [22m[2m'R-01' '/supervise' 直达渲染页面本体:不落兜底页、不呈承载说明、不被重定向
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m路由树只挂载注册表里 PC 承载的条目(tasks 2.1)[2m > [22m[2m'R-02' '/supervise/archives' 直达渲染页面本体:不落兜底页、不呈承载说明、不被重定向
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m路由树只挂载注册表里 PC 承载的条目(tasks 2.1)[2m > [22m[2m'R-03' '/supervise/archives/review' 直达渲染页面本体:不落兜底页、不呈承载说明、不被重定向
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m路由树只挂载注册表里 PC 承载的条目(tasks 2.1)[2m > [22m[2m'R-04' '/supervise/credit' 直达渲染页面本体:不落兜底页、不呈承载说明、不被重定向
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m路由树只挂载注册表里 PC 承载的条目(tasks 2.1)[2m > [22m[2m'R-11' '/supervise/funds' 直达渲染页面本体:不落兜底页、不呈承载说明、不被重定向
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m路由树只挂载注册表里 PC 承载的条目(tasks 2.1)[2m > [22m[2m'R-22' '/supervise/rankings' 直达渲染页面本体:不落兜底页、不呈承载说明、不被重定向
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m路由树只挂载注册表里 PC 承载的条目(tasks 2.1)[2m > [22m[2m'R-23' '/supervise/items/review' 直达渲染页面本体:不落兜底页、不呈承载说明、不被重定向
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m运营 / 骑手前缀树由开关摘除:直达落「页面不存在」(任务 2.3)[2m > [22m[2m/ops 直达不渲染 运营工作台布局,落全站兜底 404
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m运营 / 骑手前缀树由开关摘除:直达落「页面不存在」(任务 2.3)[2m > [22m[2m/rider 直达不渲染 骑手工作台布局,落全站兜底 404
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m调整交付归属即改路由可达性，不必手改路由文件（spec「调整归属不改路由文件」，GAP-1）[2m > [22m[2m把 M-05 改成 in-scope：/manage/price-list 由 404 变为页面本体，改回即还原
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m调整交付归属即改路由可达性，不必手改路由文件（spec「调整归属不改路由文件」，GAP-1）[2m > [22m[2m把 M-05 改成 in-scope：/manage/price-list 由 404 变为页面本体，改回即还原
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m调整交付归属即改路由可达性，不必手改路由文件（spec「调整归属不改路由文件」，GAP-1）[2m > [22m[2m把 M-05 改成 in-scope：/manage/price-list 由 404 变为页面本体，改回即还原
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2mPC 主线入口页可直达且渲染在各自布局内(tasks 2.1/3.1)[2m > [22m[2m/workspace 直达并渲染 经营工作台 布局内的入口页
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2mPC 主线入口页可直达且渲染在各自布局内(tasks 2.1/3.1)[2m > [22m[2m/workspace 直达并渲染 经营工作台 布局内的入口页
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2mPC 主线入口页可直达且渲染在各自布局内(tasks 2.1/3.1)[2m > [22m[2m/supervise 直达并渲染 监管工作台 布局内的入口页
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2mPC 主线入口页可直达且渲染在各自布局内(tasks 2.1/3.1)[2m > [22m[2m/manage 本身不是页面,重定向到经营工作台入口 /workspace
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2mPC 主线深层子路由可直接访问并留在各自布局内(tasks 2.1)[2m > [22m[2m/manage/products 直达并渲染在 经营工作台 布局内
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2mPC 主线深层子路由可直接访问并留在各自布局内(tasks 2.1)[2m > [22m[2m/manage/seckill 直达并渲染在 经营工作台 布局内
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2mPC 主线深层子路由可直接访问并留在各自布局内(tasks 2.1)[2m > [22m[2m/supervise/funds 直达并渲染在 监管工作台 布局内
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2mPC 主线深层子路由可直接访问并留在各自布局内(tasks 2.1)[2m > [22m[2m/supervise/rankings 直达并渲染在 监管工作台 布局内
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m已登录且角色命中(tasks 3.1/3.2)[2m > [22m[2m已登录用户访问底座的已实现页 /shops 渲染页面本体(registry 的 S-01)
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m首页 G-03 骨架(tasks 2.1:spec「首页访问与鉴权引导」)[2m > [22m[2m已登录用户访问 / 渲染五分区骨架(城市标题 + 四个模块分区;今日提醒已下线)
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m首页 G-03 骨架(tasks 2.1:spec「首页访问与鉴权引导」)[2m > [22m[2m已登录用户访问 / 渲染五分区骨架(城市标题 + 四个模块分区;今日提醒已下线)
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m已登录但角色不符时给无权限态[2m > [22m[2m监管角色访问 /manage 渲染无权限态而非空白
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m已登录但角色不符时给无权限态[2m > [22m[2m令牌已持有但角色尚未回填(roleLoading=true)时放行
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m已登录但角色不符时给无权限态[2m > [22m[2m令牌已持有、加载已结束但角色集合为空时角色前缀给无权限态
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m根路径、别名与兜底[2m > [22m[2m/login 短别名重定向到 /auth/login
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m根路径、别名与兜底[2m > [22m[2m基础设施样例路由 /supervise/data-demo 挂在监管工作台布局内
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m外壳只渲染一次(tasks 2.1)[2m > [22m[2m/manage 页面渲染时顶栏与侧边导航各只出现一次
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx[2m > [22m[2m外壳只渲染一次(tasks 2.1)[2m > [22m[2m/supervise 页面渲染时顶栏与侧边导航各只出现一次
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+ [32m✓[39m apps/pc/src/routes/router.test.tsx [2m([22m[2m54 tests[22m[2m)[22m[33m 17186[2mms[22m[39m
+   [33m[2m✓[22m[39m 路由树只挂载注册表里 PC 承载的条目(tasks 2.1)[2m > [22m'G-01' '/auth/login' 直达渲染页面本体:不落兜底页、不呈承载说明、不被重定向 [33m1024[2mms[22m[39m
+   [33m[2m✓[22m[39m 路由树只挂载注册表里 PC 承载的条目(tasks 2.1)[2m > [22m'G-03' '/' 直达渲染页面本体:不落兜底页、不呈承载说明、不被重定向 [33m4571[2mms[22m[39m
+   [33m[2m✓[22m[39m 路由树只挂载注册表里 PC 承载的条目(tasks 2.1)[2m > [22m'G-08' '/me/profile' 直达渲染页面本体:不落兜底页、不呈承载说明、不被重定向 [33m542[2mms[22m[39m
+   [33m[2m✓[22m[39m 路由树只挂载注册表里 PC 承载的条目(tasks 2.1)[2m > [22m'S-04' '/rankings' 直达渲染页面本体:不落兜底页、不呈承载说明、不被重定向 [33m780[2mms[22m[39m
+   [33m[2m✓[22m[39m 路由树只挂载注册表里 PC 承载的条目(tasks 2.1)[2m > [22m'M-01' '/workspace' 直达渲染页面本体:不落兜底页、不呈承载说明、不被重定向 [33m741[2mms[22m[39m
+   [33m[2m✓[22m[39m 路由树只挂载注册表里 PC 承载的条目(tasks 2.1)[2m > [22m'M-02' '/manage/onboard' 直达渲染页面本体:不落兜底页、不呈承载说明、不被重定向 [33m398[2mms[22m[39m
+   [33m[2m✓[22m[39m 路由树只挂载注册表里 PC 承载的条目(tasks 2.1)[2m > [22m'M-03' '/manage/shop' 直达渲染页面本体:不落兜底页、不呈承载说明、不被重定向 [33m438[2mms[22m[39m
+   [33m[2m✓[22m[39m 路由树只挂载注册表里 PC 承载的条目(tasks 2.1)[2m > [22m'M-04' '/manage/certificates' 直达渲染页面本体:不落兜底页、不呈承载说明、不被重定向 [33m588[2mms[22m[39m
+   [33m[2m✓[22m[39m 路由树只挂载注册表里 PC 承载的条目(tasks 2.1)[2m > [22m'M-22' '/manage/products' 直达渲染页面本体:不落兜底页、不呈承载说明、不被重定向 [33m460[2mms[22m[39m
+   [33m[2m✓[22m[39m 路由树只挂载注册表里 PC 承载的条目(tasks 2.1)[2m > [22m'M-25' '/manage/orders' 直达渲染页面本体:不落兜底页、不呈承载说明、不被重定向 [33m586[2mms[22m[39m
+   [33m[2m✓[22m[39m 路由树只挂载注册表里 PC 承载的条目(tasks 2.1)[2m > [22m'M-41' '/manage/seckill' 直达渲染页面本体:不落兜底页、不呈承载说明、不被重定向 [33m493[2mms[22m[39m
+   [33m[2m✓[22m[39m 调整交付归属即改路由可达性，不必手改路由文件（spec「调整归属不改路由文件」，GAP-1）[2m > [22m把 M-05 改成 in-scope：/manage/price-list 由 404 变为页面本体，改回即还原 [33m361[2mms[22m[39m
+[90mstderr[2m | apps/pc/src/routes/router.test.tsx
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | VirtualConsole.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\virtual-console.js:29:45)
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+Error: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+[90mstderr[2m | VirtualConsole.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\virtual-console.js:29:45)
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3) [90mundefined[39m
+
+
+[2m Test Files [22m [1m[32m8 passed[39m[22m[90m (8)[39m
+[2m      Tests [22m [1m[32m195 passed[39m[22m[90m (195)[39m
+[2m   Start at [22m 20:44:12
+[2m   Duration [22m 44.85s[2m (transform 7.76s, setup 361ms, collect 87.77s, tests 37.16s, environment 27.36s, prepare 3.81s)[22m
+

@@ -15,19 +15,25 @@ import org.apache.ibatis.annotations.Select;
  * 允许同一供应商由多个账户管理；不建其他索引。解析方向永远是 {@code account → supplier}。</p>
  *
  * <p><b>写入来源</b>：绑定行只由初始化/运维登记产生（Flyway 种子 {@code V3__supplier_binding_seed.sql}
- * 或运维脚本），本变更不新增绑定类 operation；重复登记由 PK 幂等吸收（{@code ON DUPLICATE KEY UPDATE}
- * 不产生第二行）。{@code status=ACTIVE} 才算绑定，{@code DISABLED} 视为未绑定（越权 2002）。</p>
+ * / {@code V6__supplier_binding_cred_subject.sql} 或运维脚本），本变更不新增绑定类 operation；
+ * 重复登记由 PK 幂等吸收（{@code ON DUPLICATE KEY UPDATE} 不产生第二行）。{@code status=ACTIVE}
+ * 才算绑定，{@code DISABLED} 视为未绑定（越权 2002）。</p>
+ *
+ * <p><b>信用主体号权威映射</b>（{@code cred_subject_id}，V6 迁移追加，P-66 方案②）：由登记方写入，
+ * 是 {@code CredSubjectResolver} 在 {@code s_} 前缀分支读取的唯一权威列；查询列清单已包含该列，
+ * 依赖 {@code mapUnderscoreToCamelCase} 映射到 {@code SupplierBindingEntity.credSubjectId}
+ * （注解式 Mapper 无 XML ResultMap）。</p>
  *
  * <p>返回类型一律为 {@code pojo/entity} 或基础类型（G-18）。</p>
  */
 public interface SupplierBindingMapper {
 
     /**
-     * {@code er.md} §6.7 的 8 列（5 列绑定 + 3 列取货点，后三列由 V4 迁移追加），
+     * {@code er.md} §6.7 的 9 列（5 列绑定 + 3 列取货点（V4 追加）+ 1 列信用主体号权威映射（V6 追加）），
      * 显式列清单（禁 {@code SELECT *}）。
      */
     String COLUMNS = "account_id, supplier_id, status, created_at, updated_at, "
-            + "pickup_detail, pickup_lng, pickup_lat";
+            + "pickup_detail, pickup_lng, pickup_lat, cred_subject_id";
 
     /**
      * 登记/更新绑定（幂等：{@code account_id} 主键命中时不产生第二行）。
@@ -36,8 +42,10 @@ public interface SupplierBindingMapper {
      *
      * @return 1 = 新增；0 = 该账户已有绑定行（重复登记被幂等吸收）
      */
-    @Insert("INSERT INTO supplier_binding (account_id, supplier_id, status, created_at, updated_at) "
-            + "VALUES (#{accountId}, #{supplierId}, #{status}, #{createdAt}, #{updatedAt}) "
+    @Insert("INSERT INTO supplier_binding (account_id, supplier_id, status, created_at, updated_at, "
+            + "pickup_detail, pickup_lng, pickup_lat, cred_subject_id) "
+            + "VALUES (#{accountId}, #{supplierId}, #{status}, #{createdAt}, #{updatedAt}, "
+            + "#{pickupDetail}, #{pickupLng}, #{pickupLat}, #{credSubjectId}) "
             + "ON DUPLICATE KEY UPDATE account_id = account_id")
     int insert(SupplierBindingEntity binding);
 

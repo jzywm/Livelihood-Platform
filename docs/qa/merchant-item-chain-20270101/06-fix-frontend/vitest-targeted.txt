@@ -1,0 +1,325 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mC:/soft/progrom/Livelihood-Platform[39m
+
+[90mstderr[2m | apps/pc/src/pages/LoginPage.test.tsx[2m > [22m[2m登录闭环(spec「手机号与人机验证的登录闭环」)[2m > [22m[2mIMAGE 图形验证码读取 challenge.image 而不是 backgroundImage
+[22m[39m⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+[90mstderr[2m | apps/pc/src/pages/ManageOnboardPage.test.tsx[2m > [22m[2mM-02 商户入驻[2m > [22m[2m上传证照三步回填只读 imageKey，提交字段仅含契约字段并展示商户号与 PENDING
+[22m[39m⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at window.getComputedStyle (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\Window.js:895:7)
+    at measureScrollbarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:83:10)
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\@rc-component+portal@1.1.2_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\@rc-component\portal\lib\useScrollLocker.js:27:72
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\hooks\useLayoutEffect.js:18:12
+    at commitHookEffectListMount (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24917:7) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/pages/ManageOnboardPage.test.tsx[2m > [22m[2mM-02 商户入驻[2m > [22m[2m必填缺失前端拦截；3001 映射为提示文案且不展示成功
+[22m[39mError: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at window.getComputedStyle (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\Window.js:895:7)
+    at measureScrollbarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:83:10)
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\@rc-component+portal@1.1.2_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\@rc-component\portal\lib\useScrollLocker.js:27:72
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\hooks\useLayoutEffect.js:18:12
+    at commitHookEffectListMount (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24917:7) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/pages/ManageProductsPage.test.tsx[2m > [22m[2m商品上架抽屉（任务 7.1–7.2）[2m > [22m[2m供应商只读带出、提交带幂等键、成功切待审核并刷新列表
+[22m[39mError: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at window.getComputedStyle (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\Window.js:895:7)
+    at measureScrollbarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:83:10)
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-table@7.54.0_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-table\lib\Table.js:427:71
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\hooks\useLayoutEffect.js:18:12
+    at commitHookEffectListMount (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24917:7) [90mundefined[39m
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+[90mstderr[2m | apps/pc/src/pages/LoginPage.test.tsx[2m > [22m[2m登录成功回到来路(spec「登录成功回到来路」)[2m > [22m[2m登录回包带未登记角色时落首页,且不把该角色写进会话(不猜角色)
+[22m[39m[login] 登录回包的角色取值 "RIDER" 不是合法角色，按角色未回填退化为 /（未写入会话角色集合，spec「落地表未登记的角色退化为首页并留记录」）
+
+[90mstderr[2m | apps/pc/src/pages/ManageProductsPage.test.tsx[2m > [22m[2m商品上架抽屉（任务 7.1–7.2）[2m > [22m[2m供应商只读带出、提交带幂等键、成功切待审核并刷新列表
+[22m[39mError: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at window.getComputedStyle (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\Window.js:895:7)
+    at measureScrollbarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:83:10)
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\@rc-component+portal@1.1.2_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\@rc-component\portal\lib\useScrollLocker.js:27:72
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\hooks\useLayoutEffect.js:18:12
+    at commitHookEffectListMount (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24917:7) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/pages/ManageOnboardPage.test.tsx[2m > [22m[2mM-02 商户入驻[2m > [22m[2mAC-12 留空法定代表人时指出该字段并标出输入框
+[22m[39mError: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at window.getComputedStyle (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\Window.js:895:7)
+    at measureScrollbarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:83:10)
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\@rc-component+portal@1.1.2_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\@rc-component\portal\lib\useScrollLocker.js:27:72
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\hooks\useLayoutEffect.js:18:12
+    at commitHookEffectListMount (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24917:7) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/pages/ManageOnboardPage.test.tsx[2m > [22m[2mM-02 商户入驻[2m > [22m[2mAC-13 3008 提示包含「该营业执照已入驻」且不展示成功
+[22m[39mError: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at window.getComputedStyle (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\Window.js:895:7)
+    at measureScrollbarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:83:10)
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\@rc-component+portal@1.1.2_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\@rc-component\portal\lib\useScrollLocker.js:27:72
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\hooks\useLayoutEffect.js:18:12
+    at commitHookEffectListMount (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24917:7) [90mundefined[39m
+
+ [32m✓[39m apps/pc/src/pages/ManageOnboardPage.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 1379[2mms[22m[39m
+   [33m[2m✓[22m[39m M-02 商户入驻[2m > [22m上传证照三步回填只读 imageKey，提交字段仅含契约字段并展示商户号与 PENDING [33m724[2mms[22m[39m
+[90mstderr[2m | apps/pc/src/pages/ManageProductsPage.test.tsx[2m > [22m[2m商品上架抽屉（任务 7.1–7.2）[2m > [22m[2m供应商只读带出、提交带幂等键、成功切待审核并刷新列表
+[22m[39mError: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at window.getComputedStyle (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\Window.js:895:7)
+    at measureScrollbarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:83:10)
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-table@7.54.0_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-table\lib\Table.js:427:71
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\hooks\useLayoutEffect.js:18:12
+    at commitHookEffectListMount (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24917:7) [90mundefined[39m
+
+ [32m✓[39m apps/pc/src/pages/LoginPage.test.tsx [2m([22m[2m35 tests[22m[2m)[22m[33m 1635[2mms[22m[39m
+ [32m✓[39m apps/pc/src/mocks/handlers/handlers.test.ts [2m([22m[2m158 tests[22m[2m)[22m[33m 9897[2mms[22m[39m
+   [33m[2m✓[22m[39m 联调 handler:四态场景[2m > [22mslow:响应延后 settle(加载中态) [33m1516[2mms[22m[39m
+   [33m[2m✓[22m[39m 联调 handler:civic 动态流(任务 3.4 / P-22)[2m > [22mslow 场景响应延后(加载中态可验证) [33m1542[2mms[22m[39m
+   [33m[2m✓[22m[39m 联调 handler:profile 的 11 个 operation 已注册(任务 5.1)[2m > [22m11 个 operation 逐条返回 code=0,没有任何一条落到兜底或漏网 [33m391[2mms[22m[39m
+   [33m[2m✓[22m[39m 联调 handler:assist 的 8 个 operation 已注册(任务 6.1)[2m > [22m8 个 operation 逐条返回 code=0,没有任何一条落到兜底或漏网 [33m349[2mms[22m[39m
+[90mstderr[2m | apps/pc/src/pages/ManageProductsPage.test.tsx[2m > [22m[2m列表与状态筛选(任务 5.1)[2m > [22m[2m唯一 h1 为「商品上架管理」,按契约字段展示商品,列表不含库存列
+[22m[39mError: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at window.getComputedStyle (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\Window.js:895:7)
+    at measureScrollbarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:83:10)
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-table@7.54.0_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-table\lib\Table.js:427:71
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\hooks\useLayoutEffect.js:18:12
+    at commitHookEffectListMount (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24917:7) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/pages/ManageProductsPage.test.tsx[2m > [22m[2m列表与状态筛选(任务 5.1)[2m > [22m[2m状态筛选项取 ItemStatus 实际值;筛选变化把 status 交给取数层且页码归 1
+[22m[39mError: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at window.getComputedStyle (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\Window.js:895:7)
+    at measureScrollbarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:83:10)
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-table@7.54.0_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-table\lib\Table.js:427:71
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\hooks\useLayoutEffect.js:18:12
+    at commitHookEffectListMount (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24917:7) [90mundefined[39m
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at window.getComputedStyle (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\Window.js:895:7)
+    at measureScrollbarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:83:10)
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-table@7.54.0_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-table\lib\Table.js:427:71
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\hooks\useLayoutEffect.js:18:12
+    at commitHookEffectListMount (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24917:7) [90mundefined[39m
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at window.getComputedStyle (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\Window.js:895:7)
+    at measureScrollbarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:83:10)
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-table@7.54.0_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-table\lib\Table.js:427:71
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\hooks\useLayoutEffect.js:18:12
+    at commitHookEffectListMount (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24917:7) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/pages/ManageProductsPage.test.tsx[2m > [22m[2m列表与状态筛选(任务 5.1)[2m > [22m[2m服务端 total 超过每页条数时出现分页
+[22m[39mError: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at window.getComputedStyle (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\Window.js:895:7)
+    at measureScrollbarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:83:10)
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-table@7.54.0_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-table\lib\Table.js:427:71
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\hooks\useLayoutEffect.js:18:12
+    at commitHookEffectListMount (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24917:7) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/pages/ManageProductsPage.test.tsx[2m > [22m[2m列表与状态筛选(任务 5.1)[2m > [22m[2mtotal 不超过每页条数时不渲染分页
+[22m[39mError: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at window.getComputedStyle (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\Window.js:895:7)
+    at measureScrollbarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:83:10)
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-table@7.54.0_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-table\lib\Table.js:427:71
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\hooks\useLayoutEffect.js:18:12
+    at commitHookEffectListMount (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24917:7) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/pages/ManageProductsPage.test.tsx[2m > [22m[2m规格与库存按需读取(spec Scenario「库存为 0 可辨识」)[2m > [22m[2m列表渲染期间不逐行请求详情 / SKU;点「详情」才按该 itemId 各取一次,抽屉逐条展示 SKU
+[22m[39mError: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at window.getComputedStyle (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\Window.js:895:7)
+    at measureScrollbarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:83:10)
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-table@7.54.0_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-table\lib\Table.js:427:71
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\hooks\useLayoutEffect.js:18:12
+    at commitHookEffectListMount (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24917:7) [90mundefined[39m
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at window.getComputedStyle (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\Window.js:895:7)
+    at measureScrollbarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:83:10)
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\@rc-component+portal@1.1.2_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\@rc-component\portal\lib\useScrollLocker.js:27:72
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\hooks\useLayoutEffect.js:18:12
+    at commitHookEffectListMount (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24917:7) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/pages/ManageProductsPage.test.tsx[2m > [22m[2m规格与库存按需读取(spec Scenario「库存为 0 可辨识」)[2m > [22m[2m详情端点没有 spec 时展示「规格未填写」,不显示空白
+[22m[39mError: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at window.getComputedStyle (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\Window.js:895:7)
+    at measureScrollbarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:83:10)
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-table@7.54.0_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-table\lib\Table.js:427:71
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\hooks\useLayoutEffect.js:18:12
+    at commitHookEffectListMount (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24917:7) [90mundefined[39m
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at window.getComputedStyle (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\Window.js:895:7)
+    at measureScrollbarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:83:10)
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\@rc-component+portal@1.1.2_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\@rc-component\portal\lib\useScrollLocker.js:27:72
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\hooks\useLayoutEffect.js:18:12
+    at commitHookEffectListMount (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24917:7) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/pages/ManageProductsPage.test.tsx[2m > [22m[2m批量下架二次确认(spec Scenario「批量下架二次确认」)[2m > [22m[2m选中 2 行后批量条出现,未选中时整条不渲染
+[22m[39mError: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at window.getComputedStyle (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\Window.js:895:7)
+    at measureScrollbarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:83:10)
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-table@7.54.0_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-table\lib\Table.js:427:71
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\hooks\useLayoutEffect.js:18:12
+    at commitHookEffectListMount (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24917:7) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/pages/ManageProductsPage.test.tsx[2m > [22m[2m批量下架二次确认(spec Scenario「批量下架二次确认」)[2m > [22m[2m点击批量下架先出影响说明与确认:确认前写函数 0 次,确认后 1 次且幂等键非空
+[22m[39mError: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at window.getComputedStyle (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\Window.js:895:7)
+    at measureScrollbarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:83:10)
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-table@7.54.0_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-table\lib\Table.js:427:71
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\hooks\useLayoutEffect.js:18:12
+    at commitHookEffectListMount (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24917:7) [90mundefined[39m
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at window.getComputedStyle (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\Window.js:895:7)
+    at measureScrollbarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:83:10)
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\@rc-component+portal@1.1.2_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\@rc-component\portal\lib\useScrollLocker.js:27:72
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\hooks\useLayoutEffect.js:18:12
+    at commitHookEffectListMount (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24917:7) [90mundefined[39m
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at window.getComputedStyle (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\Window.js:895:7)
+    at measureScrollbarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:83:10)
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-table@7.54.0_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-table\lib\Table.js:427:71
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\hooks\useLayoutEffect.js:18:12
+    at commitHookEffectListMount (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24917:7) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/pages/ManageProductsPage.test.tsx[2m > [22m[2m批量下架二次确认(spec Scenario「批量下架二次确认」)[2m > [22m[2m取消确认不发请求,且选中态保留
+[22m[39mError: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at window.getComputedStyle (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\Window.js:895:7)
+    at measureScrollbarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:83:10)
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-table@7.54.0_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-table\lib\Table.js:427:71
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\hooks\useLayoutEffect.js:18:12
+    at commitHookEffectListMount (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24917:7) [90mundefined[39m
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at window.getComputedStyle (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\Window.js:895:7)
+    at measureScrollbarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:83:10)
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\@rc-component+portal@1.1.2_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\@rc-component\portal\lib\useScrollLocker.js:27:72
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\hooks\useLayoutEffect.js:18:12
+    at commitHookEffectListMount (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24917:7) [90mundefined[39m
+
+ [32m✓[39m apps/pc/src/pages/ManageProductsPage.test.tsx [2m([22m[2m15 tests[22m[2m)[22m[33m 13874[2mms[22m[39m
+   [33m[2m✓[22m[39m 商品上架抽屉（任务 7.1–7.2）[2m > [22m供应商只读带出、提交带幂等键、成功切待审核并刷新列表 [33m1593[2mms[22m[39m
+   [33m[2m✓[22m[39m 列表与状态筛选(任务 5.1)[2m > [22m唯一 h1 为「商品上架管理」,按契约字段展示商品,列表不含库存列 [33m301[2mms[22m[39m
+   [33m[2m✓[22m[39m 列表与状态筛选(任务 5.1)[2m > [22m状态筛选项取 ItemStatus 实际值;筛选变化把 status 交给取数层且页码归 1 [33m727[2mms[22m[39m
+   [33m[2m✓[22m[39m 规格与库存按需读取(spec Scenario「库存为 0 可辨识」)[2m > [22m列表渲染期间不逐行请求详情 / SKU;点「详情」才按该 itemId 各取一次,抽屉逐条展示 SKU [33m313[2mms[22m[39m
+   [33m[2m✓[22m[39m 批量下架二次确认(spec Scenario「批量下架二次确认」)[2m > [22m选中 2 行后批量条出现,未选中时整条不渲染 [33m338[2mms[22m[39m
+   [33m[2m✓[22m[39m 批量下架二次确认(spec Scenario「批量下架二次确认」)[2m > [22m点击批量下架先出影响说明与确认:确认前写函数 0 次,确认后 1 次且幂等键非空 [33m2550[2mms[22m[39m
+   [33m[2m✓[22m[39m 批量下架二次确认(spec Scenario「批量下架二次确认」)[2m > [22m取消确认不发请求,且选中态保留 [33m5286[2mms[22m[39m
+   [33m[2m✓[22m[39m 列表四态(S-01 同款)[2m > [22m空态:给出业务空态文案 [33m565[2mms[22m[39m
+   [33m[2m✓[22m[39m 列表四态(S-01 同款)[2m > [22m错误态:显示列表错误标题与重试,点击重试调用取数层 retry [33m903[2mms[22m[39m
+   [33m[2m✓[22m[39m 列表四态(S-01 同款)[2m > [22m无权限态:呈现无权限表达,不按有数据渲染 [33m666[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m4 passed[39m[22m[90m (4)[39m
+[2m      Tests [22m [1m[32m212 passed[39m[22m[90m (212)[39m
+[2m   Start at [22m 20:51:26
+[2m   Duration [22m 30.60s[2m (transform 3.14s, setup 148ms, collect 31.14s, tests 26.79s, environment 6.27s, prepare 1.23s)[22m
+

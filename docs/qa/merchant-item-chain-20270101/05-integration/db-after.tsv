@@ -1,0 +1,11 @@
+# W297 integration API probe after state @ 2027-01-01T10:08:22.871Z
+# query: SELECT audit_status, COUNT(*) FROM cred.merchant GROUP BY audit_status ORDER BY audit_status
+merchant_by_status	PENDING\t1 | APPROVED\t24
+# query: SELECT merchant_id, audit_status, category FROM cred.merchant WHERE audit_status IN ('PENDING','REJECTED') ORDER BY created_at, merchant_id
+merchant_pending_or_rejected	132424632450945024\tPENDING\t??
+# query: SELECT status, COUNT(*) FROM prod.item GROUP BY status ORDER BY status
+item_by_status	DRAFT\t1 | LISTED\t2
+# query: SELECT item_id, supplier_id, status, name FROM prod.item ORDER BY item_id
+items	9001\ts_0001\tLISTED\t??�???? | 132424660049465344\ts_0001\tLISTED\tW297??????A-MYCTXQM6 | 132424660737331200\ts_0001\tDRAFT\tW297??????B-MYCTXQM6
+# query: SELECT account_id, supplier_id, status FROM prod.supplier_binding ORDER BY account_id, supplier_id
+supplier_binding	1002\ts_0001\tACTIVE | 100001\ts_0001\tACTIVE | 100002\ts_0001\tACTIVE | 100003\ts_0002\tACTIVE | 100004\ts_0003\tDISABLED

@@ -59,7 +59,7 @@ const CAPTCHA_ID = 'cap_mock_0001'
 const CHALLENGE: CaptchaChallenge = {
   captchaId: CAPTCHA_ID,
   type: 'IMAGE',
-  backgroundImage: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  image: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
   expireAt: '2026-11-17T13:00:00Z',
 }
 
@@ -140,6 +140,19 @@ afterEach(() => {
 })
 
 describe('登录闭环(spec「手机号与人机验证的登录闭环」)', () => {
+  it('IMAGE 图形验证码读取 challenge.image 而不是 backgroundImage', async () => {
+    listCaptcha.mockResolvedValueOnce({
+      ...CHALLENGE,
+      backgroundImage: 'data:image/png;base64,SLIDER_ONLY',
+    })
+    renderLogin()
+
+    const image = await screen.findByAltText('图形验证码')
+    // 契约：image 只服务 IMAGE、backgroundImage 只服务 SLIDER；同响应同时带两字段时
+    // 登录页的 IMAGE 必须取 image，否则真实登录页会拿不到图形码。
+    expect(image.getAttribute('src')).toBe(CHALLENGE.image)
+  })
+
   it('验证码正确时登录成功,写入会话并回跳到 from(含查询串)', async () => {
     await renderAndWaitCaptcha({ pathname: LOGIN_PATH, state: { from: '/orders?tab=pay' } })
 

@@ -1,0 +1,8 @@
+{
+  "label": "1003b",
+  "mobile": "13800003333",
+  "captchaSha256": "297cd17fcadc4845d5295dbaeaf38ae7b3c44e859bb2f5dba7282d87e323cd0b",
+  "afterLoginPath": "/supervise",
+  "loggedAt": "2027-01-01T11:09:25.448Z",
+  "note": "Captcha solved from page image rendered by PC login page; code is not a secret."
+}

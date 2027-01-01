@@ -117,6 +117,38 @@ class MigrationScriptTest {
     }
 
     @Test
+    @DisplayName("V6 前向迁移给 supplier_binding 追加 cred_subject_id 权威映射列（P-66 方案②），仅回填目标行")
+    void credSubjectMappingColumnIsAddedAndOnlyDemoTargetBackfilled() {
+        String script = SCRIPTS.get("V6__supplier_binding_cred_subject.sql");
+        assertThat(script)
+                .as("P-66 方案② 的迁移脚本必须随产物发布（classpath:db/migration）")
+                .isNotNull();
+
+        String normalized = script.toUpperCase(Locale.ROOT).replaceAll("\\s+", " ");
+        assertThat(normalized).contains(
+                "ALTER TABLE SUPPLIER_BINDING",
+                "ADD COLUMN CRED_SUBJECT_ID VARCHAR(64) NULL",
+                "COMMENT '");
+        assertThat(normalized)
+                .as("可空、无默认值：无映射保持 NULL，fail-closed 按无信用分降级")
+                .doesNotContain("NOT NULL", "DEFAULT");
+        assertThat(normalized)
+                .as("只回填演示种子 1002 ↔ s_0001 ↔ m_2004 的 ACTIVE 目标行，且仅在为空时写入")
+                .contains(
+                        "UPDATE SUPPLIER_BINDING",
+                        "SET CRED_SUBJECT_ID = 'M_2004'",
+                        "ACCOUNT_ID = 1002",
+                        "SUPPLIER_ID = 'S_0001'",
+                        "STATUS = 'ACTIVE'",
+                        "CRED_SUBJECT_ID IS NULL");
+        assertThat(normalized)
+                .as("只加列 + 回填目标行：不改既有列、不删列、不删数据、不加索引")
+                .doesNotContain(
+                        "DROP COLUMN", "MODIFY COLUMN", "DROP TABLE", "DELETE FROM", "TRUNCATE TABLE",
+                        "ADD KEY", "ADD INDEX");
+    }
+
+    @Test
     @DisplayName("7 张业务表齐全：6 张不分片表 + 13 张 favorite_YYYYMM 月表，无裸表 favorite")
     void sixBusinessTablesAreDeclared() {
         List<String> tables = declaredTables();

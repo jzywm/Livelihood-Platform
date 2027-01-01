@@ -1,0 +1,4 @@
+# W297 final git status @ 2027-01-01T12:02:02Z
+$ git status --short
+?? docs/qa/merchant-item-chain-20270101/05-integration/
+EXIT=0

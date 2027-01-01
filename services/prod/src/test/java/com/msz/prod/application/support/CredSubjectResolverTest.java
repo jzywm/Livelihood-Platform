@@ -20,7 +20,10 @@ import org.junit.jupiter.api.Test;
  * 比现状的 {@code 504} 更难排查。故用用例把三态与 fail-closed 钉死：</p>
  * <ol>
  *   <li>{@code 已解析}：调用方已持有权威主体号（非 {@code s_} 前缀）时原样透传；</li>
- *   <li>{@code 未解析}：{@code s_} 前缀供应商号一律解析不出，<b>即便有 ACTIVE 绑定</b>也不拼账户号；</li>
+ *   <li>{@code 已解析（P-66 方案②）}：{@code s_} 前缀读取该供应商 ACTIVE 绑定行第一条非空
+ *       {@code cred_subject_id}，有映射即返回该主体号；</li>
+ *   <li>{@code 未解析}：{@code s_} 前缀无绑定、或全部 {@code cred_subject_id} 为空/空白时保持
+ *       {@code UNRESOLVED}，<b>绝不</b>用账户号加前缀拼接；</li>
  *   <li>{@code 无档案}：CRED 明确无记录时的归并态。</li>
  * </ol>
  */
@@ -50,7 +53,7 @@ class CredSubjectResolverTest {
     }
 
     @Test
-    @DisplayName("三态之二 · 未解析：s_ 前缀供应商号即便有 ACTIVE 绑定也不拼账户号（fail-closed，P-66）")
+    @DisplayName("三态之二 · 未解析：s_ 前缀有 ACTIVE 绑定但 cred_subject_id 为空 → 不拼账户号（fail-closed）")
     void unresolvedSupplierIdNeverFallsBackToAccountPrefix() {
         // 造一条生效绑定：若实现偷偷拼 "m_" + accountId，就会解析出 m_500001
         bindings.bind(500001L, "s_0001", "ACTIVE");
@@ -63,6 +66,58 @@ class CredSubjectResolverTest {
                 .isNull();
         assertThat(resolution.supplierId()).as("原始供应商号保留，用于 WARN 与排查").isEqualTo("s_0001");
         assertThat(resolution.isResolved()).isFalse();
+    }
+
+    @Test
+    @DisplayName("P-66 方案② · 已解析：s_ 前缀读取 ACTIVE 绑定行的 cred_subject_id 权威映射")
+    void authoritativeMappingResolvesSupplierId() {
+        bindings.bind(1002L, "s_0001", "ACTIVE", "m_2004");
+
+        CredSubjectResolver.Resolution resolution = resolver.resolve("s_0001");
+
+        assertThat(resolution.resolution()).isEqualTo(CredSubjectResolution.RESOLVED);
+        assertThat(resolution.subjectId()).as("取绑定行上的权威主体号，不拼接账户号").isEqualTo("m_2004");
+        assertThat(resolution.supplierId()).isEqualTo("s_0001");
+        assertThat(resolution.isResolved()).isTrue();
+        assertThat(resolution.isMissing()).isFalse();
+    }
+
+    @Test
+    @DisplayName("P-66 方案② · 取第一条非空映射：空/空白行被跳过，DISABLED 行不参与")
+    void firstNonBlankMappingOnActiveRowsWins() {
+        bindings.bind(1001L, "s_0001", "ACTIVE", null);
+        bindings.bind(1002L, "s_0001", "ACTIVE", "  ");
+        bindings.bind(1003L, "s_0001", "ACTIVE", "m_2004");
+        bindings.bind(1004L, "s_0001", "DISABLED", "m_9999");
+
+        CredSubjectResolver.Resolution resolution = resolver.resolve("s_0001");
+
+        assertThat(resolution.resolution()).isEqualTo(CredSubjectResolution.RESOLVED);
+        assertThat(resolution.subjectId()).isEqualTo("m_2004");
+    }
+
+    @Test
+    @DisplayName("P-66 方案② · 映射全为空白仍是 UNRESOLVED（fail-closed，不推断不拼串）")
+    void allBlankMappingsRemainUnresolved() {
+        bindings.bind(1001L, "s_0001", "ACTIVE", null);
+        bindings.bind(1002L, "s_0001", "ACTIVE", "   ");
+
+        CredSubjectResolver.Resolution resolution = resolver.resolve("s_0001");
+
+        assertThat(resolution.resolution()).isEqualTo(CredSubjectResolution.UNRESOLVED);
+        assertThat(resolution.subjectId()).isNull();
+        assertThat(resolution.isMissing()).isTrue();
+    }
+
+    @Test
+    @DisplayName("P-66 方案② · 仅 DISABLED 行带映射也不解析（DISABLED 视为未绑定）")
+    void disabledBindingMappingIsIgnored() {
+        bindings.bind(1002L, "s_0001", "DISABLED", "m_2004");
+
+        CredSubjectResolver.Resolution resolution = resolver.resolve("s_0001");
+
+        assertThat(resolution.resolution()).isEqualTo(CredSubjectResolution.UNRESOLVED);
+        assertThat(resolution.subjectId()).isNull();
     }
 
     @Test

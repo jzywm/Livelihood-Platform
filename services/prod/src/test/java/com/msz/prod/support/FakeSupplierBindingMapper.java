@@ -35,7 +35,17 @@ public final class FakeSupplierBindingMapper implements SupplierBindingMapper {
 
     /** 预置一条绑定行（种子/运维登记的数据）。 */
     public FakeSupplierBindingMapper bind(long accountId, String supplierId, String status) {
-        rows.put(accountId, copy(accountId, supplierId, status));
+        return bind(accountId, supplierId, status, null);
+    }
+
+    /**
+     * 预置一条带信用主体号权威映射的绑定行（P-66 方案②：{@code cred_subject_id} 由登记方写入）。
+     *
+     * @param credSubjectId 权威主体号；{@code null} 表示尚未登记（解析点按无信用分降级）
+     */
+    public FakeSupplierBindingMapper bind(long accountId, String supplierId, String status,
+                                          String credSubjectId) {
+        rows.put(accountId, copy(accountId, supplierId, status, credSubjectId));
         return this;
     }
 
@@ -86,7 +96,8 @@ public final class FakeSupplierBindingMapper implements SupplierBindingMapper {
             return 0;
         }
         rows.put(binding.getAccountId(),
-                copy(binding.getAccountId(), binding.getSupplierId(), binding.getStatus()));
+                copy(binding.getAccountId(), binding.getSupplierId(), binding.getStatus(),
+                        binding.getCredSubjectId()));
         return 1;
     }
 
@@ -94,7 +105,7 @@ public final class FakeSupplierBindingMapper implements SupplierBindingMapper {
     public SupplierBindingEntity selectByAccountId(long accountId) {
         SupplierBindingEntity row = rows.get(accountId);
         return row == null ? null
-                : copy(row.getAccountId(), row.getSupplierId(), row.getStatus());
+                : copy(row.getAccountId(), row.getSupplierId(), row.getStatus(), row.getCredSubjectId());
     }
 
     @Override
@@ -102,7 +113,8 @@ public final class FakeSupplierBindingMapper implements SupplierBindingMapper {
         List<SupplierBindingEntity> matched = new ArrayList<>();
         for (SupplierBindingEntity row : rows.values()) {
             if (row.getSupplierId() != null && row.getSupplierId().equals(supplierId)) {
-                matched.add(copy(row.getAccountId(), row.getSupplierId(), row.getStatus()));
+                matched.add(copy(row.getAccountId(), row.getSupplierId(), row.getStatus(),
+                        row.getCredSubjectId()));
             }
         }
         matched.sort((left, right) -> Long.compare(left.getAccountId(), right.getAccountId()));
@@ -116,7 +128,8 @@ public final class FakeSupplierBindingMapper implements SupplierBindingMapper {
         List<SupplierBindingEntity> matched = new ArrayList<>();
         for (SupplierBindingEntity row : rows.values()) {
             if (row.getSupplierId() != null && row.getSupplierId().equals(supplierId)) {
-                matched.add(copy(row.getAccountId(), row.getSupplierId(), row.getStatus()));
+                matched.add(copy(row.getAccountId(), row.getSupplierId(), row.getStatus(),
+                        row.getCredSubjectId()));
             }
         }
         matched.sort((left, right) -> Long.compare(left.getAccountId(), right.getAccountId()));
@@ -130,11 +143,13 @@ public final class FakeSupplierBindingMapper implements SupplierBindingMapper {
                 .count();
     }
 
-    private static SupplierBindingEntity copy(long accountId, String supplierId, String status) {
+    private static SupplierBindingEntity copy(long accountId, String supplierId, String status,
+                                              String credSubjectId) {
         SupplierBindingEntity entity = new SupplierBindingEntity();
         entity.setAccountId(accountId);
         entity.setSupplierId(supplierId);
         entity.setStatus(status);
+        entity.setCredSubjectId(credSubjectId);
         entity.setCreatedAt(Instant.parse("2026-11-01T00:00:00Z"));
         entity.setUpdatedAt(Instant.parse("2026-11-01T00:00:00Z"));
         return entity;

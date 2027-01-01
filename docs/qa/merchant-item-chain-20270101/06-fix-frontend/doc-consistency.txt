@@ -1,0 +1,10 @@
+文档一致性检查:services/*/docs/README.md ↔ docs/openapi.yaml + docs/接口文档汇总.md + 登记表 {env.md, pending.md, contract.md}
+服务 10 个:_common、acc、aicore、assist、cred、delivery、gateway、prod、profile、trade
+
+SKIP _common: 无 docs/README.md 与 docs/openapi.yaml(不是带契约的业务服务,①②③ 跳过)
+SKIP 汇总章不存在:docs/接口文档汇总.md(③ 汇总章的接口小节数整条断言跳过,9 个服务的 operation 数已统计,见 --verbose;不算失败)
+SKIP AI_DEV_LOG/（历史日志，不计入编号存在性断言）
+
+无差异。
+
+PASS 19 / FAIL 0 / SKIP 3

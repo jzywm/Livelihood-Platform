@@ -1,0 +1,8 @@
+[precond] mode=verify 演示账号=1005 手机号=13800005555（演示号段） 绑定=(1002,s_0001,ACTIVE)
+[precond] 说明：本脚本只新增 acc.account 1005 与 prod.supplier_binding (1002,s_0001,ACTIVE)，不改任何既有行；1005 为演示账号。
+[precond] 表结构检查：acc.account 无 password/password_hash 列（与 1002 行一致的账号模型，登录为手机号 + 人机验证，无明/密文口令可写）
+[precond] 执行前 acc.account=4（1005=1） prod.supplier_binding=5（(1002,s_0001,ACTIVE)=1，account 1002 任意绑定=1） cred.merchant=24
+[precond] 执行前 受保护行 acc.account(不含1005)=3 sha256=ce6c1a47c0ffc4a2ef836fe1fb94084055207565e47b6a7576db0525c3a2b483 cred.merchant=24 sha256=8efe1df45bdb36e4723519ff007311c5cd8d57f0959c54a9021820c05303a5da supplier_binding(不含本次新增行)=4 sha256=9ef88576fec3a9ac213e88f9d0d18cc6cb2432d9f2d3accde81f3af3a2f93d0d
+[precond] 执行后 受保护行 acc.account(不含1005)=3 sha256=ce6c1a47c0ffc4a2ef836fe1fb94084055207565e47b6a7576db0525c3a2b483 cred.merchant=24 sha256=8efe1df45bdb36e4723519ff007311c5cd8d57f0959c54a9021820c05303a5da supplier_binding(不含本次新增行)=4 sha256=9ef88576fec3a9ac213e88f9d0d18cc6cb2432d9f2d3accde81f3af3a2f93d0d
+[precond] verify 通过：目标两行存在，受保护行数量与哈希一致（verify 不写库）。
+[precond] 备注：本脚本未触碰鉴权、验证码、演示登录配置与业务代码；1005 为演示账号。

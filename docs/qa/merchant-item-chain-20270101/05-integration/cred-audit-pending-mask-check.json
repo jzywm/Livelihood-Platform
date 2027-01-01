@@ -1,0 +1,43 @@
+{
+  "round1": {
+    "merchantA": "m_132424632450945024",
+    "row_masked": {
+      "merchantId": "m_132424632450945024",
+      "name": "张*",
+      "industry": "食材",
+      "certStatus": "VALID",
+      "creditScore": 0,
+      "anomalyTags": [],
+      "updatedAt": "2027-01-01T18:08:12.663",
+      "auditStatus": "PENDING",
+      "licenseNo": "91130100**********",
+      "legalPerson": "张*",
+      "submittedAt": "2027-01-01T18:08:12.663"
+    },
+    "auditPending_text_contains_plainLicenseA": false,
+    "auditPending_text_contains_plainLegalA": false
+  },
+  "round2": {
+    "merchantA": "m_132424632450945024",
+    "row_masked_round2": [
+      {
+        "merchantId": "m_132424632450945024",
+        "name": "张*",
+        "industry": "食材",
+        "certStatus": "VALID",
+        "creditScore": 0,
+        "anomalyTags": [],
+        "updatedAt": "2027-01-01T18:08:12.663",
+        "auditStatus": "PENDING",
+        "licenseNo": "91130100**********",
+        "legalPerson": "张*",
+        "submittedAt": "2027-01-01T18:08:12.663"
+      }
+    ],
+    "auditPending_text_contains_plainLicenseA": false,
+    "auditPending_text_contains_plainLicenseB": false,
+    "auditPending_text_contains_plainLegalA": false,
+    "auditPending_text_contains_plainLegalB": false
+  },
+  "note": "响应全文不含明文 licenseNo/法人姓名；row 为脱敏后的 licenseNo/legalPerson 字段"
+}

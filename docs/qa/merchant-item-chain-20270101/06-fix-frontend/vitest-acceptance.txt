@@ -1,0 +1,198 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mC:/soft/progrom/Livelihood-Platform[39m
+
+[90mstderr[2m | apps/pc/src/routes/acceptance.test.tsx[2m > [22m[2m6.1 消费端(CONSUMER):根命名空间可达[2m > [22m[2mCONSUMER 直达 / 渲染 石家庄 · 民生甄选
+[22m[39m⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+[90mstderr[2m | apps/pc/src/routes/acceptance.test.tsx[2m > [22m[2m6.1 消费端(CONSUMER):根命名空间可达[2m > [22m[2mCONSUMER 直达 /shops 渲染 找好店
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at MockHttpSocket.socketErrorListener (node:_http_client:574:5)
+    at MockHttpSocket.emit (node:events:520:35)
+    at MockHttpSocket.emit (file:///C:/soft/progrom/Livelihood-Platform/node_modules/.pnpm/@mswjs+interceptors@0.39.8/node_modules/@mswjs/interceptors/src/interceptors/ClientRequest/MockHttpSocket.ts:160:12)
+    at Socket.<anonymous> (file:///C:/soft/progrom/Livelihood-Platform/node_modules/.pnpm/@mswjs+interceptors@0.39.8/node_modules/@mswjs/interceptors/src/interceptors/ClientRequest/MockHttpSocket.ts:293:14) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/acceptance.test.tsx[2m > [22m[2m6.1 消费端(CONSUMER):根命名空间可达[2m > [22m[2mCONSUMER 直达 /me/profile 渲染 个人中心·画像管理（四权）
+[22m[39mError: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at window.getComputedStyle (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\Window.js:895:7)
+    at measureScrollbarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:83:10)
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-table@7.54.0_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-table\lib\Table.js:427:71
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\hooks\useLayoutEffect.js:18:12
+    at commitHookEffectListMount (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24917:7) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/acceptance.test.tsx[2m > [22m[2m6.1 经营端(MERCHANT):/workspace 与 /manage/* 并存[2m > [22m[2mMERCHANT 直达 /manage/products 渲染 商品上架管理
+[22m[39mError: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at window.getComputedStyle (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\Window.js:895:7)
+    at measureScrollbarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:83:10)
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-table@7.54.0_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-table\lib\Table.js:427:71
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\hooks\useLayoutEffect.js:18:12
+    at commitHookEffectListMount (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24917:7) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/acceptance.test.tsx[2m > [22m[2m6.1 经营端(MERCHANT):/workspace 与 /manage/* 并存[2m > [22m[2mMERCHANT 直达 /manage/orders 渲染 订单处理
+[22m[39mError: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at window.getComputedStyle (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\Window.js:895:7)
+    at measureScrollbarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:83:10)
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-table@7.54.0_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-table\lib\Table.js:427:71
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\hooks\useLayoutEffect.js:18:12
+    at commitHookEffectListMount (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24917:7) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/acceptance.test.tsx[2m > [22m[2m6.1 经营端(MERCHANT):/workspace 与 /manage/* 并存[2m > [22m[2mMERCHANT 直达 /manage/seckill 渲染 秒杀活动配置
+[22m[39mError: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at window.getComputedStyle (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\Window.js:895:7)
+    at measureScrollbarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:83:10)
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-table@7.54.0_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-table\lib\Table.js:427:71
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\hooks\useLayoutEffect.js:18:12
+    at commitHookEffectListMount (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24917:7) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/acceptance.test.tsx[2m > [22m[2m6.1 监管端(REGULATOR):/supervise/* 可达[2m > [22m[2mREGULATOR 直达 /supervise/archives 渲染 全量档案核验
+[22m[39mError: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at window.getComputedStyle (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\Window.js:895:7)
+    at measureScrollbarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:83:10)
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-table@7.54.0_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-table\lib\Table.js:427:71
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\hooks\useLayoutEffect.js:18:12
+    at commitHookEffectListMount (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24917:7) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/acceptance.test.tsx[2m > [22m[2m6.1 监管端(REGULATOR):/supervise/* 可达[2m > [22m[2mREGULATOR 直达 /supervise/funds 渲染 资金流水审计
+[22m[39mError: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at window.getComputedStyle (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\Window.js:895:7)
+    at measureScrollbarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:83:10)
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-table@7.54.0_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-table\lib\Table.js:427:71
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\hooks\useLayoutEffect.js:18:12
+    at commitHookEffectListMount (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24917:7) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/acceptance.test.tsx[2m > [22m[2m6.1 监管端(REGULATOR):/supervise/* 可达[2m > [22m[2mREGULATOR 直达 /supervise/credit 渲染 信用总览
+[22m[39mError: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at window.getComputedStyle (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\Window.js:895:7)
+    at measureScrollbarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:83:10)
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-table@7.54.0_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-table\lib\Table.js:427:71
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\hooks\useLayoutEffect.js:18:12
+    at commitHookEffectListMount (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24917:7) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/acceptance.test.tsx[2m > [22m[2m指标可下钻：工作台「待发货」→ 订单处理页按状态筛选（spec「指标可下钻」）[2m > [22m[2m点击「待发货」→ /manage/orders?status=PAID 且订单列表只剩已付款订单
+[22m[39mError: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\not-implemented.js:9:17)
+    at window.getComputedStyle (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\browser\Window.js:895:7)
+    at measureScrollbarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\getScrollBarSize.js:83:10)
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-table@7.54.0_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-table\lib\Table.js:427:71
+    at C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\rc-util@5.44.4_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\rc-util\lib\hooks\useLayoutEffect.js:18:12
+    at commitHookEffectListMount (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24930:9)
+    at commitPassiveMountEffects_begin (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\react-dom@18.3.1_react@18.3.1\node_modules\react-dom\cjs\react-dom.development.js:24917:7) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/acceptance.test.tsx[2m > [22m[2m6.2 多角色跨场景(一人多角色,按登录返回的角色落地)[2m > [22m[2m[CONSUMER, MERCHANT] 登录返回角色=MERCHANT:/workspace 与 / 均可达且无需刷新
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at MockHttpSocket.socketErrorListener (node:_http_client:574:5)
+    at MockHttpSocket.emit (node:events:520:35)
+    at MockHttpSocket.emit (file:///C:/soft/progrom/Livelihood-Platform/node_modules/.pnpm/@mswjs+interceptors@0.39.8/node_modules/@mswjs/interceptors/src/interceptors/ClientRequest/MockHttpSocket.ts:160:12)
+    at Socket.<anonymous> (file:///C:/soft/progrom/Livelihood-Platform/node_modules/.pnpm/@mswjs+interceptors@0.39.8/node_modules/@mswjs/interceptors/src/interceptors/ClientRequest/MockHttpSocket.ts:293:14) [90mundefined[39m
+
+[90mstderr[2m | apps/pc/src/routes/acceptance.test.tsx[2m > [22m[2m6.2 多角色跨场景(一人多角色,按登录返回的角色落地)[2m > [22m[2m[CONSUMER, MERCHANT] 多角色:场景切换项多于 1 项且顶栏渲染切换器(IA:332)
+[22m[39mError: AggregateError
+    at Object.dispatchError (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\xhr-utils.js:63:19)
+    at Request.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\xhr\XMLHttpRequest-impl.js:655:18)
+    at Request.emit (node:events:520:35)
+    at ClientRequest.<anonymous> (C:\soft\progrom\Livelihood-Platform\node_modules\.pnpm\jsdom@25.0.1\node_modules\jsdom\lib\jsdom\living\helpers\http-request.js:127:14)
+    at ClientRequest.emit (node:events:508:28)
+    at emitErrorEvent (node:_http_client:107:11)
+    at MockHttpSocket.socketErrorListener (node:_http_client:574:5)
+    at MockHttpSocket.emit (node:events:520:35)
+    at MockHttpSocket.emit (file:///C:/soft/progrom/Livelihood-Platform/node_modules/.pnpm/@mswjs+interceptors@0.39.8/node_modules/@mswjs/interceptors/src/interceptors/ClientRequest/MockHttpSocket.ts:160:12)
+    at Socket.<anonymous> (file:///C:/soft/progrom/Livelihood-Platform/node_modules/.pnpm/@mswjs+interceptors@0.39.8/node_modules/@mswjs/interceptors/src/interceptors/ClientRequest/MockHttpSocket.ts:293:14) [90mundefined[39m
+
+ [32m✓[39m apps/pc/src/routes/acceptance.test.tsx [2m([22m[2m43 tests[22m[2m)[22m[33m 47383[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.1 消费端(CONSUMER):根命名空间可达[2m > [22mCONSUMER 直达 / 渲染 石家庄 · 民生甄选 [33m1763[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.1 消费端(CONSUMER):根命名空间可达[2m > [22mCONSUMER 直达 /shops 渲染 找好店 [33m1196[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.1 消费端(CONSUMER):根命名空间可达[2m > [22mCONSUMER 直达 /shops/mer_202601001 渲染 一店一档 [33m636[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.1 消费端(CONSUMER):根命名空间可达[2m > [22mCONSUMER 直达 /rankings 渲染 红黑榜 [33m613[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.1 消费端(CONSUMER):根命名空间可达[2m > [22mCONSUMER 直达 /me/profile 渲染 个人中心·画像管理（四权） [33m1648[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.1 经营端(MERCHANT):/workspace 与 /manage/* 并存[2m > [22mMERCHANT 直达 /workspace 渲染 经营工作台 [33m581[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.1 经营端(MERCHANT):/workspace 与 /manage/* 并存[2m > [22mMERCHANT 直达 /manage/products 渲染 商品上架管理 [33m1007[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.1 经营端(MERCHANT):/workspace 与 /manage/* 并存[2m > [22mMERCHANT 直达 /manage/orders 渲染 订单处理 [33m920[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.1 经营端(MERCHANT):/workspace 与 /manage/* 并存[2m > [22mMERCHANT 直达 /manage/shop 渲染 档案与价目表维护 [33m501[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.1 经营端(MERCHANT):/workspace 与 /manage/* 并存[2m > [22mMERCHANT 直达 /manage/certificates 渲染 证照上传 / OCR 预审 [33m640[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.1 经营端(MERCHANT):/workspace 与 /manage/* 并存[2m > [22mMERCHANT 直达 /manage/seckill 渲染 秒杀活动配置 [33m749[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.1 监管端(REGULATOR):/supervise/* 可达[2m > [22mREGULATOR 直达 /supervise 渲染 监管工作台 [33m602[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.1 监管端(REGULATOR):/supervise/* 可达[2m > [22mREGULATOR 直达 /supervise/archives 渲染 全量档案核验 [33m1102[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.1 监管端(REGULATOR):/supervise/* 可达[2m > [22mREGULATOR 直达 /supervise/funds 渲染 资金流水审计 [33m843[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.1 监管端(REGULATOR):/supervise/* 可达[2m > [22mREGULATOR 直达 /supervise/credit 渲染 信用总览 [33m1138[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.1 监管端(REGULATOR):/supervise/* 可达[2m > [22mREGULATOR 直达 /supervise/rankings 渲染 红黑榜公示查询 [33m770[2mms[22m[39m
+   [33m[2m✓[22m[39m 指标可下钻：工作台「待发货」→ 订单处理页按状态筛选（spec「指标可下钻」）[2m > [22m点击「待发货」→ /manage/orders?status=PAID 且订单列表只剩已付款订单 [33m694[2mms[22m[39m
+   [33m[2m✓[22m[39m 商户编号试点入口 ?merchantId=（design.md D8）[2m > [22m合法 ?merchantId= 挂载证照内容区，不再显示「未就绪」 [33m1903[2mms[22m[39m
+   [33m[2m✓[22m[39m 商户编号试点入口 ?merchantId=（design.md D8）[2m > [22m非法 ?merchantId= 按未提供处理：只显示未就绪，不挂载内容区 [33m954[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.1 非 PC 承载路径直达:与未登记路径同语义落「页面不存在」,不渲染页面本体与布局壳(任务 1.5 / R-8)[2m > [22mCONSUMER 直达 /trace/T1 呈现「页面不存在」且不渲染 S-06 扫码验真/溯源结果页 [33m711[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.1 非 PC 承载路径直达:与未登记路径同语义落「页面不存在」,不渲染页面本体与布局壳(任务 1.5 / R-8)[2m > [22mCONSUMER 直达 /orders 呈现「页面不存在」且不渲染 S-21 我的订单（采购/消费） [33m746[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.1 非 PC 承载路径直达:与未登记路径同语义落「页面不存在」,不渲染页面本体与布局壳(任务 1.5 / R-8)[2m > [22mMERCHANT 直达 /manage/payroll 呈现「页面不存在」且不渲染 M-10 工资代付 [33m700[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.1 非 PC 承载路径直达:与未登记路径同语义落「页面不存在」,不渲染页面本体与布局壳(任务 1.5 / R-8)[2m > [22mREGULATOR 直达 /supervise/tickets 呈现「页面不存在」且不渲染 R-12 工单分派/升级 [33m742[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.1 非 PC 承载路径直达:与未登记路径同语义落「页面不存在」,不渲染页面本体与布局壳(任务 1.5 / R-8)[2m > [22mOPERATOR 直达 /ops 呈现「页面不存在」且不渲染 O-01 配送运营工作台 [33m728[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.1 非 PC 承载路径直达:与未登记路径同语义落「页面不存在」,不渲染页面本体与布局壳(任务 1.5 / R-8)[2m > [22mOPERATOR 直达 /ops/delivery/orders 呈现「页面不存在」且不渲染 O-02 配送订单管理 [33m728[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.1 非 PC 承载路径直达:与未登记路径同语义落「页面不存在」,不渲染页面本体与布局壳(任务 1.5 / R-8)[2m > [22mOPERATOR 直达 /ops/delivery/dispatch 呈现「页面不存在」且不渲染 O-03 配送调度看板 [33m654[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.1 非 PC 承载路径直达:与未登记路径同语义落「页面不存在」,不渲染页面本体与布局壳(任务 1.5 / R-8)[2m > [22mWORKER 直达 /rider 呈现「页面不存在」且不渲染 D-01 骑手工作台 [33m711[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.1 非 PC 承载路径直达:与未登记路径同语义落「页面不存在」,不渲染页面本体与布局壳(任务 1.5 / R-8)[2m > [22mWORKER 直达 /rider/profile 呈现「页面不存在」且不渲染 D-03 车辆与资质 [33m721[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.1 跨端直接访问一律落无权限态(互不串)[2m > [22mCONSUMER 直达 /supervise 呈现无权限态且不渲染监管工作台布局 [33m1021[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.1 跨端直接访问一律落无权限态(互不串)[2m > [22mCONSUMER 直达 /workspace 呈现无权限态且不渲染经营工作台布局 [33m1225[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.1 跨端直接访问一律落无权限态(互不串)[2m > [22mMERCHANT 直达 /supervise 呈现无权限态且不渲染监管工作台布局 [33m983[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.1 跨端直接访问一律落无权限态(互不串)[2m > [22mREGULATOR 直达 /workspace 呈现无权限态且不渲染经营工作台布局 [33m1004[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.1 跨端直接访问一律落无权限态(互不串)[2m > [22mOPERATOR 直达 /supervise 呈现无权限态且不渲染监管工作台布局 [33m1060[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.1 跨端直接访问一律落无权限态(互不串)[2m > [22mOPERATOR 直达 /workspace 呈现无权限态且不渲染经营工作台布局 [33m992[2mms[22m[39m
+   [33m[2m✓[22m[39m 完全未登记的路径仍为「页面不存在」,不误报为小程序承载(tasks 2.3)[2m > [22m/no-such-g6-route 呈现页面不存在,且不出现承载说明 [33m683[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.2 多角色跨场景(一人多角色,按登录返回的角色落地)[2m > [22m[CONSUMER, MERCHANT] 登录返回角色=MERCHANT:/workspace 与 / 均可达且无需刷新 [33m6691[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.2 多角色跨场景(一人多角色,按登录返回的角色落地)[2m > [22m[CONSUMER] 单角色:场景切换项恒为 1 项,顶栏不渲染切换器(IA:332) [33m1249[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.2 多角色跨场景(一人多角色,按登录返回的角色落地)[2m > [22m[MERCHANT] 单角色:场景切换项恒为 1 项,顶栏不渲染切换器(IA:332) [33m1026[2mms[22m[39m
+   [33m[2m✓[22m[39m 6.2 多角色跨场景(一人多角色,按登录返回的角色落地)[2m > [22m[CONSUMER, MERCHANT] 多角色:场景切换项多于 1 项且顶栏渲染切换器(IA:332) [33m1996[2mms[22m[39m
+   [33m[2m✓[22m[39m 1.2 从 / 被踢到登录页后经营身份登录落地 /workspace(fix-merchant-login-landing)[2m > [22m未登录访问 / → /auth/login(state.from=/) → MERCHANT 登录 → /workspace 且渲染经营工作台 [33m4649[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m43 passed[39m[22m[90m (43)[39m
+[2m   Start at [22m 20:46:41
+[2m   Duration [22m 66.92s[2m (transform 4.08s, setup 58ms, collect 12.27s, tests 47.38s, environment 1.56s, prepare 233ms)[22m
+

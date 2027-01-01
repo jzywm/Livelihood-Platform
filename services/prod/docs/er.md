@@ -5,7 +5,7 @@
 > `docs/design/高并发架构演进设计.md` v1.0（§2.1~§2.6）、`services/prod/docs/openapi.yaml` v1.3.0（**唯一可手改源**）。
 > 数据域归属：**商品域**（§4.5 未单列，随 M2 补充定义）——7 张表（`item` / `sku` / `favorite` / `inquiry` / `seckill_activity` / `seckill_sku` / `supplier_binding`）落共享主库 + `prod_` schema 前缀隔离（Java 域既有路线；主数据与 `sku` 均不分片；秒杀两表不分片）。
 > 口径：与 openapi.yaml 冲突时以 openapi.yaml 为准。
-> 版本：v1.0 · 2026-09-10（首版：七章齐全；商品域 3 表——商品目录主数据不分片、收藏按月分表、询价工作单不分片；M2 设计先行；§5.7 于 2026-09-11 评审定档）；**v1.1 · 2026-11-24**（秒杀真实落库，表数 3 → 5：补 `seckill_activity` / `seckill_sku` 两表，活动库存独立分配 D22「两套账」、一人一单走 Redis `SETNX` 不建用户购买记录表；枚举与字段逐字对齐 openapi.yaml v1.2.0 的 `SeckillActivityStatus` / `SeckillActivity` / `SeckillOrderRequest` / `SeckillOrderResult`）；**v1.2 · 2026-11-24**（补第 6 表 `supplier_binding`：账户 → 供应商**多对一**（`account_id` PK，一个账户只对应一个供应商；`supplier_id` 普通索引 `idx_supplier_id`，允许同一供应商由多个账户管理），替代已裁剪的 TRACE 供应商归属；C-09 / C-12 已废弃——本变更不实现 TRACE 客户端与 `prod.force_delist` 消费）；**v1.3 · 2026-11-27**（`sku` 表落表：表数 6 → 7，关闭 §5.7 待标定项；本变更 `add-ecommerce-contract`）；**v1.4 · 2026-12-05**（`supplier_binding` 追加取货点三列 `pickup_detail varchar(200)` / `pickup_lng decimal(10,6)` / `pickup_lat decimal(10,6)`，全部可空、无默认值、不回填历史行——「未登记即空、不得占位」，三列齐备才算已登记、部分登记按未登记处理；表数不变 7；配合服务端间只读 `GET /prod/internal/suppliers/{supplierId}/pickup`（口径 C-21）；本变更 `wire-trade-delivery`）。
+> 版本：v1.0 · 2026-09-10（首版：七章齐全；商品域 3 表——商品目录主数据不分片、收藏按月分表、询价工作单不分片；M2 设计先行；§5.7 于 2026-09-11 评审定档）；**v1.1 · 2026-11-24**（秒杀真实落库，表数 3 → 5：补 `seckill_activity` / `seckill_sku` 两表，活动库存独立分配 D22「两套账」、一人一单走 Redis `SETNX` 不建用户购买记录表；枚举与字段逐字对齐 openapi.yaml v1.2.0 的 `SeckillActivityStatus` / `SeckillActivity` / `SeckillOrderRequest` / `SeckillOrderResult`）；**v1.2 · 2026-11-24**（补第 6 表 `supplier_binding`：账户 → 供应商**多对一**（`account_id` PK，一个账户只对应一个供应商；`supplier_id` 普通索引 `idx_supplier_id`，允许同一供应商由多个账户管理），替代已裁剪的 TRACE 供应商归属；C-09 / C-12 已废弃——本变更不实现 TRACE 客户端与 `prod.force_delist` 消费）；**v1.3 · 2026-11-27**（`sku` 表落表：表数 6 → 7，关闭 §5.7 待标定项；本变更 `add-ecommerce-contract`）；**v1.4 · 2026-12-05**（`supplier_binding` 追加取货点三列 `pickup_detail varchar(200)` / `pickup_lng decimal(10,6)` / `pickup_lat decimal(10,6)`，全部可空、无默认值、不回填历史行——「未登记即空、不得占位」，三列齐备才算已登记、部分登记按未登记处理；表数不变 7；配合服务端间只读 `GET /prod/internal/suppliers/{supplierId}/pickup`（口径 C-21）；本变更 `wire-trade-delivery`）；**v1.5 · 2027-01-01**（`supplier_binding` 追加信用主体号权威映射列 `cred_subject_id varchar(64)`，可空、无默认值，由登记方写入，作为「供应商号 `s_*` → CRED 主体号」的唯一权威映射；P-66 定档方案②——`V6__supplier_binding_cred_subject.sql`，解析点读取该列，无映射按无信用分降级，MUST NOT 由账户号推断拼接；表数不变 7）。
 
 ## 1. ER 图（Mermaid）
 
@@ -137,7 +137,7 @@ erDiagram
 | `inquiry` | 共享主库（**不分片**） | 询价工作单（只撮合、不代定价）：承载回应状态位 `status`（`PENDING` 未回应 / `RESPONDED` 已回应，D2=A2 只做「已回应」、不做双向往来对话）与应答时间 `responded_at` |
 | `seckill_activity` | 共享主库（prod_ schema，**不分片**） | 秒杀活动主表（PRD-6/7）：活动编号 + 商品 + 活动价 + 每人限购 + 起止时间 + 状态（时间驱动）；承载秒杀会场列表与活动详情 |
 | `seckill_sku` | 共享主库，**不分片** | 活动库存**独立账本**（D22）：`stock` 活动库存 / `sold` 已售 / `version` 乐观锁；按「活动 + 规格」唯一；**不占用商品库存 `sku.stock`**（两套账） |
-| `supplier_binding` | 共享主库（prod_ schema，**不分片**） | **账户 → 供应商多对一映射**（主数据）：`account_id`（ACC 账户号，PK，一个账户只对应一个供应商）→ `supplier_id`（普通索引 `idx_supplier_id`，一个供应商可由多个账户管理），`status` `ACTIVE`/`DISABLED`；供应商归属解析链的唯一落点（TRACE 已随裁剪移除，C-09 已废弃）；另承载**取货点主数据三列** `pickup_detail` / `pickup_lng` / `pickup_lat`（V4 迁移追加、全部可空、未登记即空不得占位；`wire-trade-delivery` design D1） |
+| `supplier_binding` | 共享主库（prod_ schema，**不分片**） | **账户 → 供应商多对一映射**（主数据）：`account_id`（ACC 账户号，PK，一个账户只对应一个供应商）→ `supplier_id`（普通索引 `idx_supplier_id`，一个供应商可由多个账户管理），`status` `ACTIVE`/`DISABLED`；供应商归属解析链的唯一落点（TRACE 已随裁剪移除，C-09 已废弃）；另承载**取货点主数据三列** `pickup_detail` / `pickup_lng` / `pickup_lat`（V4 迁移追加、全部可空、未登记即空不得占位；`wire-trade-delivery` design D1）；另承载**信用主体号权威映射列** `cred_subject_id`（V6 迁移追加、可空、由登记方写入；P-66 方案②，`add-merchant-item-chain`） |
 | ~~商品检索索引~~ **M2 不建** | — | 检索加速由 `item` 既有索引 `idx_category_status` 承载；独立检索引擎待量级阈值（单表 >2000 万行 / >20GB）触发后另立变更 |
 | Redis 缓存 | Redis | 选品广场热点商品 / 供应商信用只读缓存（短 TTL），非业务表 |
 | Redis 秒杀结构 | Redis | 活动库存预热 `prod:seckill:stock:{actId}:{spec}`、一人一单 `prod:seckill:user:{actId}:{accountId}`（`SETNX`）、一次性凭证 `prod:seckill:voucher:{voucher}`——**均不入库**（键口径与失效策略见 §3、§6.4） |
@@ -379,8 +379,11 @@ erDiagram
 | pickup_detail | varchar(200) | YES | — | NULL | **取货点详址**（经营地址）。V4 迁移追加（`V4__supplier_binding_pickup.sql`）；**未登记即空**，MUST NOT 用空串/占位文本冒充 |
 | pickup_lng | decimal(10,6) | YES | — | NULL | **取货点经度**（6 位小数）。V4 迁移追加；**未登记即空**，MUST NOT 用 `0` 或默认坐标占位（空值与「经度 0」严格区分） |
 | pickup_lat | decimal(10,6) | YES | — | NULL | **取货点纬度**（6 位小数）。V4 迁移追加；口径同 `pickup_lng` |
+| cred_subject_id | varchar(64) | YES | — | NULL | **信用主体号权威映射**（CRED 认可的主体号，如 `m_2004`）。V6 迁移追加（`V6__supplier_binding_cred_subject.sql`，P-66 定档方案②）；由**登记方**（Flyway 种子/初始化/运维脚本）写入，是「供应商号 `s_*` → CRED 主体号」的**唯一权威映射**；`NULL`/空白表示无映射，解析点 `CredSubjectResolver` 按无信用分降级（fail-closed），**MUST NOT** 由账户号推断或拼接主体号 |
 
 > **取货点三列（V4 迁移追加）**：`pickup_detail` / `pickup_lng` / `pickup_lat` 三列**全部可空、无默认值、不回填历史行**——「未登记即空，不得占位」（`wire-trade-delivery` design D1）。口径逐条：① 空值与「坐标为 `0`」严格区分，MUST NOT 用 `0` / 空串 / 默认坐标冒充已登记；② 三列**齐备**才算已登记，**部分登记按未登记处理**（内部读返回 `pickup=null`），应用层判定、不在 DDL 兜底；③ 登记由初始化/运维提供（运维脚本），本服务 MUST NOT 自动生成、推断或地理编码坐标；④ 本表不因此新增索引（内部读按已有 `idx_supplier_id` 走），也不新增绑定类 operation。
+
+> **信用主体号权威映射列（V6 迁移追加，P-66 方案②）**：`cred_subject_id` 可空、无默认值，由登记方写入。口径逐条：① 这是「供应商号 `s_*` → CRED 主体号」的**唯一权威映射**，解析点只读该列（`supplier_binding.status=ACTIVE` 的绑定行中第一条非空值）；② **MUST NOT** 由账户号推断拼接（如 `"m_" + accountId`）或截取供应商号尾部数字冒充主体号；③ 有 ACTIVE 绑定且 `cred_subject_id` 非空 → 按该主体号向 CRED 取信用分，推荐快照 / 详情 / 选品等调用面据此取分；④ 无 ACTIVE 绑定、或所有绑定行该列为 `NULL`/空白 → 保持 `UNRESOLVED`，按「无信用分」降级（`creditScore=0` / `trusted=false`），不伪造分数；⑤ 演示种子回填：仅 `(account_id=1002, supplier_id='s_0001', status='ACTIVE') → 'm_2004'`（`cred.merchant 2004`），迁移与种子脚本均幂等且不改其他行；⑥ 不新增索引，保持既有 `PRIMARY KEY(account_id)` + `idx_supplier_id`。
 
 > 键与索引：PK(`account_id`) + 普通二级索引 `idx_supplier_id`(`supplier_id`)，**不再建其他索引**——「按账户取供应商」走 PK 点查、「按供应商列账户」走 `idx_supplier_id` 索引扫描；`supplier_id` **不唯一**（同一供应商可由多个账户管理，交接/多运营无需改历史行）。绑定行只由初始化/运维登记（Flyway 种子或运维脚本）产生。
 

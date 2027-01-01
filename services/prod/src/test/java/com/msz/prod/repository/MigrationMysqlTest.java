@@ -59,8 +59,8 @@ class MigrationMysqlTest {
              Statement statement = connection.createStatement()) {
 
             assertThat(versionsOf(statement))
-                    .as("Flyway 版本表须记录 V1 / V2 / V3 / V4（重复执行不重复应用）")
-                    .contains("1", "2", "3", "4");
+                    .as("Flyway 版本表须记录 V1~V6（重复执行不重复应用）")
+                    .contains("1", "2", "3", "4", "5", "6");
 
             Set<String> tables = tablesOf(statement);
             assertThat(tables)
@@ -77,13 +77,16 @@ class MigrationMysqlTest {
             assertThat(columnsOf(statement, "supplier_binding"))
                     .as("er.md §6.7 + V4 迁移：取货点三列（detail / lng / lat）")
                     .contains("pickup_detail", "pickup_lng", "pickup_lat");
+            assertThat(columnsOf(statement, "supplier_binding"))
+                    .as("er.md §6.7 + V6 迁移：信用主体号权威映射列（P-66 方案②）")
+                    .contains("cred_subject_id");
             assertThat(countOf(statement,
                     "SELECT COUNT(*) FROM information_schema.columns "
                             + "WHERE table_schema = DATABASE() AND table_name = 'supplier_binding' "
-                            + "AND column_name IN ('pickup_detail', 'pickup_lng', 'pickup_lat') "
+                            + "AND column_name IN ('pickup_detail', 'pickup_lng', 'pickup_lat', 'cred_subject_id') "
                             + "AND is_nullable = 'YES' AND column_default IS NULL"))
-                    .as("取货点三列必须可空且无默认值（未登记即空，不得用 0 占位）")
-                    .isEqualTo(3);
+                    .as("取货点三列与 cred_subject_id 必须可空且无默认值（未登记即空，不得占位）")
+                    .isEqualTo(4);
             assertThat(indexNamesOf(statement, "seckill_sku"))
                     .as("er.md §7.6：uk_activity_spec 唯一键")
                     .contains("PRIMARY", "uk_activity_spec");

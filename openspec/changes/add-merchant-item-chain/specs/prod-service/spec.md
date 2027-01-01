@@ -62,3 +62,19 @@ PROD MUST 与 `openapi.yaml` 一致提供商品目录读接口（`GET /prod/item
 
 - **WHEN** 查询 `GET /prod/suppliers/{supplierId}` 或提交 `POST /prod/assist`
 - **THEN** 主页返回 `supplierProfile` / `creditDims` / `qualifications` / `items`；`qualifications` 返回空数组 `[]`（C-09 已废弃，无权威数据源），不报错、不阻断详情或列表；信用与信用构成只读 CRED，供应商归属读 `supplier_binding`，`supplierId` 在 `supplier_binding` 查无时返回 HTTP `404` + `3006`；`trusted` 按 `creditScore >= 85` 派生，`60~84` / `<60` / 无信用分（CRED `404` + `3006`）均为 `false` 且不影响列表与详情返回；决策辅助候选须在售、信用分 ≥ `80` 且溯源完整，`trustOnly=true` 只留放心供应商，候选不足时 `insufficient=true` 并给 `notice`，MUST NOT 硬凑或代定价（R-08）
+
+## ADDED Requirements
+
+### Requirement: 信用主体号权威映射
+
+PROD 向 CRED 读取供应商信用分时，MUST 以 `prod.supplier_binding.cred_subject_id` 作为「供应商号 `s_*` → CRED 信用主体号」的唯一权威映射（P-66 方案②，由登记方写入）；MUST NOT 由账户号推断拼接或截取供应商号冒充主体号。解析点 `CredSubjectResolver` 对 `s_` 前缀取该供应商 ACTIVE 绑定行第一条非空 `cred_subject_id` 返回 `RESOLVED` 与该主体号，各调用面统一据此取分；无映射时保持 `UNRESOLVED` 并按无信用分降级，不伪造分数。
+
+#### Scenario: 有映射时推荐含该商品
+
+- **WHEN** 某供应商存在 `status='ACTIVE'` 的 `supplier_binding` 行且其 `cred_subject_id` 非空（如演示种子 `(account_id=1002, supplier_id='s_0001', status='ACTIVE') → cred_subject_id='m_2004'`），且 CRED 对应该主体号有信用分
+- **THEN** `CredSubjectResolver.resolve(supplierId)` 返回 `RESOLVED` 并带有该 `cred_subject_id`，调用面按该主体号（如 `m_2004`）向 CRED 取信用分；推荐快照生成时该供应商名下在售商品按取得的分数参与筛选并入选快照（如 `creditScore=92.0`）与详情展示
+
+#### Scenario: 无映射按无信用分降级
+
+- **WHEN** 某供应商没有 `status='ACTIVE'` 的绑定行，或其所有 ACTIVE 绑定行的 `cred_subject_id` 为 `NULL`/空白（或仅有 `DISABLED` 绑定行带映射）
+- **THEN** `CredSubjectResolver.resolve(supplierId)` 保持 `UNRESOLVED` 且 `subjectId` 为空，系统 MUST NOT 推断或拼接主体号、MUST NOT 向 CRED 发起信用分请求；该供应商的商品按「无信用分」降级（`creditScore=0` / `trusted=false`，推荐快照中因不满足信用分门槛而不入选），并记录一条含供应商号的 WARN 日志

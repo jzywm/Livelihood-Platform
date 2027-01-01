@@ -1,0 +1,609 @@
+{
+  "checks": {
+    "runId": "MYCTXQM6",
+    "runAt": "2027-01-01T10:08:06.654Z",
+    "imageKey": "cert/oss/2027/01/business_license/7f861bcee185/b0a33eceb4174911.png",
+    "uploadStatus": 200,
+    "uploadBody": "{\"code\":0}",
+    "itemA": "item_132424660049465344",
+    "itemB": "item_132424660737331200",
+    "licenseA": "91130100MA0CTXQM6",
+    "licenseB": "91130100MA0CTXQM6B",
+    "pendingBefore": "0",
+    "itemCountBefore": "1",
+    "countAfterDup": "0",
+    "countAfterCreateB": "0",
+    "statusA": "",
+    "statusB": "",
+    "statusBAfterBad": "",
+    "itemAStill": "REVIEWING",
+    "itemAStatus": "LISTED",
+    "itemBStatus": "DRAFT",
+    "auditMask": {
+      "row": null,
+      "plainLicenseInResponse": false,
+      "plainLegalInResponse": false
+    },
+    "reviewShape": {
+      "total": 2,
+      "returned": 2,
+      "mine": [
+        {
+          "itemId": "item_132424660049465344",
+          "name": "W297集成走查商品A-MYCTXQM6",
+          "category": "食材",
+          "price": "12.50",
+          "unit": "袋",
+          "createdAt": "2027-01-01T10:08:19.282Z"
+        },
+        {
+          "itemId": "item_132424660737331200",
+          "name": "W297集成走查商品B-MYCTXQM6",
+          "category": "食材",
+          "price": "8.80",
+          "unit": "袋",
+          "createdAt": "2027-01-01T10:08:19.451Z"
+        }
+      ],
+      "keysOfEach": [
+        "itemId",
+        "name",
+        "category",
+        "price",
+        "unit",
+        "createdAt"
+      ],
+      "mineKeys": [
+        [
+          "itemId",
+          "name",
+          "category",
+          "price",
+          "unit",
+          "createdAt"
+        ],
+        [
+          "itemId",
+          "name",
+          "category",
+          "price",
+          "unit",
+          "createdAt"
+        ]
+      ]
+    },
+    "requestSummaryFile": "requests/_summary.json"
+  },
+  "summary": [
+    {
+      "label": "AICORE-1 POST /aicore/ocr/uploads 申请直传凭证",
+      "actor": "1005",
+      "method": "POST",
+      "path": "/aicore/ocr/uploads",
+      "status": 200,
+      "code": 0,
+      "message": "成功",
+      "duration": 123
+    },
+    {
+      "label": "CRED-1 GET audit?auditStatus=PENDING (创建前，1003)",
+      "actor": "1003",
+      "method": "GET",
+      "path": "/cred/merchants/audit?auditStatus=PENDING",
+      "status": 200,
+      "code": 0,
+      "message": "成功",
+      "duration": 116
+    },
+    {
+      "label": "CRED-2 GET audit?auditStatus=PENDING 非 REGULATOR(1005)",
+      "actor": "1005",
+      "method": "GET",
+      "path": "/cred/merchants/audit?auditStatus=PENDING",
+      "status": 403,
+      "code": 2002,
+      "message": "无权限 / 越权",
+      "duration": 49
+    },
+    {
+      "label": "CRED-3 GET audit?auditStatus=PENDING 非 REGULATOR(1001)",
+      "actor": "1001",
+      "method": "GET",
+      "path": "/cred/merchants/audit?auditStatus=PENDING",
+      "status": 403,
+      "code": 2002,
+      "message": "无权限 / 越权",
+      "duration": 39
+    },
+    {
+      "label": "CRED-4 POST /cred/merchant 缺 legalPerson (1005)",
+      "actor": "1005",
+      "method": "POST",
+      "path": "/cred/merchant",
+      "status": 400,
+      "code": 1001,
+      "message": "参数缺失",
+      "duration": 136
+    },
+    {
+      "label": "CRED-5 POST /cred/merchant imageKey 不存在 → 3003 (1005)",
+      "actor": "1005",
+      "method": "POST",
+      "path": "/cred/merchant",
+      "status": 200,
+      "code": 0,
+      "message": "成功",
+      "duration": 290
+    },
+    {
+      "label": "CRED-6 POST /cred/merchant 创建 A → PENDING (1005)",
+      "actor": "1005",
+      "method": "POST",
+      "path": "/cred/merchant",
+      "status": 500,
+      "code": 5001,
+      "message": "数据库错误",
+      "duration": 195
+    },
+    {
+      "label": "CRED-7 POST /cred/merchant 同一 licenseNo 重复 → 3008 (1005)",
+      "actor": "1005",
+      "method": "POST",
+      "path": "/cred/merchant",
+      "status": 500,
+      "code": 5001,
+      "message": "数据库错误",
+      "duration": 125
+    },
+    {
+      "label": "CRED-8 GET audit?auditStatus=PENDING 含 A 且脱敏 (1003)",
+      "actor": "1003",
+      "method": "GET",
+      "path": "/cred/merchants/audit?auditStatus=PENDING",
+      "status": 200,
+      "code": 0,
+      "message": "成功",
+      "duration": 91
+    },
+    {
+      "label": "CRED-9 GET audit?auditStatus=APPROVED (1003)",
+      "actor": "1003",
+      "method": "GET",
+      "path": "/cred/merchants/audit?auditStatus=APPROVED",
+      "status": 200,
+      "code": 0,
+      "message": "成功",
+      "duration": 293
+    },
+    {
+      "label": "CRED-10 GET audit?auditStatus=EXPIRED → 1003 (1003)",
+      "actor": "1003",
+      "method": "GET",
+      "path": "/cred/merchants/audit?auditStatus=EXPIRED",
+      "status": 400,
+      "code": 1003,
+      "message": "枚举/范围非法",
+      "duration": 43
+    },
+    {
+      "label": "CRED-11 GET audit?auditStatus=BOGUS → 1003 (1003)",
+      "actor": "1003",
+      "method": "GET",
+      "path": "/cred/merchants/audit?auditStatus=BOGUS",
+      "status": 400,
+      "code": 1003,
+      "message": "枚举/范围非法",
+      "duration": 36
+    },
+    {
+      "label": "CRED-12 GET audit?auditStatus=PENDING&certStatus=BOGUS → 1003 (1003)",
+      "actor": "1003",
+      "method": "GET",
+      "path": "/cred/merchants/audit?auditStatus=PENDING&certStatus=BOGUS",
+      "status": 400,
+      "code": 1003,
+      "message": "枚举/范围非法",
+      "duration": 38
+    },
+    {
+      "label": "CRED-13 GET audit (缺省 archive) (1003)",
+      "actor": "1003",
+      "method": "GET",
+      "path": "/cred/merchants/audit",
+      "status": 200,
+      "code": 0,
+      "message": "成功",
+      "duration": 71
+    },
+    {
+      "label": "CRED-14 POST /cred/merchant 创建 B → PENDING (1005)",
+      "actor": "1005",
+      "method": "POST",
+      "path": "/cred/merchant",
+      "status": 500,
+      "code": 5001,
+      "message": "数据库错误",
+      "duration": 107
+    },
+    {
+      "label": "CRED-15 POST review B REJECT 无 reason → 1002 (1003)",
+      "actor": "1003",
+      "method": "POST",
+      "path": "/cred/merchants/undefined/review",
+      "status": 400,
+      "code": 1002,
+      "message": "参数格式错误",
+      "duration": 44
+    },
+    {
+      "label": "CRED-16 POST review B REJECT reason 256 字 → 1002 (1003)",
+      "actor": "1003",
+      "method": "POST",
+      "path": "/cred/merchants/undefined/review",
+      "status": 400,
+      "code": 1002,
+      "message": "参数格式错误",
+      "duration": 36
+    },
+    {
+      "label": "CRED-17 POST review A APPROVE 越权 CONSUMER(1001) → 403+2002",
+      "actor": "1001",
+      "method": "POST",
+      "path": "/cred/merchants/undefined/review",
+      "status": 403,
+      "code": 2002,
+      "message": "无权限 / 越权",
+      "duration": 43
+    },
+    {
+      "label": "CRED-18 POST review A APPROVE 越权 MERCHANT(1005) → 403+2002",
+      "actor": "1005",
+      "method": "POST",
+      "path": "/cred/merchants/undefined/review",
+      "status": 403,
+      "code": 2002,
+      "message": "无权限 / 越权",
+      "duration": 37
+    },
+    {
+      "label": "CRED-19 POST review 不存在 m_999999999999999999 → 404+3006 (1003)",
+      "actor": "1003",
+      "method": "POST",
+      "path": "/cred/merchants/m_999999999999999999/review",
+      "status": 404,
+      "code": 3006,
+      "message": "对象不存在",
+      "duration": 52
+    },
+    {
+      "label": "CRED-20 POST review A APPROVE → 200 APPROVED (1003)",
+      "actor": "1003",
+      "method": "POST",
+      "path": "/cred/merchants/undefined/review",
+      "status": 400,
+      "code": 1002,
+      "message": "参数格式错误",
+      "duration": 32
+    },
+    {
+      "label": "CRED-21 POST review A APPROVE 再次 → 422+3007 (1003)",
+      "actor": "1003",
+      "method": "POST",
+      "path": "/cred/merchants/undefined/review",
+      "status": 400,
+      "code": 1002,
+      "message": "参数格式错误",
+      "duration": 36
+    },
+    {
+      "label": "CRED-22 POST review B REJECT 带 reason → 200 REJECTED (1003)",
+      "actor": "1003",
+      "method": "POST",
+      "path": "/cred/merchants/undefined/review",
+      "status": 400,
+      "code": 1002,
+      "message": "参数格式错误",
+      "duration": 31
+    },
+    {
+      "label": "CRED-23 POST review B REJECT 再次 → 422+3007 (1003)",
+      "actor": "1003",
+      "method": "POST",
+      "path": "/cred/merchants/undefined/review",
+      "status": 400,
+      "code": 1002,
+      "message": "参数格式错误",
+      "duration": 37
+    },
+    {
+      "label": "CRED-24 GET audit?auditStatus=PENDING 复核（A/B 已不在待核验）(1003)",
+      "actor": "1003",
+      "method": "GET",
+      "path": "/cred/merchants/audit?auditStatus=PENDING",
+      "status": 200,
+      "code": 0,
+      "message": "成功",
+      "duration": 62
+    },
+    {
+      "label": "CRED-25 GET audit?auditStatus=APPROVED 复核含 A (1003)",
+      "actor": "1003",
+      "method": "GET",
+      "path": "/cred/merchants/audit?auditStatus=APPROVED",
+      "status": 200,
+      "code": 0,
+      "message": "成功",
+      "duration": 218
+    },
+    {
+      "label": "SUP-1 GET /prod/suppliers/mine (1002 绑定 ACTIVE) → 200 {supplierId}",
+      "actor": "1002",
+      "method": "GET",
+      "path": "/prod/suppliers/mine",
+      "status": 200,
+      "code": 0,
+      "message": "成功",
+      "duration": 141
+    },
+    {
+      "label": "SUP-2 GET /prod/suppliers/mine 无绑定 CONSUMER(1001) → 403+2002",
+      "actor": "1001",
+      "method": "GET",
+      "path": "/prod/suppliers/mine",
+      "status": 403,
+      "code": 2002,
+      "message": "无权限 / 越权",
+      "duration": 61
+    },
+    {
+      "label": "SUP-3 GET /prod/suppliers/mine 无绑定 REGULATOR(1003) → 403+2002",
+      "actor": "1003",
+      "method": "GET",
+      "path": "/prod/suppliers/mine",
+      "status": 403,
+      "code": 2002,
+      "message": "无权限 / 越权",
+      "duration": 48
+    },
+    {
+      "label": "SUP-4 GET /prod/suppliers/mine 无绑定 MERCHANT(1005) → 403+2002",
+      "actor": "1005",
+      "method": "GET",
+      "path": "/prod/suppliers/mine",
+      "status": 403,
+      "code": 2002,
+      "message": "无权限 / 越权",
+      "duration": 47
+    },
+    {
+      "label": "IREV-1 GET /prod/items/review 初始 (1003)",
+      "actor": "1003",
+      "method": "GET",
+      "path": "/prod/items/review",
+      "status": 200,
+      "code": 0,
+      "message": "成功",
+      "duration": 121
+    },
+    {
+      "label": "IREV-2 GET /prod/items/review 有 ACTIVE 绑定 MERCHANT(1002) → 403+2002",
+      "actor": "1002",
+      "method": "GET",
+      "path": "/prod/items/review",
+      "status": 403,
+      "code": 2002,
+      "message": "无权限 / 越权",
+      "duration": 31
+    },
+    {
+      "label": "IREV-3 GET /prod/items/review CONSUMER(1001) → 403+2002",
+      "actor": "1001",
+      "method": "GET",
+      "path": "/prod/items/review",
+      "status": 403,
+      "code": 2002,
+      "message": "无权限 / 越权",
+      "duration": 29
+    },
+    {
+      "label": "IREV-4 GET /prod/items/review MERCHANT(1005) → 403+2002",
+      "actor": "1005",
+      "method": "GET",
+      "path": "/prod/items/review",
+      "status": 403,
+      "code": 2002,
+      "message": "无权限 / 越权",
+      "duration": 29
+    },
+    {
+      "label": "ITEM-1 POST /prod/items 1005 无绑定 → 403/3005",
+      "actor": "1005",
+      "method": "POST",
+      "path": "/prod/items",
+      "status": 403,
+      "code": 2002,
+      "message": "无权限 / 越权",
+      "duration": 312
+    },
+    {
+      "label": "ITEM-2 POST /prod/items batchId=abc → 1002 (1002)",
+      "actor": "1002",
+      "method": "POST",
+      "path": "/prod/items",
+      "status": 400,
+      "code": 1002,
+      "message": "参数格式错误",
+      "duration": 108
+    },
+    {
+      "label": "ITEM-3 POST /prod/items supplierId=s_9999 归属不一致 → 403+2002/3005 (1002)",
+      "actor": "1002",
+      "method": "POST",
+      "path": "/prod/items",
+      "status": 422,
+      "code": 3005,
+      "message": "商户未入驻",
+      "duration": 60
+    },
+    {
+      "label": "ITEM-4 POST /prod/items 商品 A → 200 REVIEWING (1002)",
+      "actor": "1002",
+      "method": "POST",
+      "path": "/prod/items",
+      "status": 200,
+      "code": 0,
+      "message": "成功",
+      "duration": 171
+    },
+    {
+      "label": "ITEM-5 POST /prod/items 商品 B → 200 REVIEWING (1002)",
+      "actor": "1002",
+      "method": "POST",
+      "path": "/prod/items",
+      "status": 200,
+      "code": 0,
+      "message": "成功",
+      "duration": 140
+    },
+    {
+      "label": "IREV-5 GET /prod/items/review 应只含 REVIEWING(A,B) (1003)",
+      "actor": "1003",
+      "method": "GET",
+      "path": "/prod/items/review",
+      "status": 200,
+      "code": 0,
+      "message": "成功",
+      "duration": 80
+    },
+    {
+      "label": "IREV-6 POST review itemA APPROVE 越权 CONSUMER(1001) → 403+2002",
+      "actor": "1001",
+      "method": "POST",
+      "path": "/prod/items/item_132424660049465344/review",
+      "status": 403,
+      "code": 2002,
+      "message": "无权限 / 越权",
+      "duration": 43
+    },
+    {
+      "label": "IREV-7 POST review itemA REJECT 越权 MERCHANT(1005) → 403+2002",
+      "actor": "1005",
+      "method": "POST",
+      "path": "/prod/items/item_132424660049465344/review",
+      "status": 403,
+      "code": 2002,
+      "message": "无权限 / 越权",
+      "duration": 29
+    },
+    {
+      "label": "IREV-8 POST review itemA REJECT 无 reason → 1002 (1003)",
+      "actor": "1003",
+      "method": "POST",
+      "path": "/prod/items/item_132424660049465344/review",
+      "status": 400,
+      "code": 1002,
+      "message": "参数格式错误",
+      "duration": 49
+    },
+    {
+      "label": "IREV-9 POST review itemA REJECT reason 256 字 → 1002 (1003)",
+      "actor": "1003",
+      "method": "POST",
+      "path": "/prod/items/item_132424660049465344/review",
+      "status": 400,
+      "code": 1002,
+      "message": "参数格式错误",
+      "duration": 56
+    },
+    {
+      "label": "IREV-10 POST review 不存在 item_999999999999999999 → 404+3006 (1003)",
+      "actor": "1003",
+      "method": "POST",
+      "path": "/prod/items/item_999999999999999999/review",
+      "status": 404,
+      "code": 3006,
+      "message": "对象不存在",
+      "duration": 76
+    },
+    {
+      "label": "IREV-11 POST review itemA APPROVE → 200 LISTED (1003)",
+      "actor": "1003",
+      "method": "POST",
+      "path": "/prod/items/item_132424660049465344/review",
+      "status": 200,
+      "code": 0,
+      "message": "成功",
+      "duration": 138
+    },
+    {
+      "label": "IREV-12 POST review itemA APPROVE 再次 → 422+3007 (1003)",
+      "actor": "1003",
+      "method": "POST",
+      "path": "/prod/items/item_132424660049465344/review",
+      "status": 422,
+      "code": 3007,
+      "message": "状态不允许该操作",
+      "duration": 84
+    },
+    {
+      "label": "IREV-13 POST review itemB REJECT 带 reason → 200 DRAFT (1003)",
+      "actor": "1003",
+      "method": "POST",
+      "path": "/prod/items/item_132424660737331200/review",
+      "status": 200,
+      "code": 0,
+      "message": "成功",
+      "duration": 124
+    },
+    {
+      "label": "IREV-14 POST review itemB REJECT 再次 → 422+3007 (1003)",
+      "actor": "1003",
+      "method": "POST",
+      "path": "/prod/items/item_132424660737331200/review",
+      "status": 422,
+      "code": 3007,
+      "message": "状态不允许该操作",
+      "duration": 72
+    },
+    {
+      "label": "IREV-15 GET /prod/items/review 复核 A/B 均已离开待审核 (1003)",
+      "actor": "1003",
+      "method": "GET",
+      "path": "/prod/items/review",
+      "status": 200,
+      "code": 0,
+      "message": "成功",
+      "duration": 70
+    },
+    {
+      "label": "IREV-16 GET /prod/items?keyword=W297集成走查 通过后 A 可见 (1001)",
+      "actor": "1001",
+      "method": "GET",
+      "path": "/prod/items?keyword=W297%E9%9B%86%E6%88%90%E8%B5%B0%E6%9F%A5&page=1&pageSize=20",
+      "status": 200,
+      "code": 0,
+      "message": "成功",
+      "duration": 104
+    },
+    {
+      "label": "IREV-17 GET /prod/items/mine 复核 A LISTED/B DRAFT (1002)",
+      "actor": "1002",
+      "method": "GET",
+      "path": "/prod/items/mine",
+      "status": 200,
+      "code": 0,
+      "message": "成功",
+      "duration": 83
+    },
+    {
+      "label": "IREV-18 GET /prod/items/{A} 详情 (1001)",
+      "actor": "1001",
+      "method": "GET",
+      "path": "/prod/items/item_132424660049465344",
+      "status": 200,
+      "code": 0,
+      "message": "成功",
+      "duration": 108
+    }
+  ]
+}

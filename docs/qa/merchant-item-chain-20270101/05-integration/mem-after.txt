@@ -1,0 +1,23 @@
+TOTAL_GiB=16  FREE_GiB=4.1  USED_GiB=11.9
+--- TOP 15 process groups by WorkingSet ---
+
+Name               Count WS_MB
+----               ----- -----
+DSH NEXT              12  5141
+vmmem                  1  1729
+chrome                14  1068
+svchost               72   954
+msedge                11   634
+msedgewebview2         6   488
+MsMpEng                1   439
+Docker Desktop         5   412
+explorer               1   315
+com.docker.backend     2   230
+conhost               15   198
+dwm                    1   149
+RuntimeBroker          4   129
+meshcall-router        2   114
+SearchApp              1    91
+
+
+--- node processes (DSH sessions / workers) ---

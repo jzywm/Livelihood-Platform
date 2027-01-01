@@ -16,6 +16,10 @@ import java.time.Instant;
  * 由用例层（{@code application/supplier/SupplierPickupQuery}）判为 {@code pickup=null}，
  * 不在这里用 {@code 0} / 空串兜底（design D1）。</p>
  *
+ * <p><b>信用主体号权威映射</b>（{@code cred_subject_id varchar(64) NULL}，V6 迁移追加，P-66 方案②）：
+ * 登记方（初始化/运维脚本）写入，是「供应商号 → CRED 主体号」的<b>唯一权威映射</b>；
+ * {@code null} / 空白表示无映射，解析点 fail-closed 按无信用分降级，不得由账户号推断拼接。</p>
+ *
  * <p>本类只有属性访问器、无业务方法（G-08 / C-1）。</p>
  */
 public class SupplierBindingEntity {
@@ -53,6 +57,14 @@ public class SupplierBindingEntity {
 
     /** 取货点纬度（{@code pickup_lat decimal(10,6) NULL}，{@code er.md} §6.7）；{@code null} 表示未登记。 */
     private BigDecimal pickupLat;
+
+    /**
+     * 信用主体号权威映射（{@code cred_subject_id varchar(64) NULL}，{@code er.md} §6.7，V6 迁移追加）。
+     *
+     * <p><b>唯一权威映射</b>：登记方写入 CRED 认可的主体号（如 {@code m_2004}）；{@code null}
+     * 表示尚未登记，解析点 {@code CredSubjectResolver} 按无信用分降级，不得推断拼接。</p>
+     */
+    private String credSubjectId;
 
     public long getAccountId() {
         return accountId;
@@ -116,5 +128,13 @@ public class SupplierBindingEntity {
 
     public void setPickupLat(BigDecimal pickupLat) {
         this.pickupLat = pickupLat;
+    }
+
+    public String getCredSubjectId() {
+        return credSubjectId;
+    }
+
+    public void setCredSubjectId(String credSubjectId) {
+        this.credSubjectId = credSubjectId;
     }
 }

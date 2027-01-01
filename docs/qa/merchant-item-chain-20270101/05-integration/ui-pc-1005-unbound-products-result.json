@@ -1,0 +1,94 @@
+{
+  "startedAt": "2027-01-01T11:28:23.320Z",
+  "label": "1005-unbound-products",
+  "testShim": "Runtime-only captcha XHR mirror shim (PC LoginPage reads backgroundImage; ACC IMAGE captcha returns image). No product code changed.",
+  "steps": {
+    "login": {
+      "label": "1005b",
+      "mobile": "13800005555",
+      "captchaFile": "captcha/ui-1005b-captcha.png",
+      "captchaSha256": "238c8d99b5ec4d774411c069757c11ba16653c28c933aebbc6c86a8aee114cb8",
+      "solved": "7XML",
+      "afterLogin": {
+        "href": "http://127.0.0.1:5174/workspace",
+        "path": "/workspace",
+        "text": "民生甄选\n工作台\n经营工作台\n经营\n商户入驻\n商品上架管理\n订单管理（发货/收款/退货）\n秒杀活动配置\n我的店铺/档案维护\n证照上传 / OCR 预审\n收起\n经营工作台布局\n经营工作台\n\n正在加载指标数据…\n\n待办与指标\n待发货\n—\n\n正在取数…\n\n待验收\n—\n\n正在取数…\n\n证照临期\n—\n\n商户编号未就绪，暂时无法判断证照是否临期\n\n去查看\n信用分\n—\n\n正在取数…\n\n民生小助手"
+      },
+      "loggedAt": "2027-01-01T11:28:27.778Z"
+    },
+    "sidebar": {
+      "links": [
+        {
+          "key": "M-01",
+          "text": "经营工作台"
+        },
+        {
+          "key": "M-02",
+          "text": "商户入驻"
+        },
+        {
+          "key": "M-22",
+          "text": "商品上架管理"
+        },
+        {
+          "key": "M-25",
+          "text": "订单管理（发货/收款/退货）"
+        },
+        {
+          "key": "M-41",
+          "text": "秒杀活动配置"
+        },
+        {
+          "key": "M-03",
+          "text": "我的店铺/档案维护"
+        },
+        {
+          "key": "M-04",
+          "text": "证照上传 / OCR 预审"
+        }
+      ],
+      "hasProductsEntry": true
+    },
+    "page": {
+      "path": "/manage/products",
+      "text": "民生甄选\n工作台\n经营工作台\n经营\n商户入驻\n商品上架管理\n订单管理（发货/收款/退货）\n秒杀活动配置\n我的店铺/档案维护\n证照上传 / OCR 预审\n收起\n经营工作台布局\n商品上架管理\n商品列表\n\n规格：列表接口不返回，点击「详情」按需读取；库存：点击「详情」按 SKU 查看。\n\n上架商品\n筛选\n商品状态\n全部状态\n草稿\n待审核\n已上架\n下架\n强制下架\n重置\n无权限\n\n无权限 / 越权\n\n返回工作台\n民生小助手"
+    },
+    "buttons": [
+      {
+        "text": "收起",
+        "disabled": false,
+        "ariaDisabled": null,
+        "title": null
+      },
+      {
+        "text": "上架商品",
+        "disabled": false,
+        "ariaDisabled": null,
+        "title": null
+      },
+      {
+        "text": "重置",
+        "disabled": false,
+        "ariaDisabled": null,
+        "title": null
+      },
+      {
+        "text": "民生小助手",
+        "disabled": false,
+        "ariaDisabled": null,
+        "title": null
+      }
+    ],
+    "feedbackTexts": [],
+    "suppliersMineRequests": [],
+    "unboundPrompt": false
+  },
+  "screenshots": [
+    {
+      "name": "PC-24-1005-未绑定供应商-上架入口禁用.png",
+      "bytes": 40447
+    }
+  ],
+  "consoleErrors": [],
+  "finishedAt": "2027-01-01T11:28:31.080Z"
+}

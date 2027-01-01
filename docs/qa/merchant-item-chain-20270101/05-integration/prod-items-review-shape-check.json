@@ -1,0 +1,48 @@
+{
+  "total": 2,
+  "returned": 2,
+  "mine": [
+    {
+      "itemId": "item_132424660049465344",
+      "name": "W297集成走查商品A-MYCTXQM6",
+      "category": "食材",
+      "price": "12.50",
+      "unit": "袋",
+      "createdAt": "2027-01-01T10:08:19.282Z"
+    },
+    {
+      "itemId": "item_132424660737331200",
+      "name": "W297集成走查商品B-MYCTXQM6",
+      "category": "食材",
+      "price": "8.80",
+      "unit": "袋",
+      "createdAt": "2027-01-01T10:08:19.451Z"
+    }
+  ],
+  "keysOfEach": [
+    "itemId",
+    "name",
+    "category",
+    "price",
+    "unit",
+    "createdAt"
+  ],
+  "mineKeys": [
+    [
+      "itemId",
+      "name",
+      "category",
+      "price",
+      "unit",
+      "createdAt"
+    ],
+    [
+      "itemId",
+      "name",
+      "category",
+      "price",
+      "unit",
+      "createdAt"
+    ]
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "generatedAt": "2027-01-01T11:12:01.128Z",
+  "checks": {
+    "pendingTotal": 0,
+    "mApprove": {
+      "status": 422,
+      "code": 3007
+    },
+    "mReject": {
+      "status": 422,
+      "code": 3007
+    },
+    "iApprove": {
+      "status": 422,
+      "code": 3007
+    },
+    "iReject": {
+      "status": 422,
+      "code": 3007
+    },
+    "pubC": {
+      "total": 1,
+      "ids": [
+        "item_132437556913508352"
+      ]
+    },
+    "pubD": {
+      "total": 0,
+      "ids": []
+    }
+  },
+  "summary": [
+    {
+      "label": "UIR-1 GET cred audit PENDING（1003，UI 审核后）",
+      "method": "GET",
+      "path": "/cred/merchants/audit?auditStatus=PENDING&page=1&pageSize=20",
+      "status": 200,
+      "code": 0,
+      "message": "成功",
+      "duration": 122
+    },
+    {
+      "label": "UIR-2 POST cred review 已 APPROVED 商户再次 APPROVE → 422+3007（1003）",
+      "method": "POST",
+      "path": "/cred/merchants/m_132435923689279488/review",
+      "status": 422,
+      "code": 3007,
+      "message": "状态不允许该操作",
+      "duration": 64
+    },
+    {
+      "label": "UIR-3 POST cred review 已 REJECTED 商户再次 REJECT → 422+3007（1003）",
+      "method": "POST",
+      "path": "/cred/merchants/m_132439117811159040/review",
+      "status": 422,
+      "code": 3007,
+      "message": "状态不允许该操作",
+      "duration": 39
+    },
+    {
+      "label": "UIR-4 POST prod review 已 LISTED 商品 C 再次 APPROVE → 422+3007（1003）",
+      "method": "POST",
+      "path": "/prod/items/item_132437556913508352/review",
+      "status": 422,
+      "code": 3007,
+      "message": "状态不允许该操作",
+      "duration": 105
+    },
+    {
+      "label": "UIR-5 POST prod review 已 DRAFT 商品 D 再次 REJECT → 422+3007（1003）",
+      "method": "POST",
+      "path": "/prod/items/item_132437637020520448/review",
+      "status": 422,
+      "code": 3007,
+      "message": "状态不允许该操作",
+      "duration": 56
+    },
+    {
+      "label": "UIR-6 GET /prod/items keyword 商品C（公开检索，审核通过后可见）",
+      "method": "GET",
+      "path": "/prod/items?keyword=W297UI%E5%AE%A1%E6%A0%B8%E9%80%9A%E8%BF%87-%E5%95%86%E5%93%81C&page=1&pageSize=10",
+      "status": 200,
+      "code": 0,
+      "message": "成功",
+      "duration": 74
+    },
+    {
+      "label": "UIR-7 GET /prod/items keyword 商品D（公开检索，DRAFT 不可见）",
+      "method": "GET",
+      "path": "/prod/items?keyword=W297UI%E5%AE%A1%E6%A0%B8%E9%A9%B3%E5%9B%9E-%E5%95%86%E5%93%81D&page=1&pageSize=10",
+      "status": 200,
+      "code": 0,
+      "message": "成功",
+      "duration": 62
+    }
+  ]
+}

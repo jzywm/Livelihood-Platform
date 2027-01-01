@@ -7,7 +7,8 @@
  * - 同变更 design.md D2(图形人机验证 `type=IMAGE`,不做滑块)、D3(真实闭环,不注入 dev 令牌)、
  *   D7(独立成文件 + 路由级懒加载,不进首屏 chunk);
  * - docs/接口文档汇总.md ACC-01 / ACC-02 / ACC-06;字段名一律以生成物为准:
- *   `CaptchaChallenge.captchaId / backgroundImage / expireAt`、
+ *   `CaptchaChallenge.captchaId / type / image / backgroundImage / expireAt`
+ *   (IMAGE 用 `image`、SLIDER 用 `backgroundImage`,二者按 type 互斥)、
  *   `CaptchaVerifyResult.success / verifyToken`、`LoginRequest.mobile / captchaToken`、
  *   `SessionView.accessToken / accountId / role`(refresh 长 token 仅经 Set-Cookie,不在响应体);
  * - apps/docs/线框图/01-全局公共区-M1.md G-01(第三方一键登录在上、手机号登录在下、主按钮唯一);
@@ -448,7 +449,15 @@ export function LoginPage() {
     }
   }
 
-  const image = challenge?.backgroundImage ?? null
+  // 契约 CaptchaChallenge:image 只服务 IMAGE 图形验证码,backgroundImage 只服务 SLIDER
+  // 滑块背景图(两者按 type 互斥)。登录页取 IMAGE,必须读 image;保留 SLIDER 分支,
+  // 避免其它 type 复用本页时拿不到图片。
+  const image =
+    challenge === null
+      ? null
+      : challenge.type === 'SLIDER'
+        ? (challenge.backgroundImage ?? null)
+        : (challenge.image ?? null)
   const canRetryCaptcha = !captchaLoading
 
   return (

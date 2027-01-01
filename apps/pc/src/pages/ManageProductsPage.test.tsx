@@ -63,15 +63,14 @@ vi.mock('../features/manage/products/data', async (importOriginal) => {
 describe('商品上架抽屉（任务 7.1–7.2）', () => {
   it('供应商只读带出、提交带幂等键、成功切待审核并刷新列表', async () => {
     mockList(toSuccess(pageOf([makeItem(1)])))
-    const supplierSpy = vi
-      .spyOn(prodApi, 'listSuppliersMine')
-      .mockResolvedValue({ supplierId: 's_20260825001' })
     const createSpy = vi.spyOn(prodApi, 'createItems').mockResolvedValue({
       itemId: 'item_new_1',
       status: 'REVIEWING',
     })
     try {
       renderPage()
+      // AC-17：进页即读取绑定，而不是等抽屉打开才请求
+      await waitFor(() => expect(prodApi.listSuppliersMine).toHaveBeenCalledTimes(1))
       fireEvent.click(screen.getByTestId('open-create-product'))
       const form = await screen.findByTestId('create-product-form')
       const supplier = within(form).getByLabelText('供应商编号') as HTMLInputElement
@@ -103,9 +102,26 @@ describe('商品上架抽屉（任务 7.1–7.2）', () => {
       expect(retryMock).toHaveBeenCalled()
       await waitFor(() => expect(screen.queryByTestId('create-product-form')).toBeNull())
     } finally {
-      supplierSpy.mockRestore()
       createSpy.mockRestore()
     }
+  }, 20_000)
+
+  it('AC-17 未绑定账号（403+2002）时禁用上架入口并显示指定提示', async () => {
+    mockList(
+      fromError<ProductListPage>(
+        new ApiError('当前账号无权访问商品列表', { kind: 'forbidden', code: 2002, status: 403 }),
+      ),
+    )
+    vi.mocked(prodApi.listSuppliersMine).mockRejectedValueOnce(
+      new ApiError('当前账号未绑定供应商', { kind: 'forbidden', code: 2002, status: 403 }),
+    )
+    renderPage()
+
+    const notice = await screen.findByTestId('supplier-unbound-notice')
+    expect(notice.textContent).toContain('当前账号未绑定供应商')
+    expect((screen.getByTestId('open-create-product') as HTMLButtonElement).disabled).toBe(true)
+    expect(prodApi.listSuppliersMine).toHaveBeenCalledTimes(1)
+    expect(screen.queryByTestId('manage-products-table')).toBeNull()
   }, 20_000)
 })
 
@@ -226,9 +242,13 @@ beforeEach(() => {
   retryMock.mockReset()
   serveDetail(toLoading<ProductDetail>())
   serveSkus(toLoading<ProductSkuList>())
+  vi.spyOn(prodApi, 'listSuppliersMine').mockResolvedValue({ supplierId: 's_20260825001' })
 })
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
 
 describe('列表与状态筛选(任务 5.1)', () => {
   it('唯一 h1 为「商品上架管理」,按契约字段展示商品,列表不含库存列', () => {

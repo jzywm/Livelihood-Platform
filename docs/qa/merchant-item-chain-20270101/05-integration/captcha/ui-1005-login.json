@@ -1,0 +1,8 @@
+{
+  "label": "1005",
+  "mobile": "13800005555",
+  "captchaSha256": "b1fc591e97aa6697f3813ef4736b2840ded52e3b08d14c1acc9194d4ebe9c68e",
+  "afterLoginPath": "/workspace",
+  "loggedAt": "2027-01-01T10:52:59.580Z",
+  "note": "Captcha solved from page image rendered by PC login page; code is not a secret."
+}

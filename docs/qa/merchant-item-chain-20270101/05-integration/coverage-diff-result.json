@@ -1,0 +1,2262 @@
+{
+  "generatedAt": "2027-01-01T11:34:50.985Z",
+  "base": "6910607^",
+  "head": "6910607",
+  "scope": "added lines in services/{cred,prod}/src/main/java",
+  "files": [
+    {
+      "file": "services/cred/src/main/java/com/msz/cred/application/merchant/MerchantAuditService.java",
+      "class": "com.msz.cred.application.merchant.MerchantAuditService",
+      "addedSourceLines": 87,
+      "mapped": 39,
+      "linesCovered": 39,
+      "linesMissed": 0,
+      "branchCovered": 22,
+      "branchMissed": 0,
+      "unmapped": [
+        {
+          "ln": 4,
+          "text": "import com.msz.cred.domain.model.AuditStatus;"
+        },
+        {
+          "ln": 7,
+          "text": "import com.msz.cred.domain.service.MaskingPolicy;"
+        },
+        {
+          "ln": 13,
+          "text": "import com.msz.cred.pojo.entity.Merchant;"
+        },
+        {
+          "ln": 16,
+          "text": "import com.msz.cred.repository.MerchantDao;"
+        },
+        {
+          "ln": 28,
+          "text": "* <p><b>两条数据源路径（design D2）</b>：</p>"
+        },
+        {
+          "ln": 29,
+          "text": "* <ul>"
+        },
+        {
+          "ln": 30,
+          "text": "*   <li>{@code auditStatus} 缺省：保持既有 {@code merchant_archive} 路径与投影不变（{@code cert"
+        },
+        {
+          "ln": 31,
+          "text": "*       按 {@code license_json.validTo} 推导，{@code certStatus} 筛选走内存窗口扫描）；</li>"
+        },
+        {
+          "ln": 32,
+          "text": "*   <li>{@code auditStatus} 有值（PENDING/APPROVED/REJECTED）：按 3.1 新增的"
+        },
+        {
+          "ln": 33,
+          "text": "*       {@code merchant} 分页查询（{@code WHERE audit_status = ? ORDER BY created_at "
+        },
+        {
+          "ln": 34,
+          "text": "*       取行，{@code license_no}/{@code legal_person} 解密后经 {@link MaskingPolicy} 输出"
+        },
+        {
+          "ln": 35,
+          "text": "*       {@code submittedAt} 取 {@code merchant.created_at}；契约其余必填投影字段（{@code cert"
+        },
+        {
+          "ln": 36,
+          "text": "*       {@code creditScore}/{@code anomalyTags}/{@code updatedAt}）沿用该商户的一店一档快照补齐"
+        },
+        {
+          "ln": 37,
+          "text": "*       两条路径共用一个投影 record，前端不感知数据源差异。核验状态与证照有效性是两个域"
+        },
+        {
+          "ln": 38,
+          "text": "*       （design D3），互不映射。</li>"
+        },
+        {
+          "ln": 39,
+          "text": "* </ul>"
+        },
+        {
+          "ln": 40,
+          "text": "*"
+        },
+        {
+          "ln": 41,
+          "text": "* <p><b>{@code auditStatus} 枚举口径</b>：{@code merchant.audit_status} 仅 PENDING/APP"
+        },
+        {
+          "ln": 42,
+          "text": "* 三值；{@code EXPIRED} 只属 {@code certificate.audit_status}，传入按非法枚举值处理 → 1003。</p>"
+        },
+        {
+          "ln": 47,
+          "text": "* 应用层过滤与计数。窗口外的匹配行会漏计。</p>"
+        },
+        {
+          "ln": 51,
+          "text": "* {@code certStatus} 分支的窗口切片同样用 {@code long} 计算后再夹到扫描结果长度。</p>"
+        },
+        {
+          "ln": 64,
+          "text": "private final MerchantDao merchantDao;"
+        },
+        {
+          "ln": 76,
+          "text": "* @param auditStatus  核验状态筛选（空白 = 走既有 {@code merchant_archive} 路径；非法值或"
+        },
+        {
+          "ln": 77,
+          "text": "*                     {@code EXPIRED} → 1003）"
+        },
+        {
+          "ln": 83,
+          "text": "public MerchantAuditPageResult audit(String industry, String certStatus, String "
+        },
+        {
+          "ln": 84,
+          "text": "String keyword, int page, int pageSize, LocalDate today) {"
+        },
+        {
+          "ln": 93,
+          "text": "// 3.1 新增路径：按核验状态分页（offset 用 long 换算，越界不查分页查询）。"
+        },
+        {
+          "ln": 101,
+          "text": "} else {"
+        },
+        {
+          "ln": 103,
+          "text": "}"
+        },
+        {
+          "ln": 162,
+          "text": "private static AuditStatus parseAuditStatus(String raw) {"
+        },
+        {
+          "ln": 166,
+          "text": "}"
+        },
+        {
+          "ln": 169,
+          "text": "// merchant.audit_status 仅 PENDING/APPROVED/REJECTED；EXPIRED 只属 certificate 列。"
+        },
+        {
+          "ln": 171,
+          "text": "ErrorCode.PARAM_RANGE, \"auditStatus 不是合法枚举值：\" + text);"
+        },
+        {
+          "ln": 172,
+          "text": "}"
+        },
+        {
+          "ln": 174,
+          "text": "}"
+        },
+        {
+          "ln": 175,
+          "text": ""
+        },
+        {
+          "ln": 188,
+          "text": "null,"
+        },
+        {
+          "ln": 189,
+          "text": "null,"
+        },
+        {
+          "ln": 190,
+          "text": "null,"
+        },
+        {
+          "ln": 191,
+          "text": "null);"
+        },
+        {
+          "ln": 192,
+          "text": "}"
+        },
+        {
+          "ln": 193,
+          "text": ""
+        },
+        {
+          "ln": 194,
+          "text": "/**"
+        },
+        {
+          "ln": 195,
+          "text": "* {@code auditStatus} 路径的投影：四字段取 {@code merchant} 行（执照号/法人经脱敏），"
+        },
+        {
+          "ln": 196,
+          "text": "* 其余契约必填字段取该商户的一店一档快照；快照缺失时按保守值回落（不臆造信用分）。"
+        },
+        {
+          "ln": 197,
+          "text": "*/"
+        },
+        {
+          "ln": 198,
+          "text": "private MerchantAuditItemResult toItem(Merchant merchant, LocalDate today) {"
+        },
+        {
+          "ln": 217,
+          "text": "}"
+        }
+      ]
+    },
+    {
+      "file": "services/cred/src/main/java/com/msz/cred/application/merchant/MerchantReviewService.java",
+      "class": "com.msz.cred.application.merchant.MerchantReviewService",
+      "addedSourceLines": 91,
+      "mapped": 24,
+      "linesCovered": 24,
+      "linesMissed": 0,
+      "branchCovered": 20,
+      "branchMissed": 0,
+      "unmapped": [
+        {
+          "ln": 1,
+          "text": "package com.msz.cred.application.merchant;"
+        },
+        {
+          "ln": 2,
+          "text": ""
+        },
+        {
+          "ln": 3,
+          "text": "import com.msz.common.api.ErrorCode;"
+        },
+        {
+          "ln": 4,
+          "text": "import com.msz.cred.domain.model.AuditStatus;"
+        },
+        {
+          "ln": 5,
+          "text": "import com.msz.cred.domain.support.BusinessNo;"
+        },
+        {
+          "ln": 6,
+          "text": "import com.msz.cred.domain.support.CredBusinessException;"
+        },
+        {
+          "ln": 7,
+          "text": "import com.msz.cred.pojo.bo.MerchantReviewResult;"
+        },
+        {
+          "ln": 8,
+          "text": "import com.msz.cred.pojo.dto.MerchantReviewRequest;"
+        },
+        {
+          "ln": 9,
+          "text": "import com.msz.cred.pojo.entity.Merchant;"
+        },
+        {
+          "ln": 10,
+          "text": "import com.msz.cred.repository.MerchantDao;"
+        },
+        {
+          "ln": 11,
+          "text": "import java.time.LocalDateTime;"
+        },
+        {
+          "ln": 12,
+          "text": "import java.util.Locale;"
+        },
+        {
+          "ln": 13,
+          "text": "import org.springframework.stereotype.Service;"
+        },
+        {
+          "ln": 14,
+          "text": ""
+        },
+        {
+          "ln": 15,
+          "text": "/**"
+        },
+        {
+          "ln": 16,
+          "text": "* 商户核验审核（CRED-10 {@code POST /cred/merchants/{merchantId}/review}）。"
+        },
+        {
+          "ln": 17,
+          "text": "*"
+        },
+        {
+          "ln": 18,
+          "text": "* <p><b>状态机</b>：只允许 {@code PENDING → APPROVED}（{@code action=APPROVE}）或"
+        },
+        {
+          "ln": 19,
+          "text": "* {@code PENDING → REJECTED}（{@code action=REJECT}）；条件更新的期望态恒为 {@code PENDING}，"
+        },
+        {
+          "ln": 20,
+          "text": "* 并发两个请求只有一个能命中行，另一个由 {@link MerchantDao#updateAuditStatus} 的 0 行判定"
+        },
+        {
+          "ln": 21,
+          "text": "* 抛 3007（依赖数据库行锁与 {@code WHERE audit_status = 'PENDING'}，不引入应用层锁）。</p>"
+        },
+        {
+          "ln": 22,
+          "text": "*"
+        },
+        {
+          "ln": 23,
+          "text": "* <p><b>权限</b>：仅 {@code REGULATOR}（契约 403+2002「越权（非监管/审核角色）」）——由接入层"
+        },
+        {
+          "ln": 24,
+          "text": "* {@code CredRequests.requireRegulator} 判定，本类不重复判权。</p>"
+        },
+        {
+          "ln": 25,
+          "text": "*"
+        },
+        {
+          "ln": 26,
+          "text": "* <p><b>reason</b>：仅 {@code action=REJECT} 时校验非空且 ≤255 字（缺失/超长 → 1002"
+        },
+        {
+          "ln": 27,
+          "text": "* {@code PARAM_FORMAT}）；{@code merchant} 表与响应契约均无驳回理由列/字段，故 reason 只做入参校验、"
+        },
+        {
+          "ln": 28,
+          "text": "* 不落库、不回显。{@code action=APPROVE} 时忽略 reason。</p>"
+        },
+        {
+          "ln": 29,
+          "text": "*"
+        },
+        {
+          "ln": 30,
+          "text": "* <p><b>错误码顺序</b>：action/reason 入参错误（1002）→ 商户不存在（3006，{@code selectById} 为"
+        },
+        {
+          "ln": 31,
+          "text": "* null）→ 当前非 {@code PENDING}（3007，预检；并发下仍以条件更新的 0 行为准）。</p>"
+        },
+        {
+          "ln": 32,
+          "text": "*/"
+        },
+        {
+          "ln": 33,
+          "text": "@Service"
+        },
+        {
+          "ln": 34,
+          "text": "public class MerchantReviewService {"
+        },
+        {
+          "ln": 35,
+          "text": ""
+        },
+        {
+          "ln": 36,
+          "text": "private static final int MAX_REASON_LENGTH = 255;"
+        },
+        {
+          "ln": 37,
+          "text": ""
+        },
+        {
+          "ln": 38,
+          "text": "private final MerchantDao merchantDao;"
+        },
+        {
+          "ln": 39,
+          "text": ""
+        },
+        {
+          "ln": 43,
+          "text": ""
+        },
+        {
+          "ln": 44,
+          "text": "/**"
+        },
+        {
+          "ln": 45,
+          "text": "* 执行审核状态迁移。"
+        },
+        {
+          "ln": 46,
+          "text": "*"
+        },
+        {
+          "ln": 47,
+          "text": "* @param merchantId 库内商户主键（接入层已按 {@code m_} 前缀解析）"
+        },
+        {
+          "ln": 48,
+          "text": "* @param request    审核请求（action 必填）"
+        },
+        {
+          "ln": 49,
+          "text": "* @param now        本次审核落库时间（由接入层传入，便于测试）"
+        },
+        {
+          "ln": 50,
+          "text": "* @return 迁移后的商户号 / 核验状态 / 审核时间"
+        },
+        {
+          "ln": 51,
+          "text": "* @throws CredBusinessException 1002 入参非法；3006 商户不存在；3007 状态不允许/并发状态冲突"
+        },
+        {
+          "ln": 52,
+          "text": "*/"
+        },
+        {
+          "ln": 53,
+          "text": "public MerchantReviewResult review(long merchantId, MerchantReviewRequest reques"
+        },
+        {
+          "ln": 56,
+          "text": "String target;"
+        },
+        {
+          "ln": 62,
+          "text": "} else {"
+        },
+        {
+          "ln": 64,
+          "text": "ErrorCode.PARAM_FORMAT, \"action 取值非法，必须是 APPROVE 或 REJECT（1002）\");"
+        },
+        {
+          "ln": 65,
+          "text": "}"
+        },
+        {
+          "ln": 66,
+          "text": ""
+        },
+        {
+          "ln": 70,
+          "text": "}"
+        },
+        {
+          "ln": 73,
+          "text": "ErrorCode.STATUS_NOT_ALLOWED, \"商户核验状态已变更，本次迁移不成立（3007）\");"
+        },
+        {
+          "ln": 74,
+          "text": "}"
+        },
+        {
+          "ln": 75,
+          "text": "// 条件更新：WHERE merchant_id = ? AND audit_status = 'PENDING'；0 行由 DAO 抛 3007。"
+        },
+        {
+          "ln": 78,
+          "text": "}"
+        },
+        {
+          "ln": 79,
+          "text": ""
+        },
+        {
+          "ln": 80,
+          "text": "private static void requireReason(String raw) {"
+        },
+        {
+          "ln": 84,
+          "text": "ErrorCode.PARAM_FORMAT, \"action=REJECT 时驳回理由 reason 必填（1002）\");"
+        },
+        {
+          "ln": 85,
+          "text": "}"
+        },
+        {
+          "ln": 88,
+          "text": "ErrorCode.PARAM_FORMAT, \"驳回理由 reason 超过 255 字（1002）\");"
+        },
+        {
+          "ln": 89,
+          "text": "}"
+        },
+        {
+          "ln": 91,
+          "text": "}"
+        }
+      ]
+    },
+    {
+      "file": "services/cred/src/main/java/com/msz/cred/controller/MerchantController.java",
+      "class": "com.msz.cred.controller.MerchantController",
+      "addedSourceLines": 33,
+      "mapped": 11,
+      "linesCovered": 11,
+      "linesMissed": 0,
+      "branchCovered": 0,
+      "branchMissed": 0,
+      "unmapped": [
+        {
+          "ln": 12,
+          "text": "import com.msz.cred.application.merchant.MerchantReviewService;"
+        },
+        {
+          "ln": 22,
+          "text": "import com.msz.cred.pojo.bo.MerchantReviewResult;"
+        },
+        {
+          "ln": 33,
+          "text": "import com.msz.cred.pojo.dto.MerchantReviewRequest;"
+        },
+        {
+          "ln": 45,
+          "text": "import com.msz.cred.pojo.vo.MerchantReviewView;"
+        },
+        {
+          "ln": 91,
+          "text": "private final MerchantReviewService reviewService;"
+        },
+        {
+          "ln": 100,
+          "text": "MerchantAgeGateService ageGateService,"
+        },
+        {
+          "ln": 149,
+          "text": "@RequestParam(required = false) String auditStatus,"
+        },
+        {
+          "ln": 155,
+          "text": "industry, certStatus, auditStatus, keyword,"
+        },
+        {
+          "ln": 164,
+          "text": "/**"
+        },
+        {
+          "ln": 165,
+          "text": "* CRED-10 商户核验审核（{@code POST /cred/merchants/{merchantId}/review}）。"
+        },
+        {
+          "ln": 166,
+          "text": "*"
+        },
+        {
+          "ln": 167,
+          "text": "* <p>仅 REGULATOR（非监管/审核角色 → 403+2002，{@link CredRequests#requireRegulator}）。"
+        },
+        {
+          "ln": 168,
+          "text": "* 状态迁移 PENDING → APPROVED/REJECTED 由 {@link MerchantReviewService} 条件更新完成；"
+        },
+        {
+          "ln": 169,
+          "text": "* 并发两请求只生效一次（后到者 3007）。</p>"
+        },
+        {
+          "ln": 170,
+          "text": "*/"
+        },
+        {
+          "ln": 171,
+          "text": "@PostMapping(\"/cred/merchants/{merchantId}/review\")"
+        },
+        {
+          "ln": 172,
+          "text": "public Envelope<MerchantReviewView> review(@PathVariable String merchantId,"
+        },
+        {
+          "ln": 173,
+          "text": "@RequestBody MerchantReviewRequest request,"
+        },
+        {
+          "ln": 174,
+          "text": "HttpServletRequest http) {"
+        },
+        {
+          "ln": 181,
+          "text": "}"
+        },
+        {
+          "ln": 182,
+          "text": ""
+        },
+        {
+          "ln": 305,
+          "text": "}"
+        }
+      ]
+    },
+    {
+      "file": "services/cred/src/main/java/com/msz/cred/pojo/bo/MerchantAuditItemResult.java",
+      "class": "com.msz.cred.pojo.bo.MerchantAuditItemResult",
+      "addedSourceLines": 15,
+      "mapped": 0,
+      "linesCovered": 0,
+      "linesMissed": 0,
+      "branchCovered": 0,
+      "branchMissed": 0,
+      "unmapped": [
+        {
+          "ln": 9,
+          "text": "*"
+        },
+        {
+          "ln": 10,
+          "text": "* <p><b>两条数据源路径共用一个投影</b>（design D2）：</p>"
+        },
+        {
+          "ln": 11,
+          "text": "* <ul>"
+        },
+        {
+          "ln": 12,
+          "text": "*   <li>{@code auditStatus} 缺省：走 {@code merchant_archive}，{@code auditStatus}/{@"
+        },
+        {
+          "ln": 13,
+          "text": "*       {@code legalPerson}/{@code submittedAt} 四字段按 {@code null} 返回（该表无此四列）；</l"
+        },
+        {
+          "ln": 14,
+          "text": "*   <li>{@code auditStatus} 有值：走 {@code merchant} 表按核验状态分页，四字段由 {@code merchant}"
+        },
+        {
+          "ln": 15,
+          "text": "*       行的 {@code audit_status}/{@code license_no}（脱敏）/{@code legal_person}（脱敏）/"
+        },
+        {
+          "ln": 16,
+          "text": "*       {@code created_at} 填充。</li>"
+        },
+        {
+          "ln": 17,
+          "text": "* </ul>"
+        },
+        {
+          "ln": 26,
+          "text": "LocalDateTime updatedAt,"
+        },
+        {
+          "ln": 27,
+          "text": "String auditStatus,"
+        },
+        {
+          "ln": 28,
+          "text": "String licenseNo,"
+        },
+        {
+          "ln": 29,
+          "text": "String legalPerson,"
+        },
+        {
+          "ln": 30,
+          "text": "LocalDateTime submittedAt) {"
+        },
+        {
+          "ln": 31,
+          "text": "}"
+        }
+      ]
+    },
+    {
+      "file": "services/cred/src/main/java/com/msz/cred/pojo/bo/MerchantReviewResult.java",
+      "class": "com.msz.cred.pojo.bo.MerchantReviewResult",
+      "addedSourceLines": 13,
+      "mapped": 1,
+      "linesCovered": 1,
+      "linesMissed": 0,
+      "branchCovered": 0,
+      "branchMissed": 0,
+      "unmapped": [
+        {
+          "ln": 1,
+          "text": "package com.msz.cred.pojo.bo;"
+        },
+        {
+          "ln": 2,
+          "text": ""
+        },
+        {
+          "ln": 3,
+          "text": "import java.time.LocalDateTime;"
+        },
+        {
+          "ln": 4,
+          "text": ""
+        },
+        {
+          "ln": 5,
+          "text": "/**"
+        },
+        {
+          "ln": 6,
+          "text": "* 商户核验审核结果（应用层返回值，contract {@code MerchantReviewResult}）。"
+        },
+        {
+          "ln": 7,
+          "text": "*"
+        },
+        {
+          "ln": 8,
+          "text": "* @param merchantId  对外商户号（{@code m_} 前缀）"
+        },
+        {
+          "ln": 9,
+          "text": "* @param auditStatus 迁移后的核验状态（{@code APPROVED}/{@code REJECTED}）"
+        },
+        {
+          "ln": 10,
+          "text": "* @param reviewedAt  本次审核落库时间（UTC 语义，接入层按契约时区输出）"
+        },
+        {
+          "ln": 11,
+          "text": "*/"
+        },
+        {
+          "ln": 13,
+          "text": "}"
+        }
+      ]
+    },
+    {
+      "file": "services/cred/src/main/java/com/msz/cred/pojo/dto/MerchantReviewRequest.java",
+      "class": "com.msz.cred.pojo.dto.MerchantReviewRequest",
+      "addedSourceLines": 10,
+      "mapped": 1,
+      "linesCovered": 1,
+      "linesMissed": 0,
+      "branchCovered": 0,
+      "branchMissed": 0,
+      "unmapped": [
+        {
+          "ln": 1,
+          "text": "package com.msz.cred.pojo.dto;"
+        },
+        {
+          "ln": 2,
+          "text": ""
+        },
+        {
+          "ln": 3,
+          "text": "/**"
+        },
+        {
+          "ln": 4,
+          "text": "* 商户核验审核请求体（契约 {@code MerchantReviewRequest}，openapi.yaml:739 起）。"
+        },
+        {
+          "ln": 5,
+          "text": "*"
+        },
+        {
+          "ln": 6,
+          "text": "* <p>{@code action} 必填，取值 {@code APPROVE}/{code REJECT}（大小写不敏感、去首尾空白）；"
+        },
+        {
+          "ln": 7,
+          "text": "* {@code reason} 在 {@code action=REJECT} 时必填且不超过 255 字，{@code APPROVE} 时忽略。</p>"
+        },
+        {
+          "ln": 8,
+          "text": "*/"
+        },
+        {
+          "ln": 10,
+          "text": "}"
+        }
+      ]
+    },
+    {
+      "file": "services/cred/src/main/java/com/msz/cred/pojo/vo/MerchantAuditItemView.java",
+      "class": "com.msz.cred.pojo.vo.MerchantAuditItemView",
+      "addedSourceLines": 12,
+      "mapped": 0,
+      "linesCovered": 0,
+      "linesMissed": 0,
+      "branchCovered": 0,
+      "branchMissed": 0,
+      "unmapped": [
+        {
+          "ln": 8,
+          "text": "* 监管核验列表项视图（契约 {@code MerchantAuditItem}，openapi.yaml:815 起）。"
+        },
+        {
+          "ln": 13,
+          "text": "*"
+        },
+        {
+          "ln": 14,
+          "text": "* <p><b>四字段（契约非必填、{@code auditStatus=PENDING} 场景必返）</b>：{@code auditStatus}/"
+        },
+        {
+          "ln": 15,
+          "text": "* {@code licenseNo}（脱敏）/{@code legalPerson}（脱敏）/{@code submittedAt}；缺省"
+        },
+        {
+          "ln": 16,
+          "text": "* {@code auditStatus} 筛选走 {@code merchant_archive} 路径时按 {@code null} 序列化（字段仍在，"
+        },
+        {
+          "ln": 17,
+          "text": "* 值为 null）。</p>"
+        },
+        {
+          "ln": 26,
+          "text": "LocalDateTime updatedAt,"
+        },
+        {
+          "ln": 27,
+          "text": "String auditStatus,"
+        },
+        {
+          "ln": 28,
+          "text": "String licenseNo,"
+        },
+        {
+          "ln": 29,
+          "text": "String legalPerson,"
+        },
+        {
+          "ln": 30,
+          "text": "LocalDateTime submittedAt) {"
+        },
+        {
+          "ln": 31,
+          "text": "}"
+        }
+      ]
+    },
+    {
+      "file": "services/cred/src/main/java/com/msz/cred/pojo/vo/MerchantReviewView.java",
+      "class": "com.msz.cred.pojo.vo.MerchantReviewView",
+      "addedSourceLines": 13,
+      "mapped": 1,
+      "linesCovered": 1,
+      "linesMissed": 0,
+      "branchCovered": 0,
+      "branchMissed": 0,
+      "unmapped": [
+        {
+          "ln": 1,
+          "text": "package com.msz.cred.pojo.vo;"
+        },
+        {
+          "ln": 2,
+          "text": ""
+        },
+        {
+          "ln": 3,
+          "text": "import java.time.LocalDateTime;"
+        },
+        {
+          "ln": 4,
+          "text": ""
+        },
+        {
+          "ln": 5,
+          "text": "/**"
+        },
+        {
+          "ln": 6,
+          "text": "* 商户核验审核响应视图（契约 {@code MerchantReviewResult}，openapi.yaml:756 起）。"
+        },
+        {
+          "ln": 7,
+          "text": "*"
+        },
+        {
+          "ln": 8,
+          "text": "* @param merchantId  对外商户号（{@code m_} 前缀）"
+        },
+        {
+          "ln": 9,
+          "text": "* @param auditStatus 迁移后的核验状态（{@code APPROVED}/{@code REJECTED}）"
+        },
+        {
+          "ln": 10,
+          "text": "* @param reviewedAt  本次审核时间"
+        },
+        {
+          "ln": 11,
+          "text": "*/"
+        },
+        {
+          "ln": 13,
+          "text": "}"
+        }
+      ]
+    },
+    {
+      "file": "services/cred/src/main/java/com/msz/cred/repository/MerchantDao.java",
+      "class": "com.msz.cred.repository.MerchantDao",
+      "addedSourceLines": 21,
+      "mapped": 5,
+      "linesCovered": 5,
+      "linesMissed": 0,
+      "branchCovered": 0,
+      "branchMissed": 0,
+      "unmapped": [
+        {
+          "ln": 88,
+          "text": "/**"
+        },
+        {
+          "ln": 89,
+          "text": "* 按核验状态分页读取商户行（design D2 新增路径；只读，自动提交 session）。"
+        },
+        {
+          "ln": 90,
+          "text": "*"
+        },
+        {
+          "ln": 91,
+          "text": "* @param auditStatus 核验状态字面量（由应用层校验）"
+        },
+        {
+          "ln": 92,
+          "text": "* @param offset      偏移量（调用方用 long 换算后传入，避免 int 溢出）"
+        },
+        {
+          "ln": 93,
+          "text": "* @param limit       每页条数"
+        },
+        {
+          "ln": 94,
+          "text": "*/"
+        },
+        {
+          "ln": 95,
+          "text": "public List<Merchant> selectByAuditStatus(String auditStatus, int offset, int li"
+        },
+        {
+          "ln": 99,
+          "text": "}"
+        },
+        {
+          "ln": 100,
+          "text": "}"
+        },
+        {
+          "ln": 101,
+          "text": ""
+        },
+        {
+          "ln": 102,
+          "text": "/** 与 {@link #selectByAuditStatus} 同条件的总数（只读，自动提交 session）。 */"
+        },
+        {
+          "ln": 103,
+          "text": "public long countByAuditStatus(String auditStatus) {"
+        },
+        {
+          "ln": 106,
+          "text": "}"
+        },
+        {
+          "ln": 107,
+          "text": "}"
+        },
+        {
+          "ln": 108,
+          "text": ""
+        }
+      ]
+    },
+    {
+      "file": "services/cred/src/main/java/com/msz/cred/repository/MerchantMapper.java",
+      "class": "com.msz.cred.repository.MerchantMapper",
+      "addedSourceLines": 32,
+      "mapped": 0,
+      "linesCovered": 0,
+      "linesMissed": 0,
+      "branchCovered": 0,
+      "branchMissed": 0,
+      "unmapped": [
+        {
+          "ln": 6,
+          "text": "import java.util.List;"
+        },
+        {
+          "ln": 91,
+          "text": "/**"
+        },
+        {
+          "ln": 92,
+          "text": "* 按核验状态分页（design D2：命中既有 {@code idx_audit (audit_status, created_at)}）。"
+        },
+        {
+          "ln": 93,
+          "text": "*"
+        },
+        {
+          "ln": 94,
+          "text": "* <p>{@code WHERE audit_status = #{auditStatus} ORDER BY created_at ASC, merchan"
+        },
+        {
+          "ln": 95,
+          "text": "* 核验状态筛选只按列过滤，不携带 {@code certStatus}/{@code industry}/{@code keyword} 条件"
+        },
+        {
+          "ln": 96,
+          "text": "* （后三者的语义与 {@code merchant_archive} 路径保持一致，不在本查询下推）。</p>"
+        },
+        {
+          "ln": 97,
+          "text": "*"
+        },
+        {
+          "ln": 98,
+          "text": "* @param auditStatus 核验状态字面量（PENDING/APPROVED/REJECTED；由应用层校验）"
+        },
+        {
+          "ln": 99,
+          "text": "* @param limit       每页条数（接入层已归一，≤100）"
+        },
+        {
+          "ln": 100,
+          "text": "* @param offset      偏移量（应用层用 long 换算后仅在此范围内下推）"
+        },
+        {
+          "ln": 101,
+          "text": "*/"
+        },
+        {
+          "ln": 102,
+          "text": "@Select(\"SELECT merchant_id, account_id, name, category, license_no, license_no_"
+        },
+        {
+          "ln": 103,
+          "text": "+ \"scope, contact, audit_status, age_gate_restricted, age_gate_updated_at, creat"
+        },
+        {
+          "ln": 104,
+          "text": "+ \"FROM merchant WHERE audit_status = #{auditStatus} \""
+        },
+        {
+          "ln": 105,
+          "text": "+ \"ORDER BY created_at ASC, merchant_id ASC LIMIT #{limit} OFFSET #{offset}\")"
+        },
+        {
+          "ln": 106,
+          "text": "@Results({"
+        },
+        {
+          "ln": 107,
+          "text": "@Result(column = \"name\", property = \"name\", typeHandler = EncryptedStringTypeHan"
+        },
+        {
+          "ln": 108,
+          "text": "@Result(column = \"license_no\", property = \"licenseNo\", typeHandler = EncryptedSt"
+        },
+        {
+          "ln": 109,
+          "text": "@Result(column = \"legal_person\", property = \"legalPerson\","
+        },
+        {
+          "ln": 110,
+          "text": "typeHandler = EncryptedStringTypeHandler.class),"
+        },
+        {
+          "ln": 111,
+          "text": "@Result(column = \"contact\", property = \"contact\", typeHandler = EncryptedStringT"
+        },
+        {
+          "ln": 112,
+          "text": "})"
+        },
+        {
+          "ln": 113,
+          "text": "List<Merchant> selectByAuditStatus(@Param(\"auditStatus\") String auditStatus,"
+        },
+        {
+          "ln": 114,
+          "text": "@Param(\"limit\") int limit,"
+        },
+        {
+          "ln": 115,
+          "text": "@Param(\"offset\") int offset);"
+        },
+        {
+          "ln": 116,
+          "text": ""
+        },
+        {
+          "ln": 117,
+          "text": "/** 与 {@link #selectByAuditStatus} 同条件的总数（仅按 {@code audit_status} 计数）。 */"
+        },
+        {
+          "ln": 118,
+          "text": "@Select(\"SELECT COUNT(*) FROM merchant WHERE audit_status = #{auditStatus}\")"
+        },
+        {
+          "ln": 119,
+          "text": "long countByAuditStatus(@Param(\"auditStatus\") String auditStatus);"
+        },
+        {
+          "ln": 120,
+          "text": ""
+        },
+        {
+          "ln": 157,
+          "text": "}"
+        }
+      ]
+    },
+    {
+      "file": "services/prod/src/main/java/com/msz/prod/application/review/ItemReviewTaskQuery.java",
+      "class": "com.msz.prod.application.review.ItemReviewTaskQuery",
+      "addedSourceLines": 92,
+      "mapped": 28,
+      "linesCovered": 28,
+      "linesMissed": 0,
+      "branchCovered": 8,
+      "branchMissed": 0,
+      "unmapped": [
+        {
+          "ln": 1,
+          "text": "package com.msz.prod.application.review;"
+        },
+        {
+          "ln": 2,
+          "text": ""
+        },
+        {
+          "ln": 3,
+          "text": "import com.msz.prod.application.item.ItemIdText;"
+        },
+        {
+          "ln": 4,
+          "text": "import com.msz.prod.application.support.PageWindows;"
+        },
+        {
+          "ln": 5,
+          "text": "import com.msz.prod.application.support.ReadFailureException;"
+        },
+        {
+          "ln": 6,
+          "text": "import com.msz.prod.application.support.SupplierBindingResolver;"
+        },
+        {
+          "ln": 7,
+          "text": "import com.msz.prod.pojo.bo.ItemReviewTaskItem;"
+        },
+        {
+          "ln": 8,
+          "text": "import com.msz.prod.pojo.bo.ItemReviewTaskPage;"
+        },
+        {
+          "ln": 9,
+          "text": "import com.msz.prod.pojo.entity.ItemEntity;"
+        },
+        {
+          "ln": 10,
+          "text": "import com.msz.prod.repository.ItemMapper;"
+        },
+        {
+          "ln": 11,
+          "text": "import java.util.List;"
+        },
+        {
+          "ln": 12,
+          "text": "import java.util.Locale;"
+        },
+        {
+          "ln": 13,
+          "text": "import java.util.Objects;"
+        },
+        {
+          "ln": 14,
+          "text": "import org.apache.ibatis.session.SqlSession;"
+        },
+        {
+          "ln": 15,
+          "text": "import org.apache.ibatis.session.SqlSessionFactory;"
+        },
+        {
+          "ln": 16,
+          "text": "import org.springframework.stereotype.Service;"
+        },
+        {
+          "ln": 17,
+          "text": ""
+        },
+        {
+          "ln": 18,
+          "text": "/**"
+        },
+        {
+          "ln": 19,
+          "text": "* 待审核商品列表用例（{@code GET /prod/items/review}）。"
+        },
+        {
+          "ln": 20,
+          "text": "*"
+        },
+        {
+          "ln": 21,
+          "text": "* <p><b>只读 REVIEWING</b>：查询固定 {@code status = 'REVIEWING'}，按 {@code created_at A"
+        },
+        {
+          "ln": 22,
+          "text": "* item_id ASC} 排序（先提先审），分页沿用 {@link PageWindows} 既有归一规则。契约要求 MUST NOT"
+        },
+        {
+          "ln": 23,
+          "text": "* 借该接口读到非 {@code REVIEWING} 商品，因此不复用按供应商/状态的通用读接口。</p>"
+        },
+        {
+          "ln": 24,
+          "text": "*"
+        },
+        {
+          "ln": 25,
+          "text": "* <p><b>角色 fail-closed</b>：与审核动作 {@link ItemReviewFlow} 同口径——{@code X-User-Role}"
+        },
+        {
+          "ln": 26,
+          "text": "* 必须显式是 {@code OPERATOR} / {@code REGULATOR}，否则 {@code 403 + 2002}；供应商账号"
+        },
+        {
+          "ln": 27,
+          "text": "* （命中 {@code supplier_binding}）同样 {@code 403 + 2002}，不得借列表读到待审核商品。</p>"
+        },
+        {
+          "ln": 28,
+          "text": "*/"
+        },
+        {
+          "ln": 29,
+          "text": "@Service"
+        },
+        {
+          "ln": 30,
+          "text": "public class ItemReviewTaskQuery {"
+        },
+        {
+          "ln": 31,
+          "text": ""
+        },
+        {
+          "ln": 32,
+          "text": "private final SqlSessionFactory sessionFactory;"
+        },
+        {
+          "ln": 33,
+          "text": ""
+        },
+        {
+          "ln": 34,
+          "text": "private final SupplierBindingResolver ownershipResolver;"
+        },
+        {
+          "ln": 35,
+          "text": ""
+        },
+        {
+          "ln": 36,
+          "text": "/**"
+        },
+        {
+          "ln": 37,
+          "text": "* @param sessionFactory    6 表共享的 MyBatis 工厂"
+        },
+        {
+          "ln": 38,
+          "text": "* @param ownershipResolver 归属解析链（供应商账号排除判定）"
+        },
+        {
+          "ln": 39,
+          "text": "*/"
+        },
+        {
+          "ln": 40,
+          "text": "public ItemReviewTaskQuery(SqlSessionFactory sessionFactory,"
+        },
+        {
+          "ln": 45,
+          "text": ""
+        },
+        {
+          "ln": 46,
+          "text": "/**"
+        },
+        {
+          "ln": 47,
+          "text": "* 分页查询待审核商品。"
+        },
+        {
+          "ln": 48,
+          "text": "*"
+        },
+        {
+          "ln": 49,
+          "text": "* @param accountId    ACC 账户号"
+        },
+        {
+          "ln": 50,
+          "text": "* @param reviewerRole 网关注入的 {@code X-User-Role}"
+        },
+        {
+          "ln": 51,
+          "text": "* @param page         页码（归一：缺省或小于 1 → 1）"
+        },
+        {
+          "ln": 52,
+          "text": "* @param pageSize     每页条数（归一：缺省或小于 1 → 20，上限 100）"
+        },
+        {
+          "ln": 53,
+          "text": "* @return 待审核商品分页"
+        },
+        {
+          "ln": 54,
+          "text": "* @throws ReadFailureException 非审核角色/供应商账号 → {@code 403 + 2002}"
+        },
+        {
+          "ln": 55,
+          "text": "*/"
+        },
+        {
+          "ln": 56,
+          "text": "public ItemReviewTaskPage list(long accountId, String reviewerRole, Integer page"
+        },
+        {
+          "ln": 61,
+          "text": ""
+        },
+        {
+          "ln": 68,
+          "text": "}"
+        },
+        {
+          "ln": 69,
+          "text": "}"
+        },
+        {
+          "ln": 70,
+          "text": ""
+        },
+        {
+          "ln": 71,
+          "text": "private void requirePlatformReviewer(long accountId, String reviewerRole) {"
+        },
+        {
+          "ln": 75,
+          "text": "\"越权：待审核列表需要平台角色（OPERATOR/REGULATOR），实际角色=\""
+        },
+        {
+          "ln": 77,
+          "text": "}"
+        },
+        {
+          "ln": 80,
+          "text": "}"
+        },
+        {
+          "ln": 82,
+          "text": ""
+        },
+        {
+          "ln": 83,
+          "text": "private static ItemReviewTaskItem toItem(ItemEntity row) {"
+        },
+        {
+          "ln": 91,
+          "text": "}"
+        },
+        {
+          "ln": 92,
+          "text": "}"
+        }
+      ]
+    },
+    {
+      "file": "services/prod/src/main/java/com/msz/prod/application/supplier/SupplierMineQuery.java",
+      "class": "com.msz.prod.application.supplier.SupplierMineQuery",
+      "addedSourceLines": 40,
+      "mapped": 6,
+      "linesCovered": 6,
+      "linesMissed": 0,
+      "branchCovered": 0,
+      "branchMissed": 0,
+      "unmapped": [
+        {
+          "ln": 1,
+          "text": "package com.msz.prod.application.supplier;"
+        },
+        {
+          "ln": 2,
+          "text": ""
+        },
+        {
+          "ln": 3,
+          "text": "import com.msz.prod.application.support.ReadFailureException;"
+        },
+        {
+          "ln": 4,
+          "text": "import com.msz.prod.application.support.SupplierBindingResolver;"
+        },
+        {
+          "ln": 5,
+          "text": "import com.msz.prod.pojo.bo.SupplierMineBinding;"
+        },
+        {
+          "ln": 6,
+          "text": "import java.util.Objects;"
+        },
+        {
+          "ln": 7,
+          "text": "import org.springframework.stereotype.Service;"
+        },
+        {
+          "ln": 8,
+          "text": ""
+        },
+        {
+          "ln": 9,
+          "text": "/**"
+        },
+        {
+          "ln": 10,
+          "text": "* 本人供应商绑定查询用例（{@code GET /prod/suppliers/mine}）。"
+        },
+        {
+          "ln": 11,
+          "text": "*"
+        },
+        {
+          "ln": 12,
+          "text": "* <p>复用归属解析唯一落点 {@link SupplierBindingResolver#resolve(long)}：仅 ACTIVE 绑定生效；"
+        },
+        {
+          "ln": 13,
+          "text": "* 无绑定行或仅 DISABLED → {@code 403 + 2002}，且<b>只读</b>——不新建、不改写绑定行。</p>"
+        },
+        {
+          "ln": 14,
+          "text": "*/"
+        },
+        {
+          "ln": 15,
+          "text": "@Service"
+        },
+        {
+          "ln": 16,
+          "text": "public class SupplierMineQuery {"
+        },
+        {
+          "ln": 17,
+          "text": ""
+        },
+        {
+          "ln": 18,
+          "text": "private final SupplierBindingResolver supplierBindingResolver;"
+        },
+        {
+          "ln": 19,
+          "text": ""
+        },
+        {
+          "ln": 20,
+          "text": "/**"
+        },
+        {
+          "ln": 21,
+          "text": "* @param supplierBindingResolver 归属解析链（唯一落点）"
+        },
+        {
+          "ln": 22,
+          "text": "*/"
+        },
+        {
+          "ln": 26,
+          "text": ""
+        },
+        {
+          "ln": 27,
+          "text": "/**"
+        },
+        {
+          "ln": 28,
+          "text": "* 解析当前账户的有效供应商绑定。"
+        },
+        {
+          "ln": 29,
+          "text": "*"
+        },
+        {
+          "ln": 30,
+          "text": "* @param accountId ACC 账户号（控制器从 {@code X-User-Id} 取出）"
+        },
+        {
+          "ln": 31,
+          "text": "* @return 绑定结果（仅 ACTIVE 绑定的 {@code supplierId}）"
+        },
+        {
+          "ln": 32,
+          "text": "* @throws ReadFailureException 无 ACTIVE 绑定（含无行、仅 DISABLED）→ {@code 403 + 2002}"
+        },
+        {
+          "ln": 33,
+          "text": "*/"
+        },
+        {
+          "ln": 34,
+          "text": "public SupplierMineBinding load(long accountId) {"
+        },
+        {
+          "ln": 38,
+          "text": "\"account \" + accountId + \" 无有效（ACTIVE）供应商绑定\"));"
+        },
+        {
+          "ln": 39,
+          "text": "}"
+        },
+        {
+          "ln": 40,
+          "text": "}"
+        }
+      ]
+    },
+    {
+      "file": "services/prod/src/main/java/com/msz/prod/controller/ItemReadController.java",
+      "class": "com.msz.prod.controller.ItemReadController",
+      "addedSourceLines": 33,
+      "mapped": 9,
+      "linesCovered": 9,
+      "linesMissed": 0,
+      "branchCovered": 0,
+      "branchMissed": 0,
+      "unmapped": [
+        {
+          "ln": 9,
+          "text": "import com.msz.prod.application.review.ItemReviewTaskQuery;"
+        },
+        {
+          "ln": 11,
+          "text": "import com.msz.prod.controller.support.ItemReviewTaskViewMapper;"
+        },
+        {
+          "ln": 16,
+          "text": "import com.msz.prod.pojo.bo.ItemReviewTaskPage;"
+        },
+        {
+          "ln": 21,
+          "text": "import com.msz.prod.pojo.vo.ItemReviewTaskItemView;"
+        },
+        {
+          "ln": 55,
+          "text": "private final ItemReviewTaskQuery itemReviewTaskQuery;"
+        },
+        {
+          "ln": 56,
+          "text": ""
+        },
+        {
+          "ln": 61,
+          "text": "* @param itemReviewTaskQuery 待审核商品列表用例"
+        },
+        {
+          "ln": 65,
+          "text": "ItemDetailQuery itemDetailQuery,"
+        },
+        {
+          "ln": 124,
+          "text": "/**"
+        },
+        {
+          "ln": 125,
+          "text": "* 待审核商品列表（{@code GET /prod/items/review}）：固定只返回 {@code REVIEWING}，"
+        },
+        {
+          "ln": 126,
+          "text": "* 按 {@code createdAt} 升序，结果只含契约 {@code ItemReviewTaskItem} 六个字段。"
+        },
+        {
+          "ln": 127,
+          "text": "*"
+        },
+        {
+          "ln": 128,
+          "text": "* <p><b>路径歧义（design D11）</b>：本字面量路由必须声明在 {@code /{itemId}} 之前并保留"
+        },
+        {
+          "ln": 129,
+          "text": "* 本注释，避免 {@code review} 被当作商品号解析成 404/3006；单测断言"
+        },
+        {
+          "ln": 130,
+          "text": "* {@code GET /prod/items/review} 不落到详情处理。</p>"
+        },
+        {
+          "ln": 131,
+          "text": "*/"
+        },
+        {
+          "ln": 132,
+          "text": "@GetMapping(\"/review\")"
+        },
+        {
+          "ln": 133,
+          "text": "public Envelope<PageResult<ItemReviewTaskItemView>> reviewTasks("
+        },
+        {
+          "ln": 134,
+          "text": "@RequestParam(name = \"page\", required = false) Integer page,"
+        },
+        {
+          "ln": 135,
+          "text": "@RequestParam(name = \"pageSize\", required = false) Integer pageSize,"
+        },
+        {
+          "ln": 136,
+          "text": "HttpServletRequest request) {"
+        },
+        {
+          "ln": 144,
+          "text": "}"
+        },
+        {
+          "ln": 145,
+          "text": ""
+        },
+        {
+          "ln": 161,
+          "text": "}"
+        }
+      ]
+    },
+    {
+      "file": "services/prod/src/main/java/com/msz/prod/controller/SupplierController.java",
+      "class": "com.msz.prod.controller.SupplierController",
+      "addedSourceLines": 25,
+      "mapped": 7,
+      "linesCovered": 7,
+      "linesMissed": 1,
+      "branchCovered": 1,
+      "branchMissed": 1,
+      "unmapped": [
+        {
+          "ln": 6,
+          "text": "import com.msz.prod.application.supplier.SupplierMineQuery;"
+        },
+        {
+          "ln": 9,
+          "text": "import com.msz.prod.controller.support.AccountHeader;"
+        },
+        {
+          "ln": 10,
+          "text": "import com.msz.prod.pojo.bo.SupplierMineBinding;"
+        },
+        {
+          "ln": 13,
+          "text": "import com.msz.prod.pojo.vo.SupplierMineView;"
+        },
+        {
+          "ln": 37,
+          "text": "private final SupplierMineQuery supplierMineQuery;"
+        },
+        {
+          "ln": 38,
+          "text": ""
+        },
+        {
+          "ln": 41,
+          "text": "* @param supplierMineQuery    本人供应商绑定查询用例"
+        },
+        {
+          "ln": 43,
+          "text": "public SupplierController(SupplierProfileQuery supplierProfileQuery,"
+        },
+        {
+          "ln": 48,
+          "text": ""
+        },
+        {
+          "ln": 49,
+          "text": "/**"
+        },
+        {
+          "ln": 50,
+          "text": "* 本人供应商绑定（{@code GET /prod/suppliers/mine}）。"
+        },
+        {
+          "ln": 51,
+          "text": "*"
+        },
+        {
+          "ln": 52,
+          "text": "* <p>字面量路径必须声明在 {@code /{supplierId}} 之前，避免 {@code mine} 被当作供应商号解析；"
+        },
+        {
+          "ln": 53,
+          "text": "* 无 ACTIVE 绑定 → {@code 403 + 2002}；只读不写绑定行。</p>"
+        },
+        {
+          "ln": 54,
+          "text": "*/"
+        },
+        {
+          "ln": 55,
+          "text": "@GetMapping(\"/mine\")"
+        },
+        {
+          "ln": 56,
+          "text": "public Envelope<SupplierMineView> mine(HttpServletRequest request) {"
+        },
+        {
+          "ln": 77,
+          "text": "}"
+        }
+      ]
+    },
+    {
+      "file": "services/prod/src/main/java/com/msz/prod/controller/support/ItemReviewTaskViewMapper.java",
+      "class": "com.msz.prod.controller.support.ItemReviewTaskViewMapper",
+      "addedSourceLines": 32,
+      "mapped": 8,
+      "linesCovered": 8,
+      "linesMissed": 1,
+      "branchCovered": 1,
+      "branchMissed": 1,
+      "unmapped": [
+        {
+          "ln": 1,
+          "text": "package com.msz.prod.controller.support;"
+        },
+        {
+          "ln": 2,
+          "text": ""
+        },
+        {
+          "ln": 3,
+          "text": "import com.msz.prod.pojo.bo.ItemReviewTaskItem;"
+        },
+        {
+          "ln": 4,
+          "text": "import com.msz.prod.pojo.vo.ItemReviewTaskItemView;"
+        },
+        {
+          "ln": 5,
+          "text": "import java.util.List;"
+        },
+        {
+          "ln": 6,
+          "text": ""
+        },
+        {
+          "ln": 7,
+          "text": "/**"
+        },
+        {
+          "ln": 8,
+          "text": "* {@code ItemReviewTaskItem} → {@link ItemReviewTaskItemView} 的视图映射。"
+        },
+        {
+          "ln": 9,
+          "text": "*"
+        },
+        {
+          "ln": 10,
+          "text": "* <p>价格字符串化（两位小数）；{@code createdAt} 输出 ISO-8601。本类不参与角色/归属判定。</p>"
+        },
+        {
+          "ln": 11,
+          "text": "*/"
+        },
+        {
+          "ln": 12,
+          "text": "public final class ItemReviewTaskViewMapper {"
+        },
+        {
+          "ln": 13,
+          "text": ""
+        },
+        {
+          "ln": 14,
+          "text": "private ItemReviewTaskViewMapper() {"
+        },
+        {
+          "ln": 15,
+          "text": "}"
+        },
+        {
+          "ln": 16,
+          "text": ""
+        },
+        {
+          "ln": 17,
+          "text": "/** 列表映射。 */"
+        },
+        {
+          "ln": 18,
+          "text": "public static List<ItemReviewTaskItemView> toViews(List<ItemReviewTaskItem> item"
+        },
+        {
+          "ln": 20,
+          "text": "}"
+        },
+        {
+          "ln": 21,
+          "text": ""
+        },
+        {
+          "ln": 22,
+          "text": "/** 单行映射。 */"
+        },
+        {
+          "ln": 23,
+          "text": "public static ItemReviewTaskItemView toView(ItemReviewTaskItem item) {"
+        },
+        {
+          "ln": 31,
+          "text": "}"
+        },
+        {
+          "ln": 32,
+          "text": "}"
+        }
+      ]
+    },
+    {
+      "file": "services/prod/src/main/java/com/msz/prod/pojo/bo/ItemReviewTaskItem.java",
+      "class": "com.msz.prod.pojo.bo.ItemReviewTaskItem",
+      "addedSourceLines": 18,
+      "mapped": 1,
+      "linesCovered": 1,
+      "linesMissed": 0,
+      "branchCovered": 0,
+      "branchMissed": 0,
+      "unmapped": [
+        {
+          "ln": 1,
+          "text": "package com.msz.prod.pojo.bo;"
+        },
+        {
+          "ln": 2,
+          "text": ""
+        },
+        {
+          "ln": 3,
+          "text": "import java.math.BigDecimal;"
+        },
+        {
+          "ln": 4,
+          "text": "import java.time.Instant;"
+        },
+        {
+          "ln": 5,
+          "text": ""
+        },
+        {
+          "ln": 6,
+          "text": "/**"
+        },
+        {
+          "ln": 7,
+          "text": "* 待审核商品一行（用例输出）：对应契约 {@code ItemReviewTaskItem}。"
+        },
+        {
+          "ln": 8,
+          "text": "*"
+        },
+        {
+          "ln": 9,
+          "text": "* <p>本类只承载数据、不含业务方法（G-08）。</p>"
+        },
+        {
+          "ln": 10,
+          "text": "*/"
+        },
+        {
+          "ln": 12,
+          "text": "String itemId,"
+        },
+        {
+          "ln": 13,
+          "text": "String name,"
+        },
+        {
+          "ln": 14,
+          "text": "String category,"
+        },
+        {
+          "ln": 15,
+          "text": "BigDecimal price,"
+        },
+        {
+          "ln": 16,
+          "text": "String unit,"
+        },
+        {
+          "ln": 17,
+          "text": "Instant createdAt) {"
+        },
+        {
+          "ln": 18,
+          "text": "}"
+        }
+      ]
+    },
+    {
+      "file": "services/prod/src/main/java/com/msz/prod/pojo/bo/ItemReviewTaskPage.java",
+      "class": "com.msz.prod.pojo.bo.ItemReviewTaskPage",
+      "addedSourceLines": 20,
+      "mapped": 3,
+      "linesCovered": 3,
+      "linesMissed": 1,
+      "branchCovered": 1,
+      "branchMissed": 1,
+      "unmapped": [
+        {
+          "ln": 1,
+          "text": "package com.msz.prod.pojo.bo;"
+        },
+        {
+          "ln": 2,
+          "text": ""
+        },
+        {
+          "ln": 3,
+          "text": "import java.util.List;"
+        },
+        {
+          "ln": 4,
+          "text": ""
+        },
+        {
+          "ln": 5,
+          "text": "/**"
+        },
+        {
+          "ln": 6,
+          "text": "* 待审核商品分页结果（用例输出）；分页夹紧由 {@code PageWindows} 完成。"
+        },
+        {
+          "ln": 7,
+          "text": "*"
+        },
+        {
+          "ln": 8,
+          "text": "* <p>本类只承载数据、不含业务方法（G-08）。</p>"
+        },
+        {
+          "ln": 9,
+          "text": "*/"
+        },
+        {
+          "ln": 10,
+          "text": "public record ItemReviewTaskPage("
+        },
+        {
+          "ln": 11,
+          "text": "List<ItemReviewTaskItem> items,"
+        },
+        {
+          "ln": 12,
+          "text": "long total,"
+        },
+        {
+          "ln": 13,
+          "text": "int page,"
+        },
+        {
+          "ln": 14,
+          "text": "int pageSize) {"
+        },
+        {
+          "ln": 15,
+          "text": ""
+        },
+        {
+          "ln": 16,
+          "text": "/** 当前页列表归一为不可变副本。 */"
+        },
+        {
+          "ln": 20,
+          "text": "}"
+        }
+      ]
+    },
+    {
+      "file": "services/prod/src/main/java/com/msz/prod/pojo/bo/SupplierMineBinding.java",
+      "class": "com.msz.prod.pojo.bo.SupplierMineBinding",
+      "addedSourceLines": 11,
+      "mapped": 1,
+      "linesCovered": 1,
+      "linesMissed": 0,
+      "branchCovered": 0,
+      "branchMissed": 0,
+      "unmapped": [
+        {
+          "ln": 1,
+          "text": "package com.msz.prod.pojo.bo;"
+        },
+        {
+          "ln": 2,
+          "text": ""
+        },
+        {
+          "ln": 3,
+          "text": "/**"
+        },
+        {
+          "ln": 4,
+          "text": "* 本人供应商绑定查询结果（用例输出）：仅承载 ACTIVE 绑定解析出的供应商号。"
+        },
+        {
+          "ln": 5,
+          "text": "*"
+        },
+        {
+          "ln": 6,
+          "text": "* <p>本类只承载数据、不含业务方法（G-08）。</p>"
+        },
+        {
+          "ln": 7,
+          "text": "*"
+        },
+        {
+          "ln": 8,
+          "text": "* @param supplierId 当前账户 ACTIVE 绑定对应的供应商编号"
+        },
+        {
+          "ln": 9,
+          "text": "*/"
+        },
+        {
+          "ln": 11,
+          "text": "}"
+        }
+      ]
+    },
+    {
+      "file": "services/prod/src/main/java/com/msz/prod/pojo/vo/ItemReviewTaskItemView.java",
+      "class": "com.msz.prod.pojo.vo.ItemReviewTaskItemView",
+      "addedSourceLines": 19,
+      "mapped": 1,
+      "linesCovered": 1,
+      "linesMissed": 0,
+      "branchCovered": 0,
+      "branchMissed": 0,
+      "unmapped": [
+        {
+          "ln": 1,
+          "text": "package com.msz.prod.pojo.vo;"
+        },
+        {
+          "ln": 2,
+          "text": ""
+        },
+        {
+          "ln": 3,
+          "text": "import com.fasterxml.jackson.annotation.JsonInclude;"
+        },
+        {
+          "ln": 4,
+          "text": ""
+        },
+        {
+          "ln": 5,
+          "text": "/**"
+        },
+        {
+          "ln": 6,
+          "text": "* 待审核商品一行响应（{@code ItemReviewTaskPage.list[]}，契约 {@code ItemReviewTaskItem}）。"
+        },
+        {
+          "ln": 7,
+          "text": "*"
+        },
+        {
+          "ln": 8,
+          "text": "* <p>字段与契约逐条对齐：{@code price} 字符串小数、{@code createdAt} 为 ISO-8601 字符串。"
+        },
+        {
+          "ln": 9,
+          "text": "* 本类只承载数据、不含业务方法（G-08）。</p>"
+        },
+        {
+          "ln": 10,
+          "text": "*/"
+        },
+        {
+          "ln": 11,
+          "text": "@JsonInclude(JsonInclude.Include.NON_NULL)"
+        },
+        {
+          "ln": 13,
+          "text": "String itemId,"
+        },
+        {
+          "ln": 14,
+          "text": "String name,"
+        },
+        {
+          "ln": 15,
+          "text": "String category,"
+        },
+        {
+          "ln": 16,
+          "text": "String price,"
+        },
+        {
+          "ln": 17,
+          "text": "String unit,"
+        },
+        {
+          "ln": 18,
+          "text": "String createdAt) {"
+        },
+        {
+          "ln": 19,
+          "text": "}"
+        }
+      ]
+    },
+    {
+      "file": "services/prod/src/main/java/com/msz/prod/pojo/vo/SupplierMineView.java",
+      "class": "com.msz.prod.pojo.vo.SupplierMineView",
+      "addedSourceLines": 12,
+      "mapped": 1,
+      "linesCovered": 1,
+      "linesMissed": 0,
+      "branchCovered": 0,
+      "branchMissed": 0,
+      "unmapped": [
+        {
+          "ln": 1,
+          "text": "package com.msz.prod.pojo.vo;"
+        },
+        {
+          "ln": 2,
+          "text": ""
+        },
+        {
+          "ln": 3,
+          "text": "/**"
+        },
+        {
+          "ln": 4,
+          "text": "* 本人供应商绑定查询响应（{@code GET /prod/suppliers/mine} 的 {@code data}），"
+        },
+        {
+          "ln": 5,
+          "text": "* 字段逐字对齐契约 {@code SupplierMineResult}。"
+        },
+        {
+          "ln": 6,
+          "text": "*"
+        },
+        {
+          "ln": 7,
+          "text": "* <p>本类只承载数据、不含业务方法（G-08）。</p>"
+        },
+        {
+          "ln": 8,
+          "text": "*"
+        },
+        {
+          "ln": 9,
+          "text": "* @param supplierId 当前账户 ACTIVE 绑定对应的供应商编号"
+        },
+        {
+          "ln": 10,
+          "text": "*/"
+        },
+        {
+          "ln": 12,
+          "text": "}"
+        }
+      ]
+    },
+    {
+      "file": "services/prod/src/main/java/com/msz/prod/repository/ItemMapper.java",
+      "class": "com.msz.prod.repository.ItemMapper",
+      "addedSourceLines": 14,
+      "mapped": 0,
+      "linesCovered": 0,
+      "linesMissed": 0,
+      "branchCovered": 0,
+      "branchMissed": 0,
+      "unmapped": [
+        {
+          "ln": 77,
+          "text": "/**"
+        },
+        {
+          "ln": 78,
+          "text": "* 待审核商品列表：固定 {@code status = 'REVIEWING'}，按 {@code created_at} 升序（先提先审）、"
+        },
+        {
+          "ln": 79,
+          "text": "* 同时间按 {@code item_id} 升序。"
+        },
+        {
+          "ln": 80,
+          "text": "*/"
+        },
+        {
+          "ln": 81,
+          "text": "@Select(\"SELECT \" + COLUMNS + \" FROM item WHERE status = 'REVIEWING' \""
+        },
+        {
+          "ln": 82,
+          "text": "+ \"ORDER BY created_at ASC, item_id ASC LIMIT #{limit} OFFSET #{offset}\")"
+        },
+        {
+          "ln": 83,
+          "text": "List<ItemEntity> selectReviewing(@Param(\"limit\") int limit,"
+        },
+        {
+          "ln": 84,
+          "text": "@Param(\"offset\") int offset);"
+        },
+        {
+          "ln": 85,
+          "text": ""
+        },
+        {
+          "ln": 86,
+          "text": "/** 待审核商品总数（固定 {@code status = 'REVIEWING'}）。 */"
+        },
+        {
+          "ln": 87,
+          "text": "@Select(\"SELECT COUNT(*) FROM item WHERE status = 'REVIEWING'\")"
+        },
+        {
+          "ln": 88,
+          "text": "long countReviewing();"
+        },
+        {
+          "ln": 89,
+          "text": ""
+        },
+        {
+          "ln": 132,
+          "text": "}"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "linesCovered": 147,
+    "linesMissed": 3,
+    "branchCovered": 53,
+    "branchMissed": 3,
+    "linesUnmapped": 496,
+    "lineCoverage": "98.00%",
+    "branchCoverage": "94.64%"
+  },
+  "methodCoverage": {
+    "covered": 77,
+    "missed": 0,
+    "total": 77,
+    "percent": "100.00%",
+    "scope": "all methods in JaCoCo classes touched by 6910607 (diff-touched classes; see files)"
+  },
+  "scopeNote": "git diff 6910607^ 6910607（services/cred/src/main/java、services/prod/src/main/java）新增/改动行，映射到 6910607 提交后各服务 jacoco.xml 的 LINE/BRANCH 计数；仅统计 JaCoCo 判定为可执行的新增行，注释/空行/import/注解/JaCoCo 未产出的行不计。",
+  "limitation": "这是 6910607 提交后 target/site/jacoco/jacoco.xml 的整类报告按 diff 行号归因，不是构建流水线产出的官方 diff-cover 报告；未重新执行 mvn。整类分支覆盖率有 3 个类低于 80%（SupplierController 2/4、ItemReviewTaskViewMapper 1/2、ItemReviewTaskPage 1/2），但新增/改动可执行行的分支覆盖为 94.64%。"
+}

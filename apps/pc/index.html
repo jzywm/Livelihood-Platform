@@ -14,15 +14,18 @@
       - style-src 'unsafe-inline':唯一放宽项。antd 5 的 cssinjs 在运行时注入 <style>,
                                  不放行则整站样式失效;它只放宽样式,**不得扩散到 script-src**。
       - img-src data: blob:    :允许内联图标与运行时生成的 blob 预览;font-src 同上。
-      - connect-src 'self'     :接口请求只允许发往页面自身 origin(桌面端即 http://127.0.0.1:17321),
-                                 由主进程本地承载反代到网关;不允许页面直连任意外部地址。
+      - connect-src 'self' + 已登记直传目标:
+         接口请求允许发往页面自身 origin(桌面端即 http://127.0.0.1:17321),由主进程本地承载
+         反代到网关;另登记 OCR 上传直传的 mock OSS 目标 http://127.0.0.1:8083 与
+         http://localhost:8083。只登记这两个直传 origin,不允许通配符或整段 https: 放开,
+         也不允许页面直连其它任意外部地址。
 
       dev 例外:vite 的 react-refresh 会内联 preamble,被 script-src 'self' 拦下,
       因此 `apps/pc/vite.config.ts` 的 `stripCspInServe` 插件**只在 serve 模式**剥掉本 meta。
     -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' http://127.0.0.1:8083 http://localhost:8083"
     />
     <title>民生甄选 · PC 端</title>
   </head>

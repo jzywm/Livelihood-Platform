@@ -630,7 +630,7 @@ describe('联调 handler:acc 登录三接口(任务 2.3)', () => {
     expect(body.code).toBe(0)
     expect(body.data?.type).toBe('IMAGE')
     expect(typeof body.data?.captchaId).toBe('string')
-    expect(body.data?.backgroundImage?.startsWith('data:image/')).toBe(true)
+    expect(body.data?.image?.startsWith('data:image/')).toBe(true)
     expect(Number.isNaN(Date.parse(body.data?.expireAt ?? ''))).toBe(false)
   })
 

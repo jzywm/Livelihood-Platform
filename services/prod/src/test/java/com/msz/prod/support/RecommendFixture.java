@@ -46,8 +46,11 @@ public final class RecommendFixture {
     /** 可拨动的「今天」。 */
     public final MutableRecommendClock clock = new MutableRecommendClock(LocalDate.of(2026, 11, 26));
 
+    /** 供应商绑定假件（P-66 方案②：{@code cred_subject_id} 权威映射由登记方写入）。 */
+    public final FakeSupplierBindingMapper bindings = new FakeSupplierBindingMapper();
+
     private final SqlSessionFactory sessionFactory =
-            FakeSessionFactory.of(items, new FakeSupplierBindingMapper());
+            FakeSessionFactory.of(items, bindings);
 
     private final ObjectMapper json = new ObjectMapper();
 

@@ -1,0 +1,23 @@
+TOTAL_GiB=16  FREE_GiB=4.91  USED_GiB=11.09
+--- TOP 15 process groups by WorkingSet ---
+
+Name                Count WS_MB
+----                ----- -----
+DSH NEXT               12  6939
+chrome                 14  1065
+svchost                70   941
+msedgewebview2          6   475
+MsMpEng                 1   395
+explorer                1   301
+PhoneExperienceHost     1   145
+dwm                     1   134
+RuntimeBroker           4   125
+meshcall-router         2   115
+conhost                 8   102
+SearchApp               1    91
+dsh-cua-windows         2    82
+WmiPrvSE                3    78
+powershell              1    74
+
+
+--- node processes (DSH sessions / workers) ---

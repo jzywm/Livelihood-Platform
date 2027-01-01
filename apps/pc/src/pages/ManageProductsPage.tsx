@@ -177,7 +177,6 @@ export function ManageProductsPage() {
   })
 
   useEffect(() => {
-    if (!createOpen) return
     let active = true
     setSupplierLoaded(false)
     void prodApi
@@ -185,11 +184,11 @@ export function ManageProductsPage() {
       .then((result) => {
         if (!active) return
         setSupplierId(result.supplierId ?? '')
+        setCreateMessage('')
       })
       .catch(() => {
         if (!active) return
         setSupplierId('')
-        setCreateMessage('当前账号未绑定供应商')
       })
       .finally(() => {
         if (active) setSupplierLoaded(true)
@@ -197,12 +196,11 @@ export function ManageProductsPage() {
     return () => {
       active = false
     }
-  }, [createOpen])
+  }, [])
 
   const openCreate = () => {
     setCreateForm(EMPTY_FORM)
     setCreateMessage('')
-    setSupplierId('')
     setCreateOpen(true)
   }
 
@@ -276,6 +274,13 @@ export function ManageProductsPage() {
   const successPage = list.state.status === 'success' ? list.state.data : undefined
   const total = list.data?.total ?? 0
   const showPagination = successPage !== undefined && total > PRODUCT_PAGE_SIZE
+  /**
+   * 供应商绑定状态在进页时即确定（不依赖抽屉打开）：
+   * - 未绑定（403+2002、返回空 supplierId 或读取失败）时上架入口禁用；
+   * - 提示放在列表区域之外，即使 items/mine 的 403 让列表落到通用 forbidden 态，
+   *   用户仍能看到「当前账号未绑定供应商」并知道为什么不能上架。
+   */
+  const supplierUnbound = supplierLoaded && !supplierId
 
   const handleFilterChange = (_key: string, value: string) => {
     setStatusFilter(isProductStatus(value) ? value : PRODUCT_STATUS_FILTER_ALL)
@@ -347,7 +352,14 @@ export function ManageProductsPage() {
       </p>
 
       <div style={TOOLBAR_STYLE}>
-        <button type="button" onClick={openCreate} data-testid="open-create-product">上架商品</button>
+        <button
+          type="button"
+          onClick={openCreate}
+          disabled={supplierUnbound}
+          data-testid="open-create-product"
+        >
+          上架商品
+        </button>
         <FilterBar
           items={[
             {
@@ -364,6 +376,11 @@ export function ManageProductsPage() {
           testId="manage-products-filter"
         />
       </div>
+      {supplierUnbound ? (
+        <p role="alert" data-testid="supplier-unbound-notice">
+          当前账号未绑定供应商
+        </p>
+      ) : null}
 
       {feedback === null ? null : (
         <p
@@ -431,7 +448,22 @@ export function ManageProductsPage() {
       <Drawer open={createOpen} onClose={() => setCreateOpen(false)} title="上架商品" width={520} testId="create-product-drawer">
         <form onSubmit={(event) => { event.preventDefault(); void submitCreate() }} data-testid="create-product-form">
           <label htmlFor="create-supplier-id">供应商编号</label>
-          <input id="create-supplier-id" aria-label="供应商编号" readOnly value={supplierId} placeholder="读取当前账号绑定" style={fieldStyle} />
+          <input
+            id="create-supplier-id"
+            aria-label="供应商编号"
+            readOnly
+            value={supplierId}
+            placeholder="读取当前账号绑定"
+            style={
+              supplierId
+                ? {
+                    ...fieldStyle,
+                    backgroundColor: designTokens.color.bgContainer,
+                    color: designTokens.color.textSecondary,
+                  }
+                : fieldStyle
+            }
+          />
           {!supplierLoaded ? <p>正在读取供应商绑定…</p> : null}
           {supplierLoaded && !supplierId ? <p role="alert">当前账号未绑定供应商，暂不可提交</p> : null}
           <label htmlFor="create-category">品类</label>

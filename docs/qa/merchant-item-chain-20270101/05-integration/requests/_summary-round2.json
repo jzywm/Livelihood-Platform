@@ -1,0 +1,215 @@
+{
+  "checks": {
+    "runId": "R2-MYCU38UX",
+    "merchantA": "132424632450945024",
+    "licenseA": "91130100MA0CTXQM6X",
+    "licenseB": "91130100MA0CU38UXB",
+    "imageKey": "cert/oss/2027/01/business_license/7f861bcee185/b0a33eceb4174911.png",
+    "statusA": "APPROVED",
+    "statusB": "",
+    "statusB_Bad": "",
+    "count1005": "1",
+    "before": "2004\\t1002\\tAPPROVED | 132424632450945024\\t1005\\tPENDING",
+    "after": "2004\\t1002\\tAPPROVED | 132424632450945024\\t1005\\tAPPROVED",
+    "maskFlags": {
+      "plainLicenseA": false,
+      "plainLegalA": false,
+      "merchantA_row": {
+        "merchantId": "m_132424632450945024",
+        "name": "张*",
+        "industry": "食材",
+        "certStatus": "VALID",
+        "creditScore": 0,
+        "anomalyTags": [],
+        "updatedAt": "2027-01-01T18:08:12.663",
+        "auditStatus": "PENDING",
+        "licenseNo": "91130100**********",
+        "legalPerson": "张*",
+        "submittedAt": "2027-01-01T18:08:12.663"
+      }
+    },
+    "maskFlags2": {
+      "plainLicenseA": false,
+      "plainLicenseB": false,
+      "plainLegalA": false,
+      "plainLegalB": false,
+      "rows": [
+        {
+          "merchantId": "m_132424632450945024",
+          "name": "张*",
+          "industry": "食材",
+          "certStatus": "VALID",
+          "creditScore": 0,
+          "anomalyTags": [],
+          "updatedAt": "2027-01-01T18:08:12.663",
+          "auditStatus": "PENDING",
+          "licenseNo": "91130100**********",
+          "legalPerson": "张*",
+          "submittedAt": "2027-01-01T18:08:12.663"
+        }
+      ]
+    }
+  },
+  "summary": [
+    {
+      "label": "R2-CRED-1 GET audit?auditStatus=PENDING 含 A（1003）",
+      "actor": "1003",
+      "method": "GET",
+      "path": "/cred/merchants/audit?auditStatus=PENDING",
+      "status": 200,
+      "code": 0,
+      "message": "成功",
+      "duration": 155
+    },
+    {
+      "label": "R2-CRED-2 POST /cred/merchant 同账户同 licenseNo 重复 → 3008（1005）",
+      "actor": "1005",
+      "method": "POST",
+      "path": "/cred/merchant",
+      "status": 422,
+      "code": 3008,
+      "message": "幂等键冲突",
+      "duration": 68
+    },
+    {
+      "label": "R2-CRED-3 POST /cred/merchant 同账户(1005) 不同 licenseNo 第二商户（预期 3008，实测待记）",
+      "actor": "1005",
+      "method": "POST",
+      "path": "/cred/merchant",
+      "status": 500,
+      "code": 5001,
+      "message": "数据库错误",
+      "duration": 125
+    },
+    {
+      "label": "R2-CRED-4 POST /cred/merchant 用账户 1002 创建 B → PENDING",
+      "actor": "1002",
+      "method": "POST",
+      "path": "/cred/merchant",
+      "status": 500,
+      "code": 5001,
+      "message": "数据库错误",
+      "duration": 131
+    },
+    {
+      "label": "R2-CRED-5 GET audit?auditStatus=PENDING 含 A/B 且脱敏（1003）",
+      "actor": "1003",
+      "method": "GET",
+      "path": "/cred/merchants/audit?auditStatus=PENDING",
+      "status": 200,
+      "code": 0,
+      "message": "成功",
+      "duration": 63
+    },
+    {
+      "label": "R2-CRED-6 POST review B REJECT 无 reason → 1002（1003）",
+      "actor": "1003",
+      "method": "POST",
+      "path": "/cred/merchants/undefined/review",
+      "status": 400,
+      "code": 1002,
+      "message": "参数格式错误",
+      "duration": 37
+    },
+    {
+      "label": "R2-CRED-7 POST review B REJECT reason 256 字 → 1002（1003）",
+      "actor": "1003",
+      "method": "POST",
+      "path": "/cred/merchants/undefined/review",
+      "status": 400,
+      "code": 1002,
+      "message": "参数格式错误",
+      "duration": 39
+    },
+    {
+      "label": "R2-CRED-8 POST review A APPROVE 越权 CONSUMER(1001) → 403+2002",
+      "actor": "1001",
+      "method": "POST",
+      "path": "/cred/merchants/m_132424632450945024/review",
+      "status": 403,
+      "code": 2002,
+      "message": "无权限 / 越权",
+      "duration": 39
+    },
+    {
+      "label": "R2-CRED-9 POST review A APPROVE 越权 MERCHANT(1005) → 403+2002",
+      "actor": "1005",
+      "method": "POST",
+      "path": "/cred/merchants/m_132424632450945024/review",
+      "status": 403,
+      "code": 2002,
+      "message": "无权限 / 越权",
+      "duration": 38
+    },
+    {
+      "label": "R2-CRED-10 POST review 不存在 m_999999999999999999 → 404+3006（1003）",
+      "actor": "1003",
+      "method": "POST",
+      "path": "/cred/merchants/m_999999999999999999/review",
+      "status": 404,
+      "code": 3006,
+      "message": "对象不存在",
+      "duration": 45
+    },
+    {
+      "label": "R2-CRED-11 POST review A APPROVE → 200 APPROVED（1003）",
+      "actor": "1003",
+      "method": "POST",
+      "path": "/cred/merchants/m_132424632450945024/review",
+      "status": 200,
+      "code": 0,
+      "message": "成功",
+      "duration": 119
+    },
+    {
+      "label": "R2-CRED-12 POST review A APPROVE 再次 → 422+3007（1003）",
+      "actor": "1003",
+      "method": "POST",
+      "path": "/cred/merchants/m_132424632450945024/review",
+      "status": 422,
+      "code": 3007,
+      "message": "状态不允许该操作",
+      "duration": 45
+    },
+    {
+      "label": "R2-CRED-13 POST review B REJECT 带 reason → 200 REJECTED（1003）",
+      "actor": "1003",
+      "method": "POST",
+      "path": "/cred/merchants/undefined/review",
+      "status": 400,
+      "code": 1002,
+      "message": "参数格式错误",
+      "duration": 37
+    },
+    {
+      "label": "R2-CRED-14 POST review B REJECT 再次 → 422+3007（1003）",
+      "actor": "1003",
+      "method": "POST",
+      "path": "/cred/merchants/undefined/review",
+      "status": 400,
+      "code": 1002,
+      "message": "参数格式错误",
+      "duration": 38
+    },
+    {
+      "label": "R2-CRED-15 GET audit?auditStatus=PENDING 复核（A/B 已离开待核验）（1003）",
+      "actor": "1003",
+      "method": "GET",
+      "path": "/cred/merchants/audit?auditStatus=PENDING",
+      "status": 200,
+      "code": 0,
+      "message": "成功",
+      "duration": 53
+    },
+    {
+      "label": "R2-CRED-16 GET audit?auditStatus=APPROVED 复核含 A（1003）",
+      "actor": "1003",
+      "method": "GET",
+      "path": "/cred/merchants/audit?auditStatus=APPROVED",
+      "status": 200,
+      "code": 0,
+      "message": "成功",
+      "duration": 218
+    }
+  ]
+}

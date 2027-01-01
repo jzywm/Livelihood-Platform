@@ -1,0 +1,45 @@
+{
+  "generatedAt": "2027-01-01T10:23:28.732Z",
+  "request": {
+    "seq": 1,
+    "method": "GET",
+    "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+    "startedAt": "2027-01-01T10:23:28.426Z",
+    "durationMs": 279,
+    "requestHeaders": {
+      "accept": "application/json",
+      "origin": "http://127.0.0.1:5173",
+      "referer": "http://127.0.0.1:5173/"
+    },
+    "requestBody": null,
+    "status": 200,
+    "responseHeaders": {
+      "access-control-allow-credentials": "true",
+      "access-control-allow-origin": "http://127.0.0.1:5173",
+      "access-control-expose-headers": "X-Request-Id",
+      "content-type": "application/json",
+      "date": "Fri, 01 Jan 2027 10:23:28 GMT",
+      "transfer-encoding": "chunked",
+      "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+      "x-request-id": "02b7fd77-5a64-46ec-8d57-0191a6808963"
+    },
+    "responseBody": {
+      "code": 0,
+      "message": "成功",
+      "data": {
+        "captchaId": "cap_132428474005590016",
+        "type": "IMAGE",
+        "expireAt": "2027-01-01T10:28:28.663352Z",
+        "image": "[IMAGE:dataUrl;length=4674;sha256=cfd2f0cec6352929e8dd1ff36207cc86439f59c6283474899e87d014bf58da1a]"
+      },
+      "traceId": "02b7fd77-5a64-46ec-8d57-0191a6808963",
+      "timestamp": "2027-01-01T10:23:28.664361Z"
+    }
+  },
+  "captchaId": "cap_132428474005590016",
+  "expireAt": "2027-01-01T10:28:28.663352Z",
+  "imageFile": "captcha/captcha-1002.png",
+  "imageSha256": "cfd2f0cec6352929e8dd1ff36207cc86439f59c6283474899e87d014bf58da1a",
+  "imageBytes": 3487,
+  "testAnswerCalls": 0
+}

@@ -2,10 +2,13 @@
 /**
  * change add-merchant-item-chain · tasks 1.1
  * 独立幂等数据前置脚本：补 `prod.supplier_binding (1002, s_0001, ACTIVE)`、新增
- * `acc.account 1005`（演示账号，MERCHANT / REALNAMED / ACTIVE）。
+ * `acc.account 1005`（演示账号，MERCHANT / REALNAMED / ACTIVE），并为
+ * `(1002, s_0001, ACTIVE)` 写入信用主体号权威映射 `cred_subject_id='m_2004'`（P-66 方案②）。
  *
  * 边界（与 PRD 35 §8.1 / design D5 一致）：
  * - 只新增两行，不修改 1001/1002/1003 的任何字段，不动既有 4 行绑定，不动 cred.merchant；
+ * - `cred_subject_id` 仅写入目标绑定行 (1002, s_0001, ACTIVE)：新行随 INSERT 一并写入，
+ *   已存在的目标行仅在列为空时补写；已有不同映射值时拒绝覆盖（执行前校验）；
  * - 1005 的实名字段（real_name / id_no）直接从 1002 行同构复制（复制密文，不落明文姓名/证件号）；
  * - 不写明文口令：acc.account 表没有 password / password_hash 列（登录为「手机号 + 人机验证」，
  *   无口令字段；1002 也没有可复制的密码哈希）。本脚本复制的是 1002 的实名字段密文，并为 1005
@@ -13,8 +16,9 @@
  * - 业务登录配置（演示口令/鉴权/验证码）一律不碰。
  *
  * 幂等：
- * - 两条 DML 均为 `INSERT ... SELECT ... WHERE NOT EXISTS`（目标行已存在时不写），
- *   执行前后再核对行数与受影响行，第二次执行变更行数必须为 0；
+ * - 新增两行仍为 `INSERT ... SELECT ... WHERE NOT EXISTS`（目标行已存在时不写）；目标绑定行的
+ *   `cred_subject_id` 由幂等 UPDATE 补写（仅列为 NULL/空白时写，已有相同映射时为 no-op，
+ *   已有不同映射时执行前校验直接失败退出）；执行前后再核对行数与受影响行，第二次执行变更行数必须为 0；
  * - 密文用与 `scripts/seed-demo-data.mjs` 相同的 AES-256-GCM 确定性派生（标签含 account_id）；
  * - 执行前先校验既有行与目标行状态，不匹配即失败退出、不写库；
  * - 执行前后各取一次行数与受保护行（既有账号/商户/binding）哈希，第二次执行变更行数必须为 0。
@@ -45,6 +49,8 @@ const SOURCE_ACCOUNT_ID = 1002
 const BINDING_ACCOUNT_ID = 1002
 const BINDING_SUPPLIER_ID = 's_0001'
 const BINDING_STATUS = 'ACTIVE'
+/** P-66 方案②：演示种子 1002 ↔ CRED merchant 2004 的权威主体号映射（登记方写入）。 */
+const BINDING_CRED_SUBJECT_ID = 'm_2004'
 /** 固定时间戳，保证第二次执行行内容一致。 */
 const FIXED_TS = '2026-12-21 00:00:00.000'
 
@@ -63,7 +69,7 @@ const q = (value) => `'${String(value).replace(/\\/g, '\\\\').replace(/'/g, "''"
 
 const buildSql = () => {
   const lines = [
-    '-- add-merchant-item-chain · tasks 1.1 演示数据前置（幂等，仅新增两行）',
+    '-- add-merchant-item-chain · tasks 1.1 演示数据前置（幂等：新增两行 + 仅为空补写 cred_subject_id 权威映射）',
     '-- 1005 为演示账号；实名字段密文从 1002 行复制，登录密码/鉴权配置不在本脚本范围。',
     'SET NAMES utf8mb4;',
     'START TRANSACTION;',
@@ -80,10 +86,19 @@ const buildSql = () => {
     `  AND EXISTS (SELECT 1 FROM acc.account WHERE account_id = ${SOURCE_ACCOUNT_ID});`,
     '',
     '-- 2) 补 prod.supplier_binding (1002, s_0001, ACTIVE)；主键 account_id，已存在时不写',
-    'INSERT INTO prod.supplier_binding (account_id, supplier_id, status, created_at, updated_at)',
-    `SELECT ${BINDING_ACCOUNT_ID}, ${q(BINDING_SUPPLIER_ID)}, ${q(BINDING_STATUS)}, ${q(FIXED_TS)}, ${q(FIXED_TS)}`,
+    '--    同时写入 P-66 方案② 的信用主体号权威映射 cred_subject_id=m_2004（仅目标行）',
+    'INSERT INTO prod.supplier_binding (account_id, supplier_id, status, created_at, updated_at, cred_subject_id)',
+    `SELECT ${BINDING_ACCOUNT_ID}, ${q(BINDING_SUPPLIER_ID)}, ${q(BINDING_STATUS)}, ${q(FIXED_TS)}, ${q(FIXED_TS)}, ${q(BINDING_CRED_SUBJECT_ID)}`,
     'FROM DUAL',
     `WHERE NOT EXISTS (SELECT 1 FROM prod.supplier_binding WHERE account_id = ${BINDING_ACCOUNT_ID});`,
+    '',
+    '-- 3) 既有目标绑定行补权威映射（仅列为空时写入；幂等，不改其他行）',
+    'UPDATE prod.supplier_binding',
+    `SET cred_subject_id = ${q(BINDING_CRED_SUBJECT_ID)}`,
+    `WHERE account_id = ${BINDING_ACCOUNT_ID}`,
+    `  AND supplier_id = ${q(BINDING_SUPPLIER_ID)}`,
+    `  AND status = ${q(BINDING_STATUS)}`,
+    '  AND (cred_subject_id IS NULL OR TRIM(cred_subject_id) = \'\');',
     '',
     'COMMIT;',
     '',
@@ -165,6 +180,11 @@ const readState = () => ({
     ),
   ),
   binding1002Any: Number(scalar(`SELECT COUNT(*) FROM prod.supplier_binding WHERE account_id = ${BINDING_ACCOUNT_ID}`)),
+  binding1002Mapping: Number(
+    scalar(
+      `SELECT COUNT(*) FROM prod.supplier_binding WHERE account_id = ${BINDING_ACCOUNT_ID} AND supplier_id = ${q(BINDING_SUPPLIER_ID)} AND status = ${q(BINDING_STATUS)} AND cred_subject_id = ${q(BINDING_CRED_SUBJECT_ID)}`,
+    ),
+  ),
 })
 
 const passwordColumnCount = () => {
@@ -179,6 +199,15 @@ const precheck = () => {
     throw new Error('acc.account 出现 password/password_hash 列，账号模型已变化，请先复核本脚本')
   }
   console.log('[precond] 表结构检查：acc.account 无 password/password_hash 列（与 1002 行一致的账号模型，登录为手机号 + 人机验证，无明/密文口令可写）')
+  const mappingColumn = Number(
+    scalar(
+      "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'prod' AND TABLE_NAME = 'supplier_binding' AND COLUMN_NAME = 'cred_subject_id'",
+    ),
+  )
+  if (mappingColumn !== 1) {
+    throw new Error('prod.supplier_binding 缺少 cred_subject_id 列，请先执行 V6__supplier_binding_cred_subject.sql 迁移')
+  }
+  console.log('[precond] 表结构检查：prod.supplier_binding.cred_subject_id 列存在（P-66 方案② 权威映射列）')
 
   const source = runQuery(
     `SELECT CONCAT_WS('|', role, real_name_status, wallet_status, IF(closed_at IS NULL, 'NULL', 'CLOSED'), LENGTH(real_name), LENGTH(id_no)) FROM acc.account WHERE account_id = ${SOURCE_ACCOUNT_ID}`,
@@ -200,6 +229,17 @@ const precheck = () => {
   )
   if (any1002 > 0 && targetBinding !== any1002) {
     throw new Error(`account_id=${BINDING_ACCOUNT_ID} 已有不同供应商/状态的绑定行，拒绝覆盖`)
+  }
+  const existingMapping = runQuery(
+    `SELECT IFNULL(cred_subject_id, '<NULL>') FROM prod.supplier_binding WHERE account_id = ${BINDING_ACCOUNT_ID} AND supplier_id = ${q(BINDING_SUPPLIER_ID)} AND status = ${q(BINDING_STATUS)}`,
+  )
+  if (existingMapping.length > 0) {
+    const current = existingMapping[0].trim()
+    if (current !== '<NULL>' && current !== '' && current !== BINDING_CRED_SUBJECT_ID) {
+      throw new Error(
+        `account_id=${BINDING_ACCOUNT_ID} 的绑定行已有不同的 cred_subject_id 映射（${current}），期望 ${BINDING_CRED_SUBJECT_ID}，拒绝覆盖`,
+      )
+    }
   }
   const hashConflict = runQuery(
     `SELECT account_id FROM acc.account WHERE mobile_hash = ${q(mobileHash)} AND account_id <> ${ACCOUNT_ID}`,
@@ -230,7 +270,7 @@ const precheck = () => {
 const printState = (label, state) => {
   console.log(
     `[precond] ${label} acc.account=${state.accountTotal}（1005=${state.account1005}） ` +
-      `prod.supplier_binding=${state.bindingTotal}（(1002,s_0001,ACTIVE)=${state.binding1002}，account 1002 任意绑定=${state.binding1002Any}） ` +
+      `prod.supplier_binding=${state.bindingTotal}（(1002,s_0001,ACTIVE)=${state.binding1002}，account 1002 任意绑定=${state.binding1002Any}，cred_subject_id=m_2004 的目标行=${state.binding1002Mapping}） ` +
       `cred.merchant=${state.merchantTotal}`,
   )
 }
@@ -270,7 +310,7 @@ const main = () => {
   }
 
   console.log(`[precond] mode=${mode} 演示账号=${ACCOUNT_ID} 手机号=${MOBILE}（演示号段） 绑定=(${BINDING_ACCOUNT_ID},${BINDING_SUPPLIER_ID},${BINDING_STATUS})`)
-  console.log('[precond] 说明：本脚本只新增 acc.account 1005 与 prod.supplier_binding (1002,s_0001,ACTIVE)，不改任何既有行；1005 为演示账号。')
+  console.log('[precond] 说明：本脚本只新增 acc.account 1005 与 prod.supplier_binding (1002,s_0001,ACTIVE)（含 cred_subject_id=m_2004），并为既有目标行补写为空的权威映射，不改其他既有行；1005 为演示账号。')
 
   precheck()
   const before = readState()
@@ -280,12 +320,14 @@ const main = () => {
 
   let insertedAccount = 0
   let insertedBinding = 0
+  let writtenMapping = 0
   if (mode === 'apply') {
     runSqlInput(sql)
     const after = readState()
     insertedAccount = after.account1005 - before.account1005
     insertedBinding = after.binding1002 - before.binding1002
-    console.log(`[precond] 本次变更行数：acc.account 1005=${insertedAccount}，prod.supplier_binding (1002,s_0001,ACTIVE)=${insertedBinding}，合计=${insertedAccount + insertedBinding}`)
+    writtenMapping = after.binding1002Mapping - before.binding1002Mapping
+    console.log(`[precond] 本次变更行数：acc.account 1005=${insertedAccount}，prod.supplier_binding (1002,s_0001,ACTIVE)=${insertedBinding}，cred_subject_id 映射补写=${writtenMapping}，合计=${insertedAccount + insertedBinding + writtenMapping}`)
     printState('执行后', after)
   }
 
@@ -294,13 +336,16 @@ const main = () => {
   if (final.account1005 !== 1) throw new Error('acc.account 1005 未落地')
   if (final.binding1002 !== 1) throw new Error('prod.supplier_binding (1002,s_0001,ACTIVE) 未落地')
   if (final.binding1002Any !== 1) throw new Error('account_id=1002 存在额外绑定行')
+  if (final.binding1002Mapping !== 1) {
+    throw new Error('prod.supplier_binding (1002,s_0001,ACTIVE) 缺少 cred_subject_id=m_2004 权威映射')
+  }
   assertUnchanged(protectedBefore, protectedAfter)
   printProtected('执行后', protectedAfter)
   if (mode === 'apply') {
     printState('执行后（终态）', final)
-    console.log(`[precond] apply 通过：本次写入 ${insertedAccount + insertedBinding} 行；受保护行哈希前后一致。`)
+    console.log(`[precond] apply 通过：本次写入 ${insertedAccount + insertedBinding} 行、权威映射补写 ${writtenMapping} 行；受保护行哈希前后一致。`)
   } else {
-    console.log('[precond] verify 通过：目标两行存在，受保护行数量与哈希一致（verify 不写库）。')
+    console.log('[precond] verify 通过：目标两行与 (1002,s_0001) 的 cred_subject_id=m_2004 存在，受保护行数量与哈希一致（verify 不写库）。')
   }
   console.log('[precond] 备注：本脚本未触碰鉴权、验证码、演示登录配置与业务代码；1005 为演示账号。')
 }
