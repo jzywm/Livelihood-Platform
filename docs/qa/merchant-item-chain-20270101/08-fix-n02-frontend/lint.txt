@@ -1,0 +1,4 @@
+
+> minsheng-zhenxuan@0.1.0 lint C:\soft\progrom\Livelihood-Platform
+> eslint --no-error-on-unmatched-pattern eslint.config.mjs vitest.config.ts apps/pc/src apps/pc/vitest.setup.ts apps/pc/vite.config.ts apps/miniprogram/src packages/*/src/**/*.{ts,tsx,js,mjs,cjs} scripts/**/*.mjs
+

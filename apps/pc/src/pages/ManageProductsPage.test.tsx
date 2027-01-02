@@ -29,6 +29,7 @@ import {
   toLoading,
   toSuccess,
 } from '@minsheng/api-client'
+import { designTokens } from '@minsheng/ui'
 import type { RequestState } from '@minsheng/api-client'
 import type { UseApiPagedQueryResult, UseApiQueryResult } from '../query'
 import type {
@@ -76,6 +77,15 @@ describe('商品上架抽屉（任务 7.1–7.2）', () => {
       const supplier = within(form).getByLabelText('供应商编号') as HTMLInputElement
       await waitFor(() => expect(supplier.value).toBe('s_20260825001'))
       expect(supplier.readOnly).toBe(true)
+      // N-02：已回填的只读框背景取灰底令牌 bgPage，不再是白色 bgContainer
+      const probe = document.createElement('div')
+      probe.style.backgroundColor = designTokens.color.bgPage
+      document.body.appendChild(probe)
+      const expectedGray = window.getComputedStyle(probe).backgroundColor
+      probe.remove()
+      expect(supplier.style.backgroundColor).toBe(expectedGray)
+      expect(supplier.style.backgroundColor).toBe('rgb(245, 246, 248)')
+      expect(supplier.style.color).toBe('rgb(75, 85, 99)')
       fireEvent.change(within(form).getByLabelText('批次号'), { target: { value: 'b_20260901001' } })
       fireEvent.change(within(form).getByLabelText('商品名称'), { target: { value: '复合肥' } })
       fireEvent.change(within(form).getByLabelText('规格'), { target: { value: '50kg/袋' } })

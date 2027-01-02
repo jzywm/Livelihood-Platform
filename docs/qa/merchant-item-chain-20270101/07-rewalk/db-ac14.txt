@@ -1,0 +1,28 @@
++------------------+------------------------------------------------------------------------+------+-----+----------------------+-------------------+
+| Field            | Type                                                                   | Null | Key | Default              | Extra             |
++------------------+------------------------------------------------------------------------+------+-----+----------------------+-------------------+
+| account_id       | bigint unsigned                                                        | NO   | PRI | NULL                 |                   |
+| mobile           | varchar(255)                                                           | NO   |     | NULL                 |                   |
+| role             | enum('CONSUMER','MERCHANT','SUPPLIER','WORKER','REGULATOR','OPERATOR') | NO   |     | NULL                 |                   |
+| real_name_status | enum('UNREALNAMED','REALNAMING','REALNAMED','SUSPENDED')               | NO   |     | UNREALNAMED          |                   |
+| wallet_status    | enum('ACTIVE','FROZEN')                                                | NO   |     | ACTIVE               |                   |
+| real_name        | varchar(255)                                                           | NO   |     | NULL                 |                   |
+| id_no            | varchar(255)                                                           | NO   |     | NULL                 |                   |
+| mobile_hash      | varchar(64)                                                            | YES  | UNI | NULL                 |                   |
+| created_at       | datetime(3)                                                            | NO   |     | CURRENT_TIMESTAMP(3) | DEFAULT_GENERATED |
+| closed_at        | datetime(3)                                                            | YES  |     | NULL                 |                   |
+| close_reason     | varchar(255)                                                           | YES  |     | NULL                 |                   |
++------------------+------------------------------------------------------------------------+------+-----+----------------------+-------------------+
++------------+-------------------------------------------------------+------------------+
+| account_id | mobile                                                | real_name_status |
++------------+-------------------------------------------------------+------------------+
+|       1001 | +rxsBJVM9fgeatRC:Z7g9VCSaSkWTsrPgx4M9/etTi+6y75bcBddR | REALNAMED        |
+|       1002 | vk5WG0Ix/jZZR03p:uY4YZHWl3XRPamya5KX5OXD9oT/fkLr6D/OZ | REALNAMED        |
+|       1003 | Jurbcaz+cXQYINkW:p0GhsL9AwZtlzXTwvWkQuq+TVeccRv/u+vNM | REALNAMED        |
+|       1005 | mKy0Cn1s+LzJQlSo:rjo6KMKzSDt6HeNbktx3KAra3iOoYpcdhn8F | REALNAMED        |
++------------+-------------------------------------------------------+------------------+
++---------------+
+| not_realnamed |
++---------------+
+|             0 |
++---------------+

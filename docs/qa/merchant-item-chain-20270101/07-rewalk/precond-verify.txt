@@ -1,0 +1,9 @@
+[precond] mode=verify 演示账号=1005 手机号=13800005555（演示号段） 绑定=(1002,s_0001,ACTIVE)
+[precond] 说明：本脚本只新增 acc.account 1005 与 prod.supplier_binding (1002,s_0001,ACTIVE)（含 cred_subject_id=m_2004），并为既有目标行补写为空的权威映射，不改其他既有行；1005 为演示账号。
+[precond] 表结构检查：acc.account 无 password/password_hash 列（与 1002 行一致的账号模型，登录为手机号 + 人机验证，无明/密文口令可写）
+[precond] 表结构检查：prod.supplier_binding.cred_subject_id 列存在（P-66 方案② 权威映射列）
+[precond] 执行前 acc.account=4（1005=1） prod.supplier_binding=5（(1002,s_0001,ACTIVE)=1，account 1002 任意绑定=1，cred_subject_id=m_2004 的目标行=1） cred.merchant=26
+[precond] 执行前 受保护行 acc.account(不含1005)=3 sha256=ce6c1a47c0ffc4a2ef836fe1fb94084055207565e47b6a7576db0525c3a2b483 cred.merchant=26 sha256=1d6e5357a3160c5e275b0d8c54902fadaab5717e085948e89fd2495f0a8bd556 supplier_binding(不含本次新增行)=4 sha256=1523f0c7eb2a08d0bb4a372842b178766be01556d38fad57792d51d5ecc4418c
+[precond] 执行后 受保护行 acc.account(不含1005)=3 sha256=ce6c1a47c0ffc4a2ef836fe1fb94084055207565e47b6a7576db0525c3a2b483 cred.merchant=26 sha256=1d6e5357a3160c5e275b0d8c54902fadaab5717e085948e89fd2495f0a8bd556 supplier_binding(不含本次新增行)=4 sha256=1523f0c7eb2a08d0bb4a372842b178766be01556d38fad57792d51d5ecc4418c
+[precond] verify 通过：目标两行与 (1002,s_0001) 的 cred_subject_id=m_2004 存在，受保护行数量与哈希一致（verify 不写库）。
+[precond] 备注：本脚本未触碰鉴权、验证码、演示登录配置与业务代码；1005 为演示账号。

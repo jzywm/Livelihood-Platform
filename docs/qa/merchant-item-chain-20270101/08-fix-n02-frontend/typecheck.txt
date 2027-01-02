@@ -1,0 +1,4 @@
+
+> minsheng-zhenxuan@0.1.0 typecheck C:\soft\progrom\Livelihood-Platform
+> tsc -p apps/pc/tsconfig.json --noEmit --strict --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch && tsc -p packages/shared/tsconfig.json --noEmit --strict --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch && tsc -p packages/api-client/tsconfig.json --noEmit --strict --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch && tsc -p packages/ui/tsconfig.json --noEmit --strict --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch && tsc -p apps/miniprogram/tsconfig.json --noEmit --strict --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch
+

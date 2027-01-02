@@ -1,0 +1,24 @@
+# W301 收尾记录 @ 2027-01-02T23:28:54+08:00
+## 停止进程 (Stop-Process -Force)
+not-running 14800
+not-running 9588
+not-running 13320
+not-running 10108
+not-running 4768
+not-running 2624
+## docker ps
+(empty above = no containers running)
+## stack ports LISTENING
+NO_LISTENING_ON_STACK_PORTS
+## Get-Process java,node count
+0
+## cleanup-dsh-browser-workers.mjs 演练（未加 --apply）
+cast worker 在位 1 个 / 126.1 MiB；其中 ≥60 分钟 0 个 / 0.0 MiB
+清理前 freemem = 4.3122 GiB
+（演练模式，未结束任何进程；加 --apply 才实际清理）
+## 收尾内存
+TOTAL_GiB=16  FREE_GiB=4.33  USED_GiB=11.67
+## 共享 Chrome /json/list（仅列 type+url，不关闭他人标签）
+tabs 2
+page about:blank
+browser_ui chrome://omnibox-popup.top-chrome/

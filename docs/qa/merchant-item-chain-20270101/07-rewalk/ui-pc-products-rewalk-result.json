@@ -1,0 +1,265 @@
+{
+  "startedAt": "2027-01-02T14:57:12.820Z",
+  "shim": "none",
+  "steps": {
+    "login1002": {
+      "path": "/workspace",
+      "captchaFile": "captcha/ui-1002-w301-captcha.png"
+    },
+    "AC-17_1002": {
+      "pagePath": "/manage/products",
+      "navigationStartedAt": "2027-01-02T14:57:23.519Z",
+      "requestsAfterNavigation": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5174/api/v1/prod/items/mine?page=1&pageSize=10",
+          "http": 200,
+          "startedAt": "2027-01-02T14:57:24.619Z",
+          "durationMs": 693
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5174/api/v1/prod/suppliers/mine",
+          "http": 200,
+          "startedAt": "2027-01-02T14:57:24.620Z",
+          "durationMs": 588
+        }
+      ],
+      "suppliersMine": {
+        "url": "http://127.0.0.1:5174/api/v1/prod/suppliers/mine",
+        "method": "GET",
+        "http": 200,
+        "startedAt": "2027-01-02T14:57:24.620Z",
+        "finishedAt": "2027-01-02T14:57:25.208Z",
+        "body": "{\"code\":0,\"message\":\"成功\",\"data\":{\"supplierId\":\"s_0001\"},\"traceId\":\"1750deb4-c854-432c-8666-048d9c31148c\",\"timestamp\":\"2027-01-02T14:57:25.013520400Z\"}",
+        "parsedSupplierId": "s_0001"
+      },
+      "itemsMineRequest": {
+        "url": "http://127.0.0.1:5174/api/v1/prod/items/mine?page=1&pageSize=10",
+        "http": 200
+      },
+      "suppliersMineBeforeDrawerOpened": true,
+      "drawerOpenedAt": "2027-01-02T14:57:25.734Z",
+      "buttonBeforeDrawer": {
+        "disabled": false,
+        "text": "上架商品"
+      },
+      "supplierReqCountBeforeDrawer": 1,
+      "supplierField": {
+        "value": "s_0001",
+        "readOnly": true,
+        "aria": "供应商编号",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "color": "rgb(75, 85, 99)",
+        "cursor": "text",
+        "disabled": false
+      },
+      "supplierRequestCountAfterDrawer": 1
+    },
+    "login1005": {
+      "path": "/workspace",
+      "captchaFile": "captcha/ui-1005b-w301-captcha.png"
+    },
+    "AC-17_1005": {
+      "pagePath": "/manage/products",
+      "suppliersMine": {
+        "url": "http://127.0.0.1:5174/api/v1/prod/suppliers/mine",
+        "method": "GET",
+        "http": 403,
+        "body": "{\"code\":2002,\"message\":\"无权限 / 越权\",\"data\":null,\"traceId\":\"2f426851-3a18-4452-b2ab-340b1ca9dc35\",\"timestamp\":\"2027-01-02T14:57:38.319189900Z\"}"
+      },
+      "itemsMineRequest": {
+        "url": "http://127.0.0.1:5174/api/v1/prod/items/mine?page=1&pageSize=10",
+        "http": 403,
+        "body": "{\"code\":2002,\"message\":\"无权限 / 越权\",\"data\":null,\"traceId\":\"283b12f0-06f7-4c36-b685-6327810dbb0f\",\"timestamp\":\"2027-01-02T14:57:38.319189900Z\"}"
+      },
+      "requestsAfterNavigation": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5174/api/v1/prod/items/mine?page=1&pageSize=10",
+          "http": 403
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5174/api/v1/prod/suppliers/mine",
+          "http": 403
+        }
+      ],
+      "buttons": [
+        {
+          "testid": "app-shell-sider-trigger",
+          "text": "收起",
+          "disabled": false
+        },
+        {
+          "testid": "open-create-product",
+          "text": "上架商品",
+          "disabled": true
+        },
+        {
+          "testid": "manage-products-filter-reset",
+          "text": "重置",
+          "disabled": false
+        },
+        {
+          "testid": "assistant-entry",
+          "text": "民生小助手",
+          "disabled": false
+        }
+      ],
+      "pageHasUnboundPrompt": true,
+      "promptElements": [
+        {
+          "text": "当前账号未绑定供应商",
+          "testid": "supplier-unbound-notice"
+        }
+      ],
+      "pageText": "民生甄选\n工作台\n经营工作台\n经营\n商户入驻\n商品上架管理\n订单管理（发货/收款/退货）\n秒杀活动配置\n我的店铺/档案维护\n证照上传 / OCR 预审\n收起\n经营工作台布局\n商品上架管理\n商品列表\n\n规格：列表接口不返回，点击「详情」按需读取；库存：点击「详情」按 SKU 查看。\n\n上架商品\n筛选\n商品状态\n全部状态\n草稿\n待审核\n已上架\n下架\n强制下架\n重置\n\n当前账号未绑定供应商\n\n加载中\n\t\n\t\n\n\n\t\n\t\n\n\n\t\n\t\n\n\n\t\n\t\n\n\n\t\n\t\n\n\n\t\n\t\n\n\n\t\n\t\n\n\n\t\n\t\n\n\n\t\n\t\n\n\n\t\n\t\n\n\n\t\n\t\n民生小助手"
+    }
+  },
+  "screenshots": [
+    {
+      "name": "PC-06-1002-商品页-进页即取供应商-抽屉只读灰底.png",
+      "bytes": 76944
+    },
+    {
+      "name": "PC-07-1005-未绑定供应商-禁用与提示.png",
+      "bytes": 38730
+    }
+  ],
+  "consoleErrors": [],
+  "net": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/acc/captcha?type=IMAGE",
+      "status": 200,
+      "failed": null
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:5174/api/v1/acc/captcha/verify",
+      "status": 200,
+      "failed": null
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:5174/api/v1/acc/auth/login",
+      "status": 200,
+      "failed": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/trade/orders?page=1&pageSize=1&status=PAID",
+      "status": 503,
+      "failed": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/trade/orders?page=1&pageSize=1&status=PENDING_ACCEPTANCE",
+      "status": 503,
+      "failed": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/cred/score/mine",
+      "status": 200,
+      "failed": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/trade/orders?page=1&pageSize=1&status=PENDING_ACCEPTANCE",
+      "status": 503,
+      "failed": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/trade/orders?page=1&pageSize=1&status=PAID",
+      "status": 503,
+      "failed": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/prod/items/mine?page=1&pageSize=10",
+      "status": 200,
+      "failed": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/prod/suppliers/mine",
+      "status": 200,
+      "failed": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/acc/captcha?type=IMAGE",
+      "status": 200,
+      "failed": null
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:5174/api/v1/acc/captcha/verify",
+      "status": 200,
+      "failed": null
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:5174/api/v1/acc/auth/login",
+      "status": 200,
+      "failed": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/trade/orders?page=1&pageSize=1&status=PAID",
+      "status": 503,
+      "failed": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/trade/orders?page=1&pageSize=1&status=PENDING_ACCEPTANCE",
+      "status": 503,
+      "failed": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/cred/score/mine",
+      "status": 404,
+      "failed": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/trade/orders?page=1&pageSize=1&status=PAID",
+      "status": 503,
+      "failed": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/trade/orders?page=1&pageSize=1&status=PENDING_ACCEPTANCE",
+      "status": 503,
+      "failed": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/cred/score/mine",
+      "status": 404,
+      "failed": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/prod/items/mine?page=1&pageSize=10",
+      "status": 403,
+      "failed": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/prod/suppliers/mine",
+      "status": 403,
+      "failed": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/prod/items/mine?page=1&pageSize=10",
+      "failed": null
+    }
+  ],
+  "finishedAt": "2027-01-02T14:57:39.711Z"
+}

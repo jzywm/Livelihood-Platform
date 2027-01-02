@@ -1,0 +1,5 @@
+# W301 内存实测与 AC-33 前置判断 @ 2027-01-02T23:08:53+08:00
+TOTAL_GiB=16  FREE_GiB=2.58  USED_GiB=13.42
+--- WeChat DevTools install check (not launched)
+-rw-r--r-- 1 Administrator 197121 904 Dec 10 19:50 /c/soft/微信web开发者工具/cli.bat
+decision: FREE_GiB < 4 (docs/standards/16 R3/R9) -> NOT launching WeChat DevTools; AC-33 WeChat side not executed this round.

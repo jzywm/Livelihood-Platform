@@ -1,0 +1,55 @@
+{
+  "startedAt": "2027-01-02T14:27:11.834Z",
+  "steps": {
+    "h5_login": {
+      "captchaSha256": "f703100c0fbe2b686b93cf224025db4cdf740fb05eb26c0124e5d0531ac11499",
+      "captchaFile": "captcha/ui-h5-1001-captcha.png",
+      "solved": "5NUY",
+      "after": "#/",
+      "captchaImageRendered": true
+    },
+    "home": {
+      "hash": "#/",
+      "hasGoodsEntry": true,
+      "text": "首页\n快捷入口\n找好店\n红黑榜\n我的\n助手\n商品与秒杀\n商品详情\n秒杀会场\n为你推荐\n推荐加载失败依赖超时 / 熔断\n重试\n红黑榜摘要\n!\n服务暂时不可用\n服务开小差了，请稍后重试\n重新加载\n依赖超时 / 熔断\n账户信息\n手机号\n138****1111\n角色\n消费者\n实名状态\n已实名\n首页\n找好店\n红黑榜\n我的"
+    },
+    "AC-01": {
+      "entry": {
+        "x": 103.203125,
+        "y": 293.734375,
+        "tag": "SPAN",
+        "cls": ""
+      },
+      "hash": "#/pages/item/list",
+      "listResponseHttp": 504,
+      "pageText": "商品列表\n商品列表起售价为最便宜规格价格\n全部\n农资\n食材\n依赖超时 / 熔断\n!\n服务暂时不可用\n服务开小差了，请稍后重试\n重新加载"
+    },
+    "AC-02": {
+      "url": "http://127.0.0.1:8081/api/v1/prod/items/recommended?page=1&pageSize=10",
+      "http": 504,
+      "responseBody": "{\"code\":5002,\"message\":\"依赖超时 / 熔断\",\"data\":null,\"traceId\":\"bdf90e97-cb9f-4449-85e3-bac1602ab02e\",\"timestamp\":\"2027-01-02T14:27:27.825443600Z\"}",
+      "listLen": null,
+      "cardCount": 0,
+      "cards": [],
+      "cardHasNamePriceUnit": false,
+      "traceNotesCount": 0
+    }
+  },
+  "screenshots": [
+    {
+      "name": "H5-01-首页-登录后.png",
+      "bytes": 82616
+    },
+    {
+      "name": "H5-02-商品列表-默认数据.png",
+      "bytes": 49079
+    },
+    {
+      "name": "H5-ERROR-走查中断.png",
+      "bytes": 49079
+    }
+  ],
+  "consoleErrors": [],
+  "shim": "none",
+  "error": "Error: click: not found .item-card\n    at Object.click (file:///C:/soft/progrom/Livelihood-Platform/.tmp/w301/ui-lib.mjs:97:19)\n    at async file:///C:/soft/progrom/Livelihood-Platform/.tmp/w301/h5-rewalk.mjs:83:3"
+}

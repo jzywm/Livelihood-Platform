@@ -1,0 +1,8 @@
+# W301 内存时间线（TOTAL_GiB=16，.tmp/memprobe/mem.ps1）
+# 时间均为 2027-01-02（Asia/Shanghai），原始采样见同目录 cleanup-and-final-state.txt、ac33-memory-and-devtools.txt
+开工实测（起栈前）              FREE=4.3   USED=11.7   （≥4 GiB，允许起栈）
+起栈后（5 个后端 + 前端 + 2 容器） FREE≈3.68–3.96 USED≈12.0–12.3 （W297 复用脚本启动阶段采样）
+H5/PC 走查期间（23:04:50）       FREE=2.66  USED=13.34
+AC-33 前置判断（23:08:53）       FREE=2.58  USED=13.42  → <4 GiB，按 R3/R9 不启动微信开发者工具，AC-33 微信侧未执行
+最低点（约23:15，最后一次 verify 重跑） FREE=2.48 USED=13.52 → 触及 FREE<2.5 停止线，立即停止重作业并开始收尾（未再重试）
+收尾后（23:28:54，停进程/容器后） FREE=4.33  USED=11.67 （cleanup 演练前后一致：4.31 → 4.33）

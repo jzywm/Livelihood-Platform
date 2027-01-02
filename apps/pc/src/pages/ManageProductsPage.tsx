@@ -458,7 +458,7 @@ export function ManageProductsPage() {
               supplierId
                 ? {
                     ...fieldStyle,
-                    backgroundColor: designTokens.color.bgContainer,
+                    backgroundColor: designTokens.color.bgPage,
                     color: designTokens.color.textSecondary,
                   }
                 : fieldStyle

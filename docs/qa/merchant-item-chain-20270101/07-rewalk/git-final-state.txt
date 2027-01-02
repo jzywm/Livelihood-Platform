@@ -1,0 +1,11 @@
+# W301 git 最终状态 @ 2027-01-02T23:36:11+08:00
+## git log -2
+165d1a6 fix(merchant-item-chain): 修复 W297 走查缺陷——PC 登录验证码字段、入驻字段级提示与 3008 文案、商品页 suppliers/mine 即时读取与未绑定态、CSP 登记 mock OSS 直传目标、mock OSS CORS 加 PC origin；P-66 定档供应商→CRED 主体号权威映射（supplier_binding.cred_subject_id）；证据 05-integration/06-fix-*
+6910607 feat(merchant-item-chain): 落地 PRD35 后端与前端实现——cred auditStatus 扩展与 review、prod suppliers/mine 与 items/review、小程序商品列表与首页入口、PC 商户入驻/商品上架/证照核验/商品审核页；单测与证据 docs/qa/merchant-item-chain-20270101
+## git status --short
+?? docs/qa/merchant-item-chain-20270101/07-rewalk/
+## git diff --stat (tracked changes)
+## tracked docs/qa/.../05-integration file count at HEAD
+83
+## tasks.md unchanged vs HEAD
+tasks_exit=0

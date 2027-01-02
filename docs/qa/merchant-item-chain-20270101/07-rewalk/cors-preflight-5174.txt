@@ -1,0 +1,11 @@
+# W301 mock OSS CORS preflight for PC origin 5174 @ 2027-01-02T23:00:14+08:00
+OPTIONS http://127.0.0.1:8083/aicore/mock-oss/cert/oss/2027/01/business_license/7f861bcee185/1e0376d375b74436.png?Expires=1798902116&Signature=[REDACTED]
+HTTP/1.1 204 No Content
+date: Sat, 02 Jan 2027 15:00:13 GMT
+server: uvicorn
+access-control-allow-origin: http://127.0.0.1:5174
+access-control-allow-methods: POST, OPTIONS
+access-control-allow-headers: Content-Type
+vary: Origin
+x-request-id: f616ac4eab3c9fed
+

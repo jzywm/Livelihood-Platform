@@ -1,0 +1,201 @@
+{
+  "startedAt": "2027-01-02T14:51:41.917Z",
+  "label": "1005",
+  "shim": "none",
+  "steps": {
+    "loginCaptchaDom": {
+      "exists": true,
+      "srcPrefix": "data:image/png;base64,iVBORw0K",
+      "srcLength": 5154,
+      "naturalWidth": 120,
+      "naturalHeight": 44,
+      "alt": "图形验证码",
+      "pageHasNotReady": false,
+      "response": {
+        "url": "http://127.0.0.1:5174/api/v1/acc/captcha?type=IMAGE",
+        "http": 200,
+        "bodyHasImageField": true,
+        "bodyHasBackgroundImageNull": false
+      }
+    },
+    "login": {
+      "label": "1005-w301",
+      "mobile": "13800005555",
+      "captchaFile": "captcha/ui-1005-w301-captcha.png",
+      "captchaSha256": "1de6d0a3d173021d1e754f19e5c4db69f3d6ec7a62b10cdf66185b8152db992f",
+      "solved": "CCLZ",
+      "afterLogin": {
+        "path": "/workspace",
+        "text": "民生甄选\n工作台\n经营工作台\n经营\n商户入驻\n商品上架管理\n订单管理（发货/收款/退货）\n秒杀活动配置\n我的店铺/档案维护\n证照上传 / OCR 预审\n收起\n经营工作台布局\n经营工作台\n\n正在加载指标数据…\n\n待办与指标\n待发货\n—\n\n正在取数…\n\n待验收\n—\n\n正在取数…\n\n证照临期\n—\n\n商户编号未就绪，暂时无法判断证照是否临期\n\n去查看\n信用分\n—\n\n正在取数…\n\n民生小助手"
+      },
+      "loggedAt": "2027-01-02T14:51:53.524Z"
+    },
+    "AC-08": {
+      "path": "/manage/onboard",
+      "url": "http://127.0.0.1:5174/manage/onboard"
+    },
+    "AC-10": {
+      "ticket": {
+        "url": "http://127.0.0.1:5174/api/v1/aicore/ocr/uploads",
+        "method": "POST",
+        "http": 200,
+        "imageKey": "cert/oss/2027/01/business_license/7f861bcee185/1e0376d375b74436.png"
+      },
+      "upload": {
+        "url": "http://127.0.0.1:8083/aicore/mock-oss/cert/oss/2027/01/business_license/7f861bcee185/1e0376d375b74436.png?Expires=1798902116&Signature=[REDACTED]",
+        "method": "POST",
+        "http": 200,
+        "failed": null,
+        "requestBodyPresent": false
+      },
+      "uploadAll": [
+        {
+          "method": "POST",
+          "url": "http://127.0.0.1:8083/aicore/mock-oss/cert/oss/2027/01/business_license/7f861bcee185/1e0376d375b74436.png?Expires=1798902116&Signature=[REDACTED]",
+          "http": 200,
+          "failed": null,
+          "requestBodyPresent": false,
+          "responseBody": "{\"code\":0}"
+        }
+      ],
+      "formImageKey": "cert/oss/2027/01/business_license/7f861bcee185/1e0376d375b74436.png",
+      "exactMatch": true,
+      "pageFeedback": "",
+      "cspBypassed": false,
+      "consoleHasCspError": false
+    },
+    "AC-12": {
+      "licenseNoFilled": true,
+      "imageKeyFilled": true,
+      "scopeFilled": true,
+      "legalPersonLeftBlank": true,
+      "feedback": "请填写法定代表人",
+      "legalField": {
+        "value": "",
+        "ariaInvalid": "true",
+        "ariaDescribedby": "onboard-legal-person-error",
+        "errorText": "请填写法定代表人",
+        "errorRole": "P"
+      },
+      "allFieldErrors": [
+        {
+          "id": "onboard-legal-person-error",
+          "text": "请填写法定代表人"
+        }
+      ],
+      "allAriaInvalid": [
+        "onboard-legal-person"
+      ],
+      "postRequestsSent": 0,
+      "feedbackNamesField": true
+    },
+    "AC-13": {
+      "feedback": "该营业执照已入驻，请勿重复提交",
+      "exactExpected": true,
+      "hasUnknownText": false,
+      "postUrl": "http://127.0.0.1:5174/api/v1/cred/merchant",
+      "postHttp": 422,
+      "responseCode": 3008,
+      "responseMessage": "幂等键冲突",
+      "postRequestsSent": 1
+    }
+  },
+  "screenshots": [
+    {
+      "name": "PC-01-1005-登录页-真实验证码.png",
+      "bytes": 46409
+    },
+    {
+      "name": "PC-02-1005-登录后首页.png",
+      "bytes": 38648
+    },
+    {
+      "name": "PC-03-1005-证照上传回填.png",
+      "bytes": 54865
+    },
+    {
+      "name": "PC-04-1005-缺法人-字段级提示.png",
+      "bytes": 60324
+    },
+    {
+      "name": "PC-05-1005-重复执照-3008文案.png",
+      "bytes": 61356
+    }
+  ],
+  "consoleErrors": [],
+  "net": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/acc/captcha?type=IMAGE",
+      "status": 200,
+      "failed": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/acc/captcha?type=IMAGE",
+      "status": 200,
+      "failed": null
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:5174/api/v1/acc/captcha/verify",
+      "status": 200,
+      "failed": null
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:5174/api/v1/acc/auth/login",
+      "status": 200,
+      "failed": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/trade/orders?page=1&pageSize=1&status=PAID",
+      "status": 503,
+      "failed": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/trade/orders?page=1&pageSize=1&status=PENDING_ACCEPTANCE",
+      "status": 503,
+      "failed": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/cred/score/mine",
+      "status": 404,
+      "failed": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/trade/orders?page=1&pageSize=1&status=PENDING_ACCEPTANCE",
+      "status": 503,
+      "failed": null
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5174/api/v1/trade/orders?page=1&pageSize=1&status=PAID",
+      "status": 503,
+      "failed": null
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:5174/api/v1/aicore/ocr/uploads",
+      "status": 200,
+      "failed": null
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8083/aicore/mock-oss/cert/oss/2027/01/business_license/7f861bcee185/1e0376d375b74436.png?Expires=1798902116&Signature=[REDACTED]",
+      "status": 200,
+      "failed": null
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:5174/api/v1/cred/merchant",
+      "status": 422,
+      "failed": null
+    }
+  ],
+  "finishedAt": "2027-01-02T14:52:03.232Z"
+}
