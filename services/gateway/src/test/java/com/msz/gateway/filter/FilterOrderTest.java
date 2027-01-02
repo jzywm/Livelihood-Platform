@@ -26,7 +26,8 @@ class FilterOrderTest {
                 GatewayProperties.Auth.of(List.of(), "s3cret"),
                 GatewayProperties.RateLimit.defaults(),
                 GatewayProperties.Store.MEMORY,
-                List.of("/api/v1/acc/internal/"));
+                List.of("/api/v1/acc/internal/"),
+                List.of());
     }
 
     @Test

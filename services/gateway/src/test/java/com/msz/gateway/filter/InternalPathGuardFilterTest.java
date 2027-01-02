@@ -31,7 +31,8 @@ class InternalPathGuardFilterTest {
                 GatewayProperties.Auth.of(List.of(), ""),
                 GatewayProperties.RateLimit.defaults(),
                 GatewayProperties.Store.MEMORY,
-                internalPaths);
+                internalPaths,
+                List.of());
     }
 
     private WebHandler okHandler() {

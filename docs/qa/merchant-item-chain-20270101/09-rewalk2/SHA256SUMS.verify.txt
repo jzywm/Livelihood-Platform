@@ -1,0 +1,11 @@
+# W304 SHA256SUMS recomputation (2027-01-03T03:07:57+08:00)
+# Scope: SHA256SUMS entries (all final evidence files except SHA256SUMS and SHA256SUMS.verify.txt; 36 entries).
+# One-liner used (run from repo root):
+node -e "const fs=require('fs'),path=require('path'),c=require('crypto');const r='docs/qa/merchant-item-chain-20270101/09-rewalk2';let ok=0,mm=0;for(const l of fs.readFileSync(path.join(r,'SHA256SUMS'),'utf8').trim().split('\n')){const [h,p]=l.split('  ');const a=c.createHash('sha256').update(fs.readFileSync(path.join(r,p))).digest('hex');a===h?ok++:(mm++,console.log('MISMATCH '+p));}console.log('OK='+ok+' MISMATCH='+mm);"
+# Output:
+OK=36 MISMATCH=0
+# Also verified with .tmp/w304/hash-evidence.mjs's companion verify script (same result):
+entries=36 OK=36 MISMATCH=0 MISSING=0
+# Final state (2027-01-03T03:07:58+08:00):
+docker_ps_count=0
+memory: TOTAL_GiB=16  FREE_GiB=3.8  USED_GiB=12.2

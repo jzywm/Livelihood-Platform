@@ -1,0 +1,212 @@
+[
+  {
+    "requestId": "16312.2",
+    "method": "GET",
+    "url": "http://127.0.0.1:8081/api/v1/acc/me",
+    "postData": null,
+    "startedAt": 1798915074924
+  },
+  {
+    "requestId": "16312.3",
+    "method": "GET",
+    "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+    "postData": null,
+    "startedAt": 1798915074925,
+    "status": 401,
+    "mimeType": "application/json"
+  },
+  {
+    "requestId": "16312.4",
+    "method": "POST",
+    "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+    "postData": "{\"trustedOnly\":false}",
+    "startedAt": 1798915074925
+  },
+  {
+    "requestId": "25B4364EC616D31B8FF86C6F629EB565",
+    "method": "OPTIONS",
+    "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+    "postData": null,
+    "startedAt": 1798915074928,
+    "status": 200,
+    "mimeType": "",
+    "finishedAt": 1798915075228,
+    "bodyError": "{\"code\":-32000,\"message\":\"No resource with given identifier found\"}"
+  },
+  {
+    "requestId": "F669ED2C90E2B951EC41EA6B2C6B7987",
+    "method": "OPTIONS",
+    "url": "http://127.0.0.1:8081/api/v1/acc/me",
+    "postData": null,
+    "startedAt": 1798915074930,
+    "status": 200,
+    "mimeType": "",
+    "finishedAt": 1798915075231,
+    "bodyError": "{\"code\":-32000,\"message\":\"No resource with given identifier found\"}"
+  },
+  {
+    "requestId": "A2DACE240CD1C07D707B68068934D45C",
+    "method": "OPTIONS",
+    "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+    "postData": null,
+    "startedAt": 1798915074931,
+    "status": 200,
+    "mimeType": "",
+    "finishedAt": 1798915075230,
+    "bodyError": "{\"code\":-32000,\"message\":\"No resource with given identifier found\"}"
+  },
+  {
+    "requestId": "CE29367511F3A04A14E0730F6BC522DB",
+    "method": "OPTIONS",
+    "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+    "postData": null,
+    "startedAt": 1798915075427,
+    "status": 200,
+    "mimeType": "",
+    "finishedAt": 1798915075509,
+    "bodyError": "{\"code\":-32000,\"message\":\"No resource with given identifier found\"}"
+  },
+  {
+    "requestId": "16312.7",
+    "method": "GET",
+    "url": "http://127.0.0.1:8081/api/v1/acc/me",
+    "postData": null,
+    "startedAt": 1798915076017,
+    "status": 401,
+    "mimeType": "application/json",
+    "finishedAt": 1798915076028,
+    "responseBody": "{\"code\":2001,\"message\":\"未登录 / Token 失效\",\"data\":null,\"traceId\":\"15c0e297-c5fa-4016-a822-4b05a193255a\",\"timestamp\":\"2027-01-02T18:37:55.816830Z\"}"
+  },
+  {
+    "requestId": "16312.8",
+    "method": "GET",
+    "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+    "postData": null,
+    "startedAt": 1798915076020,
+    "status": 401,
+    "mimeType": "application/json",
+    "finishedAt": 1798915076058,
+    "responseBody": "{\"code\":2001,\"message\":\"未登录 / Token 失效\",\"data\":null,\"traceId\":\"3cd5512e-52b7-4635-bd64-bb331dcd087f\",\"timestamp\":\"2027-01-02T18:37:55.828838600Z\"}"
+  },
+  {
+    "requestId": "16312.9",
+    "method": "POST",
+    "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+    "postData": "{\"trustedOnly\":false}",
+    "startedAt": 1798915076020,
+    "status": 401,
+    "mimeType": "application/json",
+    "finishedAt": 1798915076034,
+    "responseBody": "{\"code\":2001,\"message\":\"未登录 / Token 失效\",\"data\":null,\"traceId\":\"128e32a2-cbe6-49c7-b87d-9ce33b7ae139\",\"timestamp\":\"2027-01-02T18:37:55.825838900Z\"}"
+  },
+  {
+    "requestId": "16312.10",
+    "method": "GET",
+    "url": "http://127.0.0.1:8081/api/v1/acc/captcha?type=IMAGE",
+    "postData": null,
+    "startedAt": 1798915076021,
+    "status": 200,
+    "mimeType": "application/json",
+    "finishedAt": 1798915076419,
+    "responseBody": "{\"code\":0,\"message\":\"成功\",\"data\":{\"captchaId\":\"cap_132915296510939136\",\"type\":\"IMAGE\",\"expireAt\":\"2027-01-02T18:42:56.221145300Z\",\"image\":\"data:image/png;base64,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\"},\"traceId\":\"cfaff950-2e1b-4086-9872-975610a8073e\",\"timestamp\":\"2027-01-02T18:37:56.222112100Z\"}"
+  },
+  {
+    "requestId": "774AB7E80331B113D7DDA1531CA6EAEE",
+    "method": "OPTIONS",
+    "url": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+    "postData": null,
+    "startedAt": 1798915080436,
+    "status": 200,
+    "mimeType": "",
+    "finishedAt": 1798915080452,
+    "bodyError": "{\"code\":-32000,\"message\":\"No resource with given identifier found\"}"
+  },
+  {
+    "requestId": "16312.13",
+    "method": "POST",
+    "url": "http://127.0.0.1:8081/api/v1/acc/captcha/verify",
+    "postData": "{\"captchaId\":\"cap_132915296510939136\",\"code\":\"S6LA\"}",
+    "startedAt": 1798915080438,
+    "status": 200,
+    "mimeType": "application/json",
+    "finishedAt": 1798915080631,
+    "responseBody": "{\"code\":0,\"message\":\"成功\",\"data\":{\"success\":true,\"verifyToken\":\"ct_132915314999431168\"},\"traceId\":\"f6c5c838-aff4-411d-a129-67a9691f977d\",\"timestamp\":\"2027-01-02T18:38:00.615757200Z\"}"
+  },
+  {
+    "requestId": "16312.14",
+    "method": "POST",
+    "url": "http://127.0.0.1:8081/api/v1/acc/auth/miniprogram/login",
+    "postData": "{\"mobile\":\"13800001111\",\"captchaToken\":\"ct_132915314999431168\"}",
+    "startedAt": 1798915080630,
+    "status": 200,
+    "mimeType": "application/json",
+    "finishedAt": 1798915081133,
+    "responseBody": "{\"code\":0,\"message\":\"成功\",\"data\":{\"accessToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMDAxIiwicm9sZSI6IkNPTlNVTUVSIiwibWZhIjpmYWxzZSwianRpIjoiYXRfNzhhMzFkNTY5OWNiNGYyZDllNzY4NmFjZDg4OTcxNWUiLCJmYW0iOiJmYW1fODg2MDRlMTU3MTJmNGVjNmEyZmQ1MjFhMTdiODBhODYiLCJ0eXAiOiJhY2Nlc3MiLCJpYXQiOjE3OTg5MTUwODAsImV4cCI6MTc5ODkxNTk4MH0.ZsACiWqUCnA25VlXJ50pPRw61dUAx1VAiV0OwknLwT4\",\"tokenType\":\"Bearer\",\"expiresIn\":900,\"accountId\":\"acc_1001\",\"role\":\"CONSUMER\",\"mfa\":false,\"refreshToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMDAxIiwicm9sZSI6IkNPTlNVTUVSIiwibWZhIjpmYWxzZSwiZmFtIjoiZmFtXzg4NjA0ZTE1NzEyZjRlYzZhMmZkNTIxYTE3YjgwYTg2IiwianRpIjoicmZfNTgxMzcyODQ5NjMzNDVmNmE0MDQxOWE0MTZiNzg1OTAiLCJ0eXAiOiJyZWZyZXNoIiwiaWF0IjoxNzk4OTE1MDgwLCJleHAiOjE3OTk1MTk4ODB9.nZvbbQ6w_xwhhY04FGasDgMsE4yxpNMdFrWqjZiDal4\",\"refreshExpiresIn\":604800},\"traceId\":\"da71f1e0-10f6-4b56-95ce-e20559fa7f12\",\"timestamp\":\"2027-01-02T18:38:00.931346900Z\"}"
+  },
+  {
+    "requestId": "DCD100514095031C1D83E0EEEDABBE3C",
+    "method": "OPTIONS",
+    "url": "http://127.0.0.1:8081/api/v1/acc/auth/miniprogram/login",
+    "postData": null,
+    "startedAt": 1798915080632,
+    "status": 200,
+    "mimeType": "",
+    "finishedAt": 1798915080712,
+    "bodyError": "{\"code\":-32000,\"message\":\"No resource with given identifier found\"}"
+  },
+  {
+    "requestId": "16312.15",
+    "method": "GET",
+    "url": "http://127.0.0.1:8081/api/v1/acc/me",
+    "postData": null,
+    "startedAt": 1798915081121,
+    "status": 200,
+    "mimeType": "application/json",
+    "finishedAt": 1798915081819,
+    "responseBody": "{\"code\":0,\"message\":\"成功\",\"data\":{\"accountId\":\"acc_1001\",\"role\":\"CONSUMER\",\"realNameStatus\":\"REALNAMED\",\"walletStatus\":\"ACTIVE\",\"mobile\":\"138****1111\",\"realName\":\"演******端\",\"createdAt\":\"2026-12-16T23:34:38.209Z\"},\"traceId\":\"0e8bf117-c60e-4b41-b35c-002dd591cd36\",\"timestamp\":\"2027-01-02T18:38:01.419112800Z\"}"
+  },
+  {
+    "requestId": "16312.16",
+    "method": "GET",
+    "url": "http://127.0.0.1:8081/api/v1/cred/redblack?page=1&pageSize=5&listType=RED&type=MERCHANT",
+    "postData": null,
+    "startedAt": 1798915081124,
+    "status": 503,
+    "mimeType": "application/json",
+    "finishedAt": 1798915081822,
+    "responseBody": "{\"code\":5002,\"message\":\"依赖超时 / 熔断\",\"data\":null,\"traceId\":\"eeca7e9d-0bca-4a87-b9c5-d3174cd62b26\",\"timestamp\":\"2027-01-02T18:38:01.419112800Z\"}"
+  },
+  {
+    "requestId": "16312.17",
+    "method": "POST",
+    "url": "http://127.0.0.1:8081/api/v1/assist/recommend",
+    "postData": "{\"trustedOnly\":false}",
+    "startedAt": 1798915081127,
+    "status": 503,
+    "mimeType": "application/json",
+    "finishedAt": 1798915081815,
+    "responseBody": "{\"code\":5002,\"message\":\"依赖超时 / 熔断\",\"data\":null,\"traceId\":\"ebf050ea-31b5-40ac-8c66-7b9195c84718\",\"timestamp\":\"2027-01-02T18:38:01.419112800Z\"}"
+  },
+  {
+    "requestId": "A2D11C5A6E3817487A541E477A8A4DC5",
+    "method": "OPTIONS",
+    "url": "http://127.0.0.1:8081/api/v1/prod/items/recommended?page=1&pageSize=10",
+    "postData": null,
+    "startedAt": 1798915083315,
+    "status": 200,
+    "mimeType": "",
+    "finishedAt": 1798915083320,
+    "bodyError": "{\"code\":-32000,\"message\":\"No resource with given identifier found\"}"
+  },
+  {
+    "requestId": "16312.18",
+    "method": "GET",
+    "url": "http://127.0.0.1:8081/api/v1/prod/items/recommended?page=1&pageSize=10",
+    "postData": null,
+    "startedAt": 1798915083318,
+    "status": 200,
+    "mimeType": "application/json",
+    "finishedAt": 1798915083515,
+    "responseBody": "{\"code\":0,\"message\":\"成功\",\"data\":{\"list\":[],\"total\":0,\"page\":1,\"pageSize\":10},\"traceId\":\"8aea7451-ce96-4413-b02f-a87545da9675\",\"timestamp\":\"2027-01-02T18:38:03.431119900Z\"}"
+  }
+]

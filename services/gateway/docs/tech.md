@@ -180,7 +180,7 @@
 │    3 CircuitBreaker     路由过滤器：按路由熔断，fallbackUri=forward:/gateway-fallback        │
 │    5 InternalPathGuard  internal-paths 命中即 404（不转发）                                 │
 │   10 RateLimit          IP → 账号 → 接口 三级固定窗口                                       │
-│  100 Timeout            读 metadata.timeout 施加下游超时                                    │
+│  100 Timeout            gateway.path-timeouts 优先，否则 metadata.timeout 施加下游超时       │
 │  MAX NettyRoutingFilter 转发到下游（TimeoutException 由上游 CircuitBreaker fallback 接走）  │
 ├──────────────┬────────────────────────┬───────────────────────────────────────────────────┤
 │ 错误出口     │ 运维与回退端点         │ 存储与观测                                         │
@@ -204,7 +204,7 @@
 | 3（路由级） | `CircuitBreaker` | 按路由命名的 R4J 实例；打开时转 `fallbackUri`；包住 `InternalPathGuard(5)`/`RateLimit(10)`/`Timeout(100)`/`NettyRouting` | 熔断打开 / 调用失败 | `503 + 5002` + `X-Gateway-Fallback: true`（超时例外见下） |
 | 5 | `InternalPathGuardFilter` | 命中 `gateway.internal-paths` 任一前缀（改写前原始路径、段边界） | 命中 | `404 + 3006` |
 | 10 | `RateLimitFilter` | 定档位（AI / FUNDS / WRITE / READ）→ IP 桶必查 → 有身份加账号桶 → 非 AI 档加接口桶 | 任一级桶超限 | `429 + 2004`；存储不可用 `503 + 5003` |
-| 100 | `TimeoutFilter` | 读路由 `metadata.timeout` 施加 `.timeout(...)`；非法值（非数字 / ≤0）回退缺省 | 超时 | `504 + 5002`（冒泡与 fallback 两条链路同口径） |
+| 100 | `TimeoutFilter` | 先读 `gateway.path-timeouts`（改写前原始路径精确匹配，命中优先），否则读路由 `metadata.timeout` 施加 `.timeout(...)`；非法值（非数字 / ≤0）回退缺省 | 超时 | `504 + 5002`（冒泡与 fallback 两条链路同口径） |
 
 三条与顺序相关的硬约束（改动时最容易踩）：**净化必须早于鉴权**（否则白名单请求可带伪造身份直达服务）；
 **限流必须晚于鉴权**（账号桶的键是已验签的 `X-User-Id`）；**内部守卫必须早于限流**（内部前缀应在限流之前 404，
@@ -232,6 +232,12 @@
 ② 超时按档位——内部服务 `1000`ms（acc / cred / delivery / prod / profile）、交易 `3000`ms（trade）、
 AI `5000`ms（assist / aicore），档位是业务容忍度而非技术上限；③ **熔断实例按路由命名**，任一后端劣化只打开
 自己那一个实例，不会放大成全路由熔断——新增路由必须自带独占实例名，否则会与既有路由共享失败统计。
+
+**路径级超时覆盖（2027-01-03 W305）**：`gateway.path-timeouts` 提供按「规范化后的入口原始路径」精确覆盖的
+例外表，命中时优先于路由 `metadata.timeout`；当前仅 `/api/v1/prod/items/recommended` 覆盖为 `5000`ms，
+覆盖推荐快照冷启动现场生成与回写（W301 实测约 1.8s + 2.08s），`prod` 路由其余路径仍按 `1000`ms。
+覆盖只改变超时取值：路由仍 8 条且 `/gateway/routes` 继续报告路由 `metadata.timeout`，熔断实例按路由命名、
+超时 `504 + 5002` / 熔断 `503 + 5002 + X-Gateway-Fallback: true` 口径不变。
 
 `ready` 的语义与出口：由 `GET /gateway/routes` 原样暴露（`GatewayOpsController#readyOf`）。配置未声明时按
 「已就绪」处理（向后兼容），显式 `false` 才视为未就绪。当前 8 条均 `true`，所以业务 404 只能解释为
@@ -569,6 +575,9 @@ LAYERING_CHECK services=1 files=31 violations=0 exempted=0 baselineEntries=0
 **未接入前缀不配路由**（`/api/v1/settle/**` 当前无路由，`application.yml` 内为注释保留位，命中 `404 + 3006`，
 不经任何实例——所以它不构成「契约已声明但网关未接」的缺口，而是服务本身未启用）。
 
+**路径级超时例外**：上表「路由超时」是路由 `metadata.timeout`；`/api/v1/prod/items/recommended` 另由
+`gateway.path-timeouts` 覆盖为 `5000`ms，该路径所在 `prod` 路由的其它路径仍为 `1000`ms。
+
 ### 6.4 错误形态矩阵（业务路径，`x-gateway-errors` 口径）
 
 | HTTP | 业务码 | 触发 | `X-Gateway-Fallback` |
@@ -726,8 +735,9 @@ LAYERING_CHECK services=1 files=31 violations=0 exempted=0 baselineEntries=0
 | 机制 | 参数 / 落点 | 值 | 失败形态 |
 |---|---|---|---|
 | 路由级超时 | `metadata.timeout`（每路由） | 内部服务 `1000`ms / 交易 `3000`ms / AI `5000`ms | `504 + 5002` |
+| 路径级超时覆盖 | `gateway.path-timeouts`（入口原始路径精确匹配，命中优先） | 当前仅 `/api/v1/prod/items/recommended` = `5000`ms | `504 + 5002` |
 | 超时缺省 | `GatewayProperties.DEFAULT_TIMEOUT_MS` | `1000`ms | 同上 |
-| 非法超时值 | 非数字 / `0` / 负数 → 回退缺省（打 WARN） | 回退 `1000`ms | 同上 |
+| 非法超时值 | 路由 metadata 非数字 / `0` / 负数 → 回退缺省（打 WARN）；路径覆盖项路径非法或超时非正数 → 忽略该项（打 WARN） | 回退 `1000`ms / 继续走路由档位 | 同上 |
 | 熔断窗口 | `slidingWindowType` / `slidingWindowSize` | `TIME_BASED` / `10`（秒） | — |
 | 熔断阈值 | `failureRateThreshold` | `50`（%） | 打开 |
 | 最小调用数 | `minimumNumberOfCalls` | `4`（必须显式配置：R4J 缺省 100，低流量下将永不熔断） | — |
@@ -793,6 +803,7 @@ LAYERING_CHECK services=1 files=31 violations=0 exempted=0 baselineEntries=0
 | 类别 | 参数 | 定档值 | 落点 |
 |---|---|---|---|
 | 超时 | 内部服务档 / 交易档 / AI 档 | `1000` / `3000` / `5000` ms | `metadata.timeout` |
+| 超时 | 路径级覆盖 | `/api/v1/prod/items/recommended` = `5000`ms（其它路径不覆盖） | `gateway.path-timeouts` |
 | 超时 | 缺省与非法值回退 | `1000`ms | `GatewayProperties.DEFAULT_TIMEOUT_MS` |
 | 限流 | IP / 账号读 / 账号写 / 账号 AI / 资金 | `200`/`1s`、`1000`/`1s`、`100`/`1s`、`10`/`60s`、`100`/`1s` | `gateway.rate-limit.*` |
 | 熔断 | 窗口 / 阈值 / 最小调用 / 打开驻留 / 半开试探 | `10s` / `50%` / `4` / `12s` / `5` | `resilience4j.circuitbreaker.configs.default` |
@@ -864,6 +875,7 @@ LAYERING_CHECK services=1 files=31 violations=0 exempted=0 baselineEntries=0
 | 限流 | `gateway.rate-limit.{ip,read,write,ai,funds}` | 五档容量 / 窗口 | §9.1 |
 | 限流 | `gateway.rate-limit.trust-forwarded-for` | 是否信任 XFF 链尾 | 只有可信代理前置时 `true`；内网可直连场景必须 `false` |
 | 路由 | `spring.cloud.gateway.server.webflux.routes` | 8 条路由（含 `metadata.timeout/weight/ready`） | 目标由 `GATEWAY_*_URI` 逐条覆盖 |
+| 超时 | `gateway.path-timeouts` | 入口路径精确覆盖列表（每项 `path` + `timeout-ms`） | 命中优先于路由 `metadata.timeout`；当前仅推荐路径 `5000`ms；非法项 WARN 忽略 |
 | 熔断 | `resilience4j.circuitbreaker.configs.default.*` | R4J 参数 | `minimumNumberOfCalls` 必须显式配置 |
 | Redis | `spring.data.redis.{host,port,username,password,timeout,connect-timeout}` | 连接与超时 | 必须与 ACC 指向**同一实例** |
 | 运维 | `gateway.ops.allowed-networks` | 运维接口允许的来源网段 | 留空 = 不限制（由网络层保证）；缺省为回环 + 私有网段 |

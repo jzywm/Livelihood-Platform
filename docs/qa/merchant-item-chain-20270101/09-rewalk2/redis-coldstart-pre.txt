@@ -1,0 +1,103 @@
+== 2027-01-03T02:09:42+08:00 Redis cold-start reset ==
+target container: w297-redis (test-only container), DB 0 (prod PROD_REDIS_URI=redis://127.0.0.1:16379/0)
+-- BEFORE KEYS --
+acc:session:fam_4ca23c843fe0422abfcc67bf5b9a0f69
+acc:session:fam_117c09c9e5dc487384ab37fb771d0e85
+acc:session:fam_ad8f9beabbe941f7b202794bcf3c0282
+prod:evidence:tail:item_132428610731511808
+acc:refresh:rf_1d861a82a0ed4ede83b54887dabe8801
+acc:refresh:rf_d87a525b2ea842f0ac0466521642bbd4
+acc:refresh:rf_cfd08751359a427b84f77dae6a04d872
+acc:session:fam_b505e9a29690496d8300fe3c93d4b148
+acc:refresh:rf_dc6b0e055f2c40718060ebf62cf7d660
+acc:refresh:rf_25209c419e3e44d0a209fb55979a0650
+acc:refresh:rf_84549dbaae4d4d119e30e77c224170f9
+acc:session:fam_0040ce01150a415f914e7585b8023b62
+acc:session:fam_7410af54cf894ec1b2103284c7088199
+prod:evidence:tail:item_132428615462686720
+acc:session:fam_5d059514698a43c8a3efd47c896ba63e
+acc:session:fam_ab9ad48b37654a148d8d60606ee46976
+prod:evidence:tail:item_132428618365145088
+acc:session:fam_00e343890a63441082650ccadbdfe177
+acc:session:fam_94d71f2686f8488696aaf00e969f7b54
+acc:refresh:rf_3693a688995c451e88760c413f84dff5
+acc:session:fam_59dd7cfcb1734ebcbf5be5e33d5675c4
+acc:refresh:rf_eb7f1655591148ab8211de43185d2cda
+acc:session:fam_ca3ab009643f44ae90d8e287ef939a6f
+prod:evidence:tail:item_132428613730439168
+acc:refresh:rf_795efea31fef476d80600e2788e7d24b
+acc:refresh:rf_28ec9030189843e89a0895936f9ed841
+acc:session:fam_c365132cb13442be9e752b77eb14d14f
+acc:refresh:rf_964dcb779bea4e37ad3d66c9fc57a53e
+acc:refresh:rf_ebb14fbedc3f4bcd9327c42406c93788
+acc:session:fam_62b66f637b16451797dba96f79ea40d0
+acc:refresh:rf_62bd55b2856c43a6b804310d084aebcb
+acc:refresh:rf_cc98b372b8bc4da98c9c1fb63d9b81bf
+acc:refresh:rf_1d874104d16c4a4e82adb9134a4bafe5
+prod:evidence:tail:item_132428622496534528
+acc:session:fam_86749f97900e428db8c882fa99c2df8b
+prod:evidence:tail:item_132424660049465344
+prod:evidence:tail:item_132428617014579200
+acc:refresh:rf_25d970f2f6be42e8b2f47ced854b4a40
+acc:session:fam_f46839960c38444d84ff7fdd5b0ce077
+acc:refresh:rf_74a6f7af7dcc466c83e0c1e7321bb1fc
+acc:session:fam_037bad1aef8b40d688f39969dc16b2c8
+prod:evidence:tail:item_132428623993901056
+acc:refresh:rf_b4edaab160e84511b4420b30e1b0a8f6
+prod:evidence:tail:item_132437556913508352
+acc:refresh:rf_b78cd3909ea042169f622eaa06f551c3
+acc:session:fam_7ac48173357048ecafba3af19b127f1b
+acc:session:fam_2849bfdcd5e7428e9cc022ed43578446
+prod:evidence:tail:item_132424660737331200
+acc:refresh:rf_541d31d5709f411084ff8363e68db25f
+acc:refresh:rf_f92fc68ee435421d89c5276cbe48ba11
+acc:refresh:rf_d006ac1bcfda444b9e7552f63abb4474
+prod:evidence:tail:item_132437637020520448
+acc:session:fam_eb9c11db3adf4b54a9d4d9649e36b5fb
+acc:session:fam_8339b6f648d642e492a837ea711c08d5
+acc:refresh:rf_81b7fefc649f4d49b7a86fe7f16dbaf0
+acc:session:fam_31ff576737014b6787f8d16bf6716893
+acc:session:fam_16616a8c7c6e41a8a64ad3076c44f674
+acc:refresh:rf_cbb31c30800944cdb8bc6921ceaee0c7
+acc:session:fam_a1ce17c43d3c4e64bb1fd668b80f7514
+acc:refresh:rf_57dae78195824be4b09725143439ad1b
+acc:refresh:rf_b2ac6174316f4d05a6851c1b12048167
+acc:session:fam_b09ce33731ac4efa94a198560f6f57b8
+acc:refresh:rf_3bc4c04d09394c609122216f7dcc367e
+idgen:workerId
+acc:session:fam_51d408047100436bad675ac40d698433
+acc:session:fam_646f2413b5b44df8a1a110dbbd0cf2a4
+prod:evidence:tail:item_132428607443177472
+acc:refresh:rf_232bd7d2beec44398a51475d4cb9876b
+prod:evidence:tail:item_132428619724099584
+prod:recommend:snapshot:20270102
+acc:session:fam_a7587b2df8b94f86ae7df920d888156c
+acc:refresh:rf_3e42f56cf36c4c9a9ca5780f3be2c562
+acc:session:fam_4be136e15fd547c4a776897b96bf322d
+acc:session:fam_9a3fbd450c6a4a71a5de060672381ca1
+acc:session:fam_60ae6016115546e29e78c9bbc20ef658
+acc:refresh:rf_7e967a7399794717bc773c2e6a8b88dd
+acc:refresh:rf_a8060604892140cf9b0196b530c8aee9
+acc:session:fam_0a91a6f7ffc74dd8a32e87b96d185b14
+acc:session:fam_5f9bd93ca000494c897e4e195b6dbf97
+acc:session:fam_6bab66e283994b919348eb81feb483e1
+prod:evidence:tail:item_132428612417622016
+acc:session:fam_b41b81fcb12d42de8d536b0a500e96ee
+acc:refresh:rf_1aea76db40614d8496947d64a1de85a9
+acc:refresh:rf_5a5c83bf921d41da9f6a6d41098a61a9
+acc:refresh:rf_6f27e31bbcae4fd9bd3391dbc9cc9310
+acc:refresh:rf_9847024496814af6bf8294c6e2d3fa3f
+acc:refresh:rf_9f842a58f9454611bd0febf112129086
+acc:session:fam_383f04805fab4b16b0fd062b2d3e750e
+-- BEFORE DBSIZE --
+88
+-- COMMAND: docker exec w297-redis redis-cli -n 0 FLUSHDB --
+OK
+FLUSHDB_EXIT=0
+-- AFTER KEYS --
+
+-- AFTER DBSIZE --
+0
+-- SNAPSHOT KEYS (expect none) --
+
+-- today key = prod:recommend:snapshot:20270103 (TZ Asia/Shanghai date 20270103) --

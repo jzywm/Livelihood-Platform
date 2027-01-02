@@ -1,0 +1,53 @@
+== W304 cleanup 2027-01-03T02:45:59+08:00 ==
+-- stop app JVMs (prod 5032, gateway 8804, acc 14924; cred 15680 already stopped at ~02:34) --
+stopped 5032
+stopped 8804
+stopped 14924
+not-running-or-failed 6864 : �Ҳ������̱�ʶ��Ϊ 6864 �Ľ��̡�
+-- docker stop --
+w297-redis
+minsheng-mysql
+-- docker ps (expect empty) --
+-- java processes --
+java_count=0
+-- our node / frontends --
+node_count=0
+-- listening ports (expect none for 3307 16379 8080 8081 8085 18086 5173 5174) --
+no matching LISTENING sockets
+-- R8 cleanup-dsh-browser-workers.mjs (dry run, no --apply) --
+cast worker 在位 0 个 / 0.0 MiB；其中 ≥60 分钟 0 个 / 0.0 MiB
+清理前 freemem = 3.9762 GiB
+（演练模式，未结束任何进程；加 --apply 才实际清理）
+CLEANUP_SCRIPT_EXIT=0
+-- final memory --
+TOTAL_GiB=16  FREE_GiB=4  USED_GiB=12
+-- final git status --short --
+?? docs/qa/merchant-item-chain-20270101/09-rewalk2/
+-- git log -1 --oneline --
+64dfc21 fix(merchant-item-chain): 冷启动推荐预热（prod RecommendStartupWarmup，首请求走已写入快照）与 AC-17 只读供应商灰底；证据 07-rewalk/08-fix-*
+
+-- post-validation state 2027-01-03T02:55:43+08:00 --
+docker_ps:
+java:
+count=0
+ports:
+no matching LISTENING sockets
+memory: TOTAL_GiB=16  FREE_GiB=4.33  USED_GiB=11.67
+git status --short:
+?? docs/qa/merchant-item-chain-20270101/09-rewalk2/
+HEAD: 64dfc21 fix(merchant-item-chain): 冷启动推荐预热（prod RecommendStartupWarmup，首请求走已写入快照）与 AC-17 只读供应商灰底；证据 07-rewalk/08-fix-*
+note: no git commit / no git push performed; tasks.md not ticked; no business code modified; .tmp/ is gitignored.
+
+-- final state before SHA256SUMS 2027-01-03T03:02:33+08:00 --
+docker_ps:
+docker_ps_count=0
+java:
+count=0
+node:
+count=0
+ports:
+no matching LISTENING sockets
+memory: TOTAL_GiB=16  FREE_GiB=4.33  USED_GiB=11.67
+git status --short:
+?? docs/qa/merchant-item-chain-20270101/09-rewalk2/
+HEAD: 64dfc21 fix(merchant-item-chain): 冷启动推荐预热（prod RecommendStartupWarmup，首请求走已写入快照）与 AC-17 只读供应商灰底；证据 07-rewalk/08-fix-*

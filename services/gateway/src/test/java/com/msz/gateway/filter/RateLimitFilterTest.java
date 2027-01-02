@@ -75,6 +75,7 @@ class RateLimitFilterTest {
                         new GatewayProperties.Limit(recommendCapacity, 60),
                         new GatewayProperties.Limit(fundsCapacity, 1)),
                 GatewayProperties.Store.MEMORY,
+                List.of(),
                 List.of());
     }
 

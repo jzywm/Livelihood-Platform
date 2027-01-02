@@ -1,0 +1,27 @@
+{
+  "startedAt": "2027-01-02T18:30:45.814Z",
+  "finishedAt": "2027-01-02T18:30:46.424Z",
+  "durationMs": 608,
+  "method": "GET",
+  "url": "http://127.0.0.1:8081/api/v1/prod/items/recommended?page=1&pageSize=10",
+  "http": 200,
+  "code": 0,
+  "message": "成功",
+  "itemCount": 0,
+  "total": 0,
+  "page": 1,
+  "pageSize": 10,
+  "body": {
+    "code": 0,
+    "message": "成功",
+    "data": {
+      "list": [],
+      "total": 0,
+      "page": 1,
+      "pageSize": 10
+    },
+    "traceId": "ae87f5c1-95d6-49f1-a40a-e839559765e0",
+    "timestamp": "2027-01-02T18:30:46.326851200Z"
+  },
+  "note": "first request via gateway after prod cold start (warmup ran at startup); token=1001"
+}

@@ -29,6 +29,7 @@ class GatewayOpsControllerEdgeTest {
                 GatewayProperties.Auth.of(List.of(), ""),
                 GatewayProperties.RateLimit.defaults(),
                 GatewayProperties.Store.MEMORY,
+                List.of(),
                 List.of());
     }
 

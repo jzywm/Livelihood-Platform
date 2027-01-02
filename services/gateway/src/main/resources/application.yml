@@ -269,11 +269,19 @@ gateway:
     - /api/v1/aicore/habit/summarize
     - /api/v1/profile/internal/
     - /api/v1/delivery/internal/
+
     # 2026-11-27 评价内部读(D5):TRADE 内部接口仅服务端经 X-Internal-Token 调用,网关不可达
     - /api/v1/trade/internal/
     # 2026-11-29 秒杀凭证内部核销(C-18):PROD 该接口只允许 TRADE 直连,前端持 Bearer 亦不得经网关到达;
     # 服务侧 X-Internal-Token fail-closed 401 只是兜底,网关必须不可达(404+3006 且不转发下游)。
     - /api/v1/prod/internal/
+
+  # 按入口路径覆盖路由超时（精确匹配规范化后的原始路径；未列出的路径仍走路由 metadata.timeout）。
+  # 仅 /api/v1/prod/items/recommended 放宽到 5s：冷启动首个请求需现场生成并回写快照（W301 实测约 1.8s + 2.08s），
+  # prod 路由其余路径保持 1s，路由表、熔断与降级口径不变。
+  path-timeouts:
+    - path: /api/v1/prod/items/recommended
+      timeout-ms: 5000
   auth:
     # 白名单 = 公开接口(无 token 放行);callback/internal 不配路由(网关不可达),不进白名单
     # 注:运维接口 /gateway/** 不经网关过滤器链(由网关自身 Controller 处理),故不列入白名单;

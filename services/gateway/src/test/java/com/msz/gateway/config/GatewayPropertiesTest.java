@@ -110,11 +110,37 @@ class GatewayPropertiesTest {
     }
 
     @Test
+    void bindsPathTimeouts() {
+        MapConfigurationPropertySource source = new MapConfigurationPropertySource(Map.of(
+                "gateway.store", "MEMORY",
+                "gateway.path-timeouts[0].path", "/api/v1/prod/items/recommended",
+                "gateway.path-timeouts[0].timeout-ms", "5000"
+        ));
+
+        GatewayProperties bound = new Binder(source).bind("gateway", GatewayProperties.class).get();
+
+        assertThat(bound.pathTimeouts()).containsExactly(
+                new GatewayProperties.PathTimeout("/api/v1/prod/items/recommended", 5000L));
+    }
+
+    @Test
+    void missingPathTimeoutsBindsEmptyList() {
+        MapConfigurationPropertySource source = new MapConfigurationPropertySource(Map.of(
+                "gateway.store", "MEMORY"
+        ));
+
+        GatewayProperties bound = new Binder(source).bind("gateway", GatewayProperties.class).get();
+
+        assertThat(bound.pathTimeouts()).isEmpty();
+    }
+
+    @Test
     void rejectsBlankJwtSecretWhenRedisStore() {
         GatewayProperties props = new GatewayProperties(
                 GatewayProperties.Auth.of(List.of(), ""),
                 GatewayProperties.RateLimit.defaults(),
                 GatewayProperties.Store.REDIS,
+                List.of(),
                 List.of());
 
         assertThatThrownBy(() -> GatewayProperties.validate(props))
@@ -128,6 +154,7 @@ class GatewayPropertiesTest {
                 GatewayProperties.Auth.of(List.of(), ""),
                 GatewayProperties.RateLimit.defaults(),
                 GatewayProperties.Store.MEMORY,
+                List.of(),
                 List.of());
 
         GatewayProperties.validate(props);

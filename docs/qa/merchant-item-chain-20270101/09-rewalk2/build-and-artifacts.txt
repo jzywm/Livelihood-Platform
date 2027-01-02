@@ -1,0 +1,41 @@
+# W304 build & artifacts (baseline 64dfc21) — captured 2027-01-03T02:52:01+08:00
+$ git log -1 --oneline
+64dfc21 fix(merchant-item-chain): 冷启动推荐预热（prod RecommendStartupWarmup，首请求走已写入快照）与 AC-17 只读供应商灰底；证据 07-rewalk/08-fix-*
+
+$ git show --stat --oneline 64dfc21 | grep -E 'prod/|apps/pc|miniprogram' | head -20
+ apps/pc/src/pages/ManageProductsPage.test.tsx      |  10 +
+ apps/pc/src/pages/ManageProductsPage.tsx           |   2 +-
+ services/prod/docs/tech.md                         |   6 +-
+miniprogram files in 64dfc21: 0
+$ git show --name-only --format= 64dfc21 | grep -iE 'Recommend|ManageProductsPage' 
+services/prod/src/main/java/com/msz/prod/application/recommend/RecommendStartupWarmup.java
+services/prod/src/test/java/com/msz/prod/application/recommend/RecommendStartupWarmupTest.java
+apps/pc/src/pages/ManageProductsPage.tsx
+apps/pc/src/pages/ManageProductsPage.test.tsx
+
+$ ls -l --time-style=long-iso services/prod/target/prod-0.1.0-SNAPSHOT.jar apps/pc/dist/index.html apps/pc/dist/assets/index-BGZvkdGE.js apps/miniprogram/dist/build/h5/index.html
+-rw-r--r-- 1 Administrator 197121   588871 2027-01-01 17:32 apps/miniprogram/dist/build/h5/index.html
+-rw-r--r-- 1 Administrator 197121   745448 2027-01-03 02:04 apps/pc/dist/assets/index-BGZvkdGE.js
+-rw-r--r-- 1 Administrator 197121     2272 2027-01-03 02:04 apps/pc/dist/index.html
+-rw-r--r-- 1 Administrator 197121 35622865 2027-01-03 02:01 services/prod/target/prod-0.1.0-SNAPSHOT.jar
+
+$ grep -n 'BUILD SUCCESS\|Total time\|Finished at' .tmp/w304/build-prod.log
+37:[INFO] BUILD SUCCESS
+39:[INFO] Total time:  33.164 s
+40:[INFO] Finished at: 2027-01-03T02:01:46+08:00
+MVN_EXIT=0 (recorded after build at 02:01:46)
+$ grep -n 'built in\|PC_BUILD_EXIT' .tmp/w304/build-pc.log
+83:[32m✓ built in 39.89s[39m
+84:PC_BUILD_EXIT=0
+
+$ jar tf services/prod/target/prod-0.1.0-SNAPSHOT.jar | grep -i RecommendStartupWarmup
+BOOT-INF/classes/com/msz/prod/application/recommend/RecommendStartupWarmup.class
+
+$ grep -o 'bgPage[^,}]*' apps/pc/dist/assets/index-BGZvkdGE.js | head -3
+bgPage:"#F5F6F8"
+bgPage
+bgPage
+$ grep -c '#F5F6F8' apps/pc/dist/assets/index-BGZvkdGE.js
+1
+
+# H5 dist not rebuilt: 64dfc21 touches no apps/miniprogram files; H5 dist timestamp 2027-01-01 17:32 reused from W301.

@@ -39,6 +39,7 @@ class GatewayOpsControllerTest {
                 GatewayProperties.Auth.of(List.of(), ""),
                 GatewayProperties.RateLimit.defaults(),
                 store,
+                List.of(),
                 List.of());
     }
 

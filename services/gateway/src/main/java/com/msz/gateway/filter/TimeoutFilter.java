@@ -10,6 +10,9 @@ import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
 import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.TimeoutException;
 
 /**
@@ -30,6 +33,51 @@ public final class TimeoutFilter implements GlobalFilter, Ordered {
 
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(TimeoutFilter.class);
 
+    /** 规范化入口路径 → 覆盖超时毫秒数;此表仅由配置构造时写入,运行时只读。 */
+    private final Map<String, Long> pathTimeouts;
+
+    /** 无路径覆盖(兼容既有装配与单测)。 */
+    public TimeoutFilter() {
+        this(List.of());
+    }
+
+    /** 从网关配置读取 {@code gateway.path-timeouts}。 */
+    public TimeoutFilter(GatewayProperties properties) {
+        this(properties == null ? List.of() : properties.pathTimeouts());
+    }
+
+    /**
+     * 构造路径超时覆盖表。
+     *
+     * <p>配置中的路径按与入口守卫相同的规则规范化;非法路径、非正超时条目只告警忽略,
+     * 不影响其它覆盖项与路由 {@code metadata.timeout} 的默认行为。</p>
+     */
+    TimeoutFilter(List<GatewayProperties.PathTimeout> overrides) {
+        Map<String, Long> resolved = new LinkedHashMap<>();
+        if (overrides != null) {
+            for (GatewayProperties.PathTimeout item : overrides) {
+                if (item == null) {
+                    continue;
+                }
+                String canonical = RequestPaths.canonicalize(item.path());
+                if (canonical == null) {
+                    log.warn("gateway.path-timeouts 路径非法({}),忽略该条覆盖", item.path());
+                    continue;
+                }
+                if (item.timeoutMs() == null || item.timeoutMs() <= 0) {
+                    log.warn("gateway.path-timeouts [{}] 超时非法({}),忽略该条覆盖",
+                            canonical, item.timeoutMs());
+                    continue;
+                }
+                if (resolved.put(canonical, item.timeoutMs()) != null) {
+                    log.warn("gateway.path-timeouts 路径 [{}] 重复配置,采用后者 {}ms",
+                            canonical, item.timeoutMs());
+                }
+            }
+        }
+        this.pathTimeouts = Map.copyOf(resolved);
+    }
+
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         long timeoutMillis = timeoutMillis(exchange);
@@ -39,6 +87,12 @@ public final class TimeoutFilter implements GlobalFilter, Ordered {
     }
 
     private long timeoutMillis(ServerWebExchange exchange) {
+        String originalPath = RequestPaths.canonicalize(RequestPaths.of(exchange));
+        Long override = originalPath == null ? null : pathTimeouts.get(originalPath);
+        if (override != null) {
+            // 路径覆盖优先于路由 metadata.timeout;仅精确命中配置的入口路径生效
+            return override;
+        }
         Route route = exchange.getAttribute(ServerWebExchangeUtils.GATEWAY_ROUTE_ATTR);
         if (route == null || route.getMetadata() == null) {
             return GatewayProperties.DEFAULT_TIMEOUT_MS;

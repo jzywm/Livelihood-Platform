@@ -126,7 +126,7 @@ prod —— Spring Boot 单进程（:8086）
 | 出向客户端 | `infrastructure/client/` | `CredClient`、`AicoreClient`、`ClientHeaders`；真实实现 `@Profile("!stub")`，桩在 `src/stub/java` |
 | 存证 | `infrastructure/evidence/` | `ItemEvidenceRecorder` 拼行、`HashChainService`（公共层）算链、`RedisEvidenceTailStore` 存链尾 |
 | 发号 | `infrastructure/idgen/ProdIdGenerator` | 雪花/号段一号源，前缀在应用层拼；workerId 租约 + 30s 续租 |
-| 定时任务 | `application/recommend/RecommendSnapshotTask`、`RecommendStartupWarmup`、`seckill/SeckillStatusCalibrationTask` | 每日 02:00（Asia/Shanghai）生成推荐快照；启动时两版快照皆缺则预热今日快照（N-01）；秒杀余量对账 |
+| 定时任务 | `application/recommend/RecommendSnapshotTask`、`seckill/SeckillStatusCalibrationTask` | 每日 02:00（Asia/Shanghai）生成推荐快照；秒杀余量对账 |
 | 装配点 | `config/` | `ProdConfiguration`（幂等/Redis/存证）、`ShardingConfiguration`（月表/工厂/发号）、`OutboundClientConfiguration`（出向端口） |
 
 **刻意没有的东西**：没有消息队列（`C-12` 废弃）、没有检索引擎（ES 待量级阈值触发后另立变更）、没有指标组件（§12 登记为缺口）、没有熔断器框架（依赖超时直接翻译 504 + 5002）。
@@ -543,7 +543,7 @@ FORCE_DELISTED：只保留枚举值与库表约束，无任何入边/出边（C-
 
 - **月表**：预建窗口用尽前由运维按模板追加迁移；**运行期不做自动 DDL**（自动建表会丢权限与可审计性）。
 - **归档**：收藏热表保留 12 个月，超期热转冷到 OSS，查询走归档快照；主数据不归档、不物理删除。
-- **快照**：推荐快照每日 02:00（Asia/Shanghai）生成；服务启动时若今日、昨日两版快照皆缺，会在对外监听端口前同步预热今日快照（避免冷启动首请求触发约 2 秒的现场生成、超过网关 1 秒路由超时）；已有今日快照或可回退昨日时跳过预热。预热失败只记日志、不阻断启动，首个请求仍走懒加载兜底。生成失败保留上一版、不删旧键，首页不空窗。
+- **快照**：推荐快照每日 02:00（Asia/Shanghai）生成；生成失败保留上一版、不删旧键，首页不空窗。
 - **对账**：秒杀余量与活动账本的差额入对账告警；**不自动回灌库存**，避免越权改账。
 
 ## 13. 测试与验收

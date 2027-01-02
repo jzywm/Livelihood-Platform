@@ -74,10 +74,10 @@ public class GatewayConfiguration {
         return new com.msz.gateway.filter.RateLimitFilter(rateLimiter, properties, responses, trustForwardedFor);
     }
 
-    /** 路由级超时(F4,order 100):metadata.timeout 分级,下游超时 504+5002(熔断/无实例仍 503+5002)。 */
+    /** 路由级超时(F4,order 100):metadata.timeout 分级 + 路径覆盖,下游超时 504+5002(熔断/无实例仍 503+5002)。 */
     @Bean
-    com.msz.gateway.filter.TimeoutFilter timeoutFilter() {
-        return new com.msz.gateway.filter.TimeoutFilter();
+    com.msz.gateway.filter.TimeoutFilter timeoutFilter(GatewayProperties properties) {
+        return new com.msz.gateway.filter.TimeoutFilter(properties);
     }
 
     /** 内部接口守卫(order 5):x-external-interfaces 网关不可达(404+3006)。 */

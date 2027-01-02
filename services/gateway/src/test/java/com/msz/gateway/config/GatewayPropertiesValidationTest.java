@@ -17,7 +17,7 @@ class GatewayPropertiesValidationTest {
     void rejectsMissingAuthWhenRedisStore() {
         GatewayProperties props = new GatewayProperties(
                 null, GatewayProperties.RateLimit.defaults(),
-                GatewayProperties.Store.REDIS, List.of());
+                GatewayProperties.Store.REDIS, List.of(), List.of());
 
         assertThatThrownBy(() -> GatewayProperties.validate(props))
                 .isInstanceOf(IllegalStateException.class)
@@ -29,7 +29,7 @@ class GatewayPropertiesValidationTest {
         GatewayProperties props = new GatewayProperties(
                 GatewayProperties.Auth.of(List.of(), null),
                 GatewayProperties.RateLimit.defaults(),
-                GatewayProperties.Store.REDIS, List.of());
+                GatewayProperties.Store.REDIS, List.of(), List.of());
 
         assertThatThrownBy(() -> GatewayProperties.validate(props))
                 .isInstanceOf(IllegalStateException.class);
@@ -40,7 +40,7 @@ class GatewayPropertiesValidationTest {
         GatewayProperties props = new GatewayProperties(
                 GatewayProperties.Auth.of(List.of("/api/v1/acc/captcha"), "s3cret"),
                 GatewayProperties.RateLimit.defaults(),
-                GatewayProperties.Store.REDIS, List.of());
+                GatewayProperties.Store.REDIS, List.of(), List.of());
 
         assertThatCode(() -> GatewayProperties.validate(props)).doesNotThrowAnyException();
     }

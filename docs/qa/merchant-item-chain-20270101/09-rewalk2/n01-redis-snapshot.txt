@@ -1,0 +1,12 @@
+== 2027-01-03T02:43:54+08:00 Redis snapshot after prod warmup (test container w297-redis, DB 0) ==
+-- EXISTS --
+1
+-- STRLEN --
+33
+-- GET (first 700 bytes) --
+{"version":"20270103","items":[]}
+
+-- KEYS snapshot:* --
+prod:recommend:snapshot:20270103
+-- DBSIZE --
+11

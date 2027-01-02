@@ -1,0 +1,22 @@
+# W304 validation results (final run after all reports/evidence were written)
+
+Commands (run from repo root; full output in the two .log files in this directory):
+
+  { echo "== W304 openspec validate; $(date -Iseconds) =="; npx --no-install openspec validate --all --strict; echo "EXIT=$?"; } > openspec-validate.log 2>&1
+  { echo "== W304 check-doc-consistency; $(date -Iseconds) =="; node scripts/check-doc-consistency.mjs; echo "EXIT=$?"; } > doc-consistency.log 2>&1
+
+Result: openspec validate --all --strict
+  Totals: 36 passed, 0 failed (36 items)
+  EXIT=0
+  See openspec-validate.log for the item list and header timestamp.
+
+Result: node scripts/check-doc-consistency.mjs
+  无差异。
+  PASS 19 / FAIL 0 / SKIP 3
+  EXIT=0
+  See doc-consistency.log for the full output and header timestamp.
+
+Notes:
+  - The two commands were run once more at the very end, AFTER the final edit to REPORT.md and cleanup-and-final-state.txt, so the .log files are the authoritative final outputs.
+  - Check results only cover what those scripts assert; they are not a verdict on N-01/N-02. N-01 is 不达标 and N-02 is 达标 per REPORT.md.
+  - SHA256SUMS covers this file and every other final evidence file except SHA256SUMS itself and SHA256SUMS.verify.txt; recomputation output is in SHA256SUMS.verify.txt.

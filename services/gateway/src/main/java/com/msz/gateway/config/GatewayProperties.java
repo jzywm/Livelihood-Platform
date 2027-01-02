@@ -6,6 +6,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * 网关配置(F8 配置总表):鉴权(白名单/JWT 密钥/令牌有效期上限)、三级限流初值、存储模式。
@@ -15,10 +16,31 @@ import java.util.List;
  * 业务键位全部收敛在 {@code gateway.*} 下。</p>
  */
 @ConfigurationProperties(prefix = "gateway")
-public record GatewayProperties(Auth auth, RateLimit rateLimit, Store store, List<String> internalPaths) {
+public record GatewayProperties(Auth auth, RateLimit rateLimit, Store store, List<String> internalPaths,
+                                List<PathTimeout> pathTimeouts) {
 
     /** 路由级默认超时(内部服务 1s 分级)。 */
     public static final int DEFAULT_TIMEOUT_MS = 1000;
+
+    /**
+     * 按入口路径覆盖路由超时(精确匹配规范化后的原始路径)。
+     *
+     * @param path      入口路径(如 {@code /api/v1/prod/items/recommended})
+     * @param timeoutMs 覆盖超时毫秒数,必须为正数
+     */
+    public record PathTimeout(String path, Long timeoutMs) {
+    }
+
+    /**
+     * 归一:未配置时为空列表,避免 null 漏过 TimeoutFilter。
+     *
+     * <p>{@code @ConfigurationProperties} 记录绑定只认唯一构造器,故用紧凑构造器而不是第二构造器。</p>
+     */
+    public GatewayProperties {
+        pathTimeouts = pathTimeouts == null
+                ? List.of()
+                : pathTimeouts.stream().filter(Objects::nonNull).toList();
+    }
 
     /** 存储模式:REDIS 生产(吊销/限流走 Redis);MEMORY 开发兜底(M1 无 Redis 部署,同 acc 惯例)。 */
     public enum Store { REDIS, MEMORY }

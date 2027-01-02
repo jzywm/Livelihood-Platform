@@ -1,0 +1,11 @@
+# W304 N-01 root-cause probe (cred running at the time, direct call, no gateway)
+$ curl -s -o /tmp/c1 -w "no_identity=%{http_code}\n" "http://127.0.0.1:8085/cred/scores/m_2004"
+no_identity=401
+{"code":2001,"message":"未登录 / Token 失效","data":null,"traceId":"","timestamp":"2027-01-02T18:33:03.328868100Z"}
+
+$ curl -s -o /tmp/c2 -w "with_identity=%{http_code}\n" -H "X-User-Id: 1001" -H "X-User-Role: CONSUMER" "http://127.0.0.1:8085/cred/scores/m_2004"
+with_identity=200
+{"code":0,"message":"成功","data":{"subjectId":"m_2004","subjectType":"MERCHANT","score":90.50,"dims":[{"name":"基础合规","weight":0.6,"score":92.5},{"name":"经营行为","weight":0.4,"score":90.5}],"updatedAt":"2026-12-16T16:00:00Z"},"traceId":"","timestamp":"2027-01-02T18:33:04.535045800Z"}
+
+# NOTE: output captured live from the two curl commands above at 2027-01-03T02:33:03+08:00 / 02:33:04+08:00; cred was stopped afterwards (~02:34) for memory headroom.
+# Source: services/cred/.../TrustedHeaderAuthFilter.java L43-58: missing X-User-Id -> 401+2001 (dev profile only); services/prod/.../ClientHeaders.java applyInboundIdentity returns when currentRequest()==null (startup thread).

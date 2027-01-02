@@ -20,6 +20,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.ok;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -49,6 +50,7 @@ class GatewayRoutingIntegrationTest {
     static void routeProperties(DynamicPropertyRegistry registry) {
         registry.add("GATEWAY_ACC_URI", () -> "http://localhost:" + downstream.port());
         registry.add("GATEWAY_PROFILE_URI", () -> "http://localhost:" + downstream.port());
+        registry.add("GATEWAY_PROD_URI", () -> "http://localhost:" + downstream.port());
     }
 
     @LocalServerPort
@@ -70,6 +72,10 @@ class GatewayRoutingIntegrationTest {
         downstream.stubFor(get("/acc/captcha").willReturn(ok("captcha-ok")));
         downstream.stubFor(get("/profile/me").willReturn(ok("profile-ok")));
         downstream.stubFor(get("/profile/internal/profile").willReturn(ok("profile-internal-leak")));
+        downstream.stubFor(get(urlPathEqualTo("/prod/items/recommended"))
+                .willReturn(aResponse().withFixedDelay(1500).withBody("recommended-ok")));
+        downstream.stubFor(get("/prod/items/other")
+                .willReturn(aResponse().withFixedDelay(1500).withBody("prod-other-slow")));
     }
 
     @AfterAll
@@ -139,6 +145,33 @@ class GatewayRoutingIntegrationTest {
     @Test
     void routeTimeoutReturns504With5002() {
         client.get().uri("/api/v1/acc/slow")
+                .header("Authorization", "Bearer " + jwt())
+                .exchange()
+                .expectStatus().isEqualTo(504)
+                .expectBody()
+                .jsonPath("$.code").isEqualTo(5002);
+    }
+
+    /**
+     * W305：推荐冷启动慢（>1000ms 且 <5000ms）经真实路由表与路径覆盖返回 200，
+     * 同属 prod 路由的其它路径仍按路由 metadata.timeout=1000ms 返回 504+5002。
+     */
+    @Test
+    void recommendedPathOverrideAllowsSlowColdStartWhileOtherProdPathsStayAtOneSecond() {
+        // 预热：避免首次转发到 WireMock 的客户端初始化成本干扰超时断言
+        client.get().uri("/api/v1/acc/me")
+                .header("Authorization", "Bearer " + jwt())
+                .exchange()
+                .expectStatus().isOk();
+
+        client.get().uri("/api/v1/prod/items/recommended?page=1&pageSize=10")
+                .header("Authorization", "Bearer " + jwt())
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(String.class).isEqualTo("recommended-ok");
+        downstream.verify(getRequestedFor(urlPathEqualTo("/prod/items/recommended")));
+
+        client.get().uri("/api/v1/prod/items/other")
                 .header("Authorization", "Bearer " + jwt())
                 .exchange()
                 .expectStatus().isEqualTo(504)
